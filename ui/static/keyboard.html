@@ -17,8 +17,11 @@
       var commandK = (event.metaKey || event.ctrlKey) &&
         (event.key || "").toLowerCase() === "k";
       if (!slash && !commandK) { return; }
-      var box = parentWindow.document.querySelector(
-        'section.stMain [data-testid="stTextInput"] input');
+      // The search input lives inside the symsearch component's iframe,
+      // which is same-origin, so the parent can focus straight into it.
+      var frame = parentWindow.document.querySelector('iframe[title*="symsearch"]');
+      var box = frame && frame.contentDocument &&
+        frame.contentDocument.getElementById("query");
       if (box) { event.preventDefault(); box.focus(); }
     });
   } catch (err) {

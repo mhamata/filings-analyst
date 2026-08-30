@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import html
 import re
+from pathlib import Path
 
 import altair as alt
 import pandas as pd
 import streamlit as st
+import streamlit.components.v1 as st_components
 
-from ui import api_key, data, market_data, search, theme
+from ui import api_key, data, market_data, theme
 
 _NUMBER_RE = re.compile(r"(\$[\d,]+(?:\.\d+)?[BMK]?|[+\-]?\d+(?:\.\d+)?%)")
 _CREF_RE = re.compile(r"\[(W?\d+|F)\]")
@@ -137,46 +139,35 @@ def sidebar() -> None:
 
 
 # ------------------------------------------------------------ symbol search --
+# Live typeahead: results filter on every keystroke, arrows or mouse pick,
+# Enter takes the highlighted row. Streamlit widgets only report text on
+# Enter/blur, so the keystroke loop lives in a small custom component; the
+# ranking there mirrors ui/search.py, and only the final pick round-trips.
+
+_SYMSEARCH_DIR = Path(__file__).parent / "symsearch_component"
+_symsearch = st_components.declare_component("symsearch", path=str(_SYMSEARCH_DIR))
+
 
 def symbol_search() -> str:
-    """Terminal-style symbol box. Type, Enter jumps to the best match; an
-    ambiguous query shows ranked rows. Returns the selected ticker."""
+    """Trading-terminal symbol typeahead. Returns the selected ticker."""
     state = st.session_state
     state.setdefault("company_ticker", "AAPL")
 
-    with st.container(key="symsearch"):
-        with st.form("symbol_form", clear_on_submit=True, border=False):
-            input_col, button_col = st.columns([9, 1], gap="small")
-            query = input_col.text_input(
-                "Symbol search", key="symbol_query",
-                placeholder=("Search any of "
-                             f"{len(data.universe()):,} tickers or companies"
-                             "  ·  press / to focus, Enter to jump"),
-                label_visibility="collapsed", autocomplete="off")
-            submitted = button_col.form_submit_button("Go", width="stretch")
+    data.ensure_symbol_file(_SYMSEARCH_DIR / "tickers.json")
+    p = theme.palette()
+    picked = _symsearch(
+        ingested=sorted(data.ingested_tickers()),
+        count=len(data.universe()),
+        tokens={
+            "raised": p["raised"], "card": p["card"], "border": p["border"],
+            "text": p["text"], "muted": p["muted"], "faint": p["faint"],
+            "accent": p["accent"], "accent-dim": p["accent_dim"],
+            "strong": p["strong"],
+        },
+        key="symsearch_box", default=None)
 
-    if submitted and query.strip():
-        matches = search.rank_symbols(query, data.directory(),
-                                      data.ingested_tickers())
-        if search.top_is_confident(matches):
-            state.company_ticker = matches[0]["ticker"]
-            state.symbol_candidates = None
-        else:
-            state.symbol_candidates = matches or []
-            state.symbol_query_echo = query.strip()
-
-    candidates = state.get("symbol_candidates")
-    if candidates is not None:
-        with st.container(key="symresults"):
-            if not candidates:
-                st.caption(f'No filer matches "{state.get("symbol_query_echo", "")}".')
-            for i, match in enumerate(candidates):
-                loaded = "   ·  loaded" if match["ingested"] else ""
-                label = f"{match['ticker']:<7} {match['name'][:52]}{loaded}"
-                if st.button(label, key=f"symrow-{i}", width="stretch"):
-                    state.company_ticker = match["ticker"]
-                    state.symbol_candidates = None
-                    st.rerun()
+    if picked and picked.get("ticker"):
+        state.company_ticker = picked["ticker"]
     return state.company_ticker
 
 

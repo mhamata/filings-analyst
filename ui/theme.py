@@ -197,50 +197,10 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
 .fa-page-head h1 { font-size: 1.5rem; font-weight: 800; margin: 0; letter-spacing: -0.01em; color: var(--fa-strong); }
 .fa-page-sub { color: var(--fa-muted); font-size: 0.84rem; margin-bottom: 18px; }
 
-/* ---------- symbol search (terminal-style) ---------- */
-.st-key-symsearch { margin-bottom: 6px; }
-.st-key-symsearch [data-testid="stTextInput"] > div {
-  background: var(--fa-raised) !important; border: 1px solid var(--fa-border) !important;
-  border-radius: 12px;
-}
-.st-key-symsearch [data-testid="stTextInput"] input {
-  font-family: var(--fa-mono); font-size: 0.92rem; letter-spacing: 0.02em;
-  padding: 10px 14px;
-}
-.st-key-symsearch [data-testid="stTextInput"] > div:focus-within {
-  border-color: var(--fa-accent) !important;
-  box-shadow: 0 0 0 3px var(--fa-accent-dim);
-}
-.st-key-symsearch [data-testid="stFormSubmitButton"] button {
-  border-radius: 12px; border: 1px solid var(--fa-chip-border);
-  background: var(--fa-chip-bg); color: var(--fa-accent);
-  font-family: var(--fa-mono); font-weight: 600; height: 100%; min-height: 44px;
-}
-.st-key-symsearch [data-testid="stFormSubmitButton"] button:hover {
-  background: var(--fa-chip-bg-hover); border-color: var(--fa-accent);
-}
-.st-key-symresults {
-  background: var(--fa-card); border: 1px solid var(--fa-border);
-  border-radius: 12px; padding: 8px; margin: -2px 0 10px 0;
-  box-shadow: var(--fa-shadow);
-}
-.st-key-symresults [data-testid="stButton"] button {
-  width: 100%; justify-content: flex-start; text-align: left;
-  font-family: var(--fa-mono); font-size: 0.84rem; white-space: pre;
-  background: transparent; border: 1px solid transparent; border-radius: 8px;
-  color: var(--fa-text); padding: 7px 10px;
-}
-.st-key-symresults [data-testid="stButton"] button:hover {
-  border-color: var(--fa-accent); background: var(--fa-accent-dim);
-  color: var(--fa-strong);
-}
-.st-key-symresults [data-testid="stButton"] button > div {
-  display: flex; justify-content: flex-start; width: 100%;
-}
-.st-key-symresults [data-testid="stButton"] button p {
-  font-family: var(--fa-mono); text-align: left; white-space: pre; width: 100%;
-}
-.st-key-symresults [data-testid="stElementContainer"] { margin-bottom: 2px; }
+/* ---------- symbol search ----------
+   The typeahead is a custom component (ui/symsearch_component/index.html)
+   that styles itself from tokens passed in components.symbol_search(); the
+   old form/results CSS that lived here moved into that file. */
 
 /* ---------- company strip ---------- */
 .fa-co-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px 0; flex-wrap: wrap; }

@@ -1,0 +1,43 @@
+"""The typeahead component's data file and its mirrored ranking rules."""
+import json
+import re
+from pathlib import Path
+
+from ui import search
+from ui.data import write_symbol_file
+
+COMPONENT = Path(__file__).parent.parent / "ui" / "symsearch_component" / "index.html"
+
+
+def test_writes_compact_ticker_rows(tmp_path):
+    target = tmp_path / "tickers.json"
+    write_symbol_file(target, {"AAPL": {"name": "Apple Inc.", "cik": 320193},
+                               "NVDA": {"name": "NVIDIA CORP", "cik": 1045810}})
+    rows = json.loads(target.read_text(encoding="utf-8"))
+    assert rows == [["AAPL", "Apple Inc."], ["NVDA", "NVIDIA CORP"]]
+
+
+def test_write_replaces_previous_file(tmp_path):
+    target = tmp_path / "tickers.json"
+    write_symbol_file(target, {"AAPL": {"name": "Apple Inc."}})
+    write_symbol_file(target, {"NVDA": {"name": "NVIDIA CORP"}})
+    assert json.loads(target.read_text(encoding="utf-8")) == [["NVDA", "NVIDIA CORP"]]
+    assert not target.with_suffix(".tmp").exists()
+
+
+def test_javascript_mirror_uses_the_same_scores():
+    """The component ranks client-side with a JS copy of ui/search.py; this
+    pins the two scoring tables together so they cannot drift silently."""
+    source = COMPONENT.read_text(encoding="utf-8")
+    for constant in ["SCORE_EXACT_TICKER", "SCORE_TICKER_PREFIX", "SCORE_NAME_PREFIX",
+                     "SCORE_WORD_PREFIX", "SCORE_TICKER_CONTAINS", "SCORE_NAME_CONTAINS",
+                     "INGESTED_BOOST"]:
+        value = getattr(search, constant)
+        pattern = rf"{constant}\s*=\s*{value}\b"
+        assert re.search(pattern, source), f"{constant}={value} missing from component"
+
+
+def test_component_keeps_short_query_guard():
+    """Name-substring matches need 3+ characters in both implementations."""
+    source = COMPONENT.read_text(encoding="utf-8")
+    assert "q.length >= 3" in source

@@ -13,6 +13,11 @@ place to update.
 """
 from __future__ import annotations
 
+import json
+import os
+import time
+from pathlib import Path
+
 import streamlit as st
 
 from ui import demo_data, edgar_live
@@ -46,6 +51,28 @@ def universe_labels() -> dict[str, str]:
     """Precomputed picker labels; built once so the selectbox render stays O(n)."""
     names = directory()
     return {t: f"{t} · {meta['name']}" for t, meta in names.items()}
+
+
+def write_symbol_file(path: Path, directory: dict[str, dict]) -> None:
+    """Serialize the filer directory as compact [ticker, name] rows for the
+    symbol-search component. Atomic write so the component never fetches a
+    half-written file."""
+    rows = [[ticker, meta["name"]] for ticker, meta in directory.items()]
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(rows, separators=(",", ":")), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def ensure_symbol_file(path: Path, max_age_seconds: int = 86400) -> None:
+    """Refresh the component's directory file when missing or a day old,
+    matching the EDGAR directory cache window."""
+    try:
+        age = time.time() - path.stat().st_mtime
+        if age < max_age_seconds:
+            return
+    except FileNotFoundError:
+        pass
+    write_symbol_file(path, directory())
 
 
 def company_name(ticker: str) -> str:
