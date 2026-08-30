@@ -21,7 +21,12 @@ def test_prose_without_bullets_stays_paragraphs():
     html = _decorate("Revenue was $200.6 billion. [F]\n\nThat was up 20%.")
     assert "<ul>" not in html
     assert html.count("<p>") == 2
-    assert '<span class="cref">[F]</span>' not in html  # only numeric refs chip
+    assert '<span class="cref">[F]</span>' in html  # facts refs chip like [n]
+
+
+def test_web_citation_markers_chip_too():
+    html = _decorate("The actor is tracked as Midnight Blizzard. [W1]")
+    assert '<span class="cref">[W1]</span>' in html
 
 
 def test_citation_chips_survive_inside_bullets():

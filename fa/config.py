@@ -42,6 +42,9 @@ class Settings:
     context_budget_tokens: int
     use_rerank: bool
 
+    # Web background enrichment (UI default; eval paths always run without).
+    web_enrich: bool
+
 
 settings = Settings(
     sec_user_agent=os.environ.get(
@@ -59,4 +62,5 @@ settings = Settings(
     parent_window_tokens=int(os.environ.get("PARENT_WINDOW_TOKENS", "1500")),
     context_budget_tokens=int(os.environ.get("CONTEXT_BUDGET_TOKENS", "6000")),
     use_rerank=os.environ.get("USE_RERANK", "0") == "1",
+    web_enrich=os.environ.get("WEB_ENRICH", "1") == "1",
 )

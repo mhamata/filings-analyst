@@ -40,8 +40,9 @@ def build() -> list[dict]:
 
     records = []
     for golden, engine, answer_fn in jobs:
+        kwargs = {"enrich": False} if answer_fn is pipeline.answer else {}
         result = answer_fn(golden["question"], include_context=True,
-                           session_id=f"calib-{engine}-{golden['id']}")
+                           session_id=f"calib-{engine}-{golden['id']}", **kwargs)
         context_text = "\n\n".join(
             f"[{b['n']}] {b['header']}\n{b['text']}"
             for b in result.get("context_blocks", []))

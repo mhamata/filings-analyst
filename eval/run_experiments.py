@@ -84,6 +84,8 @@ def orchestration_row(name: str, answer_fn, numeric: list[dict],
 
     def safe_answer(question: str, **kwargs) -> dict:
         nonlocal errors
+        if answer_fn is pipeline.answer:
+            kwargs.setdefault("enrich", False)  # benchmarks never touch the web
         try:
             return answer_fn(question, **kwargs)
         except Exception as error:  # one bad question must not sink the row

@@ -16,7 +16,7 @@ import streamlit as st
 from ui import api_key, data, market_data, theme
 
 _NUMBER_RE = re.compile(r"(\$[\d,]+(?:\.\d+)?[BMK]?|[+\-]?\d+(?:\.\d+)?%)")
-_CREF_RE = re.compile(r"\[(\d+)\]")
+_CREF_RE = re.compile(r"\[(W?\d+|F)\]")
 
 
 def _form_color(form: str) -> str:
@@ -478,6 +478,18 @@ def answer_card(result: dict, index: int) -> None:
         f'<div class="fa-answer"><div class="head">{badges}{meta}</div>'
         f'<div class="body">{_decorate(result["answer"])}</div></div>',
         unsafe_allow_html=True)
+
+    enrichment = result.get("enrichment")
+    if enrichment and enrichment.get("text"):
+        source_links = " · ".join(
+            f'<a href="{s["url"]}" target="_blank">[W{s["n"]}] {html.escape(s["domain"])}</a>'
+            for s in enrichment.get("sources", []))
+        st.markdown(
+            f'<div class="fa-web"><div class="fa-web-label">Background from the '
+            f'web · not from filings</div>'
+            f'<div class="body">{_decorate(enrichment["text"])}</div>'
+            f'<div class="fa-web-sources">{source_links}</div></div>',
+            unsafe_allow_html=True)
 
     citations = result.get("citations") or []
     if citations:

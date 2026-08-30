@@ -306,6 +306,22 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
   border-radius: 14px; padding: 10px 14px; font-size: 0.92rem;
 }
 
+/* web background: visually separate from the grounded answer */
+.fa-web {
+  border: 1px dashed var(--fa-border); border-left: 3px solid var(--fa-accent);
+  border-radius: 0 12px 12px 0; background: var(--fa-panel-soft);
+  padding: 11px 14px; margin-top: 10px;
+}
+.fa-web .fa-web-label {
+  font-family: var(--fa-mono); font-size: 0.64rem; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--fa-muted);
+  margin-bottom: 6px;
+}
+.fa-web .body { font-size: 0.86rem; line-height: 1.6; color: var(--fa-text); }
+.fa-web-sources { margin-top: 8px; font-family: var(--fa-mono); font-size: 0.7rem; }
+.fa-web-sources a { color: var(--fa-muted); text-decoration: none; margin-right: 4px; }
+.fa-web-sources a:hover { color: var(--fa-accent); }
+
 /* citations */
 .fa-cite { display: flex; gap: 10px; padding: 9px 2px; border-bottom: 1px dashed var(--fa-border-soft); }
 .fa-cite:last-child { border-bottom: none; }

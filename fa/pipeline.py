@@ -26,7 +26,7 @@ from psycopg.rows import dict_row
 
 from fa import db, facts
 from fa.config import settings
-from fa.graph import BYOK_KEY, build_graph
+from fa.graph import BYOK_KEY, ENRICH_ENABLED, build_graph
 
 _lock = threading.Lock()
 _graph = None
@@ -38,6 +38,7 @@ _EVENT_LABELS = {
     "retrieve": "Searching the filings",
     "generate": "Drafting with citations",
     "verify": "Verifying the numbers",
+    "enrich": "Searching the web for background",
     "refuse": "Declining",
     "finish": "Assembling citations",
 }
@@ -60,9 +61,12 @@ def _get_graph():
 
 
 def answer(question: str, session_id: str = "", api_key: str | None = None,
-           on_event=None, on_token=None, include_context: bool = False) -> dict:
+           on_event=None, on_token=None, include_context: bool = False,
+           enrich: bool | None = None) -> dict:
     """on_event receives node labels; on_token receives generation text deltas
-    (from the generate node only), so the UI can stream the draft as it forms."""
+    (from the generate node only), so the UI can stream the draft as it forms.
+    enrich turns web background on (UI default from settings); eval callers
+    pass False so benchmark and calibration runs never touch the web."""
     started = time.time()
     if not (api_key or settings.openai_api_key):
         return {"answer": _NO_KEY_ANSWER, "route": "out_of_scope", "tier": None,
@@ -70,6 +74,8 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
 
     stream_modes = ["updates", "messages"] if on_token else ["updates"]
     token = BYOK_KEY.set(api_key)  # ContextVar, never near the checkpoint
+    enrich_token = ENRICH_ENABLED.set(
+        settings.web_enrich if enrich is None else enrich)
     try:
         with _lock:
             graph = _get_graph()
@@ -93,6 +99,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
                             on_token(delta)
     finally:
         BYOK_KEY.reset(token)
+        ENRICH_ENABLED.reset(enrich_token)
 
     result = {
         "answer": merged.get("answer") or merged.get("draft") or
@@ -101,6 +108,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         "tier": merged.get("tier"),
         "citations": merged.get("citations", []),
         "suggestions": merged.get("suggestions", []),
+        "enrichment": merged.get("enrichment"),
         "latency_ms": int((time.time() - started) * 1000),
     }
     if include_context:  # for the eval judge, never for the UI
