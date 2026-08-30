@@ -89,6 +89,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         "route": merged.get("route", "narrative"),
         "tier": merged.get("tier"),
         "citations": merged.get("citations", []),
+        "suggestions": merged.get("suggestions", []),
         "latency_ms": int((time.time() - started) * 1000),
     }
     if include_context:  # for the eval judge, never for the UI
