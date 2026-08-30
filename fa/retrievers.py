@@ -41,7 +41,8 @@ def _row_to_document(row: tuple, score: float) -> Document:
 
 
 def _filter_clause(ciks: list[int] | None, forms: list[str] | None,
-                   accessions: list[str] | None) -> tuple[str, list[Any]]:
+                   accessions: list[str] | None,
+                   section_labels: list[str] | None = None) -> tuple[str, list[Any]]:
     clauses, params = [], []
     if ciks:
         clauses.append("cik = any(%s)")
@@ -52,6 +53,9 @@ def _filter_clause(ciks: list[int] | None, forms: list[str] | None,
     if accessions:
         clauses.append("accession = any(%s)")
         params.append(accessions)
+    if section_labels:
+        clauses.append("section_label = any(%s)")
+        params.append(section_labels)
     return (" and ".join(clauses) or "true"), params
 
 
@@ -64,11 +68,13 @@ class DenseFilingRetriever(BaseRetriever):
     ciks: list[int] | None = None
     forms: list[str] | None = None
     accessions: list[str] | None = None
+    section_labels: list[str] | None = None
 
     def _get_relevant_documents(self, query: str, *,
                                 run_manager: CallbackManagerForRetrieverRun) -> list[Document]:
         query_vector = Vector(self.embeddings.embed_query(query))
-        where, params = _filter_clause(self.ciks, self.forms, self.accessions)
+        where, params = _filter_clause(self.ciks, self.forms, self.accessions,
+                                       self.section_labels)
         conn = db.connect()
         try:
             conn.execute("set local hnsw.ef_search = 100")  # recall over latency
@@ -94,10 +100,12 @@ class LexicalFilingRetriever(BaseRetriever):
     ciks: list[int] | None = None
     forms: list[str] | None = None
     accessions: list[str] | None = None
+    section_labels: list[str] | None = None
 
     def _get_relevant_documents(self, query: str, *,
                                 run_manager: CallbackManagerForRetrieverRun) -> list[Document]:
-        where, params = _filter_clause(self.ciks, self.forms, self.accessions)
+        where, params = _filter_clause(self.ciks, self.forms, self.accessions,
+                                       self.section_labels)
         conn = db.connect()
         try:
             rows = conn.execute(
@@ -145,12 +153,15 @@ class RrfFusionRetriever(BaseRetriever):
 
 def build_hybrid_retriever(embeddings: Embeddings, ciks: list[int] | None = None,
                            forms: list[str] | None = None, k_each: int = 30,
-                           use_lexical: bool = True, top_n: int = 30) -> BaseRetriever:
+                           use_lexical: bool = True, top_n: int = 30,
+                           section_labels: list[str] | None = None) -> BaseRetriever:
     """The eval harness toggles use_lexical to measure what hybrid buys."""
-    dense = DenseFilingRetriever(embeddings=embeddings, k=k_each, ciks=ciks, forms=forms)
+    dense = DenseFilingRetriever(embeddings=embeddings, k=k_each, ciks=ciks,
+                                 forms=forms, section_labels=section_labels)
     if not use_lexical:
         return dense
-    lexical = LexicalFilingRetriever(k=k_each, ciks=ciks, forms=forms)
+    lexical = LexicalFilingRetriever(k=k_each, ciks=ciks, forms=forms,
+                                     section_labels=section_labels)
     return RrfFusionRetriever(retrievers=[dense, lexical], top_n=top_n)
 
 
@@ -191,6 +202,54 @@ class ContextBlock:
     text: str
     chunk_ids: list[int]
     url: str
+    truncated: bool = False
+
+
+def fetch_section_blocks(cik: int, section_labels: list[str],
+                         budget_tokens: int = 16000) -> list[ContextBlock]:
+    """The enumeration path: read an entire Item instead of retrieving top-k.
+
+    Questions like "list every risk factor" cannot be answered from a handful
+    of retrieved windows, however good the ranking. This loads all chunks of
+    the matching sections from the most recent filing that has them, in
+    document order, one block per section, up to the token budget. Chunks are
+    stored with their section label, so this is one query, no embedding calls.
+    """
+    conn = db.connect()
+    try:
+        newest = conn.execute(
+            """select accession from chunks
+               where cik = %s and section_label = any(%s)
+               order by filing_date desc limit 1""",
+            (cik, section_labels)).fetchone()
+        if not newest:
+            return []
+        rows = conn.execute(
+            """select c.section_label, c.header, c.content, c.token_count, c.id, d.url
+               from chunks c join documents d on d.id = c.document_id
+               where c.accession = %s and c.section_label = any(%s)
+               order by c.section_label, c.ordinal""",
+            (newest[0], section_labels)).fetchall()
+    finally:
+        conn.close()
+
+    blocks: list[ContextBlock] = []
+    total_tokens = 0
+    current_label = None
+    for section_label, header, content, token_count, chunk_id, url in rows:
+        if section_label != current_label:
+            current_label = section_label
+            blocks.append(ContextBlock(
+                n=len(blocks) + 1, accession=newest[0],
+                header=f"{header} | full section", text="", chunk_ids=[], url=url))
+        block = blocks[-1]
+        if total_tokens + token_count > budget_tokens:
+            block.truncated = True
+            break
+        total_tokens += token_count
+        block.text += ("\n\n" if block.text else "") + content
+        block.chunk_ids.append(chunk_id)
+    return [b for b in blocks if b.text]
 
 
 def expand_parents(documents: list[Document], budget_tokens: int = 6000) -> list[ContextBlock]:

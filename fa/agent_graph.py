@@ -81,8 +81,20 @@ class edgar_fulltext_search(BaseModel):
     forms: list[str] = Field(default_factory=list)
 
 
+class read_filing_section(BaseModel):
+    """Read an ENTIRE Item of a company's most recent filing that has it.
+    Use for complete enumerations (all risk factors, all litigation) where
+    search would only surface fragments. Returns numbered blocks to cite."""
+    ticker: str
+    section_labels: list[str] = Field(description=(
+        'exact labels: risk factors ["1A","PII-1A"]; legal proceedings '
+        '["3","PII-1"]; MD&A ["7","PI-2"]; cybersecurity ["1C"]; '
+        'business ["1","PI-1"]'))
+
+
 TOOLS = [get_financial_metric, search_filings,
-         compare_metric_across_companies, edgar_fulltext_search]
+         compare_metric_across_companies, edgar_fulltext_search,
+         read_filing_section]
 
 AGENT_SYSTEM = f"""You are Filings Analyst in agent mode. You explain SEC filings.
 
@@ -144,6 +156,27 @@ def _run_tool(name: str, args: dict, next_block_n: int) -> tuple[str, list[dict]
     if name == "edgar_fulltext_search":
         hits = EdgarClient().fulltext_search(args["query"], args.get("forms") or None)
         return json.dumps(hits, default=str), []
+
+    if name == "read_filing_section":
+        from fa.retrievers import fetch_section_blocks
+        conn = db.connect()
+        try:
+            row = conn.execute("select cik from companies where ticker = %s",
+                               (args["ticker"].upper(),)).fetchone()
+        finally:
+            conn.close()
+        if not row:
+            return f"{args['ticker']} is not in the ingested universe.", []
+        blocks = fetch_section_blocks(row[0], args.get("section_labels") or [],
+                                      budget_tokens=12000)
+        new_blocks, lines = [], []
+        for offset, block in enumerate(blocks):
+            n = next_block_n + offset
+            lines.append(f"[{n}] {block.header}\n{block.text[:11000]}")
+            new_blocks.append({"n": n, "accession": block.accession,
+                               "header": block.header, "text": block.text,
+                               "chunk_ids": block.chunk_ids, "url": block.url})
+        return ("\n\n".join(lines) or "No matching section found."), new_blocks
 
     return f"Unknown tool {name}.", []
 

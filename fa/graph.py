@@ -33,7 +33,7 @@ from pydantic import BaseModel, Field
 from fa import db, facts
 from fa.config import settings
 from fa.embeddings import get_embeddings
-from fa.retrievers import build_hybrid_retriever, expand_parents
+from fa.retrievers import build_hybrid_retriever, expand_parents, fetch_section_blocks
 
 # ------------------------------------------------------------------- state --
 
@@ -64,6 +64,14 @@ class Analysis(BaseModel):
     latest: bool = False
     forms: list[str] = Field(default_factory=list, description="subset of 10-K, 10-Q, 8-K")
     search_queries: list[str] = Field(default_factory=list, description="up to 3 short search strings")
+    enumerate: bool = Field(default=False, description=(
+        "true when the user asks for all, every, or a complete list of "
+        "something in a filing"))
+    target_sections: list[str] = Field(default_factory=list, description=(
+        "exact section labels when the question maps to a filing part: "
+        'risk factors ["1A","PII-1A"]; legal proceedings or litigation '
+        '["3","PII-1","8","PI-1"]; MD&A or results discussion ["7","PI-2"]; '
+        'cybersecurity ["1C"]; business overview ["1","PI-1"]; else empty'))
 
 
 ANALYZE_SYSTEM = """You turn a user question about SEC filings into a routing decision.
@@ -199,24 +207,49 @@ def facts_node(state: AnswerState) -> dict:
     return {"facts_payload": payload if has_any else None}
 
 
-def retrieve(state: AnswerState) -> dict:
-    analysis = state["analysis"]
-    retriever = build_hybrid_retriever(
-        get_embeddings(api_key=BYOK_KEY.get()), ciks=analysis.get("ciks") or None,
-        forms=analysis.get("forms") or None, top_n=12)
-    queries = (analysis.get("search_queries") or [])[:2] + [state["standalone_question"]]
-    seen: set[int] = set()
-    documents = []
+def _block_dicts(blocks) -> list[dict]:
+    return [{"n": b.n, "accession": b.accession, "header": b.header,
+             "text": b.text, "chunk_ids": b.chunk_ids, "url": b.url,
+             "truncated": getattr(b, "truncated", False)} for b in blocks]
+
+
+def _run_queries(retriever, queries: list[str], seen: set[int],
+                 documents: list) -> None:
     for query in dict.fromkeys(queries):  # dedupe, keep order
         for document in retriever.invoke(query):
             chunk_id = document.metadata["chunk_id"]
             if chunk_id not in seen:
                 seen.add(chunk_id)
                 documents.append(document)
+
+
+def retrieve(state: AnswerState) -> dict:
+    analysis = state["analysis"]
+    ciks = analysis.get("ciks") or None
+    sections = analysis.get("target_sections") or None
+    queries = (analysis.get("search_queries") or [])[:2] + [state["standalone_question"]]
+
+    # Enumeration questions ("list every risk factor") read the whole Item:
+    # top-k retrieval can never cover them, however good the ranking.
+    if analysis.get("enumerate") and sections and ciks and len(ciks) == 1:
+        section_blocks = fetch_section_blocks(ciks[0], sections)
+        if section_blocks:
+            return {"blocks": _block_dicts(section_blocks)}
+
+    embeddings = get_embeddings(api_key=BYOK_KEY.get())
+    seen: set[int] = set()
+    documents: list = []
+    if sections:  # topic maps to specific Items: search there first
+        scoped = build_hybrid_retriever(embeddings, ciks=ciks,
+                                        forms=analysis.get("forms") or None,
+                                        top_n=12, section_labels=sections)
+        _run_queries(scoped, queries, seen, documents)
+    if len(documents) < 4:  # thin or no section match: widen to the filing
+        broad = build_hybrid_retriever(embeddings, ciks=ciks,
+                                       forms=analysis.get("forms") or None, top_n=12)
+        _run_queries(broad, queries, seen, documents)
     blocks = expand_parents(documents[:10], budget_tokens=settings.context_budget_tokens)
-    return {"blocks": [{"n": b.n, "accession": b.accession, "header": b.header,
-                        "text": b.text, "chunk_ids": b.chunk_ids, "url": b.url}
-                       for b in blocks]}
+    return {"blocks": _block_dicts(blocks)}
 
 
 def generate(state: AnswerState) -> dict:
@@ -227,7 +260,9 @@ def generate(state: AnswerState) -> dict:
         parts.append("FACTS (structured, authoritative):\n"
                      + json.dumps(state["facts_payload"], indent=1, default=str))
     for block in state.get("blocks", []):
-        parts.append(f"CONTEXT [{block['n']}] {block['header']}\n{block['text']}")
+        suffix = ("\n[section truncated at the token budget; note any "
+                  "incompleteness in the answer]" if block.get("truncated") else "")
+        parts.append(f"CONTEXT [{block['n']}] {block['header']}\n{block['text']}{suffix}")
     if not state.get("facts_payload") and not state.get("blocks"):
         return {"draft": ("The ingested filings do not contain the information "
                           "needed to answer this. Try a question about "
