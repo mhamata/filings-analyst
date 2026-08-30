@@ -277,6 +277,14 @@ def is_ingested(ticker: str) -> bool:
         conn.close()
 
 
+def ingested_tickers() -> list[str]:
+    conn = db.connect()
+    try:
+        return [t for (t,) in conn.execute("select ticker from companies")]
+    finally:
+        conn.close()
+
+
 def _series(conn, cik: int, metric: str, n: int = 8) -> list[dict]:
     return list(reversed(facts.get_metric(conn, cik, metric, period="quarter", n=n)))
 

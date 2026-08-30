@@ -62,6 +62,16 @@ def company_cik(ticker: str) -> int | None:
     return entry["cik"] if entry else None
 
 
+def ingested_tickers() -> set[str]:
+    """Every company in the facts store; used to boost search ranking."""
+    if MODE == "live":
+        try:
+            return set(_backend.ingested_tickers())
+        except Exception:
+            pass
+    return set(demo_data.COMPANIES)
+
+
 def is_ingested(ticker: str) -> bool:
     if MODE == "live":
         try:

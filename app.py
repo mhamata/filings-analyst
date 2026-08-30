@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 import uuid
+from pathlib import Path
 
 import streamlit as st
 
@@ -42,8 +43,9 @@ if pending:
     else:
         state.rate_limited = True
 
-selected_ticker = components.sidebar()
+components.sidebar()
 components.page_header()
+selected_ticker = components.symbol_search()
 components.company_strip(selected_ticker)
 st.markdown("<hr>", unsafe_allow_html=True)
 
@@ -102,6 +104,12 @@ if state.awaiting_answer and state.messages:
     state.messages.append({"role": "assistant", **result})
     state.awaiting_answer = False
     st.rerun()
+
+# Terminal-style keyboard shortcut: "/" (or Cmd/Ctrl+K) focuses the symbol
+# search from anywhere on the page. The script rides in a zero-height iframe
+# served from our own origin so it can reach the parent document; the file
+# itself guards against duplicate listeners across reruns.
+st.iframe(Path(__file__).parent / "ui" / "static" / "keyboard.html", height=1)
 
 if state.pop("rate_limited", False):
     st.caption(f"Session limit reached ({SESSION_QUESTION_LIMIT} questions). "

@@ -13,7 +13,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-from ui import api_key, data, market_data, theme
+from ui import api_key, data, market_data, search, theme
 
 _NUMBER_RE = re.compile(r"(\$[\d,]+(?:\.\d+)?[BMK]?|[+\-]?\d+(?:\.\d+)?%)")
 _CREF_RE = re.compile(r"\[(W?\d+|F)\]")
@@ -100,8 +100,9 @@ def _hex_to_rgba(hex_color: str, alpha: float) -> str:
 
 # ------------------------------------------------------------------ sidebar --
 
-def sidebar() -> str:
-    """Brand, theme toggle, company picker, what's-new feed. Returns the ticker."""
+def sidebar() -> None:
+    """Brand, theme toggle, key entry, what's-new feed. Selection lives in the
+    main symbol search now, the way a terminal does it."""
     with st.sidebar:
         p = theme.palette()
         brand_mark = (f'<svg width="16" height="16" viewBox="0 0 16 16">'
@@ -118,17 +119,6 @@ def sidebar() -> str:
 
         api_key.sidebar_section()
 
-        st.markdown('<div class="fa-side-label">Company</div>', unsafe_allow_html=True)
-        tickers = data.universe()
-        labels = data.universe_labels()
-        ticker = st.selectbox(
-            "Company", tickers, key="company_pick",
-            format_func=lambda t: labels.get(t, t),
-            label_visibility="collapsed")
-        st.markdown(
-            f'<div class="fa-side-hint">Type to search all {len(tickers):,} '
-            'SEC filers</div>', unsafe_allow_html=True)
-
         st.markdown('<div class="fa-side-label">What’s new on EDGAR</div>',
                     unsafe_allow_html=True)
         feed_rows = "".join(
@@ -144,7 +134,50 @@ def sidebar() -> str:
             'SEC EDGAR</a> (sec.gov), cited per answer. Quotes are delayed and display-only.<br>'
             'Explains filings. <b>Not investment advice.</b></div>',
             unsafe_allow_html=True)
-    return ticker
+
+
+# ------------------------------------------------------------ symbol search --
+
+def symbol_search() -> str:
+    """Terminal-style symbol box. Type, Enter jumps to the best match; an
+    ambiguous query shows ranked rows. Returns the selected ticker."""
+    state = st.session_state
+    state.setdefault("company_ticker", "AAPL")
+
+    with st.container(key="symsearch"):
+        with st.form("symbol_form", clear_on_submit=True, border=False):
+            input_col, button_col = st.columns([9, 1], gap="small")
+            query = input_col.text_input(
+                "Symbol search", key="symbol_query",
+                placeholder=("Search any of "
+                             f"{len(data.universe()):,} tickers or companies"
+                             "  ·  press / to focus, Enter to jump"),
+                label_visibility="collapsed", autocomplete="off")
+            submitted = button_col.form_submit_button("Go", width="stretch")
+
+    if submitted and query.strip():
+        matches = search.rank_symbols(query, data.directory(),
+                                      data.ingested_tickers())
+        if search.top_is_confident(matches):
+            state.company_ticker = matches[0]["ticker"]
+            state.symbol_candidates = None
+        else:
+            state.symbol_candidates = matches or []
+            state.symbol_query_echo = query.strip()
+
+    candidates = state.get("symbol_candidates")
+    if candidates is not None:
+        with st.container(key="symresults"):
+            if not candidates:
+                st.caption(f'No filer matches "{state.get("symbol_query_echo", "")}".')
+            for i, match in enumerate(candidates):
+                loaded = "   ·  loaded" if match["ingested"] else ""
+                label = f"{match['ticker']:<7} {match['name'][:52]}{loaded}"
+                if st.button(label, key=f"symrow-{i}", width="stretch"):
+                    state.company_ticker = match["ticker"]
+                    state.symbol_candidates = None
+                    st.rerun()
+    return state.company_ticker
 
 
 # -------------------------------------------------------------- page header --
