@@ -57,14 +57,28 @@ remaining = [r for r in records if r["id"] not in graded_ids]
 done = len(records) - len(remaining)
 st.progress(done / len(records), text=f"{done} of {len(records)} graded")
 
-if not remaining:
-    st.success("All records graded. Now run:  python -m eval.calibrate")
-    st.stop()
-
 with st.expander("Grading rubric", expanded=done == 0):
     st.markdown(RUBRIC)
+    st.markdown("*Grade the rubric question only. Product wishes (what you "
+                "would want the system to do differently) belong in the notes "
+                "field, where they are read and acted on separately.*")
 
-record = remaining[0]
+record = None
+if graded_ids:
+    with st.expander("Regrade a previous record"):
+        choice = st.selectbox("Graded records", sorted(graded_ids),
+                              index=None, placeholder="pick one to regrade",
+                              label_visibility="collapsed")
+        if choice:
+            record = next(r for r in records if r["id"] == choice)
+            st.caption("Submitting saves a new grade for this record; the "
+                       "latest grade wins in calibration.")
+
+if record is None:
+    if not remaining:
+        st.success("All records graded. Now run:  python -m eval.calibrate")
+        st.stop()
+    record = remaining[0]
 left, right = st.columns([6, 5], gap="large")
 
 with left:
@@ -89,7 +103,9 @@ with st.form(key=f"grade_{record['id']}", clear_on_submit=True):
     citation_precision = c2.select_slider("Citation precision", FIVE_POINT, value=1.0)
     correctness = c3.radio("Correctness", [0, 1, 2], index=2, horizontal=True)
     abstained = c4.checkbox("Abstained")
-    notes = st.text_input("Notes (optional)")
+    notes = st.text_input(
+        "Notes (optional): product wishes welcome here; the grade above "
+        "follows the rubric")
     if st.form_submit_button("Save grade and next", type="primary"):
         with open(GRADES_PATH, "a") as handle:
             handle.write(json.dumps({
