@@ -1,0 +1,55 @@
+{
+ "generated": "20260830-154601",
+ "rows": [
+  {
+   "config": "dense_only",
+   "kind": "retrieval",
+   "n": 12,
+   "recall@10": 1.0,
+   "mrr": 0.903,
+   "ndcg@10": 0.843
+  },
+  {
+   "config": "hybrid_rrf",
+   "kind": "retrieval",
+   "n": 12,
+   "recall@10": 1.0,
+   "mrr": 0.903,
+   "ndcg@10": 0.848
+  },
+  {
+   "config": "hybrid_rerank",
+   "kind": "retrieval",
+   "n": 12,
+   "recall@10": 1.0,
+   "mrr": 0.944,
+   "ndcg@10": 0.921
+  },
+  {
+   "config": "pipeline_graph",
+   "kind": "orchestration",
+   "errors": 0,
+   "numeric_acc": "12/12",
+   "abstain_acc": "8/10",
+   "cited_anchor_hit": "11/12",
+   "faithfulness": 0.94,
+   "citation_precision": 0.97,
+   "correctness": 1.25,
+   "p50_latency_ms": 3801,
+   "avg_steps": null
+  },
+  {
+   "config": "agent_graph",
+   "kind": "orchestration",
+   "errors": 0,
+   "numeric_acc": "10/12",
+   "abstain_acc": "5/10",
+   "cited_anchor_hit": "11/12",
+   "faithfulness": 0.841,
+   "citation_precision": 0.757,
+   "correctness": 1,
+   "p50_latency_ms": 3843,
+   "avg_steps": 3.2
+  }
+ ]
+}
