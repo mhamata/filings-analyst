@@ -1,0 +1,10 @@
+# secrets and local state: never commit
+.env
+.cache/
+.venv/
+.venv-crew/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+models/
+.DS_Store
