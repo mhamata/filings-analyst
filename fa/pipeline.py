@@ -60,12 +60,15 @@ def _get_graph():
 
 
 def answer(question: str, session_id: str = "", api_key: str | None = None,
-           on_event=None, include_context: bool = False) -> dict:
+           on_event=None, on_token=None, include_context: bool = False) -> dict:
+    """on_event receives node labels; on_token receives generation text deltas
+    (from the generate node only), so the UI can stream the draft as it forms."""
     started = time.time()
     if not (api_key or settings.openai_api_key):
         return {"answer": _NO_KEY_ANSWER, "route": "out_of_scope", "tier": None,
                 "citations": [], "latency_ms": 0}
 
+    stream_modes = ["updates", "messages"] if on_token else ["updates"]
     token = BYOK_KEY.set(api_key)  # ContextVar, never near the checkpoint
     try:
         with _lock:
@@ -74,12 +77,20 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
             state = {"question": question,
                      "history": [{"role": "user", "content": question}]}
             merged: dict = dict(state)
-            for update in graph.stream(state, config=config, stream_mode="updates"):
-                for node, values in update.items():
-                    if on_event:
-                        on_event(_EVENT_LABELS.get(node, node))
-                    if values:
-                        merged.update(values)
+            for mode, chunk in graph.stream(state, config=config,
+                                            stream_mode=stream_modes):
+                if mode == "updates":
+                    for node, values in chunk.items():
+                        if on_event:
+                            on_event(_EVENT_LABELS.get(node, node))
+                        if values:
+                            merged.update(values)
+                elif mode == "messages":
+                    message, metadata = chunk
+                    if (metadata or {}).get("langgraph_node") == "generate":
+                        delta = message.content if isinstance(message.content, str) else ""
+                        if delta:
+                            on_token(delta)
     finally:
         BYOK_KEY.reset(token)
 

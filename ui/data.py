@@ -135,11 +135,11 @@ def ingest(ticker: str, api_key: str | None = None) -> dict:
 
 
 def answer(question: str, session_id: str = "", api_key: str | None = None,
-           on_event=None) -> dict:
+           on_event=None, on_token=None) -> dict:
     """api_key is the user's session-scoped BYOK key, passed through for this
-    one call and never stored or logged here. on_event receives human-readable
-    progress labels as the graph moves between nodes."""
+    one call and never stored or logged here. on_event receives progress
+    labels; on_token receives generation text deltas for live streaming."""
     if MODE == "live":
-        return _backend.answer(question, session_id=session_id,
-                               api_key=api_key, on_event=on_event)
+        return _backend.answer(question, session_id=session_id, api_key=api_key,
+                               on_event=on_event, on_token=on_token)
     return demo_data.answer(question)

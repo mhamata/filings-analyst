@@ -377,18 +377,25 @@ def suggested_followups(analysis: dict, route: str, question: str) -> list[str]:
     tickers = analysis.get("tickers") or []
     company = tickers[0] if tickers else "the company"
     metric = (analysis.get("metric") or "revenue").replace("_", " ")
+    # (topic, suggestion): a suggestion is dropped when the question already
+    # covers its topic, so chips never echo what was just asked.
     if route in ("numeric", "comparison"):
-        pool = [f"How has {company}'s {metric} trended over the last eight quarters?",
-                f"What did {company}'s management say about {metric}?",
-                f"List every risk factor in {company}'s latest filing"]
+        pool = [("trend", f"How has {company}'s {metric} trended over the last eight quarters?"),
+                ("management", f"What did {company}'s management say about {metric}?"),
+                ("risk", f"List every risk factor in {company}'s latest filing")]
     elif route in ("narrative", "recent"):
-        pool = [f"List every risk factor in {company}'s latest filing",
-                f"What litigation does {company} disclose, and what exposure is described?",
-                f"What was {company}'s revenue last quarter?"]
+        pool = [("risk", f"List every risk factor in {company}'s latest filing"),
+                ("litigation", f"What litigation does {company} disclose, and what exposure is described?"),
+                ("revenue", f"What was {company}'s revenue last quarter?")]
     else:
         return []
     lowered = question.lower()
-    return [s for s in pool if s.lower()[:38] not in lowered][:3]
+    topic_words = {"trend": ("trend", "eight quarters", "over time"),
+                   "management": ("management say", "management said"),
+                   "risk": ("risk",), "litigation": ("litigation", "lawsuit", "legal"),
+                   "revenue": ("revenue", "sales")}
+    return [s for topic, s in pool
+            if not any(w in lowered for w in topic_words[topic])][:3]
 
 
 def finish(state: AnswerState) -> dict:

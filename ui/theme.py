@@ -256,7 +256,7 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
   font-size: 0.8rem; font-weight: 500; padding: 6px 14px; width: 100%;
   transition: all 0.12s ease;
 }
-.st-key-chips [data-testid="stButton"] button:hover {
+[class*="st-key-chips"] [data-testid="stButton"] button:hover {
   background: var(--fa-chip-bg-hover); border-color: var(--fa-accent); color: var(--fa-strong);
 }
 
@@ -292,6 +292,10 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
 .fa-answer .body { font-size: 0.92rem; line-height: 1.65; }
 .fa-answer .body p { margin: 0 0 10px 0; }
 .fa-answer .body p:last-child { margin-bottom: 0; }
+.fa-answer .body ul { margin: 4px 0 10px 0; padding-left: 20px; }
+.fa-answer .body li { margin: 4px 0; }
+.fa-answer .body ul:last-child { margin-bottom: 0; }
+[class*="st-key-chips-fu-"] [data-testid="stButton"] button { font-size: 0.74rem; padding: 4px 10px; }
 .fa-answer .num { font-family: var(--fa-mono); font-weight: 600; color: var(--fa-strong); }
 .cref {
   font-family: var(--fa-mono); font-size: 0.72rem; color: var(--fa-accent);

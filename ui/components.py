@@ -57,12 +57,39 @@ def _delta_html(value: float, suffix: str = "%") -> str:
 
 
 def _decorate(text: str) -> str:
-    """Escape, then add number highlighting, citation chips, and paragraphs."""
+    """Escape, then add number highlighting, citation chips, paragraphs, and
+    real list markup for hyphen bullets (used when the user asks for a list)."""
     escaped = html.escape(text)
     escaped = _NUMBER_RE.sub(r'<span class="num">\1</span>', escaped)
     escaped = _CREF_RE.sub(r'<span class="cref">[\1]</span>', escaped)
-    paragraphs = escaped.split("\n\n")
-    return "".join(f"<p>{p.replace(chr(10), '<br>')}</p>" for p in paragraphs)
+
+    pieces: list[str] = []
+    bullets: list[str] = []
+    paragraph: list[str] = []
+
+    def flush_bullets() -> None:
+        if bullets:
+            pieces.append("<ul>" + "".join(f"<li>{b}</li>" for b in bullets) + "</ul>")
+            bullets.clear()
+
+    def flush_paragraph() -> None:
+        if paragraph:
+            pieces.append("<p>" + "<br>".join(paragraph) + "</p>")
+            paragraph.clear()
+
+    for line in escaped.split("\n"):
+        stripped = line.strip()
+        if stripped.startswith("- "):
+            flush_paragraph()
+            bullets.append(stripped[2:].strip())
+        elif stripped == "":
+            flush_paragraph()  # blank lines inside a bullet run keep the list
+        else:
+            flush_bullets()
+            paragraph.append(stripped)
+    flush_paragraph()
+    flush_bullets()
+    return "".join(pieces)
 
 
 def _hex_to_rgba(hex_color: str, alpha: float) -> str:
@@ -421,6 +448,16 @@ def suggestion_chips(questions: list[str], columns: int = 2) -> None:
         cols = st.columns(columns)
         for i, question in enumerate(questions):
             if cols[i % columns].button(question, key=f"chip_btn_{i}", width="stretch"):
+                st.session_state.pending_question = question
+                st.rerun()
+
+
+def followup_chips(questions: list[str], index: int) -> None:
+    """Suggested next questions under the latest answer."""
+    with st.container(key=f"chips-fu-{index}"):
+        cols = st.columns(len(questions))
+        for i, question in enumerate(questions):
+            if cols[i].button(question, key=f"fu_{index}_{i}", width="stretch"):
                 st.session_state.pending_question = question
                 st.rerun()
 

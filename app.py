@@ -57,23 +57,38 @@ for index, message in enumerate(state.messages):
     else:
         with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
             components.answer_card(message, index)
+            if index == len(state.messages) - 1 and message.get("suggestions"):
+                components.followup_chips(message["suggestions"], index)
 
 if state.awaiting_answer and state.messages:
     with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
         status = st.status("Working on it", expanded=True)
+        stream_area = st.empty()
+        draft = {"text": ""}
 
         def on_event(label: str) -> None:
             try:  # the graph narrates its route as it runs
                 status.update(label=label)
                 status.write(label)
+                if label == "Drafting with citations":
+                    draft["text"] = ""  # a verify retry starts a fresh draft
+                    stream_area.empty()
+            except Exception:
+                pass
+
+        def on_token(delta: str) -> None:
+            try:  # the answer takes shape live instead of appearing at once
+                draft["text"] += delta
+                stream_area.markdown(draft["text"])
             except Exception:
                 pass
 
         result = data.answer(state.messages[-1]["content"],
                              session_id=state.session_id,
                              api_key=api_key.current_key(),
-                             on_event=on_event)
+                             on_event=on_event, on_token=on_token)
         status.update(label="Done", state="complete", expanded=False)
+        stream_area.empty()
     state.messages.append({"role": "assistant", **result})
     state.awaiting_answer = False
     st.rerun()
