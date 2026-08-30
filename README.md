@@ -30,11 +30,16 @@ python3 -m venv .venv
 cp .env.example .env          # fill in SEC_USER_AGENT and OPENAI_API_KEY
 ```
 
-Run the UI (demo data until the week-3 pipeline lands):
+Run the UI:
 
 ```bash
 .venv/bin/streamlit run app.py --server.port 8517
 ```
+
+With no configuration it runs on demo data. With `.env` filled in and the
+Postgres container up (`docker start filings-analyst-db`, see
+[docs/DEPLOY.md](docs/DEPLOY.md)) it goes live: any SEC filer can be searched
+and ingested from the UI.
 
 Run the tests:
 
@@ -48,11 +53,13 @@ open `notebooks/01_chunking_comparison.ipynb` with the `.venv` kernel.
 ## Layout
 
 ```
-app.py, ui/       Streamlit app: theme, components, demo data, backend seam
-fa/               the pipeline: config, edgar_client, parse, chunking, embeddings
+app.py, ui/       Streamlit app: theme, components, typeahead search, backend seam
+fa/               the pipeline: EDGAR client, parsing, chunking, retrieval, facts,
+                  LangGraph answer graph, agent graph, web enrichment
+eval/             golden sets, judge, experiment harness, calibration tooling
 notebooks/        one experiment per eval axis; findings graduate into eval/
-tests/            behavior tests (parser boundaries, chunk budgets, rate limiting)
-docs/             PRD addendum v1.1
+tests/            behavior tests (parser boundaries, ranking, metrics, rendering)
+docs/             PRD addendum v1.1, class report, deployment guide
 ```
 
 Data sources: SEC EDGAR (cited per answer). Market quotes are delayed,
