@@ -25,9 +25,8 @@ langgraph>=1.2                 # answer graph, later the agent graph
 langgraph-checkpoint-postgres>=3.1
 psycopg-pool>=3.2
 
-# --- pipeline, week 4 ---
-sentence-transformers>=3.0     # local cross-encoder reranker (bge-reranker-v2-m3)
-
-# --- optional ---
+# --- optional (installed locally; excluded from cloud deploys: torch does
+# not fit small free tiers and USE_RERANK defaults off) ---
+# sentence-transformers>=3.0   # local cross-encoder reranker (bge-reranker-v2-m3)
 # crewai>=1.0                  # earnings-season brief crew (fa/brief_crew.py)
 # langchain-huggingface>=1.0   # only for the local embeddings eval variant

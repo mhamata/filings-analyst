@@ -47,6 +47,21 @@ _NO_KEY_ANSWER = ("No OpenAI API key is available. Add your key in the sidebar "
                   "(kept in session memory only) to ask live questions, or run "
                   "the server with OPENAI_API_KEY set.")
 
+_BYOK_REQUIRED_ANSWER = (
+    "This shared demo answers questions with your own OpenAI API key, so "
+    "nobody's budget is spent but yours. Add a project-scoped key with a "
+    "monthly cap in the sidebar; it stays in session memory, is sent only to "
+    "OpenAI, and is never stored. The dashboards above are free to explore "
+    "without a key.")
+
+
+def _effective_key(api_key: str | None) -> str | None:
+    """The key a request may use. In shared mode the operator's key is off
+    the table: user key or nothing."""
+    if settings.require_user_key:
+        return api_key
+    return api_key or (settings.openai_api_key or None)
+
 
 def _get_graph():
     global _graph
@@ -68,12 +83,16 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
     enrich turns web background on (UI default from settings); eval callers
     pass False so benchmark and calibration runs never touch the web."""
     started = time.time()
-    if not (api_key or settings.openai_api_key):
-        return {"answer": _NO_KEY_ANSWER, "route": "out_of_scope", "tier": None,
-                "citations": [], "latency_ms": 0}
+    key = _effective_key(api_key)
+    if not key:
+        message = (_BYOK_REQUIRED_ANSWER if settings.require_user_key
+                   else _NO_KEY_ANSWER)
+        return {"answer": message, "route": "out_of_scope", "tier": None,
+                "citations": [], "suggestions": [], "enrichment": None,
+                "latency_ms": 0}
 
     stream_modes = ["updates", "messages"] if on_token else ["updates"]
-    token = BYOK_KEY.set(api_key)  # ContextVar, never near the checkpoint
+    token = BYOK_KEY.set(key)  # ContextVar, never near the checkpoint
     enrich_token = ENRICH_ENABLED.set(
         settings.web_enrich if enrich is None else enrich)
     try:
@@ -125,12 +144,15 @@ def answer_agent(question: str, session_id: str = "", api_key: str | None = None
     from fa.agent_graph import build_agent_graph
 
     started = time.time()
-    if not (api_key or settings.openai_api_key):
-        return {"answer": _NO_KEY_ANSWER, "route": "out_of_scope", "tier": None,
+    key = _effective_key(api_key)
+    if not key:
+        message = (_BYOK_REQUIRED_ANSWER if settings.require_user_key
+                   else _NO_KEY_ANSWER)
+        return {"answer": message, "route": "out_of_scope", "tier": None,
                 "citations": [], "latency_ms": 0, "steps": 0}
 
     global _agent_graph
-    token = BYOK_KEY.set(api_key)
+    token = BYOK_KEY.set(key)
     try:
         with _lock:
             if _agent_graph is None:
@@ -189,8 +211,12 @@ def rate(query_id: int | None, value: int) -> None:
 
 def ingest(ticker: str, api_key: str | None = None) -> dict:
     """Lazy ingestion for the UI: one company, fetched and embedded once."""
+    key = _effective_key(api_key)
+    if not key:
+        raise RuntimeError("This shared demo ingests new companies with your "
+                           "own OpenAI key; add one in the sidebar first.")
     from fa.ingest import ingest_ticker
-    return ingest_ticker(ticker, since="2025-01-01", limit=4, api_key=api_key)
+    return ingest_ticker(ticker, since="2025-01-01", limit=4, api_key=key)
 
 
 def recent_filings(limit: int = 6) -> list[dict]:

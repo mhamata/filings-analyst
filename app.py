@@ -7,11 +7,16 @@ Run:  streamlit run app.py
 """
 from __future__ import annotations
 
+import os
 import uuid
 
 import streamlit as st
 
 from ui import api_key, components, data, theme
+
+# Per-session question cap: a shared URL should not be a free-for-all even
+# when users bring their own keys (the database and EDGAR etiquette are ours).
+SESSION_QUESTION_LIMIT = int(os.environ.get("SESSION_QUESTION_LIMIT", "40"))
 
 st.set_page_config(
     page_title="Filings Analyst",
@@ -25,12 +30,17 @@ state = st.session_state
 state.setdefault("messages", [])
 state.setdefault("awaiting_answer", False)
 state.setdefault("session_id", uuid.uuid4().hex)
+state.setdefault("questions_asked", 0)
 
 # A clicked suggestion chip lands here (set just before st.rerun in components).
 pending = state.pop("pending_question", None)
 if pending:
-    state.messages.append({"role": "user", "content": pending})
-    state.awaiting_answer = True
+    if state.questions_asked < SESSION_QUESTION_LIMIT:
+        state.messages.append({"role": "user", "content": pending})
+        state.awaiting_answer = True
+        state.questions_asked += 1
+    else:
+        state.rate_limited = True
 
 selected_ticker = components.sidebar()
 components.page_header()
@@ -93,9 +103,17 @@ if state.awaiting_answer and state.messages:
     state.awaiting_answer = False
     st.rerun()
 
+if state.pop("rate_limited", False):
+    st.caption(f"Session limit reached ({SESSION_QUESTION_LIMIT} questions). "
+               "Refresh the page to start a new session.")
+
 typed_question = st.chat_input(
     "Ask about revenue, risks, or anything in a 10-K, 10-Q, or 8-K")
 if typed_question:
+    if state.questions_asked >= SESSION_QUESTION_LIMIT:
+        state.rate_limited = True
+        st.rerun()
     state.messages.append({"role": "user", "content": typed_question})
     state.awaiting_answer = True
+    state.questions_asked += 1
     st.rerun()

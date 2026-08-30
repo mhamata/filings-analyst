@@ -45,6 +45,11 @@ class Settings:
     # Web background enrichment (UI default; eval paths always run without).
     web_enrich: bool
 
+    # Sharing hardening: when true, answers and ingestion run only on a
+    # user-provided key, never the operator's, so a shared URL cannot spend
+    # the operator's OpenAI budget. Dashboards stay free (no LLM involved).
+    require_user_key: bool
+
 
 settings = Settings(
     sec_user_agent=os.environ.get(
@@ -63,4 +68,5 @@ settings = Settings(
     context_budget_tokens=int(os.environ.get("CONTEXT_BUDGET_TOKENS", "6000")),
     use_rerank=os.environ.get("USE_RERANK", "0") == "1",
     web_enrich=os.environ.get("WEB_ENRICH", "1") == "1",
+    require_user_key=os.environ.get("REQUIRE_USER_KEY", "0") == "1",
 )
