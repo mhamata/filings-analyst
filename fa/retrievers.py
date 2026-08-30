@@ -1,0 +1,234 @@
+"""Retrieval: two custom retrievers, RRF fusion, optional rerank, parent expansion.
+
+The composition mirrors PRD Section 10, one stage per class, each ablatable:
+
+    dense (pgvector) --\
+                        >-- RRF fusion --> cross-encoder rerank --> parents
+    lexical (tsvector)--/
+
+Both base retrievers subclass LangChain's BaseRetriever: our SQL, the
+framework's contract, so anything that speaks Retriever can use them. Fusion
+is our own twenty lines of reciprocal rank fusion (LangChain 1.x moved its
+EnsembleRetriever to the legacy package; owning RRF is simpler and reads
+better). Why RRF at all: cosine scores and ts_rank scores are not comparable,
+so fusion uses only the ranks: each list contributes 1 / (k + rank).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from langchain_core.callbacks import CallbackManagerForRetrieverRun
+from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
+from langchain_core.retrievers import BaseRetriever
+from pgvector import Vector
+
+from fa import db
+
+_CHUNK_COLUMNS = """id, accession, document_id, ordinal, parent_start, parent_end,
+                    section_label, header, content"""
+
+
+def _row_to_document(row: tuple, score: float) -> Document:
+    (chunk_id, accession, document_id, ordinal, parent_start, parent_end,
+     section_label, header, content) = row
+    return Document(page_content=content, metadata={
+        "chunk_id": chunk_id, "accession": accession, "document_id": document_id,
+        "ordinal": ordinal, "parent_start": parent_start, "parent_end": parent_end,
+        "section_label": section_label, "header": header, "score": score,
+    })
+
+
+def _filter_clause(ciks: list[int] | None, forms: list[str] | None,
+                   accessions: list[str] | None) -> tuple[str, list[Any]]:
+    clauses, params = [], []
+    if ciks:
+        clauses.append("cik = any(%s)")
+        params.append(ciks)
+    if forms:
+        clauses.append("form = any(%s)")
+        params.append(forms)
+    if accessions:
+        clauses.append("accession = any(%s)")
+        params.append(accessions)
+    return (" and ".join(clauses) or "true"), params
+
+
+class DenseFilingRetriever(BaseRetriever):
+    """Cosine search over pgvector, with metadata filters pushed into SQL."""
+    model_config = {"arbitrary_types_allowed": True}
+
+    embeddings: Embeddings
+    k: int = 30
+    ciks: list[int] | None = None
+    forms: list[str] | None = None
+    accessions: list[str] | None = None
+
+    def _get_relevant_documents(self, query: str, *,
+                                run_manager: CallbackManagerForRetrieverRun) -> list[Document]:
+        query_vector = Vector(self.embeddings.embed_query(query))
+        where, params = _filter_clause(self.ciks, self.forms, self.accessions)
+        conn = db.connect()
+        try:
+            conn.execute("set local hnsw.ef_search = 100")  # recall over latency
+            rows = conn.execute(
+                f"""select {_CHUNK_COLUMNS}, 1 - (embedding <=> %s) as score
+                    from chunks where {where}
+                    order by embedding <=> %s limit %s""",
+                [query_vector, *params, query_vector, self.k]).fetchall()
+        finally:
+            conn.close()
+        return [_row_to_document(row[:-1], float(row[-1])) for row in rows]
+
+
+class LexicalFilingRetriever(BaseRetriever):
+    """BM25-style keyword search over the tsvector column.
+
+    Exists because filings are full of exact tokens ("Item 1A", product and
+    segment names) that dense embeddings blur. websearch_to_tsquery accepts
+    quoted phrases and never throws on odd punctuation; ts_rank_cd rewards
+    term proximity.
+    """
+    k: int = 30
+    ciks: list[int] | None = None
+    forms: list[str] | None = None
+    accessions: list[str] | None = None
+
+    def _get_relevant_documents(self, query: str, *,
+                                run_manager: CallbackManagerForRetrieverRun) -> list[Document]:
+        where, params = _filter_clause(self.ciks, self.forms, self.accessions)
+        conn = db.connect()
+        try:
+            rows = conn.execute(
+                f"""select {_CHUNK_COLUMNS},
+                           ts_rank_cd(tsv, websearch_to_tsquery('english', %s)) as score
+                    from chunks
+                    where {where} and tsv @@ websearch_to_tsquery('english', %s)
+                    order by score desc limit %s""",
+                [query, *params, query, self.k]).fetchall()
+        finally:
+            conn.close()
+        return [_row_to_document(row[:-1], float(row[-1])) for row in rows]
+
+
+class RrfFusionRetriever(BaseRetriever):
+    """Reciprocal rank fusion over any set of retrievers.
+
+    Scores are ignored on purpose; only ranks matter. A chunk near the top of
+    both lists wins; a chunk only one method found still survives. k=60 is the
+    standard constant (Cormack, Clarke, Buettcher 2009) and rarely needs tuning.
+    """
+    model_config = {"arbitrary_types_allowed": True}
+
+    retrievers: list[BaseRetriever]
+    rrf_k: int = 60
+    top_n: int = 30
+
+    def _get_relevant_documents(self, query: str, *,
+                                run_manager: CallbackManagerForRetrieverRun) -> list[Document]:
+        scores: dict[int, float] = {}
+        best_document: dict[int, Document] = {}
+        for retriever in self.retrievers:
+            for rank, document in enumerate(retriever.invoke(query), start=1):
+                chunk_id = document.metadata["chunk_id"]
+                scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (self.rrf_k + rank)
+                best_document.setdefault(chunk_id, document)
+        fused = sorted(scores, key=scores.get, reverse=True)[:self.top_n]
+        documents = []
+        for chunk_id in fused:
+            document = best_document[chunk_id]
+            document.metadata["score"] = scores[chunk_id]
+            documents.append(document)
+        return documents
+
+
+def build_hybrid_retriever(embeddings: Embeddings, ciks: list[int] | None = None,
+                           forms: list[str] | None = None, k_each: int = 30,
+                           use_lexical: bool = True, top_n: int = 30) -> BaseRetriever:
+    """The eval harness toggles use_lexical to measure what hybrid buys."""
+    dense = DenseFilingRetriever(embeddings=embeddings, k=k_each, ciks=ciks, forms=forms)
+    if not use_lexical:
+        return dense
+    lexical = LexicalFilingRetriever(k=k_each, ciks=ciks, forms=forms)
+    return RrfFusionRetriever(retrievers=[dense, lexical], top_n=top_n)
+
+
+class CrossEncoderReranker:
+    """bge-reranker scores (query, passage) pairs jointly: slower, far more
+    accurate, which is why it runs on 30 fused candidates and not the corpus.
+
+    Lazy import: sentence-transformers pulls torch (gigabytes), so the stage is
+    optional until the dependency is installed. The eval matrix has a rerank
+    on/off row either way.
+    """
+
+    def __init__(self, model_name: str = "BAAI/bge-reranker-v2-m3"):
+        try:
+            from sentence_transformers import CrossEncoder
+        except ImportError as error:
+            raise ImportError(
+                "Reranking needs: pip install sentence-transformers") from error
+        self.model = CrossEncoder(model_name, max_length=1024)
+
+    def rerank(self, query: str, documents: list[Document], top_n: int = 8) -> list[Document]:
+        if not documents:
+            return []
+        pairs = [(query, f"{d.metadata['header']}\n{d.page_content}") for d in documents]
+        scores = self.model.predict(pairs, batch_size=16)
+        for document, score in zip(documents, scores):
+            document.metadata["score"] = float(score)
+        return sorted(documents, key=lambda d: d.metadata["score"], reverse=True)[:top_n]
+
+
+# ------------------------------------------------------------ parent windows --
+
+@dataclass
+class ContextBlock:
+    n: int                 # citation number the model will emit as [n]
+    accession: str
+    header: str
+    text: str
+    chunk_ids: list[int]
+    url: str
+
+
+def expand_parents(documents: list[Document], budget_tokens: int = 6000) -> list[ContextBlock]:
+    """Children matched; parents get read (PRD 10.5).
+
+    For each top child, load every chunk in its parent window, deduplicate
+    overlapping windows, and emit numbered context blocks until the token
+    budget is spent. Matching wants precision; the model wants context.
+    """
+    blocks: list[ContextBlock] = []
+    used_windows: set[tuple] = set()
+    total_tokens = 0
+    conn = db.connect()
+    try:
+        for document in documents:
+            window = (document.metadata["document_id"],
+                      document.metadata["parent_start"], document.metadata["parent_end"])
+            if window in used_windows:
+                continue
+            used_windows.add(window)
+            rows = conn.execute(
+                """select c.id, c.content, c.token_count, c.header, d.url
+                   from chunks c join documents d on d.id = c.document_id
+                   where c.document_id = %s and c.ordinal between %s and %s
+                   order by c.ordinal""", window).fetchall()
+            if not rows:
+                continue
+            window_tokens = sum(r[2] for r in rows)
+            if total_tokens + window_tokens > budget_tokens and blocks:
+                break
+            total_tokens += window_tokens
+            blocks.append(ContextBlock(
+                n=len(blocks) + 1,
+                accession=document.metadata["accession"],
+                header=rows[0][3],
+                text="\n\n".join(r[1] for r in rows),
+                chunk_ids=[r[0] for r in rows],
+                url=rows[0][4]))
+    finally:
+        conn.close()
+    return blocks
