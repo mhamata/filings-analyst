@@ -5,12 +5,33 @@
       "name": "filings-analyst-ui",
       "runtimeExecutable": "/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python",
       "runtimeArgs": [
-        "-m", "streamlit", "run", "app.py",
-        "--server.headless", "true",
-        "--server.port", "8517",
-        "--server.runOnSave", "true"
+        "-m",
+        "streamlit",
+        "run",
+        "app.py",
+        "--server.headless",
+        "true",
+        "--server.port",
+        "8517",
+        "--server.runOnSave",
+        "true"
       ],
       "port": 8517
+    },
+    {
+      "name": "judge-grading",
+      "runtimeExecutable": "/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python",
+      "runtimeArgs": [
+        "-m",
+        "streamlit",
+        "run",
+        "eval/grade_app.py",
+        "--server.headless",
+        "true",
+        "--server.port",
+        "8518"
+      ],
+      "port": 8518
     }
   ]
 }
