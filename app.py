@@ -1,0 +1,86 @@
+"""Filings Analyst — Streamlit UI.
+
+Runs standalone on demo data today; when the RAG backend lands, `ui/data.py`
+switches to `fa.pipeline` automatically and this file does not change.
+
+Run:  streamlit run app.py
+"""
+from __future__ import annotations
+
+import uuid
+
+import streamlit as st
+
+from ui import api_key, components, data, theme
+
+st.set_page_config(
+    page_title="Filings Analyst",
+    page_icon=":material/monitoring:",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+theme.inject()
+
+state = st.session_state
+state.setdefault("messages", [])
+state.setdefault("awaiting_answer", False)
+state.setdefault("session_id", uuid.uuid4().hex)
+
+# A clicked suggestion chip lands here (set just before st.rerun in components).
+pending = state.pop("pending_question", None)
+if pending:
+    state.messages.append({"role": "user", "content": pending})
+    state.awaiting_answer = True
+
+selected_ticker = components.sidebar()
+components.page_header()
+components.company_strip(selected_ticker)
+st.markdown("<hr>", unsafe_allow_html=True)
+
+ASSISTANT_AVATAR = ":material/monitoring:"
+USER_AVATAR = ":material/person:"
+
+if not state.messages:
+    components.hero()
+    components.suggestion_chips(data.example_questions())
+else:
+    with st.container(key="newchat"):
+        if st.button("New conversation", key="clear_chat"):
+            state.messages = []
+            state.awaiting_answer = False
+            st.rerun()
+
+for index, message in enumerate(state.messages):
+    if message["role"] == "user":
+        with st.chat_message("user", avatar=USER_AVATAR):
+            components.user_message(message["content"])
+    else:
+        with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
+            components.answer_card(message, index)
+
+if state.awaiting_answer and state.messages:
+    with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
+        status = st.status("Working on it", expanded=True)
+
+        def on_event(label: str) -> None:
+            try:  # the graph narrates its route as it runs
+                status.update(label=label)
+                status.write(label)
+            except Exception:
+                pass
+
+        result = data.answer(state.messages[-1]["content"],
+                             session_id=state.session_id,
+                             api_key=api_key.current_key(),
+                             on_event=on_event)
+        status.update(label="Done", state="complete", expanded=False)
+    state.messages.append({"role": "assistant", **result})
+    state.awaiting_answer = False
+    st.rerun()
+
+typed_question = st.chat_input(
+    "Ask about revenue, risks, or anything in a 10-K, 10-Q, or 8-K")
+if typed_question:
+    state.messages.append({"role": "user", "content": typed_question})
+    state.awaiting_answer = True
+    st.rerun()
