@@ -62,6 +62,40 @@ class _VerificationFailedGraph:
         }}
 
 
+class _EvidenceGapGraph:
+    def __init__(self, code: str, *, as_result_code: bool = False):
+        self.code = code
+        self.as_result_code = as_result_code
+
+    def stream(self, state, config, stream_mode):
+        outcome = {
+            "answer": "The requested evidence is not available in the filing corpus.",
+            "route": "narrative",
+            "citations": [],
+            "analysis": {"tickers": ["AAPL"], "route": "narrative"},
+        }
+        if self.as_result_code:
+            outcome["result_code"] = self.code
+        else:
+            outcome[self.code] = True
+        yield "updates", {"finish": outcome}
+
+
+class _EvidenceGapAgentGraph:
+    def __init__(self, code: str):
+        self.code = code
+
+    def stream(self, state, stream_mode, config=None):
+        yield {"finish": {
+            "answer": "The requested evidence is not available in the filing corpus.",
+            "route": "agent",
+            "citations": [],
+            "steps": 1,
+            "tickers": ["MSFT"],
+            "error_code": self.code,
+        }}
+
+
 class _ConcurrentAgentGraph:
     def __init__(self, barrier: threading.Barrier):
         self.barrier = barrier
@@ -159,6 +193,64 @@ def test_verification_failure_survives_the_public_answer_contract(monkeypatch):
     assert result["source_state"] == "unavailable"
     assert result["tier"] is None
     assert logged[0]["error_code"] == "verification_failed"
+
+
+@pytest.mark.parametrize("code,as_result_code", [
+    ("evidence_unavailable", False),
+    ("outside_corpus_transcript", True),
+])
+def test_evidence_gap_survives_fixed_answer_contract_and_logging(
+    monkeypatch, code, as_result_code,
+):
+    _allow_offline_answers(
+        monkeypatch, _EvidenceGapGraph(code, as_result_code=as_result_code)
+    )
+    logged = []
+    monkeypatch.setattr(
+        pipeline, "_log_query",
+        lambda session_id, question, result: logged.append(result) or 43,
+    )
+
+    result = pipeline.answer(
+        "What does Apple disclose?", session_id="gap", context_ticker="AAPL",
+        enrich=False,
+    )
+
+    assert result["error_code"] == code
+    assert result["source_state"] == "unavailable"
+    assert result[code] is True
+    assert result["tickers"] == ["AAPL"]
+    assert logged[0]["error_code"] == code
+    assert pipeline._cacheable_response(result) is None
+
+
+@pytest.mark.parametrize("code", [
+    "evidence_unavailable",
+    "outside_corpus_transcript",
+])
+def test_evidence_gap_survives_agent_answer_contract_and_logging(monkeypatch, code):
+    monkeypatch.setattr(pipeline, "_effective_key", lambda _key: "test-key")
+    monkeypatch.setattr(
+        pipeline, "_get_agent_graph", lambda: _EvidenceGapAgentGraph(code)
+    )
+    monkeypatch.setattr(
+        pipeline, "_reserve_question",
+        lambda *args, **kwargs: pipeline._Reservation(True),
+    )
+    monkeypatch.setattr(pipeline, "_record_usage", lambda *args, **kwargs: None)
+    logged = []
+    monkeypatch.setattr(
+        pipeline, "_log_query",
+        lambda session_id, question, result: logged.append(result) or 44,
+    )
+
+    result = pipeline.answer_agent("What did Microsoft's call say?")
+
+    assert result["error_code"] == code
+    assert result["source_state"] == "unavailable"
+    assert result[code] is True
+    assert result["tickers"] == ["MSFT"]
+    assert logged[0]["error_code"] == code
 
 
 def test_two_agent_requests_can_execute_at_the_same_time(monkeypatch):

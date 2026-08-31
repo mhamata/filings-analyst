@@ -48,6 +48,7 @@ class AnswerState(TypedDict, total=False):
     facts_payload: dict | None
     blocks: list[dict]
     selected_accessions: list[str]
+    latest_filing_status: dict | None
     draft: str
     feedback: str
     retries: int
@@ -56,6 +57,8 @@ class AnswerState(TypedDict, total=False):
     suggestions: list[str]
     enrichment: dict | None
     verification_failed: bool
+    evidence_unavailable: bool
+    outside_corpus_transcript: bool
     route: str
     tier: int | None
 
@@ -105,7 +108,9 @@ GENERATE_SYSTEM = """You are Filings Analyst. You explain SEC filings.
 Rules:
 1. Answer only from the CONTEXT and FACTS provided. If they do not contain the
    answer, say exactly what is missing. Never guess. Answer only what was
-   asked; do not volunteer additional figures or recaps.
+   asked; do not volunteer additional figures or recaps. Retrieved excerpts
+   cannot prove that a complete filing omits a detail: describe only the
+   grouping or disclosure shown in the cited excerpt.
 2. Cite every factual sentence with the block number in square brackets, like [2].
    Every structured fact has an evidence_id such as F1. Cite a number from that
    fact with its exact marker, such as [F1]; never use a generic [F]. A number
@@ -132,7 +137,12 @@ REWRITE_SYSTEM = """Rewrite the user's follow-up as one standalone question abou
 SEC filings, resolving pronouns and references from the conversation. Keep every
 constraint (company, metric, period). Return only the rewritten question."""
 
-_TICKER_FALLBACK_RE = re.compile(r"\$?\b([A-Z]{1,5})\b")
+_TICKER_FALLBACK_RE = re.compile(
+    r"\$[A-Za-z]{1,5}\b|\b[A-Z]{1,5}\b"
+)
+_LOWERCASE_TICKER_ALIASES = {
+    "aapl", "amzn", "googl", "msft", "nvda", "tsla",
+}
 _CLAIM_RE = re.compile(
     r"((?:\$\s*)?\(?-?[\d,]+(?:\.\d+)?\)?\s+"
     r"(?:per\s+(?:basic\s+|diluted\s+)?share|per share)"
@@ -143,6 +153,109 @@ _CLAIM_RE = re.compile(
     r")",
     re.IGNORECASE)
 _FACT_MARKER_RE = re.compile(r"\[F(\d+)\]", re.IGNORECASE)
+_PLAIN_COUNT_RE = re.compile(
+    r"(?<![A-Za-z0-9$])(?:\d{1,3}(?:,\d{3})+|\d+)(?![A-Za-z0-9])"
+)
+_LATEST_QUARTER_RE = re.compile(
+    r"\b(?:last|latest|most\s+recent)\s+(?:reported\s+|fiscal\s+)?quarter\b",
+    re.IGNORECASE,
+)
+_LATEST_EARNINGS_RE = re.compile(
+    r"\b(?:last|latest|most\s+recent)\s+earnings\b|\bthelast\s+earnings\b",
+    re.IGNORECASE,
+)
+_VEHICLE_DELIVERY_TERM_RE = re.compile(
+    r"\bveh(?:ic|ci)les?\b.*\bdeliver(?:y|ies)\b|"
+    r"\bdeliver(?:y|ies)\b.*\bveh(?:ic|ci)les?\b",
+    re.IGNORECASE,
+)
+_DELIVERY_BREAKDOWN_RE = re.compile(
+    r"\bnumbers?\b|\bby\s+models?\b|\bbreak\s+(?:it|them\s+)?down\b",
+    re.IGNORECASE,
+)
+_INVESTMENT_ADVICE_RE = re.compile(
+    r"\b(?:buy|sell|hold|invest|price target|predict|forecast|go up|go down|"
+    r"stock price|worth buying|outperform)\b",
+    re.IGNORECASE,
+)
+_FUTURE_DELIVERY_RE = re.compile(
+    r"\b(?:estimates?|project(?:s|ed|ions?)?|future|upcoming|anticipated|"
+    r"targets?)\b|"
+    r"\bnext\s+(?:fiscal\s+)?quarter\b|"
+    r"\bnext\s+(?:month|year|week)\b|\blater\s+this\s+year\b|"
+    r"\bwill\b.{0,80}\b(?:deliveries|delivery\s+numbers?)\b|"
+    r"\b(?:deliveries|delivery\s+numbers?)\b.{0,80}\bwill\b",
+    re.IGNORECASE,
+)
+_GENERIC_DELIVERY_BREAKDOWN_WORDS = {
+    "and", "are", "break", "broken", "by", "can", "delivery", "down",
+    "give", "it", "latest", "me", "model", "models", "most", "numbers",
+    "please", "recent", "show", "the", "them", "vehicle", "vehicles",
+    "vehcile", "vehciles", "was", "were", "what", "you",
+}
+_CALL_SUMMARY_RE = re.compile(
+    r"\b(?:summari[sz]e|recap|highlights?|happened|takeaways?)\b.{0,80}"
+    r"\b(?:latest|recent)\s+call\b",
+    re.IGNORECASE,
+)
+_CALL_DEBT_RE = re.compile(
+    r"\b(?:margin\s+calls?|call[-\s]+(?:options?|provisions?|prices?|"
+    r"redemptions?|features?|risks?)|callable\s+(?:notes?|debt|bonds?|"
+    r"securities))\b",
+    re.IGNORECASE,
+)
+_CALL_ONLY_RE = re.compile(
+    r"\b(?:earnings|conference)\s+call\b|"
+    r"\b(?:investor|quarterly)\s+call\b|"
+    r"\bcall\s+transcript\b|"
+    r"\bq\s*(?:&|and)\s*a\b|"
+    r"\banalysts?\s+(?:asked|questioned)\b|"
+    r"\b(?:say|said|siad|state|stated|comment|commented|discuss|discussed|"
+    r"ask|asked|answer|answered|respond|responded)\b.{0,80}"
+    r"\b(?:on|during|in)\s+(?:the\s+)?"
+    r"(?:[A-Za-z0-9.&'’-]+['’]s\s+)?"
+    r"(?:(?:latest|recent|investor|quarterly)\s+)?call\b|"
+    r"\b(?:call|q\s*(?:&|and)\s*a)\b.{0,40}\b(?:tone|sounded|sound)\b|"
+    r"\b(?:tone|sounded|sound)\b.{0,40}\b(?:call|q\s*(?:&|and)\s*a)\b",
+    re.IGNORECASE,
+)
+_PERSON_NAME_PATTERN = (
+    r"[A-Z][A-Za-z'’.-]+(?:\s+[A-Z]\.)?\s+[A-Z][A-Za-z'’.-]+"
+)
+_DIRECT_ATTRIBUTION_RE = re.compile(
+    rf"\b(?P<speaker>{_PERSON_NAME_PATTERN})\s+"
+    r"(?:said|stated|told|explained|noted|announced|indicated|commented|"
+    r"confirmed|added|wrote|expects?|believes?|predicts?|forecasts?)\b"
+    r"(?P<topic>.*?)(?=\[(?:F|W)?\d+\]|$)",
+    re.DOTALL,
+)
+_ACCORDING_TO_ATTRIBUTION_RE = re.compile(
+    rf"\b(?i:according\s+to)\s+(?P<speaker>{_PERSON_NAME_PATTERN})\s*,?\s*"
+    r"(?P<topic>.*?)(?=\[(?:F|W)?\d+\]|$)",
+    re.DOTALL,
+)
+_QUESTION_PERSON_PATTERN = (
+    r"[A-Za-z'’-]+(?:\s+[A-Za-z'’-]+){1,2}"
+)
+_QUESTION_PERSON_ATTRIBUTION_PATTERNS = (
+    re.compile(
+        rf"\b(?i:(?:what|how)\s+(?:did|does|has))\s+"
+        rf"(?P<speaker>{_QUESTION_PERSON_PATTERN})\s+"
+        r"(?i:say|said|siad|state|stated|explain|comment)\b(?P<topic>.*)$",
+        re.DOTALL,
+    ),
+    re.compile(
+        rf"\b(?i:what)\s+(?!did\b|does\b|has\b)"
+        rf"(?P<speaker>{_QUESTION_PERSON_PATTERN})\s+"
+        r"(?i:said|siad|stated|explained|commented)\b(?P<topic>.*)$",
+        re.DOTALL,
+    ),
+)
+_FLATTENED_VEHICLE_ROW_RE = re.compile(
+    r"\b(?P<label>(?:Model\s+3\s*/\s*Y|Other\s+Models?|Total)\s+"
+    r"(?:production|deliveries))\b",
+    re.IGNORECASE,
+)
 _SCALE = {"trillion": 1e12, "tn": 1e12, "billion": 1e9, "bn": 1e9, "b": 1e9,
           "million": 1e6, "mm": 1e6, "m": 1e6, "thousand": 1e3, "k": 1e3}
 _MONTH_PATTERN = (
@@ -276,10 +389,85 @@ def _explicit_calendar_frame(question: str) -> str | None:
     return f"CY{match.group(2)}Q{match.group(1)}" if match else None
 
 
+def _question_requests_latest_quarter(question: str) -> bool:
+    return bool(_LATEST_QUARTER_RE.search(question))
+
+
+def _question_requests_latest_earnings(question: str) -> bool:
+    return bool(_LATEST_EARNINGS_RE.search(question))
+
+
+def _question_requests_vehicle_delivery_breakdown(question: str) -> bool:
+    """Detect an unperioded quarterly delivery-table request, including typo."""
+    return bool(
+        _VEHICLE_DELIVERY_TERM_RE.search(question)
+        and _DELIVERY_BREAKDOWN_RE.search(question)
+    )
+
+
+def _is_generic_delivery_breakdown_question(question: str) -> bool:
+    words = set(re.findall(r"[a-z]+", question.casefold()))
+    return bool(words) and words <= _GENERIC_DELIVERY_BREAKDOWN_WORDS
+
+
+def _question_requests_future_period(question: str) -> bool:
+    today = date.today()
+    current_quarter = (today.month - 1) // 3 + 1
+    if any(
+        (year, quarter) >= (today.year, current_quarter)
+        for year, quarter in _explicit_quarters(question)
+    ):
+        return True
+    if any(value > today.isoformat() for value in _explicit_dates(question)):
+        return True
+    return any(
+        int(year) > today.year
+        for year in re.findall(r"\b20\d{2}\b", question)
+    )
+
+
+def _question_requests_reported_delivery_data(question: str) -> bool:
+    if re.search(
+        r"\b(?:actual|historical|last|latest|past|previous|prior|recent|"
+        r"reported|was|were|did)\b",
+        question,
+        re.IGNORECASE,
+    ):
+        return True
+    has_explicit_period = bool(
+        _explicit_dates(question)
+        or _explicit_quarters(question)
+        or re.search(r"\b20\d{2}\b", question)
+    )
+    return has_explicit_period and not _question_requests_future_period(question)
+
+
+def _question_requests_call_transcript(question: str) -> bool:
+    """Return true only for explicit call/Q&A requests, never bare earnings."""
+    if _CALL_ONLY_RE.search(question):
+        return True
+    return bool(
+        _CALL_SUMMARY_RE.search(question) and not _CALL_DEBT_RE.search(question)
+    )
+
+
+def _question_person_attribution(question: str):
+    for pattern in _QUESTION_PERSON_ATTRIBUTION_PATTERNS:
+        match = pattern.search(question)
+        if match:
+            return match
+    return None
+
+
+def _question_requests_person_attribution(question: str) -> bool:
+    return _question_person_attribution(question) is not None
+
+
 def _question_names_company(question: str, company_name: str) -> bool:
     lowered = question.lower()
     short_name = re.sub(
-        r"\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|plc)$",
+        r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|"
+        r"limited|ltd\.?|llc|plc)$",
         "",
         company_name.strip(),
         flags=re.IGNORECASE,
@@ -307,6 +495,12 @@ def rewrite(state: AnswerState) -> dict:
 
 def analyze(state: AnswerState) -> dict:
     question = state["standalone_question"]
+    latest_quarter = _question_requests_latest_quarter(question)
+    latest_earnings = _question_requests_latest_earnings(question)
+    vehicle_delivery_breakdown = _question_requests_vehicle_delivery_breakdown(
+        question
+    )
+    call_only = _question_requests_call_transcript(question)
     companies = _ingested_companies()
     known = {ticker: cik for ticker, (cik, _) in companies.items()}
     structured = _model(fast=True).with_structured_output(Analysis)
@@ -321,17 +515,51 @@ def analyze(state: AnswerState) -> dict:
                     "period_type": None, "fiscal_year": None, "latest": True,
                     "forms": [], "search_queries": [question]}
     # Regex fallback: catch tickers the model missed ($AAPL, bare AAPL).
-    found = {t for t in _TICKER_FALLBACK_RE.findall(question) if t in known}
+    found = {
+        ticker.removeprefix("$").upper()
+        for ticker in _TICKER_FALLBACK_RE.findall(question)
+        if ticker.removeprefix("$").upper() in known
+    }
+    found.update(
+        alias.upper()
+        for alias in _LOWERCASE_TICKER_ALIASES
+        if alias.upper() in known and re.search(
+            rf"(?<![A-Za-z0-9$]){re.escape(alias)}(?![A-Za-z0-9])",
+            question,
+        )
+    )
     named = {
         ticker for ticker, (_, name) in companies.items()
         if _question_names_company(question, name)
     }
-    analysis["tickers"] = [t for t in analysis.get("tickers", []) if t in known] \
-        or sorted(found) or sorted(named)
-    has_explicit_company = bool(found or named) or bool(analysis["tickers"])
+    model_tickers = [
+        ticker for ticker in analysis.get("tickers", []) if ticker in known
+    ]
+    explicit_tickers = sorted(found | named)
     context_ticker = (state.get("context_ticker") or "").upper()
-    if not has_explicit_company and context_ticker in known:
+    if explicit_tickers:
+        analysis["tickers"] = explicit_tickers
+    elif context_ticker in known:
+        # A selected ticker is the deterministic scope for an otherwise
+        # company-free question; model guesses must not widen it to a basket.
         analysis["tickers"] = [context_ticker]
+    else:
+        analysis["tickers"] = model_tickers
+    deterministic_delivery_scope = bool(
+        vehicle_delivery_breakdown
+        and not _INVESTMENT_ADVICE_RE.search(question)
+        and not _FUTURE_DELIVERY_RE.search(question)
+        and not _question_requests_future_period(question)
+        and (
+            explicit_tickers
+            or _is_generic_delivery_breakdown_question(question)
+        )
+        and (
+            analysis.get("route") != "out_of_scope"
+            or _is_generic_delivery_breakdown_question(question)
+            or _question_requests_reported_delivery_data(question)
+        )
+    )
     explicit_end = _explicit_period_end(question)
     if explicit_end:
         analysis["period_end"] = explicit_end
@@ -345,6 +573,48 @@ def analyze(state: AnswerState) -> dict:
     explicit_frame = _explicit_calendar_frame(question)
     if explicit_frame:
         analysis["calendar_frame"] = explicit_frame
+    if deterministic_delivery_scope:
+        # This is a filing-table lookup even if the analyzer model labels the
+        # misspelled, company-free wording as out of scope.
+        analysis["route"] = "narrative"
+        analysis["metric"] = None
+        analysis["search_queries"] = [
+            "vehicle deliveries by model",
+            "Model 3/Y Other models total deliveries",
+        ]
+    if latest_quarter and not (explicit_end or explicit_frame):
+        # Relative-quarter language is a hard query constraint. Model output
+        # cannot widen it to several plausible historical periods.
+        analysis["latest"] = True
+        analysis["period_type"] = "quarter"
+        analysis["period_end"] = None
+        analysis["calendar_frame"] = None
+        analysis["fiscal_year"] = None
+    elif latest_earnings and not call_only and not (explicit_end or explicit_frame):
+        analysis["latest"] = True
+        # In this SEC-only corpus, a bare earnings request means the filed
+        # earnings-release exhibit rather than a model-selected newer form.
+        analysis["forms"] = ["8-K"]
+        analysis["period_end"] = None
+        analysis["calendar_frame"] = None
+        analysis["fiscal_year"] = None
+    elif (
+        deterministic_delivery_scope
+        and not (explicit_end or explicit_frame)
+        and not re.search(r"\b20\d{2}\b", question)
+    ):
+        # Delivery breakdowns live in quarterly earnings-release tables. For
+        # an otherwise unperioded request, use the newest filed table instead
+        # of mixing matching rows from several historical releases.
+        analysis["latest"] = True
+        analysis["period_type"] = "quarter"
+        analysis["forms"] = ["8-K"]
+        analysis["period_end"] = None
+        analysis["calendar_frame"] = None
+        analysis["fiscal_year"] = None
+    if call_only:
+        analysis["route"] = "narrative"
+        analysis["outside_corpus_transcript"] = True
     analysis["ciks"] = [known[t] for t in analysis["tickers"]]
     if not analysis["tickers"] and analysis["route"] not in ("out_of_scope",):
         analysis["route"] = "out_of_scope"
@@ -353,7 +623,10 @@ def analyze(state: AnswerState) -> dict:
     # earlier turn's facts and blocks (phantom [F] citations, inflated sources).
     return {"analysis": analysis, "retries": 0, "facts_payload": None,
             "blocks": [], "draft": "", "feedback": "", "enrichment": None,
-            "selected_accessions": [], "verification_failed": False}
+            "selected_accessions": [], "verification_failed": False,
+            "evidence_unavailable": False,
+            "outside_corpus_transcript": call_only,
+            "latest_filing_status": None}
 
 
 def facts_node(state: AnswerState) -> dict:
@@ -607,6 +880,14 @@ def _run_queries(retriever, queries: list[str], seen: set[int],
                 documents.append(document)
 
 
+class _ResolvedAccessions(list[str]):
+    """A list-compatible filing scope with an optional latest-status gap."""
+
+    def __init__(self, values=(), *, unavailable_status: dict | None = None):
+        super().__init__(values)
+        self.unavailable_status = unavailable_status
+
+
 def _resolve_filing_accessions(analysis: dict) -> list[str] | None:
     """Resolve date language to filing identities before semantic retrieval."""
     ciks = analysis.get("ciks") or []
@@ -615,7 +896,7 @@ def _resolve_filing_accessions(analysis: dict) -> list[str] | None:
     if not ciks or (not latest and not fiscal_year):
         return None
     forms = analysis.get("forms") or []
-    filters = ["f.cik = any(%s)", "f.status = 'ingested'"]
+    filters = ["f.cik = any(%s)"]
     params: list[Any] = [ciks]
     if forms:
         filters.append("f.form = any(%s)")
@@ -628,29 +909,49 @@ def _resolve_filing_accessions(analysis: dict) -> list[str] | None:
         if latest:
             partition = "f.cik, f.form" if forms else "f.cik"
             rows = conn.execute(
-                f"""select accession from (
-                        select f.accession,
+                f"""select accession, status from (
+                        select f.accession, f.status,
                                row_number() over (
                                    partition by {partition}
                                    order by f.filing_date desc, f.accession desc) as rank
                         from filings f where {' and '.join(filters)}
                     ) selected where rank = 1""", params).fetchall()
         else:
+            filters.append("f.status = 'ingested'")
             rows = conn.execute(
                 f"""select f.accession from filings f
                     where {' and '.join(filters)}
                     order by f.filing_date desc, f.accession desc""", params).fetchall()
     finally:
         conn.close()
-    return [row[0] for row in rows]
+    if not latest:
+        return _ResolvedAccessions(row[0] for row in rows)
+
+    unavailable = [
+        {"accession": row[0], "status": str(row[1])}
+        for row in rows
+        if len(row) > 1 and str(row[1]).casefold() != "ingested"
+    ]
+    if unavailable:
+        return _ResolvedAccessions(unavailable_status=unavailable[0])
+    return _ResolvedAccessions(row[0] for row in rows)
 
 
 def retrieve(state: AnswerState) -> dict:
     analysis = state["analysis"]
     ciks = analysis.get("ciks") or None
     sections = analysis.get("target_sections") or None
-    accessions = _resolve_filing_accessions(analysis)
+    resolution = _resolve_filing_accessions(analysis)
+    unavailable_status = getattr(resolution, "unavailable_status", None)
+    accessions = list(resolution) if resolution is not None else None
     queries = (analysis.get("search_queries") or [])[:2] + [state["standalone_question"]]
+
+    if resolution is not None and not accessions:
+        return {
+            "blocks": [],
+            "selected_accessions": [],
+            "latest_filing_status": unavailable_status,
+        }
 
     # Enumeration questions ("list every risk factor") read the whole Item:
     # top-k retrieval can never cover them, however good the ranking.
@@ -720,6 +1021,61 @@ def _business_background(embeddings, ciks, question: str, next_n: int,
         return None
 
 
+_TRANSCRIPT_UNAVAILABLE_ANSWER = (
+    "Earnings-call transcripts and Q&A are not included in the SEC filing "
+    "corpus, so I cannot verify analyst questions, management responses, or "
+    "call tone."
+)
+_ATTRIBUTION_UNAVAILABLE_ANSWER = (
+    "I found no attributable SEC passage supporting that statement. "
+    "Earnings-call transcripts are not included in this corpus, so I cannot "
+    "verify what the named person said."
+)
+
+
+def _evidence_unavailable_answer(state: AnswerState) -> str:
+    """Describe the exact query-scoped evidence gap without corpus overclaiming."""
+    question = state.get("standalone_question", "")
+    if _question_requests_call_transcript(question):
+        return _TRANSCRIPT_UNAVAILABLE_ANSWER
+
+    analysis = state.get("analysis", {})
+    tickers = ", ".join(analysis.get("tickers") or ["the requested company"])
+    latest_status = state.get("latest_filing_status")
+    if latest_status:
+        forms = "/".join(analysis.get("forms") or ["SEC"])
+        return (
+            f"The newest requested {tickers} {forms} filing, accession "
+            f"{latest_status.get('accession')}, is registered with ingestion "
+            f"status {latest_status.get('status')}, so its SEC passages are "
+            "not available yet. No older filing was substituted."
+        )
+    accessions = state.get("selected_accessions") or []
+    if not accessions and (
+        analysis.get("latest") or analysis.get("fiscal_year")
+    ):
+        forms = "/".join(analysis.get("forms") or [])
+        scope = "latest" + (f" {forms}" if forms else " SEC filing")
+        return (
+            "No requested company/form filing accession is indexed for "
+            f"{tickers} ({scope}), so no SEC passage was available."
+        )
+    if _question_requests_person_attribution(question):
+        return _ATTRIBUTION_UNAVAILABLE_ANSWER
+    if accessions:
+        return (
+            "No matching passage was found in the retrieved excerpts from the "
+            "selected SEC filing. This does not establish that the complete "
+            "filing lacks the requested disclosure."
+        )
+
+    return (
+        "No matching passage was retrieved from the ingested SEC excerpts for "
+        "this request. This does not establish that the complete filing lacks "
+        "the requested disclosure."
+    )
+
+
 def generate(state: AnswerState) -> dict:
     analysis = state["analysis"]
     parts = [f"QUESTION: {state['standalone_question']}"]
@@ -732,10 +1088,10 @@ def generate(state: AnswerState) -> dict:
                   "incompleteness in the answer]" if block.get("truncated") else "")
         parts.append(f"CONTEXT [{block['n']}] {block['header']}\n{block['text']}{suffix}")
     if not state.get("facts_payload") and not state.get("blocks"):
-        return {"draft": ("The ingested filings do not contain the information "
-                          "needed to answer this. Try a question about "
-                          f"{', '.join(analysis.get('tickers') or ['an ingested company'])} "
-                          "financials, risks, or recent filings.")}
+        return {
+            "draft": _evidence_unavailable_answer(state),
+            "evidence_unavailable": True,
+        }
     if state.get("feedback"):
         parts.append("CORRECTIONS REQUIRED (previous draft had unsupported "
                      f"numbers): {state['feedback']}")
@@ -876,11 +1232,33 @@ def _verify_narrative(state: AnswerState) -> dict:
     draft = state.get("draft", "")
     blocks = state.get("blocks", [])
     if not blocks:
-        return {"answer": draft, "feedback": "", "verification_failed": False}
+        outside_corpus = _question_requests_call_transcript(
+            state.get("standalone_question", "")
+        )
+        return {
+            "answer": _evidence_unavailable_answer(state),
+            "feedback": "",
+            "verification_failed": False,
+            "evidence_unavailable": not outside_corpus,
+            "outside_corpus_transcript": outside_corpus,
+        }
 
     valid_numbers = {int(block["n"]) for block in blocks if block.get("n") is not None}
     unsupported: list[str] = []
+    unsupported_attribution = False
     marker_count = 0
+    list_heading = ""
+    question_attribution = _question_person_attribution(
+        state.get("standalone_question", "")
+    )
+    if question_attribution and not _context_supports_question_attribution(
+        question_attribution, draft, blocks
+    ):
+        unsupported_attribution = True
+        unsupported.append(
+            f"{question_attribution.group('speaker')} attribution is not "
+            "supported by a local cited filing sentence"
+        )
     for sentence_match in _sentence_matches(draft):
         sentence = sentence_match.group(0).strip()
         if not sentence:
@@ -893,15 +1271,44 @@ def _verify_narrative(state: AnswerState) -> dict:
                 "unknown filing citation " + ", ".join(f"[{number}]" for number in invalid)
             )
         plain = re.sub(r"\[(?:F)?\d+\]", "", sentence).strip(" -\t")
+        is_list_item = bool(re.match(
+            r"^\s*(?:[-*•]|\d+[.)])\s+", sentence
+        ))
+        if not is_list_item:
+            list_heading = plain if plain.endswith(":") else ""
+        period_context = (
+            f"{list_heading} {sentence}" if is_list_item and list_heading
+            else sentence
+        )
         if len(re.sub(r"[^A-Za-z]", "", plain)) >= 12 and not plain.endswith(":"):
             if not markers:
                 unsupported.append(
                     "every factual sentence must include a filing citation"
                 )
+        for attribution in _named_attributions(sentence):
+            if _context_supports_attribution(attribution, sentence, blocks):
+                continue
+            unsupported_attribution = True
+            unsupported.append(
+                f"{attribution.group('speaker')} attribution is not supported "
+                "by a local cited filing sentence"
+            )
         for claim in _CLAIM_RE.finditer(sentence):
             if not _context_supports_claim(claim.group(0), sentence, blocks):
                 unsupported.append(
                     f"{claim.group(0).strip()} is not present in its cited filing block"
+                )
+        for count_match in _plain_count_matches(sentence):
+            if not _context_supports_count(
+                count_match,
+                sentence,
+                blocks,
+                analysis=state.get("analysis", {}),
+                period_context=period_context,
+            ):
+                unsupported.append(
+                    f"{count_match.group(0)} is not present with the same subject "
+                    "in its cited filing block"
                 )
 
     if marker_count == 0:
@@ -912,16 +1319,41 @@ def _verify_narrative(state: AnswerState) -> dict:
             "retries": state.get("retries", 0) + 1,
         }
     if unsupported:
+        call_only = _question_requests_call_transcript(
+            state.get("standalone_question", "")
+        )
+        if call_only:
+            return {
+                "answer": _TRANSCRIPT_UNAVAILABLE_ANSWER,
+                "feedback": "",
+                "verification_failed": True,
+                "evidence_unavailable": False,
+                "outside_corpus_transcript": True,
+            }
+        answer = (
+            _ATTRIBUTION_UNAVAILABLE_ANSWER
+            if unsupported_attribution or _question_requests_person_attribution(
+                state.get("standalone_question", "")
+            )
+            else (
+                "I could not verify every factual sentence against its cited "
+                "SEC passage, so no unsupported answer was returned."
+            )
+        )
         return {
-            "answer": (
-                "I could not produce an answer whose factual sentences and numbers "
-                "were all bound to exact filing passages. No unsupported answer was "
-                "returned."
-            ),
+            "answer": answer,
             "feedback": "",
             "verification_failed": True,
+            "evidence_unavailable": True,
+            "outside_corpus_transcript": False,
         }
-    return {"answer": draft, "feedback": "", "verification_failed": False}
+    return {
+        "answer": draft,
+        "feedback": "",
+        "verification_failed": False,
+        "evidence_unavailable": False,
+        "outside_corpus_transcript": False,
+    }
 
 
 def _claim_value(text: str) -> float | None:
@@ -976,6 +1408,7 @@ def _sentence_matches(text: str):
         rf"(?<=\b(?i:{re.escape(suffix)}))"
         for suffix in company_suffixes
     ) + ")"
+    parenthetical_alias = r"\([A-Z][A-Za-z0-9.&'’-]{1,40}\)[ \t]+[a-z]"
     pattern = re.compile(
         r".*?(?:"
         + non_suffix_period
@@ -985,7 +1418,9 @@ def _sentence_matches(text: str):
         + suffix_period
         + r"\."
         + trailing_citations
-        + r'(?=$|[ \t]+(?=[A-Z0-9$"“‘(\[]))|'
+        + r'(?=$|[ \t]+(?!'
+        + parenthetical_alias
+        + r')(?=[A-Z0-9$"“‘(\[]))|'
         + r"[!?]"
         + trailing_citations
         + r"(?=\s|$)|\n|$)",
@@ -1085,7 +1520,8 @@ def _mentioned_metrics(text: str) -> set[str]:
 def _company_mentioned(text: str, fact: dict) -> bool:
     company = str(fact.get("company") or "")
     short_company = re.sub(
-        r"\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|plc)$",
+        r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|"
+        r"limited|ltd\.?|llc|plc)$",
         "", company, flags=re.IGNORECASE)
     return (
         _identifier_mentioned(text, fact.get("ticker"), ticker=True)
@@ -1111,7 +1547,8 @@ _STRUCTURED_CONNECTOR_WORDS = _STRUCTURED_PREFIX_WORDS | {
 def _identity_words(fact: dict) -> set[str]:
     company = str(fact.get("company") or "")
     short_company = re.sub(
-        r"\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|plc)$",
+        r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|"
+        r"limited|ltd\.?|llc|plc)$",
         "",
         company,
         flags=re.IGNORECASE,
@@ -1339,7 +1776,8 @@ def _financial_subject_spans(text: str) -> list[tuple[str, int, int]]:
 def _without_block_identity(text: str, block: dict) -> str:
     company = str(block.get("company") or "")
     short_company = re.sub(
-        r"\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|plc)$",
+        r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|"
+        r"limited|ltd\.?|llc|plc)$",
         "",
         company,
         flags=re.IGNORECASE,
@@ -1350,7 +1788,12 @@ def _without_block_identity(text: str, block: dict) -> str:
         for span in _phrase_spans(text, str(identifier or ""))
     }
     spans = {
-        (start, end)
+        (
+            start,
+            end + possessive.end() if (
+                possessive := re.match(r"['’]s\b", text[end:], re.IGNORECASE)
+            ) else end,
+        )
         for start, end in raw_spans
         if not any(
             other_start <= start
@@ -1394,6 +1837,641 @@ def _unit_kind(text: str) -> str:
     if monetary:
         return "USD"
     return "number"
+
+
+def _plain_count_matches(text: str):
+    """Yield unscaled integer counts while excluding filing/date syntax."""
+    excluded_spans = [match.span() for match in _CLAIM_RE.finditer(text)]
+    excluded_spans.extend(
+        match.span()
+        for pattern, flags in (
+            (r"\[(?:F|W)?\d+\]", re.IGNORECASE),
+            (r"\b20\d{2}-\d{2}-\d{2}\b", 0),
+            (r"\b\d{1,2}/\d{1,2}/(?:\d{2}|\d{4})\b", 0),
+            (_MONTH_PATTERN, re.IGNORECASE),
+            (r"\b\d{6,}-\d{2}-\d{4,}\b", 0),
+        )
+        for match in re.finditer(pattern, text, flags)
+    )
+    for match in _PLAIN_COUNT_RE.finditer(text):
+        start, end = match.span()
+        if any(left < end and start < right for left, right in excluded_spans):
+            continue
+        raw = match.group(0).replace(",", "")
+        value = int(raw)
+        if len(raw) == 4 and 1900 <= value <= 2100:
+            continue
+        before = text[start - 1:start]
+        after = text[end:end + 1]
+        if before in "-/" or after in "-/":
+            continue
+        if (
+            before == "." and text[start - 2:start - 1].isdigit()
+        ) or (
+            after == "." and text[end + 1:end + 2].isdigit()
+        ):
+            continue
+        if re.search(r"\$\s*$", text[:start]) or re.match(r"\s*%", text[end:]):
+            continue
+        previous_word = re.search(r"([A-Za-z]+)\s*$", text[:start])
+        if previous_word and previous_word.group(1).casefold() in {
+            "form", "item", "model", "note", "part", "q", "section",
+        }:
+            continue
+        line_prefix = text[text.rfind("\n", 0, start) + 1:start]
+        if not line_prefix.strip() and re.match(r"[.)]\s", text[end:]):
+            continue
+        yield match
+
+
+def _bounded_count_clause(text: str, start: int, end: int) -> str:
+    # Keep each value bound to its own label in compact summaries such as
+    # `467,762 Model 3/Y, 12,364 Other Models, and 480,126 total`. Thousands
+    # separators are not boundaries because their comma is followed by a digit.
+    hard_boundaries = list(re.finditer(r"[;\n]", text))
+    hard_left = max(
+        (
+            boundary.end()
+            for boundary in hard_boundaries
+            if boundary.end() <= start
+        ),
+        default=0,
+    )
+    hard_right = min(
+        (
+            boundary.start()
+            for boundary in hard_boundaries
+            if boundary.start() >= end
+        ),
+        default=len(text),
+    )
+    local_counts = [
+        match
+        for match in _plain_count_matches(text[hard_left:hard_right])
+    ]
+    conditional_boundaries = [
+        boundary
+        for boundary in re.finditer(
+            r",(?=\s)|\b(?:and|plus)\b",
+            text[hard_left:hard_right],
+            re.IGNORECASE,
+        )
+        if any(match.end() <= boundary.start() for match in local_counts)
+        and any(match.start() >= boundary.end() for match in local_counts)
+    ]
+    attribution_boundaries = list(re.finditer(
+        r",\s+(?=(?:according|based)\b|as\s+(?:reported|filed)\b)",
+        text[hard_left:hard_right],
+        re.IGNORECASE,
+    ))
+    soft_boundaries = sorted(
+        [*conditional_boundaries, *attribution_boundaries],
+        key=lambda boundary: boundary.start(),
+    )
+    local_start = start - hard_left
+    local_end = end - hard_left
+    left = hard_left + max(
+        (
+            boundary.end()
+            for boundary in soft_boundaries
+            if boundary.end() <= local_start
+        ),
+        default=0,
+    )
+    right = hard_left + min(
+        (
+            boundary.start()
+            for boundary in soft_boundaries
+            if boundary.start() >= local_end
+        ),
+        default=hard_right - hard_left,
+    )
+    return text[left:right]
+
+
+def _table_count_context(text: str, count_match) -> str | None:
+    """Bind a flattened table value to its row label and header column."""
+    line_start = text.rfind("\n", 0, count_match.start()) + 1
+    line_end = text.find("\n", count_match.end())
+    if line_end < 0:
+        line_end = len(text)
+    line = text[line_start:line_end]
+    if "|" not in line:
+        return None
+
+    local_start = count_match.start() - line_start
+    column = line[:local_start].count("|")
+    cells = [cell.strip() for cell in line.split("|")]
+    row_labels = [
+        cell for cell in cells[:column]
+        if re.search(r"[A-Za-z]", cell)
+    ]
+    header_label = ""
+    prior_lines = text[:line_start].splitlines()
+    for prior_line in reversed(prior_lines[-4:]):
+        if "|" not in prior_line:
+            continue
+        header_cells = [cell.strip() for cell in prior_line.split("|")]
+        header_column = column
+        if len(cells) == len(header_cells) + 1:
+            header_column -= 1
+        if 0 <= header_column < len(header_cells):
+            candidate = header_cells[header_column]
+            if re.search(r"[A-Za-z]", candidate):
+                header_label = candidate
+                break
+    context = " ".join([*row_labels, header_label]).strip()
+    return context or None
+
+
+def _flattened_vehicle_count_context(text: str, count_match) -> str | None:
+    """Bind flattened Tesla row values to both their label and quarter."""
+    labels = list(_FLATTENED_VEHICLE_ROW_RE.finditer(text))
+    if not labels:
+        return None
+    headers = re.findall(
+        r"\bQ([1-4])-(20\d{2})\b",
+        text[:labels[0].start()],
+        re.IGNORECASE,
+    )
+    for index, label_match in enumerate(labels):
+        next_start = (
+            labels[index + 1].start() if index + 1 < len(labels) else len(text)
+        )
+        percent_match = re.search(
+            r"-?\d+(?:\.\d+)?\s*%",
+            text[label_match.end():next_start],
+        )
+        row_end = (
+            label_match.end() + percent_match.start()
+            if percent_match else next_start
+        )
+        if not (label_match.end() <= count_match.start() < row_end):
+            continue
+        row_counts = [
+            match
+            for match in _plain_count_matches(text)
+            if label_match.end() <= match.start() < row_end
+        ]
+        value_index = next(
+            (
+                position for position, match in enumerate(row_counts)
+                if match.span() == count_match.span()
+            ),
+            None,
+        )
+        context = label_match.group("label")
+        if value_index is not None and value_index < len(headers):
+            quarter, year = headers[value_index]
+            context += f" Q{quarter} {year}"
+        return context
+    return None
+
+
+_COUNT_STOPWORDS = {
+    "a", "about", "an", "and", "approximately", "as", "at", "by",
+    "broken", "down", "during", "for", "from", "in", "into", "is", "its",
+    "of", "on", "or", "quarter", "reported", "s", "the", "to", "was",
+    "were", "year",
+}
+_COUNT_GENERIC_TERMS = {"count", "delivery", "number", "unit", "vehicle"}
+_COUNT_TERM_ALIASES = {
+    "delivered": "delivery", "deliveries": "delivery",
+    "delivery": "delivery", "vehicles": "vehicle", "vehicle": "vehicle",
+    "models": "model", "produced": "production", "produces": "production",
+    "production": "production", "units": "unit",
+}
+
+
+def _count_subject_terms(text: str, count: str, block: dict) -> set[str]:
+    cleaned = _without_block_identity(text, block)
+    cleaned = re.sub(r"\[(?:F|W)?\d+\]", " ", cleaned, flags=re.IGNORECASE)
+    cleaned = cleaned.replace(count, " ", 1)
+    terms: set[str] = set()
+    for token in re.findall(r"[a-z0-9]+", cleaned.casefold()):
+        if token in _COUNT_STOPWORDS:
+            continue
+        if re.fullmatch(r"q[1-4]", token):
+            continue
+        if token.isdigit() and len(token) == 4 and 1900 <= int(token) <= 2100:
+            continue
+        terms.add(_COUNT_TERM_ALIASES.get(token, token))
+    return terms
+
+
+def _analysis_count_quarter(analysis: dict, block: dict) -> tuple[int, int] | None:
+    frame = str(analysis.get("calendar_frame") or "")
+    frame_match = re.fullmatch(r"CY(20\d{2})Q([1-4])", frame, re.IGNORECASE)
+    if frame_match:
+        return int(frame_match.group(1)), int(frame_match.group(2))
+
+    period = str(analysis.get("period_end") or "")
+    if not period and analysis.get("latest"):
+        period = str(block.get("period_end") or block.get("period") or "")
+    try:
+        parsed = date.fromisoformat(period)
+    except ValueError:
+        return None
+    return parsed.year, (parsed.month - 1) // 3 + 1
+
+
+def _flattened_count_matches_query_scope(
+    sentence: str,
+    evidence_context: str,
+    analysis: dict,
+    block: dict,
+) -> bool:
+    if (
+        _explicit_dates(sentence)
+        or _explicit_quarters(sentence)
+        or re.search(r"\b20\d{2}\b", sentence)
+    ):
+        return True
+    target_quarter = _analysis_count_quarter(analysis, block)
+    if target_quarter is None:
+        return False
+    return target_quarter in _explicit_quarters(evidence_context)
+
+
+def _count_period_context(claim_context: str, sentence_context: str) -> str:
+    """Carry one sentence/list quarter to a count without filing-date noise."""
+    if (
+        _explicit_dates(claim_context)
+        or _explicit_quarters(claim_context)
+        or _explicit_durations(claim_context)
+        or re.search(r"\b20\d{2}\b", claim_context)
+    ):
+        return claim_context
+    quarters = _explicit_quarters(sentence_context)
+    if len(quarters) == 1:
+        year, quarter = next(iter(quarters))
+        return f"{claim_context} Q{quarter} {year}"
+    return claim_context
+
+
+def _context_supports_count(count_match, sentence: str,
+                            blocks: list[dict],
+                            analysis: dict | None = None,
+                            period_context: str | None = None) -> bool:
+    cited = {int(number) for number in re.findall(r"\[(\d+)\]", sentence)}
+    claim_context = _bounded_count_clause(
+        sentence, count_match.start(), count_match.end()
+    )
+    if _financial_subject_spans(claim_context):
+        return False
+    raw_count = count_match.group(0)
+    claim_value = int(raw_count.replace(",", ""))
+    period_context = _count_period_context(
+        claim_context, period_context or sentence
+    )
+    for block in blocks:
+        if block.get("n") not in cited:
+            continue
+        if not _block_matches_named_company(sentence, block, blocks):
+            continue
+        claim_terms = _count_subject_terms(claim_context, raw_count, block)
+        if not claim_terms:
+            continue
+        block_text = block.get("text", "")
+        for evidence_match in _plain_count_matches(block_text):
+            evidence_value = int(evidence_match.group(0).replace(",", ""))
+            if evidence_value != claim_value:
+                continue
+            evidence_context = _table_count_context(block_text, evidence_match)
+            flattened_context = None
+            if evidence_context is None:
+                flattened_context = _flattened_vehicle_count_context(
+                    block_text, evidence_match
+                )
+                evidence_context = flattened_context
+            if evidence_context is None:
+                evidence_context = _bounded_count_clause(
+                    block_text, evidence_match.start(), evidence_match.end()
+                )
+            if _financial_subject_spans(evidence_context):
+                continue
+            if flattened_context is not None and not _flattened_count_matches_query_scope(
+                period_context, evidence_context, analysis or {}, block
+            ):
+                continue
+            if not _block_matches_named_period(
+                period_context, evidence_context, block
+            ):
+                continue
+            evidence_terms = _count_subject_terms(
+                evidence_context, evidence_match.group(0), block
+            )
+            claim_qualifiers = claim_terms - _COUNT_GENERIC_TERMS
+            evidence_qualifiers = evidence_terms - _COUNT_GENERIC_TERMS
+            if claim_qualifiers or evidence_qualifiers:
+                if claim_qualifiers == evidence_qualifiers:
+                    return True
+                continue
+            if claim_terms & evidence_terms:
+                return True
+    return False
+
+
+_ATTRIBUTION_STOPWORDS = {
+    "about", "according", "after", "also", "and", "are", "because", "been",
+    "before", "believe", "believes", "comment", "comments", "did",
+    "does", "during", "earning", "earnings", "expect", "expected", "expects",
+    "explain", "explains", "for", "forecast", "forecasts", "from", "had",
+    "has", "have", "he", "her", "hers", "him", "his", "in", "into", "its",
+    "latest", "more", "most", "predict", "predicts", "quarter",
+    "recent", "said", "say", "says", "she", "siad", "state", "stated",
+    "states", "that", "the", "their", "them", "they", "this", "to", "was", "were",
+    "with", "company", "inc", "tesla", "thelast", "tsla",
+}
+_ATTRIBUTION_TERM_ALIASES = {
+    "accelerated": "accelerate", "accelerates": "accelerate",
+    "accelerating": "accelerate", "declined": "decline",
+    "declines": "decline", "declining": "decline",
+    "decreased": "decrease", "decreases": "decrease",
+    "decreasing": "decrease", "fell": "fall", "falling": "fall",
+    "grew": "grow", "growing": "grow", "increased": "increase",
+    "increases": "increase", "increasing": "increase", "reduced": "reduce",
+    "reduces": "reduce", "reducing": "reduce", "risen": "rise",
+    "rising": "rise", "rose": "rise", "slowed": "slow",
+    "slowing": "slow", "slows": "slow",
+    "could": "possible", "may": "possible", "might": "possible",
+}
+_ATTRIBUTION_DIRECTION_TERMS = {
+    "accelerate", "decline", "decrease", "fall", "grow", "increase",
+    "reduce", "rise", "slow",
+}
+_ATTRIBUTION_NEGATION_TERMS = {"no", "not", "never", "without"}
+_ATTRIBUTION_MODALITY_TERMS = {"possible", "will", "would"}
+_ATTRIBUTION_SOURCE_VERB_PATTERN = (
+    r"(?:said|stated|told|explained|noted|announced|indicated|commented|"
+    r"confirmed|added|wrote|discussed|expects?|expected|believes?|predicted|"
+    r"forecasts?|forecasted)"
+)
+
+
+def _named_attributions(sentence: str):
+    """Yield direct and 'according to' named-person attribution claims."""
+    matches = [
+        *_DIRECT_ATTRIBUTION_RE.finditer(sentence),
+        *_ACCORDING_TO_ATTRIBUTION_RE.finditer(sentence),
+    ]
+    return iter(sorted(matches, key=lambda match: match.start()))
+
+
+def _attribution_topic_terms(text: str) -> set[str]:
+    terms: set[str] = set()
+    normalized_text = re.sub(
+        r"\bcyber[\s-]+truck\b", "cybertruck", text.casefold()
+    )
+    for token in re.findall(r"[a-z][a-z0-9-]{1,}", normalized_text):
+        if token in _ATTRIBUTION_STOPWORDS:
+            continue
+        normalized = _ATTRIBUTION_TERM_ALIASES.get(token)
+        if normalized is None:
+            normalized = (
+                token[:-3] + "y" if token.endswith("ies") else token[:-1]
+                if token.endswith("s") and len(token) > 4 else token
+            )
+        terms.add(normalized)
+    return terms
+
+
+def _without_attribution_speaker(text: str, speaker: str) -> str:
+    words = speaker.split()
+    aliases = [speaker, words[-1] if words else ""]
+    cleaned = text
+    raw_spans = {
+        span
+        for alias in aliases
+        for span in _phrase_spans(cleaned, alias)
+    }
+    spans = {
+        (start, end)
+        for start, end in raw_spans
+        if not any(
+            other_start <= start
+            and end <= other_end
+            and (other_start, other_end) != (start, end)
+            for other_start, other_end in raw_spans
+        )
+    }
+    for start, end in sorted(spans, reverse=True):
+        cleaned = cleaned[:start] + " " + cleaned[end:]
+    return cleaned
+
+
+def _attribution_proposition_terms(text: str, speaker: str) -> set[str]:
+    cleaned = re.sub(r"\[(?:F|W)?\d+\]", " ", text, flags=re.IGNORECASE)
+    return _attribution_topic_terms(_without_attribution_speaker(cleaned, speaker))
+
+
+def _source_attributed_topics(source_sentence: str, speaker: str):
+    """Yield only propositions whose local clause attributes them to speaker.
+
+    A speaker name and an unrelated attribution verb elsewhere in the same
+    sentence are not enough. The verb must follow the named speaker directly,
+    or the proposition must follow an ``according to <speaker>`` lead-in.
+    """
+    escaped_speaker = re.escape(speaker.strip())
+    if not escaped_speaker:
+        return iter(())
+    clause_end = (
+        r"(?=;|,\s+(?:and|but|while|whereas)\b|"
+        r"\s+(?:while|whereas)\b|$)"
+    )
+    optional_appositive = r"(?:\s*,\s*[^,;]{1,80},)?"
+    direct = re.compile(
+        rf"(?<![A-Za-z0-9]){escaped_speaker}{optional_appositive}\s+"
+        rf"{_ATTRIBUTION_SOURCE_VERB_PATTERN}\b\s*"
+        rf"(?:that\b\s*|[:,]\s*)?(?P<topic>.*?){clause_end}",
+        re.IGNORECASE | re.DOTALL,
+    )
+    according_to = re.compile(
+        rf"\baccording\s+to\s+{escaped_speaker}\s*,?\s*"
+        rf"(?P<topic>.*?){clause_end}",
+        re.IGNORECASE | re.DOTALL,
+    )
+    attributed_topics = [
+        (match.start(), match.group("topic"))
+        for pattern in (direct, according_to)
+        for match in pattern.finditer(source_sentence)
+        if match.group("topic").strip()
+    ]
+
+    # Filed releases commonly put the quote first: `"...", said Name` or
+    # `..., according to Name`. Capture only the immediately preceding clause.
+    postposed_patterns = (
+        re.compile(
+            rf",[\"'”’]?\s*{_ATTRIBUTION_SOURCE_VERB_PATTERN}\s+"
+            rf"{escaped_speaker}"
+            rf"(?:\s*,\s*[^,;]{{1,80}})?(?=[.;]|$)",
+            re.IGNORECASE | re.DOTALL,
+        ),
+        re.compile(
+            rf",[\"'”’]?\s*{escaped_speaker}{optional_appositive}\s+"
+            rf"{_ATTRIBUTION_SOURCE_VERB_PATTERN}\b(?=[.;]|$)",
+            re.IGNORECASE | re.DOTALL,
+        ),
+        re.compile(
+            rf",\s*according\s+to\s+{escaped_speaker}"
+            rf"(?:\s*,\s*[^,;]{{1,80}})?(?=[.;]|$)",
+            re.IGNORECASE | re.DOTALL,
+        ),
+    )
+    for pattern in postposed_patterns:
+        for match in pattern.finditer(source_sentence):
+            prefix = source_sentence[:match.start()]
+            boundaries = list(re.finditer(
+                r";|,\s+(?:and|but|while|whereas)\b|"
+                r"\s+(?:while|whereas)\b",
+                prefix,
+                re.IGNORECASE,
+            ))
+            if boundaries:
+                prefix = prefix[boundaries[-1].end():]
+            topic = prefix.strip(" \t\r\n\"'“”‘’,")
+            if topic:
+                attributed_topics.append((match.start(), topic))
+
+    return iter(
+        topic for _, topic in sorted(attributed_topics, key=lambda item: item[0])
+    )
+
+
+def _quoted_source_attributed_topics(source_text: str, speaker: str):
+    """Yield a complete bounded quote followed by attribution to speaker."""
+    escaped_speaker = re.escape(speaker.strip())
+    if not escaped_speaker:
+        return iter(())
+    patterns = []
+    for opening, closing in (("“", "”"), ('"', '"')):
+        quoted_topic = (
+            rf"{re.escape(opening)}(?P<topic>[^{re.escape(closing)}]{{1,2000}})"
+            rf"{re.escape(closing)}\s*,?\s*"
+        )
+        patterns.extend((
+            re.compile(
+                quoted_topic
+                + rf"{_ATTRIBUTION_SOURCE_VERB_PATTERN}\s+{escaped_speaker}\b",
+                re.IGNORECASE | re.DOTALL,
+            ),
+            re.compile(
+                quoted_topic
+                + rf"{escaped_speaker}\s+{_ATTRIBUTION_SOURCE_VERB_PATTERN}\b",
+                re.IGNORECASE | re.DOTALL,
+            ),
+        ))
+    matches = [
+        match
+        for pattern in patterns
+        for match in pattern.finditer(source_text)
+        if match.group("topic").strip()
+    ]
+    return iter(
+        match.group("topic")
+        for match in sorted(matches, key=lambda match: match.start())
+    )
+
+
+def _block_attributed_topics(block_text: str, speaker: str):
+    """Yield safely bound quoted and sentence-local speaker propositions."""
+    yield from _quoted_source_attributed_topics(block_text, speaker)
+    for source_match in _sentence_matches(block_text):
+        yield from _source_attributed_topics(source_match.group(0), speaker)
+
+
+def _proposition_is_supported(
+    answer_terms: set[str],
+    source_terms: set[str],
+) -> bool:
+    if not answer_terms or not answer_terms <= source_terms:
+        return False
+    if (
+        answer_terms & _ATTRIBUTION_NEGATION_TERMS
+    ) != (
+        source_terms & _ATTRIBUTION_NEGATION_TERMS
+    ):
+        return False
+    answer_modality = answer_terms & _ATTRIBUTION_MODALITY_TERMS
+    source_modality = source_terms & _ATTRIBUTION_MODALITY_TERMS
+    if answer_modality and answer_modality != source_modality:
+        return False
+    answer_direction = answer_terms & _ATTRIBUTION_DIRECTION_TERMS
+    source_direction = source_terms & _ATTRIBUTION_DIRECTION_TERMS
+    if answer_direction or source_direction:
+        return answer_direction == source_direction
+    return True
+
+
+def _context_supports_attribution(attribution, sentence: str,
+                                  blocks: list[dict]) -> bool:
+    return _context_supports_named_attribution(
+        attribution.group("speaker"),
+        attribution.group("topic"),
+        sentence,
+        blocks,
+    )
+
+
+def _context_supports_named_attribution(
+    speaker: str,
+    topic: str,
+    cited_text: str,
+    blocks: list[dict],
+) -> bool:
+    proposition_terms = _attribution_proposition_terms(topic, speaker)
+    if not proposition_terms:
+        return False
+    cited = {int(number) for number in re.findall(r"\[(\d+)\]", cited_text)}
+    for block in blocks:
+        if block.get("n") not in cited:
+            continue
+        for source_topic in _block_attributed_topics(
+            block.get("text", ""), speaker
+        ):
+            source_terms = _attribution_proposition_terms(
+                source_topic, speaker
+            )
+            if _proposition_is_supported(proposition_terms, source_terms):
+                return True
+    return False
+
+
+def _context_supports_question_attribution(
+    question_attribution,
+    draft: str,
+    blocks: list[dict],
+) -> bool:
+    speaker = question_attribution.group("speaker")
+    question_terms = _attribution_topic_terms(question_attribution.group("topic"))
+    if not question_terms:
+        return False
+    for answer_match in _sentence_matches(draft):
+        answer_sentence = answer_match.group(0)
+        cited = {
+            int(number) for number in re.findall(r"\[(\d+)\]", answer_sentence)
+        }
+        if not cited:
+            continue
+        answer_terms = _attribution_proposition_terms(answer_sentence, speaker)
+        if not question_terms <= answer_terms:
+            continue
+        if not (answer_terms - question_terms):
+            continue
+        for block in blocks:
+            if block.get("n") not in cited:
+                continue
+            for source_topic in _block_attributed_topics(
+                block.get("text", ""), speaker
+            ):
+                source_terms = _attribution_proposition_terms(
+                    source_topic, speaker
+                )
+                if not question_terms <= source_terms:
+                    continue
+                if _proposition_is_supported(answer_terms, source_terms):
+                    return True
+    return False
 
 
 def _local_numeric_clauses(text: str):
@@ -1625,10 +2703,20 @@ def _context_supports_claim(claim: str, sentence: str,
 
 
 def refuse(state: AnswerState) -> dict:
-    ingested = ", ".join(sorted(_ingested_tickers()))
     question = state["standalone_question"].lower()
-    if re.search(r"\b(buy|sell|hold|invest|price target|predict|forecast|"
-                 r"go up|go down|stock price|worth buying|outperform)\b", question):
+    if (
+        state.get("analysis", {}).get("outside_corpus_transcript")
+        or _question_requests_call_transcript(question)
+    ):
+        return {
+            "answer": _TRANSCRIPT_UNAVAILABLE_ANSWER,
+            "citations": [],
+            "route": "narrative",
+            "outside_corpus_transcript": True,
+            "evidence_unavailable": False,
+        }
+    ingested = ", ".join(sorted(_ingested_tickers()))
+    if _INVESTMENT_ADVICE_RE.search(question):
         answer = ("Filings Analyst explains what companies file with the SEC. It does "
                   "not give investment advice, price targets, or predictions. Ask about "
                   "revenue, risk factors, segments, or guidance language instead.")
@@ -1642,6 +2730,8 @@ def refuse(state: AnswerState) -> dict:
 # ------------------------------------------------------------------- wiring --
 
 def _route_after_analyze(state: AnswerState) -> str:
+    if state["analysis"].get("outside_corpus_transcript"):
+        return "refuse"
     route = state["analysis"]["route"]
     if route in ("numeric", "comparison"):
         return "facts"

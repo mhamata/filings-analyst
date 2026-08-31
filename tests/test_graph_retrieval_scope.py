@@ -1,3 +1,5 @@
+import pytest
+
 from langchain_core.documents import Document
 from langchain_core.retrievers import BaseRetriever
 
@@ -20,6 +22,23 @@ class _RowsConnection:
 
     def close(self):
         return None
+
+
+class _RegisteredLatestConnection(_RowsConnection):
+    """Simulate SQL choosing an older row only when status is pre-filtered."""
+
+    def __init__(self, newest_status):
+        super().__init__([])
+        self.newest_status = newest_status
+
+    def execute(self, query, params=None):
+        self.query = query
+        self.params = params or []
+        if "f.status = 'ingested'" in query:
+            self.rows = [("older-ingested",)]
+        else:
+            self.rows = [("newest-registered", self.newest_status)]
+        return self
 
 
 def test_latest_is_resolved_to_accessions_before_retrieval(monkeypatch):
@@ -47,6 +66,47 @@ def test_latest_without_a_form_resolves_one_filing_per_company(monkeypatch):
     assert "partition by f.cik\n" in connection.query
 
 
+@pytest.mark.parametrize("status", ["skipped", "pending", "failed"])
+def test_latest_ranks_registered_filings_before_checking_ingestion_status(
+    monkeypatch,
+    status,
+):
+    connection = _RegisteredLatestConnection(status)
+    monkeypatch.setattr(graph.db, "connect", lambda: connection)
+
+    resolution = graph._resolve_filing_accessions({
+        "ciks": [1318605], "forms": ["8-K"], "latest": True,
+        "route": "narrative", "fiscal_year": None,
+    })
+
+    assert (
+        list(resolution),
+        resolution.unavailable_status,
+        "f.status = 'ingested'" in connection.query,
+    ) == (
+        [],
+        {"accession": "newest-registered", "status": status},
+        False,
+    )
+
+
+def test_non_latest_resolution_still_limits_results_to_ingested_filings(
+    monkeypatch,
+):
+    connection = _RowsConnection([("older-ingested",)])
+    monkeypatch.setattr(graph.db, "connect", lambda: connection)
+
+    resolution = graph._resolve_filing_accessions({
+        "ciks": [1318605], "forms": ["8-K"], "latest": False,
+        "route": "narrative", "fiscal_year": 2025,
+    })
+
+    assert (
+        resolution,
+        "f.status = 'ingested'" in connection.query,
+    ) == (["older-ingested"], True)
+
+
 class _EmptyRetriever:
     def invoke(self, query):
         return []
@@ -72,6 +132,130 @@ def test_retrieve_pushes_resolved_accessions_into_hybrid_filters(monkeypatch):
 
     assert (received[0]["accessions"], result["selected_accessions"]) == (
         ["exact-accession"], ["exact-accession"])
+
+
+class _UnavailableLatestResolution(list):
+    unavailable_status = {
+        "accession": "newest-registered",
+        "status": "skipped",
+    }
+
+
+def test_retrieve_stops_when_a_requested_scope_has_no_accessions(monkeypatch):
+    monkeypatch.setattr(
+        graph, "_resolve_filing_accessions", lambda analysis: []
+    )
+    monkeypatch.setattr(
+        graph,
+        "get_embeddings",
+        lambda api_key=None: pytest.fail("retrieval must stay in query scope"),
+    )
+
+    result = graph.retrieve({
+        "analysis": {
+            "ciks": [1318605], "tickers": ["TSLA"], "forms": ["8-K"],
+            "latest": True, "route": "narrative", "search_queries": [],
+            "target_sections": [], "enumerate": False,
+        },
+        "standalone_question": "What did Tesla disclose in its latest 8-K?",
+    })
+
+    assert result == {
+        "blocks": [],
+        "selected_accessions": [],
+        "latest_filing_status": None,
+    }
+
+
+def test_retrieve_stops_when_the_newest_registered_filing_is_not_ingested(
+    monkeypatch,
+):
+    monkeypatch.setattr(
+        graph,
+        "_resolve_filing_accessions",
+        lambda analysis: _UnavailableLatestResolution(),
+    )
+    monkeypatch.setattr(
+        graph,
+        "get_embeddings",
+        lambda api_key=None: pytest.fail("retrieval must not fall back"),
+    )
+    state = {
+        "analysis": {
+            "ciks": [1318605], "tickers": ["TSLA"], "forms": ["8-K"],
+            "latest": True, "route": "narrative", "search_queries": [],
+            "target_sections": [], "enumerate": False,
+        },
+        "standalone_question": (
+            "what did elon musk say about tsla deliveries for cyber truck in "
+            "thelast earnings"
+        ),
+        "facts_payload": None,
+        "retries": 0,
+    }
+
+    retrieved = graph.retrieve(state)
+    generated = graph.generate(state | retrieved)
+    result = graph.verify(state | retrieved | generated)
+
+    assert (
+        retrieved["selected_accessions"],
+        result["evidence_unavailable"],
+        "newest-registered" in result["answer"],
+        "skipped" in result["answer"],
+        "older-ingested" not in result["answer"],
+    ) == ([], True, True, True, True)
+
+
+@pytest.mark.parametrize("question", [
+    "What did Tesla disclose in its latest 8-K?",
+    "what Elon Musk said about Cybertruck deliveries in the latest earnings",
+])
+def test_no_ingested_latest_8k_returns_a_query_scoped_evidence_gap(question):
+    state = {
+        "analysis": {
+            "tickers": ["TSLA"], "forms": ["8-K"], "latest": True,
+            "route": "narrative",
+        },
+        "standalone_question": question,
+        "selected_accessions": [],
+        "facts_payload": None,
+        "blocks": [],
+        "retries": 0,
+    }
+
+    generated = graph.generate(state)
+    result = graph.verify(state | generated)
+
+    assert (
+        result["evidence_unavailable"],
+        "TSLA" in result["answer"],
+        "latest 8-K" in result["answer"],
+        "No requested company/form filing accession is indexed" in result["answer"],
+    ) == (True, True, True, True)
+
+
+def test_empty_top_k_for_a_selected_accession_does_not_deny_full_disclosure():
+    state = {
+        "analysis": {
+            "tickers": ["TSLA"], "forms": ["10-Q"], "latest": True,
+            "route": "narrative",
+        },
+        "standalone_question": "What does Tesla disclose about Cybertruck?",
+        "selected_accessions": ["0001628280-26-049270"],
+        "facts_payload": None,
+        "blocks": [],
+        "retries": 0,
+    }
+
+    generated = graph.generate(state)
+    result = graph.verify(state | generated)
+
+    assert (
+        result["evidence_unavailable"],
+        "retrieved excerpts" in result["answer"],
+        "does not establish that the complete filing lacks" in result["answer"],
+    ) == (True, True, True)
 
 
 class _StaticRetriever(BaseRetriever):

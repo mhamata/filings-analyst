@@ -463,6 +463,646 @@ def test_narrative_verifier_accepts_source_bound_sentences_and_numbers():
     assert result["answer"] == state["draft"]
 
 
+def _tesla_delivery_block() -> dict:
+    return {
+        "n": 1,
+        "text": (
+            "Q2 2026 Vehicle Production & Deliveries\n"
+            " | Model 3/Y | Other Models | Total\n"
+            "Deliveries | 467,762 | 12,364 | 480,126"
+        ),
+        "company": "Tesla, Inc.",
+        "ticker": "TSLA",
+        "cik": 1318605,
+        "period_end": "2026-06-30",
+    }
+
+
+def _tesla_flattened_delivery_block() -> dict:
+    return {
+        "n": 1,
+        "text": (
+            "Q2-2025 Q3-2025 Q4-2025 Q1-2026 Q2-2026 YoY "
+            "Model 3/Y production 396,835 435,826 422,652 394,611 442,936 "
+            "12% Other models production 13,409 11,624 11,706 13,775 "
+            "8,822 -34% Total production 410,244 447,450 434,358 408,386 "
+            "451,758 10% Model 3/Y deliveries 373,728 481,166 406,585 "
+            "341,893 467,762 25% Other models deliveries 10,394 15,933 "
+            "11,642 16,130 12,364 19% Total deliveries 384,122 497,099 "
+            "418,227 358,023 480,126 25% of which subject to operating "
+            "lease accounting 6,670 10,230 10,996 3,430 7,580 14% "
+            "Cumulative deliveries(1) (all-time; mil) 8.0 8.5 8.9 9.2 "
+            "9.7 21% Active FSD Subscriptions(2) (mil) 0.95 1.04 1.10 "
+            "1.28 1.48 56% Total end of quarter operating lease (new "
+            "vehicle) count(3) 172,882 167,163 163,075 151,991 141,876 "
+            "-18% Global vehicle inventory (days of supply)(4) 24 10 15 "
+            "27 15 -38% Storage deployed (GWh)"
+        ),
+        "company": "Tesla, Inc.",
+        "ticker": "TSLA",
+        "cik": 1318605,
+        "period_end": "2026-06-30",
+    }
+
+
+def _latest_tesla_delivery_analysis() -> dict:
+    return {
+        "tickers": ["TSLA"],
+        "route": "narrative",
+        "latest": True,
+        "period_type": "quarter",
+        "calendar_frame": "CY2026Q2",
+    }
+
+
+def test_narrative_verifier_accepts_an_exact_vehicle_count_and_subject():
+    draft = "Tesla delivered 467,762 Model 3/Y vehicles [1]."
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [_tesla_delivery_block()],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert result["answer"] == draft
+
+
+@pytest.mark.parametrize("count", ["999,999", "12,364"])
+def test_narrative_verifier_rejects_a_fabricated_or_transposed_vehicle_count(
+    count,
+):
+    state = {
+        "draft": f"Tesla delivered {count} Model 3/Y vehicles [1].",
+        "facts_payload": None,
+        "blocks": [_tesla_delivery_block()],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert f"{count} is not present with the same subject" in result["feedback"]
+
+
+@pytest.mark.parametrize(
+    ("draft", "count"),
+    [
+        ("Tesla delivered 467,762 Model 3/Y vehicles [1].", "467,762"),
+        ("Tesla delivered 12,364 Other Models vehicles [1].", "12,364"),
+        ("Tesla delivered 480,126 vehicles in total [1].", "480,126"),
+    ],
+)
+def test_narrative_verifier_binds_live_flattened_counts_to_their_labels(
+    draft,
+    count,
+):
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [_tesla_flattened_delivery_block()],
+        "retries": 0,
+        "analysis": _latest_tesla_delivery_analysis(),
+    }
+
+    result = graph.verify(state)
+
+    assert result.get("answer") == draft, result.get("feedback")
+
+
+@pytest.mark.parametrize(
+    ("draft", "count"),
+    [
+        ("Tesla delivered 12,364 Model 3/Y vehicles [1].", "12,364"),
+        ("Tesla delivered 480,126 Other Models vehicles [1].", "480,126"),
+        ("Tesla delivered 467,762 vehicles in total [1].", "467,762"),
+    ],
+)
+def test_narrative_verifier_rejects_swapped_live_flattened_count_labels(
+    draft,
+    count,
+):
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [_tesla_flattened_delivery_block()],
+        "retries": 0,
+        "analysis": _latest_tesla_delivery_analysis(),
+    }
+
+    result = graph.verify(state)
+
+    assert f"{count} is not present with the same subject" in result["feedback"]
+
+
+@pytest.mark.parametrize(
+    "draft",
+    [
+        "In Q2 2026, Tesla delivered 467,762 Model 3/Y vehicles [1].",
+        "In Q2 2025, Tesla delivered 373,728 Model 3/Y vehicles [1].",
+    ],
+)
+def test_flattened_count_binding_accepts_the_value_for_its_header_quarter(draft):
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [_tesla_flattened_delivery_block()],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert result.get("answer") == draft, result.get("feedback")
+
+
+def test_flattened_count_binding_rejects_a_value_from_another_header_quarter():
+    draft = "In Q2 2026, Tesla delivered 373,728 Model 3/Y vehicles [1]."
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [_tesla_flattened_delivery_block()],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "373,728 is not present with the same subject" in result["feedback"]
+
+
+def test_latest_breakdown_rejects_an_unlabeled_older_flattened_count():
+    draft = "Tesla delivered 373,728 Model 3/Y vehicles [1]."
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [_tesla_flattened_delivery_block()],
+        "retries": 0,
+        "standalone_question": (
+            "what were the vehicle delivery numbers and can you break them "
+            "down by model"
+        ),
+        "analysis": _latest_tesla_delivery_analysis(),
+    }
+
+    result = graph.verify(state)
+
+    assert "373,728 is not present with the same subject" in result["feedback"]
+
+
+def test_latest_breakdown_accepts_a_possessive_current_flattened_count():
+    draft = "Tesla’s Model 3/Y deliveries were 467,762 [1]."
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [_tesla_flattened_delivery_block()],
+        "retries": 0,
+        "standalone_question": (
+            "what were the vehicle delivery numbers and can you break them "
+            "down by model"
+        ),
+        "analysis": _latest_tesla_delivery_analysis(),
+    }
+
+    result = graph.verify(state)
+
+    assert result.get("answer") == draft, result.get("feedback")
+
+
+def test_flattened_delivery_breakdown_accepts_three_counts_in_one_cited_sentence():
+    draft = (
+        "In Q2 2026, Tesla delivered 467,762 Model 3/Y vehicles, "
+        "12,364 Other Models vehicles, and 480,126 vehicles in total [1]."
+    )
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [_tesla_flattened_delivery_block()],
+        "retries": 0,
+        "analysis": {
+            "tickers": ["TSLA"],
+            "route": "narrative",
+            "latest": False,
+            "period_type": "quarter",
+        },
+    }
+
+    result = graph.verify(state)
+
+    assert result.get("answer") == draft, result.get("feedback")
+
+
+def test_flattened_delivery_breakdown_accepts_the_live_generated_sentence():
+    draft = (
+        "Tesla, Inc. reported total vehicle deliveries of 480,126 in Q2 2026, "
+        "broken down as 467,762 Model 3/Y deliveries and 12,364 Other models "
+        "deliveries, according to Tesla, Inc.’s Q2 2026 operational summary "
+        "in its 8-K press release dated 2026-07-22.[1]"
+    )
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [_tesla_flattened_delivery_block()],
+        "retries": 0,
+        "analysis": _latest_tesla_delivery_analysis(),
+    }
+
+    result = graph.verify(state)
+
+    assert result.get("answer") == draft, result.get("feedback")
+
+
+def test_flattened_delivery_breakdown_rejects_a_swapped_count_in_one_sentence():
+    draft = (
+        "In Q2 2026, Tesla delivered 12,364 Model 3/Y vehicles, "
+        "467,762 Other Models vehicles, and 480,126 vehicles in total [1]."
+    )
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [_tesla_flattened_delivery_block()],
+        "retries": 0,
+        "analysis": {
+            "tickers": ["TSLA"],
+            "route": "narrative",
+            "latest": False,
+            "period_type": "quarter",
+        },
+    }
+
+    result = graph.verify(state)
+
+    assert "12,364 is not present with the same subject" in result["feedback"]
+
+
+def test_count_clause_does_not_drop_a_conjoined_subject_without_another_count():
+    state = {
+        "draft": (
+            "In Q2 2026, Tesla delivered 467,762 Model 3/Y and Other Models "
+            "vehicles [1]."
+        ),
+        "facts_payload": None,
+        "blocks": [_tesla_flattened_delivery_block()],
+        "retries": 0,
+        "analysis": {
+            "tickers": ["TSLA"],
+            "route": "narrative",
+            "latest": False,
+            "period_type": "quarter",
+        },
+    }
+
+    result = graph.verify(state)
+
+    assert "467,762 is not present with the same subject" in result["feedback"]
+
+
+def test_explicit_period_heading_scopes_each_cited_delivery_bullet():
+    draft = (
+        "Tesla vehicle deliveries for Q2 2026 were:\n"
+        "- Model 3/Y: 467,762 [1]\n"
+        "- Other Models: 12,364 [1]\n"
+        "- Total: 480,126 [1]"
+    )
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [_tesla_flattened_delivery_block()],
+        "retries": 0,
+        "analysis": {
+            "tickers": ["TSLA"],
+            "route": "narrative",
+            "latest": False,
+            "period_type": "quarter",
+        },
+    }
+
+    result = graph.verify(state)
+
+    assert result.get("answer") == draft, result.get("feedback")
+
+
+def test_plain_count_detection_excludes_filing_identifiers_dates_and_units():
+    text = (
+        "Tesla filed its 10-Q on July 23, 2026 under accession "
+        "0001628280-26-049270; revenue rose 12% to $28.2 billion [1]."
+    )
+
+    counts = [match.group(0) for match in graph._plain_count_matches(text)]
+
+    assert counts == []
+
+
+def test_narrative_verifier_rejects_an_unsupported_named_person_attribution():
+    state = {
+        "draft": "Elon Musk said Cybertruck deliveries will accelerate [1].",
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": (
+                "Tesla discussed Cybertruck production plans. "
+                "Elon Musk is named in a separate legal proceeding."
+            ),
+        }],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "Elon Musk attribution is not supported" in result["feedback"]
+
+
+@pytest.mark.parametrize(
+    "draft",
+    [
+        (
+            "According to Elon Musk, Cybertruck deliveries will accelerate "
+            "[1]."
+        ),
+        "Elon Musk expects Cybertruck deliveries to accelerate [1].",
+    ],
+)
+def test_narrative_verifier_rejects_equivalent_unsupported_attributions(draft):
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": (
+                "Tesla discussed Cybertruck production plans. "
+                "Elon Musk is named in a separate legal proceeding."
+            ),
+        }],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "Elon Musk attribution is not supported" in result["feedback"]
+
+
+def test_narrative_verifier_accepts_an_attributable_local_source_sentence():
+    draft = "Elon Musk said Cybertruck deliveries will accelerate [1]."
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": (
+                "Elon Musk said Cybertruck deliveries will accelerate as "
+                "production ramps."
+            ),
+        }],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert result["answer"] == draft
+
+
+def test_unsupported_latest_earnings_attribution_returns_evidence_gap():
+    state = {
+        "draft": "Elon Musk said Cybertruck deliveries will accelerate [1].",
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": "Tesla discussed Cybertruck production plans.",
+        }],
+        "retries": 1,
+        "standalone_question": (
+            "What did Elon Musk say about Cybertruck deliveries in the latest "
+            "earnings?"
+        ),
+        "analysis": {"tickers": ["TSLA"], "route": "narrative"},
+    }
+
+    result = graph.verify(state)
+
+    assert (
+        result["evidence_unavailable"],
+        result.get("outside_corpus_transcript", False),
+        "no attributable SEC passage" in result["answer"],
+        "call transcripts are not included" in result["answer"],
+    ) == (True, False, True, True)
+
+
+@pytest.mark.parametrize("draft", [
+    "Musk said Cybertruck deliveries will accelerate [1].",
+    "He said Cybertruck deliveries will accelerate [1].",
+])
+def test_question_named_person_cannot_be_bypassed_by_draft_pronouns(draft):
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": (
+                "Tesla discussed Cybertruck production plans. "
+                "Elon Musk is named in a separate legal proceeding."
+            ),
+        }],
+        "retries": 1,
+        "standalone_question": (
+            "What did Elon Musk say about Cybertruck deliveries in the latest "
+            "earnings?"
+        ),
+        "analysis": {"tickers": ["TSLA"], "route": "narrative"},
+    }
+
+    result = graph.verify(state)
+
+    assert (
+        result["evidence_unavailable"],
+        result["outside_corpus_transcript"],
+        "no attributable SEC passage" in result["answer"],
+    ) == (True, False, True)
+
+
+def test_question_named_person_accepts_an_attributable_source_for_short_draft_name():
+    draft = "Musk said Cybertruck deliveries will accelerate [1]."
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": "Elon Musk said Cybertruck deliveries will accelerate.",
+        }],
+        "retries": 0,
+        "standalone_question": (
+            "What did Elon Musk say about Cybertruck deliveries in the latest "
+            "earnings?"
+        ),
+    }
+
+    result = graph.verify(state)
+
+    assert result["answer"] == draft
+
+
+@pytest.mark.parametrize("draft", [
+    "Musk said Cybertruck deliveries will accelerate [1].",
+    "He said Cybertruck deliveries will accelerate [1].",
+    "According to Musk, Cybertruck deliveries will accelerate [1].",
+])
+def test_exact_user_attribution_grammar_rejects_an_opposite_proposition(draft):
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": "Elon Musk said Cybertruck deliveries will decline.",
+        }],
+        "retries": 1,
+        "standalone_question": (
+            "what Elon Musk said about Cybertruck deliveries in the latest "
+            "earnings"
+        ),
+        "analysis": {"tickers": ["TSLA"], "route": "narrative"},
+    }
+
+    result = graph.verify(state)
+
+    assert (
+        result["evidence_unavailable"],
+        "no attributable SEC passage" in result["answer"],
+    ) == (True, True)
+
+
+@pytest.mark.parametrize("question", [
+    "what Elon Musk said about Cybertruck deliveries in the latest earnings",
+    (
+        "what did elon musk say about tsla deliveries for cyber truck in "
+        "thelast earnings"
+    ),
+])
+@pytest.mark.parametrize("draft", [
+    "Musk said Cybertruck deliveries will accelerate [1].",
+    "According to Musk, Cybertruck deliveries will accelerate [1].",
+    "According to Elon Musk, Cybertruck deliveries will accelerate [1].",
+])
+def test_exact_user_attribution_grammar_accepts_the_same_proposition(
+    question, draft,
+):
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": "Elon Musk said Cybertruck deliveries will accelerate.",
+        }],
+        "retries": 0,
+        "standalone_question": question,
+    }
+
+    result = graph.verify(state)
+
+    assert result.get("answer") == draft, result.get("feedback")
+
+
+@pytest.mark.parametrize("source", [
+    (
+        "Elon Musk attended the event, and Tesla said Cybertruck deliveries "
+        "will accelerate."
+    ),
+    (
+        "Tesla said Cybertruck deliveries will accelerate while Elon Musk "
+        "attended the event."
+    ),
+    (
+        "Elon Musk is Tesla’s CEO; management said Cybertruck deliveries "
+        "will accelerate."
+    ),
+])
+@pytest.mark.parametrize("draft", [
+    "Musk said Cybertruck deliveries will accelerate [1].",
+    "He said Cybertruck deliveries will accelerate [1].",
+    "According to Musk, Cybertruck deliveries will accelerate [1].",
+])
+def test_question_attribution_binds_the_speaker_to_the_source_claim(
+    source, draft,
+):
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [{"n": 1, "text": source}],
+        "retries": 1,
+        "standalone_question": (
+            "what Elon Musk said about Cybertruck deliveries in the latest "
+            "earnings"
+        ),
+        "analysis": {"tickers": ["TSLA"], "route": "narrative"},
+    }
+
+    result = graph.verify(state)
+
+    assert (
+        result["evidence_unavailable"],
+        "no attributable SEC passage" in result["answer"],
+    ) == (True, True)
+
+
+@pytest.mark.parametrize("source", [
+    "“Cybertruck deliveries will accelerate,” said Elon Musk.",
+    "“Cybertruck deliveries will accelerate,” Elon Musk said.",
+    "Cybertruck deliveries will accelerate, according to Elon Musk.",
+    "Elon Musk, Tesla’s CEO, said Cybertruck deliveries will accelerate.",
+    (
+        "“Cybertruck deliveries will accelerate. Production will ramp,” "
+        "said Elon Musk."
+    ),
+    (
+        "“Cybertruck deliveries will accelerate; production will ramp,” "
+        "said Elon Musk."
+    ),
+])
+@pytest.mark.parametrize("draft", [
+    "Musk said Cybertruck deliveries will accelerate [1].",
+    "He said Cybertruck deliveries will accelerate [1].",
+    "According to Musk, Cybertruck deliveries will accelerate [1].",
+])
+def test_question_attribution_accepts_standard_release_quote_grammar(
+    source, draft,
+):
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [{"n": 1, "text": source}],
+        "retries": 0,
+        "standalone_question": (
+            "what Elon Musk said about Cybertruck deliveries in the latest "
+            "earnings"
+        ),
+    }
+
+    result = graph.verify(state)
+
+    assert result.get("answer") == draft, result.get("feedback")
+
+
+@pytest.mark.parametrize("source", [
+    "Elon Musk said Cybertruck deliveries may accelerate.",
+    "“Cybertruck deliveries could accelerate,” said Elon Musk.",
+])
+def test_question_attribution_does_not_upgrade_possibility_to_commitment(source):
+    state = {
+        "draft": "Musk said Cybertruck deliveries will accelerate [1].",
+        "facts_payload": None,
+        "blocks": [{"n": 1, "text": source}],
+        "retries": 1,
+        "standalone_question": (
+            "what Elon Musk said about Cybertruck deliveries in the latest "
+            "earnings"
+        ),
+        "analysis": {"tickers": ["TSLA"], "route": "narrative"},
+    }
+
+    result = graph.verify(state)
+
+    assert (
+        result["evidence_unavailable"],
+        "no attributable SEC passage" in result["answer"],
+    ) == (True, True)
+
+
 def test_narrative_verifier_keeps_a_trailing_citation_with_a_company_suffix():
     draft = "Meta Platforms, Inc. expanded capacity. [1]"
     state = {
@@ -477,13 +1117,34 @@ def test_narrative_verifier_keeps_a_trailing_citation_with_a_company_suffix():
     assert result["answer"] == draft
 
 
+@pytest.mark.parametrize(("company", "alias"), [
+    ("Meta Platforms, Inc.", "Meta"),
+    ("Tesla, Inc.", "Tesla"),
+])
+def test_narrative_verifier_keeps_a_parenthetical_alias_with_its_sentence(
+    company, alias,
+):
+    draft = f"{company} ({alias}) expanded capacity [1]."
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [{"n": 1, "text": draft.replace(" [1]", "")}],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert result["answer"] == draft
+
+
 def test_narrative_verifier_still_rejects_a_separate_unsupported_sentence():
     state = {
         "draft": (
-            "The filer is Meta Platforms, Inc. [1] Margins also changed."
+            "Meta Platforms, Inc. (Meta) expanded capacity [1]. "
+            "Margins also changed."
         ),
         "facts_payload": None,
-        "blocks": [{"n": 1, "text": "The filer is Meta Platforms, Inc."}],
+        "blocks": [{"n": 1, "text": "Meta expanded capacity."}],
         "retries": 0,
     }
 
@@ -753,6 +1414,75 @@ class _StructuredModel:
             latest=True)
 
 
+class _TeslaCompanyConnection:
+    def execute(self, query, params=None):
+        return [("TSLA", 1318605, "Tesla, Inc.")]
+
+    def close(self):
+        return None
+
+
+class _CollisionCompanyConnection:
+    def execute(self, query, params=None):
+        return [
+            ("TSLA", 1318605, "Tesla, Inc."),
+            ("HAS", 46080, "Hasbro, Inc."),
+            ("NOW", 1373715, "ServiceNow, Inc."),
+            ("COST", 909832, "Costco Wholesale Corporation"),
+        ]
+
+    def close(self):
+        return None
+
+
+class _LatestFalseNumericModel:
+    def with_structured_output(self, output_type):
+        return self
+
+    def invoke(self, messages):
+        return graph.Analysis(
+            tickers=[], route="numeric", metric="revenue",
+            period_type=None, latest=False,
+        )
+
+
+class _LatestFalseNarrativeModel:
+    def with_structured_output(self, output_type):
+        return self
+
+    def invoke(self, messages):
+        return graph.Analysis(
+            tickers=["TSLA"], route="narrative", metric=None,
+            period_type=None, latest=False,
+        )
+
+
+class _OutOfScopeDeliveryModel:
+    def with_structured_output(self, output_type):
+        return self
+
+    def invoke(self, messages):
+        return graph.Analysis(
+            tickers=[], route="out_of_scope", metric=None,
+            period_type=None, latest=False,
+        )
+
+
+class _AllTickersNumericModel:
+    def with_structured_output(self, output_type):
+        return self
+
+    def invoke(self, messages):
+        return graph.Analysis(
+            tickers=[
+                "AAPL", "AMZN", "GOOGL", "META",
+                "MSFT", "MU", "NVDA", "TSLA",
+            ],
+            route="numeric", metric="revenue", period_type="quarter",
+            latest=False,
+        )
+
+
 def test_selected_ticker_is_context_only_when_question_names_no_company(monkeypatch):
     monkeypatch.setattr(graph.db, "connect", lambda: _CompanyConnection())
     monkeypatch.setattr(graph, "_model", lambda fast=False: _StructuredModel())
@@ -768,6 +1498,72 @@ def test_selected_ticker_is_context_only_when_question_names_no_company(monkeypa
 
     assert (contextual["analysis"]["tickers"], explicit["analysis"]["tickers"]) == (
         ["AAPL"], ["MSFT"])
+
+
+def test_selected_ticker_overrides_model_basket_for_company_free_question(
+    monkeypatch,
+):
+    monkeypatch.setattr(graph.db, "connect", _TeslaCompanyConnection)
+    monkeypatch.setattr(
+        graph, "_model", lambda fast=False: _AllTickersNumericModel()
+    )
+
+    result = graph.analyze({
+        "standalone_question": "what was the revenue last quarter",
+        "context_ticker": "TSLA",
+    })
+
+    assert result["analysis"]["tickers"] == ["TSLA"]
+
+
+@pytest.mark.parametrize("question", [
+    "what has revenue done last quarter",
+    "what is revenue now",
+    "what was cost of revenue last quarter",
+    "what was tsla cost of revenue last quarter",
+])
+def test_lowercase_words_that_are_short_tickers_do_not_replace_context(
+    monkeypatch, question,
+):
+    monkeypatch.setattr(graph.db, "connect", _CollisionCompanyConnection)
+    monkeypatch.setattr(graph, "_model", lambda fast=False: _StructuredModel())
+
+    result = graph.analyze({
+        "standalone_question": question,
+        "context_ticker": "TSLA",
+    })
+
+    assert result["analysis"]["tickers"] == ["TSLA"]
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [("$has revenue", ["HAS"]), ("NOW revenue", ["NOW"])],
+)
+def test_explicit_short_ticker_syntax_replaces_context(
+    monkeypatch, question, expected,
+):
+    monkeypatch.setattr(graph.db, "connect", _CollisionCompanyConnection)
+    monkeypatch.setattr(graph, "_model", lambda fast=False: _StructuredModel())
+
+    result = graph.analyze({
+        "standalone_question": question,
+        "context_ticker": "TSLA",
+    })
+
+    assert result["analysis"]["tickers"] == expected
+
+
+def test_lowercase_long_ticker_replaces_context(monkeypatch):
+    monkeypatch.setattr(graph.db, "connect", _TeslaCompanyConnection)
+    monkeypatch.setattr(graph, "_model", lambda fast=False: _StructuredModel())
+
+    result = graph.analyze({
+        "standalone_question": "tsla revenue last quarter",
+        "context_ticker": "AAPL",
+    })
+
+    assert result["analysis"]["tickers"] == ["TSLA"]
 
 
 def test_company_name_in_the_question_beats_selected_ticker_context(monkeypatch):
@@ -792,6 +1588,219 @@ def test_exact_period_end_is_extracted_without_relying_on_the_model(monkeypatch)
     })
 
     assert result["analysis"]["period_end"] == "2026-06-30"
+
+
+def test_last_quarter_is_deterministic_in_analysis_and_fact_scoping(monkeypatch):
+    monkeypatch.setattr(graph.db, "connect", _TeslaCompanyConnection)
+    monkeypatch.setattr(
+        graph, "_model", lambda fast=False: _LatestFalseNumericModel()
+    )
+
+    result = graph.analyze({
+        "standalone_question": "what was the revenue last quarter",
+        "context_ticker": "TSLA",
+    })
+    scoped = graph._scope_fact_results([
+        {"end": "2026-06-30", "value": 28_236_000_000},
+        {"end": "2026-03-31", "value": 22_496_000_000},
+    ], result["analysis"])
+
+    assert (
+        result["analysis"]["tickers"],
+        result["analysis"]["period_type"],
+        result["analysis"]["latest"],
+        scoped,
+    ) == (
+        ["TSLA"],
+        "quarter",
+        True,
+        [{"end": "2026-06-30", "value": 28_236_000_000}],
+    )
+
+
+def test_vehicle_delivery_breakdown_defaults_to_the_latest_quarter(monkeypatch):
+    monkeypatch.setattr(graph.db, "connect", _TeslaCompanyConnection)
+    monkeypatch.setattr(
+        graph, "_model", lambda fast=False: _OutOfScopeDeliveryModel()
+    )
+
+    result = graph.analyze({
+        "standalone_question": (
+            "what were the vehcile delivery numbers and can you break them "
+            "down by model"
+        ),
+        "context_ticker": "TSLA",
+    })
+
+    assert (
+        result["analysis"]["tickers"],
+        result["analysis"]["period_type"],
+        result["analysis"]["latest"],
+        result["analysis"]["forms"],
+        result["analysis"]["route"],
+        result["analysis"]["search_queries"],
+    ) == (
+        ["TSLA"],
+        "quarter",
+        True,
+        ["8-K"],
+        "narrative",
+        [
+            "vehicle deliveries by model",
+            "Model 3/Y Other models total deliveries",
+        ],
+    )
+
+
+@pytest.mark.parametrize("question", [
+    "Should I buy TSLA based on its vehicle delivery numbers broken down by model?",
+    "Will TSLA stock go up based on vehicle deliveries broken down by model?",
+    "Ford vehicle delivery numbers broken down by model",
+    "What will TSLA vehicle delivery numbers be next quarter, broken down by model?",
+    "Estimate TSLA vehicle delivery numbers next quarter by model.",
+    "Project TSLA vehicle delivery numbers by model.",
+    "What are TSLA vehicle delivery projections by model?",
+    "Give TSLA vehicle delivery numbers for Q1 2027 by model.",
+    "What are TSLA vehicle delivery numbers next year broken down by model?",
+    "Give TSLA vehicle delivery numbers next month by model.",
+    "Show TSLA vehicle delivery numbers later this year by model.",
+])
+def test_delivery_defaults_do_not_revive_out_of_scope_questions(
+    monkeypatch, question,
+):
+    monkeypatch.setattr(graph.db, "connect", _TeslaCompanyConnection)
+    monkeypatch.setattr(
+        graph, "_model", lambda fast=False: _OutOfScopeDeliveryModel()
+    )
+
+    result = graph.analyze({
+        "standalone_question": question,
+        "context_ticker": "TSLA",
+    })
+
+    assert result["analysis"]["route"] == "out_of_scope"
+
+
+def test_explicit_earnings_call_question_abstains_before_retrieval(monkeypatch):
+    monkeypatch.setattr(graph.db, "connect", _TeslaCompanyConnection)
+    monkeypatch.setattr(graph, "_model", lambda fast=False: _StructuredModel())
+    analyzed = graph.analyze({
+        "standalone_question": (
+            "Which analyst asked Tesla the toughest question on its latest "
+            "earnings call, and how did management respond?"
+        ),
+        "context_ticker": None,
+    })
+
+    result = graph.refuse(analyzed | {
+        "standalone_question": (
+            "Which analyst asked Tesla the toughest question on its latest "
+            "earnings call, and how did management respond?"
+        ),
+    })
+
+    assert (
+        graph._route_after_analyze(analyzed),
+        result["outside_corpus_transcript"],
+        "call transcripts and Q&A are not included" in result["answer"],
+    ) == ("refuse", True, True)
+
+
+@pytest.mark.parametrize("question", [
+    "What did Elon Musk say on the latest call?",
+    "What did Elon Musk say during the call?",
+    "What was said on Tesla’s investor call?",
+    "Summarize Tesla's latest call.",
+    "What happened during Tesla's latest call?",
+    "Give me the highlights from the recent call.",
+])
+def test_explicit_call_wording_abstains_before_retrieval(monkeypatch, question):
+    monkeypatch.setattr(graph.db, "connect", _TeslaCompanyConnection)
+    monkeypatch.setattr(graph, "_model", lambda fast=False: _StructuredModel())
+
+    result = graph.analyze({
+        "standalone_question": question,
+        "context_ticker": "TSLA",
+    })
+
+    assert (
+        result["outside_corpus_transcript"],
+        graph._route_after_analyze(result),
+    ) == (True, "refuse")
+
+
+@pytest.mark.parametrize("question", [
+    "What did Elon Musk say in the latest earnings?",
+    "What does Tesla disclose about its latest margin call?",
+    "What are the latest call provisions on Tesla's convertible notes?",
+    "What recent call-option risks does Tesla disclose?",
+    "Summarize the latest call provisions on Tesla's notes.",
+    "Give me highlights of recent call-option risks.",
+])
+def test_non_transcript_call_language_stays_in_filing_scope(question):
+    assert graph._question_requests_call_transcript(question) is False
+
+
+def test_ambiguous_latest_earnings_question_still_retrieves_sec_materials(
+    monkeypatch,
+):
+    monkeypatch.setattr(graph.db, "connect", _TeslaCompanyConnection)
+    monkeypatch.setattr(graph, "_model", lambda fast=False: _StructuredModel())
+
+    result = graph.analyze({
+        "standalone_question": (
+            "What did Elon Musk say about Cybertruck deliveries in the latest "
+            "earnings?"
+        ),
+        "context_ticker": "TSLA",
+        "outside_corpus_transcript": True,
+        "evidence_unavailable": True,
+    })
+
+    assert (
+        result["outside_corpus_transcript"],
+        result["evidence_unavailable"],
+        result["analysis"]["forms"],
+        graph._route_after_analyze(result),
+    ) == (False, False, ["8-K"], "retrieve")
+
+
+@pytest.mark.parametrize(
+    ("question", "expected_latest", "expected_forms"),
+    [
+        (
+            "what did elon musk say about tsla deliveries for cyber truck in "
+            "thelast earnings",
+            True,
+            ["8-K"],
+        ),
+        (
+            "what did Elon Musk say about Cybertruck deliveries in earnings",
+            False,
+            [],
+        ),
+    ],
+)
+def test_latest_earnings_wording_deterministically_controls_latest_scope(
+    monkeypatch,
+    question,
+    expected_latest,
+    expected_forms,
+):
+    monkeypatch.setattr(graph.db, "connect", _TeslaCompanyConnection)
+    monkeypatch.setattr(
+        graph, "_model", lambda fast=False: _LatestFalseNarrativeModel()
+    )
+
+    result = graph.analyze({
+        "standalone_question": question,
+        "context_ticker": "TSLA",
+    })
+
+    assert (
+        result["analysis"]["latest"],
+        result["analysis"]["forms"],
+    ) == (expected_latest, expected_forms)
 
 
 class _ComparisonConnection:
