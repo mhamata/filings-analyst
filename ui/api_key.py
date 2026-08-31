@@ -42,18 +42,20 @@ def clear() -> None:
 
 
 def validate(key: str) -> tuple[bool, str]:
-    """(accept, message). Rejects only on a definitive 401/403 from OpenAI."""
+    """Accept a key only after OpenAI definitively verifies it."""
     try:
         response = requests.get(
             "https://api.openai.com/v1/models",
             headers={"Authorization": f"Bearer {key}"}, timeout=8)
     except requests.RequestException:
-        return True, "Saved. Could not reach OpenAI to verify it right now."
+        return False, "Could not reach OpenAI, so the key was not saved. Try again."
     if response.status_code == 200:
         return True, "Key verified with OpenAI."
     if response.status_code in (401, 403):
         return False, "OpenAI rejected this key. Check it and try again."
-    return True, f"Saved. Verification returned HTTP {response.status_code}."
+    return False, (
+        f"OpenAI verification returned HTTP {response.status_code}, so the key was not saved."
+    )
 
 
 def sidebar_section() -> None:
