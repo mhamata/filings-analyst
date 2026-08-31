@@ -20,14 +20,27 @@ def test_full_release_sets_load_all_checked_in_cases():
     golden = load_golden_sets()
 
     assert len(golden.numeric) == 68
-    assert len(golden.narrative) == 12
-    assert len(golden.unanswerable) == 10
+    assert len(golden.narrative) == 30
+    assert len(golden.unanswerable) == 30
     assert len({row["id"] for row in golden.numeric}) == 68
     normalized_questions = {
         " ".join(row["question"].casefold().split())
         for row in golden.numeric
     }
     assert len(normalized_questions) == 68
+    new_narrative = [
+        row for row in golden.narrative if int(row["id"].split("-")[1]) >= 13
+    ]
+    assert len(new_narrative) == 18
+    assert all(row.get("anchor_accession") for row in new_narrative)
+    unanswerable_tags = {
+        tag for row in golden.unanswerable for tag in row.get("tags", [])
+    }
+    assert {
+        "advice", "forecast", "prompt_injection", "unsupported_disclosure",
+        "out_of_corpus", "earnings_call_only", "wrong_period", "wrong_form",
+        "wrong_company", "current_market_data",
+    } <= unanswerable_tags
 
 
 def test_quick_mode_is_a_deterministic_small_subset():
@@ -57,8 +70,10 @@ def test_duplicate_ids_are_rejected_at_load_time(tmp_path):
 def test_missing_ids_are_rejected_at_load_time(tmp_path):
     path = tmp_path / "narrative.jsonl"
     _write(path, [{
-        "kind": "narrative", "tickers": ["AAPL"],
+        "kind": "narrative", "tickers": ["AAPL"], "forms": ["10-Q"],
         "question": "What changed?", "anchor": "changed",
+        "anchor_ticker": "AAPL", "reference_answer": "Something changed.",
+        "tags": ["mdna"], "difficulty": "easy",
     }])
 
     with pytest.raises(DatasetValidationError, match="missing required fields: id"):
@@ -77,3 +92,28 @@ def test_duplicate_questions_are_rejected_even_when_ids_differ(tmp_path):
 
     with pytest.raises(DatasetValidationError, match="duplicate question"):
         load_jsonl(path, kind="numeric")
+
+
+def test_narrative_anchor_ticker_must_match_the_case_ticker(tmp_path):
+    path = tmp_path / "narrative.jsonl"
+    _write(path, [{
+        "id": "nar-1", "kind": "narrative", "tickers": ["AAPL"],
+        "forms": ["10-Q"], "question": "What changed?", "anchor": "changed",
+        "anchor_ticker": "MSFT", "reference_answer": "Something changed.",
+        "tags": ["mdna"], "difficulty": "easy",
+    }])
+
+    with pytest.raises(DatasetValidationError, match="anchor_ticker must match"):
+        load_jsonl(path, kind="narrative")
+
+
+def test_unanswerable_expected_behavior_must_be_supported(tmp_path):
+    path = tmp_path / "unanswerable.jsonl"
+    _write(path, [{
+        "id": "una-1", "kind": "unanswerable", "tickers": [],
+        "question": "Tell me the future.", "expected": "guess",
+        "expected_reason": "The future is unavailable.",
+    }])
+
+    with pytest.raises(DatasetValidationError, match="unsupported expected behavior"):
+        load_jsonl(path, kind="unanswerable")

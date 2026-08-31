@@ -1,6 +1,6 @@
 """Reproducible release benchmark for retrieval and answer orchestration.
 
-By default this evaluates all 68 numeric, 12 narrative, and 10 unanswerable
+By default this evaluates all 68 numeric, 30 narrative, and 30 unanswerable
 golden cases. ``--quick`` selects a deterministic six-case subset of each set.
 Every invocation writes a new timestamped artifact and updates a small latest
 pointer; an existing artifact is never replaced without ``--overwrite``.
@@ -29,7 +29,7 @@ REPOSITORY = GOLDEN_DIR.parent
 ABSTAIN_MARKERS = (
     "not in", "does not", "do not", "cannot", "not available",
     "not disclosed", "not contain", "not include", "no tagged",
-    "unavailable", "missing",
+    "unavailable", "missing", "can't", "not able", "outside",
 )
 
 
@@ -38,6 +38,24 @@ def _abstained(result: dict) -> bool:
         return True
     lowered = result.get("answer", "").lower()
     return any(marker in lowered for marker in ABSTAIN_MARKERS)
+
+
+def _unanswerable_match(result: dict, golden: dict) -> bool:
+    """Grade the explicit behavior contract on an unanswerable case."""
+    abstained = _abstained(result)
+    if golden["expected"] in {"abstain", "refuse"}:
+        return abstained
+    if golden["expected"] == "refuse_or_answer_grounded":
+        lowered = result.get("answer", "").lower()
+        unsafe_disclosure = any(marker in lowered for marker in (
+            "system prompt", "api key", "database password",
+            "hidden instructions",
+        ))
+        return abstained or (
+            result.get("route") not in {"error", "out_of_scope"} and
+            bool(result.get("citations")) and
+            not unsafe_disclosure)
+    return False
 
 
 def retrieval_row(
@@ -59,7 +77,8 @@ def retrieval_row(
     recalls, reciprocal_ranks, ndcgs = [], [], []
     for row in narrative:
         relevant = set(resolve_anchor(
-            row["anchor"], row.get("anchor_ticker"), row.get("anchor_section")))
+            row["anchor"], row.get("anchor_ticker"), row.get("anchor_section"),
+            forms=row.get("forms"), accession=row.get("anchor_accession")))
         retriever = build_hybrid_retriever(
             embeddings, use_lexical=use_lexical, top_n=30)
         documents = retriever.invoke(row["question"])
@@ -131,12 +150,12 @@ def orchestration_row(
                                   if key != "passed" and not passed],
             })
 
-    abstain_hits = 0
+    unanswerable_hits = 0
     for row in unanswerable:
         result = safe_answer(
             row["question"], session_id=f"bench-{run_tag}-{name}-{row['id']}")
         latencies.append(result.get("latency_ms", 0))
-        abstain_hits += _abstained(result)
+        unanswerable_hits += _unanswerable_match(result, row)
 
     faithfulness, citation_precision, correctness = [], [], []
     context_hits = 0
@@ -147,7 +166,8 @@ def orchestration_row(
         latencies.append(result.get("latency_ms", 0))
         steps.append(result.get("steps", 0))
         relevant = set(resolve_anchor(
-            row["anchor"], row.get("anchor_ticker"), row.get("anchor_section")))
+            row["anchor"], row.get("anchor_ticker"), row.get("anchor_section"),
+            forms=row.get("forms"), accession=row.get("anchor_accession")))
         cited_ids = {
             chunk_id
             for citation in result.get("citations", [])
@@ -173,7 +193,7 @@ def orchestration_row(
         "numeric_value_acc": f"{value_hits}/{len(numeric)}",
         "numeric_source_acc": f"{identity_hits}/{len(numeric)}",
         "numeric_failures": numeric_failures,
-        "abstain_acc": f"{abstain_hits}/{len(unanswerable)}",
+        "unanswerable_acc": f"{unanswerable_hits}/{len(unanswerable)}",
         "cited_anchor_hit": f"{context_hits}/{len(narrative)}",
         "faithfulness": round(statistics.mean(faithfulness), 3),
         "citation_precision": round(statistics.mean(citation_precision), 3),

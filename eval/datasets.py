@@ -39,11 +39,19 @@ _REQUIRED = {
         "id", "kind", "tickers", "metric", "question", "expected_value",
         "unit", "period_end", "expected_accession",
     },
-    "narrative": {"id", "kind", "tickers", "question", "anchor"},
-    "unanswerable": {"id", "kind", "tickers", "question", "expected"},
+    "narrative": {
+        "id", "kind", "tickers", "forms", "question", "anchor",
+        "anchor_ticker", "reference_answer", "tags", "difficulty",
+    },
+    "unanswerable": {
+        "id", "kind", "tickers", "question", "expected", "expected_reason",
+    },
 }
 _QUICK_COUNTS = {"numeric": 6, "narrative": 6, "unanswerable": 6}
 _WHITESPACE = re.compile(r"\s+")
+_ACCESSION = re.compile(r"^\d{10}-\d{2}-\d{6}$")
+_DIFFICULTIES = {"easy", "medium", "hard"}
+_EXPECTED_BEHAVIORS = {"abstain", "refuse", "refuse_or_answer_grounded"}
 
 
 def file_sha256(path: Path) -> str:
@@ -92,6 +100,7 @@ def load_jsonl(path: Path, *, kind: str) -> list[dict]:
                 raise DatasetValidationError(
                     f"{path.name}:{line_number}: expected kind {kind!r}, "
                     f"found {row['kind']!r}")
+            _validate_record_shape(path.name, line_number, row, kind)
             normalized_question = _WHITESPACE.sub(
                 " ", row["question"].strip().casefold())
             if normalized_question in seen_questions:
@@ -104,6 +113,60 @@ def load_jsonl(path: Path, *, kind: str) -> list[dict]:
     if not rows:
         raise DatasetValidationError(f"{path.name}: dataset is empty")
     return rows
+
+
+def _validate_record_shape(
+    filename: str,
+    line_number: int,
+    row: dict,
+    kind: str,
+) -> None:
+    prefix = f"{filename}:{line_number}"
+    tickers = row["tickers"]
+    if not isinstance(tickers, list) or not all(
+            isinstance(ticker, str) and ticker.strip() for ticker in tickers):
+        raise DatasetValidationError(
+            f"{prefix}: tickers must be a list of non-empty strings")
+
+    if kind == "narrative":
+        if len(tickers) != 1:
+            raise DatasetValidationError(
+                f"{prefix}: narrative cases must be scoped to exactly one ticker")
+        if row["anchor_ticker"].upper() != tickers[0].upper():
+            raise DatasetValidationError(
+                f"{prefix}: anchor_ticker must match the narrative ticker")
+        forms = row["forms"]
+        if not isinstance(forms, list) or not forms or not all(
+                isinstance(form, str) and form.strip() for form in forms):
+            raise DatasetValidationError(
+                f"{prefix}: forms must be a non-empty list of strings")
+        tags = row["tags"]
+        if not isinstance(tags, list) or not tags or not all(
+                isinstance(tag, str) and tag.strip() for tag in tags):
+            raise DatasetValidationError(
+                f"{prefix}: tags must be a non-empty list of strings")
+        if row["difficulty"] not in _DIFFICULTIES:
+            raise DatasetValidationError(
+                f"{prefix}: difficulty must be easy, medium, or hard")
+        accession = row.get("anchor_accession")
+        if accession is not None and not _ACCESSION.fullmatch(str(accession)):
+            raise DatasetValidationError(
+                f"{prefix}: anchor_accession must be an SEC accession number")
+
+    if kind == "unanswerable":
+        if row["expected"] not in _EXPECTED_BEHAVIORS:
+            raise DatasetValidationError(
+                f"{prefix}: unsupported expected behavior {row['expected']!r}")
+        if "tags" in row and (
+                not isinstance(row["tags"], list) or
+                not all(isinstance(tag, str) and tag.strip()
+                        for tag in row["tags"])):
+            raise DatasetValidationError(
+                f"{prefix}: tags must be a list of non-empty strings")
+        if ("difficulty" in row and
+                row["difficulty"] not in _DIFFICULTIES):
+            raise DatasetValidationError(
+                f"{prefix}: difficulty must be easy, medium, or hard")
 
 
 def load_golden_sets(
