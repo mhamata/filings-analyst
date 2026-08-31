@@ -126,7 +126,7 @@ div[role="listbox"] [role="option"][aria-selected="true"] { background: var(--fa
 }
 [data-testid="stChatInput"] textarea::placeholder { color: var(--fa-faint) !important; }
 [data-testid="stBottomBlockContainer"] { max-width: 1120px; background: transparent; }
-[data-testid="stBottom"] { background: var(--fa-bg); }
+[data-testid="stBottom"] { background: var(--fa-bg); bottom: 1.8rem; }
 [data-testid="stBottom"] > div { background: transparent !important; }
 
 [data-testid="stTextInput"] > div {
@@ -196,6 +196,7 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
 .fa-page-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 2px; }
 .fa-page-head h1 { font-size: 1.5rem; font-weight: 800; margin: 0; letter-spacing: -0.01em; color: var(--fa-strong); }
 .fa-page-sub { color: var(--fa-muted); font-size: 0.84rem; margin-bottom: 18px; }
+.fa-runtime-note { color: var(--fa-muted); font-size: 0.76rem; margin: -12px 0 16px; }
 
 /* ---------- symbol search ----------
    The typeahead is a custom component (ui/symsearch_component/index.html)
@@ -225,6 +226,8 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
   color: var(--fa-strong); }
 .fa-card .d { font-size: 0.72rem; font-weight: 600; margin-top: 5px; font-family: var(--fa-mono); }
 .fa-card .d .lbl { color: var(--fa-faint); font-weight: 500; }
+.fa-card .src { color: var(--fa-muted); font-size: 0.66rem; line-height: 1.35;
+  margin-top: 8px; border-top: 1px dashed var(--fa-border-soft); padding-top: 6px; }
 .up { color: var(--fa-up); } .down { color: var(--fa-down); }
 
 .fa-panel {
@@ -336,7 +339,15 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
 .fa-cite a { color: var(--fa-faint); font-size: 0.72rem; text-decoration: none; }
 .fa-cite a:hover { color: var(--fa-accent); }
 
-.fa-disclaimer { text-align: center; color: var(--fa-faint); font-size: 0.7rem; margin-top: 8px; }
+.fa-setup { display: flex; gap: 10px; align-items: center; border: 1px solid var(--fa-chip-border);
+  background: var(--fa-accent-dim); border-radius: 10px; padding: 9px 12px; margin: 8px 0;
+  color: var(--fa-text); font-size: 0.8rem; }
+.fa-setup b { color: var(--fa-accent); white-space: nowrap; }
+.fa-disclaimer { position: fixed; z-index: 999; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: min(1080px, calc(100vw - 2rem)); text-align: center; color: var(--fa-muted);
+  background: var(--fa-bg); font-size: 0.72rem; line-height: 1.4; padding: 5px 10px 6px;
+  border-top: 1px solid var(--fa-border-soft); }
+.fa-disclaimer b { color: var(--fa-text); }
 
 /* radio as segmented control (any container keyed seg-*) */
 [class*="st-key-seg-"] [role="radiogroup"] { gap: 4px; }
@@ -368,6 +379,12 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
 .fa-about-meta { color: var(--fa-muted); font-size: 0.78rem; margin-bottom: 8px; }
 .fa-about-meta a { color: var(--fa-accent); text-decoration: none; }
 .fa-about-text { font-size: 0.84rem; line-height: 1.65; }
+
+@media (max-width: 640px) {
+  .block-container { padding-bottom: 8rem; }
+  .fa-disclaimer { width: 100vw; font-size: 0.68rem; padding-inline: 8px; }
+  .fa-setup { align-items: flex-start; flex-direction: column; gap: 3px; }
+}
 """
 
 

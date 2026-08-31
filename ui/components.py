@@ -18,7 +18,7 @@ import streamlit.components.v1 as st_components
 from ui import api_key, data, market_data, theme
 
 _NUMBER_RE = re.compile(r"(\$[\d,]+(?:\.\d+)?[BMK]?|[+\-]?\d+(?:\.\d+)?%)")
-_CREF_RE = re.compile(r"\[(W?\d+|F)\]")
+_CREF_RE = re.compile(r"\[(W?\d+|F\d*)\]")
 
 
 def _form_color(form: str) -> str:
@@ -36,6 +36,7 @@ def _route_badge(route: str) -> tuple[str, str]:
         "recent": ("LATEST FILING", p["route_recent"]),
         "refusal": ("DECLINED · NOT ADVICE", p["route_refusal"]),
         "out_of_scope": ("OUT OF SCOPE", p["route_out_of_scope"]),
+        "service_error": ("SERVICE UNAVAILABLE", p["route_refusal"]),
     }.get(route, ("NARRATIVE · RETRIEVAL", p["route_narrative"]))
 
 
@@ -120,20 +121,32 @@ def sidebar() -> None:
         st.toggle("Light mode", key="ui_light")
 
         api_key.sidebar_section()
+        st.toggle(
+            "Include web background",
+            key="web_enrichment",
+            value=False,
+            help=("Optional context from approved web domains. It is displayed separately "
+                  "and never treated as filing evidence."),
+        )
 
-        st.markdown('<div class="fa-side-label">What’s new on EDGAR</div>',
+        feed = data.recent_filings()
+        feed_heading = "Sample filing activity" if feed.is_synthetic else "What’s new on EDGAR"
+        st.markdown(f'<div class="fa-side-label">{feed_heading}</div>',
                     unsafe_allow_html=True)
         feed_rows = "".join(
             f'<div class="fa-feed-item">{form_pill(f["form"])}'
             f'<div><div class="who">{f["ticker"]}</div>'
             f'<div class="what">{f["what"]}</div></div>'
             f'<div class="when">{f["when"]}</div></div>'
-            for f in data.recent_filings())
+            for f in feed.filings)
+        if not feed_rows:
+            feed_rows = (f'<div class="fa-side-hint">'
+                         f'{html.escape(feed.message or "No recent filings available.")}</div>')
         st.markdown(feed_rows, unsafe_allow_html=True)
 
         st.markdown(
-            '<div class="fa-side-foot">Source: <a href="https://www.sec.gov" target="_blank">'
-            'SEC EDGAR</a> (sec.gov), cited per answer. Quotes are delayed and display-only.<br>'
+            f'<div class="fa-side-foot">Feed source: {html.escape(feed.source)}. '
+            'Answer sources are cited individually. Quotes are delayed and display-only.<br>'
             'Explains filings. <b>Not investment advice.</b></div>',
             unsafe_allow_html=True)
 
@@ -175,12 +188,23 @@ def symbol_search() -> str:
 
 def page_header() -> None:
     p = theme.palette()
-    mode_pill = (pill("DEMO DATA", p["form_10k"]) if data.MODE == "demo"
-                 else pill("LIVE", p["accent"]))
+    runtime = data.runtime_status()
+    color = (p["form_10k"] if runtime.is_synthetic else
+             p["accent"] if runtime.live_ready else p["route_refusal"])
+    mode_pill = pill(runtime.label, color)
+    if runtime.is_synthetic:
+        source_copy = ("Synthetic examples demonstrate the workflow; they are not "
+                       "company-reported financial results.")
+    elif runtime.live_ready:
+        source_copy = ("Numbers come from structured XBRL facts; narratives carry "
+                       "filing citations.")
+    else:
+        source_copy = "Live filing facts are currently unavailable; no demo figures are substituted."
     st.markdown(
         f'<div class="fa-page-head"><h1>Filings Analyst</h1>{mode_pill}</div>'
         '<div class="fa-page-sub">Plain-English answers over 10-K, 10-Q, and 8-K filings. '
-        'Numbers come from structured XBRL facts; narratives carry pinpoint citations.</div>',
+        f'{html.escape(source_copy)}</div>'
+        f'<div class="fa-runtime-note">{html.escape(runtime.detail)}</div>',
         unsafe_allow_html=True)
 
 
@@ -252,10 +276,13 @@ def market_overview(ticker: str) -> None:
     quote = market_data.live_quote(ticker)
 
     if quote is None:
+        if not data.runtime_status().is_synthetic:
+            st.caption("Market overview unavailable · no synthetic quote substituted")
+            return
         q = market_data.demo_quote(ticker)
         color = p["up"] if q["change_pct"] >= 0 else p["down"]
         st.markdown(
-            '<div class="fa-qcap">Market overview · demo quote · market data offline</div>'
+            '<div class="fa-qcap">Market overview · synthetic demo quote · market data offline</div>'
             f'<div class="fa-qhero"><span class="px">${q["price"]:,.2f}</span>'
             f'<span class="chg" style="color:{color};">{q["change"]:+,.2f} '
             f'({q["change_pct"]:+.2f}%)</span></div>',
@@ -325,16 +352,23 @@ def _metric_cards(ov: dict) -> str:
     if ov.get("gross_margin") is not None:  # some filers tag no gross profit
         cards.append(("Gross margin", f"{ov['gross_margin'] * 100:.1f}%",
                       _delta_html(ov["gross_margin_pp"], suffix=" pp")))
+    period = html.escape(str(ov.get("period") or "Period unavailable"))
+    filed = html.escape(str(ov.get("filed_date") or "filing date unavailable"))
+    source = html.escape(str(ov.get("source") or "source unavailable"))
+    provenance = f'<div class="src">{period} · {filed} · {source}</div>'
     cells = "".join(
         f'<div class="fa-card"><div class="k">{label}</div><div class="v">{value}</div>'
-        f'<div class="d">{delta} <span class="lbl">YoY</span></div></div>'
+        f'<div class="d">{delta} <span class="lbl">YoY</span></div>{provenance}</div>'
         for label, value, delta in cards)
     return f'<div class="fa-cards">{cells}</div>'
 
 
 def trend_chart(ticker: str, metric: str) -> alt.Chart | None:
     p = theme.palette()
-    rows = data.metric_series(ticker, metric)
+    try:
+        rows = data.metric_series(ticker, metric)
+    except data.DataUnavailable:
+        return None
     if len(rows) < 2:
         return None
     df = pd.DataFrame(rows, columns=["quarter", "value"])
@@ -369,11 +403,21 @@ def company_strip(ticker: str) -> None:
     p = theme.palette()
     name = data.company_name(ticker)
     cik = data.company_cik(ticker)
-    ingested = data.is_ingested(ticker)
+    backend_error = None
+    try:
+        ingested = data.is_ingested(ticker)
+    except data.DataUnavailable as error:
+        ingested = False
+        backend_error = error.user_message
 
     cik_text = f"CIK {cik:010d}" if cik else "CIK unknown"
-    status = (pill("INGESTED", p["accent"]) if ingested
-              else pill("NOT INGESTED YET", p["route_out_of_scope"]))
+    if backend_error:
+        status = pill("FILING DATA UNAVAILABLE", p["route_refusal"])
+    elif ingested:
+        label = "SYNTHETIC EXAMPLE" if data.runtime_status().is_synthetic else "INGESTED"
+        status = pill(label, p["form_10k"] if data.runtime_status().is_synthetic else p["accent"])
+    else:
+        status = pill("NOT INGESTED YET", p["route_out_of_scope"])
     st.markdown(
         f'<div class="fa-co-head"><span class="co-name">{html.escape(name)}</span>'
         f'{pill(ticker, p["accent"])}{status}'
@@ -383,10 +427,16 @@ def company_strip(ticker: str) -> None:
     market_overview(ticker)
     st.markdown("<hr>", unsafe_allow_html=True)
 
-    filings, source = data.filings_for(ticker)
+    filing_result = data.filings_for(ticker)
 
     if ingested:
-        st.markdown(_metric_cards(data.overview(ticker)), unsafe_allow_html=True)
+        try:
+            overview = data.overview(ticker)
+        except data.DataUnavailable as error:
+            st.error(error.user_message)
+            _filings_panel(ticker, filing_result)
+            return
+        st.markdown(_metric_cards(overview), unsafe_allow_html=True)
         st.write("")
         chart_col, filings_col = st.columns([7, 4], gap="medium")
         with chart_col:
@@ -399,23 +449,26 @@ def company_strip(ticker: str) -> None:
             chart = trend_chart(ticker, metric)
             if chart is not None:
                 st.altair_chart(chart, width="stretch")
-                st.caption("Eight quarters · demo series" if data.MODE == "demo"
-                           else "Eight quarters · XBRL facts")
+                source = "synthetic example" if data.runtime_status().is_synthetic else "SEC XBRL facts"
+                st.caption(f"Eight quarters · {source}")
             else:
                 st.caption("No tagged facts for this metric yet.")
         with filings_col:
-            _filings_panel(ticker, filings, source)
+            _filings_panel(ticker, filing_result)
     else:
         info_col, filings_col = st.columns([7, 4], gap="medium")
         with info_col:
+            if backend_error:
+                panel_title = "Structured filing data unavailable"
+                panel_note = backend_error
+            else:
+                panel_title = "Financials pending ingestion"
+                panel_note = (f"{name} is not in the facts store yet. An operator can queue "
+                              "its recent filings for parsing, XBRL loading, and indexing.")
             st.markdown(
-                f'<div class="fa-panel"><div class="fa-panel-title">Financials pending '
-                f'ingestion</div><div class="note">{html.escape(name)} is not in the facts '
-                'store yet. Ingestion fetches, parses, and embeds its recent 10-K, 10-Q, '
-                'and 8-K filings once (a minute or three), then caches them permanently. '
-                'Live filings and the delayed quote come from free EDGAR and market '
-                'endpoints either way.</div></div>',
-                unsafe_allow_html=True)
+                f'<div class="fa-panel"><div class="fa-panel-title">'
+                f'{html.escape(panel_title)}</div><div class="note">'
+                f'{html.escape(panel_note)}</div></div>', unsafe_allow_html=True)
             if data.can_ingest():
                 with st.container(key="ingestrow"):
                     if st.button(f"Ingest {ticker} now", key=f"ingest_{ticker}"):
@@ -429,49 +482,58 @@ def company_strip(ticker: str) -> None:
                                     f"Ingested {summary['filings_ingested']} filings, "
                                     f"{summary['chunks']} chunks, "
                                     f"{summary['fact_rows']:,} facts"), state="complete")
-                            except Exception as error:
-                                status.update(label=f"Ingestion failed: {error}",
+                            except data.DataUnavailable as error:
+                                status.update(label=error.user_message,
+                                              state="error")
+                            except Exception:
+                                status.update(label="Ingestion failed. Retry later or contact the operator.",
                                               state="error")
                             else:
                                 st.rerun()
+            elif not backend_error:
+                st.caption("Ingestion is operator-only on this deployment.")
         with filings_col:
-            _filings_panel(ticker, filings, source)
+            _filings_panel(ticker, filing_result)
 
 
-def _filings_panel(ticker: str, filings: list[dict], source: str) -> None:
-    source_label = "EDGAR · LIVE" if source == "edgar" else "DEMO"
-    if filings:
+def _filings_panel(ticker: str, result: data.FilingsResult) -> None:
+    if result.filings:
         rows = "".join(
             f'<div class="fa-filing-row">{form_pill(f["form"])}'
             f'<span class="t">{html.escape(f["title"])}</span>'
             f'<span class="dt">{f["date"]}</span>'
             f'<a href="{f["url"]}" target="_blank">↗</a></div>'
-            for f in filings)
+            for f in result.filings)
     else:
-        rows = '<div class="note">EDGAR unreachable — check your connection.</div>'
+        rows = f'<div class="note">{html.escape(result.message or "No filings available.")}</div>'
     st.markdown(
         f'<div class="fa-panel"><div class="fa-panel-title">Recent filings · {ticker} '
-        f'· {source_label}</div>{rows}</div>', unsafe_allow_html=True)
+        f'· {html.escape(result.source)}</div>{rows}</div>', unsafe_allow_html=True)
 
 
 # --------------------------------------------------------------------- chat --
 
 def hero() -> None:
+    source_feature = ("<b>Synthetic values</b> clearly labelled"
+                      if data.runtime_status().is_synthetic
+                      else "<b>Numbers from XBRL</b>, not prose")
     st.markdown(
         '<div class="fa-hero"><h2>Ask the filings<span>.</span></h2>'
         '<p>Plain-English questions over annual reports, quarterly reports, and '
         'earnings releases.</p>'
         '<div class="fa-hero-feats"><span><b>Cited passages</b> you can verify</span>'
-        '<span>·</span><span><b>Numbers from XBRL</b>, not prose</span>'
+        f'<span>·</span><span>{source_feature}</span>'
         '<span>·</span><span><b>Refuses</b> when the evidence is missing</span></div></div>',
         unsafe_allow_html=True)
 
 
-def suggestion_chips(questions: list[str], columns: int = 2) -> None:
+def suggestion_chips(questions: list[str], columns: int = 2,
+                     disabled: bool = False) -> None:
     with st.container(key="chips"):
         cols = st.columns(columns)
         for i, question in enumerate(questions):
-            if cols[i % columns].button(question, key=f"chip_btn_{i}", width="stretch"):
+            if cols[i % columns].button(
+                    question, key=f"chip_btn_{i}", width="stretch", disabled=disabled):
                 st.session_state.pending_question = question
                 st.rerun()
 
@@ -490,12 +552,28 @@ def user_message(text: str) -> None:
     st.markdown(f'<div class="fa-user-q">{html.escape(text)}</div>', unsafe_allow_html=True)
 
 
+def setup_required(message: str) -> None:
+    st.markdown(
+        f'<div class="fa-setup"><b>Setup required</b><span>{html.escape(message)}</span></div>',
+        unsafe_allow_html=True)
+
+
+def chat_footer(ticker: str, web_enrichment: bool) -> None:
+    web = "web background on" if web_enrichment else "filings only"
+    st.markdown(
+        f'<div class="fa-disclaimer"><b>Context: {html.escape(ticker)}</b> · {web} · '
+        'Explains SEC filings; not investment advice. Verify sources before acting.</div>',
+        unsafe_allow_html=True)
+
+
 def answer_card(result: dict, index: int) -> None:
     p = theme.palette()
     label, color = _route_badge(result.get("route", "narrative"))
     badges = pill(label, color)
     if result.get("tier") == 2:
-        badges += " " + pill("FROM PRESS RELEASE · PRE-XBRL", p["route_recent"])
+        tier_label = ("CONCEPT DEMO · SYNTHETIC" if result.get("is_synthetic")
+                      else "FROM PRESS RELEASE · PRE-XBRL")
+        badges += " " + pill(tier_label, p["route_recent"])
     latency = result.get("latency_ms")
     meta = f'<span class="meta">{latency / 1000:.1f}s</span>' if latency else ""
     st.markdown(
@@ -517,15 +595,19 @@ def answer_card(result: dict, index: int) -> None:
 
     citations = result.get("citations") or []
     if citations:
+        link_label = ("Browse company filings on SEC.gov ↗" if result.get("is_synthetic")
+                      else "Open filing on SEC.gov ↗")
         with st.expander(f"Sources ({len(citations)})"):
             rows = "".join(
                 f'<div class="fa-cite"><span class="n">[{c["n"]}]</span>'
                 f'<div><div class="hd">{html.escape(c["header"])}</div>'
                 f'<div class="sn">“{html.escape(c["snippet"])}”</div>'
-                f'<a href="{c["url"]}" target="_blank">Open on SEC.gov ↗</a></div></div>'
+                f'<a href="{c["url"]}" target="_blank">{link_label}</a></div></div>'
                 for c in citations)
             st.markdown(rows, unsafe_allow_html=True)
 
+    if result.get("can_rate", True) is False or result.get("route") == "service_error":
+        return
     rating = result.get("rating", 0)
     with st.container(key=f"rate-{index}"):
         up_col, down_col, _pad = st.columns([1, 1, 10])

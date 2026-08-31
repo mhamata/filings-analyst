@@ -1,7 +1,8 @@
 """Filings Analyst — Streamlit UI.
 
-Runs standalone on demo data today; when the RAG backend lands, `ui/data.py`
-switches to `fa.pipeline` automatically and this file does not change.
+APP_MODE controls the trust boundary: demo is synthetic-only, live never
+substitutes demo figures, and auto selects one clearly labelled mode after a
+backend health check.
 
 Run:  streamlit run app.py
 """
@@ -9,11 +10,10 @@ from __future__ import annotations
 
 import os
 import uuid
-from pathlib import Path
 
 import streamlit as st
 
-from ui import api_key, components, data, theme
+from ui import api_key, chat_state, components, data, theme
 
 # Per-session question cap: a shared URL should not be a free-for-all even
 # when users bring their own keys (the database and EDGAR etiquette are ours).
@@ -33,33 +33,33 @@ state.setdefault("awaiting_answer", False)
 state.setdefault("session_id", uuid.uuid4().hex)
 state.setdefault("questions_asked", 0)
 
-# A clicked suggestion chip lands here (set just before st.rerun in components).
-pending = state.pop("pending_question", None)
-if pending:
-    if state.questions_asked < SESSION_QUESTION_LIMIT:
-        state.messages.append({"role": "user", "content": pending})
-        state.awaiting_answer = True
-        state.questions_asked += 1
-    else:
-        state.rate_limited = True
-
 components.sidebar()
 components.page_header()
 selected_ticker = components.symbol_search()
 components.company_strip(selected_ticker)
 st.markdown("<hr>", unsafe_allow_html=True)
+readiness = data.query_readiness(api_key.current_key())
+
+# Suggestion clicks and typed questions share the same prerequisite and quota
+# gate. A missing key or backend never becomes an answer or consumes quota.
+pending = state.pop("pending_question", None)
+if pending:
+    chat_state.queue_question(state, pending, readiness, SESSION_QUESTION_LIMIT)
+
+setup_notice = state.pop("setup_notice", None)
+if not readiness.ready:
+    components.setup_required(setup_notice or readiness.message)
 
 ASSISTANT_AVATAR = ":material/monitoring:"
 USER_AVATAR = ":material/person:"
 
 if not state.messages:
     components.hero()
-    components.suggestion_chips(data.example_questions())
+    components.suggestion_chips(data.example_questions(), disabled=not readiness.ready)
 else:
     with st.container(key="newchat"):
         if st.button("New conversation", key="clear_chat"):
-            state.messages = []
-            state.awaiting_answer = False
+            chat_state.reset_conversation(state)
             st.rerun()
 
 for index, message in enumerate(state.messages):
@@ -95,33 +95,54 @@ if state.awaiting_answer and state.messages:
             except Exception:
                 pass
 
-        result = data.answer(state.messages[-1]["content"],
-                             session_id=state.session_id,
-                             api_key=api_key.current_key(),
-                             on_event=on_event, on_token=on_token)
-        status.update(label="Done", state="complete", expanded=False)
+        try:
+            result = data.answer(
+                state.messages[-1]["content"],
+                session_id=state.session_id,
+                api_key=api_key.current_key(),
+                on_event=on_event,
+                on_token=on_token,
+                context_ticker=selected_ticker,
+                enrich=data.web_enrichment_enabled(),
+            )
+        except data.DataUnavailable as error:
+            status.update(label="Service unavailable", state="error", expanded=False)
+            result = {
+                "answer": error.user_message,
+                "route": "service_error",
+                "tier": None,
+                "citations": [],
+                "suggestions": [],
+                "can_rate": False,
+            }
+        except Exception:
+            status.update(label="Service unavailable", state="error", expanded=False)
+            result = {
+                "answer": "The answer service encountered an unexpected problem. Please retry.",
+                "route": "service_error",
+                "tier": None,
+                "citations": [],
+                "suggestions": [],
+                "can_rate": False,
+            }
+        else:
+            status.update(label="Done", state="complete", expanded=False)
         stream_area.empty()
     state.messages.append({"role": "assistant", **result})
     state.awaiting_answer = False
     st.rerun()
 
-# Terminal-style keyboard shortcut: "/" (or Cmd/Ctrl+K) focuses the symbol
-# search from anywhere on the page. The script rides in a zero-height iframe
-# served from our own origin so it can reach the parent document; the file
-# itself guards against duplicate listeners across reruns.
-st.iframe(Path(__file__).parent / "ui" / "static" / "keyboard.html", height=1)
+# Global keyboard focus is intentionally not advertised: browser iframe
+# isolation makes a parent-page shortcut unreliable across Streamlit hosts.
 
 if state.pop("rate_limited", False):
     st.caption(f"Session limit reached ({SESSION_QUESTION_LIMIT} questions). "
-               "Refresh the page to start a new session.")
+               "Start a new browser session later or contact the operator for access.")
 
+components.chat_footer(selected_ticker, data.web_enrichment_enabled())
 typed_question = st.chat_input(
-    "Ask about revenue, risks, or anything in a 10-K, 10-Q, or 8-K")
+    f"Ask about {selected_ticker}'s revenue, risks, or SEC filings",
+    disabled=not readiness.ready or state.awaiting_answer)
 if typed_question:
-    if state.questions_asked >= SESSION_QUESTION_LIMIT:
-        state.rate_limited = True
-        st.rerun()
-    state.messages.append({"role": "user", "content": typed_question})
-    state.awaiting_answer = True
-    state.questions_asked += 1
+    chat_state.queue_question(state, typed_question, readiness, SESSION_QUESTION_LIMIT)
     st.rerun()

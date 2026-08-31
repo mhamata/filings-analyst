@@ -1,8 +1,9 @@
 """Delayed market data for the overview section.
 
-Uses yfinance (unofficial Yahoo Finance client) when installed and reachable;
-degrades to a labeled synthetic quote otherwise. Market data is display-only
-context for the user. It is deliberately never passed into the answer
+Uses yfinance (unofficial Yahoo Finance client) when installed and reachable.
+Demo mode may render a labeled synthetic quote; live mode renders unavailable
+instead of substituting a price. Market data is display-only context for the
+user. It is deliberately never passed into the answer
 pipeline, so the "explains filings, not investment advice" stance holds.
 
 Caching keeps Yahoo traffic light regardless of reruns:
