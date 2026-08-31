@@ -68,6 +68,8 @@ class FakeConnection:
             return Result((ingested, processing, failed, chunks, self.database.facts))
         if normalized.startswith("insert into companies"):
             return Result(rowcount=1)
+        if normalized.startswith("insert into company_tickers"):
+            return Result(rowcount=1)
         raise AssertionError(f"unexpected SQL: {normalized}")
 
     def commit(self) -> None:

@@ -1,7 +1,39 @@
 """EdgarClient behavior that must hold without ever touching the network."""
+import hashlib
+import json
 import time
 
-from fa.edgar_client import EdgarClient, TokenBucket
+import pytest
+
+from fa.edgar_client import EdgarClient, EdgarRequestError, TokenBucket
+
+
+class _Limiter:
+    def take(self):
+        pass
+
+
+class _Response:
+    status_code = 200
+    content = b"filing bytes"
+    headers = {
+        "ETag": '"version-1"',
+        "Last-Modified": "Sat, 29 Aug 2026 12:00:00 GMT",
+        "Content-Type": "text/html",
+        "Content-Length": "12",
+    }
+
+
+class _Session:
+    def __init__(self, response=None):
+        self.headers = {}
+        self.response = response or _Response()
+        self.calls = 0
+
+    def get(self, _url, timeout):
+        assert timeout == 60
+        self.calls += 1
+        return self.response
 
 
 def test_token_bucket_lets_a_burst_through_instantly():
@@ -37,3 +69,137 @@ def test_document_urls_strip_accession_dashes():
     url = EdgarClient.document_url(320193, "0000320193-26-000020", "aapl-20260627.htm")
     assert "000032019326000020" in url
     assert "-" not in url.rsplit("/", 2)[1]
+
+
+def test_cache_write_is_atomic_and_records_auditable_metadata(tmp_path):
+    session = _Session()
+    client = EdgarClient(
+        cache_dir=str(tmp_path), session=session, limiter=_Limiter(), wall_clock=lambda: 10
+    )
+    url = "https://www.sec.gov/Archives/example.htm"
+
+    assert client.get(url) == b"filing bytes"
+
+    path = client._cache_path(url)
+    metadata = json.loads(client._cache_metadata_path(path).read_text())
+    assert metadata == {
+        "fetched_at": "1970-01-01T00:00:10+00:00",
+        "sha256": hashlib.sha256(b"filing bytes").hexdigest(),
+        "status": 200,
+        "url": url,
+        "validators": {
+            "content_length": "12",
+            "content_type": "text/html",
+            "etag": '"version-1"',
+            "last_modified": "Sat, 29 Aug 2026 12:00:00 GMT",
+        },
+    }
+    assert not list(tmp_path.glob(".*.tmp-*"))
+
+
+def test_valid_cache_is_served_without_an_http_request(tmp_path):
+    url = "https://www.sec.gov/Archives/example.htm"
+    writer = EdgarClient(
+        cache_dir=str(tmp_path), session=_Session(), limiter=_Limiter(), wall_clock=lambda: 10
+    )
+    writer.get(url)
+    reader_session = _Session()
+    reader = EdgarClient(
+        cache_dir=str(tmp_path), session=reader_session, limiter=_Limiter(),
+        wall_clock=lambda: 20,
+    )
+
+    assert reader.get(url) == b"filing bytes"
+    assert reader_session.calls == 0
+
+
+def test_corrupt_cache_is_quarantined_and_refetched(tmp_path):
+    url = "https://www.sec.gov/Archives/example.htm"
+    writer = EdgarClient(
+        cache_dir=str(tmp_path), session=_Session(), limiter=_Limiter(), wall_clock=lambda: 10
+    )
+    writer.get(url)
+    path = writer._cache_path(url)
+    path.write_bytes(b"tampered")
+
+    replacement = _Response()
+    replacement.content = b"recovered"
+    session = _Session(replacement)
+    reader = EdgarClient(
+        cache_dir=str(tmp_path), session=session, limiter=_Limiter(), wall_clock=lambda: 20
+    )
+
+    assert reader.get(url) == b"recovered"
+    assert session.calls == 1
+    assert list(tmp_path.glob(f"{path.name}.corrupt-*"))
+    assert list(tmp_path.glob(f"{path.name}.meta.json.corrupt-*"))
+
+
+def test_invalid_json_response_is_never_left_as_a_valid_cache_entry(tmp_path):
+    response = _Response()
+    response.content = b"not-json"
+    session = _Session(response)
+    client = EdgarClient(
+        cache_dir=str(tmp_path), session=session, limiter=_Limiter(), wall_clock=lambda: 20
+    )
+    url = "https://data.sec.gov/submissions/example.json"
+
+    with pytest.raises(EdgarRequestError):
+        client.get_json(url)
+
+    assert session.calls == 2
+    assert client._cache_path(url).exists() is False
+
+
+def test_empty_success_response_is_retried_without_being_cached(tmp_path):
+    response = _Response()
+    response.content = b""
+    session = _Session(response)
+    client = EdgarClient(
+        cache_dir=str(tmp_path), session=session, limiter=_Limiter(),
+        sleep=lambda _seconds: None,
+    )
+    url = "https://www.sec.gov/Archives/empty.htm"
+
+    with pytest.raises(EdgarRequestError):
+        client.get(url, retries=2)
+
+    assert session.calls == 2
+    assert client._cache_path(url).exists() is False
+
+
+def test_legacy_cache_is_adopted_without_network_access(tmp_path):
+    url = "https://www.sec.gov/Archives/legacy.htm"
+    client = EdgarClient(
+        cache_dir=str(tmp_path), session=_Session(), limiter=_Limiter(),
+        wall_clock=lambda: 20,
+    )
+    path = client._cache_path(url)
+    path.write_bytes(b"legacy")
+
+    assert client.get(url) == b"legacy"
+    metadata = json.loads(client._cache_metadata_path(path).read_text())
+    assert metadata["adopted_legacy_entry"] is True
+    assert metadata["sha256"] == hashlib.sha256(b"legacy").hexdigest()
+
+
+def test_press_release_prefers_declared_exhibit_type_over_filename_heuristics(
+    tmp_path, monkeypatch
+):
+    client = EdgarClient(cache_dir=str(tmp_path))
+    monkeypatch.setattr(client, "filing_index", lambda *_args: [
+        {"name": "a-ex99-1.htm", "type": "text/html"},
+        {"name": "release.html", "type": "text/html", "document_type": "EX-99.1"},
+    ])
+
+    assert client.find_press_release(42, "0000000042-26-000001") == "release.html"
+
+
+def test_press_release_falls_back_to_a_filename_heuristic(tmp_path, monkeypatch):
+    client = EdgarClient(cache_dir=str(tmp_path))
+    monkeypatch.setattr(client, "filing_index", lambda *_args: [
+        {"name": "primary.htm", "type": "text/html"},
+        {"name": "acme_ex-99.1.html", "type": "text/html"},
+    ])
+
+    assert client.find_press_release(42, "0000000042-26-000001") == "acme_ex-99.1.html"

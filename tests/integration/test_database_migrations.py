@@ -64,6 +64,7 @@ def test_core_tables_extensions_and_constraints_exist() -> None:
 
     required_tables = {
         "companies",
+        "company_tickers",
         "filings",
         "documents",
         "chunks",
@@ -80,6 +81,59 @@ def test_core_tables_extensions_and_constraints_exist() -> None:
     assert ("companies", "p") in constraints
     assert ("filings", "f") in constraints
     assert ("documents", "u") in constraints
+
+
+def test_ingestion_integrity_constraints_reject_invalid_rows() -> None:
+    with psycopg.connect(_disposable_database_url()) as connection:
+        connection.execute(
+            "insert into companies (cik, ticker, name) values (42, 'ACME', 'Acme Corp')"
+        )
+        query_id = connection.execute(
+            "insert into queries (question) values ('test') returning id"
+        ).fetchone()[0]
+
+        with pytest.raises(psycopg.errors.CheckViolation):
+            connection.execute(
+                "insert into ratings (query_id, value) values (%s, 0)",
+                (query_id,),
+            )
+        connection.rollback()
+
+        connection.execute(
+            "insert into companies (cik, ticker, name) values (42, 'ACME', 'Acme Corp')"
+        )
+        connection.execute(
+            """insert into filings
+                   (accession, cik, form, filing_date, primary_doc)
+               values ('valid-accession', 42, '10-Q', '2026-01-01', 'valid.htm')"""
+        )
+        document_id = connection.execute(
+            """insert into documents
+                   (accession, filename, doc_type, url, char_len)
+               values ('valid-accession', 'valid.htm', 'primary',
+                       'https://www.sec.gov/valid.htm', 10)
+               returning id"""
+        ).fetchone()[0]
+        with pytest.raises(psycopg.errors.ForeignKeyViolation):
+            connection.execute(
+                """insert into chunks
+                       (document_id, accession, cik, form, filing_date, ordinal,
+                        parent_start, parent_end, header, content, token_count,
+                        embedding)
+                   values (%s, 'missing', 42, '10-Q', '2026-01-01', 0,
+                           0, 0, 'header', 'content', 1,
+                           array_fill(0::real, array[1536])::vector)""",
+                (document_id,),
+            )
+        connection.rollback()
+
+        with pytest.raises(psycopg.errors.CheckViolation):
+            connection.execute(
+                """insert into session_usage
+                       (session_id, window_start, question_count, token_count, cost_usd)
+                   values ('test', now(), -1, 0, 0)"""
+            )
+        connection.rollback()
 
 
 def test_vector_column_preserves_the_1536_dimension_contract() -> None:

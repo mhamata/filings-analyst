@@ -36,12 +36,24 @@ INGEST_FORMS = {"10-K", "10-Q", "10-K/A", "10-Q/A", "8-K"}
 
 def upsert_company(conn, cik: int, ticker: str, name: str,
                    fiscal_year_end: str | None) -> None:
+    normalized_ticker = facts.normalize_ticker(ticker)
     conn.execute(
         """insert into companies (cik, ticker, name, fiscal_year_end)
            values (%s, %s, %s, %s)
-           on conflict (cik) do update set ticker = excluded.ticker,
-                                           name = excluded.name""",
-        (cik, ticker.upper(), name, fiscal_year_end))
+           on conflict (cik) do update set name = excluded.name,
+                                           fiscal_year_end = excluded.fiscal_year_end""",
+        (cik, normalized_ticker, name, fiscal_year_end))
+    conn.execute(
+        """insert into company_tickers (ticker, cik, is_primary)
+           values (
+             %s,
+             %s,
+             (select ticker = %s from companies where cik = %s)
+           )
+           on conflict (ticker) do update set cik = excluded.cik,
+                                              is_primary = excluded.is_primary""",
+        (normalized_ticker, cik, normalized_ticker, cik),
+    )
 
 
 def register_filings(conn, client: EdgarClient, cik: int, since: str) -> int:
@@ -132,14 +144,15 @@ def ingest_ticker(ticker: str, since: str = "2024-01-01",
     api_key optionally carries a session-scoped BYOK key for the embedding
     calls; it is used for this run only and never stored.
     """
+    normalized_ticker = facts.normalize_ticker(ticker)
     client = EdgarClient()
     embedder = get_embeddings(api_key=api_key)
     splitter = SectionAwareSplitter()
     conn = connect()
     try:
-        company = client.ticker_map()[ticker.upper()]
+        company = client.ticker_map()[normalized_ticker]
         submissions = client.submissions(company["cik"])
-        upsert_company(conn, company["cik"], ticker, company["name"],
+        upsert_company(conn, company["cik"], normalized_ticker, company["name"],
                        submissions.get("fiscalYearEnd"))
         registered = register_filings(conn, client, company["cik"], since)
         fact_rows = facts.load_companyfacts(conn, client, company["cik"])
@@ -197,7 +210,7 @@ def ingest_ticker(ticker: str, since: str = "2024-01-01",
         failures = sum(attempt.state is AttemptState.FAILED for attempt in attempts)
         ingested = sum(attempt.state is AttemptState.INGESTED for attempt in attempts)
         readiness = company_readiness(conn, company["cik"])
-        return {"ticker": ticker.upper(), "filings_registered": registered,
+        return {"ticker": normalized_ticker, "filings_registered": registered,
                 "filings_ingested": ingested, "failed": failures,
                 "chunks": chunk_total, "fact_rows": fact_rows,
                 "readiness": readiness.as_dict(),

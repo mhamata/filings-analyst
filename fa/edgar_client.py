@@ -13,14 +13,23 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
+import tempfile
 import time
+import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from typing import Any, Iterator, Protocol
 
 import requests
+
+try:
+    import fcntl
+except ImportError:  # pragma: no cover - production and CI run on Unix
+    fcntl = None
 
 from fa.config import settings
 from fa.sec_rate_limit import TokenBucket, get_global_sec_limiter
@@ -99,15 +108,154 @@ class EdgarClient:
     def _cache_path(self, url: str) -> Path:
         return self.cache / hashlib.sha256(url.encode()).hexdigest()
 
+    @staticmethod
+    def _cache_metadata_path(path: Path) -> Path:
+        return path.with_name(f"{path.name}.meta.json")
+
+    @staticmethod
+    def _sha256(content: bytes) -> str:
+        return hashlib.sha256(content).hexdigest()
+
+    @staticmethod
+    @contextmanager
+    def _cache_lock(path: Path):
+        """Serialize publication of each content/metadata pair across workers."""
+        lock_path = path.with_name(f"{path.name}.lock")
+        with lock_path.open("a+b") as lock_file:
+            if fcntl is not None:
+                fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                if fcntl is not None:
+                    fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
+
+    @staticmethod
+    def _atomic_write(path: Path, content: bytes) -> None:
+        """Durably replace one cache file without exposing partial bytes."""
+        descriptor, temporary_name = tempfile.mkstemp(
+            dir=path.parent, prefix=f".{path.name}.tmp-"
+        )
+        temporary_path = Path(temporary_name)
+        try:
+            with os.fdopen(descriptor, "wb") as handle:
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.replace(temporary_path, path)
+        except Exception:
+            # This only removes a private, incomplete temporary file. The
+            # previously published cache entry remains untouched.
+            temporary_path.unlink(missing_ok=True)
+            raise
+
+    def _write_cache(
+        self, path: Path, url: str, content: bytes, response: requests.Response
+    ) -> None:
+        fetched_at = datetime.fromtimestamp(
+            self._wall_clock(), tz=timezone.utc
+        ).isoformat()
+        metadata = {
+            "url": url,
+            "fetched_at": fetched_at,
+            "sha256": self._sha256(content),
+            "status": response.status_code,
+            "validators": {
+                key: value
+                for key, value in {
+                    "etag": response.headers.get("ETag"),
+                    "last_modified": response.headers.get("Last-Modified"),
+                    "content_type": response.headers.get("Content-Type"),
+                    "content_length": response.headers.get("Content-Length"),
+                }.items()
+                if value is not None
+            },
+        }
+        with self._cache_lock(path):
+            self._atomic_write(path, content)
+            self._atomic_write(
+                self._cache_metadata_path(path),
+                json.dumps(metadata, sort_keys=True, separators=(",", ":")).encode("utf-8"),
+            )
+
+    def _adopt_legacy_cache(self, path: Path, url: str, content: bytes) -> dict:
+        """Add an audit record to caches written by earlier app versions."""
+        fetched_at = datetime.fromtimestamp(
+            path.stat().st_mtime, tz=timezone.utc
+        ).isoformat()
+        metadata = {
+            "url": url,
+            "fetched_at": fetched_at,
+            "sha256": self._sha256(content),
+            "status": 200,
+            "validators": {},
+            "adopted_legacy_entry": True,
+        }
+        self._atomic_write(
+            self._cache_metadata_path(path),
+            json.dumps(metadata, sort_keys=True, separators=(",", ":")).encode("utf-8"),
+        )
+        return metadata
+
+    def _quarantine_cache(self, path: Path) -> None:
+        """Move a corrupt cache pair aside for inspection instead of deleting it."""
+        quarantine_id = uuid.uuid4().hex
+        for candidate in (path, self._cache_metadata_path(path)):
+            if candidate.exists():
+                os.replace(
+                    candidate,
+                    candidate.with_name(f"{candidate.name}.corrupt-{quarantine_id}"),
+                )
+
+    def _read_cache(self, path: Path, url: str) -> tuple[bytes, dict] | None:
+        with self._cache_lock(path):
+            if not path.exists():
+                return None
+            try:
+                content = path.read_bytes()
+                metadata_path = self._cache_metadata_path(path)
+                if metadata_path.exists():
+                    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+                else:
+                    metadata = self._adopt_legacy_cache(path, url, content)
+                if (
+                    not isinstance(metadata, dict)
+                    or metadata.get("url") != url
+                    or metadata.get("status") != 200
+                    or metadata.get("sha256") != self._sha256(content)
+                    or not isinstance(metadata.get("fetched_at"), str)
+                ):
+                    raise ValueError("cache metadata does not match cached content")
+                datetime.fromisoformat(metadata["fetched_at"])
+                return content, metadata
+            except (
+                OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError, TypeError
+            ):
+                self._quarantine_cache(path)
+                return None
+
+    @staticmethod
+    def _cache_age_seconds(metadata: dict, *, now: float) -> float:
+        fetched_at = datetime.fromisoformat(metadata["fetched_at"])
+        if fetched_at.tzinfo is None:
+            fetched_at = fetched_at.replace(tzinfo=timezone.utc)
+        return max(0.0, now - fetched_at.timestamp())
+
     def get(self, url: str, ttl_seconds: int | None = None, retries: int = 4) -> bytes:
         """GET with cache. ttl_seconds=None means cache forever (immutable filings)."""
         if retries < 1:
             raise ValueError("retries must be at least one")
         path = self._cache_path(url)
-        if path.exists():
-            age = time.time() - path.stat().st_mtime
-            if ttl_seconds is None or age < ttl_seconds:
-                return path.read_bytes()
+        cached = self._read_cache(path, url)
+        if cached is not None:
+            content, metadata = cached
+            try:
+                age = self._cache_age_seconds(metadata, now=self._wall_clock())
+            except (ValueError, TypeError, OverflowError):
+                self._quarantine_cache(path)
+            else:
+                if ttl_seconds is None or age < ttl_seconds:
+                    return content
 
         backoff = 1.0
         retryable_statuses = {403, 429, 500, 502, 503, 504}
@@ -124,7 +272,14 @@ class EdgarClient:
                 backoff = min(backoff * 2.0, 30.0)
                 continue
             if response.status_code == 200:
-                path.write_bytes(response.content)
+                if not response.content:
+                    last_error = ValueError("EDGAR returned an empty response")
+                    if attempt == retries - 1:
+                        break
+                    self._sleep(min(backoff, 30.0))
+                    backoff = min(backoff * 2.0, 30.0)
+                    continue
+                self._write_cache(path, url, response.content, response)
                 return response.content
             if response.status_code in retryable_statuses:
                 last_error = requests.HTTPError(
@@ -146,7 +301,17 @@ class EdgarClient:
         ) from last_error
 
     def get_json(self, url: str, ttl_seconds: int | None = None) -> Any:
-        return json.loads(self.get(url, ttl_seconds))
+        path = self._cache_path(url)
+        last_error: json.JSONDecodeError | UnicodeDecodeError | None = None
+        for _attempt in range(2):
+            raw = self.get(url, ttl_seconds)
+            try:
+                return json.loads(raw)
+            except (json.JSONDecodeError, UnicodeDecodeError) as error:
+                last_error = error
+                with self._cache_lock(path):
+                    self._quarantine_cache(path)
+        raise EdgarRequestError("EDGAR returned invalid JSON content") from last_error
 
     # ----------------------------------------------------------- identifiers --
 
@@ -218,10 +383,41 @@ class EdgarClient:
 
     def find_press_release(self, cik: int, accession: str) -> str | None:
         """For an earnings 8-K, the EX-99.1 press release filename, if present."""
-        html_files = [f["name"] for f in self.filing_index(cik, accession)
-                      if f["name"].lower().endswith(".htm")]
-        candidates = [name for name in html_files if self.EXHIBIT_99_RE.search(name)]
-        return sorted(candidates)[0] if candidates else None
+        candidates: list[tuple[int, str]] = []
+        for item in self.filing_index(cik, accession):
+            name = str(item.get("name") or "")
+            metadata = " ".join(
+                str(item.get(key) or "")
+                for key in (
+                    "document_type", "documentType", "exhibit_type", "exhibitType",
+                    "description", "title", "type",
+                )
+            )
+            is_html = name.lower().endswith((".htm", ".html")) or (
+                str(item.get("type") or "").lower() == "text/html"
+            )
+            if not name or not is_html:
+                continue
+            if re.search(
+                r"\b(?:EX|EXHIBIT)[-_. ]?99\.1\b", metadata, re.IGNORECASE
+            ):
+                rank = 0
+            elif re.search(
+                r"\b(?:EX|EXHIBIT)[-_. ]?99(?:\b|\.)", metadata, re.IGNORECASE
+            ):
+                rank = 1
+            elif re.search(r"\b(?:earnings|press)\s+release\b", metadata, re.IGNORECASE):
+                rank = 2
+            elif re.search(r"ex[-_.]?99[-_.]?1", name, re.IGNORECASE):
+                rank = 3
+            elif self.EXHIBIT_99_RE.search(name):
+                rank = 4
+            else:
+                continue
+            candidates.append((rank, name))
+        if not candidates:
+            return None
+        return min(candidates, key=lambda item: (item[0], item[1]))[1]
 
     # ----------------------------------------------------------------- xbrl --
 

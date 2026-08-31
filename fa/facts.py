@@ -52,6 +52,33 @@ INSTANT_METRICS = {"total_assets", "cash", "long_term_debt"}
 _DURATION_DAYS = {"quarter": (80, 100), "annual": (350, 380)}
 
 
+def normalize_ticker(ticker: str) -> str:
+    """Return the canonical database representation of a ticker symbol."""
+    return ticker.strip().upper()
+
+
+def lookup_company(conn: psycopg.Connection, ticker: str) -> tuple | None:
+    """Resolve current aliases first, retaining companies.ticker compatibility."""
+    normalized = normalize_ticker(ticker)
+    with conn.cursor() as cursor:
+        cursor.execute(
+            """select c.cik, c.name, c.ticker
+               from company_tickers ct
+               join companies c on c.cik = ct.cik
+               where ct.ticker = %s
+               union all
+               select c.cik, c.name, c.ticker
+               from companies c
+               where c.ticker = %s
+                 and not exists (
+                   select 1 from company_tickers ct where ct.ticker = %s
+                 )
+               limit 1""",
+            (normalized, normalized, normalized),
+        )
+        return cursor.fetchone()
+
+
 def default_unit(metric: str) -> str:
     if metric.startswith("eps"):
         return "USD/shares"
@@ -83,8 +110,9 @@ def load_companyfacts(conn: psycopg.Connection, client: EdgarClient, cik: int) -
                                   end_date, fy, fp, frame, form, filed, accession)
                values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                on conflict do nothing""", rows)
+        inserted = max(0, cursor.rowcount)
     conn.commit()
-    return len(rows)
+    return inserted
 
 
 # --------------------------------------------------------------- pure logic --
@@ -283,13 +311,11 @@ def financial_metric_tool(conn: psycopg.Connection, ticker: str, metric: str,
                           period: str = "quarter", n: int = 1) -> dict:
     """The router's and the agent's window into Tier 1. Data plus provenance,
     never prose: the model turns this into a sentence and cites the accession."""
-    with conn.cursor() as cursor:
-        cursor.execute("select cik, name from companies where ticker = %s",
-                       (ticker.upper(),))
-        row = cursor.fetchone()
+    normalized_ticker = normalize_ticker(ticker)
+    row = lookup_company(conn, normalized_ticker)
     if not row:
         return {"error": f"{ticker} is not in the ingested universe"}
-    cik, name = row
+    cik, name, _primary_ticker = row
     if metric not in METRICS:
         return {"error": f"unknown metric {metric}", "known": sorted(METRICS)}
     facts = get_metric(conn, cik, metric, period=period, n=n)
@@ -300,7 +326,7 @@ def financial_metric_tool(conn: psycopg.Connection, ticker: str, metric: str,
         value = float(value)
         return int(value) if value.is_integer() else value
 
-    return {"company": name, "ticker": ticker.upper(), "cik": cik, "results": [
+    return {"company": name, "ticker": normalized_ticker, "cik": cik, "results": [
         {"metric": f["metric"], "concept": f["concept"], "value": clean(f["val"]),
          "unit": f["unit"], "start": str(f.get("start_date") or ""),
          "end": str(f["end_date"]), "filed": str(f.get("filed") or ""),
@@ -308,7 +334,7 @@ def financial_metric_tool(conn: psycopg.Connection, ticker: str, metric: str,
          "taxonomy": "us-gaap",
          "accession": f.get("accession"), "primary_doc": f.get("primary_doc"),
          "derivation_sources": f.get("derivation_sources", []),
-         "cik": cik, "ticker": ticker.upper(), "company": name,
+         "cik": cik, "ticker": normalized_ticker, "company": name,
          "source": {"cik": cik, "taxonomy": "us-gaap",
                     "accession": f.get("accession"), "form": f.get("form"),
                     "period_end": str(f["end_date"]),
