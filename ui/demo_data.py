@@ -1,4 +1,4 @@
-"""Deterministic sample data so the UI runs before the RAG backend exists.
+"""Deterministic sample data for the explicit synthetic demo mode.
 
 Every figure here is synthetic — generated from a base value plus growth and a
 sine wobble, shaped to look plausible for each company but NOT real financials.
@@ -6,9 +6,9 @@ The UI shows a DEMO DATA badge whenever this module is the source, and demo
 citations link to the company's real EDGAR filing index rather than claiming a
 specific document.
 
-The `answer()` function mirrors the return contract of the future
-`fa.pipeline.answer()` (see PRD Section 11.2) so the real backend drops in
-without UI changes:
+The `answer()` function mirrors the live `fa.pipeline.answer()` return contract
+(see PRD Section 11.2), allowing the UI to switch modes without changing its
+rendering contract:
 
     {"answer": str, "route": str, "tier": int | None,
      "citations": [{"n", "header", "snippet", "url"}], "latency_ms": int}
@@ -195,7 +195,7 @@ REFUSAL = ("Filings Analyst explains what companies file with the SEC. It does n
            "factors, segments, or guidance language in a 10-K, 10-Q, or 8-K instead.")
 
 
-def _find_tickers(question: str) -> list[str]:
+def find_tickers(question: str) -> list[str]:
     lowered = question.lower()
     found = []
     for ticker, company in COMPANIES.items():
@@ -233,7 +233,7 @@ def _latency(question: str) -> int:
 def answer(question: str) -> dict:
     """Route a question the way the real analyzer will, on canned + synthetic data."""
     lowered = question.lower()
-    tickers = _find_tickers(question)
+    tickers = find_tickers(question)
     metric = next((key for key, pattern in _METRIC_PATTERNS if pattern.search(lowered)), None)
     result = {"route": "narrative", "tier": None, "citations": [],
               "latency_ms": _latency(question)}
@@ -342,7 +342,7 @@ def answer(question: str) -> dict:
     # Anything else: honest demo fallback.
     return {**result, "route": "narrative", "citations": [], "answer": (
             f"Full-text retrieval is not wired up in demo mode, so {company.name}'s filing "
-            "text cannot be searched for that yet. Once the ingestion pipeline is built, this "
-            "question routes to hybrid search over the actual 10-K and 10-Q sections with "
-            "pinpoint citations. Numeric questions about revenue, EPS, net income, or "
-            "margins work now, and so do the sample questions.")}
+            "text cannot be searched here. In live mode, after an operator ingests the "
+            "company, this question routes to hybrid search over its actual 10-K and 10-Q "
+            "sections with pinpoint citations. The demo supports synthetic revenue, EPS, "
+            "net income, and margin examples plus the sample questions.")}

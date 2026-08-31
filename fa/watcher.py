@@ -31,13 +31,14 @@ from fa.job_queue import (
     claim_job,
     checkpoint_job,
     complete_job,
+    defer_job,
     enqueue_job,
     fail_job,
     recover_expired_leases,
     safe_result,
     sanitize_error_code,
 )
-from fa.operations import record_event
+from fa.operations import advance_corpus_version, record_event
 from fa.tier2 import extract_press_release_facts, reconcile_press_release_facts
 
 log = logging.getLogger(__name__)
@@ -85,6 +86,7 @@ class ExecutionSummary:
     jobs_succeeded: int = 0
     jobs_failed: int = 0
     jobs_retrying: int = 0
+    jobs_deferred: int = 0
     tier2_accessions: int = 0
     expired_jobs_marked_dead: int = 0
     jobs_ownership_lost: int = 0
@@ -168,6 +170,8 @@ def discover_filings(
     for cik, ticker in companies:
         summary.companies_checked += 1
         known = _retryable_accessions(connection, int(cik))
+        candidates: list[DiscoveredFiling] = []
+        registered_accessions: list[str] = []
         for filing in client.iter_filings(
             int(cik), WATCH_FORMS, since=since.isoformat()
         ):
@@ -176,7 +180,8 @@ def discover_filings(
             accession = filing["accession"]
             # Discovery owns the first durable record of the SEC timestamp.
             # The later ticker worker remains idempotent and may safely see it again.
-            register_filing(connection, int(cik), filing)
+            if register_filing(connection, int(cik), filing):
+                registered_accessions.append(accession)
             if not force and accession in known and not known[accession]:
                 continue
             discovered = DiscoveredFiling(
@@ -189,18 +194,33 @@ def discover_filings(
             )
             summary.filings_discovered += 1
             summary.filings.append(discovered)
+            candidates.append(discovered)
+
+        if registered_accessions:
+            corpus_version = advance_corpus_version(
+                connection,
+                "watcher filing discovery",
+                {"cik": int(cik), "filings_registered": len(registered_accessions)},
+            )
+            connection.execute(
+                """update filings set corpus_version_id = %s
+                   where accession = any(%s)""",
+                (corpus_version, registered_accessions),
+            )
+
+        if candidates:
+            anchor = max(candidates, key=lambda item: (item.filing_date, item.accession))
+            earliest_date = min(item.filing_date for item in candidates)
             idempotency_key = None
             if force:
                 identity = run_id if run_id is not None else "manual"
-                idempotency_key = (
-                    f"watcher-force:{identity}:{discovered.ticker}:{accession}"
-                )
+                idempotency_key = f"watcher-force:{identity}:{anchor.ticker}"
             job_id, inserted = enqueue_job(
                 connection,
-                ticker=discovered.ticker,
-                cik=discovered.cik,
-                accession=accession,
-                since_date=discovered.filing_date,
+                ticker=anchor.ticker,
+                cik=anchor.cik,
+                accession=anchor.accession,
+                since_date=earliest_date,
                 idempotency_key=idempotency_key,
             )
             if inserted:
@@ -211,12 +231,12 @@ def discover_filings(
                     entity_type="ingestion_job",
                     entity_id=str(job_id),
                     detail={
-                        "ticker": discovered.ticker,
-                        "accession": accession,
-                        "form": discovered.form,
+                        "ticker": anchor.ticker,
+                        "accession": anchor.accession,
+                        "filings": len(candidates),
                         "acceptance_datetime": (
-                            discovered.acceptance_datetime.isoformat()
-                            if discovered.acceptance_datetime is not None
+                            anchor.acceptance_datetime.isoformat()
+                            if anchor.acceptance_datetime is not None
                             else None
                         ),
                     },
@@ -227,13 +247,28 @@ def discover_filings(
     return summary
 
 
-def _ingested_ex99_accessions(connection, cik: int) -> set[str]:
+def _pending_tier2_accessions(connection, cik: int) -> set[str]:
+    """Return ingested releases that have no durable extraction completion."""
     rows = connection.execute(
         """select distinct f.accession
            from filings f
            join documents d on d.accession = f.accession
            where f.cik = %s and f.form = '8-K' and f.status = 'ingested'
-             and d.doc_type = 'ex99'""",
+             and d.doc_type = 'ex99'
+             and not exists (
+               select 1 from pr_facts pr where pr.accession = f.accession
+             )
+             and not exists (
+               select 1
+               from ingestion_jobs completed_job
+               where completed_job.kind = 'ticker'
+                 and completed_job.cik = f.cik
+                 and coalesce(
+                       completed_job.result -> 'completed_tier2_accessions',
+                       completed_job.result -> 'tier2_accessions',
+                       '[]'::jsonb
+                     ) ? f.accession
+             )""",
         (cik,),
     ).fetchall()
     return {row[0] for row in rows}
@@ -277,7 +312,28 @@ def execute_ticker_job(
     if job.kind != "ticker" or not job.ticker or job.cik is None:
         raise ValueError("watcher workers only execute complete ticker jobs")
     _ensure_owned(lease_guard)
-    before = _ingested_ex99_accessions(connection, job.cik)
+
+    resumable = set((job.result or {}).get("pending_tier2_accessions", []))
+    completed = set((job.result or {}).get("completed_tier2_accessions", []))
+    pending = _pending_tier2_accessions(connection, job.cik)
+    tier2_accessions = sorted((pending | resumable) - completed)
+    if tier2_accessions and not api_key:
+        if not checkpoint_job(
+            connection,
+            job,
+            {
+                "pending_tier2_accessions": tier2_accessions,
+                "completed_tier2_accessions": sorted(completed),
+            },
+        ):
+            raise LeaseOwnershipLost(
+                "job lease was lost before saving pending Tier 2 work"
+            )
+        _ensure_owned(lease_guard)
+        raise Tier2KeyUnavailable(
+            "Tier 2 checkpoint is waiting for the operator model key"
+        )
+
     result = ingest(
         job.ticker,
         since=(job.since_date or date.today()).isoformat(),
@@ -285,36 +341,36 @@ def execute_ticker_job(
         api_key=api_key or None,
     )
     _ensure_owned(lease_guard)
-    if int(result.get("failed", 0)) > 0:
-        raise TickerIngestionIncomplete("ticker ingestion retained filing failures")
 
-    after = _ingested_ex99_accessions(connection, job.cik)
-    newly_ingested = after - before
-    resumable = set((job.result or {}).get("pending_tier2_accessions", []))
-    tier2_accessions = sorted(newly_ingested | resumable)
+    pending = _pending_tier2_accessions(connection, job.cik)
+    tier2_accessions = sorted((pending | resumable) - completed)
     tier2_results: list[dict[str, Any]] = []
     if tier2_accessions and not api_key:
         if not checkpoint_job(
             connection,
             job,
-            {"pending_tier2_accessions": tier2_accessions},
+            {
+                "pending_tier2_accessions": tier2_accessions,
+                "completed_tier2_accessions": sorted(completed),
+            },
         ):
             raise LeaseOwnershipLost(
                 "job lease was lost before saving pending Tier 2 work"
             )
         _ensure_owned(lease_guard)
-        # Canonical companyfacts may reconcile older Tier 2 rows even though
-        # the newly discovered release is waiting for an extraction key.
-        reconcile(connection, cik=job.cik)
-        _ensure_owned(lease_guard)
         raise Tier2KeyUnavailable(
             "Tier 2 checkpoint is waiting for the operator model key"
         )
+    if int(result.get("failed", 0)) > 0:
+        raise TickerIngestionIncomplete("ticker ingestion retained filing failures")
     if api_key and tier2_accessions:
         if not checkpoint_job(
             connection,
             job,
-            {"pending_tier2_accessions": tier2_accessions},
+            {
+                "pending_tier2_accessions": tier2_accessions,
+                "completed_tier2_accessions": sorted(completed),
+            },
         ):
             raise LeaseOwnershipLost(
                 "job lease was lost before Tier 2 checkpoint"
@@ -326,11 +382,15 @@ def execute_ticker_job(
                 extract(deferred_connection, accession, api_key=api_key)
             )
             _ensure_owned(lease_guard)
+            completed.add(accession)
             remaining = tier2_accessions[index + 1:]
             if not checkpoint_job(
                 connection,
                 job,
-                {"pending_tier2_accessions": remaining},
+                {
+                    "pending_tier2_accessions": remaining,
+                    "completed_tier2_accessions": sorted(completed),
+                },
             ):
                 raise LeaseOwnershipLost(
                     "job lease was lost while saving Tier 2 progress"
@@ -345,6 +405,7 @@ def execute_ticker_job(
         "chunks": int(result.get("chunks", 0)),
         "fact_rows": int(result.get("fact_rows", 0)),
         "tier2_accessions": tier2_accessions if api_key else [],
+        "completed_tier2_accessions": sorted(completed),
         "tier2_stored": sum(int(item.get("stored", 0)) for item in tier2_results),
         "reconciliation": reconciliation,
     }
@@ -438,6 +499,45 @@ def process_jobs(
                 entity_type="ingestion_job",
                 entity_id=str(job.id),
                 detail={"ticker": job.ticker, "error_code": "LeaseOwnershipLost"},
+            )
+        except Tier2KeyUnavailable as error:
+            connection.rollback()
+            if heartbeat.ownership_lost:
+                summary.jobs_failed += 1
+                summary.jobs_ownership_lost += 1
+                log.error(
+                    "watcher job ownership lost job_id=%s error_code=%s",
+                    job.id,
+                    sanitize_error_code(error),
+                )
+                _record_event_best_effort(
+                    connection,
+                    "watcher.job_ownership_lost",
+                    severity="warning",
+                    entity_type="ingestion_job",
+                    entity_id=str(job.id),
+                    detail={"ticker": job.ticker, "error_code": "LeaseOwnershipLost"},
+                )
+                continue
+            try:
+                disposition = defer_job(connection, job, error)
+            except LeaseOwnershipLost:
+                summary.jobs_failed += 1
+                summary.jobs_ownership_lost += 1
+                continue
+            summary.jobs_deferred += 1
+            summary.jobs_retrying += 1
+            _record_event_best_effort(
+                connection,
+                "watcher.job_deferred",
+                severity="warning",
+                entity_type="ingestion_job",
+                entity_id=str(job.id),
+                detail={
+                    "ticker": job.ticker,
+                    "error_code": disposition.error_code,
+                    "disposition": disposition.status,
+                },
             )
         except Exception as error:
             connection.rollback()
@@ -541,6 +641,7 @@ def _finish_run(
                 {
                     "jobs_claimed": execution.jobs_claimed,
                     "jobs_retrying": execution.jobs_retrying,
+                    "jobs_deferred": execution.jobs_deferred,
                     "jobs_ownership_lost": execution.jobs_ownership_lost,
                     "tier2_accessions": execution.tier2_accessions,
                     "error_code": error_code,

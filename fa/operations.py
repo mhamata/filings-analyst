@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import re
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timezone
 from typing import Any, Callable
@@ -45,6 +46,31 @@ class HealthSnapshot:
     @property
     def ready(self) -> bool:
         return self.status == "ready"
+
+    def as_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True)
+class ServingReadinessSnapshot:
+    """Cheap request-path readiness; exact corpus counts stay operator-only."""
+
+    status: str
+    database: str
+    migrations: str
+    has_companies: bool = False
+    has_ingested_filings: bool = False
+    has_chunks: bool = False
+    has_tier1_facts: bool = False
+    has_ingestion_failures: bool = False
+    checked_at: str = field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
+    reasons: tuple[str, ...] = ()
+
+    @property
+    def ready(self) -> bool:
+        return self.status in {"ready", "ready_with_warnings"}
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -97,6 +123,34 @@ def _freshness_form_group(form: str) -> str | None:
     if normalized in {"10-Q", "10-K"}:
         return "10-Q/10-K"
     return None
+
+
+def filing_freshness(
+    form: str, accepted_at: Any, ingested_at: Any
+) -> tuple[str, str]:
+    """Classify and format one acceptance-to-ingestion interval."""
+    if (
+        not isinstance(accepted_at, datetime)
+        or not isinstance(ingested_at, datetime)
+        or accepted_at.tzinfo is None
+        or ingested_at.tzinfo is None
+    ):
+        return "unmeasured", "SEC acceptance-to-index time unmeasured"
+    latency_minutes = (ingested_at - accepted_at).total_seconds() / 60
+    if latency_minutes < 0:
+        return "unmeasured", "SEC acceptance-to-index time unmeasured"
+    group = _freshness_form_group(str(form))
+    target_minutes = FRESHNESS_TARGET_MINUTES.get(group or "", 24 * 60)
+    state = "within_target" if latency_minutes <= target_minutes else "breached"
+    if latency_minutes < 60:
+        duration = f"{round(latency_minutes):.0f}m"
+    elif latency_minutes < 24 * 60:
+        duration = f"{latency_minutes / 60:.1f}h"
+    else:
+        duration = f"{latency_minutes / (24 * 60):.1f}d"
+    target = "1h" if target_minutes == 60 else "24h"
+    outcome = "met" if state == "within_target" else "missed"
+    return state, f"Indexed {duration} after SEC acceptance · {outcome} {target} target"
 
 
 def _percentile(values: list[float], percentile: float) -> float | None:
@@ -267,12 +321,162 @@ def record_event(
     detail: dict[str, Any] | None = None,
 ) -> None:
     """Persist an operational event. Credentials and raw prompts are forbidden."""
+    _reject_sensitive_event_detail(detail or {})
     connection.execute(
         """insert into operation_events
                (event_type, severity, entity_type, entity_id, detail)
            values (%s, %s, %s, %s, %s)""",
         (event_type, severity, entity_type, entity_id, Jsonb(detail or {})),
     )
+
+
+_FORBIDDEN_EVENT_DETAIL_KEYS = frozenset({
+    "api_key",
+    "apikey",
+    "authorization",
+    "credential",
+    "credentials",
+    "messages",
+    "password",
+    "prompt",
+    "query",
+    "question",
+    "raw_input",
+    "secret",
+    "token",
+    "user_input",
+})
+_SENSITIVE_EVENT_KEY_MARKERS = (
+    "apikey",
+    "authorization",
+    "credential",
+    "messages",
+    "password",
+    "prompt",
+    "query",
+    "question",
+    "rawinput",
+    "secret",
+    "token",
+    "userinput",
+)
+_SAFE_SENSITIVE_KEY_SUFFIXES = (
+    "_count",
+    "_enabled",
+    "_hash",
+    "_id",
+    "_present",
+    "_version",
+)
+
+
+def _reject_sensitive_event_detail(value: Any, *, path: str = "detail") -> None:
+    """Reject fields that could persist credentials or a user's raw prompt.
+
+    Operational event payloads are deliberately small and structured. Failing
+    closed on sensitive field names is safer than attempting to redact unknown
+    nested shapes after a caller has crossed the telemetry boundary.
+    """
+    if isinstance(value, dict):
+        for raw_key, nested in value.items():
+            key = str(raw_key).strip().casefold().replace("-", "_")
+            compact_key = re.sub(r"[^a-z0-9]", "", key)
+            carries_sensitive_data = (
+                key in _FORBIDDEN_EVENT_DETAIL_KEYS
+                or (
+                    not key.endswith(_SAFE_SENSITIVE_KEY_SUFFIXES)
+                    and any(
+                        compact_key.startswith(marker)
+                        or compact_key.endswith(marker)
+                        for marker in _SENSITIVE_EVENT_KEY_MARKERS
+                    )
+                )
+            )
+            if carries_sensitive_data:
+                raise ValueError(
+                    f"operational event detail field {path}.{raw_key} is forbidden"
+                )
+            _reject_sensitive_event_detail(nested, path=f"{path}.{raw_key}")
+    elif isinstance(value, (list, tuple)):
+        for index, nested in enumerate(value):
+            _reject_sensitive_event_detail(nested, path=f"{path}[{index}]")
+
+
+def serving_readiness_snapshot(
+    connect: Callable = db.connect,
+    expected_migrations: list[str] | None = None,
+) -> ServingReadinessSnapshot:
+    """Probe serving prerequisites with indexed existence checks, never counts."""
+    expected = expected_migrations or sorted(
+        path.name for path in db.SQL_DIR.glob("*.sql")
+    )
+    try:
+        connection = connect()
+    except Exception as error:
+        return ServingReadinessSnapshot(
+            status="unavailable",
+            database="unavailable",
+            migrations="unknown",
+            reasons=(f"database connection failed: {type(error).__name__}",),
+        )
+
+    try:
+        applied = {
+            row[0]
+            for row in connection.execute(
+                "select name from schema_migrations order by name"
+            ).fetchall()
+        }
+        missing = [name for name in expected if name not in applied]
+        row = connection.execute(
+            """select exists(select 1 from companies limit 1),
+                      exists(select 1 from filings where status = 'ingested' limit 1),
+                      exists(select 1 from chunks limit 1),
+                      exists(select 1 from facts limit 1),
+                      exists(select 1 from filings where status = 'failed' limit 1)"""
+        ).fetchone()
+        if row is None:
+            raise RuntimeError("serving readiness returned no row")
+        companies, filings, chunks, tier1, failures = map(bool, row)
+        reasons: list[str] = []
+        if missing:
+            reasons.append("missing migrations: " + ", ".join(missing))
+        if not companies:
+            reasons.append("no ingested companies are available")
+        if not filings:
+            reasons.append("no ingested filings are available")
+        if not chunks:
+            reasons.append("no ingested filing chunks are available")
+        if not tier1:
+            reasons.append("no Tier 1 facts are available")
+        if failures:
+            reasons.append("filing ingestion failures need attention")
+        usable = companies and filings and chunks and tier1 and not missing
+        status = (
+            "ready_with_warnings" if usable and failures
+            else "ready" if usable
+            else "degraded"
+        )
+        return ServingReadinessSnapshot(
+            status=status,
+            database="available",
+            migrations="pending" if missing else "current",
+            has_companies=companies,
+            has_ingested_filings=filings,
+            has_chunks=chunks,
+            has_tier1_facts=tier1,
+            has_ingestion_failures=failures,
+            reasons=tuple(reasons),
+        )
+    except Exception as error:
+        return ServingReadinessSnapshot(
+            status="unavailable",
+            database="available",
+            migrations="unknown",
+            reasons=(f"readiness query failed: {type(error).__name__}",),
+        )
+    finally:
+        connection.close()
 
 
 def health_snapshot(

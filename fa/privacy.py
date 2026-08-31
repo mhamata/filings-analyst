@@ -138,12 +138,23 @@ expired_threads as (
   select thread_id
   from checkpoints
   group by thread_id
-  having bool_and(
-           checkpoint ? 'ts'
-           and jsonb_typeof(checkpoint -> 'ts') = 'string'
+  having max(
+           case
+             when jsonb_typeof(checkpoint -> 'ts') = 'string'
+              and checkpoint ->> 'ts' ~
+                    '^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T'
+                    '([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d'
+                    '(\\.\\d+)?(Z|\\+00:00)$'
+              and pg_input_is_valid(
+                    checkpoint ->> 'ts', 'timestamp with time zone'
+                  )
+               then left(checkpoint ->> 'ts', 19)
+             else '0001-01-01T00:00:00'
+           end
+         ) < to_char(
+           (now() at time zone 'UTC') - make_interval(days => %s),
+           'YYYY-MM-DD"T"HH24:MI:SS'
          )
-     and max((checkpoint ->> 'ts')::timestamptz)
-           < now() - make_interval(days => %s)
 )
 """
 

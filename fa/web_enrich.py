@@ -24,6 +24,7 @@ import re
 from urllib.parse import urlparse
 
 from fa.config import settings
+from fa.model_budget import consume_provider_request, provider_max_retries
 
 # Credibility allowlist: our stand-in for a ranking stack. Wire services and
 # papers of record, official sources, and reference sites. Subdomains match.
@@ -83,20 +84,6 @@ def is_credible(url: str) -> bool:
     return any(host == d or host.endswith("." + d) for d in CREDIBLE_DOMAINS)
 
 
-def filter_credible(sources: list[dict]) -> list[dict]:
-    """Allowlisted sources only, deduplicated by URL, first-use order kept."""
-    seen: set[str] = set()
-    kept = []
-    for source in sources:
-        url = source.get("url") or ""
-        if not is_credible(url) or url in seen:
-            continue
-        seen.add(url)
-        kept.append({"n": len(kept) + 1, "title": source.get("title") or _domain(url),
-                     "url": url, "domain": _domain(url)})
-    return kept[:4]
-
-
 def _sentence_spans(text: str) -> list[tuple[int, int, str]]:
     """Return readable sentence spans without changing citation offsets."""
     boundaries = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'\u201c\u2018])")
@@ -123,6 +110,47 @@ def _clean_sentence(text: str) -> str:
     text = re.sub(r"\[([^\]]*)\]\((?:https?://)[^)]*\)", r"\1", text)
     text = re.sub(r"\s*\[W\d+\]", "", text, flags=re.IGNORECASE)
     return re.sub(r"[ \t]{2,}", " ", text.replace("**", "")).strip()
+
+
+def _forbidden_background_sentence(text: str) -> bool:
+    """Enforce the web card's product boundary after model generation."""
+    lowered = text.casefold()
+    advice_or_prediction = re.search(
+        r"\b(?:invest[a-z]*|accumulat[a-z]*|acquir[a-z]*|own[a-z]*|"
+        r"merit[a-z]*|opportunit[a-z]*|holders?|traders?|analysts?|buy|sell|"
+        r"hold|purchase|purchasing|dispose|reduce|add|trim|exit|avoid|divest|"
+        r"worth|recommend(?:s|ed|ing|ation)?|suggest(?:s|ed|ing)?|"
+        r"advis(?:e|es|ed|ing)|ratings?|rated|upgrade|downgrade|overweight|"
+        r"underweight|investment advice|price target|target price|stock price|"
+        r"share price|security|securities|entry point|attractive|unattractive|"
+        r"compelling|appealing|favorable|unfavorable|opportunity|upside|downside|"
+        r"cheap|expensive|undervalued|overvalued|bullish|bearish|bargain|steal|"
+        r"risk.reward|portfolio|position|exposure|should|"
+        r"will (?:rise|fall|double|drop|increase|decrease)|"
+        r"expected to|forecast|predicts?|likely to|outperform|underperform)\b",
+        lowered,
+    )
+    # This card is qualitative only. Reject all quantified sentences instead
+    # of trying to enumerate financial formats or concepts: digits, currency,
+    # percentages, scaled words, and spelled-out quantities all stay in the
+    # filing-grounded answer path.
+    quantified = re.search(
+        r"\d|[$%]|\b(?:usd|dollars?|percent|zero|one|two|three|four|five|six|"
+        r"seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"
+        r"sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|"
+        r"sixty|seventy|eighty|ninety|hundred|thousand|million|billion|"
+        r"trillion|dozen|score)\b",
+        lowered,
+    )
+    financial_subject = re.search(
+        r"\b(?:revenue|sales|turnover|income|loss|profit|earnings|ebitda|eps|"
+        r"margin|cash|debt|assets?|liabilit(?:y|ies)|equity|capital|expenses?|"
+        r"costs?|financial|stock|shares?|valuation|price|bookings?|backlog|"
+        r"orders?|obligations?|receivables?|inventory|taxes?|commissions?|"
+        r"dividends?|guidance|fiscal|quarter|ratios?|basis points?|bps)\b",
+        lowered,
+    )
+    return bool(advice_or_prediction or quantified or financial_subject)
 
 
 def source_bound_background(text: str, annotations: list[dict]) -> dict | None:
@@ -173,13 +201,13 @@ def source_bound_background(text: str, annotations: list[dict]) -> dict | None:
         ]
         if not sentence_urls:
             continue
+        cleaned = _clean_sentence(sentence)
+        if not cleaned or _forbidden_background_sentence(cleaned):
+            continue
         for url in sentence_urls:
             if url not in used_urls and len(used_urls) < 4:
                 used_urls.append(url)
         sentence_urls = [url for url in sentence_urls if url in used_urls]
-        cleaned = _clean_sentence(sentence)
-        if not cleaned:
-            continue
         supported_sentences.append((cleaned, sentence_urls))
         if len(supported_sentences) == 4:
             break
@@ -212,17 +240,24 @@ def enrich(question: str, grounded_answer: str, company: str,
     client = OpenAI(
         api_key=api_key or settings.openai_api_key,
         timeout=settings.model_request_timeout_seconds,
-        max_retries=settings.model_max_retries,
+        max_retries=provider_max_retries(settings.model_max_retries),
     )
 
+    prompt = _PROMPT.format(
+        question=question,
+        company=company,
+        grounded=grounded_answer[:700],
+    )
     response = None
     for tool_type in ("web_search", "web_search_preview"):
         try:
+            consume_provider_request([prompt])
             response = client.responses.create(
                 model=settings.gen_model,
                 tools=[{"type": tool_type}],
-                input=_PROMPT.format(question=question, company=company,
-                                     grounded=grounded_answer[:700]))
+                input=prompt,
+                max_output_tokens=settings.model_max_output_tokens,
+            )
             break
         except Exception:
             continue

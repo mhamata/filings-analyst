@@ -18,22 +18,24 @@ not serialized: independent sessions can run concurrently.
 from __future__ import annotations
 
 from collections import defaultdict
-from datetime import datetime
 import hashlib
 import json
+import math
 import threading
 import time
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import urlparse
 
+from langchain_core.callbacks import BaseCallbackHandler
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
-from fa import db, facts, operations, privacy
+from fa import db, facts, model_budget, operations, privacy
 from fa.config import settings
 from fa.edgar_client import EdgarClient
+from fa.feedback import RATING_COMMENT_MAX_CHARS, RATING_REASONS
 from fa.graph import BYOK_KEY, ENRICH_ENABLED, build_graph
 from fa.ingestion_jobs import company_readiness
 
@@ -54,16 +56,6 @@ _PROMPT_VERSION = "filings-answer-v2"
 _CONFIG_VERSION = "pooled-graph-v2"
 _OPERATOR_SPEND_LOCK = 7_640_913_217
 _RESPONSE_CACHE_LOCK = 7_640_913_218
-
-RATING_REASONS = frozenset({
-    "incorrect",
-    "missing_or_wrong_source",
-    "incomplete",
-    "unclear",
-    "outdated",
-    "other",
-})
-RATING_COMMENT_MAX_CHARS = 1_000
 
 _EVENT_LABELS = {
     "rewrite": "Restating the question",
@@ -101,11 +93,23 @@ def _operator_key_is_in_use(api_key: str | None) -> bool:
     return bool(not settings.require_user_key and not api_key and settings.openai_api_key)
 
 
-def _usage_identity(key: str, *, operator_funded: bool) -> str:
-    """Stable payer identity without retaining any reversible key material."""
+def _usage_identity(
+    key: str,
+    *,
+    operator_funded: bool,
+    session_id: str = "",
+) -> str:
+    """Stable quota identity without retaining keys or browser identifiers.
+
+    BYOK users deliberately carry their quota with their payer key across a
+    browser refresh. Operator-funded traffic is isolated per browser session;
+    the global dollar ceiling is still enforced by summing every daily row.
+    """
+    if operator_funded:
+        session_digest = privacy.stable_session_identifier(session_id).split(":")[-1]
+        return f"operator-session:{session_digest}"
     digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
-    funding = "operator" if operator_funded else "byok"
-    return f"{funding}:{digest}"
+    return f"byok:{digest}"
 
 
 def _create_checkpoint_pool() -> ConnectionPool:
@@ -176,17 +180,8 @@ def _get_agent_graph():
 
 def readiness() -> dict[str, Any]:
     """Typed serving contract: warnings do not make usable evidence unavailable."""
-    snapshot = operations.health_snapshot()
-    corpus_usable = (
-        snapshot.ingested_filings > 0
-        and snapshot.chunks > 0
-        and snapshot.tier1_facts > 0
-    )
-    ready = (
-        snapshot.database == "available"
-        and snapshot.migrations == "current"
-        and corpus_usable
-    )
+    snapshot = operations.serving_readiness_snapshot()
+    ready = snapshot.ready
     warnings = [
         reason for reason in snapshot.reasons
         if "ingestion failures need attention" in reason
@@ -201,8 +196,7 @@ def readiness() -> dict[str, Any]:
             message = " ".join(snapshot.reasons)
     return {
         "ready": ready,
-        "code": "ready_with_warnings" if ready and warnings else (
-            "ready" if ready else "backend_not_ready"),
+        "code": snapshot.status if ready else "backend_not_ready",
         "message": message,
         "warnings": warnings,
         "details": snapshot.as_dict(),
@@ -237,6 +231,81 @@ class _Reservation:
     accepted: bool
     error_code: str | None = None
     message: str = ""
+    reserved_cost_usd: float = 0.0
+
+
+class _ProviderBudgetCallback(BaseCallbackHandler):
+    """Reject a chat request before dispatch when its envelope is exhausted."""
+
+    raise_error = True
+
+    def on_chat_model_start(self, serialized, messages, **kwargs) -> None:
+        texts: list[str] = []
+        for batch in messages:
+            for message in batch:
+                content = getattr(message, "content", "")
+                texts.append(content if isinstance(content, str) else json.dumps(
+                    content, default=str, sort_keys=True
+                ))
+        invocation = kwargs.get("invocation_params")
+        if invocation:
+            texts.append(json.dumps(invocation, default=str, sort_keys=True))
+        model_budget.consume_provider_request(texts, usage_reported=True)
+
+    def on_llm_end(self, response, **kwargs) -> None:
+        if _llm_result_reports_usage(response):
+            model_budget.mark_provider_usage_complete()
+        else:
+            model_budget.mark_provider_usage_failed()
+
+    def on_llm_error(self, error, **kwargs) -> None:
+        model_budget.mark_provider_usage_failed()
+
+
+def _usage_mapping_has_tokens(value: Any) -> bool:
+    if not isinstance(value, dict):
+        return False
+    token_keys = {
+        "input_tokens", "prompt_tokens", "output_tokens",
+        "completion_tokens", "total_tokens",
+    }
+    return any(
+        key in token_keys
+        and isinstance(amount, (int, float))
+        and not isinstance(amount, bool)
+        and amount > 0
+        for key, amount in value.items()
+    )
+
+
+def _message_reports_usage(message: Any) -> bool:
+    if _usage_mapping_has_tokens(getattr(message, "usage_metadata", None)):
+        return True
+    metadata = getattr(message, "response_metadata", None)
+    if not isinstance(metadata, dict):
+        return False
+    return any(_usage_mapping_has_tokens(metadata.get(key))
+               for key in ("token_usage", "usage"))
+
+
+def _llm_result_reports_usage(response: Any) -> bool:
+    """Accept a completion only when that exact callback carries token usage."""
+    output = getattr(response, "llm_output", None)
+    if isinstance(output, dict) and any(
+        _usage_mapping_has_tokens(output.get(key))
+        for key in ("token_usage", "usage")
+    ):
+        return True
+    for batch in getattr(response, "generations", None) or []:
+        for generation in batch or []:
+            message = getattr(generation, "message", None)
+            if message is not None and _message_reports_usage(message):
+                return True
+            if _usage_mapping_has_tokens(
+                getattr(generation, "generation_info", None)
+            ):
+                return True
+    return False
 
 
 def _pricing_is_complete() -> bool:
@@ -245,10 +314,39 @@ def _pricing_is_complete() -> bool:
         settings.gen_output_cost_per_million_tokens,
         settings.fast_input_cost_per_million_tokens,
         settings.fast_output_cost_per_million_tokens,
+        settings.embed_input_cost_per_million_tokens,
     ))
 
 
-def _reserve_question(usage_identity: str, *, operator_funded: bool) -> _Reservation:
+def _maximum_answer_cost_usd() -> float:
+    """Conservative cost of the enforced per-answer provider envelope."""
+    maximum_input_price = max(
+        settings.gen_input_cost_per_million_tokens,
+        settings.fast_input_cost_per_million_tokens,
+        settings.embed_input_cost_per_million_tokens,
+    )
+    maximum_output_price = max(
+        settings.gen_output_cost_per_million_tokens,
+        settings.fast_output_cost_per_million_tokens,
+    )
+    billable_input_ceiling = math.ceil(
+        settings.answer_max_input_tokens * 1.10
+        + settings.answer_max_model_calls * 128
+    )
+    return (
+        billable_input_ceiling * maximum_input_price
+        + settings.answer_max_model_calls
+        * settings.model_max_output_tokens
+        * maximum_output_price
+    ) / 1_000_000
+
+
+def _reserve_question(
+    usage_identity: str,
+    *,
+    operator_funded: bool,
+    reserve_spend: bool = True,
+) -> _Reservation:
     """Atomically reserve a daily session question before any model call.
 
     Database errors fail closed. The operator spend gate is protected by an
@@ -267,6 +365,7 @@ def _reserve_question(usage_identity: str, *, operator_funded: bool) -> _Reserva
     connection = None
     try:
         connection = db.connect()
+        reserved_cost = 0.0
         if operator_funded and settings.operator_daily_spend_limit_usd > 0:
             connection.execute(
                 "select pg_advisory_xact_lock(%s)", (_OPERATOR_SPEND_LOCK,))
@@ -275,7 +374,8 @@ def _reserve_question(usage_identity: str, *, operator_funded: bool) -> _Reserva
                    from session_usage
                    where window_start = date_trunc('day', now())"""
             ).fetchone()[0]
-            if float(spend) >= settings.operator_daily_spend_limit_usd:
+            reserved_cost = _maximum_answer_cost_usd() if reserve_spend else 0.0
+            if float(spend) + reserved_cost > settings.operator_daily_spend_limit_usd:
                 connection.rollback()
                 return _Reservation(
                     False, "operator_daily_spend_limit",
@@ -283,21 +383,27 @@ def _reserve_question(usage_identity: str, *, operator_funded: bool) -> _Reserva
 
         row = connection.execute(
             """insert into session_usage
-                   (session_id, window_start, question_count, updated_at)
-               values (%s, date_trunc('day', now()), 1, now())
+                   (session_id, window_start, question_count, cost_usd, updated_at)
+               values (%s, date_trunc('day', now()), 1, %s, now())
                on conflict (session_id, window_start) do update
                  set question_count = session_usage.question_count + 1,
+                     cost_usd = session_usage.cost_usd + %s,
                      updated_at = now()
                where session_usage.question_count < %s
                returning question_count""",
-            (usage_identity, settings.session_question_limit),
+            (
+                usage_identity,
+                reserved_cost,
+                reserved_cost,
+                settings.session_question_limit,
+            ),
         ).fetchone()
         if row is None:
             connection.rollback()
             return _Reservation(False, "session_question_limit",
                                 "This session has reached its question limit.")
         connection.commit()
-        return _Reservation(True)
+        return _Reservation(True, reserved_cost_usd=reserved_cost)
     except Exception:
         if connection is not None:
             try:
@@ -369,41 +475,45 @@ def _usage_cost(usage: dict) -> tuple[float | None, bool]:
     return total, True
 
 
-def _record_usage(usage_identity: str, usage: dict,
-                  *, operator_funded: bool) -> float | None:
+def _record_usage(
+    usage_identity: str,
+    usage: dict,
+    *,
+    operator_funded: bool,
+    reserved_cost_usd: float = 0.0,
+    usage_complete: bool = True,
+) -> float | None:
     cost, complete = _usage_cost(usage)
     # BYOK usage is useful operational telemetry but is never operator spend.
-    recorded_cost = cost if operator_funded and complete and cost is not None else 0.0
+    actual_cost = cost if operator_funded and complete and cost is not None else 0.0
+    # Missing usage retains the conservative preauthorization. A verified
+    # actual settles it downward; accounting failure can therefore only reduce
+    # future availability, never create unmetered traffic.
+    settled_cost = (
+        actual_cost
+        if operator_funded and complete and usage_complete and usage.get("total_tokens")
+        else reserved_cost_usd if operator_funded else 0.0
+    )
+    cost_delta = settled_cost - (reserved_cost_usd if operator_funded else 0.0)
     try:
         connection = db.connect()
         try:
             connection.execute(
                 """update session_usage
                    set token_count = token_count + %s,
-                       cost_usd = cost_usd + %s,
+                       cost_usd = greatest(cost_usd + %s, 0),
                        updated_at = now()
                    where session_id = %s
                      and window_start = date_trunc('day', now())""",
-                (int(usage.get("total_tokens", 0)), recorded_cost,
+                (int(usage.get("total_tokens", 0)), cost_delta,
                  usage_identity),
             )
-            # Missing usage under an enabled ceiling must fail closed for later
-            # requests; recording the ceiling is conservative and never guesses.
-            if (operator_funded and settings.operator_daily_spend_limit_usd > 0
-                    and (not complete or not usage.get("total_tokens"))):
-                connection.execute(
-                    """update session_usage
-                       set cost_usd = greatest(cost_usd, %s), updated_at = now()
-                       where session_id = %s
-                         and window_start = date_trunc('day', now())""",
-                    (settings.operator_daily_spend_limit_usd, usage_identity),
-                )
             connection.commit()
         finally:
             connection.close()
     except Exception:
         return None
-    return recorded_cost if complete else None
+    return actual_cost if complete else None
 
 
 def _refund_question(usage_identity: str) -> None:
@@ -736,8 +846,14 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
             latency_ms=int((time.perf_counter() - started) * 1000))
 
     operator_funded = _operator_key_is_in_use(api_key)
-    usage_identity = _usage_identity(key, operator_funded=operator_funded)
+    usage_identity = _usage_identity(
+        key, operator_funded=operator_funded, session_id=session_id
+    )
     enrichment_enabled = settings.web_enrich if enrich is None else enrich
+    if operator_funded and settings.operator_daily_spend_limit_usd > 0:
+        # Web-search tools can carry non-token fees. Keep them outside a hard
+        # token-priced ceiling unless the caller supplies its own key.
+        enrichment_enabled = False
     cache_enabled = _response_cache_requested(
         standalone=standalone,
         include_context=include_context,
@@ -752,7 +868,10 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
     if cache_lookup.response is not None:
         try:
             reservation = _reserve_question(
-                usage_identity, operator_funded=operator_funded)
+                usage_identity,
+                operator_funded=operator_funded,
+                reserve_spend=False,
+            )
             if not reservation.accepted:
                 route = ("quota_exceeded" if reservation.error_code in {
                     "session_question_limit", "operator_daily_spend_limit"
@@ -777,6 +896,9 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
                     "history": [{"role": "user", "content": question}]}
     token = BYOK_KEY.set(key)  # ContextVar, never near the checkpoint
     enrich_token = ENRICH_ENABLED.set(enrichment_enabled)
+    budget_token = None
+    request_budget: model_budget.RequestModelBudget | None = None
+    reservation = _Reservation(False)
     try:
         try:
             graph = _get_standalone_graph() if standalone else _get_graph()
@@ -799,9 +921,17 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
                 reservation.message, route, reservation.error_code or "quota_unavailable",
                 latency_ms=int((time.perf_counter() - started) * 1000))
 
+        request_budget = model_budget.RequestModelBudget(
+            max_input_tokens=settings.answer_max_input_tokens,
+            max_calls=settings.answer_max_model_calls,
+        )
+        budget_token = model_budget.set_budget(request_budget)
+
         config = {"configurable": {
             "thread_id": privacy.stable_session_identifier(session_id)
         }}
+        if request_budget is not None:
+            config["callbacks"] = [_ProviderBudgetCallback()]
         state = dict(merged)
         last_update = time.perf_counter()
         try:
@@ -836,10 +966,17 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
                 "first_token_ms": first_token_ms}
             failure["usage"] = usage
             failure["cost_usd"] = _record_usage(
-                usage_identity, usage, operator_funded=operator_funded)
+                usage_identity,
+                usage,
+                operator_funded=operator_funded,
+                reserved_cost_usd=reservation.reserved_cost_usd,
+                usage_complete=False,
+            )
             failure["query_id"] = _log_query(session_id, question, failure)
             return failure
     finally:
+        if budget_token is not None:
+            model_budget.reset_budget(budget_token)
         BYOK_KEY.reset(token)
         ENRICH_ENABLED.reset(enrich_token)
         _answer_slots.release()
@@ -868,7 +1005,12 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
     if include_context:  # for the eval judge, never for the UI
         result["context_blocks"] = merged.get("blocks", [])
     result["cost_usd"] = _record_usage(
-        usage_identity, usage, operator_funded=operator_funded)
+        usage_identity,
+        usage,
+        operator_funded=operator_funded,
+        reserved_cost_usd=reservation.reserved_cost_usd,
+        usage_complete=request_budget.usage_complete,
+    )
     if cache_enabled:
         _store_response_cache(cache_lookup, result)
     result["query_id"] = _log_query(session_id, question, result)
@@ -900,10 +1042,15 @@ def answer_agent(question: str, session_id: str = "", api_key: str | None = None
             latency_ms=int((time.perf_counter() - started) * 1000), steps=0)
 
     operator_funded = _operator_key_is_in_use(api_key)
-    usage_identity = _usage_identity(key, operator_funded=operator_funded)
+    usage_identity = _usage_identity(
+        key, operator_funded=operator_funded, session_id=session_id
+    )
     usage = {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0, "models": {}}
     node_timings: dict[str, int] = defaultdict(int)
     token = BYOK_KEY.set(key)
+    budget_token = None
+    request_budget: model_budget.RequestModelBudget | None = None
+    reservation = _Reservation(False)
     try:
         try:
             agent_graph = _get_agent_graph()
@@ -923,11 +1070,22 @@ def answer_agent(question: str, session_id: str = "", api_key: str | None = None
                 reservation.message, route, reservation.error_code or "quota_unavailable",
                 latency_ms=int((time.perf_counter() - started) * 1000), steps=0)
 
+        request_budget = model_budget.RequestModelBudget(
+            max_input_tokens=settings.answer_max_input_tokens,
+            max_calls=settings.answer_max_model_calls,
+        )
+        budget_token = model_budget.set_budget(request_budget)
+
         try:
             merged: dict = {}
             state = {"messages": [HumanMessage(content=question)], "steps": 0}
             last_update = time.perf_counter()
-            for update in agent_graph.stream(state, stream_mode="updates"):
+            stream_kwargs = {"stream_mode": "updates"}
+            if request_budget is not None:
+                stream_kwargs["config"] = {
+                    "callbacks": [_ProviderBudgetCallback()]
+                }
+            for update in agent_graph.stream(state, **stream_kwargs):
                 for node, values in update.items():
                     now = time.perf_counter()
                     node_timings[node] += int((now - last_update) * 1000)
@@ -956,10 +1114,17 @@ def answer_agent(question: str, session_id: str = "", api_key: str | None = None
                                   "total_ms": failure["latency_ms"]}
             failure["usage"] = usage
             failure["cost_usd"] = _record_usage(
-                usage_identity, usage, operator_funded=operator_funded)
+                usage_identity,
+                usage,
+                operator_funded=operator_funded,
+                reserved_cost_usd=reservation.reserved_cost_usd,
+                usage_complete=False,
+            )
             failure["query_id"] = _log_query(session_id, question, failure)
             return failure
     finally:
+        if budget_token is not None:
+            model_budget.reset_budget(budget_token)
         BYOK_KEY.reset(token)
         _answer_slots.release()
 
@@ -980,7 +1145,12 @@ def answer_agent(question: str, session_id: str = "", api_key: str | None = None
     if include_context:
         result["context_blocks"] = merged.get("blocks", [])
     result["cost_usd"] = _record_usage(
-        usage_identity, usage, operator_funded=operator_funded)
+        usage_identity,
+        usage,
+        operator_funded=operator_funded,
+        reserved_cost_usd=reservation.reserved_cost_usd,
+        usage_complete=request_budget.usage_complete,
+    )
     result["query_id"] = _log_query(session_id, question,
                                     {**result, "route": "agent"})
     return result
@@ -1055,7 +1225,7 @@ def recent_filings(limit: int = 6) -> list[dict]:
               "8-K": "Earnings release"}
     result = []
     for ticker, form, filing_date, accepted_at, ingested_at in rows:
-        freshness_state, freshness = _filing_freshness(
+        freshness_state, freshness = operations.filing_freshness(
             form, accepted_at, ingested_at
         )
         result.append({
@@ -1071,32 +1241,6 @@ def recent_filings(limit: int = 6) -> list[dict]:
             "ingested_at": ingested_at.isoformat() if ingested_at is not None else None,
         })
     return result
-
-
-def _filing_freshness(form: str, accepted_at, ingested_at) -> tuple[str, str]:
-    """Describe one exact acceptance-to-ingestion interval without guessing."""
-    if (
-        not isinstance(accepted_at, datetime)
-        or not isinstance(ingested_at, datetime)
-        or accepted_at.tzinfo is None
-        or ingested_at.tzinfo is None
-    ):
-        return "unmeasured", "SEC acceptance-to-index time unmeasured"
-    latency_minutes = (ingested_at - accepted_at).total_seconds() / 60
-    if latency_minutes < 0:
-        return "unmeasured", "SEC acceptance-to-index time unmeasured"
-    normalized_form = str(form).removesuffix("/A")
-    target_minutes = 60 if normalized_form == "8-K" else 24 * 60
-    state = "within_target" if latency_minutes <= target_minutes else "breached"
-    if latency_minutes < 60:
-        duration = f"{round(latency_minutes):.0f}m"
-    elif latency_minutes < 24 * 60:
-        duration = f"{latency_minutes / 60:.1f}h"
-    else:
-        duration = f"{latency_minutes / (24 * 60):.1f}d"
-    target = "1h" if target_minutes == 60 else "24h"
-    outcome = "met" if state == "within_target" else "missed"
-    return state, f"Indexed {duration} after SEC acceptance · {outcome} {target} target"
 
 
 def _source_state(state: dict, route: str | None = None) -> str:

@@ -7,6 +7,7 @@ exact substring in an ingested press-release chunk before it can be stored.
 from __future__ import annotations
 
 import hashlib
+import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -14,7 +15,7 @@ from typing import Any, Callable, Iterable
 
 from langchain_openai import ChatOpenAI
 from psycopg.types.json import Jsonb
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from fa import facts
 from fa.config import settings
@@ -31,10 +32,12 @@ contains. Return only figures stated explicitly in the supplied chunks.
 For every fact:
 - metric must be one of: {metrics}
 - source_chunk_id must be the numeric chunk id shown before the text
-- source_quote must be an exact, contiguous substring copied from that chunk
-- period_label must preserve the release's own wording
+- source_quote must be an exact, contiguous substring copied from that chunk;
+  it must contain the metric, reported value and unit, and period_label
+- period_label must preserve the release's own wording and appear in source_quote
 - end_date is the reported period end when stated, otherwise null
 - unit must be USD, USD/shares, shares, or percent
+- percent values must be decimal ratios (8% is 0.08)
 - confidence is 0 to 1 and reflects extraction certainty
 
 Do not calculate missing figures. Do not convert units. Do not infer a date from
@@ -43,13 +46,13 @@ the filing date. Return an empty list when the chunks contain no supported fact.
 
 class ExtractedFact(BaseModel):
     metric: str
-    period_label: str
+    period_label: str = Field(min_length=1, max_length=200)
     end_date: date | None = None
-    value: Decimal
+    value: Decimal = Field(allow_inf_nan=False)
     unit: str
     confidence: float = Field(ge=0.0, le=1.0)
     source_chunk_id: int
-    source_quote: str = Field(min_length=8)
+    source_quote: str = Field(min_length=8, max_length=1_200)
 
 
 class ExtractionBatch(BaseModel):
@@ -72,6 +75,323 @@ class ValidatedFact:
     source_hash: str
 
 
+_METRIC_TERMS: dict[str, tuple[str, ...]] = {
+    # Standalone "sales" is intentionally excluded: phrases such as "sales
+    # and marketing expense" are not revenue evidence.
+    "revenue": ("revenue", "net sales"),
+    "cost_of_revenue": ("cost of revenue", "cost of sales"),
+    "gross_profit": ("gross profit",),
+    "operating_income": ("operating income", "operating loss"),
+    "net_income": ("net income", "net loss", "net earnings"),
+    "eps_diluted": (
+        "diluted earnings per share",
+        "diluted loss per share",
+        "diluted eps",
+    ),
+    "eps_basic": (
+        "basic earnings per share",
+        "basic loss per share",
+        "basic eps",
+    ),
+    "rnd": ("research and development", "r&d"),
+    "sga": ("selling, general and administrative", "sg&a"),
+    "operating_cash_flow": (
+        "operating cash flow",
+        "cash provided by operating activities",
+        "cash used in operating activities",
+    ),
+    "capex": ("capital expenditures", "capital expenditure", "capex"),
+    "total_assets": ("total assets",),
+    "cash": ("cash and cash equivalents", "cash equivalents", "cash"),
+    "long_term_debt": ("long-term debt", "long term debt"),
+    "shares_diluted": (
+        "weighted average diluted shares",
+        "diluted weighted-average shares",
+        "diluted shares",
+    ),
+}
+_NUMBER_RE = re.compile(r"(?<![A-Za-z0-9])\d[\d,]*(?:\.\d+)?")
+_SCALE_RE = re.compile(
+    r"^\s*\)?\s*(trillion|billion|million|thousand|tn|bn|mm|[bmk])\b",
+    re.IGNORECASE,
+)
+_SCALES = {
+    "trillion": Decimal("1000000000000"),
+    "tn": Decimal("1000000000000"),
+    "billion": Decimal("1000000000"),
+    "bn": Decimal("1000000000"),
+    "b": Decimal("1000000000"),
+    "million": Decimal("1000000"),
+    "mm": Decimal("1000000"),
+    "m": Decimal("1000000"),
+    "thousand": Decimal("1000"),
+    "k": Decimal("1000"),
+}
+
+
+def _normalized_text(value: str) -> str:
+    return " ".join(value.casefold().replace("−", "-").split())
+
+
+def _term_pattern(term: str) -> re.Pattern[str]:
+    """Match a metric phrase as words, never inside an unrelated word."""
+    words = _normalized_text(term).split()
+    phrase = r"\s+".join(re.escape(word) for word in words)
+    return re.compile(
+        rf"(?<![a-z0-9]){phrase}(?![a-z0-9])",
+        re.IGNORECASE,
+    )
+
+
+def _metric_spans(metric: str, quote: str) -> list[tuple[int, int]]:
+    terms = _METRIC_TERMS.get(metric, (metric.replace("_", " "),))
+    return [
+        match.span()
+        for term in terms
+        for match in _term_pattern(term).finditer(quote)
+    ]
+
+
+def _metric_is_bound(metric: str, quote: str) -> bool:
+    return bool(_metric_spans(metric, quote))
+
+
+def _metric_binding_is_unambiguous(metric: str, quote: str) -> bool:
+    """Require one financial concept in the evidence window.
+
+    A long quote containing both revenue and an expense is not an exact
+    metric-to-value binding even when it contains only one dollar figure. The
+    extractor must return the tighter table row or sentence instead.
+    """
+    spans_by_metric = {
+        candidate: _metric_spans(candidate, quote)
+        for candidate in _METRIC_TERMS
+    }
+    all_spans = [
+        (candidate, start, end)
+        for candidate, spans in spans_by_metric.items()
+        for start, end in spans
+    ]
+    # Ignore a shorter alias wholly contained in a more specific concept,
+    # e.g. "cash" inside "operating cash flow" or "revenue" inside
+    # "cost of revenue".
+    bound_metrics = {
+        candidate
+        for candidate, start, end in all_spans
+        if not any(
+            other != candidate
+            and other_start <= start
+            and end <= other_end
+            and (other_start, other_end) != (start, end)
+            for other, other_start, other_end in all_spans
+        )
+    }
+    return bound_metrics == {metric}
+
+
+def _period_is_bound(fact: ExtractedFact, quote: str) -> bool:
+    normalized_period = _normalized_text(fact.period_label)
+    normalized_quote = _normalized_text(quote)
+    if not normalized_period or normalized_period not in normalized_quote:
+        return False
+    if fact.end_date is None:
+        return True
+    month = fact.end_date.strftime("%B").casefold()
+    abbreviated_month = fact.end_date.strftime("%b").casefold()
+    day = str(fact.end_date.day)
+    year = str(fact.end_date.year)
+    candidates = {
+        fact.end_date.isoformat(),
+        f"{month} {day}, {year}",
+        f"{month} {day} {year}",
+        f"{abbreviated_month} {day}, {year}",
+        f"{abbreviated_month} {day} {year}",
+        f"{fact.end_date.month}/{fact.end_date.day}/{year}",
+        f"{fact.end_date.month:02d}/{fact.end_date.day:02d}/{year}",
+    }
+    return any(candidate in normalized_period for candidate in candidates)
+
+
+def _quoted_value_candidates(
+    quote: str, metric: str
+) -> list[tuple[Decimal, str, int, int]]:
+    """Parse explicit values and retain their exact character locations."""
+    candidates: list[tuple[Decimal, str, int, int]] = []
+    for match in _NUMBER_RE.finditer(quote):
+        raw = Decimal(match.group(0).replace(",", ""))
+        prefix = quote[max(0, match.start() - 12):match.start()]
+        suffix = quote[match.end():match.end() + 36]
+        scale_match = _SCALE_RE.match(suffix)
+        scale = _SCALES[scale_match.group(1).casefold()] if scale_match else Decimal(1)
+        value = raw * scale
+        compact_prefix = prefix.rstrip()
+        compact_suffix = suffix.lstrip()
+        if (compact_prefix.endswith("-")
+                or re.search(r"\(\s*\$?\s*$", compact_prefix)):
+            value = -value
+
+        percent = bool(re.match(r"^\s*(?:%|percent\b|per\s+cent\b)", suffix, re.I))
+        share_context = bool(re.search(
+            r"\b(?:per\s+(?:basic\s+|diluted\s+)?share|shares?)\b",
+            suffix,
+            re.IGNORECASE,
+        ))
+        currency_before = bool(
+            "$" in compact_prefix[-6:]
+            or re.search(r"\b(?:usd|u\.s\.\s+dollars?)\s*$", prefix, re.I)
+        )
+        currency_after = bool(re.match(
+            r"^\s*(?:(?:trillion|billion|million|thousand|tn|bn|mm|[bmk])\b\s*)?"
+            r"(?:usd\b|u\.s\.\s+dollars?\b|dollars?\b)",
+            suffix,
+            re.IGNORECASE,
+        ))
+        currency = currency_before or currency_after
+
+        if percent:
+            candidates.append((value / Decimal(100), "percent", match.start(), match.end()))
+        if metric.startswith("eps_") and currency and (share_context or "share" in quote.casefold()):
+            candidates.append((value, "USD/shares", match.start(), match.end()))
+        if metric == "shares_diluted" and share_context and scale_match:
+            candidates.append((value, "shares", match.start(), match.end()))
+        if (not metric.startswith("eps_") and metric != "shares_diluted"
+                and not percent and not share_context and currency):
+            candidates.append((value, "USD", match.start(), match.end()))
+    return candidates
+
+
+_DIRECT_VALUE_CONNECTOR = re.compile(
+    r"^(?:"
+    r"|was|were|is|are|of|totaled|totalled|reached|amounted to|"
+    r"reported|reported at|reported as|was reported at|was reported as|"
+    r"increased to|decreased to|rose to|fell to|stood at"
+    r")$",
+    re.IGNORECASE,
+)
+
+
+def _metric_and_value_are_directly_bound(
+    quote: str,
+    period_label: str,
+    metric_spans: list[tuple[int, int]],
+    value_span: tuple[int, int],
+) -> bool:
+    """Accept only a direct table-row or allowlisted prose association."""
+    value_start, value_end = value_span
+    for metric_start, metric_end in metric_spans:
+        if metric_end > value_start:
+            continue
+        gap = quote[metric_end:value_start]
+        normalized_gap = _normalized_text(gap)
+        normalized_period = _normalized_text(period_label)
+        if normalized_period:
+            normalized_gap = normalized_gap.replace(normalized_period, " ")
+        # A period can appear between label and value as "for the quarter...".
+        normalized_gap = re.sub(
+            r"^(?:for|during|in)\s+(?:the\s+)?", "", normalized_gap
+        )
+        # The numeric span starts at the first digit, so a currency marker is
+        # part of the connector even though it belongs to the value token.
+        normalized_gap = re.sub(
+            r"(?:\$|usd|u\.s\.\s+dollars?|dollars?)\s*$",
+            "",
+            normalized_gap,
+            flags=re.IGNORECASE,
+        )
+        connector = normalized_gap.strip(" \t,.:;|()[]{}-$\u2013\u2014")
+        if _DIRECT_VALUE_CONNECTOR.fullmatch(connector):
+            return True
+    return False
+
+
+_CLAUSE_SEPARATOR_RE = re.compile(
+    r"[;\n]|[.!?](?=\s+[A-Z]|\s*$)|"
+    r"(?:,\s*)?\b(?:while|whereas|although|though|but|and)\b",
+    re.IGNORECASE,
+)
+
+
+def _period_spans(quote: str, period_label: str) -> list[tuple[int, int]]:
+    words = period_label.strip().split()
+    if not words:
+        return []
+    pattern = r"\s+".join(re.escape(word) for word in words)
+    return [match.span() for match in re.finditer(pattern, quote, re.IGNORECASE)]
+
+
+def _evidence_clause_spans(
+    quote: str, protected_spans: list[tuple[int, int]]
+) -> list[tuple[int, int]]:
+    boundaries = [0]
+    for separator in _CLAUSE_SEPARATOR_RE.finditer(quote):
+        if any(
+            start < separator.end() and separator.start() < end
+            for start, end in protected_spans
+        ):
+            continue
+        boundaries.extend((separator.start(), separator.end()))
+    boundaries.append(len(quote))
+    return [
+        (boundaries[index], boundaries[index + 1])
+        for index in range(0, len(boundaries) - 1, 2)
+        if boundaries[index] < boundaries[index + 1]
+    ]
+
+
+def _evidence_binding_clause(
+    quote: str,
+    period_label: str,
+    metric_spans: list[tuple[int, int]],
+    value_span: tuple[int, int],
+) -> tuple[int, int] | None:
+    period_spans = _period_spans(quote, period_label)
+    if not period_spans:
+        return None
+    value_start, value_end = value_span
+    protected = [*period_spans, *metric_spans, value_span]
+    for start, end in _evidence_clause_spans(quote, protected):
+        if not (start <= value_start and value_end <= end):
+            continue
+        if not any(start <= period_start and period_end <= end
+                   for period_start, period_end in period_spans):
+            continue
+        if any(start <= metric_start and metric_end <= end
+               for metric_start, metric_end in metric_spans):
+            return start, end
+    return None
+
+
+def _value_terminates_predicate(
+    quote: str,
+    period_label: str,
+    value_span: tuple[int, int],
+    clause_span: tuple[int, int],
+) -> bool:
+    """Reject deltas or comparisons presented as an absolute metric value."""
+    tail = quote[value_span[1]:clause_span[1]]
+    scale = _SCALE_RE.match(tail)
+    if scale:
+        tail = tail[scale.end():]
+    tail = re.sub(
+        r"^\s*(?:%|percent\b|per\s+cent\b|shares?\b|"
+        r"per\s+(?:basic\s+|diluted\s+)?share\b|usd\b|"
+        r"u\.s\.\s+dollars?\b|dollars?\b)",
+        "",
+        tail,
+        count=1,
+        flags=re.IGNORECASE,
+    )
+    words = period_label.strip().split()
+    if words:
+        period_pattern = r"\s+".join(re.escape(word) for word in words)
+        tail = re.sub(period_pattern, " ", tail, flags=re.IGNORECASE)
+    tail = re.sub(
+        r"^\s*(?:for|during|in)\s+(?:the\s+)?", "", tail,
+        flags=re.IGNORECASE,
+    )
+    return not re.search(r"[A-Za-z0-9]", tail)
+
+
 def locate_exact_quote(content: str, quote: str) -> tuple[int, int] | None:
     """Return a zero-based source span only when the quote is exact."""
     stripped = quote.strip()
@@ -88,6 +408,8 @@ def validate_extracted_fact(
         return None
     if extracted.unit not in {"USD", "USD/shares", "shares", "percent"}:
         return None
+    if extracted.unit != facts.default_unit(extracted.metric):
+        return None
     if extracted.confidence < MIN_CONFIDENCE:
         return None
     chunk = chunks.get(extracted.source_chunk_id)
@@ -97,6 +419,43 @@ def validate_extracted_fact(
     if span is None:
         return None
     quote = chunk.content[span[0]:span[1]]
+    metric_spans = _metric_spans(extracted.metric, quote)
+    if not metric_spans or not _metric_binding_is_unambiguous(extracted.metric, quote):
+        return None
+    if not _period_is_bound(extracted, quote):
+        return None
+    unit_candidates = [
+        candidate
+        for candidate in _quoted_value_candidates(quote, extracted.metric)
+        if candidate[1] == extracted.unit
+    ]
+    if len(unit_candidates) != 1:
+        return None
+    candidate_value, candidate_unit, value_start, value_end = unit_candidates[0]
+    if (candidate_value, candidate_unit) != (extracted.value, extracted.unit):
+        return None
+    binding_clause = _evidence_binding_clause(
+        quote,
+        extracted.period_label,
+        metric_spans,
+        (value_start, value_end),
+    )
+    if binding_clause is None:
+        return None
+    if not _metric_and_value_are_directly_bound(
+        quote,
+        extracted.period_label,
+        metric_spans,
+        (value_start, value_end),
+    ):
+        return None
+    if not _value_terminates_predicate(
+        quote,
+        extracted.period_label,
+        (value_start, value_end),
+        binding_clause,
+    ):
+        return None
     return ValidatedFact(
         fact=extracted,
         source_start=span[0],
@@ -126,6 +485,7 @@ def _default_extractor(api_key: str, model: str):
         api_key=api_key,
         timeout=settings.model_request_timeout_seconds,
         max_retries=settings.model_max_retries,
+        max_tokens=settings.model_max_output_tokens,
     ).with_structured_output(ExtractionBatch)
 
 
@@ -261,60 +621,118 @@ def extract_press_release_facts(
 def reconcile_press_release_facts(
     connection, *, cik: int | None = None, tolerance: Decimal = Decimal("0.005")
 ) -> dict[str, int]:
-    """Mark Tier 2 facts superseded once matching Tier 1 facts arrive."""
+    """Set-wise supersede Tier 2 facts once matching Tier 1 facts arrive."""
     filters = ["reconciliation_status in ('pending', 'awaiting_tier1')"]
     params: list[Any] = []
     if cik is not None:
         filters.append("cik = %s")
         params.append(cik)
-    rows = connection.execute(
-        f"""select id, cik, metric, val, unit, end_date
-            from pr_facts where {' and '.join(filters)} order by id""",
-        params,
-    ).fetchall()
     counts = {"confirmed": 0, "conflict": 0, "awaiting_tier1": 0}
-    for pr_id, fact_cik, metric, pr_value, unit, end_date in rows:
-        if metric not in facts.METRICS or end_date is None:
-            connection.execute(
-                """update pr_facts set reconciliation_status = 'awaiting_tier1'
-                   where id = %s""",
-                (pr_id,),
-            )
-            counts["awaiting_tier1"] += 1
-            continue
-        match = connection.execute(
-            """select id, val from facts
-               where cik = %s and taxonomy = 'us-gaap'
-                 and concept = any(%s) and unit = %s and end_date = %s
-               order by (frame is not null) desc, filed desc nulls last,
-                        accession desc nulls last limit 1""",
-            (fact_cik, facts.METRICS[metric], unit, end_date),
-        ).fetchone()
-        if match is None:
-            connection.execute(
-                """update pr_facts set reconciliation_status = 'awaiting_tier1'
-                   where id = %s""",
-                (pr_id,),
-            )
-            counts["awaiting_tier1"] += 1
-            continue
-        tier1_id, tier1_value = match
-        tier1_decimal = Decimal(tier1_value)
-        pr_decimal = Decimal(pr_value)
-        denominator = max(abs(tier1_decimal), Decimal("1"))
-        difference = abs(pr_decimal - tier1_decimal) / denominator
-        outcome = "confirmed" if difference <= tolerance else "conflict"
-        status = f"superseded_{outcome}"
-        connection.execute(
-            """update pr_facts
-               set reconciliation_status = %s, reconciled_fact_id = %s,
-                   difference_ratio = %s, reconciled_at = now()
-               where id = %s""",
-            (status, tier1_id, difference, pr_id),
-        )
-        counts[outcome] += 1
+    rows = connection.execute(
+        f"""with candidates as (
+               select id, cik, metric, period_label, val, unit, end_date
+               from pr_facts
+               where {' and '.join(filters)}
+             ), resolved as (
+               select candidate.*,
+                      matched.id as tier1_id,
+                      case when matched.id is null then null
+                           else abs(candidate.val - matched.val)
+                                / greatest(abs(matched.val), 1)
+                      end as difference_ratio
+               from candidates as candidate
+               left join lateral (
+                 select (array_agg(
+                           fact.id order by (fact.frame is not null) desc,
+                           fact.filed desc nulls last,
+                           fact.accession desc nulls last
+                         ))[1] as id,
+                        min(fact.val) as val
+                 from facts as fact
+                 where fact.cik = candidate.cik
+                   and fact.taxonomy = 'us-gaap'
+                   and fact.concept in (
+                     select jsonb_array_elements_text(
+                       coalesce(%s::jsonb -> candidate.metric, '[]'::jsonb)
+                     )
+                   )
+                   and fact.unit = candidate.unit
+                   and fact.end_date = candidate.end_date
+                   and case
+                     when candidate.metric = any(%s) then fact.start_date is null
+                     else fact.start_date is not null and case
+                       when candidate.period_label ~* '\\m(quarter|three[ -]months?)\\M'
+                         then (fact.end_date - fact.start_date) between 70 and 110
+                       when candidate.period_label ~* '\\msix[ -]months?\\M'
+                         then (fact.end_date - fact.start_date) between 160 and 200
+                       when candidate.period_label ~* '\\mnine[ -]months?\\M'
+                         then (fact.end_date - fact.start_date) between 250 and 295
+                       when candidate.period_label ~* '\\m(year|annual|twelve[ -]months?|52[ -]weeks?)\\M'
+                         then (fact.end_date - fact.start_date) between 330 and 385
+                       else false
+                     end
+                   end
+                 having count(distinct fact.val) = 1
+               ) as matched on true
+             ), updated as (
+               update pr_facts as provisional
+               set reconciliation_status = case
+                     when resolved.tier1_id is null then 'awaiting_tier1'
+                     when resolved.difference_ratio <= %s
+                       then 'superseded_confirmed'
+                     else 'superseded_conflict'
+                   end,
+                   reconciled_fact_id = resolved.tier1_id,
+                   difference_ratio = resolved.difference_ratio,
+                   reconciled_at = case when resolved.tier1_id is null
+                                        then null else now() end
+               from resolved
+               where provisional.id = resolved.id
+               returning provisional.reconciliation_status
+             )
+             select reconciliation_status, count(*)
+             from updated group by reconciliation_status""",
+        [*params, Jsonb(facts.METRICS), sorted(facts.INSTANT_METRICS), tolerance],
+    ).fetchall()
+    for status, count in rows:
+        key = {
+            "superseded_confirmed": "confirmed",
+            "superseded_conflict": "conflict",
+            "awaiting_tier1": "awaiting_tier1",
+        }.get(status)
+        if key is not None:
+            counts[key] = int(count)
     connection.commit()
     return counts
+
+
+def _tier2_candidate_rows(connection, ticker: str, metric: str, n: int):
+    """Page until valid evidence is found; invalid legacy rows cannot hide it."""
+    batch_size = max(25, n * 4)
+    offset = 0
+    while True:
+        rows = connection.execute(
+        """select pr.id, pr.cik, co.name, pr.accession, pr.period_label,
+                  pr.end_date, pr.val, pr.unit, pr.confidence,
+                  pr.source_chunk_id, pr.source_start, pr.source_end,
+                  pr.source_text_hash, ch.content, d.url, f.filing_date
+           from pr_facts pr
+           join companies co on co.cik = pr.cik
+           join company_tickers ct on ct.cik = co.cik
+           join chunks ch on ch.id = pr.source_chunk_id
+           join documents d on d.id = ch.document_id
+           join filings f on f.accession = pr.accession
+           where ct.ticker = %s and pr.metric = %s
+             and pr.reconciliation_status in ('pending', 'awaiting_tier1')
+             and pr.confidence >= %s
+           order by pr.end_date desc nulls last, f.filing_date desc,
+                    pr.confidence desc, pr.id desc limit %s offset %s""",
+            (ticker.upper(), metric, MIN_CONFIDENCE, batch_size, offset),
+        ).fetchall()
+        yield from rows
+        if len(rows) < batch_size:
+            return
+        offset += len(rows)
 
 
 def get_tier2_metric(
@@ -323,37 +741,38 @@ def get_tier2_metric(
     """Return recent unreconciled Tier 2 evidence; Tier 1 callers go first."""
     if metric not in facts.METRICS:
         return []
-    rows = connection.execute(
-        """select pr.id, pr.cik, co.name, pr.accession, pr.period_label,
-                  pr.end_date, pr.val, pr.unit, pr.confidence,
-                  pr.source_chunk_id, pr.source_start, pr.source_end,
-                  pr.source_text_hash, ch.content, d.url, f.filing_date
-           from pr_facts pr
-           join companies co on co.cik = pr.cik
-           join chunks ch on ch.id = pr.source_chunk_id
-           join documents d on d.id = ch.document_id
-           join filings f on f.accession = pr.accession
-           where co.ticker = %s and pr.metric = %s
-             and pr.reconciliation_status in ('pending', 'awaiting_tier1')
-             and pr.confidence >= %s
-           order by pr.end_date desc nulls last, f.filing_date desc,
-                    pr.confidence desc, pr.id desc limit %s""",
-        (ticker.upper(), metric, MIN_CONFIDENCE, n),
-    ).fetchall()
     results = []
-    for row in rows:
+    for row in _tier2_candidate_rows(connection, ticker, metric, n):
         source_start = row[10]
         source_end = row[11]
         source_text_hash = row[12]
         content = row[13]
-        # Historical rows may predate exact span storage. In that case the
-        # whole retrieved chunk remains exact evidence, but its offsets are
-        # relative to that evidence text rather than invented chunk offsets.
-        quote = (
-            content[source_start:source_end]
-            if source_start is not None and source_end is not None
-            else content
-        )
+        if (
+            source_start is None
+            or source_end is None
+            or source_text_hash is None
+            or not 0 <= source_start < source_end <= len(content)
+        ):
+            continue
+        quote = content[source_start:source_end]
+        if hashlib.sha256(quote.encode("utf-8")).hexdigest() != source_text_hash:
+            continue
+        try:
+            persisted = ExtractedFact(
+                metric=metric,
+                period_label=row[4],
+                end_date=row[5],
+                value=Decimal(row[6]),
+                unit=row[7],
+                confidence=float(row[8]),
+                source_chunk_id=row[9],
+                source_quote=quote,
+            )
+        except (ArithmeticError, TypeError, ValidationError, ValueError):
+            continue
+        chunk = SourceChunk(row[9], content, row[1], row[14])
+        if validate_extracted_fact(persisted, {chunk.id: chunk}) is None:
+            continue
         results.append({
             "tier2_fact_id": row[0],
             "cik": row[1],
@@ -379,4 +798,6 @@ def get_tier2_metric(
             "derived": False,
             "tier": 2,
         })
+        if len(results) >= n:
+            break
     return results

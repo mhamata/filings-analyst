@@ -16,6 +16,7 @@ from typing import Any
 
 import streamlit as st
 
+from fa.runtime_flags import public_ingestion_enabled
 from ui import demo_data, edgar_live
 
 try:
@@ -338,8 +339,7 @@ def rate(query_id, value: int, *, reason: str | None = None,
 
 
 def can_ingest() -> bool:
-    return (runtime_status().live_ready
-            and os.environ.get("ALLOW_PUBLIC_INGEST", "0") == "1")
+    return runtime_status().live_ready and public_ingestion_enabled()
 
 
 def ingest(ticker: str, api_key: str | None = None) -> dict:
@@ -360,7 +360,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
     """Answer with explicit ticker context and web enrichment opt-in."""
     status = runtime_status()
     if status.effective_mode is AppMode.DEMO:
-        explicit = demo_data._find_tickers(question)
+        explicit = demo_data.find_tickers(question)
         scoped = question if explicit or not context_ticker else f"{context_ticker}: {question}"
         result = dict(demo_data.answer(scoped))
         result["answer"] = ("Synthetic demo fixture — not company-reported or SEC-sourced.\n\n"

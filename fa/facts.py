@@ -25,6 +25,7 @@ from typing import Any
 import psycopg
 
 from fa.edgar_client import EdgarClient
+from fa.operations import advance_corpus_version
 
 # Metric name users ask for -> ordered XBRL concept aliases (first match wins).
 METRICS: dict[str, list[str]] = {
@@ -111,6 +112,12 @@ def load_companyfacts(conn: psycopg.Connection, client: EdgarClient, cik: int) -
                values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                on conflict do nothing""", rows)
         inserted = max(0, cursor.rowcount)
+    if inserted:
+        advance_corpus_version(
+            conn,
+            "Tier 1 companyfacts ingestion",
+            {"cik": cik, "fact_rows": inserted},
+        )
     conn.commit()
     return inserted
 

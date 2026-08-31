@@ -16,6 +16,7 @@ so fusion uses only the ranks: each list contributes 1 / (k + rank).
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from contextvars import copy_context
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
@@ -145,10 +146,16 @@ class RrfFusionRetriever(BaseRetriever):
         if len(self.retrievers) <= 1:
             result_sets = [retriever.invoke(query) for retriever in self.retrievers]
         else:
+            # ContextVars do not cross thread boundaries automatically. Give
+            # each concurrent retrieval its own copied context so the shared,
+            # thread-safe answer budget still observes remote embedding calls.
+            contexts = [copy_context() for _ in self.retrievers]
             with ThreadPoolExecutor(max_workers=len(self.retrievers)) as executor:
-                result_sets = list(executor.map(
-                    lambda retriever: retriever.invoke(query), self.retrievers
-                ))
+                futures = [
+                    executor.submit(context.run, retriever.invoke, query)
+                    for context, retriever in zip(contexts, self.retrievers)
+                ]
+                result_sets = [future.result() for future in futures]
         for documents in result_sets:
             for rank, document in enumerate(documents, start=1):
                 chunk_id = document.metadata["chunk_id"]

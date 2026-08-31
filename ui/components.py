@@ -15,20 +15,14 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as st_components
 
+from fa.feedback import (
+    NEGATIVE_FEEDBACK_REASONS as _NEGATIVE_FEEDBACK_REASONS,
+    RATING_COMMENT_MAX_CHARS,
+)
 from ui import api_key, data, market_data, safety, theme
 
 _NUMBER_RE = re.compile(r"(\$[\d,]+(?:\.\d+)?[BMK]?|[+\-]?\d+(?:\.\d+)?%)")
 _CREF_RE = re.compile(r"\[(W?\d+|F\d*)\]")
-
-_NEGATIVE_FEEDBACK_REASONS = {
-    "Incorrect answer": "incorrect",
-    "Missing or wrong source": "missing_or_wrong_source",
-    "Incomplete answer": "incomplete",
-    "Hard to understand": "unclear",
-    "Outdated information": "outdated",
-    "Something else": "other",
-}
-
 
 def _form_color(form: str) -> str:
     p = theme.palette()
@@ -46,6 +40,10 @@ def _route_badge(route: str) -> tuple[str, str]:
         "refusal": ("DECLINED · NOT ADVICE", p["route_refusal"]),
         "out_of_scope": ("OUT OF SCOPE", p["route_out_of_scope"]),
         "service_error": ("SERVICE UNAVAILABLE", p["route_refusal"]),
+        "setup_required": ("SETUP REQUIRED", p["route_refusal"]),
+        "invalid_request": ("REQUEST NOT ACCEPTED", p["route_refusal"]),
+        "service_busy": ("SERVICE BUSY", p["route_refusal"]),
+        "quota_exceeded": ("QUESTION LIMIT REACHED", p["route_refusal"]),
     }.get(route, ("NARRATIVE · RETRIEVAL", p["route_narrative"]))
 
 
@@ -861,7 +859,7 @@ def answer_card(result: dict, index: int) -> None:
                 )
                 comment = st.text_area(
                     "Anything else? (optional)",
-                    max_chars=1_000,
+                    max_chars=RATING_COMMENT_MAX_CHARS,
                     placeholder="Tell us what would have made the answer more useful.",
                 )
                 submitted = st.form_submit_button("Send feedback")

@@ -89,6 +89,9 @@ class Settings:
     question_max_chars: int
     model_request_timeout_seconds: float
     model_max_retries: int
+    model_max_output_tokens: int
+    answer_max_input_tokens: int
+    answer_max_model_calls: int
 
     # Response reuse is opt-in per request. The cache only accepts standalone,
     # public SEC-grounded answers and is invalidated by corpus/config changes.
@@ -98,13 +101,15 @@ class Settings:
     response_cache_cleanup_batch_size: int
 
     # Optional operator-budget guard. A zero limit disables it. When enabled,
-    # all four token prices must be configured so recorded usage has an exact,
-    # operator-controlled dollar conversion instead of a guessed price.
+    # all five token prices must be configured so reservations cover chat and
+    # embedding traffic with an operator-controlled conversion rather than a
+    # guessed price.
     operator_daily_spend_limit_usd: float
     gen_input_cost_per_million_tokens: float
     gen_output_cost_per_million_tokens: float
     fast_input_cost_per_million_tokens: float
     fast_output_cost_per_million_tokens: float
+    embed_input_cost_per_million_tokens: float
     ingest_max_attempts: int
     ingest_retry_base_seconds: int
 
@@ -142,6 +147,9 @@ settings = Settings(
     model_request_timeout_seconds=float(
         os.environ.get("MODEL_REQUEST_TIMEOUT_SECONDS", "60")),
     model_max_retries=int(os.environ.get("MODEL_MAX_RETRIES", "2")),
+    model_max_output_tokens=int(os.environ.get("MODEL_MAX_OUTPUT_TOKENS", "1200")),
+    answer_max_input_tokens=int(os.environ.get("ANSWER_MAX_INPUT_TOKENS", "150000")),
+    answer_max_model_calls=int(os.environ.get("ANSWER_MAX_MODEL_CALLS", "16")),
     response_cache_enabled=_boolean("RESPONSE_CACHE_ENABLED", True),
     response_cache_ttl_seconds=int(
         os.environ.get("RESPONSE_CACHE_TTL_SECONDS", "3600")),
@@ -159,6 +167,8 @@ settings = Settings(
         os.environ.get("FAST_INPUT_COST_PER_MILLION_TOKENS", "0")),
     fast_output_cost_per_million_tokens=float(
         os.environ.get("FAST_OUTPUT_COST_PER_MILLION_TOKENS", "0")),
+    embed_input_cost_per_million_tokens=float(
+        os.environ.get("EMBED_INPUT_COST_PER_MILLION_TOKENS", "0")),
     ingest_max_attempts=int(os.environ.get("INGEST_MAX_ATTEMPTS", "3")),
     ingest_retry_base_seconds=int(
         os.environ.get("INGEST_RETRY_BASE_SECONDS", "60")),
@@ -202,7 +212,8 @@ def validate_settings(value: Settings) -> None:
     if value.embed_dim != 1536:
         errors.append(
             "EMBED_DIM must be 1536 for the checked-in vector schema; changing "
-            "it requires a migration and full re-embedding"
+            "it requires a migration and full re-embedding. Narrower local "
+            "embeddings are zero-padded by the provider adapter"
         )
     if not value.gen_model or not value.fast_model:
         errors.append("GEN_MODEL and FAST_MODEL must not be blank")
@@ -232,6 +243,9 @@ def validate_settings(value: Settings) -> None:
     )
     if value.model_max_retries < 0:
         errors.append("MODEL_MAX_RETRIES must not be negative")
+    positive("MODEL_MAX_OUTPUT_TOKENS", value.model_max_output_tokens)
+    positive("ANSWER_MAX_INPUT_TOKENS", value.answer_max_input_tokens)
+    positive("ANSWER_MAX_MODEL_CALLS", value.answer_max_model_calls)
     positive("RESPONSE_CACHE_TTL_SECONDS", value.response_cache_ttl_seconds)
     positive("RESPONSE_CACHE_MAX_ENTRIES", value.response_cache_max_entries)
     positive(
@@ -249,12 +263,13 @@ def validate_settings(value: Settings) -> None:
         value.gen_output_cost_per_million_tokens,
         value.fast_input_cost_per_million_tokens,
         value.fast_output_cost_per_million_tokens,
+        value.embed_input_cost_per_million_tokens,
     )
     if value.operator_daily_spend_limit_usd < 0 or any(price < 0 for price in prices):
         errors.append("operator spend and token-price settings must not be negative")
     if value.operator_daily_spend_limit_usd > 0 and any(price <= 0 for price in prices):
         errors.append(
-            "all four token prices are required when the operator spend limit is enabled"
+            "all five token prices are required when the operator spend limit is enabled"
         )
 
     positive("INGEST_MAX_ATTEMPTS", value.ingest_max_attempts)

@@ -316,9 +316,68 @@ def checkpoint_job(connection, job: Job, result: Mapping[str, Any]) -> bool:
 def recover_expired_leases(
     connection, *, lease_seconds: int = DEFAULT_LEASE_SECONDS
 ) -> int:
-    """Mark exhausted abandoned jobs dead; claimable leases recover on claim."""
+    """Recover durable Tier 2 obligations, then dead-letter exhausted leases.
+
+    Ingestion commits on a separate connection. If a worker dies immediately
+    afterward, the filing can be durable while the job has no checkpoint yet.
+    Such a job gets one obligation-preserving requeue even at its attempt limit;
+    ordinary exhausted work still moves to the terminal state below.
+    """
     if lease_seconds < 1:
         raise ValueError("lease_seconds must be at least one")
+    connection.execute(
+        """with recoverable as (
+             select job.id, job.lock_token, job.locked_at,
+                    array_agg(distinct filing.accession order by filing.accession)
+                    as pending_accessions
+             from ingestion_jobs job
+             join filings filing on filing.cik = job.cik
+             join documents document on document.accession = filing.accession
+             where job.status = 'running'
+               and job.kind = 'ticker'
+               and job.attempts >= job.max_attempts
+               and job.locked_at < now() - (%s * interval '1 second')
+               and filing.form = '8-K'
+               and filing.status = 'ingested'
+               and document.doc_type = 'ex99'
+               and not exists (
+                 select 1 from pr_facts fact
+                 where fact.accession = filing.accession
+               )
+               and not exists (
+                 select 1
+                 from ingestion_jobs completed_job
+                 where completed_job.kind = 'ticker'
+                   and completed_job.cik = filing.cik
+                   and coalesce(
+                         completed_job.result -> 'completed_tier2_accessions',
+                         completed_job.result -> 'tier2_accessions',
+                         '[]'::jsonb
+                       ) ? filing.accession
+               )
+             group by job.id, job.lock_token, job.locked_at
+           )
+           update ingestion_jobs job
+           set status = 'retry_wait',
+               attempts = greatest(job.attempts - 1, 0),
+               run_after = now(),
+               lock_token = null, locked_at = null, finished_at = null,
+               error_code = 'Tier2RecoveryRequired',
+               error_detail = 'worker stopped after durable filing ingestion',
+               result = jsonb_set(
+                 coalesce(job.result, '{}'::jsonb),
+                 '{pending_tier2_accessions}',
+                 to_jsonb(recoverable.pending_accessions),
+                 true
+               ),
+               updated_at = now()
+           from recoverable
+           where job.id = recoverable.id
+             and job.status = 'running'
+             and job.lock_token = recoverable.lock_token
+             and job.locked_at = recoverable.locked_at""",
+        (lease_seconds,),
+    )
     result = connection.execute(
         """update ingestion_jobs
            set status = 'dead', lock_token = null, locked_at = null,
@@ -411,5 +470,50 @@ def fail_job(
     if updated.rowcount != 1:
         raise LeaseOwnershipLost(
             "job lease was lost before failure could be recorded"
+        )
+    return disposition
+
+
+def defer_job(
+    connection,
+    job: Job,
+    reason: BaseException,
+    *,
+    retry_after_seconds: int = MAX_BACKOFF_SECONDS,
+) -> FailureDisposition:
+    """Return dependency-blocked work to the queue without spending an attempt.
+
+    A missing operator-owned dependency is not a failed execution attempt. The
+    claim increment is reversed while the same lease token is still owned, so
+    the job remains durable without eventually reaching the dead-letter state.
+    """
+    if retry_after_seconds < 1:
+        raise ValueError("retry_after_seconds must be at least one")
+    disposition = FailureDisposition(
+        status="retry_wait",
+        error_code=sanitize_error_code(reason),
+        retry_delay_seconds=retry_after_seconds,
+    )
+    updated = connection.execute(
+        """update ingestion_jobs
+           set status = 'retry_wait',
+               attempts = greatest(attempts - 1, 0),
+               run_after = now() + (%s * interval '1 second'),
+               error_code = %s,
+               error_detail = 'job deferred; required operator dependency unavailable',
+               lock_token = null, locked_at = null, finished_at = null,
+               updated_at = now()
+           where id = %s and status = 'running' and lock_token = %s""",
+        (
+            retry_after_seconds,
+            disposition.error_code,
+            job.id,
+            job.lock_token,
+        ),
+    )
+    connection.commit()
+    if updated.rowcount != 1:
+        raise LeaseOwnershipLost(
+            "job lease was lost before dependency deferral could be recorded"
         )
     return disposition

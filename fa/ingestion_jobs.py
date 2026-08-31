@@ -1,19 +1,19 @@
 """Small reliability primitives for ingestion workers.
 
-These types make worker outcomes explicit today and form the boundary for a
-durable job table later. The advisory lock is session-scoped, so it remains
-held across the commits performed by ``ingest_filing``.
+These types govern one filing attempt inside the durable ticker-level queue in
+``fa.job_queue``. The advisory lock is session-scoped, so it remains held
+across the commits performed by ``ingest_filing``.
 """
 from __future__ import annotations
 
-import os
 from dataclasses import asdict, dataclass
 from enum import Enum
-from typing import Any, Mapping
+from typing import Any
 
 import requests
 
 from fa.config import settings
+from fa.runtime_flags import public_ingestion_enabled
 
 
 class ReadinessState(str, Enum):
@@ -95,20 +95,6 @@ class CompanyReadiness:
         result["state"] = self.state.value
         result["ready"] = self.ready
         return result
-
-
-def public_ingestion_enabled(environ: Mapping[str, str] | None = None) -> bool:
-    """Return whether an external/public trigger was explicitly enabled.
-
-    Operator code can call the ingestion functions directly. A web endpoint
-    must opt in with this separate flag; the safe default is disabled.
-    """
-    environment = os.environ if environ is None else environ
-    return environment.get("ALLOW_PUBLIC_INGEST", "0").strip().lower() in {
-        "1",
-        "true",
-        "yes",
-    }
 
 
 def try_claim_filing(

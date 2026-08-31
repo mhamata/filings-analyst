@@ -34,6 +34,7 @@ from pydantic import BaseModel, Field
 from fa import db, facts, tier2
 from fa.config import settings
 from fa.embeddings import get_embeddings
+from fa.model_budget import provider_max_retries
 from fa.retrievers import build_hybrid_retriever, expand_parents, fetch_section_blocks
 
 # ------------------------------------------------------------------- state --
@@ -133,10 +134,13 @@ constraint (company, metric, period). Return only the rewritten question."""
 
 _TICKER_FALLBACK_RE = re.compile(r"\$?\b([A-Z]{1,5})\b")
 _CLAIM_RE = re.compile(
-    r"(\$\s*\(?-?[\d,]+(?:\.\d+)?\)?\s*(?:trillion|billion|million|thousand|tn|bn|mm|b|m|k)?"
-    r"|-?[\d,]+(?:\.\d+)?\s*(?:trillion|billion|million|thousand|bn|mm)\b"
+    r"((?:\$\s*)?\(?-?[\d,]+(?:\.\d+)?\)?\s+"
+    r"(?:per\s+(?:basic\s+|diluted\s+)?share|per share)"
+    r"|\$\s*\(?-?[\d,]+(?:\.\d+)?\)?\s*(?:trillion|billion|million|thousand|tn|bn|mm|b|m|k)?"
+    r"|-?[\d,]+(?:\.\d+)?\s*(?:trillion|billion|million|thousand|bn|mm)"
+    r"(?:\s+shares?)?\b"
     r"|-?[\d,]+(?:\.\d+)?\s*%"
-    r"|-?[\d,]+(?:\.\d+)?\s+(?:per\s+(?:basic|diluted)\s+share|per share))",
+    r")",
     re.IGNORECASE)
 _FACT_MARKER_RE = re.compile(r"\[F(\d+)\]", re.IGNORECASE)
 _SCALE = {"trillion": 1e12, "tn": 1e12, "billion": 1e9, "bn": 1e9, "b": 1e9,
@@ -146,14 +150,56 @@ _MONTH_PATTERN = (
     r"November|December)\s+(\d{1,2})(?:st|nd|rd|th)?(?:,)?\s+(20\d{2})"
 )
 _METRIC_TERMS = {
-    "revenue": ("revenue", "sales"),
-    "net_income": ("net income", "net loss", "profit", "loss"),
-    "eps_diluted": ("diluted eps", "diluted earnings per share"),
-    "eps_basic": ("basic eps", "basic earnings per share"),
-    "rnd": ("r&d", "research and development"),
-    "sga": ("sg&a", "selling general and administrative"),
-    "operating_cash_flow": ("operating cash flow", "cash from operations"),
-    "capex": ("capex", "capital expenditures"),
+    "revenue": ("revenue", "revenues", "net sales", "sales"),
+    "cost_of_revenue": (
+        "cost of revenue", "cost of revenues", "cost of sales",
+        "cost of goods sold", "cost of goods and services sold",
+    ),
+    "gross_profit": ("gross profit", "gross profits"),
+    "operating_income": (
+        "operating income", "operating loss", "income from operations",
+        "loss from operations",
+    ),
+    "net_income": (
+        "net income", "net loss", "net earnings", "net profit",
+    ),
+    "eps_diluted": (
+        "diluted eps", "diluted earnings per share",
+        "diluted loss per share", "earnings per diluted share",
+    ),
+    "eps_basic": (
+        "basic eps", "basic earnings per share", "basic loss per share",
+        "earnings per basic share",
+    ),
+    "rnd": (
+        "r&d", "research and development",
+        "research and development expense",
+    ),
+    "sga": (
+        "sg&a", "selling general and administrative",
+        "selling general and administrative expense",
+        "sales and marketing", "sales and marketing expense",
+    ),
+    "operating_cash_flow": (
+        "operating cash flow", "cash flow from operations",
+        "cash flows from operating activities", "cash from operations",
+        "net cash provided by operating activities",
+        "net cash used in operating activities",
+    ),
+    "capex": (
+        "capex", "capital expenditure", "capital expenditures",
+        "purchases of property plant and equipment",
+    ),
+    "total_assets": ("total assets", "assets"),
+    "cash": ("cash and cash equivalents", "cash balance", "cash"),
+    "long_term_debt": (
+        "long-term debt", "long term debt", "noncurrent debt",
+    ),
+    "shares_diluted": (
+        "diluted shares", "weighted average diluted shares",
+        "diluted weighted average shares",
+        "weighted average number of diluted shares outstanding",
+    ),
 }
 
 
@@ -171,7 +217,8 @@ def _model(fast: bool = False) -> ChatOpenAI:
         "model": settings.fast_model if fast else settings.gen_model,
         "stream_usage": True,
         "timeout": settings.model_request_timeout_seconds,
-        "max_retries": settings.model_max_retries,
+        "max_retries": provider_max_retries(settings.model_max_retries),
+        "max_tokens": settings.model_max_output_tokens,
     }
     api_key = BYOK_KEY.get()
     if api_key:
@@ -182,7 +229,14 @@ def _model(fast: bool = False) -> ChatOpenAI:
 def _ingested_tickers() -> dict[str, int]:
     conn = db.connect()
     try:
-        return {t: c for t, c in conn.execute("select ticker, cik from companies")}
+        return {
+            ticker: cik
+            for ticker, cik in conn.execute(
+                """select ct.ticker, ct.cik
+                   from company_tickers ct
+                   join companies c on c.cik = ct.cik"""
+            )
+        }
     finally:
         conn.close()
 
@@ -191,7 +245,9 @@ def _ingested_companies() -> dict[str, tuple[int, str]]:
     conn = db.connect()
     try:
         return {ticker: (cik, name) for ticker, cik, name in conn.execute(
-            "select ticker, cik, name from companies")}
+            """select ct.ticker, c.cik, c.name
+               from company_tickers ct
+               join companies c on c.cik = ct.cik""")}
     finally:
         conn.close()
 
@@ -690,29 +746,26 @@ def generate(state: AnswerState) -> dict:
     return {"draft": (response.content or "").strip()}
 
 
-def verify(state: AnswerState) -> dict:
-    """Bind numeric claims to exact evidence tuples and fail closed.
+def fact_answer_discrepancies(
+    draft: str,
+    evidence: dict[str, dict],
+    *,
+    analysis: dict | None = None,
+    blocks: list[dict] | None = None,
+) -> list[str]:
+    """Return deterministic failures for fact-marked numeric prose.
 
-    A marker such as ``[F2]`` identifies one company, metric, period, unit,
-    accession, and value. A number is valid only when the clause immediately
-    before its marker matches that fact and names its company and period. This
-    catches swapped-company and swapped-period comparison errors that a flat
-    magnitude allow-list cannot detect.
+    This is shared by the fixed and agent graphs so an ``[F#]`` marker can
+    never become a cosmetic citation. Every marked figure must agree on the
+    company, metric, period, unit, value, and filing identity of that exact
+    evidence row.
     """
-    payload = state.get("facts_payload")
-    if not payload:
-        return _verify_narrative(state)
-    evidence = {
-        result.get("evidence_id", "").upper(): result
-        for company in payload.get("per_company", [])
-        for result in company.get("results", [])
-        if result.get("evidence_id")
-    }
     unsupported: list[str] = []
-    draft = state["draft"]
     claimed_spans: set[tuple[int, int]] = set()
+    analysis = analysis or {}
+    blocks = blocks or []
     all_fact_markers = list(_FACT_MARKER_RE.finditer(draft))
-    if evidence and not all_fact_markers:
+    if evidence and list(_CLAIM_RE.finditer(draft)) and not all_fact_markers:
         unsupported.append("the numeric answer did not cite an exact fact marker")
 
     sentence_matches = list(_sentence_matches(draft))
@@ -737,7 +790,7 @@ def verify(state: AnswerState) -> dict:
                     or not (fact.get("end") or fact.get("period_label"))):
                 unsupported.append(f"[{fact_id}] has incomplete filing identity")
                 continue
-            if not _fact_satisfies_question(fact, state.get("analysis", {})):
+            if not _fact_satisfies_question(fact, analysis):
                 unsupported.append(f"[{fact_id}] does not match the requested period")
             if claims and not _company_mentioned(clause, fact):
                 unsupported.append(f"[{fact_id}] does not name {fact.get('ticker')}")
@@ -750,6 +803,11 @@ def verify(state: AnswerState) -> dict:
                 if value is None or not _value_matches(value, float(fact["value"])):
                     unsupported.append(
                         f"{claim.group(0).strip()} does not match [{fact_id}]")
+                elif not _claim_unit_matches(
+                    clause[claim.start():], str(fact.get("unit") or "")
+                ):
+                    unsupported.append(
+                        f"{claim.group(0).strip()} has the wrong unit for [{fact_id}]")
 
     if evidence and all_fact_markers and not claimed_spans:
         unsupported.append("the cited fact marker was not attached to a numeric claim")
@@ -765,11 +823,39 @@ def verify(state: AnswerState) -> dict:
             (match.group(0) for match in sentence_matches
              if match.start() <= claim.start() < match.end()), "")
         if not _context_supports_claim(claim.group(0), sentence,
-                                       state.get("blocks", [])):
+                                       blocks):
             unsupported.append(f"{claim.group(0).strip()} has no exact evidence marker")
 
+    return list(dict.fromkeys(unsupported))
+
+
+def verify(state: AnswerState) -> dict:
+    """Bind numeric claims to exact evidence tuples and fail closed."""
+    payload = state.get("facts_payload")
+    if not payload:
+        return _verify_narrative(state)
+    evidence = {
+        result.get("evidence_id", "").upper(): {
+            **{
+                "company": company.get("company"),
+                "ticker": company.get("ticker"),
+                "cik": company.get("cik"),
+            },
+            **result,
+        }
+        for company in payload.get("per_company", [])
+        for result in company.get("results", [])
+        if result.get("evidence_id")
+    }
+    unsupported = fact_answer_discrepancies(
+        state["draft"],
+        evidence,
+        analysis=state.get("analysis", {}),
+        blocks=state.get("blocks", []),
+    )
+
     if unsupported and state.get("retries", 0) < 1:
-        return {"feedback": "; ".join(dict.fromkeys(unsupported))[:800],
+        return {"feedback": "; ".join(unsupported)[:800],
                 "retries": state.get("retries", 0) + 1}
     if unsupported:
         return {
@@ -778,23 +864,18 @@ def verify(state: AnswerState) -> dict:
                        "was returned."),
             "feedback": "", "verification_failed": True,
         }
-    return {"answer": draft, "feedback": "", "verification_failed": False}
-
-
-def _is_abstaining_answer(text: str) -> bool:
-    lowered = text.casefold()
-    return any(marker in lowered for marker in (
-        "do not contain", "does not contain", "not disclosed", "not available",
-        "cannot answer", "could not find", "insufficient evidence",
-        "outside the ingested", "not in the ingested",
-    ))
+    return {
+        "answer": state["draft"],
+        "feedback": "",
+        "verification_failed": False,
+    }
 
 
 def _verify_narrative(state: AnswerState) -> dict:
     """Require every substantive filing claim to identify its exact block."""
     draft = state.get("draft", "")
     blocks = state.get("blocks", [])
-    if not blocks or _is_abstaining_answer(draft):
+    if not blocks:
         return {"answer": draft, "feedback": "", "verification_failed": False}
 
     valid_numbers = {int(block["n"]) for block in blocks if block.get("n") is not None}
@@ -860,6 +941,26 @@ def _claim_value(text: str) -> float | None:
     return value
 
 
+def _claim_unit_matches(claim: str, fact_unit: str) -> bool:
+    lowered = claim.casefold()
+    monetary = bool(re.search(r"\$|\busd\b|\bdollars?\b", lowered))
+    percent = bool(re.search(
+        r"%|\bpercent\b|\bper\s+cent\b|\bpercentage\s+points?\b|"
+        r"\bbasis\s+points?\b|\bbps\b",
+        lowered,
+    ))
+    shares = bool(re.search(r"\bshares?\b", lowered))
+    if fact_unit == "percent":
+        return percent and not monetary and not shares
+    if fact_unit == "USD/shares":
+        return monetary and shares and not percent
+    if fact_unit == "shares":
+        return shares and not monetary and not percent
+    if fact_unit == "USD":
+        return monetary and not percent and not shares
+    return False
+
+
 def _sentence_matches(text: str):
     """Yield sentence-like spans without treating decimal points as stops."""
     return (match for match in re.finditer(
@@ -871,22 +972,162 @@ def _value_matches(claim: float, fact: float) -> bool:
     return abs(claim - fact) <= 0.005 * max(abs(fact), 1.0) + 0.01
 
 
+def _phrase_spans(text: str, phrase: str) -> list[tuple[int, int]]:
+    """Return whole-token spans for a normalized phrase."""
+    normalized = " ".join(str(phrase).split())
+    if not normalized:
+        return []
+    pattern = re.escape(normalized).replace(r"\ ", r"\s+")
+    return [
+        match.span()
+        for match in re.finditer(
+            rf"(?<![A-Za-z0-9]){pattern}(?![A-Za-z0-9])",
+            text,
+            re.IGNORECASE,
+        )
+    ]
+
+
+def _identifier_mentioned(text: str, identifier: object, *, ticker: bool) -> bool:
+    value = " ".join(str(identifier or "").split())
+    if not value:
+        return False
+    if ticker and len(value) <= 3:
+        # Short tickers commonly collide with ordinary words (A, IT, ALL,
+        # HAS, NOW). Require a cashtag; the company name remains an explicit
+        # alternative in ``_company_mentioned``.
+        return bool(re.search(
+            rf"(?<![A-Za-z0-9])\${re.escape(value.upper())}(?![A-Za-z0-9])",
+            text,
+        ))
+    if ticker:
+        # Longer ticker-only assertions must still be visibly ticker-shaped;
+        # case-insensitive prose substrings are never company identity.
+        return bool(re.search(
+            rf"(?<![A-Za-z0-9])\$?{re.escape(value.upper())}(?![A-Za-z0-9])",
+            text,
+        ))
+    return bool(_phrase_spans(text, value))
+
+
+_AMBIGUOUS_METRIC_ALIASES = {"sales", "cash", "assets"}
+
+
+def _metric_alias_spans(text: str, alias: str) -> list[tuple[int, int]]:
+    spans = _phrase_spans(text, alias)
+    if alias not in _AMBIGUOUS_METRIC_ALIASES:
+        return spans
+    return [
+        (start, end)
+        for start, end in spans
+        if re.match(
+            r"\s*(?:$|[:=]|was\b|were\b|is\b|are\b|of\b|at\b|on\b|"
+            r"for\b|during\b|in\b|totaled\b|totalled\b|reached\b|"
+            r"amounted\b|stood\b)",
+            text[end:],
+            re.IGNORECASE,
+        )
+    ]
+
+
+def _mentioned_metrics(text: str) -> set[str]:
+    """Resolve metric phrases while discarding aliases nested in a concept.
+
+    For example, ``sales`` inside ``cost of sales`` cannot make a revenue
+    fact pass, and ``cash`` inside ``operating cash flow`` cannot make a cash
+    balance fact pass.
+    """
+    all_spans = [
+        (metric, start, end)
+        for metric, aliases in _METRIC_TERMS.items()
+        for alias in aliases
+        for start, end in _metric_alias_spans(text, alias)
+    ]
+    return {
+        metric
+        for metric, start, end in all_spans
+        if not any(
+            other_metric != metric
+            and other_start <= start
+            and end <= other_end
+            and (other_start, other_end) != (start, end)
+            for other_metric, other_start, other_end in all_spans
+        )
+    }
+
+
 def _company_mentioned(text: str, fact: dict) -> bool:
-    lowered = text.lower()
     company = str(fact.get("company") or "")
     short_company = re.sub(
         r"\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|plc)$",
         "", company, flags=re.IGNORECASE)
-    identifiers = [fact.get("ticker"), company, short_company]
-    return any(identifier and str(identifier).lower() in lowered
-               for identifier in identifiers)
+    return (
+        _identifier_mentioned(text, fact.get("ticker"), ticker=True)
+        or _identifier_mentioned(text, company, ticker=False)
+        or _identifier_mentioned(text, short_company, ticker=False)
+    )
+
+
+_STRUCTURED_PREFIX_WORDS = {
+    "as", "at", "company", "during", "ended", "fiscal", "for", "from",
+    "fy", "in", "inc", "incorporated", "march", "april", "may", "june",
+    "july", "august", "september", "october", "november", "december",
+    "january", "february", "of", "on", "period", "q", "quarter",
+    "reported", "s", "the", "three", "six", "nine", "twelve", "months",
+    "month", "year",
+}
+_STRUCTURED_CONNECTOR_WORDS = _STRUCTURED_PREFIX_WORDS | {
+    "amounted", "are", "is", "reached", "stood", "to", "totaled",
+    "totalled", "was", "were",
+}
+
+
+def _identity_words(fact: dict) -> set[str]:
+    company = str(fact.get("company") or "")
+    short_company = re.sub(
+        r"\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|plc)$",
+        "",
+        company,
+        flags=re.IGNORECASE,
+    )
+    return {
+        word
+        for value in (fact.get("ticker"), company, short_company)
+        for word in re.findall(r"[a-z][a-z&-]*", str(value or "").casefold())
+    }
+
+
+def _structured_metric_subject_is_exact(text: str, fact: dict) -> bool:
+    claims = list(_CLAIM_RE.finditer(text))
+    if len(claims) != 1:
+        return False
+    claim_start = claims[0].start()
+    metric = str(fact.get("metric") or "")
+    identity_words = _identity_words(fact)
+    for alias in _METRIC_TERMS.get(metric, (metric.replace("_", " "),)):
+        for start, end in _phrase_spans(text, alias):
+            if end > claim_start:
+                continue
+            prefix_words = set(re.findall(
+                r"[a-z][a-z&-]*", text[:start].casefold()
+            )) - identity_words
+            connector_words = set(re.findall(
+                r"[a-z][a-z&-]*", text[end:claim_start].casefold()
+            ))
+            if (
+                prefix_words <= _STRUCTURED_PREFIX_WORDS
+                and connector_words <= _STRUCTURED_CONNECTOR_WORDS
+            ):
+                return True
+    return False
 
 
 def _metric_mentioned(text: str, fact: dict) -> bool:
-    lowered = text.lower()
     metric = str(fact.get("metric") or "")
-    candidates = _METRIC_TERMS.get(metric, (metric.replace("_", " "),))
-    return any(candidate and candidate in lowered for candidate in candidates)
+    return (
+        _mentioned_metrics(text) == {metric}
+        and _structured_metric_subject_is_exact(text, fact)
+    )
 
 
 def _period_mentioned(text: str, fact: dict) -> bool:
@@ -941,14 +1182,418 @@ def _fact_satisfies_question(fact: dict, analysis: dict) -> bool:
     return True
 
 
+_SUBJECT_STOPWORDS = {
+    "a", "an", "and", "as", "at", "be", "been", "by", "company", "did",
+    "during", "for", "from", "had", "has", "have", "in", "is", "it", "its",
+    "of", "on", "or", "reported", "the", "their", "to", "total", "was",
+    "were", "with", "amounted", "approximately", "about", "increased",
+    "decreased", "rose", "fell", "million", "billion", "trillion", "thousand",
+    "usd", "dollar", "dollars", "percent", "share", "shares", "quarter", "year",
+    "ended", "fiscal", "three", "six", "nine", "twelve",
+}
+
+_FINANCIAL_SUBJECT_TERMS = {
+    "expense": ("expense", "expenses", "cost", "costs", "investment"),
+    "margin": ("margin", "margins"),
+    "income": ("income",),
+    "profit": ("profit", "profits"),
+    "loss": ("loss", "losses"),
+    "earnings": ("earnings",),
+    "depreciation": ("depreciation", "amortization"),
+    "ebitda": ("ebitda", "adjusted ebitda"),
+    "turnover": ("turnover",),
+    "bookings": ("booking", "bookings"),
+    "backlog": ("backlog",),
+    "obligations": (
+        "rpo", "obligation", "obligations",
+        "performance obligation", "performance obligations",
+        "remaining performance obligations",
+    ),
+    "liabilities": ("liability", "liabilities", "lease liabilities"),
+    "debt": ("debt",),
+    "inventory": ("inventory", "inventories"),
+    "tax": ("tax", "taxes"),
+    "commissions": ("commission", "commissions"),
+}
+
+_FINANCIAL_MODIFIER_TERMS = {
+    "adjusted": ("adjusted",),
+    "unadjusted": ("unadjusted",),
+    "gaap": ("gaap",),
+    "non_gaap": ("non-gaap", "non gaap"),
+    "gross": ("gross",),
+    "net": ("net",),
+    "current": ("current",),
+    "noncurrent": ("noncurrent", "non-current", "non current"),
+    "continuing": ("continuing", "continuing operations"),
+    "discontinued": ("discontinued", "discontinued operations"),
+    "organic": ("organic",),
+    "constant_currency": ("constant currency",),
+    "pro_forma": ("pro forma", "pro-forma"),
+    "basic": ("basic",),
+    "diluted": ("diluted",),
+    "core": ("core",),
+    "non_core": ("non-core", "non core"),
+}
+
+_FINANCIAL_SUBJECT_WORDS = {
+    "adjusted", "administrative", "amortization", "asset", "assets",
+    "average", "backlog", "balance", "basic", "booking", "bookings",
+    "capital", "cash", "commission", "commissions", "cost", "costs",
+    "debt", "depreciation", "development", "diluted", "earnings",
+    "ebitda", "equipment", "expense", "expenses", "expenditure",
+    "expenditures", "flow", "flows", "goods", "gross", "income",
+    "inventory", "inventories", "investment", "lease", "liabilities",
+    "liability", "long-term", "loss", "losses", "margin", "margins",
+    "marketing", "net", "noncurrent", "number", "obligation",
+    "obligations", "operating", "operations", "outstanding", "performance",
+    "plant", "profit", "profits", "property", "purchases", "research",
+    "revenue", "revenues", "rpo", "sales", "selling", "services", "sga",
+    "sg&a", "share", "shares", "sold", "tax", "taxes", "total",
+    "turnover", "weighted",
+}
+
+
+def _subject_terms(text: str) -> set[str]:
+    without_citations = re.sub(r"\[(?:F|W)?\d+\]", " ", text, flags=re.I)
+    without_numbers = re.sub(r"\$?\(?-?[\d,]+(?:\.\d+)?\)?%?", " ", without_citations)
+    return {
+        token
+        for token in re.findall(r"[a-z][a-z&-]{2,}", without_numbers.casefold())
+        if token not in _SUBJECT_STOPWORDS
+    }
+
+
+def _financial_subject_labels(text: str) -> set[str]:
+    labels = {label for label, _start, _end in _financial_subject_spans(text)}
+    modifier_spans = [
+        (label, start, end)
+        for label, phrases in _FINANCIAL_MODIFIER_TERMS.items()
+        for phrase in phrases
+        for start, end in _phrase_spans(text, phrase)
+    ]
+    labels.update({
+        f"modifier:{label}"
+        for label, start, end in modifier_spans
+        if not any(
+            other_label != label
+            and other_start <= start
+            and end <= other_end
+            and (other_start, other_end) != (start, end)
+            for other_label, other_start, other_end in modifier_spans
+        )
+    })
+    return labels
+
+
+def _financial_subject_spans(text: str) -> list[tuple[str, int, int]]:
+    candidates = {
+        (label, start, end)
+        for label, phrases in {**_METRIC_TERMS, **_FINANCIAL_SUBJECT_TERMS}.items()
+        for phrase in phrases
+        for start, end in _phrase_spans(text, phrase)
+    }
+    return sorted(
+        [
+            (label, start, end)
+            for label, start, end in candidates
+            if not any(
+                other_start <= start
+                and end <= other_end
+                and (other_start, other_end) != (start, end)
+                for _other_label, other_start, other_end in candidates
+            )
+        ],
+        key=lambda item: (item[1], item[2], item[0]),
+    )
+
+
+def _without_block_identity(text: str, block: dict) -> str:
+    company = str(block.get("company") or "")
+    short_company = re.sub(
+        r"\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|plc)$",
+        "",
+        company,
+        flags=re.IGNORECASE,
+    )
+    raw_spans = {
+        span
+        for identifier in (block.get("ticker"), company, short_company)
+        for span in _phrase_spans(text, str(identifier or ""))
+    }
+    spans = {
+        (start, end)
+        for start, end in raw_spans
+        if not any(
+            other_start <= start
+            and end <= other_end
+            and (other_start, other_end) != (start, end)
+            for other_start, other_end in raw_spans
+        )
+    }
+    cleaned = text
+    for start, end in sorted(spans, reverse=True):
+        cleaned = cleaned[:start] + " " + cleaned[end:]
+    return cleaned
+
+
+def _subject_qualifiers(text: str, block: dict) -> set[str]:
+    return _subject_terms(_without_block_identity(text, block)) - (
+        _FINANCIAL_SUBJECT_WORDS
+    )
+
+
+def _unit_kind(text: str) -> str:
+    lowered = text.casefold()
+    percent = bool(re.search(
+        r"%|\bpercent\b|\bper\s+cent\b|\bpercentage\s+points?\b|"
+        r"\bbasis\s+points?\b|\bbps\b",
+        lowered,
+    ))
+    monetary = bool(re.search(r"\$|\busd\b|\bdollars?\b", lowered))
+    per_share = bool(re.search(
+        r"\bper\s+(?:basic\s+|diluted\s+)?share\b", lowered
+    ))
+    shares = bool(re.search(r"\bshares?\b", lowered))
+    if percent and (monetary or shares):
+        return "invalid"
+    if percent:
+        return "percent"
+    if per_share:
+        return "USD/shares" if monetary else "shares"
+    if shares:
+        return "invalid" if monetary else "shares"
+    if monetary:
+        return "USD"
+    return "number"
+
+
+def _local_numeric_clauses(text: str):
+    """Yield one bounded clause for each unambiguous numeric evidence token."""
+    for sentence_match in _sentence_matches(text):
+        sentence = sentence_match.group(0)
+        parts = re.split(
+            r"(?:[;\n]|\b(?:because|while|whereas|although|though|but)\b)",
+            sentence,
+            flags=re.IGNORECASE,
+        )
+        for part in parts:
+            claims = list(_CLAIM_RE.finditer(part))
+            if len(claims) != 1:
+                continue
+            yield part, claims[0].group(0)
+
+
+def _block_matches_named_company(sentence: str, block: dict, blocks: list[dict]) -> bool:
+    mentioned: set[object] = set()
+    for candidate in blocks:
+        if (
+            _identifier_mentioned(sentence, candidate.get("ticker"), ticker=True)
+            or _identifier_mentioned(
+                sentence, candidate.get("company"), ticker=False
+            )
+        ):
+            mentioned.add(candidate.get("cik") or candidate.get("ticker"))
+    if not mentioned:
+        return True
+    return (block.get("cik") or block.get("ticker")) in mentioned
+
+
+def _explicit_dates(text: str) -> set[str]:
+    values = set(re.findall(r"\b20\d{2}-\d{2}-\d{2}\b", text))
+    for match in re.finditer(_MONTH_PATTERN, text, re.IGNORECASE):
+        try:
+            values.add(datetime.strptime(
+                f"{match.group(1)} {match.group(2)} {match.group(3)}",
+                "%B %d %Y",
+            ).date().isoformat())
+        except ValueError:
+            continue
+    return values
+
+
+def _explicit_quarters(text: str) -> set[tuple[int, int]]:
+    quarters = {
+        (int(year), int(quarter))
+        for quarter, year in re.findall(
+            r"\bQ([1-4])\s*(20\d{2})\b", text, re.IGNORECASE
+        )
+    }
+    quarters.update({
+        (int(year), int(quarter))
+        for year, quarter in re.findall(
+            r"\bFY\s*(20\d{2})\s*Q([1-4])\b", text, re.IGNORECASE
+        )
+    })
+    for quarter, short_year in re.findall(
+        r"\b([1-4])Q(?:20)?(\d{2})\b", text, re.IGNORECASE
+    ):
+        quarters.add((2000 + int(short_year), int(quarter)))
+    for quarter, short_year in re.findall(
+        r"\bQ([1-4])['\u2019]?(\d{2})\b", text, re.IGNORECASE
+    ):
+        quarters.add((2000 + int(short_year), int(quarter)))
+    ordinal_numbers = {
+        "first": 1, "second": 2, "third": 3, "fourth": 4,
+    }
+    ordinal_patterns = (
+        r"\b(first|second|third|fourth)\s+(?:fiscal\s+)?quarter"
+        r"(?:\s+of)?\s+(20\d{2})\b",
+        r"\bfiscal\s+(first|second|third|fourth)\s+quarter"
+        r"(?:\s+of)?\s+(20\d{2})\b",
+    )
+    for pattern in ordinal_patterns:
+        for ordinal, year in re.findall(pattern, text, re.IGNORECASE):
+            quarters.add((int(year), ordinal_numbers[ordinal.casefold()]))
+    return quarters
+
+
+def _explicit_durations(text: str) -> set[tuple[str, int]]:
+    durations: set[tuple[str, int]] = set()
+
+    def normalized_year(raw: str) -> int:
+        year = int(raw)
+        return year if year >= 2000 else 2000 + year
+
+    for half, year in re.findall(
+        r"\bH([12])\s*['\u2019]?(20\d{2}|\d{2})\b", text, re.IGNORECASE
+    ):
+        durations.add((f"H{half}", normalized_year(year)))
+    for half, year in re.findall(
+        r"\b([12])H\s*['\u2019]?(20\d{2}|\d{2})\b", text, re.IGNORECASE
+    ):
+        durations.add((f"H{half}", normalized_year(year)))
+    half_numbers = {"first": "H1", "second": "H2"}
+    for half, year in re.findall(
+        r"\b(first|second)\s+half(?:\s+of)?\s+(20\d{2})\b",
+        text,
+        re.IGNORECASE,
+    ):
+        durations.add((half_numbers[half.casefold()], int(year)))
+
+    month_numbers = {
+        "three": 3, "six": 6, "nine": 9, "twelve": 12,
+    }
+    years = {int(value) for value in re.findall(r"\b20\d{2}\b", text)}
+    for raw_count in re.findall(
+        r"\b(3|6|9|12|three|six|nine|twelve)\s+months?\b",
+        text,
+        re.IGNORECASE,
+    ):
+        count = int(raw_count) if raw_count.isdigit() else month_numbers[raw_count.casefold()]
+        for year in years or {0}:
+            durations.add((f"M{count}", year))
+    return durations
+
+
+def _date_quarters(values: set[str]) -> set[tuple[int, int]]:
+    quarters: set[tuple[int, int]] = set()
+    for value in values:
+        try:
+            parsed = date.fromisoformat(value)
+        except ValueError:
+            continue
+        quarters.add((parsed.year, (parsed.month - 1) // 3 + 1))
+    return quarters
+
+
+def _block_matches_named_period(sentence: str, local_evidence: str, block: dict) -> bool:
+    claim_dates = _explicit_dates(sentence)
+    claim_quarters = _explicit_quarters(sentence)
+    claim_durations = _explicit_durations(sentence)
+    claim_years = {int(value) for value in re.findall(r"\b20\d{2}\b", sentence)}
+    evidence_durations = _explicit_durations(local_evidence)
+    if claim_durations or evidence_durations:
+        if not claim_durations or not evidence_durations:
+            return False
+        if not (claim_durations & evidence_durations):
+            return False
+        if not (claim_dates or claim_years or claim_quarters):
+            return True
+    if not (claim_dates or claim_years or claim_quarters or claim_durations):
+        return True
+    evidence_dates = _explicit_dates(local_evidence)
+    evidence_quarters = _explicit_quarters(local_evidence)
+    evidence_years = {
+        int(value) for value in re.findall(r"\b20\d{2}\b", local_evidence)
+    }
+    period = str(block.get("period_end") or block.get("period") or "")
+    try:
+        period_date = date.fromisoformat(period)
+    except ValueError:
+        period_date = None
+
+    if claim_dates:
+        if evidence_dates:
+            return bool(claim_dates & evidence_dates)
+        if evidence_quarters:
+            return bool(_date_quarters(claim_dates) & evidence_quarters)
+        return period in claim_dates
+
+    if claim_quarters:
+        if evidence_dates:
+            return bool(claim_quarters & _date_quarters(evidence_dates))
+        if evidence_quarters:
+            return bool(claim_quarters & evidence_quarters)
+        if period_date is None:
+            return False
+        return (
+            period_date.year,
+            (period_date.month - 1) // 3 + 1,
+        ) in claim_quarters
+
+    if evidence_dates:
+        return bool(claim_years & {date.fromisoformat(value).year
+                                  for value in evidence_dates})
+    if evidence_quarters:
+        return bool(claim_years & {year for year, _ in evidence_quarters})
+    if evidence_years:
+        return bool(claim_years & evidence_years)
+    return period_date is not None and period_date.year in claim_years
+
+
 def _context_supports_claim(claim: str, sentence: str,
                             blocks: list[dict]) -> bool:
-    digits = re.search(r"-?[\d,]+(?:\.\d+)?", claim)
-    if not digits:
+    claim_value = _claim_value(claim)
+    if claim_value is None:
         return False
     cited = {int(number) for number in re.findall(r"\[(\d+)\]", sentence)}
-    return any(block.get("n") in cited and digits.group(0) in block.get("text", "")
-               for block in blocks)
+    claim_terms = _subject_terms(sentence)
+    claim_subject_spans = _financial_subject_spans(sentence)
+    if len(claim_subject_spans) > 1:
+        return False
+    claim_financial_labels = _financial_subject_labels(sentence)
+    claim_unit = _unit_kind(sentence)
+    if not claim_terms:
+        return False
+    for block in blocks:
+        if block.get("n") not in cited:
+            continue
+        if not _block_matches_named_company(sentence, block, blocks):
+            continue
+        for local_evidence, evidence_claim in _local_numeric_clauses(
+            block.get("text", "")
+        ):
+            if len(_financial_subject_spans(local_evidence)) > 1:
+                continue
+            evidence_value = _claim_value(evidence_claim)
+            if evidence_value is None or not _value_matches(claim_value, evidence_value):
+                continue
+            if claim_unit == "invalid" or claim_unit != _unit_kind(local_evidence):
+                continue
+            evidence_financial_labels = _financial_subject_labels(local_evidence)
+            if claim_financial_labels != evidence_financial_labels:
+                continue
+            claim_qualifiers = _subject_qualifiers(sentence, block)
+            evidence_qualifiers = _subject_qualifiers(local_evidence, block)
+            if claim_qualifiers != evidence_qualifiers:
+                continue
+            if not claim_financial_labels and not claim_qualifiers:
+                continue
+            if not _block_matches_named_period(sentence, local_evidence, block):
+                continue
+            return True
+    return False
 
 
 def refuse(state: AnswerState) -> dict:
@@ -1005,28 +1650,6 @@ def enrich_node(state: AnswerState) -> dict:
     except Exception:
         return {}
     return {"enrichment": result} if result else {}
-
-
-def _fact_mentioned(result: dict, answer_text: str) -> bool:
-    """Was this specific fact actually used? Match its value in any common
-    rendering (as filed, millions, billions, per-share) or its period end."""
-    try:
-        value = float(result["value"])
-    except (TypeError, ValueError):
-        return False
-    candidates = {f"{value:,.0f}", f"{abs(value) / 1e6:,.0f}",
-                  f"{abs(value) / 1e9:.1f}", f"{value:.2f}"}
-    if any(c in answer_text for c in candidates):
-        return True
-    end = str(result.get("end") or "")
-    if end and end in answer_text:
-        return True
-    try:
-        from datetime import datetime
-        pretty = datetime.strptime(end, "%Y-%m-%d").strftime("%B %-d, %Y")
-        return pretty in answer_text
-    except ValueError:
-        return False
 
 
 def suggested_followups(analysis: dict, route: str, question: str) -> list[str]:
@@ -1123,6 +1746,65 @@ def _fact_evidence_span(result: dict, *, is_tier2: bool) -> dict:
     }
 
 
+def fact_citation(company: dict, result: dict) -> dict | None:
+    """Build the shared public citation for one exact structured fact."""
+    accession = result.get("accession")
+    cik = result.get("cik") or company.get("cik")
+    evidence_id = result.get("evidence_id")
+    if not accession or not cik or not evidence_id:
+        return None
+    primary_doc = result.get("primary_doc")
+    is_tier2 = result.get("tier") == 2
+    source_url = (
+        result.get("url") if is_tier2
+        else _sec_source_url(cik, accession, primary_doc)
+    )
+    period_end = result.get("end")
+    period = result.get("period_label") or period_end
+    snippet = (
+        result.get("source_quote", "") if is_tier2 else
+        f"{result['metric']} = {result['value']:,} {result['unit']} "
+        f"(period ended {period_end}; accession {accession})"
+        + (" [derived Q4]" if result.get("derived") else "")
+    )
+    return {
+        "n": evidence_id,
+        "evidence_id": evidence_id,
+        "header": (
+            f"{company['company']} | 8-K press release | provisional Tier 2"
+            if is_tier2 else
+            f"{company['company']} | {result.get('form') or 'SEC filing'} | "
+            f"{result['concept']}"
+        ),
+        "snippet": snippet,
+        "url": source_url,
+        "source_url": source_url,
+        "chunk_ids": (
+            [result["source_chunk_id"]]
+            if is_tier2 and result.get("source_chunk_id") else []
+        ),
+        "cik": cik,
+        "ticker": result.get("ticker") or company.get("ticker"),
+        "company": result.get("company") or company.get("company"),
+        "metric": result.get("metric"),
+        "period": period,
+        "period_end": period_end,
+        "filed_date": result.get("filed") or None,
+        "frame": result.get("frame"),
+        "form": result.get("form"),
+        "accession": accession,
+        "section": result.get("section"),
+        "value": result.get("value"),
+        "unit": result.get("unit"),
+        "tier": result.get("tier"),
+        "confidence": result.get("confidence"),
+        "period_label": result.get("period_label"),
+        "derivation_sources": result.get("derivation_sources", []),
+        "source": result.get("source"),
+        "evidence_span": _fact_evidence_span(result, is_tier2=is_tier2),
+    }
+
+
 def finish(state: AnswerState) -> dict:
     """Assemble citations and append the turn to checkpointed history."""
     answer_text = state.get("answer", "")
@@ -1142,49 +1824,9 @@ def finish(state: AnswerState) -> dict:
         if used_facts else None
     if used_facts:
         for company, r in used[:8]:
-            accession = r.get("accession")
-            cik = r.get("cik") or company.get("cik")
-            if not accession or not cik:
-                continue
-            primary_doc = r.get("primary_doc")
-            is_tier2 = r.get("tier") == 2
-            source_url = (r.get("url") if is_tier2 else
-                          _sec_source_url(cik, accession, primary_doc))
-            period_end = r.get("end")
-            period = r.get("period_label") or period_end
-            snippet = (
-                r.get("source_quote", "") if is_tier2 else
-                f"{r['metric']} = {r['value']:,} {r['unit']} "
-                f"(period ended {period_end}; accession {accession})"
-                + (" [derived Q4]" if r["derived"] else "")
-            )
-            citations.append({
-                "n": r["evidence_id"], "evidence_id": r["evidence_id"],
-                "header": (
-                    f"{company['company']} | 8-K press release | provisional Tier 2"
-                    if is_tier2 else
-                    f"{company['company']} | {r.get('form') or 'SEC filing'} | {r['concept']}"
-                ),
-                "snippet": snippet,
-                "url": source_url,
-                "source_url": source_url,
-                "chunk_ids": ([r["source_chunk_id"]]
-                              if is_tier2 and r.get("source_chunk_id") else []),
-                "cik": cik, "ticker": r.get("ticker") or company.get("ticker"),
-                "company": r.get("company") or company.get("company"),
-                "metric": r.get("metric"),
-                "period": period, "period_end": period_end,
-                "filed_date": r.get("filed") or None,
-                "frame": r.get("frame"),
-                "form": r.get("form"), "accession": accession,
-                "section": r.get("section"),
-                "value": r.get("value"), "unit": r.get("unit"),
-                "tier": r.get("tier"), "confidence": r.get("confidence"),
-                "period_label": r.get("period_label"),
-                "derivation_sources": r.get("derivation_sources", []),
-                "source": r.get("source"),
-                "evidence_span": _fact_evidence_span(r, is_tier2=is_tier2),
-            })
+            citation = fact_citation(company, r)
+            if citation is not None:
+                citations.append(citation)
     return {"citations": citations, "tier": tier,
             "route": state["analysis"]["route"],
             "suggestions": suggested_followups(state["analysis"],

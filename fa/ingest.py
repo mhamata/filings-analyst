@@ -7,7 +7,10 @@ is what makes lazy per-company ingestion and an hourly watcher possible.
 """
 from __future__ import annotations
 
+import hashlib
 import logging
+import math
+from collections.abc import Sequence
 
 from langchain_core.embeddings import Embeddings
 from pgvector import Vector
@@ -27,11 +30,51 @@ from fa.ingestion_jobs import (
     release_filing_claim,
     try_claim_filing,
 )
+from fa.operations import advance_corpus_version
 from fa.parse import html_to_text, split_items, split_press_release
 
 log = logging.getLogger(__name__)
 
 INGEST_FORMS = {"10-K", "10-Q", "10-K/A", "10-Q/A", "8-K"}
+
+
+class IngestionIntegrityError(ValueError):
+    """Provider or parser output cannot produce a complete filing index."""
+
+
+def _validate_embedding_batch(
+    documents: Sequence,
+    vectors: Sequence[Sequence[float]],
+) -> None:
+    """Reject incomplete or malformed embeddings before any corpus mutation."""
+    if not documents:
+        raise IngestionIntegrityError("filing parser produced no indexable chunks")
+    if len(vectors) != len(documents):
+        raise IngestionIntegrityError(
+            "embedding provider returned a different number of vectors than chunks"
+        )
+    for index, vector in enumerate(vectors):
+        try:
+            dimension = len(vector)
+        except TypeError as error:
+            raise IngestionIntegrityError(
+                f"embedding {index} is not a vector"
+            ) from error
+        if dimension != settings.embed_dim:
+            raise IngestionIntegrityError(
+                f"embedding {index} has dimension {dimension}; "
+                f"expected {settings.embed_dim}"
+            )
+        try:
+            finite = all(math.isfinite(float(value)) for value in vector)
+        except (TypeError, ValueError, OverflowError) as error:
+            raise IngestionIntegrityError(
+                f"embedding {index} contains a non-numeric value"
+            ) from error
+        if not finite:
+            raise IngestionIntegrityError(
+                f"embedding {index} contains a non-finite value"
+            )
 
 
 def upsert_company(conn, cik: int, ticker: str, name: str,
@@ -80,13 +123,25 @@ def register_filing(conn, cik: int, filing: dict) -> bool:
 
 def register_filings(conn, client: EdgarClient, cik: int, since: str) -> int:
     """Insert pending filing rows. Only earnings 8-Ks (Item 2.02) qualify."""
-    registered = 0
+    registered_accessions: list[str] = []
     for filing in client.iter_filings(cik, INGEST_FORMS, since=since):
         if filing["form"] == "8-K" and "2.02" not in (filing["items"] or ""):
             continue
-        registered += int(register_filing(conn, cik, filing))
+        if register_filing(conn, cik, filing):
+            registered_accessions.append(filing["accession"])
+    if registered_accessions:
+        corpus_version = advance_corpus_version(
+            conn,
+            "SEC filing registration",
+            {"cik": cik, "filings_registered": len(registered_accessions)},
+        )
+        conn.execute(
+            """update filings set corpus_version_id = %s
+               where accession = any(%s)""",
+            (corpus_version, registered_accessions),
+        )
     conn.commit()
-    return registered
+    return len(registered_accessions)
 
 
 def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
@@ -116,36 +171,56 @@ def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
     sections = (split_press_release(text) if doc_type == "ex99"
                 else split_items(text, form))
 
-    document_id = conn.execute(
-        """insert into documents (accession, filename, doc_type, url, char_len)
-           values (%s, %s, %s, %s, %s)
-           on conflict (accession, filename) do update set char_len = excluded.char_len
-           returning id""",
-        (accession, filename, doc_type,
-         client.document_url(cik, accession, filename), len(text))).fetchone()[0]
-    conn.execute("delete from chunks where document_id = %s", (document_id,))
-
     documents = splitter.split_filing(sections, company=company, form=form,
                                       report_date=str(report_date) if report_date else None,
                                       filing_date=str(filing_date))
+    if not documents:
+        raise IngestionIntegrityError("filing parser produced no indexable chunks")
     vectors = embedder.embed_documents([embedding_input(d) for d in documents])
+    _validate_embedding_batch(documents, vectors)
+    source_bytes = html if isinstance(html, bytes) else str(html).encode("utf-8")
+    content_hash = hashlib.sha256(source_bytes).hexdigest()
+    corpus_version = advance_corpus_version(
+        conn,
+        "SEC filing text ingestion",
+        {"accession": accession, "chunks": len(documents)},
+    )
+
+    document_id = conn.execute(
+        """insert into documents
+               (accession, filename, doc_type, url, char_len,
+                content_sha256, corpus_version_id)
+           values (%s, %s, %s, %s, %s, %s, %s)
+           on conflict (accession, filename) do update
+             set char_len = excluded.char_len,
+                 content_sha256 = excluded.content_sha256,
+                 corpus_version_id = excluded.corpus_version_id
+           returning id""",
+        (accession, filename, doc_type,
+         client.document_url(cik, accession, filename), len(text),
+         content_hash, corpus_version)).fetchone()[0]
+    conn.execute("delete from chunks where document_id = %s", (document_id,))
 
     with conn.cursor() as cursor:
         cursor.executemany(
             """insert into chunks (document_id, accession, cik, form, report_date,
                                    filing_date, section_label, section_title, ordinal,
                                    parent_start, parent_end, header, content,
-                                   token_count, embedding)
-               values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                                   token_count, embedding, corpus_version_id)
+               values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
             [(document_id, accession, cik, form, report_date, filing_date,
               d.metadata["section_label"], d.metadata["section_title"],
               d.metadata["ordinal"], d.metadata["parent_start"],
               d.metadata["parent_end"], d.metadata["header"], d.page_content,
-              d.metadata["token_count"], Vector(vector))
+              d.metadata["token_count"], Vector(vector), corpus_version)
              for d, vector in zip(documents, vectors)])
     conn.execute(
-        "update filings set status = 'ingested', ingested_at = now() where accession = %s",
-        (accession,))
+        """update filings
+           set status = 'ingested', ingested_at = now(),
+               content_sha256 = %s, corpus_version_id = %s
+           where accession = %s""",
+        (content_hash, corpus_version, accession),
+    )
     conn.commit()
     log.info("ingested %s %s: %d sections, %d chunks", company, accession,
              len(sections), len(documents))
