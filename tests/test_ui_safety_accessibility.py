@@ -148,3 +148,12 @@ def test_feedback_controls_require_a_persisted_query_and_bounded_reason_contract
     assert 'or not result.get("query_id")' in source
     assert 'max_chars=1_000' in source
     assert 'reason=_NEGATIVE_FEEDBACK_REASONS[reason_label]' in source
+
+
+def test_recent_filing_feed_exposes_measured_or_explicitly_unmeasured_freshness():
+    source = (Path(__file__).parent.parent / "ui" / "components.py").read_text(
+        encoding="utf-8"
+    )
+
+    assert 'f.get("freshness_state") or "unmeasured"' in source
+    assert 'f.get("freshness") or "Freshness unmeasured"' in source

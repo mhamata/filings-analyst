@@ -188,7 +188,9 @@ def sidebar() -> None:
         feed_rows = "".join(
             f'<div class="fa-feed-item">{form_pill(f["form"])}'
             f'<div><div class="who">{safety.escape(f["ticker"])}</div>'
-            f'<div class="what">{safety.escape(f["what"])}</div></div>'
+            f'<div class="what">{safety.escape(f["what"])}</div>'
+            f'<div class="freshness {safety.escape(f.get("freshness_state") or "unmeasured")}">'
+            f'{safety.escape(f.get("freshness") or "Freshness unmeasured")}</div></div>'
             f'<div class="when">{safety.escape(f["when"])}</div></div>'
             for f in feed.filings)
         if not feed_rows:

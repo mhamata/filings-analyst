@@ -301,7 +301,15 @@ def filings_for(ticker: str) -> FilingsResult:
 def recent_filings() -> FilingsResult:
     status = runtime_status()
     if status.effective_mode is AppMode.DEMO:
-        return FilingsResult(demo_data.recent_filings(), "DEMO · SYNTHETIC",
+        synthetic_rows = [
+            {
+                **row,
+                "freshness_state": "synthetic",
+                "freshness": "Synthetic timeline · no live freshness measurement",
+            }
+            for row in demo_data.recent_filings()
+        ]
+        return FilingsResult(synthetic_rows, "DEMO · SYNTHETIC",
                              Availability.HEALTHY, True)
     try:
         live = list(_require_live_backend().recent_filings())

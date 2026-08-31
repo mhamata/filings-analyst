@@ -18,6 +18,7 @@ not serialized: independent sessions can run concurrently.
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import datetime
 import hashlib
 import json
 import threading
@@ -1043,7 +1044,8 @@ def recent_filings(limit: int = 6) -> list[dict]:
     conn = db.connect()
     try:
         rows = conn.execute(
-            """select co.ticker, f.form, f.filing_date
+            """select co.ticker, f.form, f.filing_date,
+                      f.acceptance_datetime, f.ingested_at
                from filings f join companies co using (cik)
                where f.status = 'ingested'
                order by f.filing_date desc limit %s""", (limit,)).fetchall()
@@ -1051,10 +1053,50 @@ def recent_filings(limit: int = 6) -> list[dict]:
         conn.close()
     titles = {"10-K": "Annual report", "10-Q": "Quarterly report",
               "8-K": "Earnings release"}
-    return [{"ticker": ticker, "form": form,
-             "what": titles.get(form, form),
-             "when": filing_date.strftime("%b %-d")}
-            for ticker, form, filing_date in rows]
+    result = []
+    for ticker, form, filing_date, accepted_at, ingested_at in rows:
+        freshness_state, freshness = _filing_freshness(
+            form, accepted_at, ingested_at
+        )
+        result.append({
+            "ticker": ticker,
+            "form": form,
+            "what": titles.get(form, form),
+            "when": filing_date.strftime("%b %-d"),
+            "freshness_state": freshness_state,
+            "freshness": freshness,
+            "acceptance_datetime": (
+                accepted_at.isoformat() if accepted_at is not None else None
+            ),
+            "ingested_at": ingested_at.isoformat() if ingested_at is not None else None,
+        })
+    return result
+
+
+def _filing_freshness(form: str, accepted_at, ingested_at) -> tuple[str, str]:
+    """Describe one exact acceptance-to-ingestion interval without guessing."""
+    if (
+        not isinstance(accepted_at, datetime)
+        or not isinstance(ingested_at, datetime)
+        or accepted_at.tzinfo is None
+        or ingested_at.tzinfo is None
+    ):
+        return "unmeasured", "SEC acceptance-to-index time unmeasured"
+    latency_minutes = (ingested_at - accepted_at).total_seconds() / 60
+    if latency_minutes < 0:
+        return "unmeasured", "SEC acceptance-to-index time unmeasured"
+    normalized_form = str(form).removesuffix("/A")
+    target_minutes = 60 if normalized_form == "8-K" else 24 * 60
+    state = "within_target" if latency_minutes <= target_minutes else "breached"
+    if latency_minutes < 60:
+        duration = f"{round(latency_minutes):.0f}m"
+    elif latency_minutes < 24 * 60:
+        duration = f"{latency_minutes / 60:.1f}h"
+    else:
+        duration = f"{latency_minutes / (24 * 60):.1f}d"
+    target = "1h" if target_minutes == 60 else "24h"
+    outcome = "met" if state == "within_target" else "missed"
+    return state, f"Indexed {duration} after SEC acceptance · {outcome} {target} target"
 
 
 def _source_state(state: dict, route: str | None = None) -> str:

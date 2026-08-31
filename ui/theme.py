@@ -190,6 +190,9 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
 .fa-feed-item .when { margin-left: auto; color: var(--fa-faint); font-size: 0.75rem; font-family: var(--fa-mono); }
 .fa-feed-item .who { font-size: 0.8rem; font-weight: 600; color: var(--fa-text); }
 .fa-feed-item .what { color: var(--fa-muted); font-size: 0.75rem; }
+.fa-feed-item .freshness { color: var(--fa-faint); font-size: 0.75rem; line-height: 1.35; }
+.fa-feed-item .freshness.within_target { color: var(--fa-up); }
+.fa-feed-item .freshness.breached { color: var(--fa-route-refusal); }
 
 .fa-side-foot { color: var(--fa-faint); font-size: 0.7rem; line-height: 1.55; margin-top: 18px;
   padding-top: 14px; border-top: 1px solid var(--fa-border-soft); font-size: 0.75rem; }
@@ -423,6 +426,7 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
   .fa-filing-row { align-items: flex-start; flex-wrap: wrap; }
   .fa-filing-row .dt { margin-left: 0; }
   .fa-filing-row .filing-link { width: 100%; }
+  .fa-feed-item { align-items: flex-start; }
 }
 
 @media (prefers-reduced-motion: reduce) {
