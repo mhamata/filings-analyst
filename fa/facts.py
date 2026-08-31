@@ -165,7 +165,8 @@ def derive_q4(annual: dict, quarters: list[dict]) -> dict | None:
                 {"concept": source.get("concept"), "value": source.get("val"),
                  "start": str(source.get("start_date") or ""),
                  "end": str(source.get("end_date") or ""),
-                 "form": source.get("form"), "accession": source.get("accession"),
+                 "form": source.get("form"), "filed": source.get("filed"),
+                 "accession": source.get("accession"),
                  "primary_doc": source.get("primary_doc")}
                 for source in source_rows
             ],
