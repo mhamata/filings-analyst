@@ -103,7 +103,13 @@ def _retry_after_seconds(value: str | None, *, now: float) -> float | None:
 class EdgarClient:
     """Everything the pipeline needs from EDGAR, and nothing else."""
 
-    EXHIBIT_99_RE = re.compile(r"ex[-_.]?99", re.IGNORECASE)
+    EXHIBIT_99_1_RE = re.compile(
+        r"(?:ex|exhibit)[-_.]?99[-_.]?1(?=[-_.]|$)", re.IGNORECASE
+    )
+    EXHIBIT_99_RE = re.compile(r"(?:ex|exhibit)[-_.]?99", re.IGNORECASE)
+    QUARTERLY_PRESS_RELEASE_RE = re.compile(
+        r"(?:^|[-_.])q[1-4]fy\d{2,4}pr(?=[-_.]|$)", re.IGNORECASE
+    )
 
     def __init__(self, user_agent: str = settings.sec_user_agent,
                  cache_dir: str = settings.cache_dir, *,
@@ -403,7 +409,7 @@ class EdgarClient:
         return raw.decode("utf-8", errors="replace")
 
     def find_press_release(self, cik: int, accession: str) -> str | None:
-        """For an earnings 8-K, the EX-99.1 press release filename, if present."""
+        """Return an earnings-release HTML exhibit from an 8-K, if present."""
         candidates: list[tuple[int, str]] = []
         for item in self.filing_index(cik, accession):
             name = str(item.get("name") or "")
@@ -429,10 +435,12 @@ class EdgarClient:
                 rank = 1
             elif re.search(r"\b(?:earnings|press)\s+release\b", metadata, re.IGNORECASE):
                 rank = 2
-            elif re.search(r"ex[-_.]?99[-_.]?1", name, re.IGNORECASE):
+            elif self.EXHIBIT_99_1_RE.search(name):
                 rank = 3
             elif self.EXHIBIT_99_RE.search(name):
                 rank = 4
+            elif self.QUARTERLY_PRESS_RELEASE_RE.search(name):
+                rank = 5
             else:
                 continue
             candidates.append((rank, name))

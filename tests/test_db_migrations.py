@@ -69,3 +69,13 @@ def test_apply_schema_rejects_a_changed_migration(tmp_path, monkeypatch):
         db.apply_schema(connection)
 
     assert connection.rollbacks == 1
+
+
+def test_claimable_index_migration_includes_skipped_earnings_retries():
+    migration = (db.SQL_DIR / "013_retryable_skipped_earnings.sql").read_text(
+        encoding="utf-8"
+    )
+    normalized = " ".join(migration.lower().split())
+
+    assert "drop index if exists filings_claimable" in normalized
+    assert "or (status = 'skipped' and form = '8-k')" in normalized

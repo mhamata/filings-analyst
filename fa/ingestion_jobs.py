@@ -131,7 +131,8 @@ def try_claim_filing(
                  and attempt_count < %s
                  and (
                    status = 'pending'
-                   or (status = 'failed'
+                   or ((status = 'failed'
+                        or (status = 'skipped' and form = '8-K'))
                        and (next_retry_at is null or next_retry_at <= now()))
                    or (status = 'processing'
                        and last_attempt_at < now() - (%s * interval '1 second'))
@@ -194,6 +195,45 @@ def mark_filing_failed(
             retryable,
             max_attempts,
             retryable,
+            max_attempts,
+            settings.ingest_retry_base_seconds,
+            accession,
+        ),
+    )
+    conn.commit()
+
+
+def mark_filing_skipped(
+    conn,
+    accession: str,
+    *,
+    error_code: str,
+    error_detail: str,
+    max_attempts: int = settings.ingest_max_attempts,
+) -> None:
+    """Record an explicit skip that remains eligible for bounded recovery."""
+    conn.execute(
+        """update filings
+           set status = 'skipped',
+               error_code = %s,
+               error_detail = %s,
+               retryable = true,
+               max_attempts = %s,
+               next_retry_at = case
+                 when attempt_count < %s then
+                   now() + make_interval(
+                     secs => least(
+                       3600,
+                       %s * power(2, greatest(attempt_count - 1, 0))
+                     )::int
+                   )
+                 else null
+               end
+           where accession = %s""",
+        (
+            error_code,
+            error_detail,
+            max_attempts,
             max_attempts,
             settings.ingest_retry_base_seconds,
             accession,

@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
+from types import SimpleNamespace
 
 from fa import ingest
 from fa.ingestion_jobs import (
@@ -32,6 +34,11 @@ class SharedDatabase:
     status: str = "failed"
     lock_available: bool = True
     facts: int = 0
+    attempt_count: int = 0
+    retryable: bool = True
+    error_code: str | None = None
+    error_detail: str | None = None
+    next_retry_scheduled: bool = False
 
 
 class FakeConnection:
@@ -50,16 +57,55 @@ class FakeConnection:
             self.database.lock_available = True
             return Result((True,))
         if normalized.startswith("update filings set status = 'processing'"):
-            if self.database.status not in {"pending", "failed", "processing"}:
+            if (
+                self.database.status not in {"pending", "failed", "processing", "skipped"}
+                or (
+                    self.database.status == "skipped"
+                    and "status = 'skipped'" not in normalized
+                )
+                or not self.database.retryable
+                or self.database.attempt_count >= params[0]
+            ):
                 return Result(None)
             self.database.status = "processing"
+            self.database.attempt_count += 1
+            self.database.error_code = None
+            self.database.error_detail = None
             return Result((params[0],), rowcount=1)
         if "select accession from filings" in normalized:
-            rows = [("0001-00-000001",)] if self.database.status in {"pending", "failed"} else []
+            rows = (
+                [("0001-00-000001",)]
+                if self.database.status in {"pending", "failed", "skipped"}
+                and (
+                    self.database.status != "skipped"
+                    or "status = 'skipped'" in normalized
+                )
+                and self.database.retryable
+                and self.database.attempt_count < 3
+                else []
+            )
             return Result(rows=rows)
         if normalized.startswith("update filings set status = 'failed'"):
             self.database.status = "failed"
             return Result(rowcount=1)
+        if normalized.startswith("update filings set status = 'skipped'"):
+            self.database.status = "skipped"
+            self.database.error_code = params[0]
+            self.database.error_detail = params[1]
+            self.database.retryable = True
+            self.database.next_retry_scheduled = (
+                self.database.attempt_count < params[3]
+            )
+            return Result(rowcount=1)
+        if normalized.startswith("select f.cik, f.form"):
+            return Result((
+                42,
+                "8-K",
+                date(2026, 7, 22),
+                date(2026, 6, 30),
+                "issuer-20260722.htm",
+                "Acme Corp",
+            ))
         if "count(*) filter (where status = 'ingested')" in normalized:
             ingested = int(self.database.status == "ingested")
             processing = int(self.database.status == "processing")
@@ -100,6 +146,30 @@ def test_failed_filing_is_claimable_for_retry() -> None:
 
     assert claimed is True
     assert conn.database.status == "processing"
+
+
+def test_skipped_earnings_filing_is_claimable_for_retry() -> None:
+    conn = FakeConnection(SharedDatabase(status="skipped"))
+
+    claimed = try_claim_filing(conn, "0001-00-000001")
+
+    assert claimed is True
+    assert conn.database.status == "processing"
+
+
+def test_skipped_filing_retry_respects_retryability_and_attempt_budget() -> None:
+    databases = [
+        SharedDatabase(status="skipped", retryable=False),
+        SharedDatabase(status="skipped", attempt_count=3),
+    ]
+
+    outcomes = [
+        try_claim_filing(FakeConnection(database), "0001-00-000001")
+        for database in databases
+    ]
+
+    assert outcomes == [False, False]
+    assert [database.status for database in databases] == ["skipped", "skipped"]
 
 
 def test_duplicate_worker_cannot_claim_the_same_accession() -> None:
@@ -149,6 +219,73 @@ def test_ingest_ticker_retries_a_previously_failed_filing(monkeypatch) -> None:
 
     assert result["filings_ingested"] == 1
     assert result["readiness"]["ready"] is True
+
+
+def test_ingest_ticker_retries_a_previously_skipped_filing(monkeypatch) -> None:
+    database = SharedDatabase(status="skipped", facts=1)
+    connection = FakeConnection(database)
+
+    monkeypatch.setattr(ingest, "EdgarClient", FakeEdgarClient)
+    monkeypatch.setattr(ingest, "get_embeddings", lambda api_key=None: object())
+    monkeypatch.setattr(ingest, "SectionAwareSplitter", lambda: object())
+    monkeypatch.setattr(ingest, "connect", lambda: connection)
+    monkeypatch.setattr(ingest.facts, "load_companyfacts", lambda *_args: 1)
+
+    def succeed_on_retry(*_args) -> int:
+        database.status = "ingested"
+        return 1
+
+    monkeypatch.setattr(ingest, "ingest_filing", succeed_on_retry)
+
+    result = ingest.ingest_ticker("acme")
+
+    assert result["filings_ingested"] == 1
+    assert result["readiness"]["ready"] is True
+
+
+def test_missing_press_release_records_a_retryable_skipped_filing() -> None:
+    database = SharedDatabase(status="processing", attempt_count=1)
+    connection = FakeConnection(database)
+    client = SimpleNamespace(find_press_release=lambda *_args: None)
+
+    chunks = ingest.ingest_filing(
+        connection,
+        client,
+        SimpleNamespace(),
+        SimpleNamespace(),
+        "0001-00-000001",
+    )
+
+    assert chunks == 0
+    assert (
+        database.status,
+        database.retryable,
+        database.error_code,
+        database.error_detail,
+        database.next_retry_scheduled,
+    ) == (
+        "skipped",
+        True,
+        "PressReleaseExhibitNotFound",
+        "No indexable HTML earnings-release exhibit matched the SEC filing index",
+        True,
+    )
+
+
+def test_missing_press_release_stops_scheduling_at_the_attempt_limit() -> None:
+    database = SharedDatabase(status="processing", attempt_count=3)
+    connection = FakeConnection(database)
+    client = SimpleNamespace(find_press_release=lambda *_args: None)
+
+    ingest.ingest_filing(
+        connection,
+        client,
+        SimpleNamespace(),
+        SimpleNamespace(),
+        "0001-00-000001",
+    )
+
+    assert (database.status, database.next_retry_scheduled) == ("skipped", False)
 
 
 def test_permanent_failures_are_not_scheduled_for_another_retry() -> None:

@@ -30,8 +30,8 @@ class DiscoveryConnection:
         if "from filings where cik" in normalized:
             return Result(
                 [
-                    ("known-ingested", False),
-                    ("known-retryable", True),
+                    ("known-ingested", "ingested", False, 1),
+                    ("known-retryable", "failed", True, 1),
                 ]
             )
         if normalized.startswith("insert into filings"):
@@ -84,6 +84,38 @@ class FakeClient:
                 },
             ]
         )
+
+
+class SkippedRecoveryConnection:
+    def __init__(self):
+        self.retry_query = ""
+
+    def execute(self, sql, params=()):
+        normalized = " ".join(sql.lower().split())
+        if normalized.startswith("select cik, ticker from companies"):
+            return Result([(42, "ACME")])
+        if "from filings where cik" in normalized:
+            self.retry_query = normalized
+            return Result([("known-skipped", "skipped", True, 1)])
+        if normalized.startswith("insert into filings"):
+            return Result(rowcount=0)
+        raise AssertionError(normalized)
+
+    def commit(self):
+        pass
+
+
+class SkippedRecoveryClient:
+    def iter_filings(self, _cik, _forms, since):
+        assert since == "2026-08-01"
+        return iter([
+            {
+                "accession": "known-skipped",
+                "form": "8-K",
+                "filing_date": "2026-08-17",
+                "items": "2.02,9.01",
+            }
+        ])
 
 
 class Ex99Connection:
@@ -190,6 +222,39 @@ def test_discovery_queues_only_missing_or_retryable_eligible_filings(
     assert summary.filings_discovered == 2
     assert summary.filings[0].acceptance_datetime == datetime(
         2026, 8, 20, 20, 15, tzinfo=timezone.utc
+    )
+
+
+def test_discovery_requeues_a_due_skipped_earnings_filing_once_per_attempt(
+    monkeypatch,
+) -> None:
+    enqueued = []
+    connection = SkippedRecoveryConnection()
+    monkeypatch.setattr(
+        watcher,
+        "enqueue_job",
+        lambda _connection, **kwargs: (9, not enqueued.append(kwargs)),
+    )
+    monkeypatch.setattr(watcher, "record_event", lambda *args, **kwargs: None)
+
+    summary = watcher.discover_filings(
+        connection,
+        SkippedRecoveryClient(),
+        since=date(2026, 8, 1),
+        run_id=12,
+    )
+
+    assert summary.jobs_enqueued == 1
+    assert enqueued[0]["idempotency_key"] == (
+        "watcher:ticker-recovery:ACME:known-skipped:2"
+    )
+    assert all(
+        clause in connection.retry_query
+        for clause in (
+            "status = 'skipped' and form = '8-k'",
+            "attempt_count < max_attempts",
+            "next_retry_at is null or next_retry_at <= now()",
+        )
     )
 
 

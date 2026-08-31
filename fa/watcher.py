@@ -72,6 +72,13 @@ class DiscoveredFiling:
     acceptance_datetime: datetime | None
 
 
+@dataclass(frozen=True)
+class FilingRetryState:
+    status: str
+    needs_work: bool
+    attempt_count: int
+
+
 @dataclass
 class DiscoverySummary:
     companies_checked: int = 0
@@ -133,22 +140,32 @@ def _record_event_best_effort(connection, event_type: str, **kwargs: Any) -> boo
         return False
 
 
-def _retryable_accessions(connection, cik: int) -> dict[str, bool]:
+def _retryable_accessions(connection, cik: int) -> dict[str, FilingRetryState]:
     """Return known accessions and whether they currently need queue work."""
     rows = connection.execute(
-        """select accession,
+        """select accession, status,
                   case
                     when status = 'pending' then true
-                    when status = 'failed' and retryable
+                    when (status = 'failed'
+                          or (status = 'skipped' and form = '8-K'))
+                         and retryable
                          and attempt_count < max_attempts
                          and (next_retry_at is null or next_retry_at <= now())
                       then true
                     else false
-                  end as needs_work
+                  end as needs_work,
+                  attempt_count
            from filings where cik = %s""",
         (cik,),
     ).fetchall()
-    return {row[0]: bool(row[1]) for row in rows}
+    return {
+        row[0]: FilingRetryState(
+            status=str(row[1]),
+            needs_work=bool(row[2]),
+            attempt_count=int(row[3]),
+        )
+        for row in rows
+    }
 
 
 def discover_filings(
@@ -182,7 +199,8 @@ def discover_filings(
             # The later ticker worker remains idempotent and may safely see it again.
             if register_filing(connection, int(cik), filing):
                 registered_accessions.append(accession)
-            if not force and accession in known and not known[accession]:
+            retry_state = known.get(accession)
+            if not force and retry_state is not None and not retry_state.needs_work:
                 continue
             discovered = DiscoveredFiling(
                 ticker=str(ticker).upper(),
@@ -215,6 +233,13 @@ def discover_filings(
             if force:
                 identity = run_id if run_id is not None else "manual"
                 idempotency_key = f"watcher-force:{identity}:{anchor.ticker}"
+            else:
+                retry_state = known.get(anchor.accession)
+                if retry_state is not None and retry_state.status == "skipped":
+                    idempotency_key = (
+                        f"watcher:ticker-recovery:{anchor.ticker}:{anchor.accession}:"
+                        f"{retry_state.attempt_count + 1}"
+                    )
             job_id, inserted = enqueue_job(
                 connection,
                 ticker=anchor.ticker,

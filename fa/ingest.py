@@ -27,6 +27,7 @@ from fa.ingestion_jobs import (
     IngestionError,
     company_readiness,
     mark_filing_failed,
+    mark_filing_skipped,
     release_filing_claim,
     try_claim_filing,
 )
@@ -36,6 +37,10 @@ from fa.parse import html_to_text, split_items, split_press_release
 log = logging.getLogger(__name__)
 
 INGEST_FORMS = {"10-K", "10-Q", "10-K/A", "10-Q/A", "8-K"}
+PRESS_RELEASE_NOT_FOUND_ERROR_CODE = "PressReleaseExhibitNotFound"
+PRESS_RELEASE_NOT_FOUND_ERROR_DETAIL = (
+    "No indexable HTML earnings-release exhibit matched the SEC filing index"
+)
 
 
 class IngestionIntegrityError(ValueError):
@@ -159,9 +164,12 @@ def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
         filename = client.find_press_release(cik, accession)
         doc_type = "ex99"
         if not filename:  # an earnings 8-K with no press release exhibit
-            conn.execute("update filings set status = 'skipped' where accession = %s",
-                         (accession,))
-            conn.commit()
+            mark_filing_skipped(
+                conn,
+                accession,
+                error_code=PRESS_RELEASE_NOT_FOUND_ERROR_CODE,
+                error_detail=PRESS_RELEASE_NOT_FOUND_ERROR_DETAIL,
+            )
             return 0
     else:
         filename, doc_type = primary_doc, "primary"
@@ -252,7 +260,8 @@ def ingest_ticker(ticker: str, since: str = "2024-01-01",
                where cik = %s
                  and (
                    status = 'pending'
-                   or (status = 'failed'
+                   or ((status = 'failed'
+                        or (status = 'skipped' and form = '8-K'))
                        and retryable
                        and attempt_count < %s
                        and (next_retry_at is null or next_retry_at <= now()))

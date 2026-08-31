@@ -220,3 +220,61 @@ def test_press_release_falls_back_to_a_filename_heuristic(tmp_path, monkeypatch)
     ])
 
     assert client.find_press_release(42, "0000000042-26-000001") == "acme_ex-99.1.html"
+
+
+@pytest.mark.parametrize(
+    "filename",
+    [
+        "exhibit991.htm",
+        "exhibit99111111.htm",
+        "googexhibit991q22026.htm",
+        "q1fy27pr.htm",
+        "q2fy27pr.htm",
+    ],
+)
+def test_press_release_recognizes_real_sec_index_filenames(
+    tmp_path, monkeypatch, filename
+):
+    client = EdgarClient(cache_dir=str(tmp_path))
+    monkeypatch.setattr(client, "filing_index", lambda *_args: [
+        {
+            "last-modified": "2026-07-22 16:35:52",
+            "name": "issuer-20260630.htm",
+            "type": "text.gif",
+            "size": "12345",
+        },
+        {
+            "last-modified": "2026-07-22 16:35:52",
+            "name": filename,
+            "type": "text.gif",
+            "size": "52312",
+        },
+    ])
+
+    assert client.find_press_release(42, "0000000042-26-000001") == filename
+
+
+def test_press_release_ignores_primary_images_and_xbrl_files(tmp_path, monkeypatch):
+    client = EdgarClient(cache_dir=str(tmp_path))
+    monkeypatch.setattr(client, "filing_index", lambda *_args: [
+        {
+            "last-modified": "2026-07-22 16:35:52",
+            "name": "issuer-20260630.htm",
+            "type": "text.gif",
+            "size": "12345",
+        },
+        {
+            "last-modified": "2026-07-22 16:35:52",
+            "name": "exhibit991001.jpg",
+            "type": "image2.gif",
+            "size": "22506",
+        },
+        {
+            "last-modified": "2026-07-22 16:35:52",
+            "name": "exhibit991_htm.xml",
+            "type": "text.xml",
+            "size": "6789",
+        },
+    ])
+
+    assert client.find_press_release(42, "0000000042-26-000001") is None
