@@ -556,6 +556,13 @@ def analyze(state: AnswerState) -> dict:
         # A selected ticker is the deterministic scope for an otherwise
         # company-free question; model guesses must not widen it to a basket.
         analysis["tickers"] = [context_ticker]
+    elif context_ticker:
+        # The selected company has no ingested filings. Refuse it by name
+        # instead of letting model guesses answer about unrelated ingested
+        # companies the user never asked for.
+        analysis["tickers"] = []
+        analysis["route"] = "out_of_scope"
+        analysis["not_ingested_ticker"] = context_ticker
     else:
         analysis["tickers"] = model_tickers
     deterministic_delivery_scope = bool(
@@ -2980,10 +2987,16 @@ def refuse(state: AnswerState) -> dict:
             "evidence_unavailable": False,
         }
     ingested = ", ".join(sorted(_ingested_tickers()))
+    not_ingested = state.get("analysis", {}).get("not_ingested_ticker")
     if _INVESTMENT_ADVICE_RE.search(question):
         answer = ("Filings Analyst explains what companies file with the SEC. It does "
                   "not give investment advice, price targets, or predictions. Ask about "
                   "revenue, risk factors, segments, or guidance language instead.")
+    elif not_ingested:
+        answer = (f"{not_ingested} is not ingested yet, so it has no filings here "
+                  f"to cite. The ingested set is {ingested}. {not_ingested}'s live "
+                  "filings appear in the picker; its facts load when an operator "
+                  "runs ingestion for it.")
     else:
         answer = ("That question does not match an ingested company. The ingested set "
                   f"is {ingested}. Other filers appear in the picker with live filings; "

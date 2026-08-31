@@ -1900,6 +1900,53 @@ def test_company_name_in_the_question_beats_selected_ticker_context(monkeypatch)
     assert result["analysis"]["tickers"] == ["AAPL"]
 
 
+def test_not_ingested_context_ticker_refuses_instead_of_model_basket(monkeypatch):
+    monkeypatch.setattr(graph.db, "connect", lambda: _CompanyConnection())
+    monkeypatch.setattr(
+        graph, "_model", lambda fast=False: _AllTickersNumericModel()
+    )
+
+    result = graph.analyze({
+        "standalone_question": "what was the revenue for the aug 3rd 2026 10q filing",
+        "context_ticker": "GS",
+    })
+
+    assert result["analysis"]["route"] == "out_of_scope"
+    assert result["analysis"]["tickers"] == []
+    assert result["analysis"]["not_ingested_ticker"] == "GS"
+
+
+def test_explicit_corpus_company_beats_a_not_ingested_context_ticker(monkeypatch):
+    monkeypatch.setattr(graph.db, "connect", lambda: _CompanyConnection())
+    monkeypatch.setattr(graph, "_model", lambda fast=False: _StructuredModel())
+
+    result = graph.analyze({
+        "standalone_question": "What are Apple's latest risk factors?",
+        "context_ticker": "GS",
+    })
+
+    assert result["analysis"]["tickers"] == ["AAPL"]
+    assert result["analysis"]["route"] != "out_of_scope"
+    assert "not_ingested_ticker" not in result["analysis"]
+
+
+def test_refusal_names_the_not_ingested_context_company(monkeypatch):
+    monkeypatch.setattr(
+        graph, "_ingested_tickers",
+        lambda: {"AAPL": 320193, "MSFT": 789019},
+    )
+
+    result = graph.refuse({
+        "standalone_question": "what was the revenue for the aug 3rd 2026 10q filing",
+        "analysis": {"route": "out_of_scope", "not_ingested_ticker": "GS"},
+    })
+
+    assert "GS is not ingested yet" in result["answer"]
+    assert "AAPL, MSFT" in result["answer"]
+    assert result["route"] == "out_of_scope"
+    assert result["citations"] == []
+
+
 def test_exact_period_end_is_extracted_without_relying_on_the_model(monkeypatch):
     monkeypatch.setattr(graph.db, "connect", lambda: _CompanyConnection())
     monkeypatch.setattr(graph, "_model", lambda fast=False: _StructuredModel())
