@@ -9,15 +9,11 @@ the contact string (the SEC requires one with an email).
 """
 from __future__ import annotations
 
-import os
 from datetime import datetime
 
-import requests
 import streamlit as st
 
-SEC_USER_AGENT = os.environ.get(
-    "SEC_USER_AGENT", "FilingsAnalyst class project hamata.mike@gmail.com")
-_HEADERS = {"User-Agent": SEC_USER_AGENT, "Accept-Encoding": "gzip, deflate"}
+from fa.edgar_client import EdgarClient
 
 _INTERESTING_FORMS = {"10-K", "10-Q", "8-K", "10-K/A", "10-Q/A", "DEF 14A", "20-F", "6-K"}
 _FORM_TITLES = {
@@ -31,14 +27,9 @@ _FORM_TITLES = {
 def ticker_directory() -> dict[str, dict]:
     """Every listed ticker EDGAR knows: {ticker: {cik, name}}. Empty if offline."""
     try:
-        response = requests.get("https://www.sec.gov/files/company_tickers.json",
-                                headers=_HEADERS, timeout=10)
-        response.raise_for_status()
-        rows = response.json().values()
+        return EdgarClient().ticker_map()
     except Exception:
         return {}
-    return {row["ticker"].upper(): {"cik": int(row["cik_str"]), "name": row["title"]}
-            for row in rows}
 
 
 def _pretty_date(iso_date: str) -> str:
@@ -52,10 +43,7 @@ def _pretty_date(iso_date: str) -> str:
 def recent_filings(cik: int, limit: int = 6) -> list[dict] | None:
     """Latest interesting filings for one company, or None if EDGAR unreachable."""
     try:
-        response = requests.get(f"https://data.sec.gov/submissions/CIK{cik:010d}.json",
-                                headers=_HEADERS, timeout=10)
-        response.raise_for_status()
-        recent = response.json().get("filings", {}).get("recent", {})
+        recent = EdgarClient().submissions(cik).get("filings", {}).get("recent", {})
     except Exception:
         return None
 

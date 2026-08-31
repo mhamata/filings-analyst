@@ -14,9 +14,19 @@ from pgvector import Vector
 
 from fa import facts
 from fa.chunking import SectionAwareSplitter, embedding_input
+from fa.config import settings
 from fa.db import connect
 from fa.edgar_client import EdgarClient
 from fa.embeddings import get_embeddings
+from fa.ingestion_jobs import (
+    AttemptState,
+    FilingAttempt,
+    IngestionError,
+    company_readiness,
+    mark_filing_failed,
+    release_filing_claim,
+    try_claim_filing,
+)
 from fa.parse import html_to_text, split_items, split_press_release
 
 log = logging.getLogger(__name__)
@@ -40,13 +50,14 @@ def register_filings(conn, client: EdgarClient, cik: int, since: str) -> int:
     for filing in client.iter_filings(cik, INGEST_FORMS, since=since):
         if filing["form"] == "8-K" and "2.02" not in (filing["items"] or ""):
             continue
-        conn.execute(
+        inserted = conn.execute(
             """insert into filings (accession, cik, form, filing_date, report_date,
                                     items, primary_doc)
                values (%s, %s, %s, %s, %s, %s, %s) on conflict do nothing""",
             (filing["accession"], cik, filing["form"], filing["filing_date"],
              filing["report_date"], filing["items"], filing["primary_doc"]))
-        registered += 1
+        # psycopg reports zero affected rows when the accession already exists.
+        registered += max(0, inserted.rowcount)
     conn.commit()
     return registered
 
@@ -133,26 +144,63 @@ def ingest_ticker(ticker: str, since: str = "2024-01-01",
         registered = register_filings(conn, client, company["cik"], since)
         fact_rows = facts.load_companyfacts(conn, client, company["cik"])
 
-        pending = [r[0] for r in conn.execute(
+        claimable = [r[0] for r in conn.execute(
             """select accession from filings
-               where cik = %s and status = 'pending' order by filing_date desc""",
-            (company["cik"],)).fetchall()]
-        if limit:
-            pending = pending[:limit]
+               where cik = %s
+                 and (
+                   status = 'pending'
+                   or (status = 'failed'
+                       and retryable
+                       and attempt_count < %s
+                       and (next_retry_at is null or next_retry_at <= now()))
+                   or (status = 'processing'
+                       and last_attempt_at < now() - interval '15 minutes')
+                 )
+               order by filing_date desc""",
+            (company["cik"], settings.ingest_max_attempts)).fetchall()]
+        if limit is not None:
+            claimable = claimable[:limit]
 
-        chunk_total, failures = 0, 0
-        for accession in pending:
+        chunk_total = 0
+        attempts: list[FilingAttempt] = []
+        for accession in claimable:
+            if not try_claim_filing(conn, accession):
+                attempts.append(FilingAttempt(accession, AttemptState.BUSY))
+                continue
             try:
-                chunk_total += ingest_filing(conn, client, embedder, splitter, accession)
-            except Exception:  # keep going; mark and move on (PRD 7.8)
+                chunks = ingest_filing(conn, client, embedder, splitter, accession)
+                chunk_total += chunks
+                state = AttemptState.INGESTED if chunks else AttemptState.SKIPPED
+                attempts.append(FilingAttempt(accession, state, chunks=chunks))
+            except Exception as error:  # keep going; preserve retry eligibility
                 conn.rollback()
                 log.exception("failed %s", accession)
-                conn.execute("update filings set status = 'failed' where accession = %s",
-                             (accession,))
-                conn.commit()
-                failures += 1
+                structured_error = IngestionError.from_exception(error)
+                mark_filing_failed(conn, accession, structured_error)
+                attempts.append(
+                    FilingAttempt(
+                        accession,
+                        AttemptState.FAILED,
+                        error=structured_error,
+                    )
+                )
+            finally:
+                try:
+                    release_filing_claim(conn, accession)
+                except Exception:
+                    # Closing the connection also releases session advisory
+                    # locks; do not hide the ingestion outcome if an explicit
+                    # unlock fails because the connection has already dropped.
+                    log.warning("could not release ingestion claim for %s", accession,
+                                exc_info=True)
+
+        failures = sum(attempt.state is AttemptState.FAILED for attempt in attempts)
+        ingested = sum(attempt.state is AttemptState.INGESTED for attempt in attempts)
+        readiness = company_readiness(conn, company["cik"])
         return {"ticker": ticker.upper(), "filings_registered": registered,
-                "filings_ingested": len(pending) - failures, "failed": failures,
-                "chunks": chunk_total, "fact_rows": fact_rows}
+                "filings_ingested": ingested, "failed": failures,
+                "chunks": chunk_total, "fact_rows": fact_rows,
+                "readiness": readiness.as_dict(),
+                "attempts": [attempt.as_dict() for attempt in attempts]}
     finally:
         conn.close()

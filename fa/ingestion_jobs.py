@@ -1,0 +1,252 @@
+"""Small reliability primitives for ingestion workers.
+
+These types make worker outcomes explicit today and form the boundary for a
+durable job table later. The advisory lock is session-scoped, so it remains
+held across the commits performed by ``ingest_filing``.
+"""
+from __future__ import annotations
+
+import os
+from dataclasses import asdict, dataclass
+from enum import Enum
+from typing import Any, Mapping
+
+import requests
+
+from fa.config import settings
+
+
+class ReadinessState(str, Enum):
+    REGISTERED = "registered"
+    PROCESSING = "processing"
+    READY = "ready"
+    PARTIAL = "partial"
+    FAILED = "failed"
+
+
+class AttemptState(str, Enum):
+    INGESTED = "ingested"
+    SKIPPED = "skipped"
+    FAILED = "failed"
+    BUSY = "busy"
+
+
+@dataclass(frozen=True)
+class IngestionError:
+    error_type: str
+    message: str
+    transient: bool
+
+    @classmethod
+    def from_exception(cls, error: Exception) -> "IngestionError":
+        transient_types = (
+            requests.ConnectionError,
+            requests.Timeout,
+            TimeoutError,
+            ConnectionError,
+        )
+        status_code = getattr(error, "status_code", None)
+        class_name = type(error).__name__.lower()
+        retryable_name = any(
+            marker in class_name
+            for marker in ("ratelimit", "timeout", "connection", "temporar")
+        )
+        return cls(
+            error_type=type(error).__name__,
+            message=str(error)[:500],
+            transient=(
+                isinstance(error, transient_types)
+                or bool(getattr(error, "transient", False))
+                or retryable_name
+                or status_code in {408, 409, 429, 500, 502, 503, 504}
+            ),
+        )
+
+
+@dataclass(frozen=True)
+class FilingAttempt:
+    accession: str
+    state: AttemptState
+    chunks: int = 0
+    error: IngestionError | None = None
+
+    def as_dict(self) -> dict[str, Any]:
+        result = asdict(self)
+        result["state"] = self.state.value
+        return result
+
+
+@dataclass(frozen=True)
+class CompanyReadiness:
+    cik: int
+    state: ReadinessState
+    filings_ingested: int
+    filings_processing: int
+    filings_failed: int
+    chunks: int
+    facts: int
+
+    @property
+    def ready(self) -> bool:
+        return self.state is ReadinessState.READY
+
+    def as_dict(self) -> dict[str, Any]:
+        result = asdict(self)
+        result["state"] = self.state.value
+        result["ready"] = self.ready
+        return result
+
+
+def public_ingestion_enabled(environ: Mapping[str, str] | None = None) -> bool:
+    """Return whether an external/public trigger was explicitly enabled.
+
+    Operator code can call the ingestion functions directly. A web endpoint
+    must opt in with this separate flag; the safe default is disabled.
+    """
+    environment = os.environ if environ is None else environ
+    return environment.get("ALLOW_PUBLIC_INGEST", "0").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+    }
+
+
+def try_claim_filing(
+    conn,
+    accession: str,
+    *,
+    stale_after_seconds: int = 900,
+    max_attempts: int = settings.ingest_max_attempts,
+) -> bool:
+    """Acquire a connection-scoped advisory lock for a retryable filing.
+
+    The status transition is a compare-and-set. A crashed worker's connection
+    releases the advisory lock, and another worker may reclaim its stale
+    ``processing`` row after the bounded lease period.
+    """
+    acquired = conn.execute(
+        "select pg_try_advisory_lock(hashtextextended(%s, 0))", (accession,)
+    ).fetchone()[0]
+    if not acquired:
+        return False
+
+    try:
+        row = conn.execute(
+            """update filings
+               set status = 'processing',
+                   attempt_count = attempt_count + 1,
+                   last_attempt_at = now(),
+                   next_retry_at = null,
+                   error_code = null,
+                   error_detail = null,
+                   max_attempts = %s
+               where accession = %s
+                 and retryable
+                 and attempt_count < %s
+                 and (
+                   status = 'pending'
+                   or (status = 'failed'
+                       and (next_retry_at is null or next_retry_at <= now()))
+                   or (status = 'processing'
+                       and last_attempt_at < now() - (%s * interval '1 second'))
+                 )
+               returning accession""",
+            (max_attempts, accession, max_attempts, stale_after_seconds),
+        ).fetchone()
+    except Exception:
+        conn.rollback()
+        release_filing_claim(conn, accession)
+        raise
+    if row is not None:
+        conn.commit()
+        return True
+
+    release_filing_claim(conn, accession)
+    conn.rollback()
+    return False
+
+
+def release_filing_claim(conn, accession: str) -> None:
+    """Release an advisory claim. Safe to call after commit or rollback."""
+    conn.execute(
+        "select pg_advisory_unlock(hashtextextended(%s, 0))", (accession,)
+    )
+
+
+def mark_filing_failed(
+    conn,
+    accession: str,
+    error: IngestionError | None = None,
+    *,
+    max_attempts: int = settings.ingest_max_attempts,
+) -> None:
+    """Record a bounded retry delay and a persistence-safe error summary."""
+    error_code = error.error_type if error else "IngestionError"
+    error_detail = error.message if error else "filing ingestion failed"
+    retryable = error.transient if error else False
+    conn.execute(
+        """update filings
+           set status = 'failed',
+               error_code = %s,
+               error_detail = %s,
+               retryable = %s,
+               max_attempts = %s,
+               next_retry_at = case
+                 when %s and attempt_count < %s then
+                   now() + make_interval(
+                     secs => least(
+                       3600,
+                       %s * power(2, greatest(attempt_count - 1, 0))
+                     )::int
+                   )
+                 else null
+               end
+           where accession = %s""",
+        (
+            error_code,
+            error_detail,
+            retryable,
+            max_attempts,
+            retryable,
+            max_attempts,
+            settings.ingest_retry_base_seconds,
+            accession,
+        ),
+    )
+    conn.commit()
+
+
+def company_readiness(conn, cik: int) -> CompanyReadiness:
+    """Determine readiness from usable filings, chunks, and structured facts."""
+    row = conn.execute(
+        """select
+             count(*) filter (where status = 'ingested'),
+             count(*) filter (where status = 'processing'),
+             count(*) filter (where status = 'failed'),
+             (select count(*) from chunks where cik = %s),
+             (select count(*) from facts where cik = %s)
+           from filings where cik = %s""",
+        (cik, cik, cik),
+    ).fetchone()
+    ingested, processing, failed, chunks, fact_count = (int(value) for value in row)
+
+    if ingested > 0 and chunks > 0 and fact_count > 0:
+        state = ReadinessState.READY
+    elif processing > 0:
+        state = ReadinessState.PROCESSING
+    elif ingested > 0 or chunks > 0 or fact_count > 0:
+        state = ReadinessState.PARTIAL
+    elif failed > 0:
+        state = ReadinessState.FAILED
+    else:
+        state = ReadinessState.REGISTERED
+
+    return CompanyReadiness(
+        cik=cik,
+        state=state,
+        filings_ingested=ingested,
+        filings_processing=processing,
+        filings_failed=failed,
+        chunks=chunks,
+        facts=fact_count,
+    )

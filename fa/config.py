@@ -91,7 +91,7 @@ settings = Settings(
         "SEC_USER_AGENT", "FilingsAnalyst class project hamata.mike@gmail.com"),
     cache_dir=os.environ.get("CACHE_DIR", ".cache/edgar"),
     sec_rate_per_second=float(os.environ.get("SEC_RATE_PER_SECOND", "8")),
-    sec_burst_capacity=int(os.environ.get("SEC_BURST_CAPACITY", "2")),
+    sec_burst_capacity=int(os.environ.get("SEC_BURST_CAPACITY", "8")),
     database_url=os.environ.get("DATABASE_URL", ""),
     openai_api_key=os.environ.get("OPENAI_API_KEY", ""),
     embed_provider=os.environ.get("EMBED_PROVIDER", "openai"),
