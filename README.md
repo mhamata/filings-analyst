@@ -5,6 +5,13 @@ facts support numeric answers, filing passages support narrative answers, and
 every supported claim keeps the identity of the filing evidence behind it.
 When the selected corpus cannot support an answer, the product says so.
 
+The corpus covers SEC-filed 10-K, 10-Q, and eligible 8-K material, including
+indexable earnings-release exhibits. It does not contain earnings-call
+transcripts or call Q&A. Explicit call/transcript questions are labeled
+`CALL TRANSCRIPT NOT INCLUDED`; a query-scoped filing gap is labeled
+`EVIDENCE NOT AVAILABLE` without claiming that the complete filing lacks the
+requested disclosure.
+
 The repository-root PDF is the original v1.0 product brief. The historical
 [v1.1 addendum](docs/PRD-v1.1-addendum.md) records the framework-era design.
 The current operating decisions are in
@@ -15,21 +22,27 @@ The current operating decisions are in
 - Explicit `demo`, `live`, and prerequisite-aware `auto` data modes. Live mode
   never substitutes synthetic data after a failure.
 - Numeric answers from exact SEC facts and period-compatible comparison
-  frames. Narrative answers cite exact filing blocks. The verifier binds
-  company, metric subject, material modifiers, period/duration, unit, value,
-  and source; a missing, mismatched, or ambiguous claim fails closed.
+  frames. “Last,” “latest,” and “most recent” quarter requests are constrained
+  deterministically rather than left to model routing. Narrative answers cite
+  exact filing blocks. The verifier binds company, metric subject, material
+  modifiers, period/duration, unit, value, and source; it also binds plain
+  counts to the correct table row and named-person attribution to one local
+  cited source sentence. Missing, mismatched, or ambiguous claims fail closed.
 - Tier 2 press-release facts with exact, clause-bound source spans, extraction
   provenance, canonical metric units, terminal value predicates, crash-safe
   resumability, and duration-safe reconciliation against Tier 1 XBRL facts.
 - Rate-safe SEC access with one shared limiter, bounded retry/backoff,
   integrity-checked atomic caching, ticker aliases, idempotent ingestion, and a
-  durable operator-only watcher.
+  durable operator-only watcher. Earnings-release discovery recognizes common
+  SEC exhibit filename variants, and due retryable skipped 8-K rows remain
+  discoverable from Postgres after they age out of the SEC polling lookback.
 - A bounded answer runtime with pooled checkpoints, concurrency and queue
   limits, per-session quotas, pre-authorized operator spend ceilings, token/timing
   telemetry, and a corpus-versioned cache only for explicitly standalone
   public questions.
 - Deterministic concurrent dense and lexical retrieval, optional reranking,
-  safe source links, metric-level filing provenance, keyboard-accessible search,
+  safe source links, metric-level filing provenance, ticker-scope and distinct
+  evidence/transcript/verification badges, keyboard-accessible search,
   responsive themes, reduced-motion support, and actionable negative feedback.
 - Hashed conversation identifiers, bounded query/checkpoint retention, exact
   dependency locking, additive checksummed migrations, local Compose, and CI
@@ -49,6 +62,10 @@ filings; it is not investment advice.
 | `APP_MODE=demo` | Clearly labeled synthetic fixtures only | Remains synthetic and makes no live-data claim |
 | `APP_MODE=live` | Postgres, SEC corpus, and configured model only | Reports setup or service unavailability; never falls back to demo |
 | `APP_MODE=auto` | Live only when its prerequisites pass readiness | Otherwise starts a clearly labeled demo experience |
+
+`ready_with_warnings` means the core serving corpus is usable, not that every
+requested filing is indexed. Inspect pending, skipped, and failed filing
+reasons before treating a company/form/period query as covered.
 
 Public ingestion and the watcher are disabled by default. A browser user
 cannot trigger corpus writes unless an operator deliberately opens that

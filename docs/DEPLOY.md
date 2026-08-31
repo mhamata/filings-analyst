@@ -50,6 +50,30 @@ data before applying a migration and test it first against a restored copy.
 CI applies the same ledger to a disposable pgvector database and proves that a
 repeat run is a no-op.
 
+Migrations 013 and 014 are part of the watcher recovery contract. Migration 013
+makes retryable skipped earnings 8-K rows claimable. Migration 014 stores the
+one-time recovery-job reactivation count and adds a partial unique index that
+permits only one live `watcher:ticker-recovery:%` job per CIK. Stop watcher
+workers and apply the complete ledger through 014 before starting code that
+uses this recovery path.
+
+Before applying migration 014 to an existing database, check for duplicate live
+recovery jobs without changing them:
+
+```sql
+select cik, count(*)
+from ingestion_jobs
+where kind = 'ticker'
+  and status in ('queued', 'retry_wait', 'running')
+  and idempotency_key like 'watcher:ticker-recovery:%'
+group by cik
+having count(*) > 1;
+```
+
+The query must return no rows before the unique index is created. If it returns
+anything, keep workers stopped and resolve those jobs deliberately; do not add
+automatic deletion or ad hoc production SQL to the migration.
+
 ## Environment contract
 
 Start from `.env.example`. Never commit `.env`.
@@ -147,6 +171,19 @@ Retry attempts and backoff are bounded by the environment settings. Review
 `make health` after each batch. Never set `ALLOW_PUBLIC_INGEST=1` on an exposed
 app without authentication, per-user quotas, and a durable queue.
 
+The watcher also scans durable Postgres state for due retryable skipped
+earnings 8-Ks. Those rows remain recoverable after they age out of the SEC
+`--since` lookback. Each filing attempt has a deterministic recovery-job key,
+one capped terminal reactivation, the existing filing attempt limit, and the
+existing exponential backoff. A true repeated exhibit miss therefore remains
+visible and bounded instead of spinning forever.
+
+`make health` can report `ready_with_warnings` when core serving data exists but
+pending or skipped filings remain. This is usable global readiness, not proof
+that a requested company/form/period is indexed. A failed filing is a degraded
+operator-health condition. Inspect the counts and reasons rather than gating
+only on a truthy ready field.
+
 ## Freshness operations
 
 Freshness uses the exact SEC acceptance timestamp captured during discovery and
@@ -205,8 +242,11 @@ ledger before accepting their first request.
    least-privilege application role. Do not reuse the compose credentials.
 2. Inject secrets through the hosting platform; do not bake `.env` into an image.
 3. Run `make migrate` as a single release step. For the first v1.2 upgrade,
-   follow the stopped-traffic window above; later additive migrations can use
-   the ordinary migrate-before-switch sequence after their release notes are reviewed.
+   follow the stopped-traffic window above. Before migrations 013–014, stop all
+   watcher workers, run the duplicate-live-recovery preflight above, apply the
+   ledger, and then start only the new watcher code. Other later additive
+   migrations can use the ordinary migrate-before-switch sequence after their
+   release notes are reviewed.
 4. Set `APP_MODE=live`; verify unavailable dependencies surface as unavailable
    rather than demo data.
 5. Set a real `SEC_USER_AGENT`, keep the sustained rate below SEC guidance, and
@@ -216,8 +256,8 @@ ledger before accepting their first request.
 7. Keep `WEB_ENRICH=0`, `ALLOW_PUBLIC_INGEST=0`, and `WATCHER_ENABLED=0` until
    each capability has an explicit owner and operating budget.
 8. Terminate TLS at a trusted reverse proxy, restrict database network access,
-   and monitor health, freshness, queue depth, failures, latency, token use,
-   cost, cache size, and retention runs.
+   and monitor health, freshness, pending/skipped filing inventory, queue depth,
+   failures, latency, token use, cost, cache size, and retention runs.
 9. Schedule bounded privacy cleanup and verify the selected policy with a
    preview before the first applied run.
 10. Run the full offline CI suite. The 30 blind human grades are a separate
@@ -226,3 +266,9 @@ ledger before accepting their first request.
     was run on this branch, and the old checked-in percentages are historical.
 12. Record the external deployment separately. This branch did not provision
     or deploy cloud infrastructure.
+
+For the live answer smoke test, treat SEC filings and filed earnings releases
+as the product corpus. Explicit earnings-call transcript or Q&A requests must
+return `CALL TRANSCRIPT NOT INCLUDED`. A missing indexed accession or cited
+passage must return `EVIDENCE NOT AVAILABLE`, retain the requested ticker scope,
+and never claim that the complete filing lacks the disclosure.

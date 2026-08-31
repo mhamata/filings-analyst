@@ -9,13 +9,21 @@ verification, resilient SEC ingestion, Tier 2 extraction/reconciliation, a
 durable watcher, bounded answer execution, privacy retention, reproducible
 local/CI infrastructure, and a safe accessible UI.
 
-The final local verification completed with 410 no-network tests passing and
-11 opt-in skips, plus all 10 disposable-database integration tests passing.
-Three independent final 5.6-sol passes (evidence adversarial, fix verification,
-and spend red team) returned clean. The final source and regression commits are
-`420660b` and `fa9c07c`. The final `filings-analyst:codex-review` image rebuilt
-successfully with local manifest list
-`sha256:dfd30859fd6b8b3100f2aa9ee55920b276cdc553fd0e0ccac65a127548b12431`.
+Final local verification completed with 603 no-network tests passing and one
+intentional opt-in corpus-anchor skip, plus all 10 disposable-database
+integration tests passing against the complete migration ledger through 014. A
+focused retrieval/runtime run completed with 267 tests passing. The final
+5.6-sol adversarial review returned clean.
+
+Post-handoff hardening is committed through `0dd7e21`: production-shaped fact
+verification, visible corpus and verification failures, real SEC
+earnings-release exhibit discovery, retryable skipped filings, distinct
+evidence/transcript outcomes, historical skipped-filing recovery, narrative
+count and attribution binding, deterministic latest-revenue routing, and an
+exact source-bound vehicle-delivery table path. The final
+`filings-analyst:codex-review` image rebuilt and passed an import smoke test;
+its local manifest list is
+`sha256:666aaa07598b38fdd8fecc9471466e6593cf3859237811f1707713649b746b1f`.
 
 The current decision record is [DECISIONS-v1.2.md](DECISIONS-v1.2.md). The
 implementation ledger is [SHIPPED.md](SHIPPED.md). Do not use the original
@@ -51,8 +59,11 @@ disposable database `filings_analyst_test`. CI supplies that database and
 applies the complete migration ledger.
 
 Migration 012 normalizes legacy session/checkpoint identities and adds runtime
-indexes. For an existing v1.1 database, follow the stopped-traffic migration
-window in [DEPLOY.md](DEPLOY.md); fresh installs apply it before first traffic.
+indexes. Migration 013 makes retryable skipped earnings 8-Ks claimable;
+migration 014 adds the bounded recovery-reactivation state and one-live-recovery
+index. For an existing database, follow the stopped-traffic migration window in
+[DEPLOY.md](DEPLOY.md), apply the complete ledger through 014 before starting
+the new watcher, and never repair skipped rows with ad hoc production SQL.
 
 The freshness command exits nonzero for a breach, partial/unmeasured window,
 empty window, or unavailable database. That is deliberate so an operator can
@@ -64,18 +75,36 @@ Before a live smoke test:
 
 1. Set `APP_MODE=live`, a real `SEC_USER_AGENT` with a monitored email, a
    production-safe `DATABASE_URL`, and an OpenAI key or BYOK policy.
-2. Apply `make migrate` and confirm `make health` reports `ready`.
+2. Apply `make migrate`. Accept `ready`; if `make health` reports
+   `ready_with_warnings`, inspect every pending or skipped filing reason before
+   treating a company/form/period request as covered. A failed filing keeps the
+   operator health snapshot degraded.
 3. Ingest a bounded company sample with
    `make ingest TICKER=AAPL SINCE=2024-01-01 LIMIT=4`.
-4. Ask one numeric, one comparison, one narrative, and one unsupported
-   question. Confirm complete filing identity in source cards and an explicit
-   refusal when evidence is missing.
-5. Run `make watch-once`, then inspect health and freshness again. Confirm live
+4. Replay “what was the revenue last quarter” with TSLA selected. The verified
+   live result is $28.236 billion for the quarter ended June 30, 2026, from
+   Tesla's 10-Q accession `0001628280-26-049270`, filed July 23, 2026.
+5. Replay the TSLA vehicle-delivery breakdown. The current workspace result is
+   467,762 Model 3/Y deliveries, 12,364 Other models deliveries, and 480,126
+   total deliveries for Q2 2026 from 8-K accession
+   `0001628280-26-049213`. The deterministic result is committed in `0dd7e21`
+   and covered by the final full and adversarial suites.
+6. Ask an explicit earnings-call/Q&A question and confirm
+   `CALL TRANSCRIPT NOT INCLUDED`. Ask a named-person “latest earnings” question
+   and confirm it searches filed SEC material but returns
+   `EVIDENCE NOT AVAILABLE` when no local cited passage supports the attribution.
+7. Run `make watch-once`, then inspect health and freshness again. Confirm live
    “What’s New” rows show acceptance-to-index lag as met, missed, or unmeasured.
-6. Submit helpful and not-helpful feedback. Confirm a negative reason/comment
+8. Submit helpful and not-helpful feedback. Confirm a negative reason/comment
    persists and a positive rating carries no negative detail.
 
 No step above authorizes a paid full benchmark or cloud deployment.
+
+The latest recorded live corpus snapshot contained 8 companies, 32 ingested
+filings, 0 failed filings, 0 skipped filings, 49 pending filings, 2,862 chunks,
+205,007 Tier 1 facts, and 0 queued jobs. Its `ready_with_warnings` state means
+the serving prerequisites exist while the pending filing inventory remains
+visible; it is a dated validation snapshot, not permanent release inventory.
 
 ## Operations after handoff
 

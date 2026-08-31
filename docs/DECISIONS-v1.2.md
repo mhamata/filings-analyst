@@ -2,7 +2,7 @@
 
 Status: current operating record
 
-Date: August 30, 2026
+Date: August 31, 2026
 
 Supersedes: implementation and operating decisions in the v1.0 brief and
 `PRD-v1.1-addendum.md` where they differ
@@ -17,6 +17,7 @@ those choices now govern the product.
 |---|---|---|
 | Runtime data | `demo`, `live`, and `auto` are explicit trust modes | Live failures never substitute synthetic figures |
 | Answer evidence | Exact filing/fact identity is part of every supported claim | Missing or mismatched evidence fails closed |
+| Corpus scope | SEC filings and filed earnings-release exhibits only | Earnings-call transcripts and Q&A are reported as outside the corpus |
 | Comparisons | Companies must share a compatible SEC frame | The system declines incompatible comparisons |
 | Tier 2 | Press-release facts are provisional, span-bound, and reconciled | Fresh figures can be used without hiding their provisional state |
 | Corpus writes | Ingestion and watching are operator capabilities | Public users cannot create unbudgeted SEC/model work by default |
@@ -36,9 +37,12 @@ flowchart LR
     RT --> ANALYZE[rewrite and analyze]
     ANALYZE -->|numeric or comparison| FACTS[Tier 1 XBRL<br/>Tier 2 fallback]
     ANALYZE -->|narrative or recent| RETRIEVE[dense and lexical retrieval<br/>deterministic fusion]
+    ANALYZE -->|explicit call transcript or Q&A| TRANSCRIPT[call transcript not included]
     FACTS --> VERIFY[fail-closed verifier]
     RETRIEVE --> VERIFY
-    VERIFY --> OUT[answer and exact source cards]
+    RETRIEVE -->|no query-scoped evidence| GAP[evidence not available]
+    VERIFY -->|supported| OUT[answer and exact source cards]
+    VERIFY -->|unsupported after bounded retry| GAP
     SEC[SEC EDGAR] --> LIMIT[shared limiter<br/>retry and integrity cache]
     LIMIT --> WATCH[durable operator watcher]
     WATCH --> CORPUS[(Postgres and pgvector)]
@@ -64,6 +68,28 @@ modifier attachment elsewhere in a block is insufficient. Every substantive
 narrative sentence needs a valid filing citation. The same numeric verifier
 guards the experimental agent path. A retry is bounded; an unsupported draft
 becomes a useful refusal rather than a guess.
+
+Relative “last,” “latest,” and “most recent” quarter wording is a deterministic
+quarter constraint, even if the analyzer model proposes a wider or nonnumeric
+route. Narrative plain counts, including vehicle deliveries, must bind the
+exact as-filed integer to the same company, requested period, and local table
+row or subject. A named-person claim is supportable only when the speaker,
+attribution verb, and topic occur together in one local cited source sentence.
+
+Evidence gaps are query-scoped. No indexed accession for the requested
+company/form/period is different from retrieving no matching excerpt from a
+selected filing; the latter does not establish that the complete filing lacks
+the disclosure. Both are distinct from a verification failure. The public
+result preserves the requested ticker scope and uses explicit
+`evidence_unavailable`, `outside_corpus_transcript`, or `verification_failed`
+codes instead of presenting a retrieval miss as a successful answer.
+
+The product corpus contains SEC-filed 10-K, 10-Q, and eligible 8-K material,
+including filed earnings-release exhibits. It does not contain earnings-call
+transcripts or call Q&A. Explicit call/transcript requests stop before filing
+retrieval. Bare “earnings” wording can still search SEC-filed material; a claim
+about what a named person said is returned only when a local cited passage
+supports that attribution.
 
 ## 2. Fresh figures remain provisional until reconciled
 
@@ -103,6 +129,16 @@ leases, a heartbeat, resumable progress, retry/dead states, and sanitized
 operational events. It is disabled unless an operator explicitly enables a
 one-shot or polling run.
 
+Earnings-release discovery recognizes common real SEC filenames such as
+`exhibit991*`, issuer-prefixed `*exhibit991*`, and quarterly `qNfyNNpr*`
+releases while excluding images, XBRL artifacts, and the primary filing.
+A true exhibit miss is recorded as an explicit retryable skipped 8-K with a
+safe error code and bounded filing backoff. Due skipped rows are rediscovered
+from Postgres even after they fall outside the SEC polling lookback. Recovery
+uses one filing-attempt-derived job key, at most one durable terminal
+reactivation for that key, and at most one live recovery job per company. A
+second terminal death is not reactivated indefinitely.
+
 ## 4. Freshness is measured from SEC acceptance
 
 The corpus stores the SEC's exact timezone-aware `acceptanceDateTime` when it
@@ -141,7 +177,8 @@ question complete and public. Its key binds normalized question, ticker,
 corpus version, prompt version, and answer configuration. It stores no session
 identifier or raw question, has TTL/LRU bounds, and accepts only successful
 SEC-cited results. Conversational, web-enriched, BYOK, and evaluation requests
-are ineligible.
+are ineligible. Evidence-unavailable, transcript-outside-corpus, and
+verification-failed outcomes are also ineligible.
 
 ## 6. External context cannot impersonate filing evidence
 
@@ -160,6 +197,11 @@ allowlisted HTTPS source links without credentials or lookalike hosts. SEC
 source cards expose company, ticker, form, accession, filed date, period,
 section, snippet, and safe filing link. Demo source cards state that an SEC
 browsing link does not support a synthetic claim.
+
+Answer cards preserve company scope and distinguish `EVIDENCE NOT AVAILABLE`,
+`CALL TRANSCRIPT NOT INCLUDED`, and `VERIFICATION FAILED` from ordinary
+`NARRATIVE · RETRIEVAL`. A healthy global corpus is not presented as proof that
+the requested company/form/period evidence was indexed.
 
 Search implements keyboard and assistive-technology combobox semantics. Themes
 include visible focus, 44-pixel touch targets, reduced-motion behavior, mobile

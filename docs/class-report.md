@@ -197,10 +197,12 @@ three runs to establish a noise floor before treating small deltas as real.
 Latency was measured locally, not under deployment conditions. At benchmark
 time, Tier 2 press-release fact extraction had not yet been implemented; v1.2
 now includes exact source spans, extraction provenance, resumable watcher work,
-and reconciliation against later Tier 1 facts. Segment-level
-figures such as Services revenue are answered from MD&A prose because
-companyfacts flattens segment dimensions; the numbers are cited but not
-structurally verified.
+and reconciliation against later Tier 1 facts. Segment-level figures such as
+Services revenue still come from cited MD&A rather than dimensioned Tier 1
+companyfacts, but current narrative verification binds their values and
+subjects to the cited passage. They are passage-verified, not authoritative
+Tier 1 XBRL facts. Earnings-call transcripts and call Q&A remain outside the SEC
+filing corpus.
 
 ## 8. Future work
 
@@ -223,12 +225,18 @@ After the historical benchmark, the product path was hardened end to end:
 - facts, comparisons, Tier 2 figures, narrative passages, dashboard metrics,
   and source cards preserve exact filing identity;
 - numeric and narrative verification fails closed on unsupported,
-  wrong-company, wrong-period, wrong-accession, or uncited claims;
+  wrong-company, wrong-period, wrong-accession, or uncited claims; plain counts
+  bind to their local table row, and named-person attribution binds to one cited
+  source sentence;
 - SEC access uses one shared limiter, bounded retries, integrity-checked cache
-  publication, normalized ticker aliases, and concurrent-safe ingestion;
+  publication, normalized ticker aliases, real earnings-release exhibit
+  filename detection, and concurrent-safe ingestion;
 - the operator-only watcher has durable jobs, leases, heartbeats, retries,
-  resumable Tier 2 extraction, reconciliation, health, and acceptance-time
-  freshness reporting;
+  resumable Tier 2 extraction, reconciliation, historical skipped-8-K recovery
+  outside the SEC lookback, health, and acceptance-time freshness reporting;
+- explicit call transcript/Q&A requests are labeled outside the corpus, while
+  missing indexed or retrieved filing evidence and verification failures retain
+  distinct query-scoped result states;
 - runtime capacity is bounded with pooling, queueing, quotas, optional spend
   controls, timing/usage telemetry, deterministic concurrent retrieval, and a
   corpus-versioned cache for explicitly standalone public questions only;
@@ -241,6 +249,12 @@ These changes invalidate any attempt to treat the historical percentages as a
 measurement of the current release. The next quality claim requires the
 current runner, the intended live corpus/models, repeated paid runs, and
 completion of the 30 blind human grades.
+
+The deterministic exact vehicle-delivery table answer is shipped in `0dd7e21`.
+It binds safe lookup intent, company, CIK, form, resolver-selected accession,
+one recognized table span, aligned quarter column, row width, and exact counts;
+ambiguous or malformed multi-table evidence fails closed. It passed the final
+full suite and 5.6-sol adversarial review.
 
 ## Appendix: historical stack and scale
 

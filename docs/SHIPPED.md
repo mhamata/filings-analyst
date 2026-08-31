@@ -37,6 +37,14 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 | 2026-08-30 | `8f356cd` | Migration integration coverage | Disposable DB exercises migrations 009–011 together |
 | 2026-08-30 | `420660b` | Adversarial runtime closure | Exact subject/unit/period binding, hard provider envelope, durable watcher recovery, embedding integrity, retention safety, migration 012 |
 | 2026-08-30 | `fa9c07c` | Adversarial regression suite | Every reported critical reproduction covered offline or against disposable Postgres |
+| 2026-08-31 | `2387646` | Production-shaped fact verification | Company-suffix-aware citations and exact-plus-rounded values bind to one fact identity |
+| 2026-08-31 | `55f8452` | Visible corpus and verification failures | Pending/skipped health warnings, ticker scope, and verification-failed UI/runtime state |
+| 2026-08-31 | `8c3a66a` | Retryable earnings-exhibit discovery | Real SEC exhibit filename variants, bounded skipped-8-K recovery, and migration 013 |
+| 2026-08-31 | `737c2d9` | Explicit evidence availability outcomes | Evidence, transcript, and verification result codes survive logging, cache exclusion, and UI rendering |
+| 2026-08-31 | `4477752` | Historical skipped-filing recovery | Database-backed discovery outside the SEC lookback, capped terminal reactivation, live-job uniqueness, and migration 014 |
+| 2026-08-31 | `26c596c` | Narrative evidence hardening | Plain counts, table-row subjects, named attribution, transcript scope, and query-scoped evidence gaps |
+| 2026-08-31 | `1cdb1bc` | Stable latest-revenue routing | Simple last/latest-quarter revenue questions deterministically retain company, metric, quarter, and numeric route |
+| 2026-08-31 | `0dd7e21` | Stable cited delivery breakdowns | Safe intent plus exact company, CIK, form, accession, table span, quarter column, row width, and count binding; ambiguous multi-table evidence fails closed |
 
 ## Not recorded as shipped
 
