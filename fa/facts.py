@@ -89,16 +89,22 @@ def load_companyfacts(conn: psycopg.Connection, client: EdgarClient, cik: int) -
 
 # --------------------------------------------------------------- pure logic --
 
-def pick_canonical(rows: list[dict]) -> list[dict]:
-    """One row per period end: prefer the SEC-framed occurrence, then latest filed.
+def pick_canonical(rows: list[dict], concepts: list[str] | None = None) -> list[dict]:
+    """One row per period end using declared alias, frame, and filing priority.
 
     Input rows may repeat each period (original filing, later comparatives).
-    Sorting puts the preferred occurrence first; the first one per end wins.
+    The first declared concept wins; occurrences of that concept prefer an SEC
+    frame and then the latest filing. The accession is a deterministic final
+    tie-break, so database row order can never change an answer.
     """
+    concept_rank = {concept: len(concepts) - index
+                    for index, concept in enumerate(concepts or [])}
     ordered = sorted(rows, key=lambda r: (
         r["end_date"],
+        concept_rank.get(r.get("concept"), 0),
         r.get("frame") is not None,   # framed occurrence preferred
         r.get("filed") or date.min,   # then the most recently filed
+        r.get("accession") or "",     # deterministic amendment tie-break
     ), reverse=True)
     seen_ends: set = set()
     canonical = []
@@ -121,10 +127,21 @@ def derive_q4(annual: dict, quarters: list[dict]) -> dict | None:
         return None
     value = annual["val"] - sum(q["val"] for q in inside)
     q4_start = max(q["end_date"] for q in inside) + timedelta(days=1)
+    source_rows = [annual, *sorted(inside, key=lambda row: row["end_date"])]
     return {"concept": annual["concept"], "val": value, "start_date": q4_start,
             "end_date": annual["end_date"], "frame": None,
             "form": annual.get("form"), "filed": annual.get("filed"),
-            "accession": annual.get("accession"), "derived": True}
+            "accession": annual.get("accession"),
+            "primary_doc": annual.get("primary_doc"),
+            "derivation_sources": [
+                {"concept": source.get("concept"), "value": source.get("val"),
+                 "start": str(source.get("start_date") or ""),
+                 "end": str(source.get("end_date") or ""),
+                 "form": source.get("form"), "accession": source.get("accession"),
+                 "primary_doc": source.get("primary_doc")}
+                for source in source_rows
+            ],
+            "derived": True}
 
 
 # ------------------------------------------------------------------ queries --
@@ -144,10 +161,17 @@ def _fetch(conn: psycopg.Connection, cik: int, concepts: list[str], unit: str,
         params.append(end_before)
     with conn.cursor() as cursor:
         cursor.execute(
-            f"""select concept, val, start_date, end_date, frame, form, filed, accession
+            f"""select f.concept, f.val, f.start_date, f.end_date, f.frame,
+                       f.form, f.filed, f.accession, fi.primary_doc
                 from facts f
-                where cik = %s and concept = any(%s) and unit = %s {duration_clause}
-                order by end_date desc""", params)
+                left join filings fi on fi.accession = f.accession
+                where f.cik = %s and f.taxonomy = 'us-gaap'
+                  and f.concept = any(%s) and f.unit = %s {duration_clause}
+                order by f.end_date desc,
+                         array_position(%s, f.concept),
+                         (f.frame is not null) desc,
+                         f.filed desc nulls last,
+                         f.accession desc nulls last""", [*params, concepts])
         columns = [c.name for c in cursor.description]
         return [dict(zip(columns, row)) for row in cursor.fetchall()]
 
@@ -160,10 +184,12 @@ def get_metric(conn: psycopg.Connection, cik: int, metric: str,
     unit = default_unit(metric)
     effective_period = "instant" if metric in INSTANT_METRICS else period
 
-    rows = pick_canonical(_fetch(conn, cik, concepts, unit, effective_period, end_before))
+    rows = pick_canonical(
+        _fetch(conn, cik, concepts, unit, effective_period, end_before), concepts)
 
     if effective_period == "quarter" and metric not in INSTANT_METRICS:
-        annuals = pick_canonical(_fetch(conn, cik, concepts, unit, "annual", end_before))
+        annuals = pick_canonical(
+            _fetch(conn, cik, concepts, unit, "annual", end_before), concepts)
         known_ends = {r["end_date"] for r in rows}
         for annual in annuals:
             q4 = derive_q4(annual, rows)
@@ -184,16 +210,73 @@ def get_metric_for_frame(conn: psycopg.Connection, metric: str, frame: str,
     concepts = METRICS[metric]
     with conn.cursor() as cursor:
         cursor.execute(
-            """select cik, concept, val, end_date, form, accession
-               from facts where concept = any(%s) and frame = %s and cik = any(%s)""",
-            (concepts, frame, ciks))
+            """select distinct on (f.cik)
+                      f.cik, f.concept, f.val, f.start_date, f.end_date,
+                      f.form, f.filed, f.accession, fi.primary_doc, f.unit
+               from facts f
+               left join filings fi on fi.accession = f.accession
+               where f.taxonomy = 'us-gaap' and f.concept = any(%s)
+                 and f.unit = %s and f.frame = %s and f.cik = any(%s)
+               order by f.cik, array_position(%s, f.concept),
+                        f.filed desc nulls last, f.accession desc nulls last""",
+            (concepts, default_unit(metric), frame, ciks, concepts))
         results: dict[int, dict] = {}
-        for cik, concept, val, end_date, form, accession in cursor.fetchall():
-            if cik not in results:  # first alias in METRICS order wins
-                results[cik] = {"cik": cik, "metric": metric, "concept": concept,
-                                "val": float(val), "end_date": end_date,
-                                "form": form, "accession": accession}
+        for (cik, concept, val, start_date, end_date, form, filed, accession,
+             primary_doc, unit) in cursor.fetchall():
+            results[cik] = {
+                "cik": cik, "metric": metric, "concept": concept,
+                "val": float(val), "start_date": start_date,
+                "end_date": end_date, "frame": frame, "form": form,
+                "filed": filed, "accession": accession, "taxonomy": "us-gaap",
+                "primary_doc": primary_doc, "unit": unit,
+                "derived": False,
+            }
     return results
+
+
+def latest_common_frame(conn: psycopg.Connection, metric: str, ciks: list[int],
+                        period: str = "quarter", *,
+                        end_on: date | None = None,
+                        fiscal_year: int | None = None) -> str | None:
+    """Newest SEC calendar frame for which every requested company has a fact.
+
+    A comparison is only meaningful when every value belongs to the same SEC
+    frame. Returning ``None`` is intentional: callers must refuse an
+    apples-to-oranges comparison rather than silently choose independent dates.
+    """
+    if len(set(ciks)) < 2:
+        return None
+    concepts = METRICS[metric]
+    unit = default_unit(metric)
+    params: list[Any] = [concepts, unit, ciks]
+    if metric in INSTANT_METRICS:
+        duration_clause = "and f.start_date is null"
+    else:
+        low, high = _DURATION_DAYS[period]
+        duration_clause = (
+            "and f.start_date is not null "
+            "and (f.end_date - f.start_date) between %s and %s")
+        params.extend([low, high])
+    if end_on is not None:
+        duration_clause += " and f.end_date = %s"
+        params.append(end_on)
+    elif fiscal_year is not None:
+        duration_clause += " and extract(year from f.end_date) = %s"
+        params.append(fiscal_year)
+    params.append(len(set(ciks)))
+    with conn.cursor() as cursor:
+        cursor.execute(
+            f"""select f.frame
+                from facts f
+                where f.taxonomy = 'us-gaap' and f.concept = any(%s)
+                  and f.unit = %s and f.cik = any(%s) and f.frame is not null
+                  {duration_clause}
+                group by f.frame
+                having count(distinct f.cik) = %s
+                order by max(f.end_date) desc, f.frame desc
+                limit 1""", params)
+        row = cursor.fetchone()
+    return row[0] if row else None
 
 
 def financial_metric_tool(conn: psycopg.Connection, ticker: str, metric: str,
@@ -217,9 +300,18 @@ def financial_metric_tool(conn: psycopg.Connection, ticker: str, metric: str,
         value = float(value)
         return int(value) if value.is_integer() else value
 
-    return {"company": name, "results": [
+    return {"company": name, "ticker": ticker.upper(), "cik": cik, "results": [
         {"metric": f["metric"], "concept": f["concept"], "value": clean(f["val"]),
          "unit": f["unit"], "start": str(f.get("start_date") or ""),
          "end": str(f["end_date"]), "filed": str(f.get("filed") or ""),
-         "accession": f.get("accession"), "derived": f["derived"], "tier": 1}
+         "frame": f.get("frame"), "form": f.get("form"),
+         "taxonomy": "us-gaap",
+         "accession": f.get("accession"), "primary_doc": f.get("primary_doc"),
+         "derivation_sources": f.get("derivation_sources", []),
+         "cik": cik, "ticker": ticker.upper(), "company": name,
+         "source": {"cik": cik, "taxonomy": "us-gaap",
+                    "accession": f.get("accession"), "form": f.get("form"),
+                    "period_end": str(f["end_date"]),
+                    "primary_doc": f.get("primary_doc")},
+         "derived": f["derived"], "tier": 1}
         for f in facts]}

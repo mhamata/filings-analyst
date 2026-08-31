@@ -77,7 +77,8 @@ def _get_graph():
 
 def answer(question: str, session_id: str = "", api_key: str | None = None,
            on_event=None, on_token=None, include_context: bool = False,
-           enrich: bool | None = None) -> dict:
+           enrich: bool | None = None,
+           context_ticker: str | None = None) -> dict:
     """on_event receives node labels; on_token receives generation text deltas
     (from the generate node only), so the UI can stream the draft as it forms.
     enrich turns web background on (UI default from settings); eval callers
@@ -99,7 +100,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         with _lock:
             graph = _get_graph()
             config = {"configurable": {"thread_id": session_id or "default"}}
-            state = {"question": question,
+            state = {"question": question, "context_ticker": context_ticker,
                      "history": [{"role": "user", "content": question}]}
             merged: dict = dict(state)
             for mode, chunk in graph.stream(state, config=config,
@@ -128,6 +129,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         "citations": merged.get("citations", []),
         "suggestions": merged.get("suggestions", []),
         "enrichment": merged.get("enrichment"),
+        "selected_accessions": merged.get("selected_accessions", []),
         "latency_ms": int((time.time() - started) * 1000),
     }
     if include_context:  # for the eval judge, never for the UI

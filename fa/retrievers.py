@@ -16,6 +16,7 @@ so fusion uses only the ranks: each list contributes 1 / (k + rank).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Any
 
 from langchain_core.callbacks import CallbackManagerForRetrieverRun
@@ -50,7 +51,7 @@ def _filter_clause(ciks: list[int] | None, forms: list[str] | None,
     if forms:
         clauses.append("form = any(%s)")
         params.append(forms)
-    if accessions:
+    if accessions is not None:
         clauses.append("accession = any(%s)")
         params.append(accessions)
     if section_labels:
@@ -154,15 +155,30 @@ class RrfFusionRetriever(BaseRetriever):
 def build_hybrid_retriever(embeddings: Embeddings, ciks: list[int] | None = None,
                            forms: list[str] | None = None, k_each: int = 30,
                            use_lexical: bool = True, top_n: int = 30,
-                           section_labels: list[str] | None = None) -> BaseRetriever:
-    """The eval harness toggles use_lexical to measure what hybrid buys."""
+                           section_labels: list[str] | None = None,
+                           accessions: list[str] | None = None,
+                           use_rerank: bool = False,
+                           rerank_top_n: int = 10) -> BaseRetriever:
+    """Build the measured retrieval stack used by both eval and production.
+
+    Reranking remains an optional dependency. When it is configured but not
+    installed, retrieval degrades to the measured hybrid stack instead of
+    making the application unavailable.
+    """
     dense = DenseFilingRetriever(embeddings=embeddings, k=k_each, ciks=ciks,
-                                 forms=forms, section_labels=section_labels)
+                                 forms=forms, accessions=accessions,
+                                 section_labels=section_labels)
     if not use_lexical:
-        return dense
-    lexical = LexicalFilingRetriever(k=k_each, ciks=ciks, forms=forms,
-                                     section_labels=section_labels)
-    return RrfFusionRetriever(retrievers=[dense, lexical], top_n=top_n)
+        base: BaseRetriever = dense
+    else:
+        lexical = LexicalFilingRetriever(
+            k=k_each, ciks=ciks, forms=forms, accessions=accessions,
+            section_labels=section_labels)
+        base = RrfFusionRetriever(retrievers=[dense, lexical], top_n=top_n)
+    if use_rerank:
+        return OptionalRerankingRetriever(
+            retriever=base, top_n=rerank_top_n)
+    return base
 
 
 class CrossEncoderReranker:
@@ -192,6 +208,30 @@ class CrossEncoderReranker:
         return sorted(documents, key=lambda d: d.metadata["score"], reverse=True)[:top_n]
 
 
+@lru_cache(maxsize=1)
+def _configured_reranker() -> CrossEncoderReranker | None:
+    try:
+        return CrossEncoderReranker()
+    except ImportError:
+        return None
+
+
+class OptionalRerankingRetriever(BaseRetriever):
+    """Apply the configured cross-encoder without requiring its dependency."""
+    model_config = {"arbitrary_types_allowed": True}
+
+    retriever: BaseRetriever
+    top_n: int = 10
+
+    def _get_relevant_documents(self, query: str, *,
+                                run_manager: CallbackManagerForRetrieverRun) -> list[Document]:
+        documents = self.retriever.invoke(query)
+        reranker = _configured_reranker()
+        if reranker is None:
+            return documents[:self.top_n]
+        return reranker.rerank(query, documents, top_n=self.top_n)
+
+
 # ------------------------------------------------------------ parent windows --
 
 @dataclass
@@ -206,7 +246,8 @@ class ContextBlock:
 
 
 def fetch_section_blocks(cik: int, section_labels: list[str],
-                         budget_tokens: int = 16000) -> list[ContextBlock]:
+                         budget_tokens: int = 16000,
+                         accessions: list[str] | None = None) -> list[ContextBlock]:
     """The enumeration path: read an entire Item instead of retrieving top-k.
 
     Questions like "list every risk factor" cannot be answered from a handful
@@ -217,11 +258,15 @@ def fetch_section_blocks(cik: int, section_labels: list[str],
     """
     conn = db.connect()
     try:
+        accession_clause = "and accession = any(%s)" if accessions is not None else ""
+        params: list[Any] = [cik, section_labels]
+        if accessions is not None:
+            params.append(accessions)
         newest = conn.execute(
-            """select accession from chunks
-               where cik = %s and section_label = any(%s)
-               order by filing_date desc limit 1""",
-            (cik, section_labels)).fetchone()
+            f"""select accession from chunks
+                where cik = %s and section_label = any(%s) {accession_clause}
+                order by filing_date desc, accession desc limit 1""",
+            params).fetchone()
         if not newest:
             return []
         rows = conn.execute(
