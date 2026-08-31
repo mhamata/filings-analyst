@@ -1,7 +1,7 @@
 """Behavioral watcher tests with no SEC, OpenAI, or live database traffic."""
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, timezone
 
 from fa import watcher
 from fa.job_queue import Job, LeaseOwnershipLost
@@ -28,6 +28,8 @@ class DiscoveryConnection:
                     ("known-retryable", True),
                 ]
             )
+        if normalized.startswith("insert into filings"):
+            return Result(rowcount=1)
         raise AssertionError(normalized)
 
     def commit(self):
@@ -48,6 +50,9 @@ class FakeClient:
                     "form": "10-Q",
                     "filing_date": "2026-08-20",
                     "items": "",
+                    "acceptance_datetime": datetime(
+                        2026, 8, 20, 20, 15, tzinfo=timezone.utc
+                    ),
                 },
                 {
                     "accession": "new-non-earnings-event",
@@ -175,6 +180,9 @@ def test_discovery_queues_only_missing_or_retryable_eligible_filings(
         "new-quarter",
         "known-retryable",
     ]
+    assert summary.filings[0].acceptance_datetime == datetime(
+        2026, 8, 20, 20, 15, tzinfo=timezone.utc
+    )
 
 
 def test_execution_extracts_tier2_only_for_new_ex99_then_reconciles() -> None:

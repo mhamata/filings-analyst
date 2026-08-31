@@ -69,8 +69,12 @@ class _RegisterConnection:
     def __init__(self, rowcounts):
         self.rowcounts = iter(rowcounts)
         self.commits = 0
+        self.calls = []
 
-    def execute(self, _statement, _params):
+    def execute(self, statement, params):
+        self.calls.append((" ".join(statement.split()), params))
+        if statement.lstrip().startswith("update filings"):
+            return SimpleNamespace(rowcount=1)
         return SimpleNamespace(rowcount=next(self.rowcounts))
 
     def commit(self):
@@ -95,6 +99,25 @@ def test_register_filings_counts_inserts_not_filings_seen():
 
     assert registered == 1
     assert connection.commits == 1
+
+
+def test_register_filings_backfills_only_an_exact_sec_acceptance_time():
+    acceptance = "2026-04-01T20:03:02+00:00"
+    filings = [
+        {
+            "accession": "existing", "form": "10-Q", "filing_date": "2026-04-01",
+            "report_date": "2026-03-31", "items": "", "primary_doc": "q.htm",
+            "acceptance_datetime": acceptance,
+        }
+    ]
+    client = SimpleNamespace(iter_filings=lambda *_args, **_kwargs: iter(filings))
+    connection = _RegisterConnection([0])
+
+    registered = ingest.register_filings(connection, client, 42, "2025-01-01")
+
+    assert registered == 0
+    assert connection.calls[1][1] == (acceptance, "existing")
+    assert "acceptance_datetime is null" in connection.calls[1][0]
 
 
 class _RecordingConnection:

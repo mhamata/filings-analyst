@@ -21,7 +21,7 @@ from psycopg.types.json import Jsonb
 from fa import db
 from fa.config import settings
 from fa.edgar_client import EdgarClient
-from fa.ingest import ingest_ticker
+from fa.ingest import ingest_ticker, register_filing
 from fa.ingestion_jobs import IngestionError
 from fa.job_queue import (
     DEFAULT_LEASE_SECONDS,
@@ -68,6 +68,7 @@ class DiscoveredFiling:
     accession: str
     form: str
     filing_date: date
+    acceptance_datetime: datetime | None
 
 
 @dataclass
@@ -173,6 +174,9 @@ def discover_filings(
             if not _is_eligible_filing(filing):
                 continue
             accession = filing["accession"]
+            # Discovery owns the first durable record of the SEC timestamp.
+            # The later ticker worker remains idempotent and may safely see it again.
+            register_filing(connection, int(cik), filing)
             if not force and accession in known and not known[accession]:
                 continue
             discovered = DiscoveredFiling(
@@ -181,6 +185,7 @@ def discover_filings(
                 accession=accession,
                 form=filing["form"],
                 filing_date=_parse_filing_date(filing["filing_date"]),
+                acceptance_datetime=filing.get("acceptance_datetime"),
             )
             summary.filings_discovered += 1
             summary.filings.append(discovered)
@@ -209,10 +214,16 @@ def discover_filings(
                         "ticker": discovered.ticker,
                         "accession": accession,
                         "form": discovered.form,
+                        "acceptance_datetime": (
+                            discovered.acceptance_datetime.isoformat()
+                            if discovered.acceptance_datetime is not None
+                            else None
+                        ),
                     },
                 )
                 if max_enqueues is not None and summary.jobs_enqueued >= max_enqueues:
                     return summary
+    connection.commit()
     return summary
 
 

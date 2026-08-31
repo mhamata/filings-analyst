@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timezone
 from typing import Any, Callable
@@ -10,6 +11,16 @@ from typing import Any, Callable
 from psycopg.types.json import Jsonb
 
 from fa import db
+
+
+FRESHNESS_TARGET_MINUTES = {
+    "8-K": 60,
+    "10-Q/10-K": 24 * 60,
+}
+DEFAULT_FRESHNESS_LOOKBACK_DAYS = 30
+DEFAULT_FRESHNESS_LIMIT = 200
+MAX_FRESHNESS_LOOKBACK_DAYS = 365
+MAX_FRESHNESS_LIMIT = 1000
 
 
 @dataclass(frozen=True)
@@ -37,6 +48,196 @@ class HealthSnapshot:
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+@dataclass(frozen=True)
+class FreshnessFormSummary:
+    form_group: str
+    target_minutes: int
+    considered: int
+    measured: int
+    within_sla: int
+    breached: int
+    unmeasured: int
+    compliance_percent: float | None
+    p50_minutes: float | None
+    p95_minutes: float | None
+    max_minutes: float | None
+
+
+@dataclass(frozen=True)
+class FreshnessSnapshot:
+    status: str
+    database: str
+    lookback_days: int
+    limit: int
+    filings_considered: int = 0
+    measured: int = 0
+    within_sla: int = 0
+    breached: int = 0
+    unmeasured: int = 0
+    forms: tuple[FreshnessFormSummary, ...] = ()
+    checked_at: str = field(
+        default_factory=lambda: datetime.now(timezone.utc).isoformat()
+    )
+    reasons: tuple[str, ...] = ()
+
+    @property
+    def healthy(self) -> bool:
+        return self.status == "healthy"
+
+    def as_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def _freshness_form_group(form: str) -> str | None:
+    normalized = form.removesuffix("/A")
+    if normalized == "8-K":
+        return "8-K"
+    if normalized in {"10-Q", "10-K"}:
+        return "10-Q/10-K"
+    return None
+
+
+def _percentile(values: list[float], percentile: float) -> float | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    index = max(0, math.ceil(percentile * len(ordered)) - 1)
+    return round(ordered[index], 2)
+
+
+def freshness_snapshot(
+    connect: Callable = db.connect,
+    *,
+    lookback_days: int = DEFAULT_FRESHNESS_LOOKBACK_DAYS,
+    limit: int = DEFAULT_FRESHNESS_LIMIT,
+) -> FreshnessSnapshot:
+    """Measure bounded SEC acceptance-to-ingestion latency for operator use."""
+    if not 1 <= lookback_days <= MAX_FRESHNESS_LOOKBACK_DAYS:
+        raise ValueError(
+            f"lookback_days must be between 1 and {MAX_FRESHNESS_LOOKBACK_DAYS}"
+        )
+    if not 1 <= limit <= MAX_FRESHNESS_LIMIT:
+        raise ValueError(f"limit must be between 1 and {MAX_FRESHNESS_LIMIT}")
+    try:
+        connection = connect()
+    except Exception as error:
+        return FreshnessSnapshot(
+            status="unavailable",
+            database="unavailable",
+            lookback_days=lookback_days,
+            limit=limit,
+            reasons=(f"database connection failed: {type(error).__name__}",),
+        )
+
+    try:
+        rows = connection.execute(
+            """select form, acceptance_datetime, ingested_at
+               from filings
+               where status = 'ingested'
+                 and form in ('8-K', '8-K/A', '10-Q', '10-Q/A', '10-K', '10-K/A')
+                 and ingested_at >= now() - (%s * interval '1 day')
+               order by ingested_at desc
+               limit %s""",
+            (lookback_days, limit),
+        ).fetchall()
+    except Exception as error:
+        return FreshnessSnapshot(
+            status="unavailable",
+            database="available",
+            lookback_days=lookback_days,
+            limit=limit,
+            reasons=(f"freshness query failed: {type(error).__name__}",),
+        )
+    finally:
+        connection.close()
+
+    aggregates = {
+        group: {"considered": 0, "unmeasured": 0, "latencies": []}
+        for group in FRESHNESS_TARGET_MINUTES
+    }
+    for form, accepted_at, ingested_at in rows:
+        group = _freshness_form_group(str(form))
+        if group is None:
+            continue
+        aggregate = aggregates[group]
+        aggregate["considered"] += 1
+        if (
+            not isinstance(accepted_at, datetime)
+            or not isinstance(ingested_at, datetime)
+            or accepted_at.tzinfo is None
+            or ingested_at.tzinfo is None
+        ):
+            aggregate["unmeasured"] += 1
+            continue
+        latency_minutes = (ingested_at - accepted_at).total_seconds() / 60
+        if latency_minutes < 0:
+            # A negative duration cannot be an acceptance-to-ingestion measure.
+            # Keep it visible as unmeasured instead of coercing it to zero.
+            aggregate["unmeasured"] += 1
+            continue
+        aggregate["latencies"].append(latency_minutes)
+
+    summaries: list[FreshnessFormSummary] = []
+    for group, target in FRESHNESS_TARGET_MINUTES.items():
+        aggregate = aggregates[group]
+        latencies = aggregate["latencies"]
+        within_sla = sum(latency <= target for latency in latencies)
+        breached = len(latencies) - within_sla
+        summaries.append(
+            FreshnessFormSummary(
+                form_group=group,
+                target_minutes=target,
+                considered=aggregate["considered"],
+                measured=len(latencies),
+                within_sla=within_sla,
+                breached=breached,
+                unmeasured=aggregate["unmeasured"],
+                compliance_percent=(
+                    round(within_sla / len(latencies) * 100, 2)
+                    if latencies
+                    else None
+                ),
+                p50_minutes=_percentile(latencies, 0.50),
+                p95_minutes=_percentile(latencies, 0.95),
+                max_minutes=(round(max(latencies), 2) if latencies else None),
+            )
+        )
+
+    considered = sum(summary.considered for summary in summaries)
+    measured = sum(summary.measured for summary in summaries)
+    within_sla = sum(summary.within_sla for summary in summaries)
+    breached = sum(summary.breached for summary in summaries)
+    unmeasured = sum(summary.unmeasured for summary in summaries)
+    reasons: list[str] = []
+    if considered == 0:
+        status = "empty"
+        reasons.append("no eligible ingested filings are in the bounded window")
+    elif breached:
+        status = "breached"
+        reasons.append(f"{breached} measured filing freshness SLA breaches")
+        if unmeasured:
+            reasons.append(f"{unmeasured} filings have no trustworthy measurement")
+    elif unmeasured:
+        status = "partial" if measured else "unmeasured"
+        reasons.append(f"{unmeasured} filings have no trustworthy measurement")
+    else:
+        status = "healthy"
+
+    return FreshnessSnapshot(
+        status=status,
+        database="available",
+        lookback_days=lookback_days,
+        limit=limit,
+        filings_considered=considered,
+        measured=measured,
+        within_sla=within_sla,
+        breached=breached,
+        unmeasured=unmeasured,
+        forms=tuple(summaries),
+        reasons=tuple(reasons),
+    )
 
 
 def current_corpus_version(connection) -> int | None:
@@ -146,15 +347,24 @@ def health_snapshot(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Filings Analyst operator health")
-    parser.add_argument("command", choices=["health"])
+    parser.add_argument("command", choices=["health", "freshness"])
     parser.add_argument("--json", action="store_true", dest="as_json")
+    parser.add_argument(
+        "--lookback-days", type=int, default=DEFAULT_FRESHNESS_LOOKBACK_DAYS
+    )
+    parser.add_argument("--limit", type=int, default=DEFAULT_FRESHNESS_LIMIT)
     args = parser.parse_args()
-    snapshot = health_snapshot()
+    snapshot = (
+        health_snapshot()
+        if args.command == "health"
+        else freshness_snapshot(lookback_days=args.lookback_days, limit=args.limit)
+    )
     if args.as_json:
         print(json.dumps(snapshot.as_dict(), indent=2, default=str))
     else:
-        print(f"{snapshot.status}: {', '.join(snapshot.reasons) or 'ready'}")
-    raise SystemExit(0 if snapshot.ready else 1)
+        print(f"{snapshot.status}: {', '.join(snapshot.reasons) or 'within target'}")
+    succeeded = snapshot.ready if isinstance(snapshot, HealthSnapshot) else snapshot.healthy
+    raise SystemExit(0 if succeeded else 1)
 
 
 if __name__ == "__main__":

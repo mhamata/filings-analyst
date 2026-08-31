@@ -51,6 +51,24 @@ class EdgarRequestError(RuntimeError):
     transient = True
 
 
+def parse_acceptance_datetime(value: Any) -> datetime | None:
+    """Parse an SEC acceptanceDateTime without guessing a missing timezone."""
+    if not isinstance(value, str) or not value.strip():
+        return None
+    normalized = value.strip()
+    if normalized.endswith("Z"):
+        normalized = f"{normalized[:-1]}+00:00"
+    try:
+        parsed = datetime.fromisoformat(normalized)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        # The SEC currently publishes UTC offsets. Treat malformed/legacy
+        # timezone-free values as unmeasured rather than inventing an offset.
+        return None
+    return parsed.astimezone(timezone.utc)
+
+
 _CONTACT_EMAIL_RE = re.compile(r"\b[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+\b")
 
 
@@ -359,6 +377,9 @@ class EdgarClient:
                 "accession": recent["accessionNumber"][i],
                 "form": form,
                 "filing_date": recent["filingDate"][i],
+                "acceptance_datetime": parse_acceptance_datetime(
+                    recent.get("acceptanceDateTime", [None] * count)[i]
+                ),
                 "report_date": recent["reportDate"][i] or None,
                 "primary_doc": recent["primaryDocument"][i],
                 "items": recent.get("items", [""] * count)[i],

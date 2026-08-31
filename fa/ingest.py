@@ -56,20 +56,35 @@ def upsert_company(conn, cik: int, ticker: str, name: str,
     )
 
 
+def register_filing(conn, cik: int, filing: dict) -> bool:
+    """Durably stage one exact SEC filing record without overwriting history."""
+    inserted = conn.execute(
+        """insert into filings (accession, cik, form, filing_date, report_date,
+                                items, primary_doc, acceptance_datetime)
+           values (%s, %s, %s, %s, %s, %s, %s, %s)
+           on conflict (accession) do nothing""",
+        (filing["accession"], cik, filing["form"], filing["filing_date"],
+         filing.get("report_date"), filing.get("items"), filing.get("primary_doc"),
+         filing.get("acceptance_datetime")))
+    if inserted.rowcount == 0 and filing.get("acceptance_datetime") is not None:
+        # Rows created before freshness telemetry are backfilled only from the
+        # exact SEC value; an existing timestamp is never overwritten.
+        conn.execute(
+            """update filings
+               set acceptance_datetime = %s
+               where accession = %s and acceptance_datetime is null""",
+            (filing["acceptance_datetime"], filing["accession"]),
+        )
+    return inserted.rowcount > 0
+
+
 def register_filings(conn, client: EdgarClient, cik: int, since: str) -> int:
     """Insert pending filing rows. Only earnings 8-Ks (Item 2.02) qualify."""
     registered = 0
     for filing in client.iter_filings(cik, INGEST_FORMS, since=since):
         if filing["form"] == "8-K" and "2.02" not in (filing["items"] or ""):
             continue
-        inserted = conn.execute(
-            """insert into filings (accession, cik, form, filing_date, report_date,
-                                    items, primary_doc)
-               values (%s, %s, %s, %s, %s, %s, %s) on conflict do nothing""",
-            (filing["accession"], cik, filing["form"], filing["filing_date"],
-             filing["report_date"], filing["items"], filing["primary_doc"]))
-        # psycopg reports zero affected rows when the accession already exists.
-        registered += max(0, inserted.rowcount)
+        registered += int(register_filing(conn, cik, filing))
     conn.commit()
     return registered
 
