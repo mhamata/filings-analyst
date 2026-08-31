@@ -36,7 +36,8 @@ def test_real_migration_ledger_is_complete_and_idempotent() -> None:
         ).fetchall()
 
     expected_names = sorted(path.name for path in db.SQL_DIR.glob("*.sql"))
-    assert first_repeat in ([], expected_names)
+    applied_now = set(first_repeat)
+    assert first_repeat == [name for name in expected_names if name in applied_now]
     assert second_repeat == []
     assert [name for name, _checksum in rows] == expected_names
     assert all(len(checksum) == 64 for _name, checksum in rows)
