@@ -3,7 +3,7 @@
   "configurations": [
     {
       "name": "filings-analyst-ui",
-      "runtimeExecutable": "/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python",
+      "runtimeExecutable": "${workspaceFolder}/.venv/bin/python",
       "runtimeArgs": [
         "-m",
         "streamlit",
@@ -20,7 +20,7 @@
     },
     {
       "name": "judge-grading",
-      "runtimeExecutable": "/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python",
+      "runtimeExecutable": "${workspaceFolder}/.venv/bin/python",
       "runtimeArgs": [
         "-m",
         "streamlit",
