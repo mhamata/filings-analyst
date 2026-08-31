@@ -24,6 +24,7 @@ import threading
 import time
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlparse
 
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
@@ -36,8 +37,10 @@ from fa.graph import BYOK_KEY, ENRICH_ENABLED, build_graph
 from fa.ingestion_jobs import company_readiness
 
 _graph = None
+_standalone_graph = None
 _checkpoint_pool: ConnectionPool | None = None
 _graph_init_lock = threading.Lock()
+_standalone_graph_init_lock = threading.Lock()
 _agent_graph_init_lock = threading.Lock()
 
 if settings.answer_max_concurrency < 1:
@@ -49,6 +52,7 @@ _answer_slots = threading.BoundedSemaphore(settings.answer_max_concurrency)
 _PROMPT_VERSION = "filings-answer-v2"
 _CONFIG_VERSION = "pooled-graph-v2"
 _OPERATOR_SPEND_LOCK = 7_640_913_217
+_RESPONSE_CACHE_LOCK = 7_640_913_218
 
 _EVENT_LABELS = {
     "rewrite": "Restating the question",
@@ -135,6 +139,17 @@ def _get_graph():
             _graph = graph
             _checkpoint_pool = pool
     return _graph
+
+
+def _get_standalone_graph():
+    """A process-wide graph with no checkpoint or conversation state."""
+    global _standalone_graph
+    if _standalone_graph is not None:
+        return _standalone_graph
+    with _standalone_graph_init_lock:
+        if _standalone_graph is None:
+            _standalone_graph = build_graph(checkpointer=None)
+    return _standalone_graph
 
 
 def _get_agent_graph():
@@ -402,14 +417,294 @@ def _refund_question(usage_identity: str) -> None:
         pass
 
 
+@dataclass(frozen=True)
+class _CacheLookup:
+    cache_key: str | None = None
+    corpus_version: int | None = None
+    response: dict[str, Any] | None = None
+
+
+def _response_cache_requested(
+    *,
+    standalone: bool,
+    include_context: bool,
+    enrichment_enabled: bool,
+    on_event: Any = None,
+    on_token: Any = None,
+) -> bool:
+    """Cache only a caller-asserted public request with no hidden context.
+
+    Eval-only context blocks are excluded because the cache deliberately stores
+    only the public response. Web background is excluded because its freshness
+    is not represented by the SEC corpus version. Callback presence is safe:
+    cache hits replay one progress event and the complete answer text.
+    """
+    return bool(
+        settings.response_cache_enabled
+        and standalone
+        and not include_context
+        and not enrichment_enabled
+    )
+
+
+def _response_cache_key(
+    question: str, context_ticker: str | None, corpus_version: int
+) -> str:
+    payload = {
+        "question": " ".join(question.split()),
+        "context_ticker": (context_ticker or "").strip().upper(),
+        "corpus_version": corpus_version,
+        "prompt_version": _PROMPT_VERSION,
+        "config_version": _CONFIG_VERSION,
+        "gen_model": settings.gen_model,
+        "fast_model": settings.fast_model,
+        "embed_model": settings.embed_model,
+        "context_budget_tokens": settings.context_budget_tokens,
+        "use_rerank": settings.use_rerank,
+    }
+    encoded = json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    ).encode("utf-8", errors="surrogatepass")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _cleanup_response_cache(connection) -> None:
+    """Remove at most one configured batch; repeated traffic converges."""
+    batch_size = settings.response_cache_cleanup_batch_size
+    connection.execute(
+        """delete from response_cache
+           where cache_key in (
+             select cache_key from response_cache
+             where expires_at <= now()
+             order by expires_at, cache_key
+             limit %s
+             for update skip locked
+           )""",
+        (batch_size,),
+    )
+    overflow_row = connection.execute(
+        """select greatest(count(*) - %s, 0)
+           from response_cache""",
+        (settings.response_cache_max_entries,),
+    ).fetchone()
+    overflow = min(int(overflow_row[0] if overflow_row else 0), batch_size)
+    if overflow:
+        connection.execute(
+            """delete from response_cache
+               where cache_key in (
+                 select cache_key from response_cache
+                 order by last_accessed_at, cache_key
+                 limit %s
+                 for update skip locked
+               )""",
+            (overflow,),
+        )
+
+
+def _lookup_response_cache(
+    question: str, context_ticker: str | None
+) -> _CacheLookup:
+    """Fail open: cache/schema trouble must never make answering unavailable."""
+    connection = None
+    try:
+        connection = db.connect()
+        corpus_version = operations.current_corpus_version(connection)
+        if corpus_version is None:
+            return _CacheLookup()
+        cache_key = _response_cache_key(question, context_ticker, corpus_version)
+        _cleanup_response_cache(connection)
+        row = connection.execute(
+            """select response
+               from response_cache
+               where cache_key = %s
+                 and corpus_version_id = %s
+                 and expires_at > now()
+               for update""",
+            (cache_key, corpus_version),
+        ).fetchone()
+        if row is None:
+            connection.commit()
+            return _CacheLookup(cache_key, corpus_version)
+        connection.execute(
+            """update response_cache
+               set last_accessed_at = now(), hit_count = hit_count + 1
+               where cache_key = %s""",
+            (cache_key,),
+        )
+        connection.commit()
+        response = row[0]
+        if not isinstance(response, dict):
+            return _CacheLookup(cache_key, corpus_version)
+        return _CacheLookup(cache_key, corpus_version, response)
+    except Exception:
+        if connection is not None:
+            try:
+                connection.rollback()
+            except Exception:
+                pass
+        return _CacheLookup()
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+def _is_sec_url(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    parsed = urlparse(value)
+    return parsed.scheme == "https" and (parsed.hostname or "").lower() in {
+        "sec.gov", "www.sec.gov"
+    }
+
+
+def _cacheable_response(result: dict[str, Any]) -> dict[str, Any] | None:
+    """Return the public response subset, or None when evidence is unsafe."""
+    citations = result.get("citations")
+    if (
+        result.get("error_code") is not None
+        or result.get("enrichment")
+        or result.get("source_state") not in {
+            "tier_1_xbrl", "tier_2_press_release", "sec_filing_text"
+        }
+        or not isinstance(result.get("answer"), str)
+        or not result["answer"].strip()
+        or not isinstance(citations, list)
+        or not citations
+        or not all(
+            isinstance(citation, dict) and _is_sec_url(citation.get("url"))
+            for citation in citations
+        )
+    ):
+        return None
+    return {
+        "answer": result["answer"],
+        "route": result.get("route", "narrative"),
+        "tier": result.get("tier"),
+        "citations": citations,
+        "suggestions": result.get("suggestions", []),
+        "enrichment": None,
+        "selected_accessions": result.get("selected_accessions", []),
+        "tickers": result.get("tickers", []),
+        "source_state": result["source_state"],
+    }
+
+
+def _store_response_cache(lookup: _CacheLookup, result: dict[str, Any]) -> None:
+    response = _cacheable_response(result)
+    if not response or lookup.cache_key is None or lookup.corpus_version is None:
+        return
+    connection = None
+    try:
+        connection = db.connect()
+        # Serialize writers so the configured maximum remains a hard bound for
+        # all writes made through the application, including multiple workers.
+        connection.execute("select pg_advisory_xact_lock(%s)", (_RESPONSE_CACHE_LOCK,))
+        _cleanup_response_cache(connection)
+        current_version = operations.current_corpus_version(connection)
+        count_row = connection.execute("select count(*) from response_cache").fetchone()
+        entry_count = int(count_row[0] if count_row else 0)
+        if current_version != lookup.corpus_version:
+            connection.rollback()
+            return
+        if entry_count > settings.response_cache_max_entries:
+            # A lowered operator limit converges by one bounded batch at a time;
+            # do not grow the table again before it reaches the new bound.
+            connection.commit()
+            return
+        if entry_count == settings.response_cache_max_entries:
+            connection.execute(
+                """delete from response_cache
+                   where cache_key = (
+                     select cache_key from response_cache
+                     order by last_accessed_at, cache_key
+                     limit 1 for update
+                   )"""
+            )
+        connection.execute(
+            """insert into response_cache
+                   (cache_key, corpus_version_id, prompt_version,
+                    config_version, response, expires_at)
+               values (%s, %s, %s, %s, %s,
+                       now() + make_interval(secs => %s))
+               on conflict (cache_key) do update
+                 set response = excluded.response,
+                     expires_at = excluded.expires_at,
+                     last_accessed_at = now()""",
+            (
+                lookup.cache_key,
+                lookup.corpus_version,
+                _PROMPT_VERSION,
+                _CONFIG_VERSION,
+                Jsonb(response),
+                settings.response_cache_ttl_seconds,
+            ),
+        )
+        connection.commit()
+    except Exception:
+        if connection is not None:
+            try:
+                connection.rollback()
+            except Exception:
+                pass
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+def _cached_result(response: dict[str, Any], *, started: float) -> dict[str, Any]:
+    latency_ms = int((time.perf_counter() - started) * 1000)
+    result = dict(response)
+    result.update({
+        "latency_ms": latency_ms,
+        "can_rate": True,
+        "error_code": None,
+        "timings": {
+            "nodes_ms": {}, "total_ms": latency_ms, "first_token_ms": None,
+            "cache_hit": True,
+        },
+        "usage": {
+            "input_tokens": 0, "output_tokens": 0, "total_tokens": 0,
+            "models": {},
+        },
+        "cost_usd": 0.0,
+        "cache_hit": True,
+        "conversation_continuable": False,
+    })
+    return result
+
+
+def _replay_cached_callbacks(
+    result: dict[str, Any], *, on_event: Any = None, on_token: Any = None
+) -> None:
+    """Keep a cache hit compatible with the live progress/streaming shell."""
+    if on_event:
+        try:
+            on_event("Using a verified cached filing answer")
+        except Exception:
+            pass
+    if on_token:
+        try:
+            on_token(result.get("answer", ""))
+        except Exception:
+            pass
+
+
 def answer(question: str, session_id: str = "", api_key: str | None = None,
            on_event=None, on_token=None, include_context: bool = False,
            enrich: bool | None = None,
-           context_ticker: str | None = None) -> dict:
+           context_ticker: str | None = None,
+           standalone: bool = False) -> dict:
     """on_event receives node labels; on_token receives generation text deltas
     (from the generate node only), so the UI can stream the draft as it forms.
     enrich turns web background on (UI default from settings); eval callers
-    pass False so benchmark and calibration runs never touch the web."""
+    pass False so benchmark and calibration runs never touch the web.
+
+    standalone is an explicit caller assertion that the question is complete,
+    public, and must not use conversation history. It is a terminal one-shot:
+    the result cannot be continued under session_id because no checkpoint is
+    read or written. Only that path is eligible for corpus-versioned response
+    reuse; ordinary chat is never cached.
+    """
     started = time.perf_counter()
     key = _effective_key(api_key)
     if not key:
@@ -431,21 +726,56 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
 
     operator_funded = _operator_key_is_in_use(api_key)
     usage_identity = _usage_identity(key, operator_funded=operator_funded)
+    enrichment_enabled = settings.web_enrich if enrich is None else enrich
+    cache_enabled = _response_cache_requested(
+        standalone=standalone,
+        include_context=include_context,
+        enrichment_enabled=enrichment_enabled,
+        on_event=on_event,
+        on_token=on_token,
+    )
+    cache_lookup = (
+        _lookup_response_cache(question, context_ticker)
+        if cache_enabled else _CacheLookup()
+    )
+    if cache_lookup.response is not None:
+        try:
+            reservation = _reserve_question(
+                usage_identity, operator_funded=operator_funded)
+            if not reservation.accepted:
+                route = ("quota_exceeded" if reservation.error_code in {
+                    "session_question_limit", "operator_daily_spend_limit"
+                } else "service_error")
+                return _error_result(
+                    reservation.message, route,
+                    reservation.error_code or "quota_unavailable",
+                    latency_ms=int((time.perf_counter() - started) * 1000))
+            cached = _cached_result(cache_lookup.response, started=started)
+            _replay_cached_callbacks(
+                cached, on_event=on_event, on_token=on_token
+            )
+            cached["query_id"] = _log_query(session_id, question, cached)
+            return cached
+        finally:
+            _answer_slots.release()
+
     usage = {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0, "models": {}}
     node_timings: dict[str, int] = defaultdict(int)
     first_token_ms: int | None = None
     merged: dict = {"question": question, "context_ticker": context_ticker,
                     "history": [{"role": "user", "content": question}]}
     token = BYOK_KEY.set(key)  # ContextVar, never near the checkpoint
-    enrich_token = ENRICH_ENABLED.set(
-        settings.web_enrich if enrich is None else enrich)
+    enrich_token = ENRICH_ENABLED.set(enrichment_enabled)
     try:
         try:
-            graph = _get_graph()
+            graph = _get_standalone_graph() if standalone else _get_graph()
         except Exception:
             return _error_result(
                 "The answer service is not ready. Please retry shortly.",
-                "service_error", "checkpoint_unavailable",
+                "service_error", (
+                    "answer_initialization_failed" if standalone
+                    else "checkpoint_unavailable"
+                ),
                 latency_ms=int((time.perf_counter() - started) * 1000))
 
         reservation = _reserve_question(
@@ -521,11 +851,15 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         "timings": {"nodes_ms": dict(node_timings), "total_ms": latency_ms,
                     "first_token_ms": first_token_ms},
         "usage": usage,
+        "cache_hit": False,
+        "conversation_continuable": not standalone,
     }
     if include_context:  # for the eval judge, never for the UI
         result["context_blocks"] = merged.get("blocks", [])
     result["cost_usd"] = _record_usage(
         usage_identity, usage, operator_funded=operator_funded)
+    if cache_enabled:
+        _store_response_cache(cache_lookup, result)
     result["query_id"] = _log_query(session_id, question, result)
     return result
 

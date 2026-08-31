@@ -15,6 +15,7 @@ so fusion uses only the ranks: each list contributes 1 / (k + rank).
 """
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
@@ -138,8 +139,18 @@ class RrfFusionRetriever(BaseRetriever):
                                 run_manager: CallbackManagerForRetrieverRun) -> list[Document]:
         scores: dict[int, float] = {}
         best_document: dict[int, Document] = {}
-        for retriever in self.retrievers:
-            for rank, document in enumerate(retriever.invoke(query), start=1):
+        # Dense embedding search and lexical full-text search use independent
+        # database connections and have no ordering dependency. map() preserves
+        # the declared retriever order so fusion/tie behavior stays deterministic.
+        if len(self.retrievers) <= 1:
+            result_sets = [retriever.invoke(query) for retriever in self.retrievers]
+        else:
+            with ThreadPoolExecutor(max_workers=len(self.retrievers)) as executor:
+                result_sets = list(executor.map(
+                    lambda retriever: retriever.invoke(query), self.retrievers
+                ))
+        for documents in result_sets:
+            for rank, document in enumerate(documents, start=1):
                 chunk_id = document.metadata["chunk_id"]
                 scores[chunk_id] = scores.get(chunk_id, 0.0) + 1.0 / (self.rrf_k + rank)
                 best_document.setdefault(chunk_id, document)

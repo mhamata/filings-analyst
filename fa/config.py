@@ -90,6 +90,13 @@ class Settings:
     model_request_timeout_seconds: float
     model_max_retries: int
 
+    # Response reuse is opt-in per request. The cache only accepts standalone,
+    # public SEC-grounded answers and is invalidated by corpus/config changes.
+    response_cache_enabled: bool
+    response_cache_ttl_seconds: int
+    response_cache_max_entries: int
+    response_cache_cleanup_batch_size: int
+
     # Optional operator-budget guard. A zero limit disables it. When enabled,
     # all four token prices must be configured so recorded usage has an exact,
     # operator-controlled dollar conversion instead of a guessed price.
@@ -135,6 +142,13 @@ settings = Settings(
     model_request_timeout_seconds=float(
         os.environ.get("MODEL_REQUEST_TIMEOUT_SECONDS", "60")),
     model_max_retries=int(os.environ.get("MODEL_MAX_RETRIES", "2")),
+    response_cache_enabled=_boolean("RESPONSE_CACHE_ENABLED", True),
+    response_cache_ttl_seconds=int(
+        os.environ.get("RESPONSE_CACHE_TTL_SECONDS", "3600")),
+    response_cache_max_entries=int(
+        os.environ.get("RESPONSE_CACHE_MAX_ENTRIES", "1000")),
+    response_cache_cleanup_batch_size=int(
+        os.environ.get("RESPONSE_CACHE_CLEANUP_BATCH_SIZE", "100")),
     operator_daily_spend_limit_usd=float(
         os.environ.get("OPERATOR_DAILY_SPEND_LIMIT_USD", "0")),
     gen_input_cost_per_million_tokens=float(
@@ -218,6 +232,17 @@ def validate_settings(value: Settings) -> None:
     )
     if value.model_max_retries < 0:
         errors.append("MODEL_MAX_RETRIES must not be negative")
+    positive("RESPONSE_CACHE_TTL_SECONDS", value.response_cache_ttl_seconds)
+    positive("RESPONSE_CACHE_MAX_ENTRIES", value.response_cache_max_entries)
+    positive(
+        "RESPONSE_CACHE_CLEANUP_BATCH_SIZE",
+        value.response_cache_cleanup_batch_size,
+    )
+    if value.response_cache_cleanup_batch_size > value.response_cache_max_entries:
+        errors.append(
+            "RESPONSE_CACHE_CLEANUP_BATCH_SIZE must not exceed "
+            "RESPONSE_CACHE_MAX_ENTRIES"
+        )
 
     prices = (
         value.gen_input_cost_per_million_tokens,
