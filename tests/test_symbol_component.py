@@ -41,3 +41,23 @@ def test_component_keeps_short_query_guard():
     """Name-substring matches need 3+ characters in both implementations."""
     source = COMPONENT.read_text(encoding="utf-8")
     assert "q.length >= 3" in source
+
+
+def test_component_exposes_complete_combobox_semantics():
+    source = COMPONENT.read_text(encoding="utf-8")
+
+    for expected in [
+        '<label id="query-label"', 'role="combobox"',
+        'aria-autocomplete="list"', 'aria-expanded="false"',
+        'aria-controls="ticker-options"', 'aria-activedescendant',
+        'role="listbox"', 'role", "option"', 'aria-selected',
+        'role="status"', 'aria-live="polite"',
+    ]:
+        assert expected in source
+
+
+def test_component_supports_standard_listbox_keyboard_navigation():
+    source = COMPONENT.read_text(encoding="utf-8")
+
+    for key in ["ArrowDown", "ArrowUp", "Home", "End", "Enter", "Escape"]:
+        assert f'ev.key === "{key}"' in source

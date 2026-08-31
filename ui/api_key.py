@@ -23,6 +23,8 @@ from __future__ import annotations
 import requests
 import streamlit as st
 
+from ui import safety
+
 _SESSION_FIELD = "user_openai_api_key"
 
 
@@ -61,10 +63,10 @@ def sidebar_section() -> None:
     key = current_key()
     if key:
         st.markdown(
-            f'<div class="fa-side-hint">Key {masked(key)} is active for this session '
+            f'<div class="fa-side-hint">Key {safety.escape(masked(key))} is active for this session '
             'and sent only to OpenAI.</div>', unsafe_allow_html=True)
         if feedback:
-            st.markdown(f'<div class="fa-side-hint">{feedback}</div>',
+            st.markdown(f'<div class="fa-side-hint">{safety.escape(feedback)}</div>',
                         unsafe_allow_html=True)
         with st.container(key="keyrow"):
             if st.button("Remove key", key="key_clear"):
@@ -88,7 +90,8 @@ def sidebar_section() -> None:
             st.session_state["api_key_feedback"] = message
             st.rerun()
     if feedback:
-        st.markdown(f'<div class="fa-side-hint">{feedback}</div>', unsafe_allow_html=True)
+        st.markdown(f'<div class="fa-side-hint">{safety.escape(feedback)}</div>',
+                    unsafe_allow_html=True)
     st.markdown(
         '<div class="fa-side-hint">Use a project-scoped key with a monthly spending '
         'cap. Kept in session memory only; never stored or logged.</div>',

@@ -6,7 +6,7 @@ Colors always come from theme.palette() so dark/light stay in sync.
 """
 from __future__ import annotations
 
-import html
+import math
 import re
 from pathlib import Path
 
@@ -15,7 +15,7 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as st_components
 
-from ui import api_key, data, market_data, theme
+from ui import api_key, data, market_data, safety, theme
 
 _NUMBER_RE = re.compile(r"(\$[\d,]+(?:\.\d+)?[BMK]?|[+\-]?\d+(?:\.\d+)?%)")
 _CREF_RE = re.compile(r"\[(W?\d+|F\d*)\]")
@@ -44,13 +44,13 @@ def _route_badge(route: str) -> tuple[str, str]:
 
 def pill(text: str, color: str) -> str:
     return (f'<span class="fa-pill" style="color:{color};border-color:{color}55;'
-            f'background:{color}14;">{text}</span>')
+            f'background:{color}14;">{safety.escape(text)}</span>')
 
 
 def form_pill(form: str) -> str:
     color = _form_color(form)
     return (f'<span class="fa-form-pill" style="color:{color};border-color:{color}55;'
-            f'background:{color}14;">{form}</span>')
+            f'background:{color}14;">{safety.escape(form)}</span>')
 
 
 def _delta_html(value: float, suffix: str = "%") -> str:
@@ -59,12 +59,26 @@ def _delta_html(value: float, suffix: str = "%") -> str:
     return f'<span class="{css_class}">{arrow} {abs(value):.1f}{suffix}</span>'
 
 
-def _decorate(text: str) -> str:
+def _decorate(text: str, anchor_prefix: str = "source",
+              available_markers: list[str] | None = None) -> str:
     """Escape, then add number highlighting, citation chips, paragraphs, and
     real list markup for hyphen bullets (used when the user asks for a list)."""
-    escaped = html.escape(text)
+    escaped = safety.escape(text)
     escaped = _NUMBER_RE.sub(r'<span class="num">\1</span>', escaped)
-    escaped = _CREF_RE.sub(r'<span class="cref">[\1]</span>', escaped)
+
+    def citation_link(match: re.Match) -> str:
+        marker = match.group(1)
+        target_marker = marker
+        if marker.upper() == "F" and available_markers:
+            target_marker = next(
+                (candidate for candidate in available_markers
+                 if candidate.upper().startswith("F")), marker)
+        anchor = f"{anchor_prefix}-{target_marker.lower()}"
+        return (f'<a class="cref" href="#{safety.escape(anchor)}" '
+                f'aria-label="Go to source {safety.escape(marker)}">'
+                f'[{safety.escape(marker)}]</a>')
+
+    escaped = _CREF_RE.sub(citation_link, escaped)
 
     pieces: list[str] = []
     bullets: list[str] = []
@@ -101,6 +115,35 @@ def _hex_to_rgba(hex_color: str, alpha: float) -> str:
     return f"rgba({r},{g},{b},{alpha})"
 
 
+def _query_choice(name: str, choices, default: str) -> str:
+    """Read one allowlisted URL state value without trusting query text."""
+    raw = st.query_params.get(name, default)
+    if isinstance(raw, list):
+        raw = raw[-1] if raw else default
+    return str(raw) if str(raw) in choices else default
+
+
+def _set_query_choice(name: str, value: str) -> None:
+    if st.query_params.get(name) != value:
+        st.query_params[name] = value
+
+
+def _finite_frame(frame: object, x_column: str, y_column: str,
+                  *, minimum_rows: int = 2) -> pd.DataFrame | None:
+    """Normalize chart data and fail closed before producing a Vega spec."""
+    if not isinstance(frame, pd.DataFrame) or frame.empty:
+        return None
+    if x_column not in frame.columns or y_column not in frame.columns:
+        return None
+    normalized = frame[[x_column, y_column]].copy()
+    normalized[y_column] = pd.to_numeric(normalized[y_column], errors="coerce")
+    if len(normalized) < minimum_rows or normalized.isna().any().any():
+        return None
+    if not normalized[y_column].map(lambda value: math.isfinite(float(value))).all():
+        return None
+    return normalized
+
+
 # ------------------------------------------------------------------ sidebar --
 
 def sidebar() -> None:
@@ -135,17 +178,17 @@ def sidebar() -> None:
                     unsafe_allow_html=True)
         feed_rows = "".join(
             f'<div class="fa-feed-item">{form_pill(f["form"])}'
-            f'<div><div class="who">{f["ticker"]}</div>'
-            f'<div class="what">{f["what"]}</div></div>'
-            f'<div class="when">{f["when"]}</div></div>'
+            f'<div><div class="who">{safety.escape(f["ticker"])}</div>'
+            f'<div class="what">{safety.escape(f["what"])}</div></div>'
+            f'<div class="when">{safety.escape(f["when"])}</div></div>'
             for f in feed.filings)
         if not feed_rows:
             feed_rows = (f'<div class="fa-side-hint">'
-                         f'{html.escape(feed.message or "No recent filings available.")}</div>')
+                         f'{safety.escape(feed.message or "No recent filings available.")}</div>')
         st.markdown(feed_rows, unsafe_allow_html=True)
 
         st.markdown(
-            f'<div class="fa-side-foot">Feed source: {html.escape(feed.source)}. '
+            f'<div class="fa-side-foot">Feed source: {safety.escape(feed.source)}. '
             'Answer sources are cited individually. Quotes are delayed and display-only.<br>'
             'Explains filings. <b>Not investment advice.</b></div>',
             unsafe_allow_html=True)
@@ -164,7 +207,13 @@ _symsearch = st_components.declare_component("symsearch", path=str(_SYMSEARCH_DI
 def symbol_search() -> str:
     """Trading-terminal symbol typeahead. Returns the selected ticker."""
     state = st.session_state
-    state.setdefault("company_ticker", "AAPL")
+    if "company_ticker" not in state:
+        requested_ticker = str(st.query_params.get("ticker", "AAPL")).upper()
+        try:
+            available = set(data.universe())
+        except Exception:
+            available = set()
+        state.company_ticker = requested_ticker if requested_ticker in available else "AAPL"
 
     data.ensure_symbol_file(_SYMSEARCH_DIR / "tickers.json")
     p = theme.palette()
@@ -180,7 +229,14 @@ def symbol_search() -> str:
         key="symsearch_box", default=None)
 
     if picked and picked.get("ticker"):
-        state.company_ticker = picked["ticker"]
+        candidate = str(picked["ticker"]).upper()
+        try:
+            valid_candidate = candidate in data.universe()
+        except Exception:
+            valid_candidate = False
+        if valid_candidate:
+            state.company_ticker = candidate
+    _set_query_choice("ticker", state.company_ticker)
     return state.company_ticker
 
 
@@ -203,8 +259,8 @@ def page_header() -> None:
     st.markdown(
         f'<div class="fa-page-head"><h1>Filings Analyst</h1>{mode_pill}</div>'
         '<div class="fa-page-sub">Plain-English answers over 10-K, 10-Q, and 8-K filings. '
-        f'{html.escape(source_copy)}</div>'
-        f'<div class="fa-runtime-note">{html.escape(runtime.detail)}</div>',
+        f'{safety.escape(source_copy)}</div>'
+        f'<div class="fa-runtime-note">{safety.escape(runtime.detail)}</div>',
         unsafe_allow_html=True)
 
 
@@ -222,12 +278,12 @@ def _price_chart(df, range_key: str, up: bool, previous_close: float | None) -> 
     pad = (high - low) * 0.06 or max(high * 0.01, 0.5)
 
     floor = low - pad
-    x = alt.X("ts:T", axis=alt.Axis(format=axis_fmt, labelColor=p["muted"], labelFontSize=10,
+    x = alt.X("ts:T", axis=alt.Axis(format=axis_fmt, labelColor=p["muted"], labelFontSize=12,
                                     grid=False, title=None, domainOpacity=0, tickOpacity=0))
     y = alt.Y("price:Q",
               scale=alt.Scale(domain=[floor, high + pad], zero=False, nice=False),
               axis=alt.Axis(format=",.2f", orient="right", labelColor=p["muted"],
-                            labelFontSize=10, title=None, gridColor=p["grid"],
+                            labelFontSize=12, title=None, gridColor=p["grid"],
                             domainOpacity=0, tickOpacity=0))
     hover = alt.selection_point(fields=["ts"], nearest=True, on="mouseover",
                                 clear="mouseout", empty=False)
@@ -301,31 +357,40 @@ def market_overview(ticker: str) -> None:
         ah_html = (f'<span class="ah">After hours ${after_hours["price"]:,.2f} '
                    f'({after_hours["change_pct"]:+.2f}%)</span>')
     st.markdown(
-        f'<div class="fa-qcap">Market overview · {exchange} · delayed quotes, display only</div>'
+        f'<div class="fa-qcap">Market overview · {safety.escape(exchange)} · delayed quotes, display only</div>'
         f'<div class="fa-qhero"><span class="px">${quote["price"]:,.2f}</span>'
         f'<span class="chg" style="color:{color};">{quote["change"]:+,.2f} '
         f'({quote["change_pct"]:+.2f}%)</span>{ah_html}</div>',
         unsafe_allow_html=True)
 
     with st.container(key="seg-range"):
+        state = st.session_state
+        state.setdefault("range_pick", _query_choice("range", market_data.RANGES, "1D"))
         range_key = st.radio("Range", list(market_data.RANGES), horizontal=True,
                              label_visibility="collapsed", key="range_pick")
+        _set_query_choice("range", range_key)
     history = market_data.price_history(ticker, range_key)
-    if history is not None:
+    chart_data = _finite_frame(history, "ts", "price")
+    if chart_data is not None:
+        chart_data["ts"] = pd.to_datetime(chart_data["ts"], errors="coerce")
+        if chart_data["ts"].isna().any():
+            chart_data = None
+    if chart_data is not None:
         if range_key == "1D":
             period_up = quote["change_pct"] >= 0
         else:
-            period_up = float(history["price"].iloc[-1]) >= float(history["price"].iloc[0])
+            period_up = (float(chart_data["price"].iloc[-1]) >=
+                         float(chart_data["price"].iloc[0]))
         st.altair_chart(
-            _price_chart(history, range_key, period_up, quote.get("previous_close")),
+            _price_chart(chart_data, range_key, period_up, quote.get("previous_close")),
             width="stretch", theme=None)
     else:
         st.caption("Chart unavailable for this range.")
 
     if rows:
         cells = "".join(
-            f'<div class="fa-stat"><span class="l">{label}</span>'
-            f'<span class="v">{value}</span></div>' for label, value in rows)
+            f'<div class="fa-stat"><span class="l">{safety.escape(label)}</span>'
+            f'<span class="v">{safety.escape(value)}</span></div>' for label, value in rows)
         st.markdown(f'<div class="fa-stats">{cells}</div>', unsafe_allow_html=True)
 
     if profile.get("summary"):
@@ -334,32 +399,69 @@ def market_overview(ticker: str) -> None:
                 profile.get("sector"), profile.get("industry"),
                 f"{profile['employees']} employees" if profile.get("employees") else None) if bit]
             website = profile.get("website")
-            meta = " · ".join(meta_bits)
+            meta = " · ".join(safety.escape(bit) for bit in meta_bits)
             if website:
-                meta += f' · <a href="{website}" target="_blank">{website.replace("https://", "").rstrip("/")}</a>'
+                website_label = str(website).removeprefix("https://").rstrip("/")
+                website_link = safety.external_link(
+                    website_label, website, aria_label="Open company website in a new tab")
+                meta += f" · {website_link}"
             st.markdown(
                 f'<div class="fa-about-meta">{meta}</div>'
-                f'<div class="fa-about-text">{html.escape(profile["summary"])}</div>',
+                f'<div class="fa-about-text">{safety.escape(profile["summary"])}</div>',
                 unsafe_allow_html=True)
 
 
 def _metric_cards(ov: dict) -> str:
     cards = [
-        ("Revenue", f"${ov['revenue_b']:,.1f}B", _delta_html(ov["revenue_yoy"] * 100)),
-        ("Net income", f"${ov['net_income_b']:,.1f}B", _delta_html(ov["net_income_yoy"] * 100)),
-        ("Diluted EPS", f"${ov['eps']:.2f}", _delta_html(ov["eps_yoy"] * 100)),
+        ("revenue", "Revenue", f"${ov['revenue_b']:,.1f}B",
+         _delta_html(ov["revenue_yoy"] * 100)),
+        ("net_income", "Net income", f"${ov['net_income_b']:,.1f}B",
+         _delta_html(ov["net_income_yoy"] * 100)),
+        ("eps", "Diluted EPS", f"${ov['eps']:.2f}",
+         _delta_html(ov["eps_yoy"] * 100)),
     ]
     if ov.get("gross_margin") is not None:  # some filers tag no gross profit
-        cards.append(("Gross margin", f"{ov['gross_margin'] * 100:.1f}%",
+        cards.append(("gross_margin", "Gross margin", f"{ov['gross_margin'] * 100:.1f}%",
                       _delta_html(ov["gross_margin_pp"], suffix=" pp")))
-    period = html.escape(str(ov.get("period") or "Period unavailable"))
-    filed = html.escape(str(ov.get("filed_date") or "filing date unavailable"))
-    source = html.escape(str(ov.get("source") or "source unavailable"))
-    provenance = f'<div class="src">{period} · {filed} · {source}</div>'
+
+    provenance_map = ov.get("metric_provenance") or {}
+
+    def provenance_for(metric_key: str) -> str:
+        metric_source = provenance_map.get(metric_key) or {}
+        period = metric_source.get("period") or metric_source.get("period_end") or ov.get("period")
+        filed = metric_source.get("filed_date") or ov.get("filed_date")
+        form = metric_source.get("form")
+        source = metric_source.get("source") or ov.get("source")
+        concept = metric_source.get("concept")
+        accessions = metric_source.get("accessions") or metric_source.get("accession")
+        if isinstance(accessions, (list, tuple, set)):
+            accessions = ", ".join(str(accession) for accession in accessions if accession)
+        bits = [
+            str(bit) for bit in (form, period or "Period unavailable",
+                                 filed or "Filing date unavailable", source or "Source unavailable")
+            if bit
+        ]
+        if concept:
+            bits.append(str(concept))
+        if accessions:
+            bits.append(f"Accession {accessions}")
+        if metric_source.get("derived"):
+            bits.append(str(metric_source.get("formula") or "Derived value"))
+        source_url = metric_source.get("url") or metric_source.get("filing_url")
+        safe_url = safety.safe_https_url(source_url, expected_hosts=safety.SEC_HOSTS)
+        rendered_bits = [safety.escape(bit) for bit in bits]
+        if safe_url:
+            rendered_bits.append(safety.external_link(
+                "Open filing", safe_url, expected_hosts=safety.SEC_HOSTS,
+                aria_label=f"Open {metric_key.replace('_', ' ')} source filing in a new tab"))
+        return '<div class="src">' + " · ".join(rendered_bits) + "</div>"
+
     cells = "".join(
-        f'<div class="fa-card"><div class="k">{label}</div><div class="v">{value}</div>'
-        f'<div class="d">{delta} <span class="lbl">YoY</span></div>{provenance}</div>'
-        for label, value, delta in cards)
+        f'<div class="fa-card"><div class="k">{safety.escape(label)}</div>'
+        f'<div class="v">{value}</div>'
+        f'<div class="d">{delta} <span class="lbl">YoY</span></div>'
+        f'{provenance_for(metric_key)}</div>'
+        for metric_key, label, value, delta in cards)
     return f'<div class="fa-cards">{cells}</div>'
 
 
@@ -369,9 +471,10 @@ def trend_chart(ticker: str, metric: str) -> alt.Chart | None:
         rows = data.metric_series(ticker, metric)
     except data.DataUnavailable:
         return None
-    if len(rows) < 2:
-        return None
     df = pd.DataFrame(rows, columns=["quarter", "value"])
+    df = _finite_frame(df, "quarter", "value")
+    if df is None:
+        return None
     is_margin = metric == "gross_margin"
     is_eps = metric == "eps"
     axis_format = ".0%" if is_margin else ("$.2f" if is_eps else "$.0f")
@@ -380,11 +483,11 @@ def trend_chart(ticker: str, metric: str) -> alt.Chart | None:
     base = alt.Chart(df).encode(
         x=alt.X("quarter:N", sort=None,
                 axis=alt.Axis(labelAngle=0, labelColor=p["muted"],
-                              labelFontSize=10, title=None, domainOpacity=0)),
+                              labelFontSize=12, title=None, domainOpacity=0)),
         y=alt.Y("value:Q",
                 scale=alt.Scale(zero=not (is_margin or is_eps)),
                 axis=alt.Axis(format=axis_format, labelColor=p["muted"],
-                              labelFontSize=10, title=None,
+                              labelFontSize=12, title=None,
                               gridColor=p["grid"], domainOpacity=0, tickOpacity=0)),
         tooltip=[alt.Tooltip("quarter:N", title="Quarter"),
                  alt.Tooltip("value:Q", title="Value", format=tooltip_format)],
@@ -419,7 +522,7 @@ def company_strip(ticker: str) -> None:
     else:
         status = pill("NOT INGESTED YET", p["route_out_of_scope"])
     st.markdown(
-        f'<div class="fa-co-head"><span class="co-name">{html.escape(name)}</span>'
+        f'<div class="fa-co-head"><span class="co-name">{safety.escape(name)}</span>'
         f'{pill(ticker, p["accent"])}{status}'
         f'<span class="co-meta">{cik_text}</span></div>',
         unsafe_allow_html=True)
@@ -441,11 +544,15 @@ def company_strip(ticker: str) -> None:
         chart_col, filings_col = st.columns([7, 4], gap="medium")
         with chart_col:
             with st.container(key="seg-metric"):
+                metric_choices = ["revenue", "net_income", "eps", "gross_margin"]
+                st.session_state.setdefault(
+                    "metric_pick", _query_choice("metric", metric_choices, "revenue"))
                 metric = st.radio(
-                    "Metric", ["revenue", "net_income", "eps", "gross_margin"],
+                    "Metric", metric_choices,
                     format_func=lambda m: {"revenue": "Revenue", "net_income": "Net income",
                                            "eps": "Diluted EPS", "gross_margin": "Gross margin"}[m],
-                    horizontal=True, label_visibility="collapsed")
+                    horizontal=True, label_visibility="collapsed", key="metric_pick")
+                _set_query_choice("metric", metric)
             chart = trend_chart(ticker, metric)
             if chart is not None:
                 st.altair_chart(chart, width="stretch")
@@ -467,8 +574,8 @@ def company_strip(ticker: str) -> None:
                               "its recent filings for parsing, XBRL loading, and indexing.")
             st.markdown(
                 f'<div class="fa-panel"><div class="fa-panel-title">'
-                f'{html.escape(panel_title)}</div><div class="note">'
-                f'{html.escape(panel_note)}</div></div>', unsafe_allow_html=True)
+                f'{safety.escape(panel_title)}</div><div class="note">'
+                f'{safety.escape(panel_note)}</div></div>', unsafe_allow_html=True)
             if data.can_ingest():
                 with st.container(key="ingestrow"):
                     if st.button(f"Ingest {ticker} now", key=f"ingest_{ticker}"):
@@ -498,17 +605,23 @@ def company_strip(ticker: str) -> None:
 
 def _filings_panel(ticker: str, result: data.FilingsResult) -> None:
     if result.filings:
-        rows = "".join(
-            f'<div class="fa-filing-row">{form_pill(f["form"])}'
-            f'<span class="t">{html.escape(f["title"])}</span>'
-            f'<span class="dt">{f["date"]}</span>'
-            f'<a href="{f["url"]}" target="_blank">↗</a></div>'
-            for f in result.filings)
+        rows_list = []
+        for filing in result.filings:
+            link = safety.external_link(
+                "Open filing", filing.get("url"), expected_hosts=safety.SEC_HOSTS,
+                aria_label=(f"Open {filing.get('form', 'SEC')} filing in a new tab"))
+            rows_list.append(
+                f'<div class="fa-filing-row">{form_pill(filing.get("form", "Filing"))}'
+                f'<span class="t">{safety.escape(filing.get("title", "SEC filing"))}</span>'
+                f'<span class="dt">{safety.escape(filing.get("date", "Date unavailable"))}</span>'
+                f'<span class="filing-link">{link}</span></div>')
+        rows = "".join(rows_list)
     else:
-        rows = f'<div class="note">{html.escape(result.message or "No filings available.")}</div>'
+        rows = f'<div class="note">{safety.escape(result.message or "No filings available.")}</div>'
     st.markdown(
-        f'<div class="fa-panel"><div class="fa-panel-title">Recent filings · {ticker} '
-        f'· {html.escape(result.source)}</div>{rows}</div>', unsafe_allow_html=True)
+        f'<div class="fa-panel"><div class="fa-panel-title">Recent filings · '
+        f'{safety.escape(ticker)} · {safety.escape(result.source)}</div>{rows}</div>',
+        unsafe_allow_html=True)
 
 
 # --------------------------------------------------------------------- chat --
@@ -549,25 +662,107 @@ def followup_chips(questions: list[str], index: int) -> None:
 
 
 def user_message(text: str) -> None:
-    st.markdown(f'<div class="fa-user-q">{html.escape(text)}</div>', unsafe_allow_html=True)
+    st.markdown(f'<div class="fa-user-q">{safety.escape(text)}</div>', unsafe_allow_html=True)
 
 
 def setup_required(message: str) -> None:
     st.markdown(
-        f'<div class="fa-setup"><b>Setup required</b><span>{html.escape(message)}</span></div>',
+        f'<div class="fa-setup"><b>Setup required</b><span>{safety.escape(message)}</span></div>',
         unsafe_allow_html=True)
 
 
 def chat_footer(ticker: str, web_enrichment: bool) -> None:
     web = "web background on" if web_enrichment else "filings only"
     st.markdown(
-        f'<div class="fa-disclaimer"><b>Context: {html.escape(ticker)}</b> · {web} · '
+        f'<div class="fa-disclaimer"><b>Context: {safety.escape(ticker)}</b> · {safety.escape(web)} · '
         'Explains SEC filings; not investment advice. Verify sources before acting.</div>',
         unsafe_allow_html=True)
 
 
+def _citation_identity(citation: dict) -> dict[str, str]:
+    """Normalize rich fact citations and older header-only passage citations."""
+    header = str(citation.get("header") or "")
+    parts = [part.strip() for part in header.split("|") if part.strip()]
+    if parts and parts[0].upper() == "BACKGROUND":
+        parts = parts[1:]
+    company = str(citation.get("company") or (parts[0] if parts else "Company unavailable"))
+    form_part = str(citation.get("form") or (parts[1] if len(parts) > 1 else "Form unavailable"))
+    form_match = re.match(r"([^()]+?)(?:\s*\(([^)]+)\))?$", form_part)
+    form = (form_match.group(1).strip() if form_match else form_part) or "Form unavailable"
+    parenthetical = form_match.group(2).strip() if form_match and form_match.group(2) else ""
+    filed = str(citation.get("filed_date") or citation.get("filing_date") or "")
+    period = str(citation.get("period_label") or citation.get("period_end")
+                 or citation.get("frame") or "")
+    if parenthetical.lower().startswith("filed ") and not filed:
+        filed = parenthetical[6:].strip()
+    elif parenthetical.lower().startswith("period ended ") and not period:
+        period = parenthetical[13:].strip()
+    section = str(citation.get("section") or citation.get("section_label")
+                  or (" | ".join(parts[2:]) if len(parts) > 2 else ""))
+    ticker = str(citation.get("ticker") or "")
+    if not ticker and company and company != "Company unavailable":
+        try:
+            ticker = next(
+                (symbol for symbol, metadata in data.directory().items()
+                 if str(metadata.get("name", "")).casefold() == company.casefold()), "")
+        except Exception:
+            ticker = ""
+    return {
+        "company": company,
+        "ticker": ticker or "Ticker unavailable",
+        "form": form,
+        "filed": filed or "Not provided",
+        "period": period or "Not provided",
+        "section": section,
+        "accession": str(citation.get("accession") or ""),
+    }
+
+
+def _source_card(citation: dict, *, anchor_prefix: str,
+                 synthetic: bool = False) -> str:
+    marker = str(citation.get("n") or "?")
+    marker_slug = re.sub(r"[^a-z0-9_-]", "", marker.lower()) or "unknown"
+    identity = _citation_identity(citation)
+    details = [
+        f'<span><b>Filed</b> {safety.escape(identity["filed"])}</span>',
+        f'<span><b>Period</b> {safety.escape(identity["period"])}</span>',
+    ]
+    if identity["section"]:
+        details.append(f'<span><b>Section</b> {safety.escape(identity["section"])}</span>')
+    if identity["accession"]:
+        details.append(f'<span><b>Accession</b> {safety.escape(identity["accession"])}</span>')
+
+    if synthetic:
+        link_label = "Browse real SEC filings (not evidence for this synthetic example)"
+    else:
+        link_label = ("Open cited passage" if safety.is_https_deep_link(
+            citation.get("url"), expected_hosts=safety.SEC_HOSTS) else "Open filing")
+    link = safety.external_link(
+        link_label, citation.get("url"), expected_hosts=safety.SEC_HOSTS,
+        aria_label=f"{link_label} in a new tab")
+    synthetic_note = (
+        '<div class="synthetic-note">Synthetic example: the excerpt below is illustrative. '
+        'The SEC link is provided only for browsing and does not support this demo claim.</div>'
+        if synthetic else ""
+    )
+    return (
+        f'<article class="fa-cite" id="{safety.escape(anchor_prefix)}-{marker_slug}" '
+        f'aria-labelledby="{safety.escape(anchor_prefix)}-{marker_slug}-title">'
+        f'<div class="n" aria-hidden="true">[{safety.escape(marker)}]</div><div class="cite-main">'
+        f'<div class="hd" id="{safety.escape(anchor_prefix)}-{marker_slug}-title">'
+        f'{safety.escape(identity["company"])} ({safety.escape(identity["ticker"])}) · '
+        f'{safety.escape(identity["form"])}</div>'
+        f'<div class="cite-meta">{"".join(details)}</div>{synthetic_note}'
+        f'<div class="sn">“{safety.escape(citation.get("snippet") or "Excerpt unavailable.")}”</div>'
+        f'<div class="cite-link">{link}</div></div></article>'
+    )
+
+
 def answer_card(result: dict, index: int) -> None:
     p = theme.palette()
+    citations = result.get("citations") or []
+    citation_markers = [str(citation.get("n") or "") for citation in citations]
+    source_prefix = f"answer-{index}-source"
     label, color = _route_badge(result.get("route", "narrative"))
     badges = pill(label, color)
     if result.get("tier") == 2:
@@ -578,36 +773,45 @@ def answer_card(result: dict, index: int) -> None:
     meta = f'<span class="meta">{latency / 1000:.1f}s</span>' if latency else ""
     st.markdown(
         f'<div class="fa-answer"><div class="head">{badges}{meta}</div>'
-        f'<div class="body">{_decorate(result["answer"])}</div></div>',
+        f'<div class="body">{_decorate(str(result.get("answer") or ""), source_prefix, citation_markers)}</div></div>',
         unsafe_allow_html=True)
 
     enrichment = result.get("enrichment")
     if enrichment and enrichment.get("text"):
-        source_links = " · ".join(
-            f'<a href="{s["url"]}" target="_blank">[W{s["n"]}] {html.escape(s["domain"])}</a>'
-            for s in enrichment.get("sources", []))
+        web_sources = enrichment.get("sources", [])
+        web_prefix = f"answer-{index}-web-source"
+        source_links = []
+        for source in web_sources:
+            marker = f'W{source.get("n", "?")}'
+            domain = str(source.get("domain") or "")
+            link = safety.external_link(
+                f'[{marker}] {domain or "Web source"}', source.get("url"),
+                expected_hosts={domain} if domain else set(),
+                aria_label=f"Open web source {marker} in a new tab")
+            source_links.append(
+                f'<span id="{safety.escape(web_prefix)}-{safety.escape(marker.lower())}">{link}</span>')
         st.markdown(
             f'<div class="fa-web"><div class="fa-web-label">Background from the '
             f'web · not from filings</div>'
-            f'<div class="body">{_decorate(enrichment["text"])}</div>'
-            f'<div class="fa-web-sources">{source_links}</div></div>',
+            f'<div class="body">{_decorate(str(enrichment["text"]), web_prefix)}</div>'
+            f'<div class="fa-web-sources">{" · ".join(source_links)}</div></div>',
             unsafe_allow_html=True)
 
-    citations = result.get("citations") or []
     if citations:
-        link_label = ("Browse company filings on SEC.gov ↗" if result.get("is_synthetic")
-                      else "Open filing on SEC.gov ↗")
-        with st.expander(f"Sources ({len(citations)})"):
-            rows = "".join(
-                f'<div class="fa-cite"><span class="n">[{c["n"]}]</span>'
-                f'<div><div class="hd">{html.escape(c["header"])}</div>'
-                f'<div class="sn">“{html.escape(c["snippet"])}”</div>'
-                f'<a href="{c["url"]}" target="_blank">{link_label}</a></div></div>'
-                for c in citations)
-            st.markdown(rows, unsafe_allow_html=True)
+        source_label = "Synthetic example sources" if result.get("is_synthetic") else "Sources"
+        st.markdown(
+            f'<div class="fa-sources" role="region" aria-label="{safety.escape(source_label)}">'
+            f'<div class="fa-sources-title">{safety.escape(source_label)} ({len(citations)})</div>'
+            + "".join(_source_card(
+                citation, anchor_prefix=source_prefix,
+                synthetic=bool(result.get("is_synthetic"))) for citation in citations)
+            + "</div>",
+            unsafe_allow_html=True)
 
     if result.get("can_rate", True) is False or result.get("route") == "service_error":
         return
+    # Downvote reason/comment is intentionally not collected: data.rate currently
+    # persists only (query_id, value), and UI-only nonpersisted feedback is not useful.
     rating = result.get("rating", 0)
     with st.container(key=f"rate-{index}"):
         up_col, down_col, _pad = st.columns([1, 1, 10])

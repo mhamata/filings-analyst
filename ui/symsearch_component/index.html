@@ -16,6 +16,10 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     padding: 1px;
   }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
   #box {
     display: flex; align-items: center; gap: 10px;
     background: var(--raised); border: 1px solid var(--border);
@@ -32,13 +36,13 @@
     letter-spacing: 0.02em; caret-color: var(--accent); min-width: 0;
   }
   #query::placeholder { color: var(--faint); }
-  #list {
+  #ticker-options {
     margin-top: 6px; background: var(--card);
     border: 1px solid var(--border); border-radius: 12px;
     padding: 6px; display: none;
   }
   .row {
-    display: flex; align-items: baseline; gap: 0;
+    display: flex; align-items: center; gap: 0; min-height: 44px;
     padding: 8px 10px; border-radius: 8px; cursor: pointer;
     border: 1px solid transparent; font-size: 13.5px; line-height: 1.2;
   }
@@ -46,20 +50,28 @@
   .row .nm { color: var(--text); overflow: hidden; text-overflow: ellipsis;
              white-space: nowrap; }
   .row .ld { color: var(--accent); margin-left: auto; padding-left: 14px;
-             flex: none; font-size: 11.5px; letter-spacing: 0.06em; }
+             flex: none; font-size: 12px; letter-spacing: 0.06em; }
   .row.hot { border-color: var(--accent); background: var(--accent-dim); }
   .row.hot .nm { color: var(--strong); }
   .empty { color: var(--faint); font-size: 13px; padding: 9px 10px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
   <div id="root">
+    <label id="query-label" class="sr-only" for="query">Search company ticker or name</label>
     <div id="box">
-      <span id="glyph">&#9906;</span>
-      <input id="query" type="text" autocomplete="off" spellcheck="false"
+      <span id="glyph" aria-hidden="true">&#9906;</span>
+      <input id="query" type="text" role="combobox" autocomplete="off"
+             aria-autocomplete="list" aria-expanded="false" aria-controls="ticker-options"
+             aria-activedescendant="" aria-haspopup="listbox" aria-labelledby="query-label"
+             spellcheck="false"
              placeholder="Search tickers or companies">
     </div>
-    <div id="list" role="listbox"></div>
+    <div id="ticker-result-count" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+    <div id="ticker-options" role="listbox" aria-label="Company search results"></div>
   </div>
 
 <script>
@@ -126,14 +138,17 @@ var ingested = [];
 var matches = [];
 var hot = 0;             // highlighted row index
 var seq = 0;             // makes every selection a fresh component value
+var isOpen = false;
 
 var queryBox = document.getElementById("query");
-var list = document.getElementById("list");
+var list = document.getElementById("ticker-options");
+var resultCount = document.getElementById("ticker-result-count");
 
 function renderList() {
   list.textContent = "";
-  var open = queryBox.value.trim() !== "";
+  var open = isOpen && queryBox.value.trim() !== "";
   list.style.display = open ? "block" : "none";
+  queryBox.setAttribute("aria-expanded", open ? "true" : "false");
   if (open && matches.length === 0) {
     var none = document.createElement("div");
     none.className = "empty";
@@ -144,6 +159,8 @@ function renderList() {
     var row = document.createElement("div");
     row.className = "row" + (i === hot ? " hot" : "");
     row.setAttribute("role", "option");
+    row.id = "ticker-option-" + i;
+    row.setAttribute("aria-selected", i === hot ? "true" : "false");
 
     var tk = document.createElement("span");
     tk.className = "tk";
@@ -170,12 +187,26 @@ function renderList() {
     });
     list.appendChild(row);
   });
+  queryBox.setAttribute(
+    "aria-activedescendant",
+    open && matches.length ? "ticker-option-" + hot : ""
+  );
   setHeight();
 }
 
 function refresh() {
   matches = rankSymbols(queryBox.value, universe, ingested);
   hot = 0;
+  isOpen = queryBox.value.trim() !== "";
+  if (!isOpen) {
+    resultCount.textContent = "";
+  } else if (matches.length === 0) {
+    resultCount.textContent = "No matching companies";
+  } else {
+    resultCount.textContent = matches.length +
+      (matches.length === 1 ? " result available" : " results available") +
+      ". Use Up and Down Arrow keys to review.";
+  }
   renderList();
 }
 
@@ -186,6 +217,8 @@ function choose(index) {
   setValue({ticker: m.ticker, seq: seq});
   queryBox.value = "";
   matches = [];
+  isOpen = false;
+  resultCount.textContent = "Selected " + m.ticker + ", " + m.name;
   renderList();
   queryBox.focus();
 }
@@ -195,18 +228,28 @@ queryBox.addEventListener("input", refresh);
 queryBox.addEventListener("keydown", function (ev) {
   if (ev.key === "ArrowDown" && matches.length) {
     ev.preventDefault();
+    isOpen = true;
     hot = (hot + 1) % matches.length;
     renderList();
   } else if (ev.key === "ArrowUp" && matches.length) {
     ev.preventDefault();
+    isOpen = true;
     hot = (hot - 1 + matches.length) % matches.length;
     renderList();
-  } else if (ev.key === "Enter" && matches.length) {
+  } else if (ev.key === "Home" && isOpen && matches.length) {
+    ev.preventDefault();
+    hot = 0;
+    renderList();
+  } else if (ev.key === "End" && isOpen && matches.length) {
+    ev.preventDefault();
+    hot = matches.length - 1;
+    renderList();
+  } else if (ev.key === "Enter" && isOpen && matches.length) {
     ev.preventDefault();
     choose(hot);
   } else if (ev.key === "Escape") {
-    queryBox.value = "";
-    matches = [];
+    ev.preventDefault();
+    isOpen = false;
     renderList();
   }
 });
@@ -214,7 +257,7 @@ queryBox.addEventListener("keydown", function (ev) {
 queryBox.addEventListener("blur", function () {
   /* Collapse the list when focus leaves; row mousedown already fired. */
   setTimeout(function () {
-    matches = [];
+    isOpen = false;
     renderList();
   }, 120);
 });

@@ -216,6 +216,10 @@ def _fmt_b(value: float) -> str:
 
 def _cite(n: int, company: Company, form: str, note: str, snippet: str) -> dict:
     return {"n": n,
+            "ticker": company.ticker,
+            "company": company.name,
+            "form": form,
+            "section": note,
             "header": f"{company.name} | {form} | {note}",
             "snippet": snippet,
             "url": edgar_url(company.cik, form.split()[0])}

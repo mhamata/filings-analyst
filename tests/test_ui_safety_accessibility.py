@@ -1,0 +1,140 @@
+"""Trust, provenance, and chart-boundary behavior in custom UI rendering."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import pandas as pd
+
+from ui import safety
+from ui import components
+from ui.components import _finite_frame, _metric_cards, _query_choice, _source_card
+
+THEME = Path(__file__).parent.parent / "ui" / "theme.py"
+
+
+def test_external_link_accepts_only_expected_https_host_family():
+    link = safety.external_link(
+        "Open filing", "https://www.sec.gov/Archives/example.htm",
+        expected_hosts=safety.SEC_HOSTS)
+
+    assert 'href="https://www.sec.gov/Archives/example.htm"' in link
+    assert 'rel="noopener noreferrer"' in link
+    assert 'target="_blank"' in link
+
+
+def test_external_link_rejects_lookalike_credentials_and_non_https_urls():
+    rejected = [
+        "http://www.sec.gov/Archives/example.htm",
+        "https://sec.gov.evil.example/Archives/example.htm",
+        "https://sec.gov@evil.example/Archives/example.htm",
+        "javascript:alert(1)",
+    ]
+
+    for url in rejected:
+        assert safety.external_link(
+            "Open filing", url, expected_hosts=safety.SEC_HOSTS) == "Open filing"
+
+
+def test_external_link_escapes_upstream_label_and_attribute_text():
+    link = safety.external_link(
+        '<img src=x onerror="alert(1)">',
+        "https://www.sec.gov/Archives/example.htm", expected_hosts=safety.SEC_HOSTS)
+
+    assert "<img" not in link
+    assert "&lt;img" in link
+
+
+def test_only_valid_fragment_urls_are_treated_as_deep_links():
+    assert safety.is_https_deep_link(
+        "https://www.sec.gov/Archives/example.htm#item-1a",
+        expected_hosts=safety.SEC_HOSTS)
+    assert not safety.is_https_deep_link(
+        "https://www.sec.gov/Archives/example.htm", expected_hosts=safety.SEC_HOSTS)
+    assert not safety.is_https_deep_link(
+        "https://sec.gov.evil.example/#item-1a", expected_hosts=safety.SEC_HOSTS)
+
+
+def test_source_card_has_complete_identity_and_safe_real_filing_link(monkeypatch):
+    monkeypatch.setattr("ui.components.data.directory", lambda: {})
+    rendered = _source_card({
+        "n": "F1", "company": "Example Corp", "ticker": "EXM",
+        "form": "10-Q", "filed_date": "2026-08-01", "period_end": "2026-06-30",
+        "section": "Statements of Operations", "accession": "0001-26-000001",
+        "snippet": '<script>alert("x")</script>',
+        "url": "https://www.sec.gov/Archives/example.htm",
+    }, anchor_prefix="answer-1-source")
+
+    assert 'id="answer-1-source-f1"' in rendered
+    assert "Example Corp (EXM) · 10-Q" in rendered
+    assert "2026-08-01" in rendered and "2026-06-30" in rendered
+    assert "Statements of Operations" in rendered and "0001-26-000001" in rendered
+    assert "<script>" not in rendered
+    assert "Open filing" in rendered
+
+
+def test_metric_cards_prefer_metric_specific_provenance():
+    rendered = _metric_cards({
+        "revenue_b": 10, "revenue_yoy": 0.1,
+        "net_income_b": 2, "net_income_yoy": 0.2,
+        "eps": 1.5, "eps_yoy": 0.3, "gross_margin": None,
+        "period": "generic period", "filed_date": "generic date", "source": "generic source",
+        "metric_provenance": {
+            "revenue": {
+                "period_end": "2026-06-30", "filed_date": "2026-08-01", "form": "10-Q",
+                "accession": "0001-26-000001", "concept": "us-gaap:Revenue",
+                "source": "SEC XBRL", "url": "https://www.sec.gov/Archives/revenue.htm",
+            }
+        },
+    })
+
+    revenue_card = rendered.split('</div><div class="fa-card">', maxsplit=1)[0]
+    assert "2026-06-30" in revenue_card and "2026-08-01" in revenue_card
+    assert "0001-26-000001" in revenue_card and "us-gaap:Revenue" in revenue_card
+    assert 'rel="noopener noreferrer"' in revenue_card
+
+
+def test_synthetic_source_card_says_sec_link_does_not_support_demo_claim(monkeypatch):
+    monkeypatch.setattr("ui.components.data.directory", lambda: {})
+    rendered = _source_card({
+        "n": 1, "company": "Example Corp", "ticker": "EXM", "form": "10-K",
+        "snippet": "Illustrative revenue", "url": "https://www.sec.gov/example",
+    }, anchor_prefix="answer-0-source", synthetic=True)
+
+    assert "Synthetic example" in rendered
+    assert "does not support this demo claim" in rendered
+    assert "not evidence for this synthetic example" in rendered
+
+
+def test_chart_boundary_rejects_empty_non_numeric_and_non_finite_values():
+    assert _finite_frame(pd.DataFrame(), "quarter", "value") is None
+    assert _finite_frame(pd.DataFrame({"quarter": ["Q1", "Q2"],
+                                      "value": [1.0, float("inf")]}),
+                         "quarter", "value") is None
+    assert _finite_frame(pd.DataFrame({"quarter": ["Q1", "Q2"],
+                                      "value": ["bad", 2]}),
+                         "quarter", "value") is None
+
+
+def test_chart_boundary_accepts_two_finite_points():
+    frame = pd.DataFrame({"quarter": ["Q1", "Q2"], "value": [1, 2.5]})
+
+    normalized = _finite_frame(frame, "quarter", "value")
+
+    assert normalized is not None
+    assert normalized["value"].tolist() == [1.0, 2.5]
+
+
+def test_url_ui_state_accepts_only_allowlisted_values(monkeypatch):
+    monkeypatch.setattr(components.st, "query_params", {"metric": "<script>"})
+
+    assert _query_choice("metric", ["revenue", "eps"], "revenue") == "revenue"
+
+
+def test_theme_includes_focus_motion_touch_and_mobile_safe_area_rules():
+    source = THEME.read_text(encoding="utf-8")
+
+    assert ":focus-visible" in source
+    assert "min-height: 44px" in source
+    assert "prefers-reduced-motion: reduce" in source
+    assert "env(safe-area-inset-bottom)" in source
+    assert "transition: all" not in source
