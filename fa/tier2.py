@@ -327,7 +327,7 @@ def get_tier2_metric(
         """select pr.id, pr.cik, co.name, pr.accession, pr.period_label,
                   pr.end_date, pr.val, pr.unit, pr.confidence,
                   pr.source_chunk_id, pr.source_start, pr.source_end,
-                  ch.content, d.url, f.filing_date
+                  pr.source_text_hash, ch.content, d.url, f.filing_date
            from pr_facts pr
            join companies co on co.cik = pr.cik
            join chunks ch on ch.id = pr.source_chunk_id
@@ -342,8 +342,18 @@ def get_tier2_metric(
     ).fetchall()
     results = []
     for row in rows:
-        content = row[12]
-        quote = content[row[10]:row[11]]
+        source_start = row[10]
+        source_end = row[11]
+        source_text_hash = row[12]
+        content = row[13]
+        # Historical rows may predate exact span storage. In that case the
+        # whole retrieved chunk remains exact evidence, but its offsets are
+        # relative to that evidence text rather than invented chunk offsets.
+        quote = (
+            content[source_start:source_end]
+            if source_start is not None and source_end is not None
+            else content
+        )
         results.append({
             "tier2_fact_id": row[0],
             "cik": row[1],
@@ -358,9 +368,12 @@ def get_tier2_metric(
             "unit": row[7],
             "confidence": row[8],
             "source_chunk_id": row[9],
+            "source_start": source_start,
+            "source_end": source_end,
+            "source_text_hash": source_text_hash,
             "source_quote": quote,
-            "url": row[13],
-            "filed": str(row[14]),
+            "url": row[14],
+            "filed": str(row[15]),
             "form": "8-K",
             "frame": None,
             "derived": False,
