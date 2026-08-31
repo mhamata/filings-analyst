@@ -1,0 +1,71 @@
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import pytest
+
+from fa import db
+
+
+@dataclass
+class _Result:
+    row: tuple | None = None
+
+    def fetchone(self):
+        return self.row
+
+
+class _MigrationConnection:
+    def __init__(self):
+        self.ledger: dict[str, str] = {}
+        self.executed_bodies: list[str] = []
+        self.commits = 0
+        self.rollbacks = 0
+
+    def execute(self, statement, params=None):
+        normalized = " ".join(str(statement).split()).lower()
+        if normalized.startswith("select checksum from schema_migrations"):
+            checksum = self.ledger.get(params[0])
+            return _Result((checksum,) if checksum else None)
+        if normalized.startswith("insert into schema_migrations"):
+            self.ledger[params[0]] = params[1]
+            return _Result()
+        if not normalized.startswith("create table if not exists schema_migrations"):
+            self.executed_bodies.append(str(statement))
+        return _Result()
+
+    def commit(self):
+        self.commits += 1
+
+    def rollback(self):
+        self.rollbacks += 1
+
+
+def test_apply_schema_records_each_migration_and_skips_it_on_the_next_run(
+    tmp_path, monkeypatch
+):
+    (tmp_path / "001_first.sql").write_text("select 1;", encoding="utf-8")
+    (tmp_path / "002_second.sql").write_text("select 2;", encoding="utf-8")
+    monkeypatch.setattr(db, "SQL_DIR", tmp_path)
+    connection = _MigrationConnection()
+
+    first = db.apply_schema(connection)
+    second = db.apply_schema(connection)
+
+    assert first == ["001_first.sql", "002_second.sql"]
+    assert second == []
+    assert connection.executed_bodies == ["select 1;", "select 2;"]
+
+
+def test_apply_schema_rejects_a_changed_migration(tmp_path, monkeypatch):
+    migration = tmp_path / "001_first.sql"
+    migration.write_text("select 1;", encoding="utf-8")
+    monkeypatch.setattr(db, "SQL_DIR", tmp_path)
+    connection = _MigrationConnection()
+    db.apply_schema(connection)
+    migration.write_text("select 999;", encoding="utf-8")
+
+    with pytest.raises(db.MigrationDriftError, match="changed after it was applied"):
+        db.apply_schema(connection)
+
+    assert connection.rollbacks == 1

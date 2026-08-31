@@ -14,11 +14,37 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
+def _boolean(name: str, default: bool = False) -> bool:
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    normalized = raw.strip().lower()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    raise ValueError(f"{name} must be one of 1/0, true/false, yes/no, or on/off")
+
+
+def _choice(name: str, default: str, allowed: set[str]) -> str:
+    value = os.environ.get(name, default).strip().lower()
+    if value not in allowed:
+        choices = ", ".join(sorted(allowed))
+        raise ValueError(f"{name} must be one of: {choices}")
+    return value
+
+
 @dataclass(frozen=True)
 class Settings:
+    # Runtime trust boundary. Demo is synthetic-only, live is backend-only, and
+    # auto selects live only when its prerequisites are actually available.
+    app_mode: str                 # "demo" | "live" | "auto"
+
     # The SEC requires a descriptive User-Agent with a contact email.
     sec_user_agent: str
     cache_dir: str
+    sec_rate_per_second: float
+    sec_burst_capacity: int
 
     # Postgres with pgvector: local container in dev, Supabase at deploy.
     database_url: str
@@ -42,7 +68,7 @@ class Settings:
     context_budget_tokens: int
     use_rerank: bool
 
-    # Web background enrichment (UI default; eval paths always run without).
+    # Web background enrichment is an explicit opt-in. Eval paths stay off.
     web_enrich: bool
 
     # Sharing hardening: when true, answers and ingestion run only on a
@@ -50,11 +76,22 @@ class Settings:
     # the operator's OpenAI budget. Dashboards stay free (no LLM involved).
     require_user_key: bool
 
+    # Public ingestion and the watcher are operator capabilities. Both stay
+    # disabled unless an operator intentionally enables them.
+    allow_public_ingest: bool
+    watcher_enabled: bool
+    session_question_limit: int
+    ingest_max_attempts: int
+    ingest_retry_base_seconds: int
+
 
 settings = Settings(
+    app_mode=_choice("APP_MODE", "auto", {"auto", "demo", "live"}),
     sec_user_agent=os.environ.get(
         "SEC_USER_AGENT", "FilingsAnalyst class project hamata.mike@gmail.com"),
     cache_dir=os.environ.get("CACHE_DIR", ".cache/edgar"),
+    sec_rate_per_second=float(os.environ.get("SEC_RATE_PER_SECOND", "8")),
+    sec_burst_capacity=int(os.environ.get("SEC_BURST_CAPACITY", "2")),
     database_url=os.environ.get("DATABASE_URL", ""),
     openai_api_key=os.environ.get("OPENAI_API_KEY", ""),
     embed_provider=os.environ.get("EMBED_PROVIDER", "openai"),
@@ -66,7 +103,13 @@ settings = Settings(
     child_overlap_tokens=int(os.environ.get("CHILD_OVERLAP_TOKENS", "50")),
     parent_window_tokens=int(os.environ.get("PARENT_WINDOW_TOKENS", "1500")),
     context_budget_tokens=int(os.environ.get("CONTEXT_BUDGET_TOKENS", "6000")),
-    use_rerank=os.environ.get("USE_RERANK", "0") == "1",
-    web_enrich=os.environ.get("WEB_ENRICH", "1") == "1",
-    require_user_key=os.environ.get("REQUIRE_USER_KEY", "0") == "1",
+    use_rerank=_boolean("USE_RERANK"),
+    web_enrich=_boolean("WEB_ENRICH"),
+    require_user_key=_boolean("REQUIRE_USER_KEY"),
+    allow_public_ingest=_boolean("ALLOW_PUBLIC_INGEST"),
+    watcher_enabled=_boolean("WATCHER_ENABLED"),
+    session_question_limit=int(os.environ.get("SESSION_QUESTION_LIMIT", "40")),
+    ingest_max_attempts=int(os.environ.get("INGEST_MAX_ATTEMPTS", "3")),
+    ingest_retry_base_seconds=int(
+        os.environ.get("INGEST_RETRY_BASE_SECONDS", "60")),
 )
