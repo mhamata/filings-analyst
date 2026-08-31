@@ -28,11 +28,8 @@ def test_full_release_sets_load_all_checked_in_cases():
         for row in golden.numeric
     }
     assert len(normalized_questions) == 68
-    new_narrative = [
-        row for row in golden.narrative if int(row["id"].split("-")[1]) >= 13
-    ]
-    assert len(new_narrative) == 18
-    assert all(row.get("anchor_accession") for row in new_narrative)
+    assert all(row.get("anchor_accession") for row in golden.narrative)
+    assert all(row.get("anchor_section") for row in golden.narrative)
     unanswerable_tags = {
         tag for row in golden.unanswerable for tag in row.get("tags", [])
     }
@@ -72,7 +69,9 @@ def test_missing_ids_are_rejected_at_load_time(tmp_path):
     _write(path, [{
         "kind": "narrative", "tickers": ["AAPL"], "forms": ["10-Q"],
         "question": "What changed?", "anchor": "changed",
-        "anchor_ticker": "AAPL", "reference_answer": "Something changed.",
+        "anchor_ticker": "AAPL", "anchor_section": "PI-2",
+        "anchor_accession": "0000320193-26-000020",
+        "reference_answer": "Something changed.",
         "tags": ["mdna"], "difficulty": "easy",
     }])
 
@@ -99,7 +98,9 @@ def test_narrative_anchor_ticker_must_match_the_case_ticker(tmp_path):
     _write(path, [{
         "id": "nar-1", "kind": "narrative", "tickers": ["AAPL"],
         "forms": ["10-Q"], "question": "What changed?", "anchor": "changed",
-        "anchor_ticker": "MSFT", "reference_answer": "Something changed.",
+        "anchor_ticker": "MSFT", "anchor_section": "PI-2",
+        "anchor_accession": "0000320193-26-000020",
+        "reference_answer": "Something changed.",
         "tags": ["mdna"], "difficulty": "easy",
     }])
 

@@ -77,7 +77,20 @@ def test_accession_scoped_anchor_must_remain_narrow():
         [_record()], connection=_Connection(rows))
 
     assert results[0]["ok"] is False
-    assert "maximum is 5" in results[0]["issue"]
+    assert "hard maximum is 3" in results[0]["issue"]
+
+
+def test_three_matches_fail_the_two_chunk_release_target():
+    rows = [
+        (identifier, "0000320193-26-000020", "10-Q", "PI-2")
+        for identifier in range(1, 4)
+    ]
+
+    results = validate_narrative_anchors(
+        [_record()], connection=_Connection(rows))
+
+    assert results[0]["ok"] is False
+    assert "release target is at most 2" in results[0]["issue"]
 
 
 @pytest.mark.integration

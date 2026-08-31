@@ -15,7 +15,8 @@ from typing import Any
 
 from fa.db import connect
 
-MAX_NARROW_MATCHES = 5
+TARGET_MAX_MATCHES = 2
+HARD_MAX_MATCHES = 3
 
 
 def _anchor_matches(
@@ -101,11 +102,14 @@ def validate_narrative_anchors(
             issue = None
             if not matches:
                 issue = "anchor resolved to zero chunks"
-            elif (record.get("anchor_accession") and
-                  len(matches) > MAX_NARROW_MATCHES):
+            elif len(matches) > HARD_MAX_MATCHES:
                 issue = (
-                    f"accession-scoped anchor resolved to {len(matches)} chunks; "
-                    f"maximum is {MAX_NARROW_MATCHES}")
+                    f"anchor resolved to {len(matches)} chunks; hard maximum is "
+                    f"{HARD_MAX_MATCHES}")
+            elif len(matches) > TARGET_MAX_MATCHES:
+                issue = (
+                    f"anchor resolved to {len(matches)} chunks; release target "
+                    f"is at most {TARGET_MAX_MATCHES}")
             results.append({
                 "id": record["id"],
                 "ok": issue is None,

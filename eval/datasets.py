@@ -41,7 +41,8 @@ _REQUIRED = {
     },
     "narrative": {
         "id", "kind", "tickers", "forms", "question", "anchor",
-        "anchor_ticker", "reference_answer", "tags", "difficulty",
+        "anchor_ticker", "anchor_section", "anchor_accession",
+        "reference_answer", "tags", "difficulty",
     },
     "unanswerable": {
         "id", "kind", "tickers", "question", "expected", "expected_reason",
@@ -148,8 +149,8 @@ def _validate_record_shape(
         if row["difficulty"] not in _DIFFICULTIES:
             raise DatasetValidationError(
                 f"{prefix}: difficulty must be easy, medium, or hard")
-        accession = row.get("anchor_accession")
-        if accession is not None and not _ACCESSION.fullmatch(str(accession)):
+        accession = row["anchor_accession"]
+        if not _ACCESSION.fullmatch(str(accession)):
             raise DatasetValidationError(
                 f"{prefix}: anchor_accession must be an SEC accession number")
 
