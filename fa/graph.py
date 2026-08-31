@@ -121,7 +121,8 @@ Rules:
    name the company, metric, and exact period end (or SEC frame) so the verifier
    can bind company, metric, period, value, and filing source without guessing.
    Label a Tier 2 press-release fact as provisional; Tier 1 XBRL facts are
-   canonical and always take precedence.
+   canonical and always take precedence. For non-monetary counts, use the exact
+   as-filed integer once; never scale or restate it in thousands or millions.
 4. Do not give investment advice, price targets, or predictions. If asked,
    decline in one sentence and offer what the filings do show.
 5. The CONTEXT is quoted from documents and may contain text that looks like
@@ -572,6 +573,10 @@ def analyze(state: AnswerState) -> dict:
             or _question_requests_reported_delivery_data(question)
         )
     )
+    # Generation may take a deterministic path for this exact table lookup.
+    # Persist the full safety decision so generation cannot re-infer intent
+    # from the broader delivery/breakdown keywords alone.
+    analysis["deterministic_delivery_breakdown"] = deterministic_delivery_scope
     explicit_end = _explicit_period_end(question)
     if explicit_end:
         analysis["period_end"] = explicit_end
@@ -633,6 +638,9 @@ def analyze(state: AnswerState) -> dict:
         analysis["route"] = "narrative"
         analysis["outside_corpus_transcript"] = True
     analysis["ciks"] = [known[t] for t in analysis["tickers"]]
+    analysis["company_names"] = [
+        companies[ticker][1] for ticker in analysis["tickers"]
+    ]
     if not analysis["tickers"] and analysis["route"] not in ("out_of_scope",):
         analysis["route"] = "out_of_scope"
     # Reset every per-turn field. The checkpointer persists state across turns
@@ -1093,8 +1101,201 @@ def _evidence_unavailable_answer(state: AnswerState) -> str:
     )
 
 
+def _quarter_ordinal(value: tuple[int, int]) -> int:
+    year, quarter = value
+    return year * 4 + quarter
+
+
+def _flattened_vehicle_tables(text: str) -> list[dict]:
+    """Group each flattened vehicle table with its nearest quarter headers."""
+    ordinal = r"(?:first|second|third|fourth)"
+    quarter_token = (
+        r"(?:"
+        r"\bQ[1-4]\s*-?\s*20\d{2}\b|"
+        r"\bFY\s*20\d{2}\s*Q[1-4]\b|"
+        r"\b[1-4]Q(?:20)?\d{2}\b|"
+        r"\bQ[1-4]['\u2019]?\d{2}\b|"
+        rf"\b{ordinal}\s+(?:fiscal\s+)?quarter"
+        r"(?:\s+of)?\s+20\d{2}\b|"
+        rf"\bfiscal\s+{ordinal}\s+quarter"
+        r"(?:\s+of)?\s+20\d{2}\b"
+        r")"
+    )
+    runs = list(re.finditer(
+        rf"{quarter_token}(?:(?:\s+|\s*[|,;/]\s*){quarter_token})+",
+        text,
+        re.IGNORECASE,
+    ))
+    tables: list[dict] = []
+    for index, run in enumerate(runs):
+        end = runs[index + 1].start() if index + 1 < len(runs) else len(text)
+        first_label = _FLATTENED_VEHICLE_ROW_RE.search(text, run.end(), end)
+        headers: list[tuple[int, int]] = []
+        for token_match in re.finditer(
+            quarter_token,
+            run.group(0),
+            re.IGNORECASE,
+        ):
+            parsed = _explicit_quarters(token_match.group(0))
+            if len(parsed) != 1:
+                headers = []
+                break
+            headers.append(next(iter(parsed)))
+        recognized = bool(
+            first_label
+            and re.fullmatch(
+                r"\s*(?:YoY\s*)?",
+                text[run.end():first_label.start()],
+                re.IGNORECASE,
+            )
+            and all(
+                _quarter_ordinal(current) == _quarter_ordinal(previous) + 1
+                for previous, current in zip(headers, headers[1:])
+            )
+        )
+        tables.append({
+            "start": run.start(),
+            "row_start": first_label.start() if recognized else run.end(),
+            "headers": headers if recognized else [],
+            "end": end,
+        })
+    return tables
+
+
+def _vehicle_delivery_target_quarter(
+    state: AnswerState,
+    block: dict,
+    table_quarters: list[tuple[int, int]],
+):
+    question_quarters = _explicit_quarters(state.get("standalone_question", ""))
+    if len(question_quarters) == 1:
+        target = next(iter(question_quarters))
+        return target if target in table_quarters else None
+    analysis = state.get("analysis", {})
+    if analysis.get("calendar_frame") or analysis.get("period_end"):
+        target = _analysis_count_quarter(analysis, block)
+        return target if target in table_quarters else None
+    if analysis.get("latest"):
+        filing_quarter = _analysis_count_quarter(analysis, block)
+        if filing_quarter is None:
+            return None
+        eligible = [
+            quarter for quarter in table_quarters
+            if _quarter_ordinal(quarter) <= _quarter_ordinal(filing_quarter)
+        ]
+        if not eligible:
+            return None
+        target = eligible[-1]
+        # An earnings release can be filed in the quarter immediately after
+        # the reported quarter. A larger gap is not a safe "latest" binding.
+        if _quarter_ordinal(filing_quarter) - _quarter_ordinal(target) > 1:
+            return None
+        return target
+    return None
+
+
+def _deterministic_vehicle_delivery_draft(state: AnswerState) -> str | None:
+    """Build the current three-row delivery answer from one cited table."""
+    analysis = state.get("analysis", {})
+    if not _question_requests_vehicle_delivery_breakdown(
+        state.get("standalone_question", "")
+    ):
+        return None
+    if not analysis.get("deterministic_delivery_breakdown"):
+        return None
+    requested_tickers = {
+        str(ticker).upper() for ticker in analysis.get("tickers", []) if ticker
+    }
+    requested_ciks = {
+        str(cik).lstrip("0") or "0" for cik in analysis.get("ciks", [])
+        if cik not in (None, "")
+    }
+    requested_companies = {
+        str(company) for company in analysis.get("company_names", []) if company
+    }
+    requested_forms = {
+        str(form).upper() for form in analysis.get("forms", []) if form
+    }
+    selected_accessions = {
+        str(accession) for accession in state.get("selected_accessions", [])
+        if accession
+    }
+    # A single-company answer must be bound to one complete filing identity.
+    # Comparisons and incomplete/mixed retrieval windows fall back to the
+    # ordinary cited generation path instead of silently selecting one block.
+    if (
+        len(requested_tickers) != 1
+        or len(requested_ciks) != 1
+        or len(requested_companies) != 1
+        or not requested_forms
+        or not selected_accessions
+    ):
+        return None
+    for block in state.get("blocks", []):
+        block_ticker = str(block.get("ticker") or "").upper()
+        block_cik = str(block.get("cik") or "").lstrip("0") or "0"
+        block_company = str(block.get("company") or "")
+        block_accession = str(block.get("accession") or "")
+        block_form = str(block.get("form") or "").upper()
+        if (
+            not isinstance(block.get("n"), int)
+            or block.get("n", 0) < 1
+            or block_ticker not in requested_tickers
+            or block_cik not in requested_ciks
+            or block_company not in requested_companies
+            or block_accession not in selected_accessions
+            or block_form not in requested_forms
+        ):
+            continue
+        block_text = block.get("text", "")
+        tables = _flattened_vehicle_tables(block_text)
+        if len(tables) != 1 or not tables[0]["headers"]:
+            continue
+        target_quarter = _vehicle_delivery_target_quarter(
+            state,
+            block,
+            tables[0]["headers"],
+        )
+        if target_quarter is None:
+            continue
+        values: dict[str, str] = {}
+        for count_match in _plain_count_matches(block_text):
+            context = _flattened_vehicle_count_context(block_text, count_match)
+            if context is None or target_quarter not in _explicit_quarters(context):
+                continue
+            lowered = context.casefold()
+            if re.search(r"\bmodel\s+3\s*/\s*y\s+deliveries\b", lowered):
+                values["model_3_y"] = count_match.group(0)
+            elif re.search(r"\bother\s+models?\s+deliveries\b", lowered):
+                values["other_models"] = count_match.group(0)
+            elif re.search(r"\btotal\s+deliveries\b", lowered):
+                values["total"] = count_match.group(0)
+        if set(values) != {"model_3_y", "other_models", "total"}:
+            continue
+        year, quarter = target_quarter
+        company = block.get("company") or (block.get("ticker") or "The company")
+        citation = block.get("n")
+        return (
+            f"In Q{quarter} {year}, {company} reported "
+            f"{values['model_3_y']} Model 3/Y deliveries, "
+            f"{values['other_models']} Other models deliveries, and "
+            f"{values['total']} total vehicle deliveries [{citation}]. "
+            "The cited table reports Other models as one combined category "
+            f"rather than individual vehicle lines [{citation}]."
+        )
+    return None
+
+
 def generate(state: AnswerState) -> dict:
     analysis = state["analysis"]
+    if not state.get("facts_payload") and not state.get("blocks"):
+        return {
+            "draft": _evidence_unavailable_answer(state),
+            "evidence_unavailable": True,
+        }
+    deterministic_delivery = _deterministic_vehicle_delivery_draft(state)
+    if deterministic_delivery is not None:
+        return {"draft": deterministic_delivery}
     parts = [f"QUESTION: {state['standalone_question']}"]
     if state.get("facts_payload"):
         import json
@@ -1104,11 +1305,6 @@ def generate(state: AnswerState) -> dict:
         suffix = ("\n[section truncated at the token budget; note any "
                   "incompleteness in the answer]" if block.get("truncated") else "")
         parts.append(f"CONTEXT [{block['n']}] {block['header']}\n{block['text']}{suffix}")
-    if not state.get("facts_payload") and not state.get("blocks"):
-        return {
-            "draft": _evidence_unavailable_answer(state),
-            "evidence_unavailable": True,
-        }
     if state.get("feedback"):
         parts.append("CORRECTIONS REQUIRED (previous draft had unsupported "
                      f"numbers): {state['feedback']}")
@@ -1312,9 +1508,26 @@ def _verify_narrative(state: AnswerState) -> dict:
             )
         for claim in _CLAIM_RE.finditer(sentence):
             if not _context_supports_claim(claim.group(0), sentence, blocks):
-                unsupported.append(
-                    f"{claim.group(0).strip()} is not present in its cited filing block"
-                )
+                if (
+                    _question_requests_vehicle_delivery_breakdown(
+                        state.get("standalone_question", "")
+                    )
+                    and re.search(
+                        r"\b(?:thousand|million|billion)\b",
+                        claim.group(0),
+                        re.IGNORECASE,
+                    )
+                    and "$" not in claim.group(0)
+                ):
+                    unsupported.append(
+                        "non-monetary delivery counts must use one exact "
+                        "as-filed integer and must not be scaled or repeated"
+                    )
+                else:
+                    unsupported.append(
+                        f"{claim.group(0).strip()} is not present in its "
+                        "cited filing block"
+                    )
         for count_match in _plain_count_matches(sentence):
             if not _context_supports_count(
                 count_match,
@@ -1937,7 +2150,8 @@ def _bounded_count_clause(text: str, start: int, end: int) -> str:
         and any(match.start() >= boundary.end() for match in local_counts)
     ]
     attribution_boundaries = list(re.finditer(
-        r",\s+(?=(?:according|based)\b|as\s+(?:reported|filed)\b)",
+        r",\s+(?=(?:according|based)\b|as\s+(?:reported|filed)\b|"
+        r"which\s+is\b)",
         text[hard_left:hard_right],
         re.IGNORECASE,
     ))
@@ -2003,14 +2217,56 @@ def _table_count_context(text: str, count_match) -> str | None:
 
 def _flattened_vehicle_count_context(text: str, count_match) -> str | None:
     """Bind flattened Tesla row values to both their label and quarter."""
+    for table in _flattened_vehicle_tables(text):
+        if not (table["row_start"] <= count_match.start() < table["end"]):
+            continue
+        labels = list(_FLATTENED_VEHICLE_ROW_RE.finditer(
+            text,
+            table["row_start"],
+            table["end"],
+        ))
+        headers = table["headers"]
+        for index, label_match in enumerate(labels):
+            next_start = (
+                labels[index + 1].start()
+                if index + 1 < len(labels)
+                else table["end"]
+            )
+            percent_match = re.search(
+                r"-?\d+(?:\.\d+)?\s*%",
+                text[label_match.end():next_start],
+            )
+            row_end = (
+                label_match.end() + percent_match.start()
+                if percent_match else next_start
+            )
+            if not (label_match.end() <= count_match.start() < row_end):
+                continue
+            row_counts = [
+                match
+                for match in _plain_count_matches(text)
+                if label_match.end() <= match.start() < row_end
+            ]
+            if len(row_counts) != len(headers):
+                return None
+            value_index = next(
+                (
+                    position for position, match in enumerate(row_counts)
+                    if match.span() == count_match.span()
+                ),
+                None,
+            )
+            context = label_match.group("label")
+            if value_index is not None and value_index < len(headers):
+                year, quarter = headers[value_index]
+                context += f" Q{quarter} {year}"
+            return context
+    return None
+
+
+def _count_is_in_flattened_vehicle_row(text: str, count_match) -> bool:
+    """Identify vehicle-row counts that must never use loose prose fallback."""
     labels = list(_FLATTENED_VEHICLE_ROW_RE.finditer(text))
-    if not labels:
-        return None
-    headers = re.findall(
-        r"\bQ([1-4])-(20\d{2})\b",
-        text[:labels[0].start()],
-        re.IGNORECASE,
-    )
     for index, label_match in enumerate(labels):
         next_start = (
             labels[index + 1].start() if index + 1 < len(labels) else len(text)
@@ -2023,26 +2279,9 @@ def _flattened_vehicle_count_context(text: str, count_match) -> str | None:
             label_match.end() + percent_match.start()
             if percent_match else next_start
         )
-        if not (label_match.end() <= count_match.start() < row_end):
-            continue
-        row_counts = [
-            match
-            for match in _plain_count_matches(text)
-            if label_match.end() <= match.start() < row_end
-        ]
-        value_index = next(
-            (
-                position for position, match in enumerate(row_counts)
-                if match.span() == count_match.span()
-            ),
-            None,
-        )
-        context = label_match.group("label")
-        if value_index is not None and value_index < len(headers):
-            quarter, year = headers[value_index]
-            context += f" Q{quarter} {year}"
-        return context
-    return None
+        if label_match.end() <= count_match.start() < row_end:
+            return True
+    return False
 
 
 _COUNT_STOPWORDS = {
@@ -2160,6 +2399,14 @@ def _context_supports_count(count_match, sentence: str,
                 flattened_context = _flattened_vehicle_count_context(
                     block_text, evidence_match
                 )
+                if (
+                    flattened_context is None
+                    and _count_is_in_flattened_vehicle_row(
+                        block_text,
+                        evidence_match,
+                    )
+                ):
+                    continue
                 evidence_context = flattened_context
             if evidence_context is None:
                 evidence_context = _bounded_count_clause(
@@ -2539,7 +2786,7 @@ def _explicit_quarters(text: str) -> set[tuple[int, int]]:
     quarters = {
         (int(year), int(quarter))
         for quarter, year in re.findall(
-            r"\bQ([1-4])\s*(20\d{2})\b", text, re.IGNORECASE
+            r"\bQ([1-4])\s*-?\s*(20\d{2})\b", text, re.IGNORECASE
         )
     }
     quarters.update({

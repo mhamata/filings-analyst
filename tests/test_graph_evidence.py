@@ -474,6 +474,8 @@ def _tesla_delivery_block() -> dict:
         "company": "Tesla, Inc.",
         "ticker": "TSLA",
         "cik": 1318605,
+        "accession": "0001628280-26-049213",
+        "form": "8-K",
         "period_end": "2026-06-30",
     }
 
@@ -501,6 +503,8 @@ def _tesla_flattened_delivery_block() -> dict:
         "company": "Tesla, Inc.",
         "ticker": "TSLA",
         "cik": 1318605,
+        "accession": "0001628280-26-049213",
+        "form": "8-K",
         "period_end": "2026-06-30",
     }
 
@@ -508,10 +512,14 @@ def _tesla_flattened_delivery_block() -> dict:
 def _latest_tesla_delivery_analysis() -> dict:
     return {
         "tickers": ["TSLA"],
+        "ciks": [1318605],
+        "company_names": ["Tesla, Inc."],
         "route": "narrative",
         "latest": True,
         "period_type": "quarter",
         "calendar_frame": "CY2026Q2",
+        "forms": ["8-K"],
+        "deterministic_delivery_breakdown": True,
     }
 
 
@@ -708,6 +716,320 @@ def test_flattened_delivery_breakdown_accepts_the_live_generated_sentence():
     result = graph.verify(state)
 
     assert result.get("answer") == draft, result.get("feedback")
+
+
+def test_delivery_retry_explicitly_rejects_a_scaled_duplicate_count():
+    state = {
+        "draft": (
+            "Tesla reported 480,126 total vehicle deliveries in Q2 2026, "
+            "which is 480.1 thousand vehicles [1]."
+        ),
+        "facts_payload": None,
+        "blocks": [_tesla_flattened_delivery_block()],
+        "retries": 0,
+        "standalone_question": (
+            "what were the vehcile delivery numbers and can you break them "
+            "down by model"
+        ),
+        "analysis": _latest_tesla_delivery_analysis(),
+    }
+
+    result = graph.verify(state)
+
+    assert (
+        "non-monetary delivery counts must use one exact as-filed integer"
+        in result["feedback"]
+    )
+
+
+@pytest.mark.parametrize(
+    "analysis",
+    [
+        _latest_tesla_delivery_analysis(),
+        {
+            "tickers": ["TSLA"],
+            "ciks": [1318605],
+            "company_names": ["Tesla, Inc."],
+            "route": "narrative",
+            "period_type": "quarter",
+            "calendar_frame": "CY2026Q2",
+            "forms": ["8-K"],
+            "deterministic_delivery_breakdown": True,
+        },
+    ],
+)
+def test_generate_builds_the_exact_delivery_table_answer_without_a_model(
+    monkeypatch, analysis,
+):
+    monkeypatch.setattr(
+        graph,
+        "_model",
+        lambda fast=False: pytest.fail("exact table answer must not call a model"),
+    )
+    state = {
+        "standalone_question": (
+            "what were the vehicle delivery numbers and can you break them "
+            "down by model"
+        ),
+        "analysis": analysis,
+        "facts_payload": None,
+        "blocks": [_tesla_flattened_delivery_block()],
+        "selected_accessions": ["0001628280-26-049213"],
+        "retries": 0,
+    }
+
+    generated = graph.generate(state)
+    result = graph.verify(state | generated)
+
+    assert (
+        "467,762 Model 3/Y" in result["answer"],
+        "12,364 Other models" in result["answer"],
+        "480,126 total" in result["answer"],
+    ) == (True, True, True)
+
+
+def test_analyze_then_generate_uses_the_latest_hyphenated_delivery_column(
+    monkeypatch,
+):
+    question = (
+        "what were the vehcile delivery numbers and can you break them "
+        "down by model"
+    )
+    monkeypatch.setattr(graph.db, "connect", _TeslaCompanyConnection)
+    monkeypatch.setattr(
+        graph, "_model", lambda fast=False: _OutOfScopeDeliveryModel()
+    )
+    analyzed = graph.analyze({
+        "standalone_question": question,
+        "context_ticker": "TSLA",
+    })
+    assert (
+        analyzed["analysis"]["calendar_frame"],
+        analyzed["analysis"]["period_end"],
+        analyzed["analysis"]["deterministic_delivery_breakdown"],
+    ) == (None, None, True)
+
+    monkeypatch.setattr(
+        graph,
+        "_model",
+        lambda fast=False: pytest.fail("exact table answer must not call a model"),
+    )
+    state = analyzed | {
+        "standalone_question": question,
+        "blocks": [_tesla_flattened_delivery_block()],
+        "selected_accessions": ["0001628280-26-049213"],
+    }
+
+    generated = graph.generate(state)
+    result = graph.verify(state | generated)
+
+    assert (
+        "467,762 Model 3/Y" in result["answer"],
+        "12,364 Other models" in result["answer"],
+        "480,126 total" in result["answer"],
+    ) == (True, True, True)
+
+
+def test_deterministic_delivery_answer_rejects_a_different_company_block():
+    block = _tesla_flattened_delivery_block() | {
+        "company": "Ford Motor Company",
+        "ticker": "F",
+        "cik": 37996,
+    }
+    state = {
+        "standalone_question": (
+            "what were the vehicle delivery numbers and can you break them "
+            "down by model"
+        ),
+        "analysis": _latest_tesla_delivery_analysis(),
+        "blocks": [block],
+        "selected_accessions": ["0001628280-26-049213"],
+    }
+
+    assert graph._deterministic_vehicle_delivery_draft(state) is None
+
+
+def test_deterministic_delivery_answer_ignores_an_unrelated_quarter_prefix():
+    block = _tesla_flattened_delivery_block()
+    block["text"] = "Q3-2026 outlook " + block["text"]
+    block["period_end"] = "2026-07-22"
+    state = {
+        "standalone_question": (
+            "what were the vehicle delivery numbers and can you break them "
+            "down by model"
+        ),
+        "analysis": _latest_tesla_delivery_analysis() | {
+            "calendar_frame": None,
+        },
+        "blocks": [block],
+        "selected_accessions": ["0001628280-26-049213"],
+    }
+
+    draft = graph._deterministic_vehicle_delivery_draft(state)
+
+    assert draft is not None
+    assert "In Q2 2026" in draft
+    assert "467,762 Model 3/Y" in draft
+    assert "12,364 Other models" in draft
+    assert "480,126 total" in draft
+    assert "Q3 2026" not in draft
+
+
+def test_deterministic_delivery_answer_rejects_a_misaligned_table_row():
+    block = _tesla_flattened_delivery_block()
+    block["text"] = block["text"].replace(
+        "Model 3/Y deliveries 373,728 481,166",
+        "Model 3/Y deliveries 481,166",
+    )
+    state = {
+        "standalone_question": (
+            "what were the vehicle delivery numbers and can you break them "
+            "down by model"
+        ),
+        "analysis": _latest_tesla_delivery_analysis(),
+        "blocks": [block],
+        "selected_accessions": ["0001628280-26-049213"],
+    }
+
+    assert graph._deterministic_vehicle_delivery_draft(state) is None
+
+
+@pytest.mark.parametrize("header_suffix", ["", " Forecast"])
+@pytest.mark.parametrize("header_run", [
+    "Q3-2025 Q4-2025 Q1-2026 Q2-2026 Q3-2026",
+    "Q3 2025 Q4 2025 Q1 2026 Q2 2026 Q3 2026",
+    "3Q25 4Q25 1Q26 2Q26 3Q26",
+    "Q3'25 Q4'25 Q1'26 Q2'26 Q3'26",
+    "FY2025Q3 FY2025Q4 FY2026Q1 FY2026Q2 FY2026Q3",
+    (
+        "third quarter 2025 fourth quarter 2025 first quarter 2026 "
+        "second quarter 2026 third quarter 2026"
+    ),
+])
+def test_deterministic_delivery_answer_rejects_multiple_flattened_tables(
+    header_run,
+    header_suffix,
+):
+    block = _tesla_flattened_delivery_block()
+    block["text"] += (
+        f" {header_run} YoY"
+        f"{header_suffix} "
+        "Model 3/Y deliveries 101,001 101,002 101,003 101,004 999,991 1% "
+        "Other models deliveries 102,001 102,002 102,003 102,004 999,992 1% "
+        "Total deliveries 103,001 103,002 103,003 103,004 999,993 1%"
+    )
+    block["period_end"] = "2026-07-22"
+    state = {
+        "standalone_question": (
+            "what were the vehicle delivery numbers and can you break them "
+            "down by model"
+        ),
+        "analysis": _latest_tesla_delivery_analysis() | {
+            "calendar_frame": None,
+        },
+        "blocks": [block],
+        "selected_accessions": ["0001628280-26-049213"],
+    }
+
+    assert graph._deterministic_vehicle_delivery_draft(state) is None
+
+
+@pytest.mark.parametrize("header_suffix", ["", " Forecast"])
+@pytest.mark.parametrize("header_run", [
+    "Q3-2025 Q4-2025 Q1-2026 Q2-2026 Q3-2026",
+    "Q3 2025 Q4 2025 Q1 2026 Q2 2026 Q3 2026",
+    "3Q25 4Q25 1Q26 2Q26 3Q26",
+    "Q3'25 Q4'25 Q1'26 Q2'26 Q3'26",
+    "FY2025Q3 FY2025Q4 FY2026Q1 FY2026Q2 FY2026Q3",
+    (
+        "third quarter 2025 fourth quarter 2025 first quarter 2026 "
+        "second quarter 2026 third quarter 2026"
+    ),
+])
+def test_flattened_count_verifier_does_not_cross_bind_multiple_tables(
+    header_run,
+    header_suffix,
+):
+    block = _tesla_flattened_delivery_block()
+    block["text"] += (
+        f" {header_run} YoY"
+        f"{header_suffix} "
+        "Model 3/Y deliveries 101,001 101,002 101,003 101,004 999,991 1% "
+        "Other models deliveries 102,001 102,002 102,003 102,004 999,992 1% "
+        "Total deliveries 103,001 103,002 103,003 103,004 999,993 1%"
+    )
+    state = {
+        "draft": "In Q2 2026, Tesla delivered 999,991 Model 3/Y vehicles [1].",
+        "facts_payload": None,
+        "blocks": [block],
+        "retries": 0,
+        "analysis": _latest_tesla_delivery_analysis(),
+    }
+
+    result = graph.verify(state)
+
+    assert "999,991 is not present with the same subject" in result["feedback"]
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("company", "Ford Motor Company"),
+        ("ticker", "F"),
+        ("cik", 37996),
+        ("accession", "0000000000-26-000001"),
+        ("form", "10-Q"),
+    ],
+)
+def test_deterministic_delivery_answer_rejects_source_identity_mismatches(
+    field,
+    value,
+):
+    block = _tesla_flattened_delivery_block() | {field: value}
+    state = {
+        "standalone_question": (
+            "what were the vehicle delivery numbers and can you break them "
+            "down by model"
+        ),
+        "analysis": _latest_tesla_delivery_analysis(),
+        "blocks": [block],
+        "selected_accessions": ["0001628280-26-049213"],
+    }
+
+    assert graph._deterministic_vehicle_delivery_draft(state) is None
+
+
+def test_deterministic_delivery_answer_requires_the_resolved_accession():
+    state = {
+        "standalone_question": (
+            "what were the vehicle delivery numbers and can you break them "
+            "down by model"
+        ),
+        "analysis": _latest_tesla_delivery_analysis(),
+        "blocks": [_tesla_flattened_delivery_block()],
+        "selected_accessions": ["0000000000-26-000001"],
+    }
+
+    assert graph._deterministic_vehicle_delivery_draft(state) is None
+
+
+@pytest.mark.parametrize("missing_field", ["company", "ticker", "cik", "accession", "n"])
+def test_deterministic_delivery_answer_requires_complete_block_identity(
+    missing_field,
+):
+    block = _tesla_flattened_delivery_block()
+    block.pop(missing_field)
+    state = {
+        "standalone_question": (
+            "what were the vehicle delivery numbers and can you break them "
+            "down by model"
+        ),
+        "analysis": _latest_tesla_delivery_analysis(),
+        "blocks": [block],
+        "selected_accessions": ["0001628280-26-049213"],
+    }
+
+    assert graph._deterministic_vehicle_delivery_draft(state) is None
 
 
 def test_flattened_delivery_breakdown_rejects_a_swapped_count_in_one_sentence():
@@ -1659,6 +1981,7 @@ def test_vehicle_delivery_breakdown_defaults_to_the_latest_quarter(monkeypatch):
         result["analysis"]["forms"],
         result["analysis"]["route"],
         result["analysis"]["search_queries"],
+        result["analysis"]["deterministic_delivery_breakdown"],
     ) == (
         ["TSLA"],
         "quarter",
@@ -1669,6 +1992,7 @@ def test_vehicle_delivery_breakdown_defaults_to_the_latest_quarter(monkeypatch):
             "vehicle deliveries by model",
             "Model 3/Y Other models total deliveries",
         ],
+        True,
     )
 
 
@@ -1698,7 +2022,10 @@ def test_delivery_defaults_do_not_revive_out_of_scope_questions(
         "context_ticker": "TSLA",
     })
 
-    assert result["analysis"]["route"] == "out_of_scope"
+    assert (
+        result["analysis"]["route"],
+        result["analysis"]["deterministic_delivery_breakdown"],
+    ) == ("out_of_scope", False)
 
 
 def test_explicit_earnings_call_question_abstains_before_retrieval(monkeypatch):
