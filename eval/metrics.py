@@ -62,3 +62,71 @@ def numeric_match(answer_text: str, expected: float, unit: str,
         if abs(value - expected) <= allowed:
             return True
     return False
+
+
+def _same_cik(actual: object, expected: object) -> bool:
+    try:
+        return int(str(actual)) == int(str(expected))
+    except (TypeError, ValueError):
+        return False
+
+
+def numeric_evidence_details(result: dict, golden: dict) -> dict[str, bool]:
+    """Grade a numeric answer and the identity of the fact supporting it.
+
+    A correct magnitude is not sufficient: at least one returned citation must
+    bind that value to the expected metric, unit, issuer, accession, and period.
+    CIK is also enforced when the independently checked golden row supplies it.
+    """
+    answer_value = numeric_match(
+        result.get("answer", ""), golden["expected_value"], golden["unit"])
+    identity_match = False
+    citation_value = False
+    expected_tickers = {
+        str(ticker).upper() for ticker in golden.get("tickers", [])
+    }
+    expected_accession = golden.get("expected_accession")
+    expected_cik = golden.get("expected_cik")
+    if expected_cik is None and expected_accession:
+        # SEC accession numbers begin with the zero-padded filing CIK.
+        expected_cik = str(expected_accession).split("-", maxsplit=1)[0]
+
+    for citation in result.get("citations", []):
+        ticker_ok = (not expected_tickers or
+                     str(citation.get("ticker", "")).upper() in expected_tickers)
+        cik_ok = (expected_cik is None or
+                  _same_cik(citation.get("cik"), expected_cik))
+        accession_ok = (
+            expected_accession is None or
+            citation.get("accession") == expected_accession)
+        period_ok = (
+            "period_end" not in golden or
+            str(citation.get("period_end")) == str(golden["period_end"]))
+        metric_ok = (
+            "metric" not in golden or citation.get("metric") == golden["metric"])
+        unit_ok = citation.get("unit") == golden["unit"]
+        this_identity = all((ticker_ok, cik_ok, accession_ok, period_ok,
+                             metric_ok, unit_ok))
+        if not this_identity:
+            continue
+        identity_match = True
+        try:
+            raw_value = float(citation["value"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        citation_value = numeric_match(
+            str(raw_value), golden["expected_value"], golden["unit"])
+        if citation_value:
+            break
+
+    return {
+        "answer_value": answer_value,
+        "citation_identity": identity_match,
+        "citation_value": citation_value,
+        "passed": answer_value and identity_match and citation_value,
+    }
+
+
+def numeric_evidence_match(result: dict, golden: dict) -> bool:
+    """Return whether value and exact source-bound citation both match."""
+    return numeric_evidence_details(result, golden)["passed"]

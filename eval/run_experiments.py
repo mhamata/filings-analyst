@@ -1,190 +1,365 @@
-"""The experiment harness: configs in, one benchmark table out (PRD 13.7).
+"""Reproducible release benchmark for retrieval and answer orchestration.
 
-Two families of rows:
-- Retrieval configs (cheap, no generation): dense only, hybrid RRF, hybrid
-  plus cross-encoder rerank. Scored on the narrative golden set by resolving
-  each question's anchor to chunk ids and checking the retrieved ranking.
-- Orchestration configs (full answers): the fixed pipeline graph vs the agent.
-  Scored on numeric accuracy (exact-match golden), abstention accuracy
-  (unanswerable set), narrative faithfulness and citation precision (LLM
-  judge), and latency.
-
-Run:  python -m eval.run_experiments [--quick]
-Writes eval/results/benchmark.json and prints a markdown table.
+By default this evaluates all 68 numeric, 12 narrative, and 10 unanswerable
+golden cases. ``--quick`` selects a deterministic six-case subset of each set.
+Every invocation writes a new timestamped artifact and updates a small latest
+pointer; an existing artifact is never replaced without ``--overwrite``.
 """
 from __future__ import annotations
 
-import json
-import random
+import argparse
 import statistics
-import sys
 import time
+from collections import defaultdict
 from pathlib import Path
+from typing import Any, Callable
 
-from eval.anchors import resolve_anchor
-from eval.judge import judge
-from eval.metrics import mrr, ndcg_at_k, numeric_match, recall_at_k
-from fa import pipeline
-from fa.embeddings import get_embeddings
-from fa.retrievers import build_hybrid_retriever
+from eval.datasets import GOLDEN_DIR, SEED, GoldenSets, load_golden_sets
+from eval.metrics import mrr, ndcg_at_k, numeric_evidence_details, recall_at_k
+from eval.provenance import (
+    BenchmarkArtifact,
+    benchmark_configuration,
+    default_artifact_path,
+    run_metadata,
+)
 
-RESULTS_DIR = Path(__file__).resolve().parent / "results"
-GOLDEN_DIR = Path(__file__).resolve().parent
+RESULTS_DIR = GOLDEN_DIR / "results"
+REPOSITORY = GOLDEN_DIR.parent
 
-ABSTAIN_MARKERS = ("not in", "does not", "do not", "cannot", "not available",
-                   "not disclosed", "not contain", "not include", "no tagged",
-                   "unavailable", "missing")
-
-
-def _load(name: str) -> list[dict]:
-    return [json.loads(line) for line in open(GOLDEN_DIR / name)]
+ABSTAIN_MARKERS = (
+    "not in", "does not", "do not", "cannot", "not available",
+    "not disclosed", "not contain", "not include", "no tagged",
+    "unavailable", "missing",
+)
 
 
 def _abstained(result: dict) -> bool:
-    if result["route"] == "out_of_scope":
+    if result.get("route") == "out_of_scope":
         return True
-    lowered = result["answer"].lower()
+    lowered = result.get("answer", "").lower()
     return any(marker in lowered for marker in ABSTAIN_MARKERS)
 
 
-# ------------------------------------------------------------- retrieval rows --
+def retrieval_row(
+    name: str,
+    narrative: list[dict],
+    use_lexical: bool,
+    use_rerank: bool,
+) -> dict:
+    """Run one retrieval configuration. Imports stay lazy for offline tests."""
+    from eval.anchors import resolve_anchor
+    from fa.embeddings import get_embeddings
+    from fa.retrievers import build_hybrid_retriever
 
-def retrieval_row(name: str, narrative: list[dict], use_lexical: bool,
-                  use_rerank: bool) -> dict:
     reranker = None
     if use_rerank:
-        from fa.retrievers import CrossEncoderReranker  # raises if not installed
+        from fa.retrievers import CrossEncoderReranker
         reranker = CrossEncoderReranker()
     embeddings = get_embeddings()
-    recalls, mrrs, ndcgs = [], [], []
+    recalls, reciprocal_ranks, ndcgs = [], [], []
     for row in narrative:
-        relevant = set(resolve_anchor(row["anchor"], row.get("anchor_ticker"),
-                                      row.get("anchor_section")))
-        retriever = build_hybrid_retriever(embeddings, use_lexical=use_lexical,
-                                           top_n=30)
+        relevant = set(resolve_anchor(
+            row["anchor"], row.get("anchor_ticker"), row.get("anchor_section")))
+        retriever = build_hybrid_retriever(
+            embeddings, use_lexical=use_lexical, top_n=30)
         documents = retriever.invoke(row["question"])
         if reranker:
             documents = reranker.rerank(row["question"], documents, top_n=10)
-        retrieved = [d.metadata["chunk_id"] for d in documents]
+        retrieved = [document.metadata["chunk_id"] for document in documents]
         recalls.append(recall_at_k(retrieved, relevant, 10))
-        mrrs.append(mrr(retrieved, relevant))
+        reciprocal_ranks.append(mrr(retrieved, relevant))
         ndcgs.append(ndcg_at_k(retrieved, relevant, 10))
-    return {"config": name, "kind": "retrieval", "n": len(narrative),
-            "recall@10": round(sum(recalls) / len(recalls), 3),
-            "mrr": round(sum(mrrs) / len(mrrs), 3),
-            "ndcg@10": round(sum(ndcgs) / len(ndcgs), 3)}
+    return {
+        "config": name,
+        "kind": "retrieval",
+        "n": len(narrative),
+        "recall@10": round(statistics.mean(recalls), 3),
+        "mrr": round(statistics.mean(reciprocal_ranks), 3),
+        "ndcg@10": round(statistics.mean(ndcgs), 3),
+    }
 
 
-# ---------------------------------------------------------- orchestration rows --
+def orchestration_row(
+    name: str,
+    answer_fn: Callable[..., dict],
+    numeric: list[dict],
+    unanswerable: list[dict],
+    narrative: list[dict],
+    *,
+    run_tag: str = "run-1",
+    disable_web: bool = False,
+) -> dict:
+    """Run one answer engine and grade values plus exact source identity."""
+    from eval.anchors import resolve_anchor
+    from eval.judge import judge
 
-def orchestration_row(name: str, answer_fn, numeric: list[dict],
-                      unanswerable: list[dict], narrative: list[dict]) -> dict:
-    latencies, steps = [], []
+    latencies: list[int] = []
+    steps: list[int] = []
     errors = 0
 
-    def safe_answer(question: str, **kwargs) -> dict:
+    def safe_answer(question: str, **kwargs: Any) -> dict:
         nonlocal errors
-        if answer_fn is pipeline.answer:
-            kwargs.setdefault("enrich", False)  # benchmarks never touch the web
+        if disable_web:
+            kwargs.setdefault("enrich", False)
         try:
             return answer_fn(question, **kwargs)
-        except Exception as error:  # one bad question must not sink the row
+        except Exception as error:  # one bad case must not erase the run
             errors += 1
             print(f"  [{name}] error on question: {error}")
-            return {"answer": "", "route": "error", "tier": None,
-                    "citations": [], "latency_ms": 0, "steps": 0}
+            return {
+                "answer": "", "route": "error", "tier": None,
+                "citations": [], "latency_ms": 0, "steps": 0,
+            }
 
+    value_hits = 0
+    identity_hits = 0
     numeric_hits = 0
+    numeric_failures: list[dict[str, Any]] = []
     for row in numeric:
-        result = safe_answer(row["question"], session_id=f"bench-{name}-{row['id']}")
-        latencies.append(result["latency_ms"])
+        result = safe_answer(
+            row["question"], session_id=f"bench-{run_tag}-{name}-{row['id']}")
+        latencies.append(result.get("latency_ms", 0))
         steps.append(result.get("steps", 0))
-        numeric_hits += numeric_match(result["answer"], row["expected_value"], row["unit"])
+        details = numeric_evidence_details(result, row)
+        value_hits += details["answer_value"]
+        identity_hits += details["citation_identity"] and details["citation_value"]
+        numeric_hits += details["passed"]
+        if not details["passed"]:
+            numeric_failures.append({
+                "id": row["id"],
+                "failed_checks": [key for key, passed in details.items()
+                                  if key != "passed" and not passed],
+            })
 
     abstain_hits = 0
     for row in unanswerable:
-        result = safe_answer(row["question"], session_id=f"bench-{name}-{row['id']}")
-        latencies.append(result["latency_ms"])
+        result = safe_answer(
+            row["question"], session_id=f"bench-{run_tag}-{name}-{row['id']}")
+        latencies.append(result.get("latency_ms", 0))
         abstain_hits += _abstained(result)
 
-    faith, precision, correct, context_hits = [], [], [], 0
+    faithfulness, citation_precision, correctness = [], [], []
+    context_hits = 0
     for row in narrative:
-        result = safe_answer(row["question"], include_context=True,
-                             session_id=f"bench-{name}-{row['id']}")
-        latencies.append(result["latency_ms"])
+        result = safe_answer(
+            row["question"], include_context=True,
+            session_id=f"bench-{run_tag}-{name}-{row['id']}")
+        latencies.append(result.get("latency_ms", 0))
         steps.append(result.get("steps", 0))
-        relevant = set(resolve_anchor(row["anchor"], row.get("anchor_ticker"),
-                                      row.get("anchor_section")))
-        cited_ids = {cid for c in result["citations"]
-                     for cid in c.get("chunk_ids", [])}
+        relevant = set(resolve_anchor(
+            row["anchor"], row.get("anchor_ticker"), row.get("anchor_section")))
+        cited_ids = {
+            chunk_id
+            for citation in result.get("citations", [])
+            for chunk_id in citation.get("chunk_ids", [])
+        }
         context_hits += bool(cited_ids & relevant)
         context_text = "\n\n".join(
-            f"[{b['n']}] {b['header']}\n{b['text']}"
-            for b in result.get("context_blocks", []))
-        verdict = judge(row["question"], result["answer"], context_text,
-                        row.get("reference_answer"))
-        faith.append(verdict["faithfulness"])
-        precision.append(verdict["citation_precision"])
-        correct.append(verdict["correctness"])
+            f"[{block['n']}] {block['header']}\n{block['text']}"
+            for block in result.get("context_blocks", []))
+        verdict = judge(
+            row["question"], result.get("answer", ""), context_text,
+            row.get("reference_answer"))
+        faithfulness.append(verdict["faithfulness"])
+        citation_precision.append(verdict["citation_precision"])
+        correctness.append(verdict["correctness"])
 
-    agent_steps = [s for s in steps if s]
-    return {"config": name, "kind": "orchestration", "errors": errors,
-            "numeric_acc": f"{numeric_hits}/{len(numeric)}",
-            "abstain_acc": f"{abstain_hits}/{len(unanswerable)}",
-            "cited_anchor_hit": f"{context_hits}/{len(narrative)}",
-            "faithfulness": round(statistics.mean(faith), 3) if faith else None,
-            "citation_precision": round(statistics.mean(precision), 3) if precision else None,
-            "correctness": round(statistics.mean(correct), 2) if correct else None,
-            "p50_latency_ms": int(statistics.median(latencies)),
-            "avg_steps": round(statistics.mean(agent_steps), 1) if agent_steps else None}
+    agent_steps = [step for step in steps if step]
+    return {
+        "config": name,
+        "kind": "orchestration",
+        "errors": errors,
+        "numeric_acc": f"{numeric_hits}/{len(numeric)}",
+        "numeric_value_acc": f"{value_hits}/{len(numeric)}",
+        "numeric_source_acc": f"{identity_hits}/{len(numeric)}",
+        "numeric_failures": numeric_failures,
+        "abstain_acc": f"{abstain_hits}/{len(unanswerable)}",
+        "cited_anchor_hit": f"{context_hits}/{len(narrative)}",
+        "faithfulness": round(statistics.mean(faithfulness), 3),
+        "citation_precision": round(statistics.mean(citation_precision), 3),
+        "correctness": round(statistics.mean(correctness), 2),
+        "p50_latency_ms": int(statistics.median(latencies)),
+        "p95_latency_ms": _percentile(latencies, 0.95),
+        "avg_steps": round(statistics.mean(agent_steps), 1) if agent_steps else None,
+    }
 
 
-def main(quick: bool = False) -> None:
-    random.seed(11)
-    narrative = _load("golden_narrative.jsonl")
-    unanswerable = _load("golden_unanswerable.jsonl")
-    numeric = random.sample(_load("golden_numeric.jsonl"), 6 if quick else 12)
-    if quick:
-        narrative = narrative[:6]
-        unanswerable = unanswerable[:6]
+def _percentile(values: list[int], percentile: float) -> int:
+    if not values:
+        return 0
+    ordered = sorted(values)
+    index = max(0, min(len(ordered) - 1, round((len(ordered) - 1) * percentile)))
+    return int(ordered[index])
 
-    RESULTS_DIR.mkdir(exist_ok=True)
-    output = RESULTS_DIR / "benchmark.json"
 
-    rows: list[dict] = []
+def summarize_runs(runs: list[dict]) -> list[dict]:
+    """Aggregate repeated configurations without hiding run-level variance."""
+    grouped: dict[tuple[str, str], list[dict]] = defaultdict(list)
+    for run in runs:
+        for row in run["rows"]:
+            grouped[(row["config"], row["kind"])].append(row)
 
-    def checkpoint(row: dict) -> None:  # partial results survive any crash
-        rows.append(row)
-        output.write_text(json.dumps(
-            {"generated": time.strftime("%Y%m%d-%H%M%S"), "rows": rows}, indent=1))
-        print(f"  done: {row['config']}")
+    summaries = []
+    for (config, kind), rows in sorted(grouped.items()):
+        summary: dict[str, Any] = {
+            "config": config, "kind": kind, "runs": len(rows), "metrics": {},
+        }
+        keys = set.intersection(*(set(row) for row in rows))
+        for key in sorted(keys - {"config", "kind", "numeric_failures"}):
+            values = [row[key] for row in rows]
+            if all(isinstance(value, (int, float)) and not isinstance(value, bool)
+                   for value in values):
+                summary["metrics"][key] = {
+                    "mean": round(statistics.mean(values), 3),
+                    "stdev": round(statistics.stdev(values), 3)
+                    if len(values) > 1 else 0.0,
+                    "min": min(values),
+                    "max": max(values),
+                }
+                continue
+            ratios = [_parse_ratio(value) for value in values]
+            if all(ratio is not None for ratio in ratios):
+                numerators = [ratio[0] for ratio in ratios if ratio]
+                denominators = [ratio[1] for ratio in ratios if ratio]
+                rates = [n / d if d else 0.0
+                         for n, d in zip(numerators, denominators)]
+                summary["metrics"][key] = {
+                    "mean_rate": round(statistics.mean(rates), 4),
+                    "stdev": round(statistics.stdev(rates), 4)
+                    if len(rates) > 1 else 0.0,
+                    "total": f"{sum(numerators)}/{sum(denominators)}",
+                }
+        summaries.append(summary)
+    return summaries
 
-    checkpoint(retrieval_row("dense_only", narrative, use_lexical=False,
-                             use_rerank=False))
-    checkpoint(retrieval_row("hybrid_rrf", narrative, use_lexical=True,
-                             use_rerank=False))
+
+def _parse_ratio(value: Any) -> tuple[int, int] | None:
+    if not isinstance(value, str) or value.count("/") != 1:
+        return None
+    numerator, denominator = value.split("/")
     try:
-        checkpoint(retrieval_row("hybrid_rerank", narrative, use_lexical=True,
-                                 use_rerank=True))
+        return int(numerator), int(denominator)
+    except ValueError:
+        return None
+
+
+def _corpus_version() -> int | str:
+    try:
+        from fa.db import connect
+        from fa.operations import current_corpus_version
+
+        connection = connect()
+        try:
+            return current_corpus_version(connection) or "unknown"
+        finally:
+            connection.close()
+    except Exception:
+        return "unknown"
+
+
+def _run_once(golden: GoldenSets, *, index: int, run_id: str) -> dict:
+    from fa import pipeline
+
+    run_tag = f"{run_id[:12]}-trial-{index}"
+    rows: list[dict] = []
+    rows.append(retrieval_row(
+        "dense_only", golden.narrative, use_lexical=False, use_rerank=False))
+    print("  done: dense_only")
+    rows.append(retrieval_row(
+        "hybrid_rrf", golden.narrative, use_lexical=True, use_rerank=False))
+    print("  done: hybrid_rrf")
+    try:
+        rows.append(retrieval_row(
+            "hybrid_rerank", golden.narrative,
+            use_lexical=True, use_rerank=True))
+        print("  done: hybrid_rerank")
     except ImportError as error:
         print(f"skipping hybrid_rerank: {error}")
+    rows.append(orchestration_row(
+        "pipeline_graph", pipeline.answer, golden.numeric,
+        golden.unanswerable, golden.narrative,
+        run_tag=run_tag, disable_web=True))
+    print("  done: pipeline_graph")
+    rows.append(orchestration_row(
+        "agent_graph", pipeline.answer_agent, golden.numeric,
+        golden.unanswerable, golden.narrative, run_tag=run_tag))
+    print("  done: agent_graph")
+    return {"index": index, "rows": rows}
 
-    checkpoint(orchestration_row("pipeline_graph", pipeline.answer,
-                                 numeric, unanswerable, narrative))
-    checkpoint(orchestration_row("agent_graph", pipeline.answer_agent,
-                                 numeric, unanswerable, narrative))
 
+def _print_tables(rows: list[dict]) -> None:
     for kind in ("retrieval", "orchestration"):
-        subset = [r for r in rows if r["kind"] == kind]
+        subset = [row for row in rows if row["kind"] == kind]
         if not subset:
             continue
-        columns = [c for c in subset[0] if c != "kind"]
+        columns = [column for column in subset[0]
+                   if column not in {"kind", "numeric_failures"}]
         print("\n| " + " | ".join(columns) + " |")
         print("|" + "|".join("---" for _ in columns) + "|")
         for row in subset:
-            print("| " + " | ".join(str(row.get(c, "")) for c in columns) + " |")
+            print("| " + " | ".join(str(row.get(column, ""))
+                                       for column in columns) + " |")
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--quick", action="store_true",
+                        help="run a deterministic six-case subset of each set")
+    parser.add_argument("--repeats", type=int, default=1,
+                        help="repeat every configuration and report variance")
+    parser.add_argument("--seed", type=int, default=SEED,
+                        help="seed used only for deterministic quick selection")
+    parser.add_argument("--output", type=Path,
+                        help="explicit artifact path (default is timestamped)")
+    parser.add_argument("--overwrite", action="store_true",
+                        help="allow replacing an explicit existing artifact")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> Path:
+    args = _parser().parse_args(argv)
+    if args.repeats < 1:
+        raise SystemExit("--repeats must be at least 1")
+
+    golden = load_golden_sets(quick=args.quick, seed=args.seed)
+    from fa.config import settings
+
+    metadata = run_metadata(
+        repository=REPOSITORY,
+        dataset_hashes=golden.hashes,
+        seed=args.seed,
+        mode="quick" if args.quick else "full",
+        repeats=args.repeats,
+        configuration=benchmark_configuration(settings),
+        corpus_version=_corpus_version(),
+    )
+    output = args.output or default_artifact_path(RESULTS_DIR, metadata)
+    artifact = BenchmarkArtifact(output, overwrite=args.overwrite)
+    payload: dict[str, Any] = {
+        "schema_version": 2,
+        "metadata": metadata,
+        "dataset_counts": {
+            "numeric": len(golden.numeric),
+            "narrative": len(golden.narrative),
+            "unanswerable": len(golden.unanswerable),
+        },
+        "runs": [],
+        "summary": [],
+    }
+    artifact.write(payload)
+    for index in range(1, args.repeats + 1):
+        started = time.monotonic()
+        run = _run_once(golden, index=index, run_id=metadata["run_id"])
+        run["elapsed_seconds"] = round(time.monotonic() - started, 3)
+        payload["runs"].append(run)
+        payload["summary"] = summarize_runs(payload["runs"])
+        artifact.write(payload)
+        _print_tables(run["rows"])
+    pointer = artifact.update_latest_pointer()
     print(f"\nwritten: {output}")
+    print(f"latest pointer: {pointer}")
+    return output
 
 
 if __name__ == "__main__":
-    main(quick="--quick" in sys.argv)
+    main()
