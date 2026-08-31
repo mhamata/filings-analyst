@@ -615,7 +615,7 @@ def verify(state: AnswerState) -> dict:
     """
     payload = state.get("facts_payload")
     if not payload:
-        return {"answer": state["draft"], "feedback": ""}
+        return _verify_narrative(state)
     evidence = {
         result.get("evidence_id", "").upper(): result
         for company in payload.get("per_company", [])
@@ -691,6 +691,68 @@ def verify(state: AnswerState) -> dict:
                        "and filing source all passed verification. No numeric answer "
                        "was returned."),
             "feedback": "", "verification_failed": True,
+        }
+    return {"answer": draft, "feedback": "", "verification_failed": False}
+
+
+def _is_abstaining_answer(text: str) -> bool:
+    lowered = text.casefold()
+    return any(marker in lowered for marker in (
+        "do not contain", "does not contain", "not disclosed", "not available",
+        "cannot answer", "could not find", "insufficient evidence",
+        "outside the ingested", "not in the ingested",
+    ))
+
+
+def _verify_narrative(state: AnswerState) -> dict:
+    """Require every substantive filing claim to identify its exact block."""
+    draft = state.get("draft", "")
+    blocks = state.get("blocks", [])
+    if not blocks or _is_abstaining_answer(draft):
+        return {"answer": draft, "feedback": "", "verification_failed": False}
+
+    valid_numbers = {int(block["n"]) for block in blocks if block.get("n") is not None}
+    unsupported: list[str] = []
+    marker_count = 0
+    for sentence_match in _sentence_matches(draft):
+        sentence = sentence_match.group(0).strip()
+        if not sentence:
+            continue
+        markers = [int(number) for number in re.findall(r"\[(\d+)\]", sentence)]
+        marker_count += len(markers)
+        invalid = [number for number in markers if number not in valid_numbers]
+        if invalid:
+            unsupported.append(
+                "unknown filing citation " + ", ".join(f"[{number}]" for number in invalid)
+            )
+        plain = re.sub(r"\[(?:F)?\d+\]", "", sentence).strip(" -\t")
+        if len(re.sub(r"[^A-Za-z]", "", plain)) >= 12 and not plain.endswith(":"):
+            if not markers:
+                unsupported.append(
+                    "every factual sentence must include a filing citation"
+                )
+        for claim in _CLAIM_RE.finditer(sentence):
+            if not _context_supports_claim(claim.group(0), sentence, blocks):
+                unsupported.append(
+                    f"{claim.group(0).strip()} is not present in its cited filing block"
+                )
+
+    if marker_count == 0:
+        unsupported.append("the narrative answer did not cite a filing block")
+    if unsupported and state.get("retries", 0) < 1:
+        return {
+            "feedback": "; ".join(dict.fromkeys(unsupported))[:800],
+            "retries": state.get("retries", 0) + 1,
+        }
+    if unsupported:
+        return {
+            "answer": (
+                "I could not produce an answer whose factual sentences and numbers "
+                "were all bound to exact filing passages. No unsupported answer was "
+                "returned."
+            ),
+            "feedback": "",
+            "verification_failed": True,
         }
     return {"answer": draft, "feedback": "", "verification_failed": False}
 

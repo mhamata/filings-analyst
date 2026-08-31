@@ -151,6 +151,58 @@ def test_verifier_keeps_decimal_amounts_in_their_evidence_sentence():
     assert result["answer"] == state["draft"]
 
 
+def test_narrative_verifier_requires_a_source_on_each_factual_sentence():
+    state = {
+        "draft": "Apple described higher component costs [1]. Margins also changed.",
+        "facts_payload": None,
+        "blocks": [{"n": 1, "text": "Apple described higher component costs."}],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "every factual sentence must include" in result["feedback"]
+
+
+def test_narrative_verifier_rejects_a_number_missing_from_its_cited_block():
+    state = {
+        "draft": "Advertising impressions increased 14% [1].",
+        "facts_payload": None,
+        "blocks": [{"n": 1, "text": "Advertising impressions increased 12%."}],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "14% is not present" in result["feedback"]
+
+
+def test_narrative_verifier_accepts_source_bound_sentences_and_numbers():
+    state = {
+        "draft": "Advertising impressions increased 14% [1].",
+        "facts_payload": None,
+        "blocks": [{"n": 1, "text": "Advertising impressions increased 14%."}],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert result["answer"] == state["draft"]
+
+
+def test_narrative_verifier_fails_closed_after_the_correction_attempt():
+    state = {
+        "draft": "The company expanded capacity.",
+        "facts_payload": None,
+        "blocks": [{"n": 1, "text": "The company expanded capacity."}],
+        "retries": 1,
+    }
+
+    result = graph.verify(state)
+
+    assert result["verification_failed"] is True
+
+
 def test_finish_uses_each_facts_own_cik_accession_and_primary_document():
     state = {
         "answer": ("AAPL revenue was $100 million in Q1 2026 [F1]. "
