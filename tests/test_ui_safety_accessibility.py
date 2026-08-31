@@ -149,6 +149,15 @@ def test_collapsed_sidebar_keeps_a_touch_sized_reopen_control():
     assert "min-width: 44px !important" in source
 
 
+def test_mobile_settings_drawer_is_separated_from_page_content():
+    source = THEME.read_text(encoding="utf-8")
+
+    assert '[data-testid="stSidebar"][aria-expanded="true"]::after' in source
+    assert "transform: translateX(-10px)" in source
+    assert "overscroll-behavior: contain" in source
+    assert "top: 60px; height: calc(100% - 60px)" in source
+
+
 def test_feedback_controls_require_a_persisted_query_and_bounded_reason_contract():
     source = (Path(__file__).parent.parent / "ui" / "components.py").read_text(
         encoding="utf-8"

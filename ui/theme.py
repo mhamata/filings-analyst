@@ -109,6 +109,8 @@ html, body { background: var(--fa-bg); }
 [data-testid="stExpandSidebarButton"]:hover { background: var(--fa-hover) !important; }
 [data-testid="stSidebarCollapseButton"] button {
   min-width: 44px !important; min-height: 44px !important; border-radius: 10px !important;
+  background: var(--fa-raised) !important; border: 1px solid var(--fa-border) !important;
+  box-shadow: var(--fa-shadow);
 }
 
 .stApp, .stApp p, .stApp li, .stApp label, .stApp summary { color: var(--fa-text); }
@@ -426,6 +428,26 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
 .fa-about-text { font-size: 0.84rem; line-height: 1.65; }
 
 @media (max-width: 640px) {
+  [data-testid="stHeader"]:has([data-testid="stExpandSidebarButton"]) {
+    width: 100%; height: 60px; pointer-events: none;
+    background: var(--fa-bg); border-bottom: 1px solid var(--fa-border-soft);
+  }
+  [data-testid="stExpandSidebarButton"] {
+    pointer-events: auto; transform: translateX(-10px);
+  }
+  [data-testid="stAppViewContainer"]:has(
+    [data-testid="stSidebar"][aria-expanded="false"]
+  ) section.stMain {
+    top: 60px; height: calc(100% - 60px);
+  }
+  [data-testid="stSidebar"][aria-expanded="true"] {
+    overflow: visible; overscroll-behavior: contain;
+    box-shadow: 12px 0 32px rgba(2, 6, 15, 0.34);
+  }
+  [data-testid="stSidebar"][aria-expanded="true"]::after {
+    content: ""; position: fixed; inset: 0 0 0 300px; z-index: 2;
+    background: rgba(2, 6, 15, 0.42); backdrop-filter: blur(2px); pointer-events: auto;
+  }
   .block-container { padding-bottom: calc(9rem + env(safe-area-inset-bottom));
     padding-left: max(1rem, env(safe-area-inset-left));
     padding-right: max(1rem, env(safe-area-inset-right)); }
