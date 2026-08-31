@@ -100,6 +100,16 @@ html, body { background: var(--fa-bg); }
 [data-testid="stAppViewContainer"] { background: var(--fa-page-bg); }
 [data-testid="stHeader"] { background: transparent; }
 [data-testid="stToolbar"] { visibility: hidden; }
+[data-testid="stExpandSidebarButton"] {
+  visibility: visible !important; min-width: 44px !important; min-height: 44px !important;
+  border-radius: 10px !important; background: var(--fa-raised) !important;
+  border: 1px solid var(--fa-border) !important; box-shadow: var(--fa-shadow);
+}
+[data-testid="stExpandSidebarButton"] span { color: var(--fa-muted) !important; }
+[data-testid="stExpandSidebarButton"]:hover { background: var(--fa-hover) !important; }
+[data-testid="stSidebarCollapseButton"] button {
+  min-width: 44px !important; min-height: 44px !important; border-radius: 10px !important;
+}
 
 .stApp, .stApp p, .stApp li, .stApp label, .stApp summary { color: var(--fa-text); }
 [data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: var(--fa-faint) !important; }

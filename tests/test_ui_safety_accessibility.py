@@ -140,6 +140,14 @@ def test_theme_includes_focus_motion_touch_and_mobile_safe_area_rules():
     assert "transition: all" not in source
 
 
+def test_collapsed_sidebar_keeps_a_touch_sized_reopen_control():
+    source = THEME.read_text(encoding="utf-8")
+
+    assert '[data-testid="stExpandSidebarButton"]' in source
+    assert "visibility: visible !important" in source
+    assert "min-width: 44px !important" in source
+
+
 def test_feedback_controls_require_a_persisted_query_and_bounded_reason_contract():
     source = (Path(__file__).parent.parent / "ui" / "components.py").read_text(
         encoding="utf-8"
