@@ -165,7 +165,12 @@ ENRICH_ENABLED: ContextVar[bool] = ContextVar("enrich_enabled", default=False)
 
 
 def _model(fast: bool = False) -> ChatOpenAI:
-    kwargs: dict[str, Any] = {"model": settings.fast_model if fast else settings.gen_model}
+    # Usage metadata is required for the operator spend guard and query
+    # telemetry. It contains token counts only; credentials are never included.
+    kwargs: dict[str, Any] = {
+        "model": settings.fast_model if fast else settings.gen_model,
+        "stream_usage": True,
+    }
     api_key = BYOK_KEY.get()
     if api_key:
         kwargs["api_key"] = api_key

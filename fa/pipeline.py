@@ -11,25 +11,42 @@ a company is ingested. Nothing here connects to the database at import time:
 the UI imports this module at startup to decide demo vs live, and that import
 must always succeed.
 
-Concurrency note: one process-wide graph with one checkpointer connection,
-guarded by a lock. Right for a single-user MVP; a deployment with real traffic
-moves the checkpointer to a connection pool.
+The compiled graph is process-wide, while its Postgres checkpointer borrows
+short-lived connections from a bounded pool. Request execution is bounded but
+not serialized: independent sessions can run concurrently.
 """
 from __future__ import annotations
 
+from collections import defaultdict
+import hashlib
 import json
 import threading
 import time
+from dataclasses import dataclass
+from typing import Any
 
-import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
+from psycopg_pool import ConnectionPool
 
-from fa import db, facts
+from fa import db, facts, operations
 from fa.config import settings
 from fa.graph import BYOK_KEY, ENRICH_ENABLED, build_graph
 
-_lock = threading.Lock()
 _graph = None
+_checkpoint_pool: ConnectionPool | None = None
+_graph_init_lock = threading.Lock()
+_agent_graph_init_lock = threading.Lock()
+
+if settings.answer_max_concurrency < 1:
+    raise ValueError("ANSWER_MAX_CONCURRENCY must be at least 1")
+if settings.checkpoint_pool_size < 1:
+    raise ValueError("CHECKPOINT_POOL_SIZE must be at least 1")
+_answer_slots = threading.BoundedSemaphore(settings.answer_max_concurrency)
+
+_PROMPT_VERSION = "filings-answer-v2"
+_CONFIG_VERSION = "pooled-graph-v2"
+_OPERATOR_SPEND_LOCK = 7_640_913_217
 
 _EVENT_LABELS = {
     "rewrite": "Restating the question",
@@ -63,16 +80,324 @@ def _effective_key(api_key: str | None) -> str | None:
     return api_key or (settings.openai_api_key or None)
 
 
+def _operator_key_is_in_use(api_key: str | None) -> bool:
+    return bool(not settings.require_user_key and not api_key and settings.openai_api_key)
+
+
+def _usage_identity(key: str, *, operator_funded: bool) -> str:
+    """Stable payer identity without retaining any reversible key material."""
+    digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
+    funding = "operator" if operator_funded else "byok"
+    return f"{funding}:{digest}"
+
+
+def _create_checkpoint_pool() -> ConnectionPool:
+    pool = ConnectionPool(
+        settings.database_url,
+        min_size=1,
+        max_size=settings.checkpoint_pool_size,
+        kwargs={
+            "autocommit": True,
+            "row_factory": dict_row,
+            "prepare_threshold": 0,
+        },
+        open=False,
+        timeout=settings.checkpoint_pool_timeout_seconds,
+        name="answer-checkpoints",
+    )
+    pool.open(wait=True, timeout=settings.checkpoint_pool_timeout_seconds)
+    return pool
+
+
+def _build_pooled_graph() -> tuple[Any, ConnectionPool]:
+    """Build completely before publishing either global to other threads."""
+    from langgraph.checkpoint.postgres import PostgresSaver
+
+    pool = _create_checkpoint_pool()
+    try:
+        saver = PostgresSaver(pool)
+        saver.setup()  # idempotent, guarded so startup races cannot duplicate it
+        return build_graph(checkpointer=saver), pool
+    except Exception:
+        pool.close()
+        raise
+
+
 def _get_graph():
-    global _graph
-    if _graph is None:
-        from langgraph.checkpoint.postgres import PostgresSaver
-        connection = psycopg.connect(settings.database_url, autocommit=True,
-                                     row_factory=dict_row, prepare_threshold=0)
-        saver = PostgresSaver(connection)
-        saver.setup()  # idempotent: creates the checkpoint tables once
-        _graph = build_graph(checkpointer=saver)
+    global _graph, _checkpoint_pool
+    if _graph is not None:
+        return _graph
+    with _graph_init_lock:
+        if _graph is None:
+            graph, pool = _build_pooled_graph()
+            _graph = graph
+            _checkpoint_pool = pool
     return _graph
+
+
+def _get_agent_graph():
+    global _agent_graph
+    if _agent_graph is not None:
+        return _agent_graph
+    with _agent_graph_init_lock:
+        if _agent_graph is None:
+            from fa.agent_graph import build_agent_graph
+            _agent_graph = build_agent_graph()
+    return _agent_graph
+
+
+def readiness() -> dict[str, Any]:
+    """Typed serving contract: warnings do not make usable evidence unavailable."""
+    snapshot = operations.health_snapshot()
+    corpus_usable = (
+        snapshot.ingested_filings > 0
+        and snapshot.chunks > 0
+        and snapshot.tier1_facts > 0
+    )
+    ready = (
+        snapshot.database == "available"
+        and snapshot.migrations == "current"
+        and corpus_usable
+    )
+    warnings = [
+        reason for reason in snapshot.reasons
+        if "ingestion failures need attention" in reason
+    ]
+    if ready:
+        message = "The filing corpus is ready."
+        if warnings:
+            message += " " + " ".join(warnings)
+    else:
+        message = "The filing database is unavailable or not ready."
+        if snapshot.database == "available" and snapshot.reasons:
+            message = " ".join(snapshot.reasons)
+    return {
+        "ready": ready,
+        "code": "ready_with_warnings" if ready and warnings else (
+            "ready" if ready else "backend_not_ready"),
+        "message": message,
+        "warnings": warnings,
+        "details": snapshot.as_dict(),
+    }
+
+
+def _error_result(message: str, route: str, error_code: str,
+                  *, latency_ms: int = 0, steps: int | None = None) -> dict:
+    result = {
+        "answer": message,
+        "route": route,
+        "tier": None,
+        "citations": [],
+        "suggestions": [],
+        "enrichment": None,
+        "selected_accessions": [],
+        "latency_ms": latency_ms,
+        "query_id": None,
+        "can_rate": False,
+        "source_state": "unavailable",
+        "error_code": error_code,
+        "usage": {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0,
+                  "models": {}},
+    }
+    if steps is not None:
+        result["steps"] = steps
+    return result
+
+
+@dataclass(frozen=True)
+class _Reservation:
+    accepted: bool
+    error_code: str | None = None
+    message: str = ""
+
+
+def _pricing_is_complete() -> bool:
+    return all(value > 0 for value in (
+        settings.gen_input_cost_per_million_tokens,
+        settings.gen_output_cost_per_million_tokens,
+        settings.fast_input_cost_per_million_tokens,
+        settings.fast_output_cost_per_million_tokens,
+    ))
+
+
+def _reserve_question(usage_identity: str, *, operator_funded: bool) -> _Reservation:
+    """Atomically reserve a daily session question before any model call.
+
+    Database errors fail closed. The operator spend gate is protected by an
+    advisory transaction lock so multiple server processes inspect one ordered
+    recorded-spend value.
+    """
+    if settings.session_question_limit < 1:
+        return _Reservation(False, "session_question_limit",
+                            "This session has reached its question limit.")
+    if (operator_funded and settings.operator_daily_spend_limit_usd > 0
+            and not _pricing_is_complete()):
+        return _Reservation(
+            False, "spend_pricing_not_configured",
+            "Operator-funded answers are paused because token pricing is not configured.")
+
+    connection = None
+    try:
+        connection = db.connect()
+        if operator_funded and settings.operator_daily_spend_limit_usd > 0:
+            connection.execute(
+                "select pg_advisory_xact_lock(%s)", (_OPERATOR_SPEND_LOCK,))
+            spend = connection.execute(
+                """select coalesce(sum(cost_usd), 0)
+                   from session_usage
+                   where window_start = date_trunc('day', now())"""
+            ).fetchone()[0]
+            if float(spend) >= settings.operator_daily_spend_limit_usd:
+                connection.rollback()
+                return _Reservation(
+                    False, "operator_daily_spend_limit",
+                    "Operator-funded answers are paused for today.")
+
+        row = connection.execute(
+            """insert into session_usage
+                   (session_id, window_start, question_count, updated_at)
+               values (%s, date_trunc('day', now()), 1, now())
+               on conflict (session_id, window_start) do update
+                 set question_count = session_usage.question_count + 1,
+                     updated_at = now()
+               where session_usage.question_count < %s
+               returning question_count""",
+            (usage_identity, settings.session_question_limit),
+        ).fetchone()
+        if row is None:
+            connection.rollback()
+            return _Reservation(False, "session_question_limit",
+                                "This session has reached its question limit.")
+        connection.commit()
+        return _Reservation(True)
+    except Exception:
+        if connection is not None:
+            try:
+                connection.rollback()
+            except Exception:
+                pass
+        return _Reservation(
+            False, "usage_service_unavailable",
+            "Question limits could not be verified. Please retry shortly.")
+    finally:
+        if connection is not None:
+            connection.close()
+
+
+def _merge_usage(target: dict, message: Any, metadata: dict | None = None) -> None:
+    usage = getattr(message, "usage_metadata", None) or {}
+    if not usage:
+        response = getattr(message, "response_metadata", None) or {}
+        usage = response.get("token_usage") or response.get("usage") or {}
+    if not usage:
+        return
+    input_tokens = int(usage.get("input_tokens", usage.get("prompt_tokens", 0)) or 0)
+    output_tokens = int(usage.get("output_tokens", usage.get("completion_tokens", 0)) or 0)
+    total_tokens = int(usage.get("total_tokens", input_tokens + output_tokens) or 0)
+    response = getattr(message, "response_metadata", None) or {}
+    model = str(
+        response.get("model_name")
+        or response.get("model")
+        or (metadata or {}).get("ls_model_name")
+        or ""
+    )
+    if not model:
+        node = (metadata or {}).get("langgraph_node")
+        model = settings.fast_model if node in {"rewrite", "analyze", "verify"} else settings.gen_model
+    model_usage = target.setdefault("models", {}).setdefault(
+        model, {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0})
+    for bucket, value in (("input_tokens", input_tokens),
+                          ("output_tokens", output_tokens),
+                          ("total_tokens", total_tokens)):
+        target[bucket] = int(target.get(bucket, 0)) + value
+        model_usage[bucket] += value
+
+
+def _model_prices(model: str) -> tuple[float, float] | None:
+    candidates = sorted((
+        (settings.gen_model, settings.gen_input_cost_per_million_tokens,
+         settings.gen_output_cost_per_million_tokens),
+        (settings.fast_model, settings.fast_input_cost_per_million_tokens,
+         settings.fast_output_cost_per_million_tokens),
+    ), key=lambda candidate: len(candidate[0]), reverse=True)
+    for configured_model, input_price, output_price in candidates:
+        if model == configured_model or model.startswith(configured_model + "-"):
+            return input_price, output_price
+    return None
+
+
+def _usage_cost(usage: dict) -> tuple[float | None, bool]:
+    total = 0.0
+    for model, values in usage.get("models", {}).items():
+        prices = _model_prices(model)
+        if prices is None or min(prices) <= 0:
+            return None, False
+        total += (
+            int(values.get("input_tokens", 0)) * prices[0]
+            + int(values.get("output_tokens", 0)) * prices[1]
+        ) / 1_000_000
+    if usage.get("total_tokens", 0) and not usage.get("models"):
+        return None, False
+    return total, True
+
+
+def _record_usage(usage_identity: str, usage: dict,
+                  *, operator_funded: bool) -> float | None:
+    cost, complete = _usage_cost(usage)
+    # BYOK usage is useful operational telemetry but is never operator spend.
+    recorded_cost = cost if operator_funded and complete and cost is not None else 0.0
+    try:
+        connection = db.connect()
+        try:
+            connection.execute(
+                """update session_usage
+                   set token_count = token_count + %s,
+                       cost_usd = cost_usd + %s,
+                       updated_at = now()
+                   where session_id = %s
+                     and window_start = date_trunc('day', now())""",
+                (int(usage.get("total_tokens", 0)), recorded_cost,
+                 usage_identity),
+            )
+            # Missing usage under an enabled ceiling must fail closed for later
+            # requests; recording the ceiling is conservative and never guesses.
+            if (operator_funded and settings.operator_daily_spend_limit_usd > 0
+                    and (not complete or not usage.get("total_tokens"))):
+                connection.execute(
+                    """update session_usage
+                       set cost_usd = greatest(cost_usd, %s), updated_at = now()
+                       where session_id = %s
+                         and window_start = date_trunc('day', now())""",
+                    (settings.operator_daily_spend_limit_usd, usage_identity),
+                )
+            connection.commit()
+        finally:
+            connection.close()
+    except Exception:
+        return None
+    return recorded_cost if complete else None
+
+
+def _refund_question(usage_identity: str) -> None:
+    """Best-effort refund when internal execution produced no answer."""
+    try:
+        connection = db.connect()
+        try:
+            connection.execute(
+                """update session_usage
+                   set question_count = greatest(question_count - 1, 0),
+                       updated_at = now()
+                   where session_id = %s
+                     and window_start = date_trunc('day', now())""",
+                (usage_identity,),
+            )
+            connection.commit()
+        finally:
+            connection.close()
+    except Exception:
+        # Reservation is fail-closed; a refund is deliberately best-effort so
+        # an accounting outage can never turn into unmetered model traffic.
+        pass
 
 
 def answer(question: str, session_id: str = "", api_key: str | None = None,
@@ -83,44 +408,94 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
     (from the generate node only), so the UI can stream the draft as it forms.
     enrich turns web background on (UI default from settings); eval callers
     pass False so benchmark and calibration runs never touch the web."""
-    started = time.time()
+    started = time.perf_counter()
     key = _effective_key(api_key)
     if not key:
         message = (_BYOK_REQUIRED_ANSWER if settings.require_user_key
                    else _NO_KEY_ANSWER)
-        return {"answer": message, "route": "out_of_scope", "tier": None,
-                "citations": [], "suggestions": [], "enrichment": None,
-                "latency_ms": 0}
+        return _error_result(message, "setup_required", "api_key_required")
+    if not question.strip():
+        return _error_result("Enter a question about an SEC filing.",
+                             "setup_required", "empty_question")
+    if not _answer_slots.acquire(timeout=settings.answer_queue_timeout_seconds):
+        return _error_result(
+            "The answer service is handling its maximum number of questions. Retry shortly.",
+            "service_busy", "concurrency_limit",
+            latency_ms=int((time.perf_counter() - started) * 1000))
 
-    stream_modes = ["updates", "messages"] if on_token else ["updates"]
+    operator_funded = _operator_key_is_in_use(api_key)
+    usage_identity = _usage_identity(key, operator_funded=operator_funded)
+    usage = {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0, "models": {}}
+    node_timings: dict[str, int] = defaultdict(int)
+    first_token_ms: int | None = None
+    merged: dict = {"question": question, "context_ticker": context_ticker,
+                    "history": [{"role": "user", "content": question}]}
     token = BYOK_KEY.set(key)  # ContextVar, never near the checkpoint
     enrich_token = ENRICH_ENABLED.set(
         settings.web_enrich if enrich is None else enrich)
     try:
-        with _lock:
+        try:
             graph = _get_graph()
-            config = {"configurable": {"thread_id": session_id or "default"}}
-            state = {"question": question, "context_ticker": context_ticker,
-                     "history": [{"role": "user", "content": question}]}
-            merged: dict = dict(state)
+        except Exception:
+            return _error_result(
+                "The answer service is not ready. Please retry shortly.",
+                "service_error", "checkpoint_unavailable",
+                latency_ms=int((time.perf_counter() - started) * 1000))
+
+        reservation = _reserve_question(
+            usage_identity, operator_funded=operator_funded)
+        if not reservation.accepted:
+            route = ("quota_exceeded" if reservation.error_code in {
+                "session_question_limit", "operator_daily_spend_limit"
+            } else "service_error")
+            return _error_result(
+                reservation.message, route, reservation.error_code or "quota_unavailable",
+                latency_ms=int((time.perf_counter() - started) * 1000))
+
+        config = {"configurable": {"thread_id": session_id or "default"}}
+        state = dict(merged)
+        last_update = time.perf_counter()
+        try:
             for mode, chunk in graph.stream(state, config=config,
-                                            stream_mode=stream_modes):
+                                            stream_mode=["updates", "messages"]):
                 if mode == "updates":
                     for node, values in chunk.items():
+                        now = time.perf_counter()
+                        node_timings[node] += int((now - last_update) * 1000)
+                        last_update = now
                         if on_event:
                             on_event(_EVENT_LABELS.get(node, node))
                         if values:
                             merged.update(values)
                 elif mode == "messages":
                     message, metadata = chunk
+                    _merge_usage(usage, message, metadata)
                     if (metadata or {}).get("langgraph_node") == "generate":
                         delta = message.content if isinstance(message.content, str) else ""
-                        if delta:
+                        if delta and first_token_ms is None:
+                            first_token_ms = int((time.perf_counter() - started) * 1000)
+                        if delta and on_token:
                             on_token(delta)
+        except Exception:
+            _refund_question(usage_identity)
+            failure = _error_result(
+                "The answer service could not complete this question. Please retry.",
+                "service_error", "answer_execution_failed",
+                latency_ms=int((time.perf_counter() - started) * 1000))
+            failure["timings"] = {
+                "nodes_ms": dict(node_timings), "total_ms": failure["latency_ms"],
+                "first_token_ms": first_token_ms}
+            failure["usage"] = usage
+            failure["cost_usd"] = _record_usage(
+                usage_identity, usage, operator_funded=operator_funded)
+            failure["query_id"] = _log_query(session_id, question, failure)
+            return failure
     finally:
         BYOK_KEY.reset(token)
         ENRICH_ENABLED.reset(enrich_token)
+        _answer_slots.release()
 
+    latency_ms = int((time.perf_counter() - started) * 1000)
     result = {
         "answer": merged.get("answer") or merged.get("draft") or
                   "No answer was produced. Try rephrasing the question.",
@@ -130,10 +505,19 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         "suggestions": merged.get("suggestions", []),
         "enrichment": merged.get("enrichment"),
         "selected_accessions": merged.get("selected_accessions", []),
-        "latency_ms": int((time.time() - started) * 1000),
+        "tickers": list((merged.get("analysis") or {}).get("tickers", [])),
+        "latency_ms": latency_ms,
+        "can_rate": True,
+        "error_code": None,
+        "source_state": _source_state(merged),
+        "timings": {"nodes_ms": dict(node_timings), "total_ms": latency_ms,
+                    "first_token_ms": first_token_ms},
+        "usage": usage,
     }
     if include_context:  # for the eval judge, never for the UI
         result["context_blocks"] = merged.get("blocks", [])
+    result["cost_usd"] = _record_usage(
+        usage_identity, usage, operator_funded=operator_funded)
     result["query_id"] = _log_query(session_id, question, result)
     return result
 
@@ -143,50 +527,103 @@ def answer_agent(question: str, session_id: str = "", api_key: str | None = None
     """The orchestration-ablation twin of answer(): same tools, agent-chosen
     sequence, no conversation checkpoint. Adds `steps` (tool rounds used)."""
     from langchain_core.messages import HumanMessage
-    from fa.agent_graph import build_agent_graph
-
-    started = time.time()
+    started = time.perf_counter()
     key = _effective_key(api_key)
     if not key:
         message = (_BYOK_REQUIRED_ANSWER if settings.require_user_key
                    else _NO_KEY_ANSWER)
-        return {"answer": message, "route": "out_of_scope", "tier": None,
-                "citations": [], "latency_ms": 0, "steps": 0}
+        return _error_result(message, "setup_required", "api_key_required", steps=0)
+    if not question.strip():
+        return _error_result("Enter a question about an SEC filing.",
+                             "setup_required", "empty_question", steps=0)
+    if not _answer_slots.acquire(timeout=settings.answer_queue_timeout_seconds):
+        return _error_result(
+            "The answer service is handling its maximum number of questions. Retry shortly.",
+            "service_busy", "concurrency_limit",
+            latency_ms=int((time.perf_counter() - started) * 1000), steps=0)
 
-    global _agent_graph
+    operator_funded = _operator_key_is_in_use(api_key)
+    usage_identity = _usage_identity(key, operator_funded=operator_funded)
+    usage = {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0, "models": {}}
+    node_timings: dict[str, int] = defaultdict(int)
     token = BYOK_KEY.set(key)
     try:
-        with _lock:
-            if _agent_graph is None:
-                _agent_graph = build_agent_graph()
+        try:
+            agent_graph = _get_agent_graph()
+        except Exception:
+            return _error_result(
+                "The answer service is not ready. Please retry shortly.",
+                "service_error", "agent_initialization_failed",
+                latency_ms=int((time.perf_counter() - started) * 1000), steps=0)
+
+        reservation = _reserve_question(
+            usage_identity, operator_funded=operator_funded)
+        if not reservation.accepted:
+            route = ("quota_exceeded" if reservation.error_code in {
+                "session_question_limit", "operator_daily_spend_limit"
+            } else "service_error")
+            return _error_result(
+                reservation.message, route, reservation.error_code or "quota_unavailable",
+                latency_ms=int((time.perf_counter() - started) * 1000), steps=0)
+
+        try:
             merged: dict = {}
             state = {"messages": [HumanMessage(content=question)], "steps": 0}
-            for update in _agent_graph.stream(state, stream_mode="updates"):
+            last_update = time.perf_counter()
+            for update in agent_graph.stream(state, stream_mode="updates"):
                 for node, values in update.items():
+                    now = time.perf_counter()
+                    node_timings[node] += int((now - last_update) * 1000)
+                    last_update = now
                     if on_event:
                         labels = {"agent": "Choosing the next step",
                                   "tools": "Gathering evidence",
                                   "finish": "Writing the answer"}
                         on_event(labels.get(node, node))
                     if values:
-                        for key, value in values.items():
-                            if key == "blocks":  # additive reducer: mirror it
+                        for field, value in values.items():
+                            if field == "messages":
+                                for message in value if isinstance(value, list) else [value]:
+                                    _merge_usage(usage, message, {"langgraph_node": node})
+                            elif field == "blocks":  # additive reducer: mirror it
                                 merged["blocks"] = merged.get("blocks", []) + value
-                            elif key != "messages":
-                                merged[key] = value
+                            else:
+                                merged[field] = value
+        except Exception:
+            _refund_question(usage_identity)
+            failure = _error_result(
+                "The answer service could not complete this question. Please retry.",
+                "service_error", "agent_execution_failed",
+                latency_ms=int((time.perf_counter() - started) * 1000), steps=0)
+            failure["timings"] = {"nodes_ms": dict(node_timings),
+                                  "total_ms": failure["latency_ms"]}
+            failure["usage"] = usage
+            failure["cost_usd"] = _record_usage(
+                usage_identity, usage, operator_funded=operator_funded)
+            failure["query_id"] = _log_query(session_id, question, failure)
+            return failure
     finally:
         BYOK_KEY.reset(token)
+        _answer_slots.release()
 
+    latency_ms = int((time.perf_counter() - started) * 1000)
     result = {
         "answer": merged.get("answer", ""),
         "route": merged.get("route", "agent"),
         "tier": merged.get("tier"),
         "citations": merged.get("citations", []),
-        "latency_ms": int((time.time() - started) * 1000),
+        "latency_ms": latency_ms,
         "steps": merged.get("steps", 0),
+        "can_rate": True,
+        "error_code": None,
+        "source_state": _source_state(merged, route="agent"),
+        "timings": {"nodes_ms": dict(node_timings), "total_ms": latency_ms},
+        "usage": usage,
     }
     if include_context:
         result["context_blocks"] = merged.get("blocks", [])
+    result["cost_usd"] = _record_usage(
+        usage_identity, usage, operator_funded=operator_funded)
     result["query_id"] = _log_query(session_id, question,
                                     {**result, "route": "agent"})
     return result
@@ -240,19 +677,55 @@ def recent_filings(limit: int = 6) -> list[dict]:
             for ticker, form, filing_date in rows]
 
 
+def _source_state(state: dict, route: str | None = None) -> str:
+    if state.get("enrichment"):
+        return "filings_plus_web_background"
+    tier = state.get("tier")
+    if tier == 1:
+        return "tier_1_xbrl"
+    if tier == 2:
+        return "tier_2_press_release"
+    if state.get("blocks") or state.get("citations"):
+        return "sec_filing_text"
+    if (route or state.get("route")) == "out_of_scope":
+        return "policy_refusal"
+    return "live_corpus"
+
+
+def _query_tickers(result: dict) -> list[str]:
+    tickers = result.get("tickers") or []
+    return [str(ticker).upper() for ticker in (tickers or [])]
+
+
 def _log_query(session_id: str, question: str, result: dict) -> int | None:
     """Outcome logging for the eval loop. Never the API key, never a failure.
     Returns the row id so the UI can attach thumbs ratings."""
     try:
         conn = db.connect()
         try:
+            corpus_version = operations.current_corpus_version(conn)
+            config = json.dumps({
+                "version": _CONFIG_VERSION,
+                "gen_model": settings.gen_model,
+                "fast_model": settings.fast_model,
+                "context_budget_tokens": settings.context_budget_tokens,
+                "rerank": settings.use_rerank,
+            }, sort_keys=True)
             row = conn.execute(
                 """insert into queries (session_id, question, route, answer,
-                                        citations, latency_ms, model, config)
-                   values (%s, %s, %s, %s, %s, %s, %s, %s) returning id""",
+                                        citations, tickers, latency_ms, cost_usd,
+                                        model, config, corpus_version_id,
+                                        source_state, error_code, timings, usage,
+                                        prompt_version)
+                   values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
+                           %s, %s, %s, %s, %s, %s) returning id""",
                 (session_id, question, result["route"], result["answer"],
-                 json.dumps(result["citations"]), result["latency_ms"],
-                 settings.gen_model, "graph-v1")).fetchone()
+                 Jsonb(result.get("citations", [])), _query_tickers(result),
+                 result.get("latency_ms", 0), result.get("cost_usd"),
+                 settings.gen_model, config, corpus_version,
+                 result.get("source_state"), result.get("error_code"),
+                 Jsonb(result.get("timings", {})), Jsonb(result.get("usage", {})),
+                 _PROMPT_VERSION)).fetchone()
             conn.commit()
             return row[0]
         finally:

@@ -81,6 +81,19 @@ class Settings:
     allow_public_ingest: bool
     watcher_enabled: bool
     session_question_limit: int
+    answer_max_concurrency: int
+    answer_queue_timeout_seconds: float
+    checkpoint_pool_size: int
+    checkpoint_pool_timeout_seconds: float
+
+    # Optional operator-budget guard. A zero limit disables it. When enabled,
+    # all four token prices must be configured so recorded usage has an exact,
+    # operator-controlled dollar conversion instead of a guessed price.
+    operator_daily_spend_limit_usd: float
+    gen_input_cost_per_million_tokens: float
+    gen_output_cost_per_million_tokens: float
+    fast_input_cost_per_million_tokens: float
+    fast_output_cost_per_million_tokens: float
     ingest_max_attempts: int
     ingest_retry_base_seconds: int
 
@@ -109,6 +122,22 @@ settings = Settings(
     allow_public_ingest=_boolean("ALLOW_PUBLIC_INGEST"),
     watcher_enabled=_boolean("WATCHER_ENABLED"),
     session_question_limit=int(os.environ.get("SESSION_QUESTION_LIMIT", "40")),
+    answer_max_concurrency=int(os.environ.get("ANSWER_MAX_CONCURRENCY", "8")),
+    answer_queue_timeout_seconds=float(
+        os.environ.get("ANSWER_QUEUE_TIMEOUT_SECONDS", "0.25")),
+    checkpoint_pool_size=int(os.environ.get("CHECKPOINT_POOL_SIZE", "8")),
+    checkpoint_pool_timeout_seconds=float(
+        os.environ.get("CHECKPOINT_POOL_TIMEOUT_SECONDS", "10")),
+    operator_daily_spend_limit_usd=float(
+        os.environ.get("OPERATOR_DAILY_SPEND_LIMIT_USD", "0")),
+    gen_input_cost_per_million_tokens=float(
+        os.environ.get("GEN_INPUT_COST_PER_MILLION_TOKENS", "0")),
+    gen_output_cost_per_million_tokens=float(
+        os.environ.get("GEN_OUTPUT_COST_PER_MILLION_TOKENS", "0")),
+    fast_input_cost_per_million_tokens=float(
+        os.environ.get("FAST_INPUT_COST_PER_MILLION_TOKENS", "0")),
+    fast_output_cost_per_million_tokens=float(
+        os.environ.get("FAST_OUTPUT_COST_PER_MILLION_TOKENS", "0")),
     ingest_max_attempts=int(os.environ.get("INGEST_MAX_ATTEMPTS", "3")),
     ingest_retry_base_seconds=int(
         os.environ.get("INGEST_RETRY_BASE_SECONDS", "60")),

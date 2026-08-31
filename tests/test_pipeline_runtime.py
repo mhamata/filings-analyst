@@ -1,0 +1,501 @@
+from __future__ import annotations
+
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+from datetime import date
+from types import SimpleNamespace
+
+import pytest
+
+from fa import pipeline
+from fa.operations import HealthSnapshot
+
+
+class _ConcurrentGraph:
+    def __init__(self, barrier: threading.Barrier):
+        self.barrier = barrier
+        self.active = 0
+        self.maximum_active = 0
+        self.lock = threading.Lock()
+
+    def stream(self, state, config, stream_mode):
+        with self.lock:
+            self.active += 1
+            self.maximum_active = max(self.maximum_active, self.active)
+        self.barrier.wait(timeout=2)
+        time.sleep(0.02)
+        yield "updates", {"finish": {
+            "answer": state["question"], "route": "narrative", "citations": []}}
+        with self.lock:
+            self.active -= 1
+
+
+class _StreamingGraph:
+    def stream(self, state, config, stream_mode):
+        message = SimpleNamespace(
+            content="Revenue",
+            usage_metadata={"input_tokens": 2, "output_tokens": 1, "total_tokens": 3},
+            response_metadata={"model_name": "gpt-test"},
+        )
+        yield "messages", (message, {"langgraph_node": "generate"})
+        yield "updates", {"finish": {
+            "answer": "Revenue", "route": "numeric", "citations": []}}
+
+
+class _FailingGraph:
+    def stream(self, state, config, stream_mode):
+        raise RuntimeError("model failed")
+        yield
+
+
+class _ConcurrentAgentGraph:
+    def __init__(self, barrier: threading.Barrier):
+        self.barrier = barrier
+        self.active = 0
+        self.maximum_active = 0
+        self.lock = threading.Lock()
+
+    def stream(self, state, stream_mode):
+        with self.lock:
+            self.active += 1
+            self.maximum_active = max(self.maximum_active, self.active)
+        self.barrier.wait(timeout=2)
+        time.sleep(0.02)
+        yield {"finish": {
+            "answer": "grounded", "route": "agent", "citations": [], "steps": 1}}
+        with self.lock:
+            self.active -= 1
+
+
+def _allow_offline_answers(monkeypatch, graph) -> None:
+    monkeypatch.setattr(pipeline, "_effective_key", lambda _key: "test-key")
+    monkeypatch.setattr(pipeline, "_get_graph", lambda: graph)
+    monkeypatch.setattr(
+        pipeline, "_reserve_question",
+        lambda *args, **kwargs: pipeline._Reservation(True))
+    monkeypatch.setattr(pipeline, "_record_usage", lambda *args, **kwargs: None)
+    monkeypatch.setattr(pipeline, "_log_query", lambda *args, **kwargs: None)
+
+
+def test_two_answer_requests_can_execute_at_the_same_time(monkeypatch):
+    graph = _ConcurrentGraph(threading.Barrier(2))
+    _allow_offline_answers(monkeypatch, graph)
+    monkeypatch.setattr(pipeline, "_answer_slots", threading.BoundedSemaphore(2))
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        results = list(executor.map(
+            lambda value: pipeline.answer(value, session_id=value), ["one", "two"]))
+
+    assert graph.maximum_active == 2
+    assert {result["answer"] for result in results} == {"one", "two"}
+
+
+def test_two_agent_requests_can_execute_at_the_same_time(monkeypatch):
+    graph = _ConcurrentAgentGraph(threading.Barrier(2))
+    monkeypatch.setattr(pipeline, "_effective_key", lambda _key: "test-key")
+    monkeypatch.setattr(pipeline, "_get_agent_graph", lambda: graph)
+    monkeypatch.setattr(
+        pipeline, "_reserve_question",
+        lambda *args, **kwargs: pipeline._Reservation(True))
+    monkeypatch.setattr(pipeline, "_record_usage", lambda *args, **kwargs: None)
+    monkeypatch.setattr(pipeline, "_log_query", lambda *args, **kwargs: None)
+    monkeypatch.setattr(pipeline, "_answer_slots", threading.BoundedSemaphore(2))
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        list(executor.map(
+            lambda value: pipeline.answer_agent(value, session_id=value), ["one", "two"]))
+
+    assert graph.maximum_active == 2
+
+
+def test_streaming_answer_records_first_token_latency(monkeypatch):
+    _allow_offline_answers(monkeypatch, _StreamingGraph())
+
+    result = pipeline.answer("Revenue?", session_id="stream")
+
+    assert result["timings"]["first_token_ms"] is not None
+
+
+def test_graph_initialization_is_published_once_under_a_race(monkeypatch):
+    compiled = object()
+    pool = object()
+    calls = 0
+    calls_lock = threading.Lock()
+
+    def build_once():
+        nonlocal calls
+        with calls_lock:
+            calls += 1
+        time.sleep(0.02)
+        return compiled, pool
+
+    monkeypatch.setattr(pipeline, "_graph", None)
+    monkeypatch.setattr(pipeline, "_checkpoint_pool", None)
+    monkeypatch.setattr(pipeline, "_build_pooled_graph", build_once)
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        graphs = list(executor.map(lambda _value: pipeline._get_graph(), range(8)))
+
+    assert calls == 1
+    assert all(graph is compiled for graph in graphs)
+    assert pipeline._checkpoint_pool is pool
+
+
+def test_pooled_graph_passes_the_pool_directly_to_postgres_saver(monkeypatch):
+    class Pool:
+        def __init__(self):
+            self.closed = False
+
+        def close(self):
+            self.closed = True
+
+    class Saver:
+        received = None
+        setup_called = False
+
+        def __init__(self, connection):
+            Saver.received = connection
+
+        def setup(self):
+            Saver.setup_called = True
+
+    pool = Pool()
+    monkeypatch.setattr(pipeline, "_create_checkpoint_pool", lambda: pool)
+    monkeypatch.setattr(pipeline, "build_graph", lambda checkpointer: ("graph", checkpointer))
+    monkeypatch.setattr("langgraph.checkpoint.postgres.PostgresSaver", Saver)
+
+    graph, returned_pool = pipeline._build_pooled_graph()
+
+    assert Saver.received is pool
+    assert Saver.setup_called is True
+    assert graph[0] == "graph"
+    assert isinstance(graph[1], Saver)
+    assert returned_pool is pool
+
+
+def test_busy_answer_is_typed_and_does_not_reserve_quota(monkeypatch):
+    semaphore = threading.BoundedSemaphore(1)
+    semaphore.acquire()
+    monkeypatch.setattr(pipeline, "_answer_slots", semaphore)
+    monkeypatch.setattr(
+        pipeline, "settings",
+        replace(pipeline.settings, answer_queue_timeout_seconds=0))
+    monkeypatch.setattr(pipeline, "_effective_key", lambda _key: "test-key")
+    monkeypatch.setattr(
+        pipeline, "_reserve_question",
+        lambda *args, **kwargs: pytest.fail("busy requests must not consume quota"))
+
+    result = pipeline.answer("What changed?", session_id="busy")
+
+    assert (result["route"], result["error_code"], result["can_rate"]) == (
+        "service_busy", "concurrency_limit", False)
+
+
+def test_missing_key_is_setup_required_without_quota_or_logging(monkeypatch):
+    monkeypatch.setattr(pipeline, "_effective_key", lambda _key: None)
+    monkeypatch.setattr(
+        pipeline, "_reserve_question",
+        lambda *args, **kwargs: pytest.fail("setup failures must not consume quota"))
+    monkeypatch.setattr(
+        pipeline, "_log_query",
+        lambda *args, **kwargs: pytest.fail("setup failures must not be logged"))
+
+    result = pipeline.answer("What changed?", session_id="no-key")
+
+    assert (result["route"], result["error_code"], result["can_rate"]) == (
+        "setup_required", "api_key_required", False)
+
+
+def test_session_quota_response_is_typed_and_does_not_run_the_graph(monkeypatch):
+    class Graph:
+        def stream(self, *args, **kwargs):
+            pytest.fail("quota-exceeded requests must not invoke a model")
+            yield
+
+    monkeypatch.setattr(pipeline, "_effective_key", lambda _key: "test-key")
+    monkeypatch.setattr(pipeline, "_get_graph", lambda: Graph())
+    monkeypatch.setattr(
+        pipeline, "_reserve_question",
+        lambda *args, **kwargs: pipeline._Reservation(
+            False, "session_question_limit", "Limit reached."))
+
+    result = pipeline.answer("What changed?", session_id="full")
+
+    assert (result["route"], result["error_code"], result["can_rate"]) == (
+        "quota_exceeded", "session_question_limit", False)
+
+
+def test_readiness_serves_a_usable_corpus_with_nonfatal_failures(monkeypatch):
+    snapshot = HealthSnapshot(
+        status="degraded", database="available", migrations="current",
+        ingested_filings=4, failed_filings=2, chunks=20, tier1_facts=30,
+        reasons=("2 filing ingestion failures need attention",))
+    monkeypatch.setattr(pipeline.operations, "health_snapshot", lambda: snapshot)
+
+    report = pipeline.readiness()
+
+    assert (report["ready"], report["code"]) == (True, "ready_with_warnings")
+
+
+def test_readiness_fails_closed_when_migrations_are_pending(monkeypatch):
+    snapshot = HealthSnapshot(
+        status="degraded", database="available", migrations="pending",
+        ingested_filings=4, chunks=20, tier1_facts=30,
+        reasons=("missing migrations: 005_answer_runtime_limits.sql",))
+    monkeypatch.setattr(pipeline.operations, "health_snapshot", lambda: snapshot)
+
+    assert pipeline.readiness()["ready"] is False
+
+
+def test_readiness_fails_closed_when_the_corpus_is_empty(monkeypatch):
+    snapshot = HealthSnapshot(
+        status="degraded", database="available", migrations="current",
+        ingested_filings=0, chunks=0, tier1_facts=0,
+        reasons=("no ingested filing chunks are available",))
+    monkeypatch.setattr(pipeline.operations, "health_snapshot", lambda: snapshot)
+
+    assert pipeline.readiness()["ready"] is False
+
+
+class _Result:
+    def __init__(self, row=None):
+        self.row = row
+
+    def fetchone(self):
+        return self.row
+
+
+class _UsageConnection:
+    def __init__(self, reservation_row=(1,), spend=0, fail=False):
+        self.reservation_row = reservation_row
+        self.spend = spend
+        self.fail = fail
+        self.statements: list[str] = []
+        self.params: list[object] = []
+        self.commits = 0
+        self.rollbacks = 0
+        self.closed = False
+
+    def execute(self, statement, params=None):
+        self.statements.append(str(statement))
+        self.params.append(params)
+        if self.fail:
+            raise RuntimeError("database unavailable")
+        normalized = " ".join(str(statement).split()).lower()
+        if "sum(cost_usd)" in normalized:
+            return _Result((self.spend,))
+        if "returning question_count" in normalized:
+            return _Result(self.reservation_row)
+        if "select max(id)" in normalized:
+            return _Result((7,))
+        if "returning id" in normalized:
+            return _Result((42,))
+        return _Result()
+
+    def commit(self):
+        self.commits += 1
+
+    def rollback(self):
+        self.rollbacks += 1
+
+    def close(self):
+        self.closed = True
+
+
+def test_question_reservation_uses_one_atomic_upsert(monkeypatch):
+    connection = _UsageConnection()
+    monkeypatch.setattr(pipeline.db, "connect", lambda: connection)
+
+    reservation = pipeline._reserve_question("session", operator_funded=False)
+
+    reservation_sql = next(sql for sql in connection.statements
+                           if "returning question_count" in sql)
+    assert reservation.accepted is True
+    assert "on conflict (session_id, window_start) do update" in reservation_sql
+    assert connection.commits == 1
+    assert connection.closed is True
+
+
+def test_question_reservation_rolls_back_when_the_limit_wins(monkeypatch):
+    connection = _UsageConnection(reservation_row=None)
+    monkeypatch.setattr(pipeline.db, "connect", lambda: connection)
+
+    reservation = pipeline._reserve_question("session", operator_funded=False)
+
+    assert reservation.error_code == "session_question_limit"
+    assert connection.rollbacks == 1
+
+
+def test_question_reservation_fails_closed_when_accounting_is_unavailable(monkeypatch):
+    connection = _UsageConnection(fail=True)
+    monkeypatch.setattr(pipeline.db, "connect", lambda: connection)
+
+    reservation = pipeline._reserve_question("session", operator_funded=False)
+
+    assert reservation.error_code == "usage_service_unavailable"
+    assert connection.rollbacks == 1
+
+
+def test_operator_spend_guard_fails_closed_without_configured_prices(monkeypatch):
+    guarded = replace(
+        pipeline.settings, operator_daily_spend_limit_usd=10,
+        gen_input_cost_per_million_tokens=0,
+        gen_output_cost_per_million_tokens=0,
+        fast_input_cost_per_million_tokens=0,
+        fast_output_cost_per_million_tokens=0,
+    )
+    monkeypatch.setattr(pipeline, "settings", guarded)
+    monkeypatch.setattr(
+        pipeline.db, "connect",
+        lambda: pytest.fail("invalid pricing must fail before database or model work"))
+
+    reservation = pipeline._reserve_question("session", operator_funded=True)
+
+    assert reservation.error_code == "spend_pricing_not_configured"
+
+
+def test_operator_spend_guard_blocks_at_the_recorded_daily_limit(monkeypatch):
+    guarded = replace(
+        pipeline.settings, operator_daily_spend_limit_usd=5,
+        gen_input_cost_per_million_tokens=1,
+        gen_output_cost_per_million_tokens=2,
+        fast_input_cost_per_million_tokens=1,
+        fast_output_cost_per_million_tokens=2,
+    )
+    connection = _UsageConnection(spend=5)
+    monkeypatch.setattr(pipeline, "settings", guarded)
+    monkeypatch.setattr(pipeline.db, "connect", lambda: connection)
+
+    reservation = pipeline._reserve_question("session", operator_funded=True)
+
+    assert reservation.error_code == "operator_daily_spend_limit"
+    assert connection.rollbacks == 1
+
+
+def test_usage_cost_uses_configured_prices_for_each_model(monkeypatch):
+    priced = replace(
+        pipeline.settings,
+        gen_input_cost_per_million_tokens=1,
+        gen_output_cost_per_million_tokens=2,
+        fast_input_cost_per_million_tokens=0.5,
+        fast_output_cost_per_million_tokens=1,
+    )
+    monkeypatch.setattr(pipeline, "settings", priced)
+    usage = {"total_tokens": 4000, "models": {
+        priced.gen_model: {"input_tokens": 1000, "output_tokens": 1000},
+        priced.fast_model: {"input_tokens": 1000, "output_tokens": 1000},
+    }}
+
+    cost, complete = pipeline._usage_cost(usage)
+
+    assert complete is True
+    assert cost == pytest.approx(0.0045)
+
+
+def test_more_specific_fast_model_prefix_uses_fast_price(monkeypatch):
+    priced = replace(
+        pipeline.settings, gen_model="gpt-5.4", fast_model="gpt-5.4-mini",
+        gen_input_cost_per_million_tokens=10,
+        gen_output_cost_per_million_tokens=20,
+        fast_input_cost_per_million_tokens=1,
+        fast_output_cost_per_million_tokens=2,
+    )
+    monkeypatch.setattr(pipeline, "settings", priced)
+
+    prices = pipeline._model_prices("gpt-5.4-mini-2026-08-30")
+
+    assert prices == (1, 2)
+
+
+def test_internal_execution_failure_refunds_the_reserved_question(monkeypatch):
+    _allow_offline_answers(monkeypatch, _FailingGraph())
+    refunded = []
+    monkeypatch.setattr(pipeline, "_refund_question", refunded.append)
+
+    result = pipeline.answer("Revenue?", session_id="failed")
+
+    assert result["error_code"] == "answer_execution_failed"
+    assert refunded == [pipeline._usage_identity(
+        "test-key", operator_funded=pipeline._operator_key_is_in_use(None))]
+
+
+def test_same_byok_key_shares_quota_across_conversation_sessions(monkeypatch):
+    class Graph:
+        def __init__(self):
+            self.thread_ids = []
+
+        def stream(self, state, config, stream_mode):
+            self.thread_ids.append(config["configurable"]["thread_id"])
+            yield "updates", {"finish": {
+                "answer": "grounded", "route": "narrative", "citations": []}}
+
+    graph = Graph()
+    identities = []
+    raw_key = "sk-user-refresh-proof"
+    monkeypatch.setattr(pipeline, "_get_graph", lambda: graph)
+    monkeypatch.setattr(
+        pipeline, "_reserve_question",
+        lambda identity, **kwargs: identities.append(identity) or pipeline._Reservation(True))
+    monkeypatch.setattr(pipeline, "_record_usage", lambda *args, **kwargs: None)
+    monkeypatch.setattr(pipeline, "_log_query", lambda *args, **kwargs: None)
+
+    pipeline.answer("First?", session_id="before-refresh", api_key=raw_key)
+    pipeline.answer("Second?", session_id="after-refresh", api_key=raw_key)
+
+    assert identities[0] == identities[1]
+    assert raw_key not in identities[0]
+    assert graph.thread_ids == ["before-refresh", "after-refresh"]
+
+
+def test_quota_sql_receives_only_a_one_way_key_identity(monkeypatch):
+    connection = _UsageConnection()
+    raw_key = "sk-never-enters-sql"
+    identity = pipeline._usage_identity(raw_key, operator_funded=False)
+    monkeypatch.setattr(pipeline.db, "connect", lambda: connection)
+
+    reservation = pipeline._reserve_question(identity, operator_funded=False)
+
+    assert reservation.accepted is True
+    assert raw_key not in repr(connection.params)
+    assert identity in repr(connection.params)
+
+
+def test_query_telemetry_records_provenance_without_a_key(monkeypatch):
+    connection = _UsageConnection()
+    secret = "sk-secret-must-not-appear"
+    monkeypatch.setattr(pipeline.db, "connect", lambda: connection)
+    monkeypatch.setattr(
+        pipeline, "settings", replace(pipeline.settings, openai_api_key=secret))
+    result = {
+        "route": "numeric", "answer": "Revenue was reported [F1].",
+        "citations": [{"n": "F1"}], "tickers": ["aapl"], "latency_ms": 25,
+        "cost_usd": 0.001, "source_state": "tier_1_xbrl", "error_code": None,
+        "timings": {"nodes_ms": {"facts": 4}, "total_ms": 25},
+        "usage": {"input_tokens": 10, "output_tokens": 5, "total_tokens": 15,
+                  "models": {}},
+    }
+
+    query_id = pipeline._log_query("session", "What was revenue?", result)
+
+    all_params = repr(connection.params)
+    assert query_id == 42
+    assert secret not in all_params
+    assert "tier_1_xbrl" in all_params
+
+
+def test_usage_metadata_is_grouped_by_reported_model():
+    usage = {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0, "models": {}}
+    message = SimpleNamespace(
+        usage_metadata={"input_tokens": 10, "output_tokens": 4, "total_tokens": 14},
+        response_metadata={"model_name": "gpt-test"},
+    )
+
+    pipeline._merge_usage(usage, message)
+
+    assert usage == {
+        "input_tokens": 10, "output_tokens": 4, "total_tokens": 14,
+        "models": {"gpt-test": {
+            "input_tokens": 10, "output_tokens": 4, "total_tokens": 14}},
+    }
