@@ -1,0 +1,3 @@
+# Optional CrewAI experiment. Keep this in a separate Python 3.11 environment;
+# it is not part of the application runtime or CI contract.
+crewai==1.15.18

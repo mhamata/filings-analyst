@@ -1,0 +1,24 @@
+# Secrets and local state must not enter the Docker build context.
+.env
+.env.*
+!.env.example
+.git/
+.github/
+.venv/
+.venv-*/
+.cache/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+
+# Runtime images do not need contributor or generated artifacts.
+docs/
+eval/
+notebooks/
+tests/
+scripts/
+*.pdf
+*.md
+!README.md
+

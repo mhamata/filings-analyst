@@ -1,0 +1,47 @@
+PYTHON ?= .venv/bin/python
+STREAMLIT ?= .venv/bin/streamlit
+
+.PHONY: bootstrap db-up db-wait up migrate health run test test-unit test-integration check golden-check ingest watch-once
+
+bootstrap:
+	./scripts/bootstrap.sh
+
+db-up:
+	docker compose up -d db
+
+db-wait:
+	$(PYTHON) scripts/wait_for_db.py
+
+up: db-up db-wait migrate
+
+migrate:
+	$(PYTHON) scripts/migrate.py
+
+health:
+	$(PYTHON) -m fa.operations health --json
+
+run:
+	$(STREAMLIT) run app.py --server.port 8517
+
+test: test-unit test-integration
+
+test-unit:
+	$(PYTHON) -m pytest tests --ignore=tests/integration -q
+
+test-integration:
+	$(PYTHON) -m pytest tests/integration -q
+
+golden-check:
+	$(PYTHON) scripts/check_golden_ids.py
+
+check: golden-check test
+	$(PYTHON) -m compileall -q app.py fa ui eval tests scripts
+	$(PYTHON) -m pip check
+
+ingest:
+	@test -n "$(TICKER)" || (echo "Usage: make ingest TICKER=AAPL [SINCE=2024-01-01] [LIMIT=4]"; exit 2)
+	$(PYTHON) scripts/ingest_ticker.py --ticker "$(TICKER)" --since "$(or $(SINCE),2024-01-01)" $(if $(LIMIT),--limit "$(LIMIT)",)
+
+watch-once:
+	@echo "Operator-only: the watcher must be enabled explicitly for this command."
+	WATCHER_ENABLED=1 $(PYTHON) -m fa.watcher --once

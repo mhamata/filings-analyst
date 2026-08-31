@@ -1,0 +1,5 @@
+# Optional local embeddings and cross-encoder reranking. This pulls large model
+# runtimes and is intentionally excluded from requirements.lock and deploys.
+-r requirements.txt
+sentence-transformers==6.0.0
+langchain-huggingface==1.2.1

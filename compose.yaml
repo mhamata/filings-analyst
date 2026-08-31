@@ -1,0 +1,37 @@
+name: filings-analyst
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.1-pg16-bookworm@sha256:33198da2828a14c30348d2ccb4750833d5ed9a44c88d840a0e523d7417120337
+    environment:
+      POSTGRES_DB: filings
+      POSTGRES_USER: filings
+      POSTGRES_PASSWORD: filings_dev_only
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - filings_analyst_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U filings -d filings"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://filings:filings_dev_only@db:5432/filings
+    ports:
+      - "127.0.0.1:8517:8501"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  filings_analyst_postgres:

@@ -1,0 +1,29 @@
+"""Explicit operator entry point for bounded ticker ingestion."""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from fa.ingest import ingest_ticker
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Ingest SEC filings for one ticker")
+    parser.add_argument("--ticker", required=True)
+    parser.add_argument("--since", default="2024-01-01")
+    parser.add_argument("--limit", type=int)
+    args = parser.parse_args()
+    if args.limit is not None and args.limit < 1:
+        parser.error("--limit must be at least 1")
+    result = ingest_ticker(args.ticker, since=args.since, limit=args.limit)
+    print(json.dumps(result, indent=2, default=str))
+
+
+if __name__ == "__main__":
+    main()
