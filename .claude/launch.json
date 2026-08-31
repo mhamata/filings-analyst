@@ -19,6 +19,11 @@
       "port": 8517
     },
     {
+      "name": "filings-analyst-attach",
+      "url": "http://localhost:8517",
+      "port": 8517
+    },
+    {
       "name": "judge-grading",
       "runtimeExecutable": "${workspaceFolder}/.venv/bin/python",
       "runtimeArgs": [
