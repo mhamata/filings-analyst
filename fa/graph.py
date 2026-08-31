@@ -456,6 +456,91 @@ def _block_dicts(blocks) -> list[dict]:
              "truncated": getattr(b, "truncated", False)} for b in blocks]
 
 
+def _consistent_value(values: list[Any]) -> Any | None:
+    """Return a shared non-empty value, never guess across mixed chunks."""
+    present = {value for value in values if value not in (None, "")}
+    return next(iter(present)) if len(present) == 1 else None
+
+
+def _enrich_narrative_blocks(blocks: list[dict]) -> list[dict]:
+    """Attach the stored filing identity and exact quoted span to each block.
+
+    Retrieval windows can contain several child chunks. Identity fields are
+    emitted only when every stored chunk agrees, so a malformed mixed window
+    cannot silently acquire a plausible-looking company, period, or section.
+    """
+    chunk_ids = list(dict.fromkeys(
+        chunk_id for block in blocks for chunk_id in block.get("chunk_ids", [])
+    ))
+    if not chunk_ids:
+        return blocks
+
+    conn = db.connect()
+    try:
+        rows = conn.execute(
+            """select ch.id, ch.accession, ch.cik, co.ticker, co.name,
+                      ch.form, ch.filing_date, ch.report_date,
+                      ch.section_label, d.url
+               from chunks ch
+               join companies co on co.cik = ch.cik
+               join documents d on d.id = ch.document_id
+               where ch.id = any(%s)""",
+            (chunk_ids,),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    by_chunk = {row[0]: row[1:] for row in rows}
+    enriched: list[dict] = []
+    for original in blocks:
+        block = dict(original)
+        identities = [by_chunk[chunk_id] for chunk_id in block.get("chunk_ids", [])
+                      if chunk_id in by_chunk]
+        # Missing rows make the window incomplete. Preserve the quoted block,
+        # but do not infer identity from only a subset of its chunks.
+        complete = len(identities) == len(block.get("chunk_ids", []))
+        fields = list(zip(*identities)) if identities and complete else []
+        accession = _consistent_value(list(fields[0])) if fields else None
+        cik = _consistent_value(list(fields[1])) if fields else None
+        ticker = _consistent_value(list(fields[2])) if fields else None
+        company = _consistent_value(list(fields[3])) if fields else None
+        form = _consistent_value(list(fields[4])) if fields else None
+        filed_date = _consistent_value(list(fields[5])) if fields else None
+        period_end = _consistent_value(list(fields[6])) if fields else None
+        section = _consistent_value(list(fields[7])) if fields else None
+        source_url = _consistent_value(list(fields[8])) if fields else None
+        # The retrieval object already carries these two values. Accept them
+        # only when they agree with the stored records (or records are absent).
+        if accession and block.get("accession") != accession:
+            accession = None
+        if source_url and block.get("url") != source_url:
+            source_url = None
+
+        exact_text = block.get("text", "")
+        block.update({
+            "accession": accession,
+            "cik": cik,
+            "ticker": ticker,
+            "company": company,
+            "form": form,
+            "filed_date": str(filed_date) if filed_date else None,
+            "period": str(period_end) if period_end else None,
+            "period_end": str(period_end) if period_end else None,
+            "section": section,
+            "url": source_url,
+            "source_url": source_url,
+            "evidence_span": {
+                "kind": "filing_text",
+                "start": 0,
+                "end": len(exact_text),
+                "text": exact_text,
+                "chunk_ids": list(block.get("chunk_ids", [])),
+            },
+        })
+        enriched.append(block)
+    return enriched
+
+
 def _run_queries(retriever, queries: list[str], seen: set[int],
                  documents: list) -> None:
     for query in dict.fromkeys(queries):  # dedupe, keep order
@@ -517,7 +602,7 @@ def retrieve(state: AnswerState) -> dict:
         section_blocks = fetch_section_blocks(
             ciks[0], sections, accessions=accessions)
         if section_blocks:
-            return {"blocks": _block_dicts(section_blocks),
+            return {"blocks": _enrich_narrative_blocks(_block_dicts(section_blocks)),
                     "selected_accessions": accessions or []}
 
     embeddings = get_embeddings(api_key=BYOK_KEY.get())
@@ -547,7 +632,8 @@ def retrieve(state: AnswerState) -> dict:
         accessions=accessions)
     if background:
         block_dicts.append(background)
-    return {"blocks": block_dicts, "selected_accessions": accessions or []}
+    return {"blocks": _enrich_narrative_blocks(block_dicts),
+            "selected_accessions": accessions or []}
 
 
 def _business_background(embeddings, ciks, question: str, next_n: int,
@@ -970,12 +1056,77 @@ def suggested_followups(analysis: dict, route: str, question: str) -> list[str]:
             if not any(w in lowered for w in topic_words[topic])][:3]
 
 
+def _narrative_citation(block: dict) -> dict:
+    """Public citation shape for an exact filing-text retrieval window."""
+    exact_text = block.get("text", "")
+    source_url = block.get("source_url") or block.get("url")
+    evidence_span = block.get("evidence_span") or {
+        "kind": "filing_text",
+        "start": 0,
+        "end": len(exact_text),
+        "text": exact_text,
+        "chunk_ids": list(block.get("chunk_ids", [])),
+    }
+    period_end = block.get("period_end")
+    return {
+        "n": block["n"],
+        "header": block["header"],
+        "snippet": exact_text[:180].replace("\n", " ")
+        + ("..." if len(exact_text) > 180 else ""),
+        "url": source_url,
+        "source_url": source_url,
+        "chunk_ids": list(block.get("chunk_ids", [])),
+        "cik": block.get("cik"),
+        "ticker": block.get("ticker"),
+        "company": block.get("company"),
+        "form": block.get("form"),
+        "filed_date": block.get("filed_date"),
+        "period": block.get("period") or period_end,
+        "period_end": period_end,
+        "accession": block.get("accession"),
+        "section": block.get("section"),
+        "evidence_span": evidence_span,
+    }
+
+
+def _sec_source_url(cik: int, accession: str, primary_doc: str | None) -> str:
+    """Return the exact SEC document, or its deterministic filing index."""
+    folder = accession.replace("-", "")
+    base_url = f"https://www.sec.gov/Archives/edgar/data/{cik}/{folder}/"
+    return base_url + (primary_doc or f"{accession}-index.html")
+
+
+def _fact_evidence_span(result: dict, *, is_tier2: bool) -> dict:
+    """Represent exact evidence without pretending XBRL facts are prose."""
+    if is_tier2:
+        text = result.get("source_quote") or ""
+        has_source_offsets = (result.get("source_start") is not None
+                              and result.get("source_end") is not None)
+        return {
+            "kind": "filing_text",
+            "start": result.get("source_start") if has_source_offsets else 0,
+            "end": result.get("source_end") if has_source_offsets else len(text),
+            "offset_basis": "source_chunk" if has_source_offsets else "evidence_text",
+            "text": text,
+            "chunk_ids": ([result["source_chunk_id"]]
+                          if result.get("source_chunk_id") else []),
+        }
+    return {
+        "kind": "structured_fact",
+        "taxonomy": result.get("taxonomy"),
+        "concept": result.get("concept"),
+        "value": result.get("value"),
+        "unit": result.get("unit"),
+        "start_date": result.get("start") or None,
+        "period_end": result.get("end") or None,
+        "frame": result.get("frame"),
+    }
+
+
 def finish(state: AnswerState) -> dict:
     """Assemble citations and append the turn to checkpointed history."""
     answer_text = state.get("answer", "")
-    citations = [{"n": block["n"], "header": block["header"],
-                  "snippet": block["text"][:180].replace("\n", " ") + "...",
-                  "url": block["url"], "chunk_ids": block["chunk_ids"]}
+    citations = [_narrative_citation(block)
                  for block in state.get("blocks", [])
                  if f"[{block['n']}]" in answer_text]
     payload = state.get("facts_payload")
@@ -995,10 +1146,18 @@ def finish(state: AnswerState) -> dict:
             cik = r.get("cik") or company.get("cik")
             if not accession or not cik:
                 continue
-            folder = accession.replace("-", "")
             primary_doc = r.get("primary_doc")
-            base_url = f"https://www.sec.gov/Archives/edgar/data/{cik}/{folder}/"
             is_tier2 = r.get("tier") == 2
+            source_url = (r.get("url") if is_tier2 else
+                          _sec_source_url(cik, accession, primary_doc))
+            period_end = r.get("end")
+            period = r.get("period_label") or period_end
+            snippet = (
+                r.get("source_quote", "") if is_tier2 else
+                f"{r['metric']} = {r['value']:,} {r['unit']} "
+                f"(period ended {period_end}; accession {accession})"
+                + (" [derived Q4]" if r["derived"] else "")
+            )
             citations.append({
                 "n": r["evidence_id"], "evidence_id": r["evidence_id"],
                 "header": (
@@ -1006,25 +1165,25 @@ def finish(state: AnswerState) -> dict:
                     if is_tier2 else
                     f"{company['company']} | {r.get('form') or 'SEC filing'} | {r['concept']}"
                 ),
-                "snippet": (
-                    r.get("source_quote", "") if is_tier2 else
-                    f"{r['metric']} = {r['value']:,} {r['unit']} "
-                    f"(period ended {r['end']}; accession {accession})"
-                    + (" [derived Q4]" if r["derived"] else "")
-                ),
-                "url": (r.get("url") if is_tier2 else
-                        base_url + primary_doc if primary_doc else base_url),
+                "snippet": snippet,
+                "url": source_url,
+                "source_url": source_url,
                 "chunk_ids": ([r["source_chunk_id"]]
                               if is_tier2 and r.get("source_chunk_id") else []),
-                "cik": cik, "ticker": r.get("ticker"),
-                "company": r.get("company"), "metric": r.get("metric"),
-                "period_end": r.get("end"), "frame": r.get("frame"),
+                "cik": cik, "ticker": r.get("ticker") or company.get("ticker"),
+                "company": r.get("company") or company.get("company"),
+                "metric": r.get("metric"),
+                "period": period, "period_end": period_end,
+                "filed_date": r.get("filed") or None,
+                "frame": r.get("frame"),
                 "form": r.get("form"), "accession": accession,
+                "section": r.get("section"),
                 "value": r.get("value"), "unit": r.get("unit"),
                 "tier": r.get("tier"), "confidence": r.get("confidence"),
                 "period_label": r.get("period_label"),
                 "derivation_sources": r.get("derivation_sources", []),
                 "source": r.get("source"),
+                "evidence_span": _fact_evidence_span(r, is_tier2=is_tier2),
             })
     return {"citations": citations, "tier": tier,
             "route": state["analysis"]["route"],

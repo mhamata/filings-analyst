@@ -1,3 +1,4 @@
+from datetime import date
 from types import SimpleNamespace
 
 from fa import graph
@@ -9,6 +10,7 @@ def _evidence(evidence_id: str, ticker: str, cik: int, value: int,
         "evidence_id": evidence_id,
         "metric": "revenue",
         "concept": "Revenues",
+        "taxonomy": "us-gaap",
         "value": value,
         "unit": "USD",
         "start": "2026-01-01",
@@ -389,3 +391,180 @@ def test_finish_labels_tier2_citation_as_provisional():
 
     assert result["tier"] == 2
     assert "provisional Tier 2" in result["citations"][0]["header"]
+
+
+class _NarrativeIdentityConnection:
+    def execute(self, query, params=None):
+        assert "where ch.id = any(%s)" in query
+        assert params == ([41, 42],)
+        return self
+
+    def fetchall(self):
+        identity = (
+            "0000320193-26-000010", 320193, "AAPL", "Apple Inc.", "10-Q",
+            date(2026, 8, 1), date(2026, 6, 30), "1A",
+            "https://www.sec.gov/Archives/edgar/data/320193/source.htm",
+        )
+        return [(41, *identity), (42, *identity)]
+
+    def close(self):
+        return None
+
+
+def test_narrative_block_identity_comes_from_every_stored_chunk(monkeypatch):
+    monkeypatch.setattr(graph.db, "connect", _NarrativeIdentityConnection)
+    text = "Supply constraints could increase component costs."
+
+    blocks = graph._enrich_narrative_blocks([{
+        "n": 1,
+        "accession": "0000320193-26-000010",
+        "header": "Apple Inc. | 10-Q | Item 1A",
+        "text": text,
+        "chunk_ids": [41, 42],
+        "url": "https://www.sec.gov/Archives/edgar/data/320193/source.htm",
+    }])
+
+    assert blocks[0] == {
+        "n": 1,
+        "accession": "0000320193-26-000010",
+        "header": "Apple Inc. | 10-Q | Item 1A",
+        "text": text,
+        "chunk_ids": [41, 42],
+        "url": "https://www.sec.gov/Archives/edgar/data/320193/source.htm",
+        "cik": 320193,
+        "ticker": "AAPL",
+        "company": "Apple Inc.",
+        "form": "10-Q",
+        "filed_date": "2026-08-01",
+        "period": "2026-06-30",
+        "period_end": "2026-06-30",
+        "section": "1A",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/320193/source.htm",
+        "evidence_span": {
+            "kind": "filing_text",
+            "start": 0,
+            "end": len(text),
+            "text": text,
+            "chunk_ids": [41, 42],
+        },
+    }
+
+
+def test_narrative_citation_emits_full_identity_and_exact_span():
+    text = "Supply constraints could increase component costs."
+    state = {
+        "answer": "Apple disclosed supply constraints [1].",
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "accession": "0000320193-26-000010",
+            "header": "Apple Inc. | 10-Q | Item 1A",
+            "text": text,
+            "chunk_ids": [41, 42],
+            "url": "https://www.sec.gov/Archives/edgar/data/320193/source.htm",
+            "source_url": "https://www.sec.gov/Archives/edgar/data/320193/source.htm",
+            "cik": 320193,
+            "ticker": "AAPL",
+            "company": "Apple Inc.",
+            "form": "10-Q",
+            "filed_date": "2026-08-01",
+            "period": "2026-06-30",
+            "period_end": "2026-06-30",
+            "section": "1A",
+            "evidence_span": {
+                "kind": "filing_text", "start": 0, "end": len(text),
+                "text": text, "chunk_ids": [41, 42],
+            },
+        }],
+        "analysis": {"route": "narrative", "tickers": ["AAPL"]},
+        "standalone_question": "What supply risks did Apple disclose?",
+    }
+
+    citation = graph.finish(state)["citations"][0]
+
+    assert {
+        "company": citation["company"],
+        "ticker": citation["ticker"],
+        "form": citation["form"],
+        "filed_date": citation["filed_date"],
+        "period_end": citation["period_end"],
+        "accession": citation["accession"],
+        "section": citation["section"],
+        "source_url": citation["source_url"],
+    } == {
+        "company": "Apple Inc.",
+        "ticker": "AAPL",
+        "form": "10-Q",
+        "filed_date": "2026-08-01",
+        "period_end": "2026-06-30",
+        "accession": "0000320193-26-000010",
+        "section": "1A",
+        "source_url": "https://www.sec.gov/Archives/edgar/data/320193/source.htm",
+    }
+    assert citation["evidence_span"]["text"] == text
+
+
+def test_tier1_citation_keeps_filing_identity_without_claiming_a_text_span():
+    state = {
+        "answer": "AAPL revenue was $100 million in Q1 2026 [F1].",
+        "facts_payload": _payload(),
+        "blocks": [],
+        "analysis": {"route": "numeric", "tickers": ["AAPL"]},
+        "standalone_question": "What was revenue?",
+        "verification_failed": False,
+    }
+
+    citation = graph.finish(state)["citations"][0]
+
+    assert citation["source_url"].endswith("/aapl-20260331.htm")
+    assert (citation["company"], citation["ticker"], citation["form"],
+            citation["filed_date"], citation["period"], citation["period_end"],
+            citation["accession"], citation["section"]) == (
+                "AAPL", "AAPL", "10-Q", "2026-04-20", "2026-03-31",
+                "2026-03-31", "0000320193-26-000001", None,
+            )
+    assert citation["evidence_span"] == {
+        "kind": "structured_fact",
+        "taxonomy": "us-gaap",
+        "concept": "Revenues",
+        "value": 100_000_000,
+        "unit": "USD",
+        "start_date": "2026-01-01",
+        "period_end": "2026-03-31",
+        "frame": "CY2026Q1",
+    }
+
+
+def test_tier2_citation_preserves_exact_quote_offsets_when_available():
+    provisional = {
+        **_evidence("F1", "AAPL", 320193, 101_000_000, "tier2-accession"),
+        "tier": 2,
+        "period_label": "quarter ended March 31, 2026",
+        "source_chunk_id": 9,
+        "source_start": 17,
+        "source_end": 42,
+        "source_quote": "Revenue was $101 million.",
+        "url": "https://www.sec.gov/Archives/edgar/data/320193/release.htm",
+    }
+    state = {
+        "answer": "AAPL revenue was $101 million in Q1 2026 [F1].",
+        "facts_payload": {"per_company": [{
+            "company": "AAPL", "ticker": "AAPL", "cik": 320193,
+            "results": [provisional],
+        }]},
+        "blocks": [],
+        "analysis": {"route": "numeric", "tickers": ["AAPL"]},
+        "standalone_question": "What was revenue?",
+        "verification_failed": False,
+    }
+
+    citation = graph.finish(state)["citations"][0]
+
+    assert citation["evidence_span"] == {
+        "kind": "filing_text",
+        "start": 17,
+        "end": 42,
+        "offset_basis": "source_chunk",
+        "text": "Revenue was $101 million.",
+        "chunk_ids": [9],
+    }
