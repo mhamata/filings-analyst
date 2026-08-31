@@ -349,7 +349,7 @@ def market_overview(ticker: str) -> None:
         q = market_data.demo_quote(ticker)
         color = p["up"] if q["change_pct"] >= 0 else p["down"]
         st.markdown(
-            '<div class="fa-qcap">Market overview · synthetic demo quote · market data offline</div>'
+            '<div class="fa-qcap">Market overview · illustrative synthetic quote · not market data</div>'
             f'<div class="fa-qhero"><span class="px">${q["price"]:,.2f}</span>'
             f'<span class="chg" style="color:{color};">{q["change"]:+,.2f} '
             f'({q["change_pct"]:+.2f}%)</span></div>',
@@ -360,6 +360,7 @@ def market_overview(ticker: str) -> None:
     rows = details.get("rows", [])
     profile = details.get("profile", {})
     exchange = details.get("exchange") or "Yahoo Finance"
+    quote_as_of = details.get("as_of") or "as-of time unavailable"
 
     color = p["up"] if quote["change_pct"] >= 0 else p["down"]
     after_hours = details.get("after_hours")
@@ -368,7 +369,8 @@ def market_overview(ticker: str) -> None:
         ah_html = (f'<span class="ah">After hours ${after_hours["price"]:,.2f} '
                    f'({after_hours["change_pct"]:+.2f}%)</span>')
     st.markdown(
-        f'<div class="fa-qcap">Market overview · {safety.escape(exchange)} · delayed quotes, display only</div>'
+        f'<div class="fa-qcap">Separate market context · {safety.escape(exchange)} · delayed quote · '
+        f'as of {safety.escape(quote_as_of)} · not used in filing answers</div>'
         f'<div class="fa-qhero"><span class="px">${quote["price"]:,.2f}</span>'
         f'<span class="chg" style="color:{color};">{quote["change"]:+,.2f} '
         f'({quote["change_pct"]:+.2f}%)</span>{ah_html}</div>',
@@ -734,17 +736,19 @@ def _source_card(citation: dict, *, anchor_prefix: str,
     marker = str(citation.get("n") or "?")
     marker_slug = re.sub(r"[^a-z0-9_-]", "", marker.lower()) or "unknown"
     identity = _citation_identity(citation)
-    details = [
+    details = ([
+        '<span><b>Evidence</b> Illustrative fixture · not SEC-sourced</span>',
+    ] if synthetic else [
         f'<span><b>Filed</b> {safety.escape(identity["filed"])}</span>',
         f'<span><b>Period</b> {safety.escape(identity["period"])}</span>',
-    ]
+    ])
     if identity["section"]:
         details.append(f'<span><b>Section</b> {safety.escape(identity["section"])}</span>')
     if identity["accession"]:
         details.append(f'<span><b>Accession</b> {safety.escape(identity["accession"])}</span>')
 
     if synthetic:
-        link_label = "Browse real SEC filings (not evidence for this synthetic example)"
+        link_label = "Browse real SEC filings (separate from this demo fixture)"
     else:
         link_label = ("Open cited passage" if safety.is_https_deep_link(
             citation.get("url"), expected_hosts=safety.SEC_HOSTS) else "Open filing")
@@ -752,8 +756,8 @@ def _source_card(citation: dict, *, anchor_prefix: str,
         link_label, citation.get("url"), expected_hosts=safety.SEC_HOSTS,
         aria_label=f"{link_label} in a new tab")
     synthetic_note = (
-        '<div class="synthetic-note">Synthetic example: the excerpt below is illustrative. '
-        'The SEC link is provided only for browsing and does not support this demo claim.</div>'
+        '<div class="synthetic-note">Illustrative fixture only. The excerpt is generated demo '
+        'content, and the SEC browse link does not support the claim.</div>'
         if synthetic else ""
     )
     return (
@@ -775,6 +779,13 @@ def answer_card(result: dict, index: int) -> None:
     citation_markers = [str(citation.get("n") or "") for citation in citations]
     source_prefix = f"answer-{index}-source"
     label, color = _route_badge(result.get("route", "narrative"))
+    if result.get("is_synthetic"):
+        label = {
+            "numeric": "NUMERIC DEMO · SYNTHETIC",
+            "narrative": "NARRATIVE DEMO · SYNTHETIC",
+            "comparison": "COMPARISON DEMO · SYNTHETIC",
+            "recent": "LATEST-FILING DEMO · SYNTHETIC",
+        }.get(result.get("route"), label)
     badges = pill(label, color)
     if result.get("tier") == 2:
         tier_label = ("CONCEPT DEMO · SYNTHETIC" if result.get("is_synthetic")
@@ -809,7 +820,7 @@ def answer_card(result: dict, index: int) -> None:
             unsafe_allow_html=True)
 
     if citations:
-        source_label = "Synthetic example sources" if result.get("is_synthetic") else "Sources"
+        source_label = "Illustrative demo fixtures" if result.get("is_synthetic") else "Sources"
         st.markdown(
             f'<div class="fa-sources" role="region" aria-label="{safety.escape(source_label)}">'
             f'<div class="fa-sources-title">{safety.escape(source_label)} ({len(citations)})</div>'

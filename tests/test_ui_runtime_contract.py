@@ -120,7 +120,27 @@ def test_demo_answer_is_labelled_before_any_financial_claim(monkeypatch):
 
     result = data.answer("What was Apple's revenue?", context_ticker="AAPL")
 
-    assert result["answer"].startswith("Synthetic demo — not company-reported data.")
+    assert result["answer"].startswith(
+        "Synthetic demo fixture — not company-reported or SEC-sourced."
+    )
+    assert "reported revenue" not in result["answer"]
+    assert "exact as filed" not in result["answer"]
+    assert result["citations"][0]["form"] == "SYNTHETIC FIXTURE"
+
+
+@pytest.mark.parametrize("question, forbidden_claim", [
+    ("What did NVIDIA's data center release say?", "latest earnings press release reports"),
+    ("Compare Microsoft and Alphabet capital expenditures", "reported capital expenditures"),
+    ("What risks does Tesla list?", "In its latest 10-K"),
+    ("What is Meta's diluted EPS trend over eight quarters?", "Meta Platforms, Inc.'s diluted EPS"),
+])
+def test_every_demo_route_avoids_presenting_fixture_values_as_filed_facts(
+        monkeypatch, question, forbidden_claim):
+    monkeypatch.setattr(data, "runtime_status", _demo_status)
+
+    result = data.answer(question)
+
+    assert forbidden_claim not in result["answer"]
 
 
 def test_explicit_company_in_demo_question_overrides_selected_context(monkeypatch):

@@ -215,14 +215,15 @@ def _fmt_b(value: float) -> str:
 
 
 def _cite(n: int, company: Company, form: str, note: str, snippet: str) -> dict:
+    section = f"Modeled on {form} · {note}"
     return {"n": n,
             "ticker": company.ticker,
             "company": company.name,
-            "form": form,
-            "section": note,
-            "header": f"{company.name} | {form} | {note}",
-            "snippet": snippet,
-            "url": edgar_url(company.cik, form.split()[0])}
+            "form": "SYNTHETIC FIXTURE",
+            "section": section,
+            "header": f"{company.name} | SYNTHETIC FIXTURE | {section}",
+            "snippet": f"Illustrative fixture — {snippet}",
+            "url": edgar_url(company.cik)}
 
 
 def _latency(question: str) -> int:
@@ -242,10 +243,9 @@ def answer(question: str) -> dict:
 
     if not tickers:
         return {**result, "route": "out_of_scope", "answer": (
-            "That question does not match an ingested company. The ingested set is "
-            f"{', '.join(COMPANIES)}. Other SEC filers appear in the company picker with "
-            "live filings, but their facts are not loaded yet; lazy ingestion arrives with "
-            "the backend. Try a sample question, or name an ingested company.")}
+            "That question does not match a company in this synthetic demo. The demo set is "
+            f"{', '.join(COMPANIES)}. Live mode can expose additional SEC filers after their "
+            "filings are ingested. Try a sample question, or name a company in the demo set.")}
 
     company = COMPANIES[tickers[0]]
 
@@ -256,12 +256,10 @@ def answer(question: str) -> dict:
             _cite(1, company, "8-K (EX-99.1)", "Q2 2026 press release",
                   f"Data Center revenue of {_fmt_b(data_center)}, up 41% from a year ago.")],
             "answer": (
-                f"NVIDIA's latest earnings press release reports Data Center revenue of "
-                f"{_fmt_b(data_center)} for the quarter, up 41% year over year [1], driven by "
-                "demand for its newest accelerated-computing platforms. Management said supply "
-                "of the new architecture is ramping to meet cloud-provider demand.\n\n"
-                "This figure comes from the press release attached to the 8-K; the 10-Q with "
-                "structured XBRL data has not been filed yet.")}
+                f"This illustrative NVIDIA fixture uses Data Center revenue of "
+                f"{_fmt_b(data_center)} for the quarter, up 41% year over year [1]. It models "
+                "the kind of claim an earnings-release answer could explain, but the value and "
+                "management commentary are not company-reported and are not SEC-sourced.")}
 
     # Capex comparison (canned FY2025 values).
     if "capital expenditure" in lowered or "capex" in lowered:
@@ -273,15 +271,16 @@ def answer(question: str) -> dict:
             first, second = pair
             delta = CAPEX_FY2025_B[first] - CAPEX_FY2025_B[second]
             body = (
-                f"For fiscal year 2025, {COMPANIES[first].name} reported capital expenditures of "
-                f"{_fmt_b(CAPEX_FY2025_B[first])} [1] versus {_fmt_b(CAPEX_FY2025_B[second])} for "
-                f"{COMPANIES[second].name} [2], a difference of {_fmt_b(abs(delta))}. Both cite "
-                "cash paid for property and equipment from the cash flow statement, so the "
-                "figures are comparable.")
+                f"In this illustrative FY2025 comparison, {COMPANIES[first].name} is assigned "
+                f"capital expenditures of {_fmt_b(CAPEX_FY2025_B[first])} [1] versus "
+                f"{_fmt_b(CAPEX_FY2025_B[second])} for {COMPANIES[second].name} [2], a difference "
+                f"of {_fmt_b(abs(delta))}. The values demonstrate a comparable cash-flow metric; "
+                "they are synthetic and not taken from either company's filing.")
         else:
             only = pair[0]
-            body = (f"{COMPANIES[only].name} reported FY2025 capital expenditures of "
-                    f"{_fmt_b(CAPEX_FY2025_B[only])} [1].")
+            body = (f"This illustrative fixture assigns {COMPANIES[only].name} FY2025 capital "
+                    f"expenditures of {_fmt_b(CAPEX_FY2025_B[only])} [1]. The value is synthetic, "
+                    "not taken from the company's filing.")
         return {**result, "route": "comparison" if len(pair) == 2 else "numeric",
                 "citations": cites, "answer": body}
 
@@ -296,10 +295,10 @@ def answer(question: str) -> dict:
         cites = [_cite(i + 1, company, "10-K", "Item 1A Risk Factors",
                        theme[:90] + "…") for i, theme in enumerate(themes)]
         return {**result, "route": "narrative", "citations": cites, "answer": (
-            f"In its latest 10-K, {company.name} highlights three main risk areas:\n\n"
+            f"This demo fixture models three possible risk themes for {company.name}:\n\n"
             f"{bullet_lines}\n\n"
-            "Each links to the exact passage in Item 1A so you can read the full discussion "
-            "in context.")}
+            "These themes demonstrate how an Item 1A answer is structured. They were not "
+            "extracted from the company's filing; live mode must retrieve the real passages.")}
 
     # EPS trend across eight quarters.
     if metric == "eps" and ("trend" in lowered or "eight" in lowered or "8 " in lowered):
@@ -310,10 +309,10 @@ def answer(question: str) -> dict:
             _cite(1, company, "10-Q / 10-K", "XBRL: EarningsPerShareDiluted",
                   "Eight most recent quarterly values, deduplicated by period")],
             "answer": (
-                f"{company.name}'s diluted EPS over the last eight quarters [1]:\n\n{rows}\n\n"
-                f"EPS has {direction} roughly "
+                f"The illustrative eight-quarter diluted EPS series for {company.name} is [1]:"
+                f"\n\n{rows}\n\nIn this synthetic series, EPS has {direction} roughly "
                 f"{abs(eps[-1] / eps[0] - 1) * 100:.0f}% over the period, ending at "
-                f"${eps[-1]:.2f} in {QUARTERS[-1]}.")}
+                f"${eps[-1]:.2f} in {QUARTERS[-1]}. These are not company-reported values.")}
 
     # Plain numeric lookup.
     if metric:
@@ -336,17 +335,14 @@ def answer(question: str) -> dict:
             _cite(1, company, "10-Q", f"{QUARTERS[-1]} | XBRL companyfacts",
                   f"{concept} = {value_text} for the three months ended {QUARTERS[-1]}")],
             "answer": (
-                f"{company.name} reported {label.lower()} of {value_text} for {QUARTERS[-1]} [1], "
-                f"{yoy_text} versus the same quarter last year. The figure comes from the "
-                "company's tagged XBRL facts, not from prose, so it is exact as filed.")}
+                f"The illustrative fixture for {company.name} uses {label.lower()} of "
+                f"{value_text} for {QUARTERS[-1]} [1], {yoy_text} versus the same quarter last "
+                "year. The value and comparison are synthetic; no SEC XBRL fact supports them.")}
 
     # Anything else: honest demo fallback.
-    return {**result, "route": "narrative", "citations": [
-        _cite(1, company, "10-K", "Most recent annual report",
-              f"{company.name} operates in {company.profile}.")],
-        "answer": (
+    return {**result, "route": "narrative", "citations": [], "answer": (
             f"Full-text retrieval is not wired up in demo mode, so {company.name}'s filing "
             "text cannot be searched for that yet. Once the ingestion pipeline is built, this "
             "question routes to hybrid search over the actual 10-K and 10-Q sections with "
-            "pinpoint citations [1]. Numeric questions about revenue, EPS, net income, or "
+            "pinpoint citations. Numeric questions about revenue, EPS, net income, or "
             "margins work now, and so do the sample questions.")}

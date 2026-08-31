@@ -363,7 +363,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         explicit = demo_data._find_tickers(question)
         scoped = question if explicit or not context_ticker else f"{context_ticker}: {question}"
         result = dict(demo_data.answer(scoped))
-        result["answer"] = ("Synthetic demo — not company-reported data.\n\n"
+        result["answer"] = ("Synthetic demo fixture — not company-reported or SEC-sourced.\n\n"
                             + result["answer"])
         result["is_synthetic"] = True
         return result

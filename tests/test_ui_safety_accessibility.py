@@ -93,16 +93,17 @@ def test_metric_cards_prefer_metric_specific_provenance():
     assert 'rel="noopener noreferrer"' in revenue_card
 
 
-def test_synthetic_source_card_says_sec_link_does_not_support_demo_claim(monkeypatch):
+def test_synthetic_source_card_never_presents_the_browse_link_as_evidence(monkeypatch):
     monkeypatch.setattr("ui.components.data.directory", lambda: {})
     rendered = _source_card({
         "n": 1, "company": "Example Corp", "ticker": "EXM", "form": "10-K",
         "snippet": "Illustrative revenue", "url": "https://www.sec.gov/example",
     }, anchor_prefix="answer-0-source", synthetic=True)
 
-    assert "Synthetic example" in rendered
-    assert "does not support this demo claim" in rendered
-    assert "not evidence for this synthetic example" in rendered
+    assert "Illustrative fixture only" in rendered
+    assert "not SEC-sourced" in rendered
+    assert "SEC browse link does not support the claim" in rendered
+    assert "separate from this demo fixture" in rendered
 
 
 def test_chart_boundary_rejects_empty_non_numeric_and_non_finite_values():
@@ -165,3 +166,12 @@ def test_recent_filing_feed_exposes_measured_or_explicitly_unmeasured_freshness(
 
     assert 'f.get("freshness_state") or "unmeasured"' in source
     assert 'f.get("freshness") or "Freshness unmeasured"' in source
+
+
+def test_market_quote_is_visually_separate_from_filing_answers():
+    source = (Path(__file__).parent.parent / "ui" / "components.py").read_text(
+        encoding="utf-8"
+    )
+
+    assert "Separate market context" in source
+    assert "not used in filing answers" in source
