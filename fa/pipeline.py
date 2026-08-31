@@ -417,6 +417,10 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
     if not question.strip():
         return _error_result("Enter a question about an SEC filing.",
                              "setup_required", "empty_question")
+    if len(question) > settings.question_max_chars:
+        return _error_result(
+            f"Questions are limited to {settings.question_max_chars:,} characters.",
+            "invalid_request", "question_too_long")
     if not _answer_slots.acquire(timeout=settings.answer_queue_timeout_seconds):
         return _error_result(
             "The answer service is handling its maximum number of questions. Retry shortly.",
@@ -538,6 +542,10 @@ def answer_agent(question: str, session_id: str = "", api_key: str | None = None
     if not question.strip():
         return _error_result("Enter a question about an SEC filing.",
                              "setup_required", "empty_question", steps=0)
+    if len(question) > settings.question_max_chars:
+        return _error_result(
+            f"Questions are limited to {settings.question_max_chars:,} characters.",
+            "invalid_request", "question_too_long", steps=0)
     if not _answer_slots.acquire(timeout=settings.answer_queue_timeout_seconds):
         return _error_result(
             "The answer service is handling its maximum number of questions. Retry shortly.",

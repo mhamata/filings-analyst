@@ -208,6 +208,26 @@ def test_missing_key_is_setup_required_without_quota_or_logging(monkeypatch):
         "setup_required", "api_key_required", False)
 
 
+def test_oversized_question_is_rejected_before_quota_or_graph_work(monkeypatch):
+    monkeypatch.setattr(pipeline, "_effective_key", lambda _key: "test-key")
+    monkeypatch.setattr(
+        pipeline,
+        "settings",
+        replace(pipeline.settings, question_max_chars=10),
+    )
+    monkeypatch.setattr(
+        pipeline, "_get_graph",
+        lambda: pytest.fail("invalid requests must not initialize the graph"))
+    monkeypatch.setattr(
+        pipeline, "_reserve_question",
+        lambda *args, **kwargs: pytest.fail("invalid requests must not consume quota"))
+
+    result = pipeline.answer("This question is too long", session_id="oversized")
+
+    assert (result["route"], result["error_code"], result["can_rate"]) == (
+        "invalid_request", "question_too_long", False)
+
+
 def test_session_quota_response_is_typed_and_does_not_run_the_graph(monkeypatch):
     class Graph:
         def stream(self, *args, **kwargs):
