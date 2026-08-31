@@ -15,15 +15,17 @@ The current operating decisions are in
 - Explicit `demo`, `live`, and prerequisite-aware `auto` data modes. Live mode
   never substitutes synthetic data after a failure.
 - Numeric answers from exact SEC facts and period-compatible comparison
-  frames. Narrative answers cite exact filing blocks. The verifier fails
-  closed on a missing, mismatched, or unsupported claim.
-- Tier 2 press-release facts with exact source spans, extraction provenance,
-  and later reconciliation against Tier 1 XBRL facts.
+  frames. Narrative answers cite exact filing blocks. The verifier binds
+  company, metric subject, material modifiers, period/duration, unit, value,
+  and source; a missing, mismatched, or ambiguous claim fails closed.
+- Tier 2 press-release facts with exact, clause-bound source spans, extraction
+  provenance, canonical metric units, terminal value predicates, crash-safe
+  resumability, and duration-safe reconciliation against Tier 1 XBRL facts.
 - Rate-safe SEC access with one shared limiter, bounded retry/backoff,
   integrity-checked atomic caching, ticker aliases, idempotent ingestion, and a
   durable operator-only watcher.
 - A bounded answer runtime with pooled checkpoints, concurrency and queue
-  limits, per-session quotas, optional operator spend controls, token/timing
+  limits, per-session quotas, pre-authorized operator spend ceilings, token/timing
   telemetry, and a corpus-versioned cache only for explicitly standalone
   public questions.
 - Deterministic concurrent dense and lexical retrieval, optional reranking,
@@ -34,10 +36,11 @@ The current operating decisions are in
   against disposable pgvector Postgres.
 
 Web background is off by default. When enabled, it is rendered separately,
-keeps only sentence-level claims with allowlisted HTTPS citations, and never
-becomes SEC evidence. Delayed market quotes are display-only context and never
-enter the answer pipeline. The product explains filings; it is not investment
-advice.
+keeps only qualitative sentence-level context with allowlisted HTTPS
+citations, and never becomes SEC evidence. Quantified, financial, predictive,
+or investment-opinion sentences are removed. Delayed market quotes are
+display-only context and never enter the answer pipeline. The product explains
+filings; it is not investment advice.
 
 ## Data modes
 

@@ -2,10 +2,12 @@
 
 Filings Analyst stores only a one-way, stable identifier for a browser
 conversation in its query and quota records. Migration 007 converts legacy
-query-log identifiers in place. LangGraph receives the same hashed identifier
-for new checkpoints, so new raw browser conversation IDs are not written to
-either store. API keys remain request-scoped and are never part of query logs,
-checkpoints, cache keys, cache values, or operational events.
+query-log identifiers in place. Migration 012 converts legacy LangGraph thread
+identifiers in all checkpoint tables and installs compatibility triggers on
+tables that already exist. New checkpoint tables are created only by the new
+application, which already supplies the hashed identifier. API keys remain
+request-scoped and are never part of query logs, checkpoints, cache keys,
+cache values, or operational events.
 
 Query telemetry is retained for operational and evaluation analysis. After 30
 days, the default cleanup policy replaces the question with a fixed retention
@@ -20,7 +22,10 @@ Conversation checkpoints have a separate 30-day default. A thread becomes
 eligible only when its newest checkpoint is older than the cutoff. Cleanup
 removes checkpoint writes and blobs before checkpoint records, in resumable
 row-bounded batches. A partially completed batch remains eligible on the next
-run; active threads are not selected.
+run; active threads are not selected. Timestamp parsing is fail-safe: malformed
+or missing checkpoint timestamps are treated as ancient for retention
+selection, while any valid recent checkpoint still protects the whole thread.
+One corrupt row therefore cannot abort cleanup for every healthy thread.
 
 ## Configuration
 
@@ -58,6 +63,9 @@ python -m fa.privacy cleanup --query-days 14 --checkpoint-days 7 --batch-size 10
 The command emits JSON counts. Repeat applied runs until all changed-row counts
 are zero. Apply SQL migrations before running cleanup; migration
 `007_privacy_retention.sql` adds the query redaction state and due-row index.
+The initial upgrade through migrations 007 and 012 requires the stopped-traffic
+window documented in `DEPLOY.md`; this prevents old instances from creating raw
+identifiers during the irreversible backfill.
 
 ## Standalone response cache
 

@@ -55,25 +55,34 @@ exact retrieved block. Dashboard metric cards use metric-specific provenance
 instead of one generic filing label.
 
 The verifier checks the answer against the evidence already fetched. Numeric
-claims must match an exact fact marker or a cited block containing the literal
-number. Every substantive narrative sentence needs a valid filing citation;
-numeric literals in narrative prose must occur in the cited block. Wrong
-company, period, accession, value, or unknown citation is rejected. A retry is
-bounded; an unsupported draft becomes a useful refusal rather than a guess.
+claims must match an exact fact marker on company, one complete metric subject,
+period, canonical unit, value, and filing identity. Word-like tickers require
+unambiguous ticker or company syntax. Narrative figures must match one local
+subject, its material modifiers, value, unit, company, and exact
+period/duration in the cited sentence or table row; digit co-occurrence or
+modifier attachment elsewhere in a block is insufficient. Every substantive
+narrative sentence needs a valid filing citation. The same numeric verifier
+guards the experimental agent path. A retry is bounded; an unsupported draft
+becomes a useful refusal rather than a guess.
 
 ## 2. Fresh figures remain provisional until reconciled
 
 Tier 1 XBRL remains authoritative. The Tier 2 extractor reads an SEC-filed
 earnings release only after ingestion, treats its text as untrusted data, and
 stores a fact only when the quoted evidence is an exact contiguous substring
-of the referenced chunk. Stored provenance includes chunk ID, character start
+of the referenced chunk. Metric phrases use word boundaries, the unit must be
+canonical for that metric, and the metric, period, and terminal absolute value
+must share one unambiguous local clause or table row. Stored provenance
+includes chunk ID, character start
 and end, quote hash, extraction version, model, prompt hash, confidence,
 accession, and source URL.
 
-When later Tier 1 data is available, reconciliation marks the provisional fact
-confirmed or conflicting and binds it to the authoritative fact. A missing
-model key does not discard work: the watcher checkpoints pending Tier 2 work so
-another run can resume it.
+When later Tier 1 data is available, reconciliation matches both period end and
+duration, refuses ambiguous compatible values, then marks the provisional fact
+confirmed or conflicting and binds it to the authoritative fact. A crash after
+filing ingestion cannot discard extraction work: unfinished accessions are
+rediscovered from durable state. A missing model key defers the job without
+consuming its execution-attempt budget.
 
 ## 3. SEC access is shared, bounded, and auditable
 
@@ -111,9 +120,19 @@ same acceptance-to-index lag and target result instead of inventing a value.
 
 The runtime uses a bounded semaphore and queue timeout, a pooled Postgres
 checkpointer, per-session daily question accounting, request-size limits,
-provider timeouts/retries, token usage, per-node and first-token timing, and an
-optional operator-funded daily spend ceiling. Pricing is operator supplied;
-the spend gate will not guess model prices.
+provider timeouts, token usage, per-node and first-token timing, and an optional
+operator-funded daily spend ceiling. Every answer, including BYOK, installs one
+aggregate input/call envelope before provider work. Its context follows dense
+retrieval into worker threads. Opaque SDK retries are disabled inside the
+answer envelope so every dispatch is visible; configured retries remain for
+operator ingestion work outside it. Under the spend ceiling, the runtime takes
+a database lock and reserves the conservative maximum answer cost before any
+provider request; concurrent callers cannot reserve the same remaining budget.
+It settles downward only when every billable call reports usage, including the
+agent's final budget-exhaustion call. A failure or unreported embedding call
+retains the reservation. Pricing is operator supplied, and web-search fees are
+excluded by disabling enrichment for ceiling-funded requests; the spend gate
+never guesses provider prices.
 
 Dense and lexical retrieval run concurrently but are fused in configured
 retriever order, so timing does not change ranking. The response cache is a
@@ -128,8 +147,10 @@ are ineligible.
 
 Optional web enrichment is background only. Each retained sentence must carry
 an allowlisted HTTPS citation. It is displayed in a separate card with `[W]`
-markers, does not enter the grounded answer or verifier, cannot provide company
-financial figures, and is disabled in evaluation. Market data remains delayed,
+markers, does not enter the grounded answer or verifier, and is disabled in
+evaluation. A deterministic post-filter keeps the card qualitative: quantified
+sentences, financial subjects, predictions, price targets, recommendation
+language, and investment opinions are removed. Market data remains delayed,
 display-only context.
 
 ## 7. UI safety and feedback are part of correctness

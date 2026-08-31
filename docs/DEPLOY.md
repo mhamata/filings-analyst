@@ -74,7 +74,10 @@ Start from `.env.example`. Never commit `.env`.
 | `CHECKPOINT_POOL_SIZE` | `8` | Postgres connections reserved for graph checkpoints |
 | `CHECKPOINT_POOL_TIMEOUT_SECONDS` | `10` | Maximum checkpoint-pool wait |
 | `MODEL_REQUEST_TIMEOUT_SECONDS` | `60` | Timeout for each model request |
-| `MODEL_MAX_RETRIES` | `2` | Provider retry count after the first attempt |
+| `MODEL_MAX_RETRIES` | `2` | Retry count outside an answer envelope; budgeted answers force zero opaque SDK retries |
+| `MODEL_MAX_OUTPUT_TOKENS` | `1200` | Hard output-token ceiling for each model call |
+| `ANSWER_MAX_INPUT_TOKENS` | `150000` | Aggregate pre-dispatch input-token ceiling per answer |
+| `ANSWER_MAX_MODEL_CALLS` | `16` | Aggregate remote provider-call ceiling per answer |
 | `RESPONSE_CACHE_ENABLED` | `1` | Permit cache use only for explicitly standalone public requests |
 | `RESPONSE_CACHE_TTL_SECONDS` | `3600` | Maximum standalone answer age in seconds |
 | `RESPONSE_CACHE_MAX_ENTRIES` | `1000` | Process-wide database cache entry bound |
@@ -84,6 +87,7 @@ Start from `.env.example`. Never commit `.env`.
 | `GEN_OUTPUT_COST_PER_MILLION_TOKENS` | `0` | Operator-supplied generation output price |
 | `FAST_INPUT_COST_PER_MILLION_TOKENS` | `0` | Operator-supplied analysis input price |
 | `FAST_OUTPUT_COST_PER_MILLION_TOKENS` | `0` | Operator-supplied analysis output price |
+| `EMBED_INPUT_COST_PER_MILLION_TOKENS` | `0` | Operator-supplied embedding input price |
 | `ALLOW_PUBLIC_INGEST` | `0` | Public ingestion boundary; keep off |
 | `WATCHER_ENABLED` | `0` | Operator filing watcher kill switch |
 | `INGEST_MAX_ATTEMPTS` | `3` | Maximum bounded filing attempts |
@@ -92,10 +96,25 @@ Start from `.env.example`. Never commit `.env`.
 | `CHECKPOINT_RETENTION_DAYS` | `30` | Age of a conversation's newest checkpoint before deletion |
 | `RETENTION_BATCH_SIZE` | `250` | Maximum rows per table touched by one cleanup run; 1–5,000 |
 
+The checked-in pgvector schema is fixed at 1,536 dimensions. OpenAI embeddings
+request that width directly. The optional local adapter zero-pads narrower
+vectors to 1,536 dimensions, which preserves their pairwise dot products,
+Euclidean distances, and cosine similarity. Changing provider or model still
+requires re-embedding the entire corpus; never query an OpenAI-embedded corpus
+with a local model, or the reverse.
+
 Chunk and retrieval variables are documented inline in `.env.example`.
 Changing `EMBED_DIM` is a schema and corpus migration, not a runtime toggle.
-The four price variables must all be positive before a nonzero operator spend
-limit is accepted. The application never guesses current provider pricing.
+The five price variables must all be positive before a nonzero operator spend
+limit is accepted. The application reserves the worst-case bounded answer cost
+before provider traffic and settles to reported usage only when every billable
+call reports usage. Every answer, including BYOK, still enforces the aggregate
+input/call envelope when the spend limit is zero. Its embedding work inherits
+the same request context, and SDK retries are disabled inside the envelope so
+hidden attempts cannot exceed or escape accounting. Web enrichment is disabled
+for operator-funded requests under this ceiling because web-search tool fees
+are not represented by the token prices. The application never guesses current
+provider pricing.
 
 Retention variables are read directly by the cleanup command and therefore do
 not need to appear in `.env.example` to take effect. Add them to the deployment
@@ -170,10 +189,24 @@ quality analysis. Full policy details are in [PRIVACY.md](PRIVACY.md).
 
 ## Production checklist
 
+### v1.2 privacy migration window
+
+The first upgrade from the original application must be a stopped-traffic
+migration. Stop every web instance and watcher, take a verified database
+backup, run `make migrate`, then start only the new image. Migration 007 hashes
+legacy query identifiers and builds its retention index; migration 012 hashes
+legacy LangGraph thread identifiers and installs compatibility triggers. On a
+large populated database, rehearse this window on a restored backup and budget
+for both backfills and index builds. Do not follow a rolling migrate-before-
+switch sequence for this one upgrade. Fresh installations can run the complete
+ledger before accepting their first request.
+
 1. Use a managed Postgres 16+ service with pgvector, encryption, backups, and a
    least-privilege application role. Do not reuse the compose credentials.
 2. Inject secrets through the hosting platform; do not bake `.env` into an image.
-3. Run `make migrate` as a single release step before switching application traffic.
+3. Run `make migrate` as a single release step. For the first v1.2 upgrade,
+   follow the stopped-traffic window above; later additive migrations can use
+   the ordinary migrate-before-switch sequence after their release notes are reviewed.
 4. Set `APP_MODE=live`; verify unavailable dependencies surface as unavailable
    rather than demo data.
 5. Set a real `SEC_USER_AGENT`, keep the sustained rate below SEC guidance, and

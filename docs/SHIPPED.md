@@ -35,6 +35,8 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 | 2026-08-30 | `56492f6` | Actionable answer feedback | Bounded negative reason/comment with retention handling |
 | 2026-08-30 | `c7a94a6` | User-facing freshness | Live feed shows met/missed/unmeasured SEC indexing lag |
 | 2026-08-30 | `8f356cd` | Migration integration coverage | Disposable DB exercises migrations 009–011 together |
+| 2026-08-30 | `420660b` | Adversarial runtime closure | Exact subject/unit/period binding, hard provider envelope, durable watcher recovery, embedding integrity, retention safety, migration 012 |
+| 2026-08-30 | `fa9c07c` | Adversarial regression suite | Every reported critical reproduction covered offline or against disposable Postgres |
 
 ## Not recorded as shipped
 

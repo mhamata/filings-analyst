@@ -9,6 +9,14 @@ verification, resilient SEC ingestion, Tier 2 extraction/reconciliation, a
 durable watcher, bounded answer execution, privacy retention, reproducible
 local/CI infrastructure, and a safe accessible UI.
 
+The final local verification completed with 410 no-network tests passing and
+11 opt-in skips, plus all 10 disposable-database integration tests passing.
+Three independent final 5.6-sol passes (evidence adversarial, fix verification,
+and spend red team) returned clean. The final source and regression commits are
+`420660b` and `fa9c07c`. The final `filings-analyst:codex-review` image rebuilt
+successfully with local manifest list
+`sha256:dfd30859fd6b8b3100f2aa9ee55920b276cdc553fd0e0ccac65a127548b12431`.
+
 The current decision record is [DECISIONS-v1.2.md](DECISIONS-v1.2.md). The
 implementation ledger is [SHIPPED.md](SHIPPED.md). Do not use the original
 audit corpus counts as release inventory; `make health` is the source of truth
@@ -41,6 +49,10 @@ and the integration suite, compiles sources, and checks dependency consistency.
 Integration writes are allowed only when `TEST_DATABASE_URL` names the
 disposable database `filings_analyst_test`. CI supplies that database and
 applies the complete migration ledger.
+
+Migration 012 normalizes legacy session/checkpoint identities and adds runtime
+indexes. For an existing v1.1 database, follow the stopped-traffic migration
+window in [DEPLOY.md](DEPLOY.md); fresh installs apply it before first traffic.
 
 The freshness command exits nonzero for a breach, partial/unmeasured window,
 empty window, or unavailable database. That is deliberate so an operator can
