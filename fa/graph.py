@@ -527,6 +527,10 @@ def analyze(state: AnswerState) -> dict:
         analysis = {"tickers": [], "route": "narrative", "metric": None,
                     "period_type": None, "fiscal_year": None, "latest": True,
                     "forms": [], "search_queries": [question]}
+    if analysis.get("metric") not in facts.METRICS:
+        # The metric vocabulary is closed. An unrecognized analyzer label must
+        # not survive into fact lookups where it could alias another metric.
+        analysis["metric"] = None
     # Regex fallback: catch tickers the model missed ($AAPL, bare AAPL).
     found = {
         ticker.removeprefix("$").upper()
@@ -663,8 +667,22 @@ def analyze(state: AnswerState) -> dict:
 
 def facts_node(state: AnswerState) -> dict:
     analysis = state["analysis"]
-    metric = analysis.get("metric") or "revenue"
+    metric = analysis.get("metric")
     period = analysis.get("period_type") or "quarter"
+    if metric not in facts.METRICS:
+        # A missing or unrecognized metric must never default to revenue: the
+        # wrong facts would either mislead or doom verification. Without a
+        # metric a comparison has nothing to align, while a numeric question
+        # still falls back to prose retrieval with cited filing text.
+        if analysis["route"] == "comparison":
+            return {"facts_payload": {
+                "metric": metric, "period": period, "frame": None,
+                "per_company": [],
+                "alignment_error": (
+                    "The question did not name a known comparable metric, so "
+                    "the figures were not compared."),
+            }}
+        return {"facts_payload": None}
     # Twenty quarters covers five years of "what was X in <year>" questions;
     # the payload stays small and the model quotes only what it needs.
     count = 8 if analysis["route"] == "comparison" else 20

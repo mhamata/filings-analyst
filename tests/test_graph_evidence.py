@@ -1947,6 +1947,51 @@ def test_refusal_names_the_not_ingested_context_company(monkeypatch):
     assert result["citations"] == []
 
 
+class _UnknownMetricNumericModel:
+    def with_structured_output(self, output_type):
+        return self
+
+    def invoke(self, messages):
+        return graph.Analysis(
+            tickers=["TSLA"], route="numeric", metric="income",
+            period_type="quarter", latest=True,
+        )
+
+
+def test_unrecognized_analyzer_metric_is_dropped_not_aliased(monkeypatch):
+    monkeypatch.setattr(graph.db, "connect", _TeslaCompanyConnection)
+    monkeypatch.setattr(
+        graph, "_model", lambda fast=False: _UnknownMetricNumericModel()
+    )
+
+    result = graph.analyze({
+        "standalone_question": "what was tsla income last quarter",
+        "context_ticker": "TSLA",
+    })
+
+    assert result["analysis"]["metric"] is None
+    assert result["analysis"]["tickers"] == ["TSLA"]
+
+
+def test_facts_node_never_defaults_an_unknown_metric_to_revenue():
+    # No database stub on purpose: the node must return before any lookup.
+    result = graph.facts_node({"analysis": {
+        "route": "numeric", "tickers": ["TSLA"], "metric": None,
+    }})
+
+    assert result == {"facts_payload": None}
+
+
+def test_comparison_without_a_known_metric_reports_no_alignment():
+    result = graph.facts_node({"analysis": {
+        "route": "comparison", "tickers": ["AAPL", "MSFT"], "metric": "growth",
+    }})
+
+    payload = result["facts_payload"]
+    assert payload["per_company"] == []
+    assert "not compared" in payload["alignment_error"]
+
+
 def test_exact_period_end_is_extracted_without_relying_on_the_model(monkeypatch):
     monkeypatch.setattr(graph.db, "connect", lambda: _CompanyConnection())
     monkeypatch.setattr(graph, "_model", lambda fast=False: _StructuredModel())
