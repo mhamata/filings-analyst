@@ -1618,6 +1618,26 @@ def test_last_quarter_is_deterministic_in_analysis_and_fact_scoping(monkeypatch)
     )
 
 
+def test_simple_latest_revenue_overrides_an_out_of_scope_model(monkeypatch):
+    monkeypatch.setattr(graph.db, "connect", _TeslaCompanyConnection)
+    monkeypatch.setattr(
+        graph, "_model", lambda fast=False: _OutOfScopeDeliveryModel()
+    )
+
+    result = graph.analyze({
+        "standalone_question": "what was the revenue last quarter",
+        "context_ticker": "TSLA",
+    })
+
+    assert (
+        result["analysis"]["tickers"],
+        result["analysis"]["route"],
+        result["analysis"]["metric"],
+        result["analysis"]["period_type"],
+        result["analysis"]["latest"],
+    ) == (["TSLA"], "numeric", "revenue", "quarter", True)
+
+
 def test_vehicle_delivery_breakdown_defaults_to_the_latest_quarter(monkeypatch):
     monkeypatch.setattr(graph.db, "connect", _TeslaCompanyConnection)
     monkeypatch.setattr(

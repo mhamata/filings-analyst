@@ -164,6 +164,13 @@ _LATEST_EARNINGS_RE = re.compile(
     r"\b(?:last|latest|most\s+recent)\s+earnings\b|\bthelast\s+earnings\b",
     re.IGNORECASE,
 )
+_SIMPLE_LATEST_REVENUE_RE = re.compile(
+    r"^\s*(?:what|how\s+much)\s+(?:was|were|is|are)\s+(?:the\s+)?"
+    r"revenues?\s+(?:in\s+|for\s+|during\s+)?(?:the\s+)?"
+    r"(?:last|latest|most\s+recent)\s+(?:reported\s+|fiscal\s+)?quarter"
+    r"\s*[?.!]?\s*$",
+    re.IGNORECASE,
+)
 _VEHICLE_DELIVERY_TERM_RE = re.compile(
     r"\bveh(?:ic|ci)les?\b.*\bdeliver(?:y|ies)\b|"
     r"\bdeliver(?:y|ies)\b.*\bveh(?:ic|ci)les?\b",
@@ -397,6 +404,10 @@ def _question_requests_latest_earnings(question: str) -> bool:
     return bool(_LATEST_EARNINGS_RE.search(question))
 
 
+def _question_requests_simple_latest_revenue(question: str) -> bool:
+    return bool(_SIMPLE_LATEST_REVENUE_RE.fullmatch(question))
+
+
 def _question_requests_vehicle_delivery_breakdown(question: str) -> bool:
     """Detect an unperioded quarterly delivery-table request, including typo."""
     return bool(
@@ -497,6 +508,7 @@ def analyze(state: AnswerState) -> dict:
     question = state["standalone_question"]
     latest_quarter = _question_requests_latest_quarter(question)
     latest_earnings = _question_requests_latest_earnings(question)
+    simple_latest_revenue = _question_requests_simple_latest_revenue(question)
     vehicle_delivery_breakdown = _question_requests_vehicle_delivery_breakdown(
         question
     )
@@ -573,6 +585,11 @@ def analyze(state: AnswerState) -> dict:
     explicit_frame = _explicit_calendar_frame(question)
     if explicit_frame:
         analysis["calendar_frame"] = explicit_frame
+    if simple_latest_revenue:
+        # This picker-scoped question is fully deterministic; a transient
+        # analyzer classification must not turn it out of scope.
+        analysis["route"] = "numeric"
+        analysis["metric"] = "revenue"
     if deterministic_delivery_scope:
         # This is a filing-table lookup even if the analyzer model labels the
         # misspelled, company-free wording as out of scope.
