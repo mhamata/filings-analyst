@@ -79,3 +79,17 @@ def test_claimable_index_migration_includes_skipped_earnings_retries():
 
     assert "drop index if exists filings_claimable" in normalized
     assert "or (status = 'skipped' and form = '8-k')" in normalized
+
+
+def test_live_recovery_job_index_prevents_duplicate_company_work():
+    migration = (db.SQL_DIR / "014_unique_live_filing_recovery.sql").read_text(
+        encoding="utf-8"
+    )
+    normalized = " ".join(migration.lower().split())
+
+    assert "add column if not exists recovery_reactivations" in normalized
+    assert "check (recovery_reactivations between 0 and 1)" in normalized
+    assert "create unique index" in normalized
+    assert "on ingestion_jobs (cik)" in normalized
+    assert "status in ('queued', 'retry_wait', 'running')" in normalized
+    assert "idempotency_key like 'watcher:ticker-recovery:%'" in normalized

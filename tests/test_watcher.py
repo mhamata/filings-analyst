@@ -30,8 +30,14 @@ class DiscoveryConnection:
         if "from filings where cik" in normalized:
             return Result(
                 [
-                    ("known-ingested", "ingested", False, 1),
-                    ("known-retryable", "failed", True, 1),
+                    (
+                        "known-ingested", "ingested", "10-K",
+                        date(2026, 8, 18), None, False, 1,
+                    ),
+                    (
+                        "known-retryable", "failed", "8-K",
+                        date(2026, 8, 17), None, True, 1,
+                    ),
                 ]
             )
         if normalized.startswith("insert into filings"):
@@ -87,8 +93,9 @@ class FakeClient:
 
 
 class SkippedRecoveryConnection:
-    def __init__(self):
+    def __init__(self, *, needs_work=True):
         self.retry_query = ""
+        self.needs_work = needs_work
 
     def execute(self, sql, params=()):
         normalized = " ".join(sql.lower().split())
@@ -96,9 +103,17 @@ class SkippedRecoveryConnection:
             return Result([(42, "ACME")])
         if "from filings where cik" in normalized:
             self.retry_query = normalized
-            return Result([("known-skipped", "skipped", True, 1)])
-        if normalized.startswith("insert into filings"):
-            return Result(rowcount=0)
+            return Result([
+                (
+                    "known-skipped",
+                    "skipped",
+                    "8-K",
+                    date(2026, 5, 1),
+                    datetime(2026, 5, 1, 20, 0, tzinfo=timezone.utc),
+                    self.needs_work,
+                    1,
+                )
+            ])
         raise AssertionError(normalized)
 
     def commit(self):
@@ -108,14 +123,67 @@ class SkippedRecoveryConnection:
 class SkippedRecoveryClient:
     def iter_filings(self, _cik, _forms, since):
         assert since == "2026-08-01"
-        return iter([
-            {
-                "accession": "known-skipped",
-                "form": "8-K",
-                "filing_date": "2026-08-17",
-                "items": "2.02,9.01",
-            }
-        ])
+        return iter(())
+
+
+class RecoveryJobConnection:
+    def __init__(self, *, job_status="dead", job_key=None):
+        self.filing_attempt = 1
+        self.job_id = 19
+        self.job_status = job_status
+        self.job_key = job_key or "watcher:ticker-recovery:ACME:known-skipped:2"
+        self.job_attempts = 3
+        self.reactivation_count = 0
+        self.insertions = 0
+        self.reactivations = 0
+        self.reactivation_statement = ""
+        self.commits = 0
+
+    def execute(self, sql, params=()):
+        normalized = " ".join(sql.lower().split())
+        if "pg_advisory_xact_lock" in normalized:
+            return Result([(True,)])
+        if normalized.startswith("select attempt_count from filings"):
+            expected_attempt = params[2]
+            return Result(
+                [(self.filing_attempt,)]
+                if expected_attempt == self.filing_attempt
+                else []
+            )
+        if (
+            normalized.startswith("select id from ingestion_jobs")
+            and "idempotency_key like" in normalized
+        ):
+            if self.job_status in {"queued", "retry_wait", "running"}:
+                return Result([(self.job_id,)])
+            return Result()
+        if normalized.startswith("select id, status"):
+            return Result(
+                [(self.job_id, self.job_status, self.reactivation_count)]
+                if self.job_status is not None and params[0] == self.job_key
+                else []
+            )
+        if normalized.startswith("update ingestion_jobs"):
+            self.reactivation_statement = normalized
+            self.job_status = "queued"
+            self.job_attempts = 0
+            self.reactivation_count += 1
+            self.reactivations += 1
+            return Result([(self.job_id,)], rowcount=1)
+        if normalized.startswith("insert into ingestion_jobs"):
+            if self.job_status is not None:
+                return Result()
+            self.job_status = "queued"
+            self.job_key = params[5]
+            self.job_attempts = 0
+            self.insertions += 1
+            return Result([(self.job_id,)], rowcount=1)
+        if normalized.startswith("select id from ingestion_jobs"):
+            return Result([(self.job_id,)]) if self.job_status is not None else Result()
+        raise AssertionError(normalized)
+
+    def commit(self):
+        self.commits += 1
 
 
 class Ex99Connection:
@@ -232,7 +300,7 @@ def test_discovery_requeues_a_due_skipped_earnings_filing_once_per_attempt(
     connection = SkippedRecoveryConnection()
     monkeypatch.setattr(
         watcher,
-        "enqueue_job",
+        "_enqueue_skipped_recovery_job",
         lambda _connection, **kwargs: (9, not enqueued.append(kwargs)),
     )
     monkeypatch.setattr(watcher, "record_event", lambda *args, **kwargs: None)
@@ -245,8 +313,11 @@ def test_discovery_requeues_a_due_skipped_earnings_filing_once_per_attempt(
     )
 
     assert summary.jobs_enqueued == 1
-    assert enqueued[0]["idempotency_key"] == (
-        "watcher:ticker-recovery:ACME:known-skipped:2"
+    assert enqueued[0]["accession"] == "known-skipped"
+    assert enqueued[0]["since_date"] == date(2026, 8, 1)
+    assert enqueued[0]["attempt_count"] == 1
+    assert summary.filings[0].acceptance_datetime == datetime(
+        2026, 5, 1, 20, 0, tzinfo=timezone.utc
     )
     assert all(
         clause in connection.retry_query
@@ -256,6 +327,110 @@ def test_discovery_requeues_a_due_skipped_earnings_filing_once_per_attempt(
             "next_retry_at is null or next_retry_at <= now()",
         )
     )
+
+
+def test_discovery_does_not_union_a_skipped_filing_before_backoff_is_due(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(
+        watcher,
+        "_enqueue_skipped_recovery_job",
+        lambda *_args, **_kwargs: pytest.fail("ineligible filing was enqueued"),
+    )
+
+    summary = watcher.discover_filings(
+        SkippedRecoveryConnection(needs_work=False),
+        SkippedRecoveryClient(),
+        since=date(2026, 8, 1),
+    )
+
+    assert (summary.filings_discovered, summary.jobs_enqueued) == (0, 0)
+
+
+def test_terminal_recovery_job_is_reactivated_then_deduplicated() -> None:
+    connection = RecoveryJobConnection(job_status="dead")
+
+    first = watcher._enqueue_skipped_recovery_job(
+        connection,
+        ticker="ACME",
+        cik=42,
+        accession="known-skipped",
+        since_date=date(2026, 5, 1),
+        attempt_count=1,
+    )
+    second = watcher._enqueue_skipped_recovery_job(
+        connection,
+        ticker="ACME",
+        cik=42,
+        accession="known-skipped",
+        since_date=date(2026, 5, 1),
+        attempt_count=1,
+    )
+    connection.job_status = "dead"
+    connection.job_attempts = 3
+    third = watcher._enqueue_skipped_recovery_job(
+        connection,
+        ticker="ACME",
+        cik=42,
+        accession="known-skipped",
+        since_date=date(2026, 5, 1),
+        attempt_count=1,
+    )
+
+    assert (first, second, third) == ((19, True), (19, False), (19, False))
+    assert (
+        connection.job_status,
+        connection.job_attempts,
+        connection.reactivations,
+        connection.insertions,
+        connection.reactivation_count,
+    ) == ("dead", 3, 1, 0, 1)
+    assert "run_after = now()" in connection.reactivation_statement
+    assert "interval '1 second'" not in connection.reactivation_statement
+
+
+def test_new_recovery_job_uses_the_filing_attempt_key_and_deduplicates() -> None:
+    connection = RecoveryJobConnection(job_status=None)
+
+    first = watcher._enqueue_skipped_recovery_job(
+        connection,
+        ticker="acme",
+        cik=42,
+        accession="known-skipped",
+        since_date=date(2026, 5, 1),
+        attempt_count=1,
+    )
+    second = watcher._enqueue_skipped_recovery_job(
+        connection,
+        ticker="ACME",
+        cik=42,
+        accession="known-skipped",
+        since_date=date(2026, 5, 1),
+        attempt_count=1,
+    )
+
+    assert (first, second) == ((19, True), (19, False))
+    assert connection.job_key == "watcher:ticker-recovery:ACME:known-skipped:2"
+    assert connection.insertions == 1
+
+
+def test_live_company_recovery_job_blocks_a_duplicate_attempt_job() -> None:
+    connection = RecoveryJobConnection(
+        job_status="retry_wait",
+        job_key="watcher:ticker-recovery:ACME:older-skipped:1",
+    )
+
+    result = watcher._enqueue_skipped_recovery_job(
+        connection,
+        ticker="ACME",
+        cik=42,
+        accession="known-skipped",
+        since_date=date(2026, 5, 1),
+        attempt_count=1,
+    )
+
+    assert result == (19, False)
+    assert (connection.job_status, connection.insertions) == ("retry_wait", 0)
 
 
 def test_disabled_watcher_refuses_before_opening_the_database(monkeypatch) -> None:

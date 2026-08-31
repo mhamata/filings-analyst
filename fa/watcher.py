@@ -48,6 +48,7 @@ DEFAULT_LOOKBACK_DAYS = 90
 DEFAULT_POLL_SECONDS = 300
 MIN_POLL_SECONDS = 60
 MAX_JOBS_PER_RUN = 100
+RECOVERY_JOB_KEY_PREFIX = "watcher:ticker-recovery:"
 
 
 class TickerIngestionIncomplete(RuntimeError):
@@ -75,6 +76,9 @@ class DiscoveredFiling:
 @dataclass(frozen=True)
 class FilingRetryState:
     status: str
+    form: str
+    filing_date: date
+    acceptance_datetime: datetime | None
     needs_work: bool
     attempt_count: int
 
@@ -143,7 +147,7 @@ def _record_event_best_effort(connection, event_type: str, **kwargs: Any) -> boo
 def _retryable_accessions(connection, cik: int) -> dict[str, FilingRetryState]:
     """Return known accessions and whether they currently need queue work."""
     rows = connection.execute(
-        """select accession, status,
+        """select accession, status, form, filing_date, acceptance_datetime,
                   case
                     when status = 'pending' then true
                     when (status = 'failed'
@@ -161,11 +165,170 @@ def _retryable_accessions(connection, cik: int) -> dict[str, FilingRetryState]:
     return {
         row[0]: FilingRetryState(
             status=str(row[1]),
-            needs_work=bool(row[2]),
-            attempt_count=int(row[3]),
+            form=str(row[2]),
+            filing_date=_parse_filing_date(row[3]),
+            acceptance_datetime=row[4],
+            needs_work=bool(row[5]),
+            attempt_count=int(row[6]),
         )
         for row in rows
     }
+
+
+def _recovery_job_key(ticker: str, accession: str, attempt_count: int) -> str:
+    return (
+        f"{RECOVERY_JOB_KEY_PREFIX}{ticker.upper()}:{accession}:"
+        f"{attempt_count + 1}"
+    )
+
+
+def _enqueue_skipped_recovery_job(
+    connection,
+    *,
+    ticker: str,
+    cik: int,
+    accession: str,
+    since_date: date,
+    attempt_count: int,
+) -> tuple[int, bool]:
+    """Create or reactivate one durable job for the next filing attempt.
+
+    The filing row is locked while eligibility is rechecked. A terminal job is
+    reusable once while the skipped filing still has the same attempt count;
+    live recovery work for the company always wins and is never duplicated.
+    """
+    normalized_ticker = ticker.upper()
+    idempotency_key = _recovery_job_key(
+        normalized_ticker, accession, attempt_count
+    )
+    connection.execute(
+        "select pg_advisory_xact_lock(hashtextextended(%s, 0))",
+        (f"filing-recovery:{cik}",),
+    )
+    eligible = connection.execute(
+        """select attempt_count from filings
+           where accession = %s
+             and cik = %s
+             and form = '8-K'
+             and status = 'skipped'
+             and retryable
+             and attempt_count = %s
+             and attempt_count < max_attempts
+             and (next_retry_at is null or next_retry_at <= now())
+           for update""",
+        (accession, cik, attempt_count),
+    ).fetchone()
+    if eligible is None:
+        connection.commit()
+        return 0, False
+
+    live = connection.execute(
+        """select id from ingestion_jobs
+           where kind = 'ticker'
+             and cik = %s
+             and status in ('queued', 'retry_wait', 'running')
+             and idempotency_key like %s
+           order by id
+           limit 1
+           for update""",
+        (cik, f"{RECOVERY_JOB_KEY_PREFIX}%"),
+    ).fetchone()
+    if live is not None:
+        connection.commit()
+        return int(live[0]), False
+
+    existing = connection.execute(
+        """select id, status, recovery_reactivations
+           from ingestion_jobs
+           where idempotency_key = %s
+           for update""",
+        (idempotency_key,),
+    ).fetchone()
+    if existing is not None:
+        job_id = int(existing[0])
+        status = str(existing[1])
+        reactivation_count = int(existing[2])
+        if status in {"succeeded", "dead"} and reactivation_count < 1:
+            reactivated = connection.execute(
+                """update ingestion_jobs
+                   set status = 'queued',
+                       ticker = %s,
+                       cik = %s,
+                       accession = %s,
+                       since_date = %s,
+                       filing_limit = null,
+                       priority = 100,
+                       attempts = 0,
+                       max_attempts = %s,
+                       run_after = now(),
+                       lock_token = null,
+                       locked_at = null,
+                       error_code = null,
+                       error_detail = null,
+                       result = null,
+                       recovery_reactivations = recovery_reactivations + 1,
+                       finished_at = null,
+                       updated_at = now()
+                   where id = %s
+                     and status in ('succeeded', 'dead')
+                     and recovery_reactivations < 1
+                   returning id""",
+                (
+                    normalized_ticker,
+                    cik,
+                    accession,
+                    since_date,
+                    settings.ingest_max_attempts,
+                    job_id,
+                ),
+            ).fetchone()
+            connection.commit()
+            return job_id, reactivated is not None
+        connection.commit()
+        return job_id, False
+
+    inserted = connection.execute(
+        """insert into ingestion_jobs
+               (kind, ticker, cik, accession, since_date, filing_limit,
+                idempotency_key, priority, max_attempts)
+           values ('ticker', %s, %s, %s, %s, %s, %s, %s, %s)
+           on conflict do nothing
+           returning id""",
+        (
+            normalized_ticker,
+            cik,
+            accession,
+            since_date,
+            None,
+            idempotency_key,
+            100,
+            settings.ingest_max_attempts,
+        ),
+    ).fetchone()
+    if inserted is not None:
+        connection.commit()
+        return int(inserted[0]), True
+
+    resolved = connection.execute(
+        """select id from ingestion_jobs
+           where idempotency_key = %s
+              or (
+                kind = 'ticker'
+                and cik = %s
+                and status in ('queued', 'retry_wait', 'running')
+                and idempotency_key like %s
+              )
+           order by case when idempotency_key = %s then 0 else 1 end, id
+           limit 1""",
+        (
+            idempotency_key,
+            cik,
+            f"{RECOVERY_JOB_KEY_PREFIX}%",
+            idempotency_key,
+        ),
+    ).fetchone()
+    connection.commit()
+    return (int(resolved[0]), False) if resolved is not None else (0, False)
 
 
 def discover_filings(
@@ -188,6 +351,7 @@ def discover_filings(
         summary.companies_checked += 1
         known = _retryable_accessions(connection, int(cik))
         candidates: list[DiscoveredFiling] = []
+        candidate_accessions: set[str] = set()
         registered_accessions: list[str] = []
         for filing in client.iter_filings(
             int(cik), WATCH_FORMS, since=since.isoformat()
@@ -213,6 +377,30 @@ def discover_filings(
             summary.filings_discovered += 1
             summary.filings.append(discovered)
             candidates.append(discovered)
+            candidate_accessions.add(accession)
+
+        # Filing retries outlive the SEC polling window. Union due skipped
+        # earnings rows from Postgres so age alone cannot orphan recovery work.
+        for accession, retry_state in known.items():
+            if (
+                retry_state.status != "skipped"
+                or retry_state.form != "8-K"
+                or not retry_state.needs_work
+                or accession in candidate_accessions
+            ):
+                continue
+            discovered = DiscoveredFiling(
+                ticker=str(ticker).upper(),
+                cik=int(cik),
+                accession=accession,
+                form=retry_state.form,
+                filing_date=retry_state.filing_date,
+                acceptance_datetime=retry_state.acceptance_datetime,
+            )
+            summary.filings_discovered += 1
+            summary.filings.append(discovered)
+            candidates.append(discovered)
+            candidate_accessions.add(accession)
 
         if registered_accessions:
             corpus_version = advance_corpus_version(
@@ -230,24 +418,34 @@ def discover_filings(
             anchor = max(candidates, key=lambda item: (item.filing_date, item.accession))
             earliest_date = min(item.filing_date for item in candidates)
             idempotency_key = None
+            recovery_state = known.get(anchor.accession)
             if force:
                 identity = run_id if run_id is not None else "manual"
                 idempotency_key = f"watcher-force:{identity}:{anchor.ticker}"
+            if (
+                not force
+                and recovery_state is not None
+                and recovery_state.status == "skipped"
+            ):
+                job_id, inserted = _enqueue_skipped_recovery_job(
+                    connection,
+                    ticker=anchor.ticker,
+                    cik=anchor.cik,
+                    accession=anchor.accession,
+                    # The skipped row is already durable; keep SEC refresh bounded
+                    # to the configured discovery window even when the row is older.
+                    since_date=since,
+                    attempt_count=recovery_state.attempt_count,
+                )
             else:
-                retry_state = known.get(anchor.accession)
-                if retry_state is not None and retry_state.status == "skipped":
-                    idempotency_key = (
-                        f"watcher:ticker-recovery:{anchor.ticker}:{anchor.accession}:"
-                        f"{retry_state.attempt_count + 1}"
-                    )
-            job_id, inserted = enqueue_job(
-                connection,
-                ticker=anchor.ticker,
-                cik=anchor.cik,
-                accession=anchor.accession,
-                since_date=earliest_date,
-                idempotency_key=idempotency_key,
-            )
+                job_id, inserted = enqueue_job(
+                    connection,
+                    ticker=anchor.ticker,
+                    cik=anchor.cik,
+                    accession=anchor.accession,
+                    since_date=earliest_date,
+                    idempotency_key=idempotency_key,
+                )
             if inserted:
                 summary.jobs_enqueued += 1
                 _record_event_best_effort(
