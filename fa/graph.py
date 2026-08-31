@@ -1093,7 +1093,7 @@ def _sec_source_url(cik: int, accession: str, primary_doc: str | None) -> str:
     """Return the exact SEC document, or its deterministic filing index."""
     folder = accession.replace("-", "")
     base_url = f"https://www.sec.gov/Archives/edgar/data/{cik}/{folder}/"
-    return base_url + (primary_doc or f"{accession}-index.html")
+    return base_url + (primary_doc or f"{accession}-index.htm")
 
 
 def _fact_evidence_span(result: dict, *, is_tier2: bool) -> dict:

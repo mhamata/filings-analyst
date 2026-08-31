@@ -535,6 +535,17 @@ def test_tier1_citation_keeps_filing_identity_without_claiming_a_text_span():
     }
 
 
+def test_structured_fact_without_primary_document_links_to_sec_filing_index():
+    result = graph._sec_source_url(
+        320193, "0000320193-26-000001", primary_doc=None
+    )
+
+    assert result == (
+        "https://www.sec.gov/Archives/edgar/data/320193/"
+        "000032019326000001/0000320193-26-000001-index.htm"
+    )
+
+
 def test_tier2_citation_preserves_exact_quote_offsets_when_available():
     provisional = {
         **_evidence("F1", "AAPL", 320193, 101_000_000, "tier2-accession"),
