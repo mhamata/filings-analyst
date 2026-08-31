@@ -29,7 +29,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
-from fa import db, facts, operations
+from fa import db, facts, operations, privacy
 from fa.config import settings
 from fa.graph import BYOK_KEY, ENRICH_ENABLED, build_graph
 
@@ -452,7 +452,9 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
                 reservation.message, route, reservation.error_code or "quota_unavailable",
                 latency_ms=int((time.perf_counter() - started) * 1000))
 
-        config = {"configurable": {"thread_id": session_id or "default"}}
+        config = {"configurable": {
+            "thread_id": privacy.stable_session_identifier(session_id)
+        }}
         state = dict(merged)
         last_update = time.perf_counter()
         try:
@@ -719,7 +721,8 @@ def _log_query(session_id: str, question: str, result: dict) -> int | None:
                                         prompt_version)
                    values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s,
                            %s, %s, %s, %s, %s, %s) returning id""",
-                (session_id, question, result["route"], result["answer"],
+                (privacy.stable_session_identifier(session_id), question,
+                 result["route"], result["answer"],
                  Jsonb(result.get("citations", [])), _query_tickers(result),
                  result.get("latency_ms", 0), result.get("cost_usd"),
                  settings.gen_model, config, corpus_version,

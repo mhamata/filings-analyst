@@ -446,7 +446,12 @@ def test_same_byok_key_shares_quota_across_conversation_sessions(monkeypatch):
 
     assert identities[0] == identities[1]
     assert raw_key not in identities[0]
-    assert graph.thread_ids == ["before-refresh", "after-refresh"]
+    assert graph.thread_ids == [
+        pipeline.privacy.stable_session_identifier("before-refresh"),
+        pipeline.privacy.stable_session_identifier("after-refresh"),
+    ]
+    assert "before-refresh" not in graph.thread_ids
+    assert "after-refresh" not in graph.thread_ids
 
 
 def test_quota_sql_receives_only_a_one_way_key_identity(monkeypatch):
@@ -482,6 +487,8 @@ def test_query_telemetry_records_provenance_without_a_key(monkeypatch):
     all_params = repr(connection.params)
     assert query_id == 42
     assert secret not in all_params
+    assert "'session'" not in all_params
+    assert pipeline.privacy.stable_session_identifier("session") in all_params
     assert "tier_1_xbrl" in all_params
 
 
