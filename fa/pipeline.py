@@ -183,8 +183,16 @@ def readiness() -> dict[str, Any]:
     snapshot = operations.serving_readiness_snapshot()
     ready = snapshot.ready
     warnings = [
-        reason for reason in snapshot.reasons
-        if "ingestion failures need attention" in reason
+        message
+        for present, message in (
+            (snapshot.has_ingestion_failures,
+             operations.INGESTION_FAILURE_WARNING),
+            (snapshot.has_pending_filings,
+             operations.PENDING_FILINGS_WARNING),
+            (snapshot.has_skipped_filings,
+             operations.SKIPPED_FILINGS_WARNING),
+        )
+        if present
     ]
     if ready:
         message = "The filing corpus is ready."
@@ -217,6 +225,7 @@ def _error_result(message: str, route: str, error_code: str,
         "query_id": None,
         "can_rate": False,
         "source_state": "unavailable",
+        "verification_failed": error_code == "verification_failed",
         "error_code": error_code,
         "usage": {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0,
                   "models": {}},
@@ -778,6 +787,7 @@ def _cached_result(response: dict[str, Any], *, started: float) -> dict[str, Any
     result.update({
         "latency_ms": latency_ms,
         "can_rate": True,
+        "verification_failed": False,
         "error_code": None,
         "timings": {
             "nodes_ms": {}, "total_ms": latency_ms, "first_token_ms": None,
@@ -982,6 +992,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         _answer_slots.release()
 
     latency_ms = int((time.perf_counter() - started) * 1000)
+    verification_failed = merged.get("verification_failed") is True
     result = {
         "answer": merged.get("answer") or merged.get("draft") or
                   "No answer was produced. Try rephrasing the question.",
@@ -994,8 +1005,11 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         "tickers": list((merged.get("analysis") or {}).get("tickers", [])),
         "latency_ms": latency_ms,
         "can_rate": True,
-        "error_code": None,
-        "source_state": _source_state(merged),
+        "verification_failed": verification_failed,
+        "error_code": "verification_failed" if verification_failed else None,
+        "source_state": (
+            "unavailable" if verification_failed else _source_state(merged)
+        ),
         "timings": {"nodes_ms": dict(node_timings), "total_ms": latency_ms,
                     "first_token_ms": first_token_ms},
         "usage": usage,
@@ -1129,6 +1143,7 @@ def answer_agent(question: str, session_id: str = "", api_key: str | None = None
         _answer_slots.release()
 
     latency_ms = int((time.perf_counter() - started) * 1000)
+    verification_failed = merged.get("verification_failed") is True
     result = {
         "answer": merged.get("answer", ""),
         "route": merged.get("route", "agent"),
@@ -1137,8 +1152,12 @@ def answer_agent(question: str, session_id: str = "", api_key: str | None = None
         "latency_ms": latency_ms,
         "steps": merged.get("steps", 0),
         "can_rate": True,
-        "error_code": None,
-        "source_state": _source_state(merged, route="agent"),
+        "verification_failed": verification_failed,
+        "error_code": "verification_failed" if verification_failed else None,
+        "source_state": (
+            "unavailable" if verification_failed
+            else _source_state(merged, route="agent")
+        ),
         "timings": {"nodes_ms": dict(node_timings), "total_ms": latency_ms},
         "usage": usage,
     }

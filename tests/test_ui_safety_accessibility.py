@@ -24,6 +24,31 @@ def test_every_backend_failure_route_has_an_explicit_badge():
         assert label != "NARRATIVE · RETRIEVAL"
 
 
+def test_verification_failure_overrides_the_numeric_source_badge():
+    label, _color = components._route_badge(
+        "numeric", error_code="verification_failed"
+    )
+
+    assert label == "VERIFICATION FAILED"
+
+
+def test_answer_card_shows_the_answer_tickers_as_its_scope(monkeypatch):
+    rendered = []
+    monkeypatch.setattr(
+        components.st, "markdown",
+        lambda body, **_kwargs: rendered.append(body),
+    )
+
+    components.answer_card({
+        "answer": "Tesla filed an update.",
+        "route": "narrative",
+        "tickers": ["tsla"],
+        "can_rate": False,
+    }, index=0)
+
+    assert "SCOPE · TSLA" in rendered[0]
+
+
 def test_external_link_accepts_only_expected_https_host_family():
     link = safety.external_link(
         "Open filing", "https://www.sec.gov/Archives/example.htm",

@@ -116,7 +116,8 @@ def resolve_runtime_status(requested: AppMode, backend: Any) -> RuntimeStatus:
     if healthy:
         return RuntimeStatus(
             requested, AppMode.LIVE, Availability.HEALTHY, "LIVE · XBRL",
-            "Structured facts are available from the filing database.", False)
+            detail or "Structured facts are available from the filing database.",
+            False)
 
     if requested is AppMode.AUTO:
         return RuntimeStatus(

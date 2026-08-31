@@ -30,8 +30,10 @@ def _form_color(form: str) -> str:
             "10-K/A": p["form_10k"], "10-Q/A": p["form_10q"]}.get(form, p["muted"])
 
 
-def _route_badge(route: str) -> tuple[str, str]:
+def _route_badge(route: str, error_code: str | None = None) -> tuple[str, str]:
     p = theme.palette()
+    if error_code == "verification_failed":
+        return "VERIFICATION FAILED", p["route_refusal"]
     return {
         "numeric": ("NUMERIC · XBRL FACTS", p["route_numeric"]),
         "narrative": ("NARRATIVE · RETRIEVAL", p["route_narrative"]),
@@ -776,7 +778,9 @@ def answer_card(result: dict, index: int) -> None:
     citations = result.get("citations") or []
     citation_markers = [str(citation.get("n") or "") for citation in citations]
     source_prefix = f"answer-{index}-source"
-    label, color = _route_badge(result.get("route", "narrative"))
+    label, color = _route_badge(
+        result.get("route", "narrative"), result.get("error_code")
+    )
     if result.get("is_synthetic"):
         label = {
             "numeric": "NUMERIC DEMO · SYNTHETIC",
@@ -785,6 +789,14 @@ def answer_card(result: dict, index: int) -> None:
             "recent": "LATEST-FILING DEMO · SYNTHETIC",
         }.get(result.get("route"), label)
     badges = pill(label, color)
+    raw_tickers = result.get("tickers")
+    if isinstance(raw_tickers, (list, tuple)):
+        tickers = list(dict.fromkeys(
+            str(ticker).strip().upper() for ticker in raw_tickers
+            if str(ticker).strip()
+        ))
+        if tickers:
+            badges += " " + pill(f"SCOPE · {', '.join(tickers)}", p["muted"])
     if result.get("tier") == 2:
         tier_label = ("CONCEPT DEMO · SYNTHETIC" if result.get("is_synthetic")
                       else "FROM PRESS RELEASE · PRE-XBRL")

@@ -20,17 +20,20 @@ class _Result:
 
 
 class _HealthConnection:
-    def __init__(self, *, failures=0, chunks=20, facts=30):
+    def __init__(self, *, failures=0, chunks=20, facts=30, pending=0, skipped=0):
         self.failures = failures
         self.chunks = chunks
         self.facts = facts
+        self.pending = pending
+        self.skipped = skipped
         self.closed = False
 
     def execute(self, statement):
         if "from schema_migrations" in statement:
             return _Result([("001_schema.sql",), ("002_indexes.sql",), ("003.sql",)])
         return _Result(
-            [(2, 4, self.failures, self.chunks, self.facts, 3, 0, date(2026, 8, 29), 7)]
+            [(2, 4, self.failures, self.chunks, self.facts, 3, 0,
+              date(2026, 8, 29), 7, self.pending, self.skipped)]
         )
 
     def close(self):
@@ -67,6 +70,20 @@ def test_health_is_degraded_when_a_filing_failed():
     assert result.reasons == ("2 filing ingestion failures need attention",)
 
 
+def test_health_keeps_pending_and_skipped_filings_as_nonfatal_warnings():
+    result = health_snapshot(
+        lambda: _HealthConnection(pending=3, skipped=2),
+        expected_migrations=["001_schema.sql", "002_indexes.sql", "003.sql"],
+    )
+
+    assert (result.ready, result.status) == (True, "ready_with_warnings")
+    assert (result.pending_filings, result.skipped_filings) == (3, 2)
+    assert result.reasons == (
+        "3 pending filings are not yet indexed",
+        "2 skipped filings may leave evidence gaps",
+    )
+
+
 def test_health_hides_connection_details_when_database_is_unavailable():
     def unavailable():
         raise RuntimeError("postgresql://secret:password@private-host/database")
@@ -78,7 +95,7 @@ def test_health_hides_connection_details_when_database_is_unavailable():
 
 
 class _ServingConnection:
-    def __init__(self, row=(True, True, True, True, False)):
+    def __init__(self, row=(True, True, True, True, False, False, False)):
         self.row = row
         self.statements = []
         self.closed = False
@@ -108,11 +125,26 @@ def test_serving_readiness_uses_existence_checks_instead_of_corpus_counts():
 
 def test_serving_readiness_keeps_failures_as_nonfatal_warnings():
     result = serving_readiness_snapshot(
-        lambda: _ServingConnection((True, True, True, True, True)),
+        lambda: _ServingConnection((True, True, True, True, True, False, False)),
         expected_migrations=["001.sql", "002.sql"],
     )
 
     assert (result.ready, result.status) == (True, "ready_with_warnings")
+
+
+def test_serving_readiness_exposes_pending_and_skipped_corpus_gaps():
+    result = serving_readiness_snapshot(
+        lambda: _ServingConnection((True, True, True, True, False, True, True)),
+        expected_migrations=["001.sql", "002.sql"],
+    )
+
+    assert (result.ready, result.status) == (True, "ready_with_warnings")
+    assert result.has_pending_filings is True
+    assert result.has_skipped_filings is True
+    assert result.reasons == (
+        "pending filings are not yet indexed",
+        "skipped filings may leave evidence gaps",
+    )
 
 
 @pytest.mark.parametrize(

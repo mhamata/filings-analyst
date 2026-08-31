@@ -23,6 +23,10 @@ DEFAULT_FRESHNESS_LIMIT = 200
 MAX_FRESHNESS_LOOKBACK_DAYS = 365
 MAX_FRESHNESS_LIMIT = 1000
 
+INGESTION_FAILURE_WARNING = "filing ingestion failures need attention"
+PENDING_FILINGS_WARNING = "pending filings are not yet indexed"
+SKIPPED_FILINGS_WARNING = "skipped filings may leave evidence gaps"
+
 
 @dataclass(frozen=True)
 class HealthSnapshot:
@@ -33,6 +37,8 @@ class HealthSnapshot:
     companies: int = 0
     ingested_filings: int = 0
     failed_filings: int = 0
+    pending_filings: int = 0
+    skipped_filings: int = 0
     chunks: int = 0
     tier1_facts: int = 0
     tier2_facts: int = 0
@@ -45,7 +51,7 @@ class HealthSnapshot:
 
     @property
     def ready(self) -> bool:
-        return self.status == "ready"
+        return self.status in {"ready", "ready_with_warnings"}
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -63,6 +69,8 @@ class ServingReadinessSnapshot:
     has_chunks: bool = False
     has_tier1_facts: bool = False
     has_ingestion_failures: bool = False
+    has_pending_filings: bool = False
+    has_skipped_filings: bool = False
     checked_at: str = field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
@@ -433,11 +441,13 @@ def serving_readiness_snapshot(
                       exists(select 1 from filings where status = 'ingested' limit 1),
                       exists(select 1 from chunks limit 1),
                       exists(select 1 from facts limit 1),
-                      exists(select 1 from filings where status = 'failed' limit 1)"""
+                      exists(select 1 from filings where status = 'failed' limit 1),
+                      exists(select 1 from filings where status = 'pending' limit 1),
+                      exists(select 1 from filings where status = 'skipped' limit 1)"""
         ).fetchone()
         if row is None:
             raise RuntimeError("serving readiness returned no row")
-        companies, filings, chunks, tier1, failures = map(bool, row)
+        companies, filings, chunks, tier1, failures, pending, skipped = map(bool, row)
         reasons: list[str] = []
         if missing:
             reasons.append("missing migrations: " + ", ".join(missing))
@@ -450,10 +460,15 @@ def serving_readiness_snapshot(
         if not tier1:
             reasons.append("no Tier 1 facts are available")
         if failures:
-            reasons.append("filing ingestion failures need attention")
+            reasons.append(INGESTION_FAILURE_WARNING)
+        if pending:
+            reasons.append(PENDING_FILINGS_WARNING)
+        if skipped:
+            reasons.append(SKIPPED_FILINGS_WARNING)
         usable = companies and filings and chunks and tier1 and not missing
+        has_warnings = failures or pending or skipped
         status = (
-            "ready_with_warnings" if usable and failures
+            "ready_with_warnings" if usable and has_warnings
             else "ready" if usable
             else "degraded"
         )
@@ -466,6 +481,8 @@ def serving_readiness_snapshot(
             has_chunks=chunks,
             has_tier1_facts=tier1,
             has_ingestion_failures=failures,
+            has_pending_filings=pending,
+            has_skipped_filings=skipped,
             reasons=tuple(reasons),
         )
     except Exception as error:
@@ -506,22 +523,35 @@ def health_snapshot(
         row = connection.execute(
             """select companies, ingested_filings, failed_filings, chunks,
                       tier1_facts, tier2_facts, queued_jobs,
-                      newest_filing_date, corpus_version
+                      newest_filing_date, corpus_version,
+                      (select count(*) from filings where status = 'pending'),
+                      (select count(*) from filings where status = 'skipped')
                from corpus_health"""
         ).fetchone()
         if row is None:
             raise RuntimeError("corpus_health returned no row")
 
-        reasons: list[str] = []
+        blocking_reasons: list[str] = []
+        warnings: list[str] = []
         if missing:
-            reasons.append("missing migrations: " + ", ".join(missing))
+            blocking_reasons.append("missing migrations: " + ", ".join(missing))
         if row[1] == 0 or row[3] == 0:
-            reasons.append("no ingested filing chunks are available")
+            blocking_reasons.append("no ingested filing chunks are available")
         if row[4] == 0:
-            reasons.append("no Tier 1 facts are available")
+            blocking_reasons.append("no Tier 1 facts are available")
         if row[2] > 0:
-            reasons.append(f"{row[2]} filing ingestion failures need attention")
-        status = "ready" if not reasons else "degraded"
+            blocking_reasons.append(
+                f"{row[2]} {INGESTION_FAILURE_WARNING}"
+            )
+        if row[9] > 0:
+            warnings.append(f"{row[9]} {PENDING_FILINGS_WARNING}")
+        if row[10] > 0:
+            warnings.append(f"{row[10]} {SKIPPED_FILINGS_WARNING}")
+        status = (
+            "degraded" if blocking_reasons
+            else "ready_with_warnings" if warnings
+            else "ready"
+        )
         newest = row[7]
         return HealthSnapshot(
             status=status,
@@ -530,13 +560,15 @@ def health_snapshot(
             companies=row[0],
             ingested_filings=row[1],
             failed_filings=row[2],
+            pending_filings=row[9],
+            skipped_filings=row[10],
             chunks=row[3],
             tier1_facts=row[4],
             tier2_facts=row[5],
             queued_jobs=row[6],
             newest_filing_date=(newest.isoformat() if isinstance(newest, date) else newest),
             corpus_version=row[8],
-            reasons=tuple(reasons),
+            reasons=tuple((*blocking_reasons, *warnings)),
         )
     except Exception as error:
         return HealthSnapshot(

@@ -52,6 +52,16 @@ class _FailingGraph:
         yield
 
 
+class _VerificationFailedGraph:
+    def stream(self, state, config, stream_mode):
+        yield "updates", {"finish": {
+            "answer": "No numeric answer passed verification.",
+            "route": "numeric",
+            "citations": [],
+            "verification_failed": True,
+        }}
+
+
 class _ConcurrentAgentGraph:
     def __init__(self, barrier: threading.Barrier):
         self.barrier = barrier
@@ -131,6 +141,24 @@ def test_byok_answers_enforce_provider_limits_without_a_spend_reservation(
     assert observations[0][0] is not None
     assert observations[0][0].max_calls == pipeline.settings.answer_max_model_calls
     assert observations[0][1] is True
+
+
+def test_verification_failure_survives_the_public_answer_contract(monkeypatch):
+    _allow_offline_answers(monkeypatch, _VerificationFailedGraph())
+    logged = []
+    monkeypatch.setattr(
+        pipeline, "_log_query",
+        lambda session_id, question, result: logged.append(result) or 42,
+    )
+
+    result = pipeline.answer("What was revenue?", session_id="verification")
+
+    assert result["route"] == "numeric"
+    assert result["verification_failed"] is True
+    assert result["error_code"] == "verification_failed"
+    assert result["source_state"] == "unavailable"
+    assert result["tier"] is None
+    assert logged[0]["error_code"] == "verification_failed"
 
 
 def test_two_agent_requests_can_execute_at_the_same_time(monkeypatch):
@@ -490,6 +518,30 @@ def test_readiness_serves_a_usable_corpus_with_nonfatal_failures(monkeypatch):
     report = pipeline.readiness()
 
     assert (report["ready"], report["code"]) == (True, "ready_with_warnings")
+
+
+def test_readiness_surfaces_pending_and_skipped_corpus_warnings(monkeypatch):
+    snapshot = ServingReadinessSnapshot(
+        status="ready_with_warnings", database="available", migrations="current",
+        has_companies=True, has_ingested_filings=True, has_chunks=True,
+        has_tier1_facts=True, has_pending_filings=True, has_skipped_filings=True,
+        reasons=(
+            pipeline.operations.PENDING_FILINGS_WARNING,
+            pipeline.operations.SKIPPED_FILINGS_WARNING,
+        ),
+    )
+    monkeypatch.setattr(
+        pipeline.operations, "serving_readiness_snapshot", lambda: snapshot
+    )
+
+    report = pipeline.readiness()
+
+    assert report["ready"] is True
+    assert report["warnings"] == [
+        pipeline.operations.PENDING_FILINGS_WARNING,
+        pipeline.operations.SKIPPED_FILINGS_WARNING,
+    ]
+    assert all(warning in report["message"] for warning in report["warnings"])
 
 
 def test_readiness_fails_closed_when_migrations_are_pending(monkeypatch):

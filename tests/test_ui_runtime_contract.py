@@ -28,6 +28,19 @@ def test_live_mode_is_unavailable_when_the_database_probe_fails():
     assert status.availability is data.Availability.UNAVAILABLE
 
 
+def test_live_mode_preserves_nonfatal_backend_readiness_warnings():
+    warning = "pending filings are not yet indexed"
+    backend = SimpleNamespace(readiness=lambda: {
+        "ready": True,
+        "message": f"The filing corpus is ready. {warning}",
+    })
+
+    status = data.resolve_runtime_status(data.AppMode.LIVE, backend)
+
+    assert status.availability is data.Availability.HEALTHY
+    assert warning in status.detail
+
+
 def test_auto_mode_falls_back_only_as_a_clearly_labelled_demo():
     backend = SimpleNamespace(ingested_tickers=lambda: (_ for _ in ()).throw(RuntimeError()))
 
