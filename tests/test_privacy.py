@@ -175,6 +175,7 @@ def test_apply_redacts_and_deletes_only_one_bounded_batch_per_table():
         5,
         "[content removed by retention policy]",
     )
+    assert "update ratings set comment = null" in mutating[0][0]
     assert all(params is not None and 5 in params for _sql, params in mutating)
     assert "not exists (select 1 from checkpoint_blobs" in mutating[-1][0]
     assert "not exists (select 1 from checkpoint_writes" in mutating[-1][0]

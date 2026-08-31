@@ -20,6 +20,15 @@ from ui import api_key, data, market_data, safety, theme
 _NUMBER_RE = re.compile(r"(\$[\d,]+(?:\.\d+)?[BMK]?|[+\-]?\d+(?:\.\d+)?%)")
 _CREF_RE = re.compile(r"\[(W?\d+|F\d*)\]")
 
+_NEGATIVE_FEEDBACK_REASONS = {
+    "Incorrect answer": "incorrect",
+    "Missing or wrong source": "missing_or_wrong_source",
+    "Incomplete answer": "incomplete",
+    "Hard to understand": "unclear",
+    "Outdated information": "outdated",
+    "Something else": "other",
+}
+
 
 def _form_color(form: str) -> str:
     p = theme.palette()
@@ -808,18 +817,53 @@ def answer_card(result: dict, index: int) -> None:
             + "</div>",
             unsafe_allow_html=True)
 
-    if result.get("can_rate", True) is False or result.get("route") == "service_error":
+    if (result.get("can_rate", True) is False
+            or result.get("route") == "service_error"
+            or not result.get("query_id")):
         return
-    # Downvote reason/comment is intentionally not collected: data.rate currently
-    # persists only (query_id, value), and UI-only nonpersisted feedback is not useful.
     rating = result.get("rating", 0)
     with st.container(key=f"rate-{index}"):
         up_col, down_col, _pad = st.columns([1, 1, 10])
         if up_col.button("Helpful", key=f"up_{index}", disabled=rating == 1):
-            result["rating"] = 1
-            data.rate(result.get("query_id"), 1)
+            if data.rate(result["query_id"], 1):
+                result["rating"] = 1
+                result.pop("rating_error", None)
+            else:
+                result["rating_error"] = "Feedback could not be saved. Please retry."
             st.rerun()
         if down_col.button("Not helpful", key=f"down_{index}", disabled=rating == -1):
-            result["rating"] = -1
-            data.rate(result.get("query_id"), -1)
+            result["show_negative_feedback"] = True
             st.rerun()
+
+        if result.get("rating_error"):
+            st.caption(result["rating_error"])
+
+        if result.get("show_negative_feedback") and rating != -1:
+            with st.form(key=f"negative_feedback_{index}"):
+                reason_label = st.selectbox(
+                    "What went wrong?",
+                    list(_NEGATIVE_FEEDBACK_REASONS),
+                    index=None,
+                    placeholder="Choose a reason",
+                )
+                comment = st.text_area(
+                    "Anything else? (optional)",
+                    max_chars=1_000,
+                    placeholder="Tell us what would have made the answer more useful.",
+                )
+                submitted = st.form_submit_button("Send feedback")
+            if submitted:
+                if reason_label is None:
+                    st.warning("Choose a reason before sending feedback.")
+                elif data.rate(
+                    result["query_id"],
+                    -1,
+                    reason=_NEGATIVE_FEEDBACK_REASONS[reason_label],
+                    comment=comment,
+                ):
+                    result["rating"] = -1
+                    result["show_negative_feedback"] = False
+                    result.pop("rating_error", None)
+                    st.rerun()
+                else:
+                    st.error("Feedback could not be saved. Please retry.")

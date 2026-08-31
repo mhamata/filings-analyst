@@ -54,6 +54,16 @@ _CONFIG_VERSION = "pooled-graph-v2"
 _OPERATOR_SPEND_LOCK = 7_640_913_217
 _RESPONSE_CACHE_LOCK = 7_640_913_218
 
+RATING_REASONS = frozenset({
+    "incorrect",
+    "missing_or_wrong_source",
+    "incomplete",
+    "unclear",
+    "outdated",
+    "other",
+})
+RATING_COMMENT_MAX_CHARS = 1_000
+
 _EVENT_LABELS = {
     "rewrite": "Restating the question",
     "analyze": "Analyzing the question",
@@ -978,20 +988,44 @@ def answer_agent(question: str, session_id: str = "", api_key: str | None = None
 _agent_graph = None
 
 
-def rate(query_id: int | None, value: int) -> None:
-    """Persist a thumbs rating; PRD 13.10 online evaluation."""
+def rate(
+    query_id: int | None,
+    value: int,
+    *,
+    reason: str | None = None,
+    comment: str | None = None,
+) -> bool:
+    """Persist bounded feedback; return whether the database accepted it."""
     if not query_id:
-        return
+        return False
+    if value not in {-1, 1}:
+        raise ValueError("rating value must be -1 or 1")
+    normalized_reason = (reason or "").strip().lower() or None
+    normalized_comment = (comment or "").strip() or None
+    if value == 1:
+        normalized_reason = None
+        normalized_comment = None
+    elif normalized_reason is not None and normalized_reason not in RATING_REASONS:
+        raise ValueError("unsupported rating reason")
+    if (normalized_comment is not None
+            and len(normalized_comment) > RATING_COMMENT_MAX_CHARS):
+        raise ValueError(
+            f"rating comments are limited to {RATING_COMMENT_MAX_CHARS:,} characters"
+        )
     try:
         conn = db.connect()
         try:
-            conn.execute("insert into ratings (query_id, value) values (%s, %s)",
-                         (query_id, value))
+            conn.execute(
+                """insert into ratings (query_id, value, reason_code, comment)
+                   values (%s, %s, %s, %s)""",
+                (query_id, value, normalized_reason, normalized_comment),
+            )
             conn.commit()
         finally:
             conn.close()
     except Exception:
-        pass
+        return False
+    return True
 
 
 def ingest(ticker: str, api_key: str | None = None) -> dict:

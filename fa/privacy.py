@@ -110,6 +110,12 @@ with candidates as (
   order by created_at, id
   limit %s
   for update skip locked
+), cleared_feedback as (
+  update ratings
+  set comment = null
+  where query_id in (select id from candidates)
+    and comment is not null
+  returning query_id
 )
 update queries as query_log
 set question = %s,

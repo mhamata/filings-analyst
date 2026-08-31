@@ -318,12 +318,15 @@ def example_questions() -> list[str]:
     return demo_data.EXAMPLE_QUESTIONS
 
 
-def rate(query_id, value: int) -> None:
+def rate(query_id, value: int, *, reason: str | None = None,
+         comment: str | None = None) -> bool:
     if runtime_status().live_ready and query_id:
         try:
-            _require_live_backend().rate(query_id, value)
+            return bool(_require_live_backend().rate(
+                query_id, value, reason=reason, comment=comment))
         except Exception:
-            pass
+            return False
+    return False
 
 
 def can_ingest() -> bool:

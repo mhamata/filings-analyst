@@ -138,3 +138,13 @@ def test_theme_includes_focus_motion_touch_and_mobile_safe_area_rules():
     assert "prefers-reduced-motion: reduce" in source
     assert "env(safe-area-inset-bottom)" in source
     assert "transition: all" not in source
+
+
+def test_feedback_controls_require_a_persisted_query_and_bounded_reason_contract():
+    source = (Path(__file__).parent.parent / "ui" / "components.py").read_text(
+        encoding="utf-8"
+    )
+
+    assert 'or not result.get("query_id")' in source
+    assert 'max_chars=1_000' in source
+    assert 'reason=_NEGATIVE_FEEDBACK_REASONS[reason_label]' in source
