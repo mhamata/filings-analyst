@@ -1,5 +1,6 @@
 """The typeahead component's data file and its mirrored ranking rules."""
 import json
+import os
 import re
 from pathlib import Path
 
@@ -22,7 +23,31 @@ def test_write_replaces_previous_file(tmp_path):
     write_symbol_file(target, {"AAPL": {"name": "Apple Inc."}})
     write_symbol_file(target, {"NVDA": {"name": "NVIDIA CORP"}})
     assert json.loads(target.read_text(encoding="utf-8")) == [["NVDA", "NVIDIA CORP"]]
-    assert not target.with_suffix(".tmp").exists()
+    assert [entry.name for entry in tmp_path.iterdir()] == ["tickers.json"]
+
+
+def test_interleaved_refreshes_both_replace_without_losing_a_file(
+    tmp_path, monkeypatch,
+):
+    """Two sessions refresh an expired file at once: the second finishes its
+    whole write between the first's temp write and rename. A shared .tmp name
+    let the second rename steal the first's file (FileNotFoundError, seen in
+    server logs); per-writer names keep both renames valid, last writer wins."""
+    target = tmp_path / "tickers.json"
+    original_replace = os.replace
+    overlapped = []
+
+    def replace_with_overlap(source, destination):
+        if not overlapped:
+            overlapped.append(source)
+            write_symbol_file(target, {"NVDA": {"name": "NVIDIA CORP"}})
+        return original_replace(source, destination)
+
+    monkeypatch.setattr(os, "replace", replace_with_overlap)
+    write_symbol_file(target, {"AAPL": {"name": "Apple Inc."}})
+
+    assert json.loads(target.read_text(encoding="utf-8")) == [["AAPL", "Apple Inc."]]
+    assert [entry.name for entry in tmp_path.iterdir()] == ["tickers.json"]
 
 
 def test_javascript_mirror_uses_the_same_scores():

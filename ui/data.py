@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import tempfile
 import time
 from dataclasses import dataclass
 from enum import Enum
@@ -188,9 +189,18 @@ def universe_labels() -> dict[str, str]:
 
 def write_symbol_file(path: Path, ticker_directory: dict[str, dict]) -> None:
     rows = [[ticker, meta["name"]] for ticker, meta in ticker_directory.items()]
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(rows, separators=(",", ":")), encoding="utf-8")
-    os.replace(temporary, path)
+    # Per-writer temporary name plus atomic replace (the write_json_atomic
+    # pattern): concurrent sessions refreshing an expired file must not steal
+    # a shared .tmp out from under each other's rename.
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    temporary = Path(temporary_name)
+    try:
+        with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(rows, separators=(",", ":")))
+        temporary.replace(path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def ensure_symbol_file(path: Path, max_age_seconds: int = 86400) -> None:
