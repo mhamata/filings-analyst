@@ -32,6 +32,18 @@ def test_verification_failure_overrides_the_numeric_source_badge():
     assert label == "VERIFICATION FAILED"
 
 
+def test_evidence_gap_codes_have_distinct_badges():
+    evidence_label, _color = components._route_badge(
+        "narrative", error_code="evidence_unavailable"
+    )
+    transcript_label, _color = components._route_badge(
+        "narrative", error_code="outside_corpus_transcript"
+    )
+
+    assert evidence_label == "EVIDENCE NOT AVAILABLE"
+    assert transcript_label == "CALL TRANSCRIPT NOT INCLUDED"
+
+
 def test_answer_card_shows_the_answer_tickers_as_its_scope(monkeypatch):
     rendered = []
     monkeypatch.setattr(

@@ -106,6 +106,12 @@ def test_only_successful_sec_cited_results_are_cacheable() -> None:
     assert pipeline._cacheable_response({
         **result, "error_code": "verification_failed",
     }) is None
+    assert pipeline._cacheable_response({
+        **result, "error_code": "evidence_unavailable",
+    }) is None
+    assert pipeline._cacheable_response({
+        **result, "error_code": "outside_corpus_transcript",
+    }) is None
 
 
 def test_standalone_cache_hit_skips_every_graph_and_model_path(monkeypatch) -> None:

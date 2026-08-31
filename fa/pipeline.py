@@ -226,6 +226,8 @@ def _error_result(message: str, route: str, error_code: str,
         "can_rate": False,
         "source_state": "unavailable",
         "verification_failed": error_code == "verification_failed",
+        "evidence_unavailable": error_code == "evidence_unavailable",
+        "outside_corpus_transcript": error_code == "outside_corpus_transcript",
         "error_code": error_code,
         "usage": {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0,
                   "models": {}},
@@ -233,6 +235,62 @@ def _error_result(message: str, route: str, error_code: str,
     if steps is not None:
         result["steps"] = steps
     return result
+
+
+_GRAPH_UNAVAILABLE_CODES = frozenset({
+    "evidence_unavailable",
+    "outside_corpus_transcript",
+    "verification_failed",
+})
+
+
+def _graph_error_code(state: dict[str, Any]) -> str | None:
+    """Preserve public graph outcomes whether emitted as a code or a flag."""
+    for field in ("error_code", "result_code"):
+        value = state.get(field)
+        if value in _GRAPH_UNAVAILABLE_CODES:
+            return str(value)
+    # The transcript outcome is the more specific evidence gap when a graph
+    # also emits the generic evidence-unavailable flag.
+    for code in ("outside_corpus_transcript", "evidence_unavailable",
+                 "verification_failed"):
+        if state.get(code) is True:
+            return code
+    return None
+
+
+def _result_tickers(state: dict[str, Any], *, fallback: str | None = None) -> list[str]:
+    """Keep the graph's actual company scope on success and evidence gaps."""
+    candidates: list[Any] = []
+    direct = state.get("tickers")
+    if isinstance(direct, (list, tuple, set)):
+        candidates.extend(direct)
+    analysis = state.get("analysis")
+    if isinstance(analysis, dict):
+        analyzed = analysis.get("tickers")
+        if isinstance(analyzed, (list, tuple, set)):
+            candidates.extend(analyzed)
+    for evidence in state.get("fact_evidence") or []:
+        if not isinstance(evidence, dict):
+            continue
+        company = evidence.get("company") or {}
+        result = evidence.get("result") or {}
+        if isinstance(company, dict):
+            candidates.append(company.get("ticker"))
+        if isinstance(result, dict):
+            candidates.append(result.get("ticker"))
+    for citation in state.get("citations") or []:
+        if isinstance(citation, dict):
+            candidates.append(citation.get("ticker"))
+    if not candidates and fallback:
+        candidates.append(fallback)
+
+    tickers: list[str] = []
+    for candidate in candidates:
+        ticker = str(candidate or "").strip().upper()
+        if ticker and ticker not in tickers:
+            tickers.append(ticker)
+    return tickers
 
 
 @dataclass(frozen=True)
@@ -992,7 +1050,8 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         _answer_slots.release()
 
     latency_ms = int((time.perf_counter() - started) * 1000)
-    verification_failed = merged.get("verification_failed") is True
+    error_code = _graph_error_code(merged)
+    verification_failed = error_code == "verification_failed"
     result = {
         "answer": merged.get("answer") or merged.get("draft") or
                   "No answer was produced. Try rephrasing the question.",
@@ -1002,14 +1061,14 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         "suggestions": merged.get("suggestions", []),
         "enrichment": merged.get("enrichment"),
         "selected_accessions": merged.get("selected_accessions", []),
-        "tickers": list((merged.get("analysis") or {}).get("tickers", [])),
+        "tickers": _result_tickers(merged, fallback=context_ticker),
         "latency_ms": latency_ms,
         "can_rate": True,
         "verification_failed": verification_failed,
-        "error_code": "verification_failed" if verification_failed else None,
-        "source_state": (
-            "unavailable" if verification_failed else _source_state(merged)
-        ),
+        "evidence_unavailable": error_code == "evidence_unavailable",
+        "outside_corpus_transcript": error_code == "outside_corpus_transcript",
+        "error_code": error_code,
+        "source_state": "unavailable" if error_code else _source_state(merged),
         "timings": {"nodes_ms": dict(node_timings), "total_ms": latency_ms,
                     "first_token_ms": first_token_ms},
         "usage": usage,
@@ -1143,7 +1202,8 @@ def answer_agent(question: str, session_id: str = "", api_key: str | None = None
         _answer_slots.release()
 
     latency_ms = int((time.perf_counter() - started) * 1000)
-    verification_failed = merged.get("verification_failed") is True
+    error_code = _graph_error_code(merged)
+    verification_failed = error_code == "verification_failed"
     result = {
         "answer": merged.get("answer", ""),
         "route": merged.get("route", "agent"),
@@ -1151,12 +1211,14 @@ def answer_agent(question: str, session_id: str = "", api_key: str | None = None
         "citations": merged.get("citations", []),
         "latency_ms": latency_ms,
         "steps": merged.get("steps", 0),
+        "tickers": _result_tickers(merged),
         "can_rate": True,
         "verification_failed": verification_failed,
-        "error_code": "verification_failed" if verification_failed else None,
+        "evidence_unavailable": error_code == "evidence_unavailable",
+        "outside_corpus_transcript": error_code == "outside_corpus_transcript",
+        "error_code": error_code,
         "source_state": (
-            "unavailable" if verification_failed
-            else _source_state(merged, route="agent")
+            "unavailable" if error_code else _source_state(merged, route="agent")
         ),
         "timings": {"nodes_ms": dict(node_timings), "total_ms": latency_ms},
         "usage": usage,

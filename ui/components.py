@@ -32,6 +32,10 @@ def _form_color(form: str) -> str:
 
 def _route_badge(route: str, error_code: str | None = None) -> tuple[str, str]:
     p = theme.palette()
+    if error_code == "evidence_unavailable":
+        return "EVIDENCE NOT AVAILABLE", p["route_refusal"]
+    if error_code == "outside_corpus_transcript":
+        return "CALL TRANSCRIPT NOT INCLUDED", p["route_refusal"]
     if error_code == "verification_failed":
         return "VERIFICATION FAILED", p["route_refusal"]
     return {
