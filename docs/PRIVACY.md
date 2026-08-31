@@ -1,17 +1,20 @@
 # Privacy and retention
 
 Filings Analyst stores only a one-way, stable identifier for a browser
-conversation. Migration 007 converts legacy query-log identifiers in place;
-new raw browser conversation IDs are not written to query logs or LangGraph
-checkpoint tables. API keys remain request-scoped and are never part of either
-store.
+conversation in its query and quota records. Migration 007 converts legacy
+query-log identifiers in place. LangGraph receives the same hashed identifier
+for new checkpoints, so new raw browser conversation IDs are not written to
+either store. API keys remain request-scoped and are never part of query logs,
+checkpoints, cache keys, cache values, or operational events.
 
 Query telemetry is retained for operational and evaluation analysis. After 30
 days, the default cleanup policy replaces the question with a fixed retention
 marker, clears the answer, and replaces citations with an empty list. Routing,
 latency, usage, model/configuration provenance, corpus version, ticker metadata,
-and attached thumbs ratings remain available. The removed content cannot be
-restored from the application database.
+and attached thumbs ratings remain available. A bounded categorical negative
+feedback reason may remain for aggregate quality analysis; the optional
+free-text feedback comment is cleared with the query content. The removed
+content cannot be restored from the application database.
 
 Conversation checkpoints have a separate 30-day default. A thread becomes
 eligible only when its newest checkpoint is older than the cutoff. Cleanup
@@ -55,3 +58,35 @@ python -m fa.privacy cleanup --query-days 14 --checkpoint-days 7 --batch-size 10
 The command emits JSON counts. Repeat applied runs until all changed-row counts
 are zero. Apply SQL migrations before running cleanup; migration
 `007_privacy_retention.sql` adds the query redaction state and due-row index.
+
+## Standalone response cache
+
+Migration 009 adds a separate derived-answer cache. It is not a conversation
+cache. The application can use it only when a caller explicitly marks a
+question standalone and public; conversation, BYOK, web-enriched, and
+evaluation requests are ineligible.
+
+The cache key is a SHA-256 over normalized request and corpus/config identity.
+The table stores no session identifier and no raw question. A value contains
+only a successful SEC-cited terminal response. Corpus and configuration
+changes make older keys unreachable. Entries expire after
+`RESPONSE_CACHE_TTL_SECONDS` (default 3,600 seconds), are capped by
+`RESPONSE_CACHE_MAX_ENTRIES` (default 1,000), and are removed in bounded
+TTL/LRU cleanup batches during cache operations. This is separate from the
+30-day query/checkpoint retention command.
+
+## Feedback detail
+
+Migration 011 permits a negative rating to carry one reason from this bounded
+vocabulary: `incorrect`, `missing_or_wrong_source`, `incomplete`, `unclear`,
+`outdated`, or `other`. Its optional comment is limited to 1,000 characters.
+Positive feedback cannot carry negative reason/comment detail. The database
+enforces these bounds for new or updated rows, and the UI reports a save
+failure instead of pretending feedback was stored.
+
+## Operator responsibility
+
+Retention is not a background thread in the web process. The operator must
+schedule preview/apply runs, monitor them, and repeat bounded batches until all
+changed counts are zero. Database backups and external logs have their own
+retention policies; this command changes only the application database.

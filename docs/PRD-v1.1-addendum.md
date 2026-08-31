@@ -1,5 +1,9 @@
 # Filings Analyst, PRD Addendum v1.1
 
+> Historical decision record. Preserved as written for the v1.1 build. The
+> current operating decisions are in [DECISIONS-v1.2.md](DECISIONS-v1.2.md),
+> which supersedes this document where they differ.
+
 Amends: Filings Analyst PRD and Build Guide v1.0 (PDF, August 27, 2026)
 Owner: Mike Hamata. Date: August 30, 2026.
 

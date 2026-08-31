@@ -1,81 +1,136 @@
 # Filings Analyst
 
-Filings Analyst answers questions over SEC EDGAR filings. Structured XBRL facts
-support numeric answers; filing passages support narrative answers; evidence
-identity and citations stay attached to every supported claim. When the corpus
-cannot support an answer, the product says so.
+Filings Analyst answers questions over SEC EDGAR filings. Structured XBRL
+facts support numeric answers, filing passages support narrative answers, and
+every supported claim keeps the identity of the filing evidence behind it.
+When the selected corpus cannot support an answer, the product says so.
 
-The v1.0 PRD is the PDF in the repository root. The decisions in
-[docs/PRD-v1.1-addendum.md](docs/PRD-v1.1-addendum.md) supersede it where they
-differ.
+The repository-root PDF is the original v1.0 product brief. The historical
+[v1.1 addendum](docs/PRD-v1.1-addendum.md) records the framework-era design.
+The current operating decisions are in
+[v1.2 decisions](docs/DECISIONS-v1.2.md); v1.2 wins where the records differ.
 
-## Trust contract
+## What is built
+
+- Explicit `demo`, `live`, and prerequisite-aware `auto` data modes. Live mode
+  never substitutes synthetic data after a failure.
+- Numeric answers from exact SEC facts and period-compatible comparison
+  frames. Narrative answers cite exact filing blocks. The verifier fails
+  closed on a missing, mismatched, or unsupported claim.
+- Tier 2 press-release facts with exact source spans, extraction provenance,
+  and later reconciliation against Tier 1 XBRL facts.
+- Rate-safe SEC access with one shared limiter, bounded retry/backoff,
+  integrity-checked atomic caching, ticker aliases, idempotent ingestion, and a
+  durable operator-only watcher.
+- A bounded answer runtime with pooled checkpoints, concurrency and queue
+  limits, per-session quotas, optional operator spend controls, token/timing
+  telemetry, and a corpus-versioned cache only for explicitly standalone
+  public questions.
+- Deterministic concurrent dense and lexical retrieval, optional reranking,
+  safe source links, metric-level filing provenance, keyboard-accessible search,
+  responsive themes, reduced-motion support, and actionable negative feedback.
+- Hashed conversation identifiers, bounded query/checkpoint retention, exact
+  dependency locking, additive checksummed migrations, local Compose, and CI
+  against disposable pgvector Postgres.
+
+Web background is off by default. When enabled, it is rendered separately,
+keeps only sentence-level claims with allowlisted HTTPS citations, and never
+becomes SEC evidence. Delayed market quotes are display-only context and never
+enter the answer pipeline. The product explains filings; it is not investment
+advice.
+
+## Data modes
 
 | Mode | Data shown | Failure behavior |
 |---|---|---|
-| `APP_MODE=demo` | Synthetic fixtures only | Stays clearly labeled as demo |
-| `APP_MODE=live` | Postgres, SEC, and configured model only | Reports unavailable; never substitutes demo data |
-| `APP_MODE=auto` | Live only when its prerequisites are ready | Otherwise selects the explicitly labeled demo experience |
+| `APP_MODE=demo` | Clearly labeled synthetic fixtures only | Remains synthetic and makes no live-data claim |
+| `APP_MODE=live` | Postgres, SEC corpus, and configured model only | Reports setup or service unavailability; never falls back to demo |
+| `APP_MODE=auto` | Live only when its prerequisites pass readiness | Otherwise starts a clearly labeled demo experience |
 
-Web enrichment, public ingestion, and the filing watcher are off by default.
-Market quotes are delayed display-only context and never enter the answer
-pipeline. The application explains filings; it is not investment advice.
+Public ingestion and the watcher are disabled by default. A browser user
+cannot trigger corpus writes unless an operator deliberately opens that
+boundary.
 
 ## One-command local setup
 
 Prerequisites are Docker and Python 3.12, 3.13, or 3.14. Python 3.12 is the
-reference runtime used by the container and CI.
+reference runtime used by the image and CI.
 
 ```bash
 make bootstrap
 make run
 ```
 
-`make bootstrap` creates `.venv`, installs the fully resolved
-`requirements.lock`, copies the safe demo environment, starts a localhost-only
-Postgres 16 + pgvector container, waits for it, and applies every migration.
-Open `http://localhost:8517`.
+`make bootstrap` creates `.venv`, installs the hashed `requirements.lock`,
+copies the demo-safe environment when `.env` is absent, starts localhost-only
+Postgres 16 with pgvector, waits for it, and applies every migration. Open
+`http://localhost:8517`.
 
-The default `.env` is demo-safe. Before live SEC access, set a real
+The generated `.env` is demo-safe. Before live SEC access, set a real
 `SEC_USER_AGENT` containing a monitored email, add an OpenAI key or use BYOK,
 and set `APP_MODE=live`.
 
 ## Common commands
 
 ```bash
-make up                         # start Postgres, wait, and migrate
-make migrate                    # apply the immutable migration ledger
-make health                     # readiness and corpus health as JSON
-make test                       # unit tests; DB integration skips without TEST_DATABASE_URL
-make check                      # tests, golden IDs, compilation, and dependency checks
-make ingest TICKER=AAPL LIMIT=4 # explicit, bounded operator ingestion
-make watch-once                 # one operator-only watcher pass
+make up                          # start Postgres, wait, and migrate
+make migrate                     # apply the immutable migration ledger
+make health                      # readiness and corpus health as JSON
+make test                        # unit and opt-in DB integration tests
+make check                       # tests, golden IDs, compilation, dependency checks
+make ingest TICKER=AAPL LIMIT=4  # explicit bounded operator ingestion
+make watch-once                  # one operator-only watcher pass
+.venv/bin/python -m fa.operations freshness --json
+.venv/bin/python -m fa.privacy cleanup
 ```
+
+Freshness is measured from the SEC acceptance timestamp to completed ingestion:
+8-K target 60 minutes; 10-Q/10-K target 24 hours. Privacy cleanup previews by
+default; add `--apply` only after reviewing its JSON counts.
 
 The integration suite refuses to write unless `TEST_DATABASE_URL` names a
 database exactly `filings_analyst_test`. CI creates that disposable database,
-applies the real migrations, and runs tests without SEC or paid model calls.
+applies the real migrations, and runs without SEC or paid model calls.
 
-## Dependencies
+## Evaluation status
+
+The checked-in automated sets contain 68 numeric, 30 narrative, and 30
+unanswerable cases. The runner validates dataset identities, records
+code/model/config/corpus provenance, supports deterministic quick subsets, and
+writes collision-safe artifacts.
+
+The 30 blind human grades are deliberately unfinished. Their existing files
+were not changed by the end-to-end hardening branch. No paid release benchmark
+and no external cloud deployment were performed on this branch. The legacy
+`eval/results/benchmark.json` and percentages quoted in the class report are
+historical development evidence, not v1.2 release claims.
+
+## Dependencies and layout
 
 - `requirements.txt` contains exact direct runtime and test pins.
-- `requirements.lock` contains the complete hashed Python 3.12 environment used
-  by bootstrap, Docker, and CI.
-- `requirements-rerank.txt` adds the optional local cross-encoder and local
-  embedding stack. It is large and stays out of deploys.
+- `requirements.lock` contains the complete hashed Python 3.12 environment
+  used by bootstrap, Docker, and CI.
+- `requirements-rerank.txt` adds the optional local reranker/embedding stack.
 - `requirements-crew.txt` isolates the optional CrewAI experiment in Python
   3.11; it is not part of the production answer path.
 
-## Layout
-
 ```text
 app.py, ui/       Streamlit experience and explicit backend/source boundary
-fa/               SEC client, ingestion, facts, retrieval, answer graph, operations
-sql/              ordered immutable Postgres migrations
-eval/             golden sets, provenance-aware benchmark, human grading tool
-tests/            offline behavior tests plus opt-in Postgres integration tests
+fa/               SEC access, ingestion, facts, retrieval, graph, operations
+sql/              ordered additive Postgres migrations
+eval/             golden sets, provenance-aware runner, human grading tool
+tests/            offline behavior and opt-in Postgres integration tests
 scripts/          portable bootstrap and operator entry points
-docs/             product decisions, deployment, build status, and handoff
+docs/             decisions, operations, privacy, release status, and history
 ```
 
-Deployment and environment details are in [docs/DEPLOY.md](docs/DEPLOY.md).
+## Documentation
+
+- [Current decisions and architecture](docs/DECISIONS-v1.2.md)
+- [Operating and deployment guide](docs/DEPLOY.md)
+- [Privacy and retention](docs/PRIVACY.md)
+- [Current build status](docs/BUILD-STATUS.md)
+- [Release handoff](docs/BUILD-HANDOFF.md)
+- [Shipped implementation ledger](docs/SHIPPED.md)
+- [Historical v1.1 addendum](docs/PRD-v1.1-addendum.md)
+- [Course report and historical benchmark](docs/class-report.md)

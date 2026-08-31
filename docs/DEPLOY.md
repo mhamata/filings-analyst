@@ -21,6 +21,7 @@ volume. They are safe only because port 5433 binds to `127.0.0.1`.
 ```bash
 docker compose ps
 make health
+.venv/bin/python -m fa.operations freshness --json
 docker compose logs db
 ```
 
@@ -67,13 +68,38 @@ Start from `.env.example`. Never commit `.env`.
 | `USE_RERANK` | `0` | Optional local cross-encoder reranker |
 | `REQUIRE_USER_KEY` | `0` | Require session-only BYOK for shared use |
 | `SESSION_QUESTION_LIMIT` | `40` | Per-session question ceiling |
+| `QUESTION_MAX_CHARS` | `2000` | Reject oversized questions before model work |
+| `ANSWER_MAX_CONCURRENCY` | `8` | Maximum answer executions in this process |
+| `ANSWER_QUEUE_TIMEOUT_SECONDS` | `0.25` | Wait before returning an overload response |
+| `CHECKPOINT_POOL_SIZE` | `8` | Postgres connections reserved for graph checkpoints |
+| `CHECKPOINT_POOL_TIMEOUT_SECONDS` | `10` | Maximum checkpoint-pool wait |
+| `MODEL_REQUEST_TIMEOUT_SECONDS` | `60` | Timeout for each model request |
+| `MODEL_MAX_RETRIES` | `2` | Provider retry count after the first attempt |
+| `RESPONSE_CACHE_ENABLED` | `1` | Permit cache use only for explicitly standalone public requests |
+| `RESPONSE_CACHE_TTL_SECONDS` | `3600` | Maximum standalone answer age in seconds |
+| `RESPONSE_CACHE_MAX_ENTRIES` | `1000` | Process-wide database cache entry bound |
+| `RESPONSE_CACHE_CLEANUP_BATCH_SIZE` | `100` | Maximum expired/LRU rows removed per cache operation |
+| `OPERATOR_DAILY_SPEND_LIMIT_USD` | `0` | Optional operator-key daily spend ceiling; zero disables it |
+| `GEN_INPUT_COST_PER_MILLION_TOKENS` | `0` | Operator-supplied generation input price |
+| `GEN_OUTPUT_COST_PER_MILLION_TOKENS` | `0` | Operator-supplied generation output price |
+| `FAST_INPUT_COST_PER_MILLION_TOKENS` | `0` | Operator-supplied analysis input price |
+| `FAST_OUTPUT_COST_PER_MILLION_TOKENS` | `0` | Operator-supplied analysis output price |
 | `ALLOW_PUBLIC_INGEST` | `0` | Public ingestion boundary; keep off |
 | `WATCHER_ENABLED` | `0` | Operator filing watcher kill switch |
 | `INGEST_MAX_ATTEMPTS` | `3` | Maximum bounded filing attempts |
 | `INGEST_RETRY_BASE_SECONDS` | `60` | Exponential retry base delay |
+| `QUERY_CONTENT_RETENTION_DAYS` | `30` | Age before question/answer/citation content is removed |
+| `CHECKPOINT_RETENTION_DAYS` | `30` | Age of a conversation's newest checkpoint before deletion |
+| `RETENTION_BATCH_SIZE` | `250` | Maximum rows per table touched by one cleanup run; 1–5,000 |
 
 Chunk and retrieval variables are documented inline in `.env.example`.
 Changing `EMBED_DIM` is a schema and corpus migration, not a runtime toggle.
+The four price variables must all be positive before a nonzero operator spend
+limit is accepted. The application never guesses current provider pricing.
+
+Retention variables are read directly by the cleanup command and therefore do
+not need to appear in `.env.example` to take effect. Add them to the deployment
+secret/config store when the defaults are not the desired policy.
 
 ## Operator workflows
 
@@ -90,9 +116,57 @@ The watcher remains disabled unless the operator enables it for the command:
 make watch-once
 ```
 
+For continuous polling, enable it only in a dedicated operator process:
+
+```bash
+WATCHER_ENABLED=1 .venv/bin/python -m fa.watcher \
+  --poll --poll-seconds 300 --since 2026-08-01 --max-jobs 25
+```
+
+`--force` is an explicit operator test bypass and is restricted to `--once`.
 Retry attempts and backoff are bounded by the environment settings. Review
 `make health` after each batch. Never set `ALLOW_PUBLIC_INGEST=1` on an exposed
 app without authentication, per-user quotas, and a durable queue.
+
+## Freshness operations
+
+Freshness uses the exact SEC acceptance timestamp captured during discovery and
+the time ingestion completed. The targets are 60 minutes for 8-K and 24 hours
+for 10-Q/10-K. Existing filings without a trustworthy acceptance timestamp are
+reported as unmeasured rather than backfilled with a guess.
+
+```bash
+.venv/bin/python -m fa.operations freshness --json
+.venv/bin/python -m fa.operations freshness \
+  --json --lookback-days 30 --limit 200
+```
+
+`--lookback-days` accepts 1–365 and `--limit` accepts 1–1,000. The command exits
+zero only for a fully healthy measured window. Breached, partial, unmeasured,
+empty, and unavailable results exit nonzero, which makes the command suitable
+for a deploy or monitoring gate. Live “What’s New” rows show the same
+acceptance-to-index lag and whether the 1-hour or 24-hour target was met.
+
+## Privacy retention operations
+
+Preview is the default and never changes the database:
+
+```bash
+.venv/bin/python -m fa.privacy cleanup
+```
+
+Apply one bounded batch only after reviewing the JSON counts:
+
+```bash
+.venv/bin/python -m fa.privacy cleanup --apply
+.venv/bin/python -m fa.privacy cleanup \
+  --query-days 30 --checkpoint-days 30 --batch-size 250 --apply
+```
+
+Schedule this command outside the web process. Repeat applied runs until all
+changed-row counts are zero. Free-text negative-feedback comments follow query
+content retention; their bounded categorical reason can remain for aggregate
+quality analysis. Full policy details are in [PRIVACY.md](PRIVACY.md).
 
 ## Production checklist
 
@@ -109,6 +183,13 @@ app without authentication, per-user quotas, and a durable queue.
 7. Keep `WEB_ENRICH=0`, `ALLOW_PUBLIC_INGEST=0`, and `WATCHER_ENABLED=0` until
    each capability has an explicit owner and operating budget.
 8. Terminate TLS at a trusted reverse proxy, restrict database network access,
-   and monitor health, queue depth, failures, latency, token use, and cost.
-9. Run the full offline CI suite. The 30 blind human grades are a separate
-   release gate and are intentionally not automated here.
+   and monitor health, freshness, queue depth, failures, latency, token use,
+   cost, cache size, and retention runs.
+9. Schedule bounded privacy cleanup and verify the selected policy with a
+   preview before the first applied run.
+10. Run the full offline CI suite. The 30 blind human grades are a separate
+    release gate and remain deliberately unfinished.
+11. Decide whether to run the paid release benchmark. No paid v1.2 benchmark
+    was run on this branch, and the old checked-in percentages are historical.
+12. Record the external deployment separately. This branch did not provision
+    or deploy cloud infrastructure.

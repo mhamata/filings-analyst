@@ -1,7 +1,44 @@
-# Shipped Log
+# Shipped implementation ledger
 
-This file records completed, independently verified units on `codex/end-to-end-hardening`.
+This ledger records the completed local-product units on
+`codex/end-to-end-hardening`. “Shipped” here means checked into the branch with
+automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 
-| Date | Commit | Unit | Verification |
+| Date | Commit | Unit | Evidence |
 |---|---|---|---|
-| 2026-08-30 | Pending | Build contract and status ledger | Repository baseline inspected; scope and pass/fail criteria recorded |
+| 2026-08-30 | `7a4ed5a` | Operations and provenance foundation | Corpus versions, query/source telemetry, durable job schema |
+| 2026-08-30 | `71e14ef` | Source-bound Tier 2 facts | Exact press-release facts and reconciliation path |
+| 2026-08-30 | `4c40f1e` | SEC safety and retry | Shared limiter, bounded backoff, retryable ingestion claims |
+| 2026-08-30 | `314520e` | Exact filing evidence | Answer facts and filing blocks bind their source identity |
+| 2026-08-30 | `54d3dbf` | Explicit data provenance | Demo/live/auto boundary and honest availability states |
+| 2026-08-30 | `81f8cd0` | Reproducible evaluation | Full-set validation and collision-safe run provenance |
+| 2026-08-30 | `2a7d89f` | Reproducible runtime | Hashed lock, Compose, migrations, bootstrap, CI |
+| 2026-08-30 | `bd32201` | Bounded answer execution | Pooling, concurrency/queue bounds, quota/spend/timing telemetry |
+| 2026-08-30 | `60b3d86` | Hard release sets | 68 numeric, 30 narrative, 30 unanswerable cases |
+| 2026-08-30 | `46b3e8b` | Durable filing watcher | Leases, heartbeats, retries, resumable Tier 2 work |
+| 2026-08-30 | `e6dc153` | Source-bound web background | Allowlisted HTTPS citations and separate non-evidence rendering |
+| 2026-08-30 | `0201b87` | Provider configuration bounds | Startup validation, timeouts, retries, request-size contract |
+| 2026-08-30 | `858c219` | Narrow narrative anchors | Exact one/two-block evidence anchors across the narrative set |
+| 2026-08-30 | `503ae73` | Fail-closed narratives | Every claim/citation and numeric literal checked before display |
+| 2026-08-30 | `1367e7a` | Privacy lifecycle | Hashed session identity and bounded query/checkpoint retention |
+| 2026-08-30 | `2d651c5` | Oversized request rejection | Question length enforced before paid work |
+| 2026-08-30 | `25a4a6e` | Auditable ingestion | Cache hashes/quarantine, aliases, identities, DB constraints |
+| 2026-08-30 | `f717c09` | Dashboard filing provenance | Each metric card links to its own exact source filing |
+| 2026-08-30 | `e243e0d` | Safe accessible UI | Escaping, URL allowlists, source cards, ARIA, focus/motion/mobile rules |
+| 2026-08-30 | `347ca1c` | Portable local launch | Repository-relative launch configuration |
+| 2026-08-30 | `22d116e` | API-key validation | Invalid keys fail before live query execution |
+| 2026-08-30 | `80b8e20` | Citation identity preservation | Exact accession/form/period survives answer assembly and rendering |
+| 2026-08-30 | `5f0f0a2` | Valid SEC index links | Filing navigation uses real SEC filing pages |
+| 2026-08-30 | `b91797f` | Safe one-shot answer reuse | Corpus/config-bound standalone terminal cache |
+| 2026-08-30 | `eb37e40` | Tier 2 span integrity | Source offsets remain exact through parsing and storage |
+| 2026-08-30 | `b6fa750` | Freshness telemetry | SEC acceptance-to-ingestion SLA measurement |
+| 2026-08-30 | `56492f6` | Actionable answer feedback | Bounded negative reason/comment with retention handling |
+| 2026-08-30 | `c7a94a6` | User-facing freshness | Live feed shows met/missed/unmeasured SEC indexing lag |
+| 2026-08-30 | `8f356cd` | Migration integration coverage | Disposable DB exercises migrations 009–011 together |
+
+## Not recorded as shipped
+
+- The 30 blind human grades are unfinished and their files were untouched.
+- No paid v1.2 benchmark run was performed.
+- No external cloud deployment was performed.
+- The old `eval/results/benchmark.json` remains historical evidence only.

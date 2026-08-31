@@ -2,10 +2,17 @@
 
 Mike Hamata. RAG and Agentic AI course project. August 30, 2026.
 
+> **Historical benchmark report.** The tables below describe the checked-in
+> development run generated at 2026-08-30 15:46, before the v1.2 end-to-end
+> hardening branch. They are preserved as course evidence, not as release
+> claims. No paid v1.2 benchmark was run, the 30 blind human grades remain
+> deliberately unfinished, and no external cloud deployment was performed.
+> See [DECISIONS-v1.2.md](DECISIONS-v1.2.md) for the current product record.
+
 <!-- Draft generated from eval/results/benchmark.json (run 2026-08-30 15:46).
      Review before submitting; every number traces to that file or the database. -->
 
-## Summary
+## Summary of the historical development run
 
 Filings Analyst is a question-answering system over SEC filings that routes
 numeric questions to structured XBRL facts, answers narrative questions with
@@ -93,10 +100,11 @@ provenance.
 
 ## 4. Evaluation methodology
 
-Three golden sets. The numeric set (68 questions) is generated from the facts
-table itself, so every question has an exact expected value; phrasing is
-varied across templates to test period resolution rather than one string
-format. The narrative set (12 questions) is hand-written; each question
+Three golden sets. The numeric set was generated from the facts table itself,
+so every question had an exact expected value; phrasing varied across templates
+to test period resolution rather than one string format. The historical rows
+below used 12 numeric, 12 narrative, and 10 unanswerable questions. The
+narrative set was hand-written; each question
 carries a verbatim anchor phrase from the filing rather than a chunk id,
 resolved to current chunk ids at run time. An anchor that resolves to zero
 chunks is itself a finding (a parsing failure); all 12 resolve. The
@@ -112,9 +120,15 @@ narrative answers against the same context the generator saw. The judge is
 currently uncalibrated: the protocol, not yet executed, is to hand-grade 30
 answers, run the judge on the same 30, and report agreement, trusting the
 judge columns only above 85 percent. The harness runs each configuration as a
-row and checkpoints results to eval/results/benchmark.json after every row.
+row and checkpointed results to `eval/results/benchmark.json` after every row.
 
-## 5. Results
+The current runner is different: it validates 68 numeric, 30 narrative, and 30
+unanswerable checked-in cases before selecting a deterministic quick subset,
+checks exact source identity, supports repeats, and writes timestamped
+artifacts with code/model/config/corpus/dataset provenance. That runner was not
+executed as a paid v1.2 release benchmark on this branch.
+
+## 5. Historical results
 
 Retrieval ablation, 12 narrative questions:
 
@@ -173,16 +187,17 @@ three fixes are in the benchmark above.
 
 ## 7. Limitations
 
-The judge columns are unvalidated until the calibration protocol runs. The
+The judge columns remain unvalidated until the calibration protocol runs. The
 narrative set is small (12 questions) and its anchors are broad (some resolve
 to dozens of chunks), which is why recall@10 saturates and why dense and
 hybrid tie; narrower single-passage anchors would discriminate retrieval
 configurations better. The corpus is seven large-cap technology companies,
 which limits generality. The benchmark is a single run; the design calls for
 three runs to establish a noise floor before treating small deltas as real.
-Latency was measured locally, not under deployment conditions. Tier 2
-press-release fact extraction (fresh numbers between an 8-K and the following
-10-Q) is designed and schema-supported but not yet implemented. Segment-level
+Latency was measured locally, not under deployment conditions. At benchmark
+time, Tier 2 press-release fact extraction had not yet been implemented; v1.2
+now includes exact source spans, extraction provenance, resumable watcher work,
+and reconciliation against later Tier 1 facts. Segment-level
 figures such as Services revenue are answered from MD&A prose because
 companyfacts flattens segment dimensions; the numbers are cited but not
 structurally verified.
@@ -193,19 +208,49 @@ Calibrate the judge (30 hand-graded answers). Run the remaining eval axes the
 harness already parameterizes: chunking (section-aware versus generic
 splitting) and embedding models (small versus large versus a local model),
 each requiring a corpus re-embed. Add a multi-hop golden set where the agent's
-strengths are measurable, and tighten narrative anchors. Build the Tier 2
-extractor and the earnings-season watcher. Deploy the hosted prototype
-(managed Postgres, TLS, per-session rate limits, and response caching), and
-re-run the benchmark three times for variance.
+strengths are measurable. Deploy the hosted prototype only after an operator
+provisions managed Postgres, TLS, secrets, monitoring, and retention, then run
+the current release benchmark three times for variance. Tier 2 extraction, the
+durable watcher, narrower narrative anchors, per-session limits, and standalone
+response caching were completed by the v1.2 hardening branch.
 
-## Appendix: stack and scale
+## 9. v1.2 hardening update
+
+After the historical benchmark, the product path was hardened end to end:
+
+- demo/live/auto modes now form an explicit trust boundary with no synthetic
+  fallback in live mode;
+- facts, comparisons, Tier 2 figures, narrative passages, dashboard metrics,
+  and source cards preserve exact filing identity;
+- numeric and narrative verification fails closed on unsupported,
+  wrong-company, wrong-period, wrong-accession, or uncited claims;
+- SEC access uses one shared limiter, bounded retries, integrity-checked cache
+  publication, normalized ticker aliases, and concurrent-safe ingestion;
+- the operator-only watcher has durable jobs, leases, heartbeats, retries,
+  resumable Tier 2 extraction, reconciliation, health, and acceptance-time
+  freshness reporting;
+- runtime capacity is bounded with pooling, queueing, quotas, optional spend
+  controls, timing/usage telemetry, deterministic concurrent retrieval, and a
+  corpus-versioned cache for explicitly standalone public questions only;
+- session identifiers are hashed, query/checkpoint retention is bounded, and
+  negative feedback can carry a bounded reason and optional comment;
+- dependencies, Compose, migrations, CI, source-link safety, and accessibility
+  behavior are reproducible and tested.
+
+These changes invalidate any attempt to treat the historical percentages as a
+measurement of the current release. The next quality claim requires the
+current runner, the intended live corpus/models, repeated paid runs, and
+completion of the 30 blind human grades.
+
+## Appendix: historical stack and scale
 
 Python 3.14 (pipeline) with langchain-core 1.6.1, langchain-openai 1.6.0,
 langgraph 1.2.11, psycopg 3.3.4, sentence-transformers 6.0.0 (BAAI
 bge-reranker-v2-m3), Streamlit 1.62. Generation gpt-5.4, analysis and judging
 gpt-5.4-mini, embeddings text-embedding-3-small (1,536 dims). Postgres 17 with
 pgvector (HNSW, cosine). CrewAI runs in a separate Python 3.11 environment.
-Corpus: 7 companies, 20 filings, 2,238 chunks averaging 269 tokens, 177,933
-fact rows; the full corpus embeds for well under one dollar. 215 questions
-were logged through the pipeline during development and benchmarking. All
-tests (34) pass; benchmark data is in eval/results/benchmark.json.
+Corpus at benchmark time: 7 companies, 20 filings, 2,238 chunks averaging 269
+tokens, 177,933 fact rows. 215 questions had been logged through the pipeline
+during development and benchmarking. At that point, the 34-test suite passed.
+Those counts and `eval/results/benchmark.json` are historical snapshots; use
+`make health` and the current test suite for v1.2 state.

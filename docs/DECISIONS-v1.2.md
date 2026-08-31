@@ -1,0 +1,173 @@
+# Filings Analyst decisions v1.2
+
+Status: current operating record
+
+Date: August 30, 2026
+
+Supersedes: implementation and operating decisions in the v1.0 brief and
+`PRD-v1.1-addendum.md` where they differ
+
+The v1.1 addendum remains a historical record. This document does not rewrite
+that history. It records what the end-to-end hardening branch made true and why
+those choices now govern the product.
+
+## Decision summary
+
+| Area | v1.2 decision | Consequence |
+|---|---|---|
+| Runtime data | `demo`, `live`, and `auto` are explicit trust modes | Live failures never substitute synthetic figures |
+| Answer evidence | Exact filing/fact identity is part of every supported claim | Missing or mismatched evidence fails closed |
+| Comparisons | Companies must share a compatible SEC frame | The system declines incompatible comparisons |
+| Tier 2 | Press-release facts are provisional, span-bound, and reconciled | Fresh figures can be used without hiding their provisional state |
+| Corpus writes | Ingestion and watching are operator capabilities | Public users cannot create unbudgeted SEC/model work by default |
+| Runtime capacity | Concurrency, queueing, checkpoints, quota, spend, and model calls are bounded | Overload and budget failures are explicit responses |
+| Reuse | Cache only explicitly standalone public SEC-grounded answers | Conversation state, web background, BYOK, and eval requests never reuse a cached answer |
+| Privacy | Store hashed conversation identity and expire content in bounded batches | Operational joins remain possible without retaining raw browser IDs indefinitely |
+| Evaluation | Automated release sets are provenance-bound; human calibration stays human | Old quality percentages are not promoted into a new release claim |
+
+## Current architecture
+
+```mermaid
+flowchart LR
+    UI[Streamlit UI] --> MODE{data mode}
+    MODE -->|demo| DEMO[synthetic fixtures]
+    MODE -->|live ready| RT[bounded answer runtime]
+    MODE -->|live unavailable| STOP[setup or unavailable state]
+    RT --> ANALYZE[rewrite and analyze]
+    ANALYZE -->|numeric or comparison| FACTS[Tier 1 XBRL<br/>Tier 2 fallback]
+    ANALYZE -->|narrative or recent| RETRIEVE[dense and lexical retrieval<br/>deterministic fusion]
+    FACTS --> VERIFY[fail-closed verifier]
+    RETRIEVE --> VERIFY
+    VERIFY --> OUT[answer and exact source cards]
+    SEC[SEC EDGAR] --> LIMIT[shared limiter<br/>retry and integrity cache]
+    LIMIT --> WATCH[durable operator watcher]
+    WATCH --> CORPUS[(Postgres and pgvector)]
+    CORPUS --> FACTS
+    CORPUS --> RETRIEVE
+```
+
+## 1. Evidence is a product boundary
+
+Numeric evidence includes company/CIK, accession, form, filed date, exact
+period or frame, taxonomy concept, unit, value, derivation inputs when needed,
+and an SEC URL. Narrative evidence includes the same filing identity plus the
+exact retrieved block. Dashboard metric cards use metric-specific provenance
+instead of one generic filing label.
+
+The verifier checks the answer against the evidence already fetched. Numeric
+claims must match an exact fact marker or a cited block containing the literal
+number. Every substantive narrative sentence needs a valid filing citation;
+numeric literals in narrative prose must occur in the cited block. Wrong
+company, period, accession, value, or unknown citation is rejected. A retry is
+bounded; an unsupported draft becomes a useful refusal rather than a guess.
+
+## 2. Fresh figures remain provisional until reconciled
+
+Tier 1 XBRL remains authoritative. The Tier 2 extractor reads an SEC-filed
+earnings release only after ingestion, treats its text as untrusted data, and
+stores a fact only when the quoted evidence is an exact contiguous substring
+of the referenced chunk. Stored provenance includes chunk ID, character start
+and end, quote hash, extraction version, model, prompt hash, confidence,
+accession, and source URL.
+
+When later Tier 1 data is available, reconciliation marks the provisional fact
+confirmed or conflicting and binds it to the authoritative fact. A missing
+model key does not discard work: the watcher checkpoints pending Tier 2 work so
+another run can resume it.
+
+## 3. SEC access is shared, bounded, and auditable
+
+All SEC callers use one process-wide token bucket. Rates and bursts are
+validated at no more than 10 requests per second, with the safe default at 8.
+Retryable statuses and network failures use bounded backoff and honor
+`Retry-After`. Empty or invalid responses are not accepted as valid cache
+entries.
+
+Cache writes are atomic and paired with URL, fetch time, status, validator, and
+SHA-256 metadata. Corrupt pairs are quarantined for inspection. Company
+registration records normalized primary and alternate ticker symbols. Filing,
+chunk, fact, and provisional-fact identities are guarded by database
+constraints.
+
+The watcher uses durable jobs, idempotency keys, `SKIP LOCKED` claims, bounded
+leases, a heartbeat, resumable progress, retry/dead states, and sanitized
+operational events. It is disabled unless an operator explicitly enables a
+one-shot or polling run.
+
+## 4. Freshness is measured from SEC acceptance
+
+The corpus stores the SEC's exact timezone-aware `acceptanceDateTime` when it
+is available. Operator freshness compares that time with completed ingestion:
+
+- 8-K target: 60 minutes
+- 10-Q and 10-K target: 24 hours
+
+The bounded report shows considered, measured, within-target, breached, and
+unmeasured counts plus p50, p95, and maximum latency. Missing, malformed, or
+negative measurements stay visibly unmeasured. Live “What’s New” rows show the
+same acceptance-to-index lag and target result instead of inventing a value.
+
+## 5. The answer runtime has finite capacity
+
+The runtime uses a bounded semaphore and queue timeout, a pooled Postgres
+checkpointer, per-session daily question accounting, request-size limits,
+provider timeouts/retries, token usage, per-node and first-token timing, and an
+optional operator-funded daily spend ceiling. Pricing is operator supplied;
+the spend gate will not guess model prices.
+
+Dense and lexical retrieval run concurrently but are fused in configured
+retriever order, so timing does not change ranking. The response cache is a
+one-shot terminal cache: it is available only when a caller explicitly marks a
+question complete and public. Its key binds normalized question, ticker,
+corpus version, prompt version, and answer configuration. It stores no session
+identifier or raw question, has TTL/LRU bounds, and accepts only successful
+SEC-cited results. Conversational, web-enriched, BYOK, and evaluation requests
+are ineligible.
+
+## 6. External context cannot impersonate filing evidence
+
+Optional web enrichment is background only. Each retained sentence must carry
+an allowlisted HTTPS citation. It is displayed in a separate card with `[W]`
+markers, does not enter the grounded answer or verifier, cannot provide company
+financial figures, and is disabled in evaluation. Market data remains delayed,
+display-only context.
+
+## 7. UI safety and feedback are part of correctness
+
+The UI escapes upstream content before custom HTML rendering and accepts only
+allowlisted HTTPS source links without credentials or lookalike hosts. SEC
+source cards expose company, ticker, form, accession, filed date, period,
+section, snippet, and safe filing link. Demo source cards state that an SEC
+browsing link does not support a synthetic claim.
+
+Search implements keyboard and assistive-technology combobox semantics. Themes
+include visible focus, 44-pixel touch targets, reduced-motion behavior, mobile
+safe areas, and chart boundaries that reject empty or non-finite data. A
+negative rating can include one bounded reason and an optional 1,000-character
+comment. Positive ratings carry no stale negative detail.
+
+## 8. Release evidence stays honest
+
+The checked-in runner now defaults to 68 numeric, 30 narrative, and 30
+unanswerable cases, validates IDs before subsetting, checks exact evidence
+identity, records code/model/config/corpus/dataset provenance, supports repeats,
+and writes collision-safe artifacts.
+
+The 30 blind human grades remain deliberately unfinished and untouched by this
+branch. No paid release benchmark was run, and no external cloud deployment
+was performed. `eval/results/benchmark.json` predates v1.2 hardening. It and the
+quality percentages in `class-report.md` are historical development results,
+not claims about this release.
+
+## Explicit departures from v1.1
+
+1. “Any filer, lazy ingestion” no longer means a public selection can trigger
+   ingestion. Directory discovery can cover any filer, but corpus writes are
+   operator-controlled by default.
+2. Web search is permitted only as a separately rendered, source-bound,
+   opt-in background card. It is not a filing-answer tool or eval input.
+3. The fixed LangGraph pipeline is the product path. Agent and CrewAI modules
+   remain experiments and are not deployment dependencies.
+4. “Cached forever” applies only to integrity-checked immutable SEC source
+   bytes. Derived answers have bounded TTL/size, and raw query/checkpoint
+   content has an operator-run retention lifecycle.

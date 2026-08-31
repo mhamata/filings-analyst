@@ -1,47 +1,97 @@
-# Build Handoff
+# End-to-end hardening handoff
 
-## Objective
+## Outcome
 
-Turn the existing SEC filings analyst into a trustworthy, reproducible, operator-ready local product. Complete every finding from the 2026-08-30 project audit except the 30 blind human grades. Do not perform a paid production deployment as part of this branch.
+The audited local roadmap is implemented on
+`codex/end-to-end-hardening`, based on `222d3c5`. The product now has an
+explicit data trust boundary, exact evidence identity, fail-closed answer
+verification, resilient SEC ingestion, Tier 2 extraction/reconciliation, a
+durable watcher, bounded answer execution, privacy retention, reproducible
+local/CI infrastructure, and a safe accessible UI.
 
-## Current state
+The current decision record is [DECISIONS-v1.2.md](DECISIONS-v1.2.md). The
+implementation ledger is [SHIPPED.md](SHIPPED.md). Do not use the original
+audit corpus counts as release inventory; `make health` is the source of truth
+for the database an operator is actually running.
 
-- Base commit: `222d3c5`
-- Delivery branch: `codex/end-to-end-hardening`
-- Stack: Python, Streamlit, LangGraph/LangChain/OpenAI, PostgreSQL, pgvector
-- Baseline: 58 automated tests passed during the audit
-- Existing corpus observed during the audit: 8 companies, 24 filings, 2,657 chunks, 205,007 Tier 1 facts, 0 Tier 2 facts
-- Existing calibration state: 5 of 30 blind human grades; these rows are out of scope and must remain unchanged
+## Deliberately unfinished
 
-## Product invariants
+Only these release activities were left outside the branch:
 
-1. The UI must never call synthetic data live data.
-2. A financial claim is displayable only when its exact source identity is preserved.
-3. Comparisons must be period-compatible, not merely the latest value found for each company.
-4. Unsupported claims fail closed with a useful explanation.
-5. Ingestion and monitoring are operator capabilities, disabled for public users by default.
-6. Every corpus mutation is idempotent, observable, and versioned.
-7. The fixed LangGraph pipeline remains the product path; agentic and CrewAI modules remain optional experiments.
+1. Complete the 30 blind human grades and run judge calibration. The five
+   existing grade rows and the 30-row calibration file were left untouched.
+2. Run a paid release benchmark against the desired live corpus/models. The
+   checked-in old benchmark is historical and its percentages are not v1.2
+   quality claims.
+3. Provision and deploy external cloud infrastructure. This branch creates no
+   cloud account, managed database, DNS record, tunnel, or paid model resource.
 
-## Work units
-
-1. Trust contract and UI session behavior
-2. Facts, comparisons, recency, citations, and verifier
-3. Shared SEC limiter and resilient ingestion jobs
-4. Tier 2 extraction, reconciliation, watcher, and operations
-5. Dependency locking, Compose, migration ledger, CI, telemetry, and evaluation
-6. Full automated and UI QA, risk review, and documentation
-
-## Verification commands
+## Local acceptance
 
 ```bash
-pytest -q
-python -m compileall -q app.py fa ui eval tests
-python -m pip check
+make bootstrap
+make check
+make health
+.venv/bin/python -m fa.operations freshness --json
+.venv/bin/python -m fa.privacy cleanup
 ```
 
-Integration and UI commands will be added once their checked-in harnesses exist.
+`make check` validates all checked-in golden IDs, runs the offline unit suite
+and the integration suite, compiles sources, and checks dependency consistency.
+Integration writes are allowed only when `TEST_DATABASE_URL` names the
+disposable database `filings_analyst_test`. CI supplies that database and
+applies the complete migration ledger.
+
+The freshness command exits nonzero for a breach, partial/unmeasured window,
+empty window, or unavailable database. That is deliberate so an operator can
+use it as a release/monitoring gate. The privacy command is dry-run by default.
+
+## Live acceptance
+
+Before a live smoke test:
+
+1. Set `APP_MODE=live`, a real `SEC_USER_AGENT` with a monitored email, a
+   production-safe `DATABASE_URL`, and an OpenAI key or BYOK policy.
+2. Apply `make migrate` and confirm `make health` reports `ready`.
+3. Ingest a bounded company sample with
+   `make ingest TICKER=AAPL SINCE=2024-01-01 LIMIT=4`.
+4. Ask one numeric, one comparison, one narrative, and one unsupported
+   question. Confirm complete filing identity in source cards and an explicit
+   refusal when evidence is missing.
+5. Run `make watch-once`, then inspect health and freshness again. Confirm live
+   “What’s New” rows show acceptance-to-index lag as met, missed, or unmeasured.
+6. Submit helpful and not-helpful feedback. Confirm a negative reason/comment
+   persists and a positive rating carries no negative detail.
+
+No step above authorizes a paid full benchmark or cloud deployment.
+
+## Operations after handoff
+
+```bash
+# One bounded watcher pass
+make watch-once
+
+# Continuous watcher, after deliberately enabling it
+WATCHER_ENABLED=1 .venv/bin/python -m fa.watcher --poll --poll-seconds 300
+
+# Freshness over a bounded recent window
+.venv/bin/python -m fa.operations freshness --json --lookback-days 30 --limit 200
+
+# Preview, then apply one privacy-retention batch
+.venv/bin/python -m fa.privacy cleanup
+.venv/bin/python -m fa.privacy cleanup --apply
+```
+
+Schedule retention externally and repeat applied batches until every changed
+row count is zero. Keep public ingestion and the watcher disabled in the web
+process.
 
 ## Rollback
 
-Each unit is committed separately with a conventional commit. Code rollback is a normal commit revert. Database changes are additive migrations; each migration must include a documented down strategy, but production rollback is not executed by this branch.
+Code units are small conventional commits and can be reverted with a new
+revert commit. SQL changes are additive numbered migrations with rollback
+notes in each file. Do not edit a migration that has been applied: the ledger
+stores its SHA-256 and rejects drift. A rollback that removes data, cached
+answers, feedback, or retention state requires an operator backup and an
+explicit maintenance window; this branch did not execute a production
+rollback.
