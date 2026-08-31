@@ -962,10 +962,36 @@ def _claim_unit_matches(claim: str, fact_unit: str) -> bool:
 
 
 def _sentence_matches(text: str):
-    """Yield sentence-like spans without treating decimal points as stops."""
-    return (match for match in re.finditer(
-        r".*?(?:[.!?](?=\s|$)|\n|$)", text, re.DOTALL)
-        if match.group(0))
+    """Yield citation- and company-suffix-aware sentence-like spans."""
+    company_suffixes = (
+        "Inc", "Incorporated", "Corp", "Corporation", "Co", "Company",
+        "Ltd", "Limited", "LLC", "PLC",
+    )
+    trailing_citations = r"(?:[ \t]*\[(?:[Ff])?\d+\])*"
+    non_suffix_period = "".join(
+        rf"(?<!\b(?i:{re.escape(suffix)}))"
+        for suffix in company_suffixes
+    )
+    suffix_period = "(?:" + "|".join(
+        rf"(?<=\b(?i:{re.escape(suffix)}))"
+        for suffix in company_suffixes
+    ) + ")"
+    pattern = re.compile(
+        r".*?(?:"
+        + non_suffix_period
+        + r"\."
+        + trailing_citations
+        + r"(?=\s|$)|"
+        + suffix_period
+        + r"\."
+        + trailing_citations
+        + r'(?=$|[ \t]+(?=[A-Z0-9$"“‘(\[]))|'
+        + r"[!?]"
+        + trailing_citations
+        + r"(?=\s|$)|\n|$)",
+        re.DOTALL,
+    )
+    return (match for match in pattern.finditer(text) if match.group(0))
 
 
 def _value_matches(claim: float, fact: float) -> bool:
@@ -1078,7 +1104,7 @@ _STRUCTURED_PREFIX_WORDS = {
 }
 _STRUCTURED_CONNECTOR_WORDS = _STRUCTURED_PREFIX_WORDS | {
     "amounted", "are", "is", "reached", "stood", "to", "totaled",
-    "totalled", "was", "were",
+    "totalled", "was", "were", "last",
 }
 
 
@@ -1099,8 +1125,10 @@ def _identity_words(fact: dict) -> set[str]:
 
 def _structured_metric_subject_is_exact(text: str, fact: dict) -> bool:
     claims = list(_CLAIM_RE.finditer(text))
-    if len(claims) != 1:
+    if not claims:
         return False
+    # A draft may state one fact in rounded and exact form. The caller still
+    # checks every numeric rendering against the same evidence value and unit.
     claim_start = claims[0].start()
     metric = str(fact.get("metric") or "")
     identity_words = _identity_words(fact)
@@ -1113,7 +1141,7 @@ def _structured_metric_subject_is_exact(text: str, fact: dict) -> bool:
             )) - identity_words
             connector_words = set(re.findall(
                 r"[a-z][a-z&-]*", text[end:claim_start].casefold()
-            ))
+            )) - identity_words
             if (
                 prefix_words <= _STRUCTURED_PREFIX_WORDS
                 and connector_words <= _STRUCTURED_CONNECTOR_WORDS

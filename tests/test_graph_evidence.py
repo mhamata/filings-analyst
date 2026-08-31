@@ -46,6 +46,32 @@ def _payload() -> dict:
     }
 
 
+def _tesla_revenue_payload() -> dict:
+    tesla = {
+        **_evidence(
+            "F1", "TSLA", 1318605, 28_236_000_000,
+            "0001628280-26-049270",
+        ),
+        "company": "Tesla, Inc.",
+        "start": "2026-04-01",
+        "end": "2026-06-30",
+        "filed": "2026-07-23",
+        "frame": "CY2026Q2",
+        "primary_doc": "tsla-20260630.htm",
+    }
+    return {
+        "metric": "revenue",
+        "period": "quarter",
+        "frame": "CY2026Q2",
+        "per_company": [{
+            "company": "Tesla, Inc.",
+            "ticker": "TSLA",
+            "cik": 1318605,
+            "results": [tesla],
+        }],
+    }
+
+
 def test_verifier_rejects_a_value_bound_to_the_wrong_company_fact():
     state = {
         "draft": "AAPL revenue was $200 million in Q1 2026 [F1].",
@@ -83,6 +109,66 @@ def test_verifier_accepts_company_period_value_and_exact_fact_marker():
     result = graph.verify(state)
 
     assert result["answer"] == state["draft"]
+
+
+@pytest.mark.parametrize("draft", [
+    (
+        "TSLA’s revenue in the last quarter was $28.2 billion "
+        "($28,236,000,000) for Tesla, Inc.’s quarter ended June 30, 2026, "
+        "as reported in its 10-Q filed July 23, 2026 "
+        "(SEC frame CY2026Q2). [F1]"
+    ),
+    (
+        "TSLA’s revenue for Tesla, Inc. for the quarter ended 2026-06-30 "
+        "was $28.2 billion ($28,236,000,000) [F1]."
+    ),
+])
+def test_verifier_accepts_production_shaped_tsla_revenue_drafts(draft):
+    state = {
+        "draft": draft,
+        "facts_payload": _tesla_revenue_payload(),
+        "blocks": [],
+        "retries": 0,
+        "analysis": {"latest": True},
+    }
+
+    result = graph.verify(state)
+
+    assert result["answer"] == draft
+
+
+def test_verifier_rejects_mixed_values_in_one_fact_bound_clause():
+    state = {
+        "draft": (
+            "TSLA’s revenue for Tesla, Inc. for the quarter ended 2026-06-30 "
+            "was $28.2 billion ($29,236,000,000) [F1]."
+        ),
+        "facts_payload": _tesla_revenue_payload(),
+        "blocks": [],
+        "retries": 0,
+        "analysis": {"latest": True},
+    }
+
+    result = graph.verify(state)
+
+    assert "$29,236,000,000) does not match [F1]" in result["feedback"]
+
+
+def test_verifier_rejects_an_unrelated_company_between_metric_and_value():
+    state = {
+        "draft": (
+            "TSLA’s revenue for Ford Motor Co. for the quarter ended 2026-06-30 "
+            "was $28.2 billion ($28,236,000,000) [F1]."
+        ),
+        "facts_payload": _tesla_revenue_payload(),
+        "blocks": [],
+        "retries": 0,
+        "analysis": {"latest": True},
+    }
+
+    result = graph.verify(state)
+
+    assert "[F1] does not name revenue" in result["feedback"]
 
 
 def test_verifier_rejects_a_numeric_answer_without_an_exact_fact_marker():
@@ -375,6 +461,35 @@ def test_narrative_verifier_accepts_source_bound_sentences_and_numbers():
     result = graph.verify(state)
 
     assert result["answer"] == state["draft"]
+
+
+def test_narrative_verifier_keeps_a_trailing_citation_with_a_company_suffix():
+    draft = "Meta Platforms, Inc. expanded capacity. [1]"
+    state = {
+        "draft": draft,
+        "facts_payload": None,
+        "blocks": [{"n": 1, "text": "Meta Platforms, Inc. expanded capacity."}],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert result["answer"] == draft
+
+
+def test_narrative_verifier_still_rejects_a_separate_unsupported_sentence():
+    state = {
+        "draft": (
+            "The filer is Meta Platforms, Inc. [1] Margins also changed."
+        ),
+        "facts_payload": None,
+        "blocks": [{"n": 1, "text": "The filer is Meta Platforms, Inc."}],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "every factual sentence must include" in result["feedback"]
 
 
 def test_narrative_verifier_cannot_hide_a_claim_behind_abstention_wording():
