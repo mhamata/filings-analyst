@@ -1,7 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 
-from fa import pipeline
+from fa import operations, pipeline
 
 
 class _Connection:
@@ -119,13 +119,13 @@ def test_metric_series_resolves_ticker_aliases(monkeypatch):
 def test_filing_freshness_uses_form_specific_targets():
     accepted = datetime(2026, 8, 20, 12, tzinfo=timezone.utc)
 
-    assert pipeline._filing_freshness(
+    assert operations.filing_freshness(
         "8-K", accepted, accepted + timedelta(minutes=45)
     ) == (
         "within_target",
         "Indexed 45m after SEC acceptance · met 1h target",
     )
-    assert pipeline._filing_freshness(
+    assert operations.filing_freshness(
         "10-Q", accepted, accepted + timedelta(hours=25)
     ) == (
         "breached",
@@ -137,7 +137,7 @@ def test_filing_freshness_never_guesses_missing_or_negative_timestamps():
     accepted = datetime(2026, 8, 20, 12, tzinfo=timezone.utc)
     unmeasured = ("unmeasured", "SEC acceptance-to-index time unmeasured")
 
-    assert pipeline._filing_freshness("8-K", None, accepted) == unmeasured
-    assert pipeline._filing_freshness(
+    assert operations.filing_freshness("8-K", None, accepted) == unmeasured
+    assert operations.filing_freshness(
         "8-K", accepted, accepted - timedelta(minutes=1)
     ) == unmeasured

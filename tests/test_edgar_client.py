@@ -1,7 +1,6 @@
 """EdgarClient behavior that must hold without ever touching the network."""
 import hashlib
 import json
-import time
 
 import pytest
 
@@ -37,20 +36,38 @@ class _Session:
 
 
 def test_token_bucket_lets_a_burst_through_instantly():
-    bucket = TokenBucket(rate=8.0, capacity=8)
-    start = time.monotonic()
+    current = 0.0
+    sleeps = []
+
+    def sleep(seconds):
+        nonlocal current
+        sleeps.append(seconds)
+        current += seconds
+
+    bucket = TokenBucket(
+        rate=8.0, capacity=8, clock=lambda: current, sleep=sleep
+    )
     for _ in range(8):
         bucket.take()
-    assert time.monotonic() - start < 0.05
+    assert sleeps == []
 
 
 def test_token_bucket_delays_the_request_after_the_burst():
-    bucket = TokenBucket(rate=8.0, capacity=8)
+    current = 0.0
+    sleeps = []
+
+    def sleep(seconds):
+        nonlocal current
+        sleeps.append(seconds)
+        current += seconds
+
+    bucket = TokenBucket(
+        rate=8.0, capacity=8, clock=lambda: current, sleep=sleep
+    )
     for _ in range(8):
         bucket.take()
-    start = time.monotonic()
     bucket.take()  # ninth immediate request must wait for a token
-    assert time.monotonic() - start > 0.08
+    assert sleeps == [pytest.approx(0.125)]
 
 
 def test_cache_path_is_deterministic_per_url(tmp_path):

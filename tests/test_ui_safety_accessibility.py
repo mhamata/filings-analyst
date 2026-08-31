@@ -12,6 +12,18 @@ from ui.components import _finite_frame, _metric_cards, _query_choice, _source_c
 THEME = Path(__file__).parent.parent / "ui" / "theme.py"
 
 
+def test_every_backend_failure_route_has_an_explicit_badge():
+    for route in (
+        "service_error",
+        "setup_required",
+        "invalid_request",
+        "service_busy",
+        "quota_exceeded",
+    ):
+        label, _color = components._route_badge(route)
+        assert label != "NARRATIVE · RETRIEVAL"
+
+
 def test_external_link_accepts_only_expected_https_host_family():
     link = safety.external_link(
         "Open filing", "https://www.sec.gov/Archives/example.htm",
@@ -164,7 +176,7 @@ def test_feedback_controls_require_a_persisted_query_and_bounded_reason_contract
     )
 
     assert 'or not result.get("query_id")' in source
-    assert 'max_chars=1_000' in source
+    assert 'max_chars=RATING_COMMENT_MAX_CHARS' in source
     assert 'reason=_NEGATIVE_FEEDBACK_REASONS[reason_label]' in source
 
 

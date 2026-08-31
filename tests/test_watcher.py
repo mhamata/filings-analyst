@@ -1,7 +1,10 @@
 """Behavioral watcher tests with no SEC, OpenAI, or live database traffic."""
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, datetime, timezone
+
+import pytest
 
 from fa import watcher
 from fa.job_queue import Job, LeaseOwnershipLost
@@ -14,6 +17,9 @@ class Result:
 
     def fetchall(self):
         return self.rows
+
+    def fetchone(self):
+        return self.rows[0] if self.rows else None
 
 
 class DiscoveryConnection:
@@ -29,6 +35,10 @@ class DiscoveryConnection:
                 ]
             )
         if normalized.startswith("insert into filings"):
+            return Result(rowcount=1)
+        if normalized.startswith("insert into corpus_versions"):
+            return Result([(12,)])
+        if normalized.startswith("update filings set corpus_version_id"):
             return Result(rowcount=1)
         raise AssertionError(normalized)
 
@@ -77,19 +87,20 @@ class FakeClient:
 
 
 class Ex99Connection:
-    def __init__(self):
-        self.query_count = 0
+    def __init__(self, available=None):
+        self.available = ["new-release"] if available is None else list(available)
         self.pending = None
+        self.completed = []
+        self.statements = []
 
     def execute(self, sql, params=()):
         if "select distinct f.accession" in sql:
-            self.query_count += 1
-            rows = [("existing-release",)]
-            if self.query_count > 1:
-                rows.append(("new-release",))
-            return Result(rows)
+            self.statements.append(" ".join(sql.lower().split()))
+            return Result([(accession,) for accession in self.available])
         if sql.lstrip().startswith("update ingestion_jobs"):
-            self.pending = params[0].obj["pending_tier2_accessions"]
+            checkpoint = params[0].obj
+            self.pending = checkpoint["pending_tier2_accessions"]
+            self.completed = checkpoint["completed_tier2_accessions"]
             return Result(rowcount=1)
         raise AssertionError(sql)
 
@@ -102,23 +113,19 @@ class Ex99Connection:
 
 class TransactionalEx99Connection:
     def __init__(self) -> None:
-        self.query_count = 0
-        self.show_new_after_ingest = True
+        self.available = ["release-a", "release-b"]
         self.pending = None
+        self.completed = []
         self.staged = []
         self.durable = []
 
     def execute(self, sql, params=()):
         if "select distinct f.accession" in sql:
-            self.query_count += 1
-            rows = [("existing-release",)]
-            if self.show_new_after_ingest and self.query_count > 1:
-                rows.extend([("release-a",), ("release-b",)])
-            elif not self.show_new_after_ingest:
-                rows.extend([("release-a",), ("release-b",)])
-            return Result(rows)
+            return Result([(accession,) for accession in self.available])
         if sql.lstrip().startswith("update ingestion_jobs"):
-            self.pending = params[0].obj["pending_tier2_accessions"]
+            checkpoint = params[0].obj
+            self.pending = checkpoint["pending_tier2_accessions"]
+            self.completed = checkpoint["completed_tier2_accessions"]
             return Result(rowcount=1)
         raise AssertionError(sql)
 
@@ -176,17 +183,78 @@ def test_discovery_queues_only_missing_or_retryable_eligible_filings(
         DiscoveryConnection(), FakeClient(), since=date(2026, 8, 1)
     )
 
-    assert [item["accession"] for item in enqueued] == [
-        "new-quarter",
-        "known-retryable",
-    ]
+    assert len(enqueued) == 1
+    assert enqueued[0]["accession"] == "new-quarter"
+    assert enqueued[0]["since_date"] == date(2026, 8, 17)
+    assert summary.jobs_enqueued == 1
+    assert summary.filings_discovered == 2
     assert summary.filings[0].acceptance_datetime == datetime(
         2026, 8, 20, 20, 15, tzinfo=timezone.utc
     )
 
 
-def test_execution_extracts_tier2_only_for_new_ex99_then_reconciles() -> None:
+def test_disabled_watcher_refuses_before_opening_the_database(monkeypatch) -> None:
+    monkeypatch.setattr(
+        watcher, "settings", replace(watcher.settings, watcher_enabled=False)
+    )
+    connections = []
+
+    with pytest.raises(RuntimeError, match="watcher is disabled"):
+        watcher.run_once(
+            since=date(2026, 8, 1),
+            max_jobs=1,
+            connect=lambda: connections.append(True),
+        )
+
+    assert connections == []
+
+
+def test_failed_watcher_pass_rolls_back_and_records_a_class_only_code(
+    monkeypatch,
+) -> None:
+    class RunConnection:
+        def __init__(self):
+            self.rollbacks = 0
+            self.closed = False
+
+        def rollback(self):
+            self.rollbacks += 1
+
+        def close(self):
+            self.closed = True
+
+    connection = RunConnection()
+    finished = []
+    monkeypatch.setattr(watcher, "_start_run", lambda *_args, **_kwargs: 7)
+    monkeypatch.setattr(
+        watcher,
+        "discover_filings",
+        lambda *_args, **_kwargs: (_ for _ in ()).throw(
+            TimeoutError("contains-sensitive-provider-detail")
+        ),
+    )
+    monkeypatch.setattr(
+        watcher,
+        "_finish_run",
+        lambda *_args, **kwargs: finished.append(kwargs),
+    )
+
+    with pytest.raises(TimeoutError):
+        watcher.run_once(
+            since=date(2026, 8, 1),
+            max_jobs=1,
+            force=True,
+            connect=lambda: connection,
+        )
+
+    assert connection.rollbacks == 1
+    assert connection.closed is True
+    assert finished == [{"status": "failed", "error_code": "TimeoutError"}]
+
+
+def test_execution_recovers_an_ingested_release_without_a_job_checkpoint() -> None:
     events = []
+    connection = Ex99Connection()
 
     def ingest(*args, **kwargs):
         events.append("ingest")
@@ -207,7 +275,7 @@ def test_execution_extracts_tier2_only_for_new_ex99_then_reconciles() -> None:
         return {"confirmed": 2, "conflict": 0, "awaiting_tier1": 0}
 
     result = watcher.execute_ticker_job(
-        Ex99Connection(),
+        connection,
         _ticker_job(),
         api_key="operator-key",
         ingest=ingest,
@@ -219,9 +287,11 @@ def test_execution_extracts_tier2_only_for_new_ex99_then_reconciles() -> None:
         ["new-release"],
         ["ingest", "extract:new-release:operator-key", "reconcile:42"],
     )
+    assert result["completed_tier2_accessions"] == ["new-release"]
+    assert "completed_job.result" in connection.statements[0]
 
 
-def test_no_key_pass_checkpoints_new_tier2_work_and_remains_retryable() -> None:
+def test_no_key_pass_defers_persisted_tier2_before_sec_ingestion() -> None:
     events = []
     connection = Ex99Connection()
 
@@ -230,7 +300,7 @@ def test_no_key_pass_checkpoints_new_tier2_work_and_remains_retryable() -> None:
             connection,
             _ticker_job(),
             api_key="",
-            ingest=lambda *args, **kwargs: {"failed": 0},
+            ingest=lambda *args, **kwargs: events.append("ingest") or {"failed": 0},
             extract=lambda *args, **kwargs: events.append("extract"),
             reconcile=lambda *args, **kwargs: events.append("reconcile") or {},
         )
@@ -241,14 +311,38 @@ def test_no_key_pass_checkpoints_new_tier2_work_and_remains_retryable() -> None:
 
     assert (connection.pending, events, retryable) == (
         ["new-release"],
-        ["reconcile"],
+        [],
         True,
     )
 
 
+def test_no_key_resumable_work_cannot_be_dead_lettered_by_an_ingest_error() -> None:
+    connection = Ex99Connection(available=[])
+    job = Job(**{
+        **_resumable_ticker_job().__dict__,
+        "attempts": 3,
+        "max_attempts": 3,
+    })
+
+    with pytest.raises(watcher.Tier2KeyUnavailable):
+        watcher.execute_ticker_job(
+            connection,
+            job,
+            api_key="",
+            ingest=lambda *args, **kwargs: pytest.fail(
+                "durable Tier 2 work must defer before SEC ingestion"
+            ),
+            extract=lambda *args, **kwargs: pytest.fail(
+                "missing-key work must not call the extractor"
+            ),
+            reconcile=lambda *args, **kwargs: {},
+        )
+
+    assert connection.pending == ["new-release"]
+
+
 def test_execution_resumes_checkpointed_tier2_after_a_worker_failure() -> None:
-    connection = Ex99Connection()
-    connection.query_count = -1  # both snapshots contain only the existing release
+    connection = Ex99Connection(available=[])
     extracted = []
 
     watcher.execute_ticker_job(
@@ -289,11 +383,12 @@ def test_two_accession_extraction_resumes_at_the_first_unfinished_accession() ->
     resumed_job = Job(
         **{
             **_ticker_job().__dict__,
-            "result": {"pending_tier2_accessions": list(connection.pending)},
+            "result": {
+                "pending_tier2_accessions": list(connection.pending),
+                "completed_tier2_accessions": list(connection.completed),
+            },
         }
     )
-    connection.query_count = 0
-    connection.show_new_after_ingest = False
 
     def resumed_extract(deferred_connection, accession, **_kwargs):
         model_calls.append(accession)
@@ -314,6 +409,7 @@ def test_two_accession_extraction_resumes_at_the_first_unfinished_accession() ->
         ["release-a", "release-b"],
         [],
     )
+    assert connection.completed == ["release-a", "release-b"]
 
 
 class FakeHeartbeat:
@@ -388,6 +484,47 @@ def test_ownership_loss_never_marks_the_old_workers_job_complete_or_failed(
     )
 
     assert (summary.jobs_ownership_lost, failed) == (1, [])
+
+
+def test_missing_operator_key_defers_without_using_the_failure_budget(
+    monkeypatch,
+) -> None:
+    jobs = iter([_ticker_job(), None])
+    deferred = []
+    failed = []
+    monkeypatch.setattr(watcher, "recover_expired_leases", lambda *args, **kwargs: 0)
+    monkeypatch.setattr(watcher, "claim_job", lambda *args, **kwargs: next(jobs))
+    monkeypatch.setattr(
+        watcher,
+        "defer_job",
+        lambda _connection, job, error: deferred.append((job.id, type(error).__name__))
+        or type("Disposition", (), {
+            "status": "retry_wait",
+            "error_code": "Tier2KeyUnavailable",
+        })(),
+    )
+    monkeypatch.setattr(
+        watcher, "fail_job", lambda *args, **kwargs: failed.append(True)
+    )
+    monkeypatch.setattr(watcher, "record_event", lambda *args, **kwargs: None)
+
+    summary = watcher.process_jobs(
+        ProcessConnection(),
+        max_jobs=2,
+        executor=lambda *args, **kwargs: (_ for _ in ()).throw(
+            watcher.Tier2KeyUnavailable("operator key unavailable")
+        ),
+        heartbeat_factory=FakeHeartbeat,
+        heartbeat_connect=lambda: object(),
+    )
+
+    assert deferred == [(3, "Tier2KeyUnavailable")]
+    assert failed == []
+    assert (summary.jobs_deferred, summary.jobs_retrying, summary.jobs_failed) == (
+        1,
+        1,
+        0,
+    )
 
 
 def test_polling_rejects_an_interval_that_could_hammer_sec() -> None:

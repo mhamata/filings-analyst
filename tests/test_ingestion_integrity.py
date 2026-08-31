@@ -1,7 +1,11 @@
 """Ingestion accounting and ticker identity behavior without external services."""
 from __future__ import annotations
 
+from datetime import date
 from types import SimpleNamespace
+
+import pytest
+from langchain_core.documents import Document
 
 from fa import facts, ingest
 
@@ -36,6 +40,11 @@ class _CursorConnection:
     def cursor(self):
         return self._cursor
 
+    def execute(self, statement, params):
+        assert "insert into corpus_versions" in statement
+        self.corpus_version_params = params
+        return _Cursor(row=(8,))
+
     def commit(self):
         self.commits += 1
 
@@ -63,6 +72,7 @@ def test_load_companyfacts_reports_only_rows_the_database_inserted():
     assert inserted == 1
     assert len(cursor.executed[0][1]) == 2
     assert connection.commits == 1
+    assert connection.corpus_version_params[0] == "Tier 1 companyfacts ingestion"
 
 
 class _RegisterConnection:
@@ -73,6 +83,8 @@ class _RegisterConnection:
 
     def execute(self, statement, params):
         self.calls.append((" ".join(statement.split()), params))
+        if statement.lstrip().startswith("insert into corpus_versions"):
+            return SimpleNamespace(fetchone=lambda: (9,))
         if statement.lstrip().startswith("update filings"):
             return SimpleNamespace(rowcount=1)
         return SimpleNamespace(rowcount=next(self.rowcounts))
@@ -99,6 +111,8 @@ def test_register_filings_counts_inserts_not_filings_seen():
 
     assert registered == 1
     assert connection.commits == 1
+    assert any("insert into corpus_versions" in sql for sql, _params in connection.calls)
+    assert any("set corpus_version_id" in sql for sql, _params in connection.calls)
 
 
 def test_register_filings_backfills_only_an_exact_sec_acceptance_time():
@@ -118,6 +132,7 @@ def test_register_filings_backfills_only_an_exact_sec_acceptance_time():
     assert registered == 0
     assert connection.calls[1][1] == (acceptance, "existing")
     assert "acceptance_datetime is null" in connection.calls[1][0]
+    assert not any("insert into corpus_versions" in sql for sql, _params in connection.calls)
 
 
 class _RecordingConnection:
@@ -152,3 +167,80 @@ def test_lookup_company_resolves_a_normalized_alias():
     assert company == (42, "Alphabet Inc.", "GOOG")
     _statement, params = cursor.executed[0]
     assert params == ("GOOGL", "GOOGL", "GOOGL")
+
+
+class _FilingResult:
+    def __init__(self, row):
+        self.row = row
+
+    def fetchone(self):
+        return self.row
+
+
+class _PreMutationConnection:
+    def __init__(self):
+        self.calls = []
+
+    def execute(self, statement, params):
+        self.calls.append((" ".join(statement.split()), params))
+        if len(self.calls) > 1:
+            raise AssertionError("corpus mutation happened before validation")
+        return _FilingResult(
+            (42, "10-Q", date(2026, 8, 1), date(2026, 6, 30),
+             "quarterly.htm", "Acme Corp")
+        )
+
+
+class _TwoChunkSplitter:
+    def split_filing(self, *_args, **_kwargs):
+        return [
+            Document(page_content="first", metadata={"header": "first"}),
+            Document(page_content="second", metadata={"header": "second"}),
+        ]
+
+
+def test_ingest_rejects_a_short_embedding_response_before_corpus_mutation(
+    monkeypatch,
+):
+    connection = _PreMutationConnection()
+    client = SimpleNamespace(document=lambda *_args: b"<p>filing</p>")
+    embedder = SimpleNamespace(
+        embed_documents=lambda _texts: [[0.0] * ingest.settings.embed_dim]
+    )
+    monkeypatch.setattr(ingest, "html_to_text", lambda _html: "filing text")
+    monkeypatch.setattr(ingest, "split_items", lambda *_args: ["section"])
+
+    with pytest.raises(
+        ingest.IngestionIntegrityError,
+        match="different number of vectors than chunks",
+    ):
+        ingest.ingest_filing(
+            connection,
+            client,
+            embedder,
+            _TwoChunkSplitter(),
+            "0000000042-26-000001",
+        )
+
+    assert len(connection.calls) == 1
+
+
+@pytest.mark.parametrize(
+    ("vector", "message"),
+    [
+        ([0.0] * 4, "dimension 4"),
+        ([0.0] * 1535 + [float("nan")], "non-finite"),
+    ],
+)
+def test_embedding_batch_rejects_invalid_vector_shape_or_values(vector, message):
+    documents = [Document(page_content="filing", metadata={})]
+
+    with pytest.raises(ingest.IngestionIntegrityError, match=message):
+        ingest._validate_embedding_batch(documents, [vector])
+
+
+def test_embedding_batch_rejects_an_empty_parsed_filing():
+    with pytest.raises(
+        ingest.IngestionIntegrityError, match="no indexable chunks"
+    ):
+        ingest._validate_embedding_batch([], [])

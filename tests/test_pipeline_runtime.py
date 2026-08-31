@@ -8,9 +8,11 @@ from datetime import date
 from types import SimpleNamespace
 
 import pytest
+from langchain_core.messages import AIMessage
 
-from fa import pipeline
-from fa.operations import HealthSnapshot
+from eval.metrics import numeric_evidence_details
+from fa import agent_graph, pipeline
+from fa.operations import ServingReadinessSnapshot
 
 
 class _ConcurrentGraph:
@@ -57,7 +59,7 @@ class _ConcurrentAgentGraph:
         self.maximum_active = 0
         self.lock = threading.Lock()
 
-    def stream(self, state, stream_mode):
+    def stream(self, state, stream_mode, config=None):
         with self.lock:
             self.active += 1
             self.maximum_active = max(self.maximum_active, self.active)
@@ -67,6 +69,20 @@ class _ConcurrentAgentGraph:
             "answer": "grounded", "route": "agent", "citations": [], "steps": 1}}
         with self.lock:
             self.active -= 1
+
+
+class _BoundEvidenceAgentGraph:
+    def __init__(self, result):
+        self.result = result
+
+    def stream(self, state, stream_mode, config=None):
+        yield {"finish": self.result}
+
+
+class _FailingAgentGraph:
+    def stream(self, state, stream_mode, config=None):
+        raise RuntimeError("agent failed")
+        yield
 
 
 def _allow_offline_answers(monkeypatch, graph) -> None:
@@ -92,6 +108,31 @@ def test_two_answer_requests_can_execute_at_the_same_time(monkeypatch):
     assert {result["answer"] for result in results} == {"one", "two"}
 
 
+def test_byok_answers_enforce_provider_limits_without_a_spend_reservation(
+    monkeypatch,
+):
+    observations = []
+
+    class Graph:
+        def stream(self, state, config, stream_mode):
+            budget = pipeline.model_budget.current_budget()
+            observations.append((budget, bool(config.get("callbacks"))))
+            yield "updates", {"finish": {
+                "answer": "grounded", "route": "narrative", "citations": [],
+            }}
+
+    _allow_offline_answers(monkeypatch, Graph())
+
+    result = pipeline.answer(
+        "What did the filing say?", session_id="byok", api_key="sk-user-key"
+    )
+
+    assert result["answer"] == "grounded"
+    assert observations[0][0] is not None
+    assert observations[0][0].max_calls == pipeline.settings.answer_max_model_calls
+    assert observations[0][1] is True
+
+
 def test_two_agent_requests_can_execute_at_the_same_time(monkeypatch):
     graph = _ConcurrentAgentGraph(threading.Barrier(2))
     monkeypatch.setattr(pipeline, "_effective_key", lambda _key: "test-key")
@@ -108,6 +149,195 @@ def test_two_agent_requests_can_execute_at_the_same_time(monkeypatch):
             lambda value: pipeline.answer_agent(value, session_id=value), ["one", "two"]))
 
     assert graph.maximum_active == 2
+
+
+def test_answer_agent_returns_exact_source_bound_numeric_evidence(monkeypatch):
+    fact = {
+        "evidence_id": "F1",
+        "metric": "revenue",
+        "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+        "value": 94_036_000_000,
+        "unit": "USD",
+        "start": "2025-03-30",
+        "end": "2025-06-28",
+        "filed": "2025-08-01",
+        "form": "10-Q",
+        "taxonomy": "us-gaap",
+        "accession": "0000320193-26-000020",
+        "primary_doc": "aapl-20250628.htm",
+        "cik": 320193,
+        "ticker": "AAPL",
+        "company": "Apple Inc.",
+        "source": {
+            "cik": 320193,
+            "taxonomy": "us-gaap",
+            "accession": "0000320193-26-000020",
+            "form": "10-Q",
+            "period_end": "2025-06-28",
+            "primary_doc": "aapl-20250628.htm",
+        },
+        "derived": False,
+        "tier": 1,
+    }
+    finished = agent_graph.finish({
+        "messages": [AIMessage(content=(
+            "Apple revenue for the period ended June 28, 2025 was "
+            "$94.036 billion [F1]."
+        ))],
+        "blocks": [],
+        "fact_evidence": [{
+            "company": {"company": "Apple Inc.", "ticker": "AAPL", "cik": 320193},
+            "result": fact,
+        }],
+    })
+    monkeypatch.setattr(pipeline, "_effective_key", lambda _key: "test-key")
+    monkeypatch.setattr(
+        pipeline, "_get_agent_graph", lambda: _BoundEvidenceAgentGraph(finished)
+    )
+    monkeypatch.setattr(
+        pipeline, "_reserve_question",
+        lambda *args, **kwargs: pipeline._Reservation(True),
+    )
+    monkeypatch.setattr(pipeline, "_record_usage", lambda *args, **kwargs: None)
+    monkeypatch.setattr(pipeline, "_log_query", lambda *args, **kwargs: None)
+
+    result = pipeline.answer_agent("What was Apple's revenue?")
+    details = numeric_evidence_details(result, {
+        "expected_value": 94_036_000_000,
+        "unit": "USD",
+        "tickers": ["AAPL"],
+        "expected_cik": 320193,
+        "expected_accession": "0000320193-26-000020",
+        "period_end": "2025-06-28",
+        "metric": "revenue",
+    })
+
+    assert details["passed"] is True
+
+
+def test_agent_finish_rejects_a_number_that_does_not_match_its_fact():
+    fact = {
+        "evidence_id": "F1",
+        "metric": "revenue",
+        "concept": "Revenues",
+        "value": 100_000_000,
+        "unit": "USD",
+        "end": "2026-06-30",
+        "filed": "2026-08-01",
+        "form": "10-Q",
+        "taxonomy": "us-gaap",
+        "accession": "0000000042-26-000001",
+        "primary_doc": "acme.htm",
+        "cik": 42,
+        "ticker": "ACME",
+        "company": "Acme Inc.",
+        "tier": 1,
+    }
+
+    result = agent_graph.finish({
+        "messages": [AIMessage(content=(
+            "Acme revenue for the period ended June 30, 2026 was "
+            "$999 billion [F1]."
+        ))],
+        "blocks": [],
+        "fact_evidence": [{
+            "company": {"company": "Acme Inc.", "ticker": "ACME", "cik": 42},
+            "result": fact,
+        }],
+    })
+
+    assert result["verification_failed"] is True
+    assert result["citations"] == []
+
+
+def test_agent_finish_keeps_a_citation_for_a_lowercase_fact_marker():
+    fact = {
+        "evidence_id": "F1",
+        "metric": "revenue",
+        "concept": "Revenues",
+        "value": 100_000_000,
+        "unit": "USD",
+        "end": "2026-03-31",
+        "filed": "2026-04-20",
+        "frame": "CY2026Q1",
+        "form": "10-Q",
+        "taxonomy": "us-gaap",
+        "accession": "0000000042-26-000001",
+        "primary_doc": "acme.htm",
+        "cik": 42,
+        "ticker": "ACME",
+        "company": "Acme Inc.",
+        "tier": 1,
+    }
+
+    result = agent_graph.finish({
+        "messages": [AIMessage(content=(
+            "ACME revenue was $100 million in Q1 2026 [f1]."
+        ))],
+        "blocks": [],
+        "fact_evidence": [{
+            "company": {"company": "Acme Inc.", "ticker": "ACME", "cik": 42},
+            "result": fact,
+        }],
+    })
+
+    assert result.get("verification_failed") is not True
+    assert result["tier"] == 1
+    assert [citation["evidence_id"] for citation in result["citations"]] == ["F1"]
+
+
+def test_agent_exhaustion_surfaces_its_final_model_usage(monkeypatch):
+    response = AIMessage(
+        content="The available evidence is incomplete.",
+        usage_metadata={
+            "input_tokens": 100, "output_tokens": 20, "total_tokens": 120,
+        },
+        response_metadata={"model_name": pipeline.settings.gen_model},
+    )
+
+    class Model:
+        def invoke(self, messages):
+            return response
+
+    monkeypatch.setattr(agent_graph, "_model", lambda: Model())
+    pending = AIMessage(content="", tool_calls=[{
+        "name": "search_filings", "args": {"query": "risk"}, "id": "call-1",
+    }])
+
+    result = agent_graph.finish({
+        "messages": [pending],
+        "blocks": [],
+        "fact_evidence": [],
+    })
+    usage = {"input_tokens": 0, "output_tokens": 0,
+             "total_tokens": 0, "models": {}}
+    for message in result["messages"]:
+        pipeline._merge_usage(usage, message, {"langgraph_node": "finish"})
+
+    assert result["messages"] == [response]
+    assert usage["total_tokens"] == 120
+
+
+def test_agent_execution_failure_refunds_and_releases_its_slot(monkeypatch):
+    semaphore = threading.BoundedSemaphore(1)
+    refunds = []
+    monkeypatch.setattr(pipeline, "_effective_key", lambda _key: "test-key")
+    monkeypatch.setattr(pipeline, "_get_agent_graph", lambda: _FailingAgentGraph())
+    monkeypatch.setattr(
+        pipeline, "_reserve_question",
+        lambda *args, **kwargs: pipeline._Reservation(True),
+    )
+    monkeypatch.setattr(pipeline, "_refund_question", refunds.append)
+    monkeypatch.setattr(pipeline, "_record_usage", lambda *args, **kwargs: None)
+    monkeypatch.setattr(pipeline, "_log_query", lambda *args, **kwargs: None)
+    monkeypatch.setattr(pipeline, "_answer_slots", semaphore)
+
+    result = pipeline.answer_agent("What was revenue?")
+
+    assert result["error_code"] == "agent_execution_failed"
+    assert len(refunds) == 1
+    assert semaphore.acquire(blocking=False) is True
+    semaphore.release()
 
 
 def test_streaming_answer_records_first_token_latency(monkeypatch):
@@ -248,11 +478,14 @@ def test_session_quota_response_is_typed_and_does_not_run_the_graph(monkeypatch)
 
 
 def test_readiness_serves_a_usable_corpus_with_nonfatal_failures(monkeypatch):
-    snapshot = HealthSnapshot(
-        status="degraded", database="available", migrations="current",
-        ingested_filings=4, failed_filings=2, chunks=20, tier1_facts=30,
-        reasons=("2 filing ingestion failures need attention",))
-    monkeypatch.setattr(pipeline.operations, "health_snapshot", lambda: snapshot)
+    snapshot = ServingReadinessSnapshot(
+        status="ready_with_warnings", database="available", migrations="current",
+        has_companies=True, has_ingested_filings=True, has_chunks=True,
+        has_tier1_facts=True, has_ingestion_failures=True,
+        reasons=("filing ingestion failures need attention",))
+    monkeypatch.setattr(
+        pipeline.operations, "serving_readiness_snapshot", lambda: snapshot
+    )
 
     report = pipeline.readiness()
 
@@ -260,21 +493,25 @@ def test_readiness_serves_a_usable_corpus_with_nonfatal_failures(monkeypatch):
 
 
 def test_readiness_fails_closed_when_migrations_are_pending(monkeypatch):
-    snapshot = HealthSnapshot(
+    snapshot = ServingReadinessSnapshot(
         status="degraded", database="available", migrations="pending",
-        ingested_filings=4, chunks=20, tier1_facts=30,
+        has_companies=True, has_ingested_filings=True, has_chunks=True,
+        has_tier1_facts=True,
         reasons=("missing migrations: 005_answer_runtime_limits.sql",))
-    monkeypatch.setattr(pipeline.operations, "health_snapshot", lambda: snapshot)
+    monkeypatch.setattr(
+        pipeline.operations, "serving_readiness_snapshot", lambda: snapshot
+    )
 
     assert pipeline.readiness()["ready"] is False
 
 
 def test_readiness_fails_closed_when_the_corpus_is_empty(monkeypatch):
-    snapshot = HealthSnapshot(
+    snapshot = ServingReadinessSnapshot(
         status="degraded", database="available", migrations="current",
-        ingested_filings=0, chunks=0, tier1_facts=0,
         reasons=("no ingested filing chunks are available",))
-    monkeypatch.setattr(pipeline.operations, "health_snapshot", lambda: snapshot)
+    monkeypatch.setattr(
+        pipeline.operations, "serving_readiness_snapshot", lambda: snapshot
+    )
 
     assert pipeline.readiness()["ready"] is False
 
@@ -365,6 +602,7 @@ def test_operator_spend_guard_fails_closed_without_configured_prices(monkeypatch
         gen_output_cost_per_million_tokens=0,
         fast_input_cost_per_million_tokens=0,
         fast_output_cost_per_million_tokens=0,
+        embed_input_cost_per_million_tokens=0,
     )
     monkeypatch.setattr(pipeline, "settings", guarded)
     monkeypatch.setattr(
@@ -383,6 +621,7 @@ def test_operator_spend_guard_blocks_at_the_recorded_daily_limit(monkeypatch):
         gen_output_cost_per_million_tokens=2,
         fast_input_cost_per_million_tokens=1,
         fast_output_cost_per_million_tokens=2,
+        embed_input_cost_per_million_tokens=1,
     )
     connection = _UsageConnection(spend=5)
     monkeypatch.setattr(pipeline, "settings", guarded)
@@ -392,6 +631,112 @@ def test_operator_spend_guard_blocks_at_the_recorded_daily_limit(monkeypatch):
 
     assert reservation.error_code == "operator_daily_spend_limit"
     assert connection.rollbacks == 1
+
+
+def test_operator_spend_guard_reserves_the_bounded_maximum_before_model_work(
+    monkeypatch,
+):
+    guarded = replace(
+        pipeline.settings,
+        operator_daily_spend_limit_usd=5,
+        answer_max_input_tokens=1_000,
+        answer_max_model_calls=1,
+        model_max_output_tokens=100,
+        gen_input_cost_per_million_tokens=1,
+        gen_output_cost_per_million_tokens=2,
+        fast_input_cost_per_million_tokens=1,
+        fast_output_cost_per_million_tokens=2,
+        embed_input_cost_per_million_tokens=1,
+    )
+    connection = _UsageConnection(spend=0)
+    monkeypatch.setattr(pipeline, "settings", guarded)
+    monkeypatch.setattr(pipeline.db, "connect", lambda: connection)
+
+    reservation = pipeline._reserve_question("session", operator_funded=True)
+
+    upsert_params = next(
+        params
+        for statement, params in zip(connection.statements, connection.params)
+        if "returning question_count" in statement.lower()
+    )
+    assert reservation.reserved_cost_usd == pytest.approx(
+        pipeline._maximum_answer_cost_usd()
+    )
+    assert upsert_params[1] == pytest.approx(reservation.reserved_cost_usd)
+    assert upsert_params[2] == pytest.approx(reservation.reserved_cost_usd)
+
+
+def test_concurrent_near_limit_reservations_cannot_both_cross_the_ceiling(
+    monkeypatch,
+):
+    guarded = replace(
+        pipeline.settings,
+        operator_daily_spend_limit_usd=1,
+        answer_max_input_tokens=1_000,
+        answer_max_model_calls=1,
+        model_max_output_tokens=100,
+        gen_input_cost_per_million_tokens=1,
+        gen_output_cost_per_million_tokens=2,
+        fast_input_cost_per_million_tokens=1,
+        fast_output_cost_per_million_tokens=2,
+        embed_input_cost_per_million_tokens=1,
+    )
+    monkeypatch.setattr(pipeline, "settings", guarded)
+    reservation_cost = pipeline._maximum_answer_cost_usd()
+
+    class Ledger:
+        def __init__(self):
+            self.lock = threading.Lock()
+            self.spend = guarded.operator_daily_spend_limit_usd - 1.5 * reservation_cost
+
+        def connect(self):
+            ledger = self
+
+            class Connection:
+                held = False
+
+                def execute(self, statement, params=None):
+                    normalized = " ".join(str(statement).lower().split())
+                    if "pg_advisory_xact_lock" in normalized:
+                        ledger.lock.acquire()
+                        self.held = True
+                        return _Result()
+                    if "sum(cost_usd)" in normalized:
+                        return _Result((ledger.spend,))
+                    if "returning question_count" in normalized:
+                        ledger.spend += float(params[1])
+                        return _Result((1,))
+                    return _Result()
+
+                def _release(self):
+                    if self.held:
+                        self.held = False
+                        ledger.lock.release()
+
+                def commit(self):
+                    self._release()
+
+                def rollback(self):
+                    self._release()
+
+                def close(self):
+                    self._release()
+
+            return Connection()
+
+    ledger = Ledger()
+    monkeypatch.setattr(pipeline.db, "connect", ledger.connect)
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        reservations = list(executor.map(
+            lambda identity: pipeline._reserve_question(
+                identity, operator_funded=True
+            ),
+            ("first", "second"),
+        ))
+
+    assert sum(item.accepted for item in reservations) == 1
+    assert ledger.spend <= guarded.operator_daily_spend_limit_usd
 
 
 def test_usage_cost_uses_configured_prices_for_each_model(monkeypatch):
@@ -438,7 +783,10 @@ def test_internal_execution_failure_refunds_the_reserved_question(monkeypatch):
 
     assert result["error_code"] == "answer_execution_failed"
     assert refunded == [pipeline._usage_identity(
-        "test-key", operator_funded=pipeline._operator_key_is_in_use(None))]
+        "test-key",
+        operator_funded=pipeline._operator_key_is_in_use(None),
+        session_id="failed",
+    )]
 
 
 def test_same_byok_key_shares_quota_across_conversation_sessions(monkeypatch):
@@ -472,6 +820,19 @@ def test_same_byok_key_shares_quota_across_conversation_sessions(monkeypatch):
     ]
     assert "before-refresh" not in graph.thread_ids
     assert "after-refresh" not in graph.thread_ids
+
+
+def test_operator_funded_quota_is_isolated_per_browser_session():
+    first = pipeline._usage_identity(
+        "same-operator-key", operator_funded=True, session_id="browser-one"
+    )
+    second = pipeline._usage_identity(
+        "same-operator-key", operator_funded=True, session_id="browser-two"
+    )
+
+    assert first != second
+    assert "browser-one" not in first
+    assert "browser-two" not in second
 
 
 def test_quota_sql_receives_only_a_one_way_key_identity(monkeypatch):

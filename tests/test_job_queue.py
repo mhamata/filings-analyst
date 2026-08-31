@@ -4,13 +4,20 @@ from __future__ import annotations
 from datetime import date
 import threading
 
+import pytest
+
 from fa.job_queue import (
     Job,
     LeaseHeartbeat,
     LeaseOwnershipLost,
     claim_job,
+    checkpoint_job,
+    complete_job,
+    defer_job,
     enqueue_job,
+    fail_job,
     failure_disposition,
+    recover_expired_leases,
     safe_result,
 )
 
@@ -91,6 +98,24 @@ class HeartbeatConnection:
 
     def close(self):
         self.closed = True
+
+
+class MutationConnection:
+    def __init__(self, *, rowcount: int):
+        self.rowcount = rowcount
+        self.commits = 0
+        self.rollbacks = 0
+        self.statements = []
+
+    def execute(self, sql, params):
+        self.statements.append(" ".join(sql.lower().split()))
+        return Result(rowcount=self.rowcount)
+
+    def commit(self):
+        self.commits += 1
+
+    def rollback(self):
+        self.rollbacks += 1
 
 
 def _job(*, attempts: int, max_attempts: int = 3) -> Job:
@@ -201,3 +226,98 @@ def test_heartbeat_refuses_work_when_the_lease_token_no_longer_owns_the_job() ->
         ownership_was_rejected = False
 
     assert ownership_was_rejected and connection.closed
+
+
+@pytest.mark.parametrize(
+    ("rowcount", "expected", "commits", "rollbacks"),
+    [(1, True, 1, 0), (0, False, 0, 1)],
+)
+def test_checkpoint_commits_only_while_the_lease_is_owned(
+    rowcount, expected, commits, rollbacks
+) -> None:
+    connection = MutationConnection(rowcount=rowcount)
+
+    result = checkpoint_job(
+        connection,
+        _job(attempts=1),
+        {"pending_tier2_accessions": ["0001-00-000001"]},
+    )
+
+    assert result is expected
+    assert (connection.commits, connection.rollbacks) == (commits, rollbacks)
+
+
+def test_completion_with_a_stale_lease_token_does_not_succeed() -> None:
+    connection = MutationConnection(rowcount=0)
+
+    completed = complete_job(connection, _job(attempts=1), {"stored": 2})
+
+    assert completed is False
+    assert connection.commits == 1
+
+
+def test_expired_exhausted_leases_are_moved_to_the_dead_state() -> None:
+    connection = MutationConnection(rowcount=3)
+
+    recovered = recover_expired_leases(connection, lease_seconds=30)
+
+    assert recovered == 3
+    assert "status = 'retry_wait'" in connection.statements[0]
+    assert "pending_tier2_accessions" in connection.statements[0]
+    assert "status = 'dead'" in connection.statements[1]
+
+
+def test_expired_final_attempt_requeues_a_durable_tier2_obligation_first() -> None:
+    connection = MutationConnection(rowcount=1)
+
+    recover_expired_leases(connection, lease_seconds=30)
+
+    recovery = connection.statements[0]
+    assert "attempts = greatest(job.attempts - 1, 0)" in recovery
+    assert "filing.status = 'ingested'" in recovery
+    assert "document.doc_type = 'ex99'" in recovery
+    assert "completed_tier2_accessions" in recovery
+
+
+def test_failure_recording_refuses_a_stale_lease_token() -> None:
+    connection = MutationConnection(rowcount=0)
+
+    with pytest.raises(LeaseOwnershipLost):
+        fail_job(
+            connection,
+            _job(attempts=1),
+            TimeoutError("provider timeout"),
+            retryable=True,
+        )
+
+    assert connection.commits == 1
+
+
+def test_dependency_deferral_reverses_the_claim_attempt_and_keeps_work_retryable() -> None:
+    connection = MutationConnection(rowcount=1)
+
+    disposition = defer_job(
+        connection,
+        _job(attempts=3, max_attempts=3),
+        RuntimeError("operator key unavailable"),
+        retry_after_seconds=300,
+    )
+
+    assert disposition.status == "retry_wait"
+    assert disposition.retry_delay_seconds == 300
+    assert "attempts = greatest(attempts - 1, 0)" in connection.statements[0]
+    assert "status = 'retry_wait'" in connection.statements[0]
+    assert connection.commits == 1
+
+
+def test_dependency_deferral_refuses_a_stale_lease_token() -> None:
+    connection = MutationConnection(rowcount=0)
+
+    with pytest.raises(LeaseOwnershipLost):
+        defer_job(
+            connection,
+            _job(attempts=1),
+            RuntimeError("operator key unavailable"),
+        )
+
+    assert connection.commits == 1

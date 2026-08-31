@@ -1,6 +1,8 @@
 """Source-binding tests for optional web background."""
 from __future__ import annotations
 
+import pytest
+
 from fa.web_enrich import is_credible, source_bound_background
 
 
@@ -61,3 +63,114 @@ def test_credible_urls_must_use_clean_https_origins() -> None:
     assert is_credible("http://www.sec.gov/Archives/example") is False
     assert is_credible("https://sec.gov.evil.example/Archives/example") is False
     assert is_credible("https://user:password@sec.gov/Archives/example") is False
+
+
+def test_trusted_source_cannot_smuggle_financial_figures_or_predictions() -> None:
+    text = "Reuters says revenue was $999 billion and the stock will double."
+
+    result = source_bound_background(text, [
+        _annotation(text, "revenue was", "https://www.reuters.com/story"),
+    ])
+
+    assert result is None
+
+
+def test_trusted_source_cannot_smuggle_an_unscaled_currency_figure() -> None:
+    text = "Reuters reported that revenue was USD 999,000,000."
+
+    result = source_bound_background(text, [
+        _annotation(text, "revenue was", "https://www.reuters.com/story"),
+    ])
+
+    assert result is None
+
+
+def test_trusted_source_cannot_smuggle_an_eps_figure() -> None:
+    text = "Reuters reported that EPS was 3.40."
+
+    result = source_bound_background(text, [
+        _annotation(text, "EPS was", "https://www.reuters.com/story"),
+    ])
+
+    assert result is None
+
+
+def test_trusted_source_cannot_smuggle_a_spelled_out_financial_figure() -> None:
+    text = "Reuters says revenue was nine hundred million dollars."
+
+    result = source_bound_background(text, [
+        _annotation(text, "revenue was", "https://www.reuters.com/story"),
+    ])
+
+    assert result is None
+
+
+def test_trusted_source_cannot_smuggle_an_ebitda_figure() -> None:
+    text = "Reuters says adjusted EBITDA was $999 million."
+
+    result = source_bound_background(text, [
+        _annotation(text, "EBITDA was", "https://www.reuters.com/story"),
+    ])
+
+    assert result is None
+
+
+def test_trusted_source_cannot_smuggle_a_turnover_figure() -> None:
+    text = "Reuters says company turnover was USD 999 million."
+
+    result = source_bound_background(text, [
+        _annotation(text, "turnover was", "https://www.reuters.com/story"),
+    ])
+
+    assert result is None
+
+
+@pytest.mark.parametrize("text", [
+    "Reuters recommends accumulating the security.",
+    "Analysts rate the company a strong purchase.",
+    "Investors should purchase the company.",
+])
+def test_trusted_source_cannot_smuggle_advice_synonyms(text) -> None:
+    result = source_bound_background(text, [
+        _annotation(text, text.split()[1], "https://www.reuters.com/story"),
+    ])
+
+    assert result is None
+
+
+@pytest.mark.parametrize("text", [
+    "Reuters says the security offers an attractive entry point.",
+    "Reuters calls the security a compelling investment opportunity.",
+    "Reuters says the security merits accumulation.",
+    "Reuters says the security appears undervalued.",
+])
+def test_trusted_source_cannot_smuggle_investment_opinions(text) -> None:
+    result = source_bound_background(text, [
+        _annotation(text, "security", "https://www.reuters.com/story"),
+    ])
+
+    assert result is None
+
+
+@pytest.mark.parametrize("text", [
+    "Reuters says the company is worth owning.",
+    "Reuters says the company merits accumulation.",
+    "Reuters calls the company investable.",
+    "Reuters says the company is worth acquiring.",
+])
+def test_trusted_source_rejects_investment_opinion_word_families(text) -> None:
+    result = source_bound_background(text, [
+        _annotation(text, "company", "https://www.reuters.com/story"),
+    ])
+
+    assert result is None
+
+
+def test_trusted_source_cannot_smuggle_investment_advice() -> None:
+    text = "The report recommends investors buy the stock."
+
+    result = source_bound_background(text, [
+        _annotation(text, "recommends investors", "https://www.sec.gov/report"),
+    ])
+
+    assert result is None

@@ -146,3 +146,72 @@ def test_vector_column_preserves_the_1536_dimension_contract() -> None:
         ).fetchone()[0]
 
     assert formatted_type == "vector(1536)"
+
+
+def test_checkpoint_timestamp_validation_rejects_impossible_calendar_dates() -> None:
+    with psycopg.connect(_disposable_database_url()) as connection:
+        valid, impossible = connection.execute(
+            """select
+                 pg_input_is_valid(
+                   '2026-08-30T00:00:00Z', 'timestamp with time zone'
+                 ),
+                 pg_input_is_valid(
+                   '2099-02-31T00:00:00Z', 'timestamp with time zone'
+                 )"""
+        ).fetchone()
+
+    assert (valid, impossible) == (True, False)
+
+
+def test_session_identifiers_are_normalized_across_queries_and_checkpoints() -> None:
+    raw_identifier = "legacy-browser-session"
+    with psycopg.connect(_disposable_database_url()) as connection:
+        query_identifier = connection.execute(
+            """insert into queries (session_id, question)
+               values (%s, 'compatibility probe') returning session_id""",
+            (raw_identifier,),
+        ).fetchone()[0]
+
+        checkpoint_table_exists = connection.execute(
+            "select to_regclass('public.checkpoints')"
+        ).fetchone()[0]
+        if checkpoint_table_exists is None:
+            connection.execute(
+                """create table checkpoints (
+                     thread_id text not null,
+                     checkpoint_ns text not null default '',
+                     checkpoint_id text not null,
+                     parent_checkpoint_id text,
+                     type text,
+                     checkpoint jsonb not null,
+                     metadata jsonb not null default '{}',
+                     primary key (thread_id, checkpoint_ns, checkpoint_id)
+                   )"""
+            )
+        else:
+            connection.execute(
+                "alter table checkpoints disable trigger "
+                "checkpoints_normalize_thread_identifier"
+            )
+        connection.execute(
+            """insert into checkpoints
+                   (thread_id, checkpoint_ns, checkpoint_id, type,
+                    checkpoint, metadata)
+               values (%s, '', 'legacy-checkpoint', 'json',
+                       '{"v": 1, "ts": "2026-08-30T00:00:00+00:00", "id": "legacy"}',
+                       '{}')""",
+            (raw_identifier,),
+        )
+        migration = (db.SQL_DIR / "012_runtime_integrity_and_indexes.sql").read_text(
+            encoding="utf-8"
+        )
+        connection.execute(migration)
+        checkpoint_identifier = connection.execute(
+            """select thread_id from checkpoints
+               where checkpoint_id = 'legacy-checkpoint'"""
+        ).fetchone()[0]
+        connection.rollback()
+
+    assert query_identifier == checkpoint_identifier
+    assert query_identifier.startswith("session:v1:")
+    assert len(query_identifier) == len("session:v1:") + 64

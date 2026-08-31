@@ -90,6 +90,14 @@ def test_public_ingestion_is_disabled_by_default(monkeypatch):
     assert data.can_ingest() is False
 
 
+def test_public_ingestion_accepts_the_documented_true_spellings(monkeypatch):
+    monkeypatch.setattr(data, "runtime_status", _live_status)
+
+    for value in ("1", "true", "yes", "on"):
+        monkeypatch.setenv("ALLOW_PUBLIC_INGEST", value)
+        assert data.can_ingest() is True
+
+
 def test_live_answer_passes_ticker_context_and_explicit_web_opt_in(monkeypatch):
     captured = {}
 

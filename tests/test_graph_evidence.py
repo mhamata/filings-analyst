@@ -1,6 +1,8 @@
 from datetime import date
 from types import SimpleNamespace
 
+import pytest
+
 from fa import graph
 
 
@@ -123,6 +125,189 @@ def test_verifier_rejects_a_value_labeled_as_the_wrong_metric():
     assert "does not name revenue" in result["feedback"]
 
 
+def test_verifier_does_not_match_a_one_letter_ticker_inside_another_word():
+    ford = {
+        **_evidence("F1", "F", 37996, 100_000_000, "ford-accession"),
+        "company": "Ford Motor Company",
+    }
+    state = {
+        "draft": "GM revenue for Q1 2026 was $100 million [F1].",
+        "facts_payload": {"per_company": [{
+            "company": "Ford Motor Company", "ticker": "F", "cik": 37996,
+            "results": [ford],
+        }]},
+        "blocks": [],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "does not name F" in result["feedback"]
+
+
+def test_verifier_does_not_match_it_or_sales_inside_unrelated_words():
+    gartner = {
+        **_evidence("F1", "IT", 749251, 100_000_000, "gartner-accession"),
+        "company": "Gartner, Inc.",
+    }
+    state = {
+        "draft": "Apple digital Salesforce expense was $100 million in Q1 2026 [F1].",
+        "facts_payload": {"per_company": [{
+            "company": "Gartner, Inc.", "ticker": "IT", "cik": 749251,
+            "results": [gartner],
+        }]},
+        "blocks": [],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "does not name IT" in result["feedback"]
+    assert "does not name revenue" in result["feedback"]
+
+
+def test_verifier_requires_a_cashtag_or_company_name_for_a_short_ticker():
+    gartner = {
+        **_evidence("F1", "IT", 749251, 100_000_000, "gartner-accession"),
+        "company": "Gartner Inc.",
+    }
+    evidence = {"F1": gartner}
+
+    ambiguous = graph.fact_answer_discrepancies(
+        "Apple's IT revenue for Q1 2026 was $100 million [F1].",
+        evidence,
+    )
+    cashtag = graph.fact_answer_discrepancies(
+        "$IT revenue for Q1 2026 was $100 million [F1].",
+        evidence,
+    )
+    company = graph.fact_answer_discrepancies(
+        "Gartner revenue for Q1 2026 was $100 million [F1].",
+        evidence,
+    )
+
+    assert "[F1] does not name IT" in ambiguous
+    assert cashtag == []
+    assert company == []
+
+
+@pytest.mark.parametrize(
+    ("ticker", "company", "claim"),
+    [
+        ("HAS", "Hasbro Inc.", "Apple has revenue"),
+        ("NOW", "ServiceNow Inc.", "Apple now reports revenue"),
+        ("ALL", "The Allstate Corporation", "Microsoft reported all revenue"),
+    ],
+)
+def test_verifier_does_not_treat_three_letter_words_as_tickers(
+    ticker, company, claim,
+):
+    fact = {
+        **_evidence("F1", ticker, 42, 100_000_000, "accession"),
+        "company": company,
+    }
+
+    discrepancies = graph.fact_answer_discrepancies(
+        f"{claim} for Q1 2026 was $100 million [F1].",
+        {"F1": fact},
+    )
+
+    assert f"[F1] does not name {ticker}" in discrepancies
+
+
+@pytest.mark.parametrize("subject", [
+    "deferred revenue liability",
+    "revenue tax expense",
+])
+def test_verifier_rejects_compound_subjects_as_base_revenue(subject):
+    fact = {
+        **_evidence("F1", "IT", 749251, 100_000_000, "gartner-accession"),
+        "company": "Gartner Inc.",
+    }
+
+    discrepancies = graph.fact_answer_discrepancies(
+        f"Gartner {subject} for Q1 2026 was $100 million [F1].",
+        {"F1": fact},
+    )
+
+    assert "[F1] does not name revenue" in discrepancies
+
+
+@pytest.mark.parametrize("trailing_unit", ["per share", "shares"])
+def test_verifier_checks_unit_words_after_the_numeric_token(trailing_unit):
+    state = {
+        "draft": (
+            "AAPL revenue was $100 million "
+            f"{trailing_unit} in Q1 2026 [F1]."
+        ),
+        "facts_payload": _payload(),
+        "blocks": [],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "has the wrong unit for [F1]" in result["feedback"]
+
+
+@pytest.mark.parametrize("trailing_unit", [
+    "basis points", "bps", "percentage points",
+])
+def test_verifier_rejects_percent_units_attached_to_a_dollar_fact(trailing_unit):
+    discrepancies = graph.fact_answer_discrepancies(
+        "AAPL revenue was $100 million "
+        f"{trailing_unit} in Q1 2026 [F1].",
+        {"F1": _payload()["per_company"][0]["results"][0]},
+    )
+
+    assert "$100 million has the wrong unit for [F1]" in discrepancies
+
+
+def test_verifier_rejects_cash_balance_as_operating_cash_flow():
+    payload = _payload()
+    payload["per_company"][0]["results"][0]["metric"] = "cash"
+    state = {
+        "draft": "AAPL operating cash flow was $100 million in Q1 2026 [F1].",
+        "facts_payload": payload,
+        "blocks": [],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "does not name cash" in result["feedback"]
+
+
+def test_verifier_rejects_revenue_as_cost_of_sales():
+    state = {
+        "draft": "AAPL cost of sales was $100 million in Q1 2026 [F1].",
+        "facts_payload": _payload(),
+        "blocks": [],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "does not name revenue" in result["feedback"]
+
+
+@pytest.mark.parametrize("compound", [
+    "sales commissions expense",
+    "sales tax expense",
+])
+def test_verifier_rejects_revenue_aliases_inside_financial_compounds(compound):
+    state = {
+        "draft": f"AAPL {compound} was $100 million in Q1 2026 [F1].",
+        "facts_payload": _payload(),
+        "blocks": [],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "does not name revenue" in result["feedback"]
+
+
 def test_verifier_understands_parentheses_as_a_negative_value():
     payload = _payload()
     payload["per_company"][0]["results"][0]["value"] = -100_000_000
@@ -190,6 +375,217 @@ def test_narrative_verifier_accepts_source_bound_sentences_and_numbers():
     result = graph.verify(state)
 
     assert result["answer"] == state["draft"]
+
+
+def test_narrative_verifier_cannot_hide_a_claim_behind_abstention_wording():
+    state = {
+        "draft": (
+            "The company reported $999 billion in revenue. "
+            "Additional detail is not available."
+        ),
+        "facts_payload": None,
+        "blocks": [{"n": 1, "text": "The filing does not disclose that figure."}],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "filing citation" in result["feedback"]
+
+
+def test_narrative_verifier_rejects_a_value_bound_to_the_wrong_metric():
+    state = {
+        "draft": "Data Center revenue was $10.0 billion [1].",
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": "Research and development expense was $10.0 billion.",
+        }],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "$10.0 billion is not present" in result["feedback"]
+
+
+def test_narrative_verifier_rejects_a_same_subject_value_for_an_expense():
+    state = {
+        "draft": "Data Center revenue was $10.0 billion [1].",
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": "Data Center research expense was $10.0 billion.",
+        }],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "$10.0 billion is not present" in result["feedback"]
+
+
+def test_narrative_verifier_rejects_a_value_from_a_different_quarter():
+    state = {
+        "draft": "Data Center revenue was $10.0 billion in Q2 2026 [1].",
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": "Data Center revenue was $10.0 billion in Q1 2026.",
+            "period_end": "2026-03-31",
+        }],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "$10.0 billion is not present" in result["feedback"]
+
+
+@pytest.mark.parametrize(
+    ("claim_subject", "evidence_subject"),
+    [
+        ("Data Center backlog", "Data Center debt"),
+        ("remaining performance obligations", "lease liabilities"),
+    ],
+)
+def test_narrative_verifier_rejects_equal_values_for_different_subjects(
+    claim_subject, evidence_subject,
+):
+    state = {
+        "draft": f"{claim_subject} was $10.0 billion [1].",
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": f"{evidence_subject} was $10.0 billion.",
+        }],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "$10.0 billion is not present" in result["feedback"]
+
+
+@pytest.mark.parametrize(
+    ("claim_period", "evidence_period"),
+    [
+        ("the second quarter of 2026", "the first quarter of 2026"),
+        ("2Q26", "1Q26"),
+        ("FY2026 Q2", "FY2026 Q1"),
+    ],
+)
+def test_narrative_verifier_normalizes_common_quarter_formats(
+    claim_period, evidence_period,
+):
+    state = {
+        "draft": f"Data Center revenue was $10.0 billion in {claim_period} [1].",
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": (
+                "Data Center revenue was $10.0 billion in "
+                f"{evidence_period}."
+            ),
+            "period_end": "2026-03-31",
+        }],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "$10.0 billion is not present" in result["feedback"]
+
+
+@pytest.mark.parametrize(
+    ("claim_period", "evidence_period"),
+    [
+        ("H2 2026", "H1 2026"),
+        ("the second half of 2026", "the first half of 2026"),
+        ("the six months of 2026", "the nine months of 2026"),
+    ],
+)
+def test_narrative_verifier_rejects_mismatched_duration_periods(
+    claim_period, evidence_period,
+):
+    state = {
+        "draft": f"Data Center revenue was $10.0 billion in {claim_period} [1].",
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": (
+                "Data Center revenue was $10.0 billion in "
+                f"{evidence_period}."
+            ),
+            "period_end": "2026-12-31",
+        }],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "$10.0 billion is not present" in result["feedback"]
+
+
+@pytest.mark.parametrize(
+    ("claim_subject", "evidence_subject"),
+    [
+        ("Data Center adjusted EBITDA", "Data Center EBITDA"),
+        ("Data Center EBITDA", "Data Center adjusted EBITDA"),
+        ("Data Center gross bookings", "Data Center net bookings"),
+        ("Data Center net margin", "Data Center gross margin"),
+        ("Data Center non-GAAP income", "Data Center GAAP income"),
+    ],
+)
+def test_narrative_verifier_preserves_material_financial_modifiers(
+    claim_subject, evidence_subject,
+):
+    state = {
+        "draft": f"{claim_subject} was $10.0 billion in Q2 2026 [1].",
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": f"{evidence_subject} was $10.0 billion in Q2 2026.",
+            "period_end": "2026-06-30",
+        }],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "$10.0 billion is not present" in result["feedback"]
+
+
+@pytest.mark.parametrize(
+    ("claim_subject", "evidence_subject"),
+    [
+        (
+            "Data Center gross bookings and net margin",
+            "Data Center net bookings and gross margin",
+        ),
+        (
+            "Data Center adjusted EBITDA and GAAP income",
+            "Data Center GAAP EBITDA and adjusted income",
+        ),
+    ],
+)
+def test_narrative_verifier_rejects_multi_subject_modifier_swaps(
+    claim_subject, evidence_subject,
+):
+    state = {
+        "draft": f"{claim_subject} were $10.0 billion in Q2 2026 [1].",
+        "facts_payload": None,
+        "blocks": [{
+            "n": 1,
+            "text": f"{evidence_subject} were $10.0 billion in Q2 2026.",
+            "period_end": "2026-06-30",
+        }],
+        "retries": 0,
+    }
+
+    result = graph.verify(state)
+
+    assert "$10.0 billion is not present" in result["feedback"]
 
 
 def test_narrative_verifier_fails_closed_after_the_correction_attempt():

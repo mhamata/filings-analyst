@@ -61,7 +61,7 @@ def test_operator_spend_limit_requires_complete_nonzero_pricing() -> None:
         fast_output_cost_per_million_tokens=1,
     )
 
-    with pytest.raises(ValueError, match="all four token prices"):
+    with pytest.raises(ValueError, match="all five token prices"):
         validate_settings(invalid)
 
 

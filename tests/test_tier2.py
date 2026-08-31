@@ -2,9 +2,12 @@ import hashlib
 from datetime import date
 from decimal import Decimal
 
+import pytest
+
 from fa.tier2 import (
     ExtractedFact,
     SourceChunk,
+    extract_press_release_facts,
     get_tier2_metric,
     locate_exact_quote,
     validate_extracted_fact,
@@ -26,6 +29,49 @@ class Tier2MetricConnection:
         return [self.row]
 
 
+class EmptyConnection:
+    def execute(self, query, params=None):
+        return self
+
+    def fetchall(self):
+        return []
+
+
+class Tier2RowsConnection:
+    def __init__(self, rows):
+        self.rows = rows
+        self.page = []
+
+    def execute(self, query, params=None):
+        limit, offset = params[-2:]
+        self.page = self.rows[offset:offset + limit]
+        return self
+
+    def fetchall(self):
+        return self.page
+
+
+def test_extract_press_release_facts_requires_an_operator_key():
+    with pytest.raises(ValueError, match="requires an operator or BYOK API key"):
+        extract_press_release_facts(object(), "0001", api_key="")
+
+
+def test_extract_press_release_facts_skips_the_model_for_an_empty_corpus():
+    result = extract_press_release_facts(
+        EmptyConnection(),
+        "0001",
+        api_key="test-key",
+        extractor_factory=lambda *_args: pytest.fail("model must not be initialized"),
+    )
+
+    assert result == {
+        "accession": "0001",
+        "extracted": 0,
+        "stored": 0,
+        "rejected": 0,
+    }
+
+
 def test_locate_exact_quote_returns_the_source_character_span():
     content = "Revenue for the quarter was $12.4 billion, up 8%."
 
@@ -41,7 +87,7 @@ def test_extracted_fact_is_rejected_when_the_quote_is_not_in_its_chunk():
         unit="USD",
         confidence=0.97,
         source_chunk_id=8,
-        source_quote="$12.4 billion",
+        source_quote="For the quarter ended June 30, 2026, revenue was $12.4 billion",
     )
     chunks = {
         8: SourceChunk(8, "Revenue was $10.0 billion.", 123, "https://sec.example")
@@ -51,7 +97,10 @@ def test_extracted_fact_is_rejected_when_the_quote_is_not_in_its_chunk():
 
 
 def test_extracted_fact_keeps_an_exact_hashable_evidence_span():
-    content = "Revenue for the quarter was $12.4 billion, up 8%."
+    content = (
+        "For the quarter ended June 30, 2026, revenue was $12.4 billion, up 8%."
+    )
+    quote = "For the quarter ended June 30, 2026, revenue was $12.4 billion"
     extracted = ExtractedFact(
         metric="revenue",
         period_label="quarter ended June 30, 2026",
@@ -60,7 +109,7 @@ def test_extracted_fact_keeps_an_exact_hashable_evidence_span():
         unit="USD",
         confidence=0.97,
         source_chunk_id=8,
-        source_quote="$12.4 billion",
+        source_quote=quote,
     )
 
     result = validate_extracted_fact(
@@ -69,12 +118,270 @@ def test_extracted_fact_keeps_an_exact_hashable_evidence_span():
     )
 
     assert result is not None
-    assert content[result.source_start:result.source_end] == "$12.4 billion"
+    assert content[result.source_start:result.source_end] == quote
+
+
+def test_extracted_fact_rejects_a_model_value_that_disagrees_with_its_quote():
+    quote = "For the quarter ended June 30, 2026, revenue was $12.4 billion"
+    extracted = ExtractedFact(
+        metric="revenue",
+        period_label="quarter ended June 30, 2026",
+        end_date=date(2026, 6, 30),
+        value=Decimal("999000000000"),
+        unit="USD",
+        confidence=0.99,
+        source_chunk_id=8,
+        source_quote=quote,
+    )
+
+    result = validate_extracted_fact(
+        extracted,
+        {8: SourceChunk(8, quote, 123, "https://www.sec.gov/filing")},
+    )
+
+    assert result is None
+
+
+def test_extracted_fact_rejects_a_period_not_bound_to_the_source_quote():
+    quote = "For the quarter ended June 30, 2026, revenue was $12.4 billion"
+    extracted = ExtractedFact(
+        metric="revenue",
+        period_label="quarter ended September 30, 2026",
+        end_date=date(2026, 9, 30),
+        value=Decimal("12400000000"),
+        unit="USD",
+        confidence=0.99,
+        source_chunk_id=8,
+        source_quote=quote,
+    )
+
+    assert validate_extracted_fact(
+        extracted,
+        {8: SourceChunk(8, quote, 123, "https://www.sec.gov/filing")},
+    ) is None
+
+
+def test_extracted_fact_rejects_an_ambiguous_quote_with_two_dollar_values():
+    quote = (
+        "For the quarter ended June 30, 2026, revenue was $12.4 billion "
+        "and net income was $2.1 billion"
+    )
+    extracted = ExtractedFact(
+        metric="revenue",
+        period_label="quarter ended June 30, 2026",
+        end_date=date(2026, 6, 30),
+        value=Decimal("12400000000"),
+        unit="USD",
+        confidence=0.99,
+        source_chunk_id=8,
+        source_quote=quote,
+    )
+
+    assert validate_extracted_fact(
+        extracted,
+        {8: SourceChunk(8, quote, 123, "https://www.sec.gov/filing")},
+    ) is None
+
+
+@pytest.mark.parametrize(
+    ("quote", "value"),
+    [
+        (
+            "For the quarter ended June 30, 2026, revenue users reached 12.4 million",
+            "12400000",
+        ),
+        (
+            "For the quarter ended June 30, 2026, Salesforce services were $12.4 million",
+            "12400000",
+        ),
+        (
+            "For the quarter ended June 30, 2026, sales and marketing expense was $100 million",
+            "100000000",
+        ),
+    ],
+)
+def test_extracted_revenue_rejects_non_monetary_or_unrelated_decoys(
+    quote, value
+):
+    extracted = ExtractedFact(
+        metric="revenue",
+        period_label="quarter ended June 30, 2026",
+        end_date=date(2026, 6, 30),
+        value=Decimal(value),
+        unit="USD",
+        confidence=0.99,
+        source_chunk_id=8,
+        source_quote=quote,
+    )
+
+    assert validate_extracted_fact(
+        extracted,
+        {8: SourceChunk(8, quote, 123, "https://www.sec.gov/filing")},
+    ) is None
+
+
+def test_extracted_fact_rejects_the_comparative_period_value():
+    quote = (
+        "For the quarter ended June 30, 2026, revenue was $100 million "
+        "compared with 90 million in the prior-year quarter"
+    )
+    extracted = ExtractedFact(
+        metric="revenue",
+        period_label="quarter ended June 30, 2026",
+        end_date=date(2026, 6, 30),
+        value=Decimal("90000000"),
+        unit="USD",
+        confidence=0.99,
+        source_chunk_id=8,
+        source_quote=quote,
+    )
+
+    assert validate_extracted_fact(
+        extracted,
+        {8: SourceChunk(8, quote, 123, "https://www.sec.gov/filing")},
+    ) is None
+
+
+def test_extracted_fact_rejects_a_value_from_a_causal_expense_clause():
+    quote = (
+        "For the quarter ended June 30, 2026, revenue increased because "
+        "marketing expense was $12.4 million"
+    )
+    extracted = ExtractedFact(
+        metric="revenue",
+        period_label="quarter ended June 30, 2026",
+        end_date=date(2026, 6, 30),
+        value=Decimal("12400000"),
+        unit="USD",
+        confidence=0.99,
+        source_chunk_id=8,
+        source_quote=quote,
+    )
+
+    assert validate_extracted_fact(
+        extracted,
+        {8: SourceChunk(8, quote, 123, "https://www.sec.gov/filing")},
+    ) is None
+
+
+def test_extracted_fact_rejects_a_value_from_a_marketing_investment_clause():
+    quote = (
+        "For the quarter ended June 30, 2026, revenue increased following "
+        "a marketing investment of $12.4 million."
+    )
+    extracted = ExtractedFact(
+        metric="revenue",
+        period_label="quarter ended June 30, 2026",
+        end_date=date(2026, 6, 30),
+        value=Decimal("12400000"),
+        unit="USD",
+        confidence=0.99,
+        source_chunk_id=8,
+        source_quote=quote,
+    )
+
+    assert validate_extracted_fact(
+        extracted,
+        {8: SourceChunk(8, quote, 123, "https://www.sec.gov/filing")},
+    ) is None
+
+
+def test_extracted_fact_rejects_a_value_from_a_different_period_sentence():
+    quote = (
+        "For the prior year, revenue was $100 million. "
+        "For the quarter ended June 30, 2026, performance improved."
+    )
+    extracted = ExtractedFact(
+        metric="revenue",
+        period_label="quarter ended June 30, 2026",
+        end_date=date(2026, 6, 30),
+        value=Decimal("100000000"),
+        unit="USD",
+        confidence=0.99,
+        source_chunk_id=8,
+        source_quote=quote,
+    )
+
+    assert validate_extracted_fact(
+        extracted,
+        {8: SourceChunk(8, quote, 123, "https://www.sec.gov/filing")},
+    ) is None
+
+
+@pytest.mark.parametrize("modifier", [
+    "less than operating expense",
+    "above the prior year",
+])
+def test_extracted_fact_rejects_a_comparative_value_as_an_absolute(modifier):
+    quote = (
+        "For the quarter ended June 30, 2026, revenue was "
+        f"$12.4 million {modifier}."
+    )
+    extracted = ExtractedFact(
+        metric="revenue",
+        period_label="quarter ended June 30, 2026",
+        end_date=date(2026, 6, 30),
+        value=Decimal("12400000"),
+        unit="USD",
+        confidence=0.99,
+        source_chunk_id=8,
+        source_quote=quote,
+    )
+
+    assert validate_extracted_fact(
+        extracted,
+        {8: SourceChunk(8, quote, 123, "https://www.sec.gov/filing")},
+    ) is None
+
+
+@pytest.mark.parametrize("separator", [", while ", "; ", ", and "])
+def test_extracted_fact_rejects_a_period_from_another_clause(separator):
+    quote = (
+        "For the prior year, revenue was $100 million"
+        f"{separator}performance for the quarter ended June 30, 2026 improved."
+    )
+    extracted = ExtractedFact(
+        metric="revenue",
+        period_label="quarter ended June 30, 2026",
+        end_date=date(2026, 6, 30),
+        value=Decimal("100000000"),
+        unit="USD",
+        confidence=0.99,
+        source_chunk_id=8,
+        source_quote=quote,
+    )
+
+    assert validate_extracted_fact(
+        extracted,
+        {8: SourceChunk(8, quote, 123, "https://www.sec.gov/filing")},
+    ) is None
+
+
+def test_extracted_fact_rejects_a_unit_that_is_invalid_for_the_metric():
+    quote = "For the quarter ended June 30, 2026, revenue was 12.4%."
+    extracted = ExtractedFact(
+        metric="revenue",
+        period_label="quarter ended June 30, 2026",
+        end_date=date(2026, 6, 30),
+        value=Decimal("0.124"),
+        unit="percent",
+        confidence=0.99,
+        source_chunk_id=8,
+        source_quote=quote,
+    )
+
+    assert validate_extracted_fact(
+        extracted,
+        {8: SourceChunk(8, quote, 123, "https://www.sec.gov/filing")},
+    ) is None
 
 
 def test_tier2_metric_surfaces_the_exact_stored_evidence_identity():
-    content = "Quarterly results: Revenue was $101 million, up 8%."
-    quote = "Revenue was $101 million"
+    content = (
+        "Quarterly results: For the quarter ended June 30, 2026, "
+        "revenue was $101 million, up 8%."
+    )
+    quote = "For the quarter ended June 30, 2026, revenue was $101 million"
     source_start = content.index(quote)
     source_end = source_start + len(quote)
     source_text_hash = hashlib.sha256(quote.encode("utf-8")).hexdigest()
@@ -90,7 +397,7 @@ def test_tier2_metric_surfaces_the_exact_stored_evidence_identity():
     result = get_tier2_metric(connection, "aapl", "revenue")[0]
 
     assert "pr.source_text_hash" in connection.query
-    assert connection.params == ("AAPL", "revenue", 0.75, 1)
+    assert connection.params == ("AAPL", "revenue", 0.75, 25, 0)
     assert {
         "source_chunk_id": result["source_chunk_id"],
         "source_start": result["source_start"],
@@ -109,7 +416,7 @@ def test_tier2_metric_surfaces_the_exact_stored_evidence_identity():
     )
 
 
-def test_tier2_metric_keeps_missing_offsets_null_for_evidence_text_fallback():
+def test_tier2_metric_rejects_rows_without_verifiable_source_offsets():
     content = "Revenue was $101 million for the quarter."
     connection = Tier2MetricConnection((
         7, 320193, "Apple Inc.", "0000320193-26-000010",
@@ -120,9 +427,44 @@ def test_tier2_metric_keeps_missing_offsets_null_for_evidence_text_fallback():
         date(2026, 7, 30),
     ))
 
-    result = get_tier2_metric(connection, "AAPL", "revenue")[0]
+    assert get_tier2_metric(connection, "AAPL", "revenue") == []
 
-    assert result["source_start"] is None
-    assert result["source_end"] is None
-    assert result["source_text_hash"] is None
-    assert result["source_quote"] == content
+
+def test_tier2_metric_rejects_a_tampered_source_span():
+    content = (
+        "For the quarter ended June 30, 2026, revenue was $101 million."
+    )
+    quote = content
+    connection = Tier2MetricConnection((
+        7, 320193, "Apple Inc.", "0000320193-26-000010",
+        "quarter ended June 30, 2026", date(2026, 6, 30),
+        Decimal("101000000"), "USD", Decimal("0.98"), 41,
+        0, len(quote), "0" * 64, content,
+        "https://www.sec.gov/Archives/edgar/data/320193/release.htm",
+        date(2026, 7, 30),
+    ))
+
+    assert get_tier2_metric(connection, "AAPL", "revenue") == []
+
+
+def test_invalid_recent_tier2_rows_cannot_hide_an_older_valid_row():
+    quote = "For the quarter ended June 30, 2026, revenue was $101 million"
+    valid_hash = hashlib.sha256(quote.encode("utf-8")).hexdigest()
+
+    def row(identifier, source_hash):
+        return (
+            identifier, 320193, "Apple Inc.", f"accession-{identifier}",
+            "quarter ended June 30, 2026", date(2026, 6, 30),
+            Decimal("101000000"), "USD", Decimal("0.98"), 41,
+            0, len(quote), source_hash, quote,
+            "https://www.sec.gov/Archives/release.htm", date(2026, 7, 30),
+        )
+
+    connection = Tier2RowsConnection(
+        [row(identifier, "0" * 64) for identifier in range(10, 5, -1)]
+        + [row(5, valid_hash)]
+    )
+
+    result = get_tier2_metric(connection, "AAPL", "revenue", n=1)
+
+    assert [item["tier2_fact_id"] for item in result] == [5]

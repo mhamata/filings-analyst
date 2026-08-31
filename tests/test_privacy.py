@@ -65,6 +65,14 @@ class _RetentionConnection:
         self.closed = True
 
 
+class _FailingRetentionConnection(_RetentionConnection):
+    def execute(self, statement, params=None):
+        sql = " ".join(str(statement).split()).lower()
+        if "to_regclass('public.checkpoints')" in sql:
+            raise RuntimeError("checkpoint cleanup failed")
+        return super().execute(statement, params)
+
+
 def test_stable_session_identifier_is_deterministic_and_hides_browser_id():
     browser_id = "browser-conversation-123"
 
@@ -191,6 +199,17 @@ def test_apply_safely_skips_checkpoint_cleanup_before_langgraph_setup():
     assert connection.commits == 1
 
 
+def test_apply_rolls_back_every_mutation_when_checkpoint_cleanup_fails():
+    connection = _FailingRetentionConnection(returned_batches=[2])
+
+    with pytest.raises(RuntimeError, match="checkpoint cleanup failed"):
+        privacy.run_retention(dry_run=False, connect=lambda: connection)
+
+    assert connection.commits == 0
+    assert connection.rollbacks == 1
+    assert connection.closed is True
+
+
 def test_retention_migration_adds_redaction_state_and_due_index():
     migration = (privacy.db.SQL_DIR / "007_privacy_retention.sql").read_text(
         encoding="utf-8"
@@ -202,3 +221,13 @@ def test_retention_migration_adds_redaction_state_and_due_index():
     assert "queries_session_identifier_format" in migration
     assert "queries_redacted_content_cleared" in migration
     assert "where content_redacted_at is null" in migration
+
+
+def test_checkpoint_retention_never_casts_untrusted_json_timestamps():
+    sql = privacy._checkpoint_preview_sql(blobs_exist=True, writes_exist=True)
+
+    assert "(checkpoint ->> 'ts')::timestamptz" not in sql
+    assert "pg_input_is_valid" in sql
+    assert "timestamp with time zone" in sql
+    assert "else '0001-01-01T00:00:00'" in sql
+    assert "at time zone 'UTC'" in sql
