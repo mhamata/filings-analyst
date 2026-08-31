@@ -209,7 +209,11 @@ def enrich(question: str, grounded_answer: str, company: str,
            api_key: str | None = None) -> dict | None:
     """One web-searching model call. Returns {text, sources} or None."""
     from openai import OpenAI
-    client = OpenAI(api_key=api_key or settings.openai_api_key)
+    client = OpenAI(
+        api_key=api_key or settings.openai_api_key,
+        timeout=settings.model_request_timeout_seconds,
+        max_retries=settings.model_max_retries,
+    )
 
     response = None
     for tool_type in ("web_search", "web_search_preview"):

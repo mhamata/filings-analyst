@@ -7,6 +7,7 @@ from .env via python-dotenv; see .env.example for the full list.
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass
 
 from dotenv import load_dotenv
@@ -85,6 +86,9 @@ class Settings:
     answer_queue_timeout_seconds: float
     checkpoint_pool_size: int
     checkpoint_pool_timeout_seconds: float
+    question_max_chars: int
+    model_request_timeout_seconds: float
+    model_max_retries: int
 
     # Optional operator-budget guard. A zero limit disables it. When enabled,
     # all four token prices must be configured so recorded usage has an exact,
@@ -100,18 +104,17 @@ class Settings:
 
 settings = Settings(
     app_mode=_choice("APP_MODE", "auto", {"auto", "demo", "live"}),
-    sec_user_agent=os.environ.get(
-        "SEC_USER_AGENT", "FilingsAnalyst class project hamata.mike@gmail.com"),
+    sec_user_agent=os.environ.get("SEC_USER_AGENT", "").strip(),
     cache_dir=os.environ.get("CACHE_DIR", ".cache/edgar"),
     sec_rate_per_second=float(os.environ.get("SEC_RATE_PER_SECOND", "8")),
     sec_burst_capacity=int(os.environ.get("SEC_BURST_CAPACITY", "8")),
     database_url=os.environ.get("DATABASE_URL", ""),
     openai_api_key=os.environ.get("OPENAI_API_KEY", ""),
-    embed_provider=os.environ.get("EMBED_PROVIDER", "openai"),
-    embed_model=os.environ.get("EMBED_MODEL", "text-embedding-3-small"),
+    embed_provider=_choice("EMBED_PROVIDER", "openai", {"local", "openai"}),
+    embed_model=os.environ.get("EMBED_MODEL", "text-embedding-3-small").strip(),
     embed_dim=int(os.environ.get("EMBED_DIM", "1536")),
-    gen_model=os.environ.get("GEN_MODEL", "gpt-5.4"),
-    fast_model=os.environ.get("FAST_MODEL", "gpt-5.4-mini"),
+    gen_model=os.environ.get("GEN_MODEL", "gpt-5.4").strip(),
+    fast_model=os.environ.get("FAST_MODEL", "gpt-5.4-mini").strip(),
     child_chunk_tokens=int(os.environ.get("CHILD_CHUNK_TOKENS", "350")),
     child_overlap_tokens=int(os.environ.get("CHILD_OVERLAP_TOKENS", "50")),
     parent_window_tokens=int(os.environ.get("PARENT_WINDOW_TOKENS", "1500")),
@@ -128,6 +131,10 @@ settings = Settings(
     checkpoint_pool_size=int(os.environ.get("CHECKPOINT_POOL_SIZE", "8")),
     checkpoint_pool_timeout_seconds=float(
         os.environ.get("CHECKPOINT_POOL_TIMEOUT_SECONDS", "10")),
+    question_max_chars=int(os.environ.get("QUESTION_MAX_CHARS", "2000")),
+    model_request_timeout_seconds=float(
+        os.environ.get("MODEL_REQUEST_TIMEOUT_SECONDS", "60")),
+    model_max_retries=int(os.environ.get("MODEL_MAX_RETRIES", "2")),
     operator_daily_spend_limit_usd=float(
         os.environ.get("OPERATOR_DAILY_SPEND_LIMIT_USD", "0")),
     gen_input_cost_per_million_tokens=float(
@@ -142,3 +149,94 @@ settings = Settings(
     ingest_retry_base_seconds=int(
         os.environ.get("INGEST_RETRY_BASE_SECONDS", "60")),
 )
+
+
+_CONTACT_EMAIL_RE = re.compile(r"\b[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+\b")
+
+
+def validate_settings(value: Settings) -> None:
+    """Reject unsafe or internally inconsistent startup configuration."""
+    errors: list[str] = []
+
+    def positive(name: str, number: int | float) -> None:
+        if number <= 0:
+            errors.append(f"{name} must be greater than zero")
+
+    positive("SEC_RATE_PER_SECOND", value.sec_rate_per_second)
+    positive("SEC_BURST_CAPACITY", value.sec_burst_capacity)
+    if value.sec_rate_per_second > 10 or value.sec_burst_capacity > 10:
+        errors.append("SEC rate and burst settings must not exceed 10 requests")
+
+    sec_access_enabled = (
+        value.app_mode == "live"
+        or value.watcher_enabled
+        or value.allow_public_ingest
+    )
+    if sec_access_enabled and (
+        not _CONTACT_EMAIL_RE.search(value.sec_user_agent)
+        or "@example." in value.sec_user_agent.casefold()
+    ):
+        errors.append(
+            "SEC_USER_AGENT must identify the application and include a real "
+            "monitored contact email when SEC access is enabled"
+        )
+    if value.app_mode == "live" and not value.database_url.strip():
+        errors.append("DATABASE_URL is required when APP_MODE=live")
+
+    if not value.embed_model:
+        errors.append("EMBED_MODEL must not be blank")
+    if value.embed_dim != 1536:
+        errors.append(
+            "EMBED_DIM must be 1536 for the checked-in vector schema; changing "
+            "it requires a migration and full re-embedding"
+        )
+    if not value.gen_model or not value.fast_model:
+        errors.append("GEN_MODEL and FAST_MODEL must not be blank")
+
+    positive("CHILD_CHUNK_TOKENS", value.child_chunk_tokens)
+    if not 0 <= value.child_overlap_tokens < value.child_chunk_tokens:
+        errors.append(
+            "CHILD_OVERLAP_TOKENS must be non-negative and smaller than "
+            "CHILD_CHUNK_TOKENS"
+        )
+    if value.parent_window_tokens < value.child_chunk_tokens:
+        errors.append("PARENT_WINDOW_TOKENS must be at least CHILD_CHUNK_TOKENS")
+    if value.context_budget_tokens < value.child_chunk_tokens:
+        errors.append("CONTEXT_BUDGET_TOKENS must be at least CHILD_CHUNK_TOKENS")
+
+    positive("SESSION_QUESTION_LIMIT", value.session_question_limit)
+    positive("ANSWER_MAX_CONCURRENCY", value.answer_max_concurrency)
+    if value.answer_queue_timeout_seconds < 0:
+        errors.append("ANSWER_QUEUE_TIMEOUT_SECONDS must not be negative")
+    positive("CHECKPOINT_POOL_SIZE", value.checkpoint_pool_size)
+    positive(
+        "CHECKPOINT_POOL_TIMEOUT_SECONDS", value.checkpoint_pool_timeout_seconds
+    )
+    positive("QUESTION_MAX_CHARS", value.question_max_chars)
+    positive(
+        "MODEL_REQUEST_TIMEOUT_SECONDS", value.model_request_timeout_seconds
+    )
+    if value.model_max_retries < 0:
+        errors.append("MODEL_MAX_RETRIES must not be negative")
+
+    prices = (
+        value.gen_input_cost_per_million_tokens,
+        value.gen_output_cost_per_million_tokens,
+        value.fast_input_cost_per_million_tokens,
+        value.fast_output_cost_per_million_tokens,
+    )
+    if value.operator_daily_spend_limit_usd < 0 or any(price < 0 for price in prices):
+        errors.append("operator spend and token-price settings must not be negative")
+    if value.operator_daily_spend_limit_usd > 0 and any(price <= 0 for price in prices):
+        errors.append(
+            "all four token prices are required when the operator spend limit is enabled"
+        )
+
+    positive("INGEST_MAX_ATTEMPTS", value.ingest_max_attempts)
+    positive("INGEST_RETRY_BASE_SECONDS", value.ingest_retry_base_seconds)
+
+    if errors:
+        raise ValueError("Invalid configuration: " + "; ".join(errors))
+
+
+validate_settings(settings)

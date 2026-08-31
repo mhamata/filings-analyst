@@ -170,6 +170,8 @@ def _model(fast: bool = False) -> ChatOpenAI:
     kwargs: dict[str, Any] = {
         "model": settings.fast_model if fast else settings.gen_model,
         "stream_usage": True,
+        "timeout": settings.model_request_timeout_seconds,
+        "max_retries": settings.model_max_retries,
     }
     api_key = BYOK_KEY.get()
     if api_key:

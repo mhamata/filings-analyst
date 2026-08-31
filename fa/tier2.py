@@ -121,9 +121,12 @@ def _chunk_batches(chunks: list[SourceChunk]) -> Iterable[list[SourceChunk]]:
 
 
 def _default_extractor(api_key: str, model: str):
-    return ChatOpenAI(model=model, api_key=api_key).with_structured_output(
-        ExtractionBatch
-    )
+    return ChatOpenAI(
+        model=model,
+        api_key=api_key,
+        timeout=settings.model_request_timeout_seconds,
+        max_retries=settings.model_max_retries,
+    ).with_structured_output(ExtractionBatch)
 
 
 def _load_press_release_chunks(connection, accession: str) -> list[SourceChunk]:

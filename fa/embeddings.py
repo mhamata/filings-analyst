@@ -28,7 +28,12 @@ def get_embeddings(provider: str | None = None, model: str | None = None,
         from langchain_openai import OpenAIEmbeddings
         # text-embedding-3-* support native dimension reduction; pinning it here
         # keeps the vector width in lockstep with the database schema.
-        kwargs = {"model": model, "dimensions": settings.embed_dim}
+        kwargs = {
+            "model": model,
+            "dimensions": settings.embed_dim,
+            "timeout": settings.model_request_timeout_seconds,
+            "max_retries": settings.model_max_retries,
+        }
         if api_key:
             kwargs["api_key"] = api_key
         return OpenAIEmbeddings(**kwargs)
