@@ -326,9 +326,9 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
 [class*="st-key-chips-fu-"] [data-testid="stButton"] button { font-size: 0.75rem; padding: 4px 10px; }
 .fa-answer .num { font-family: var(--fa-mono); font-weight: 600; color: var(--fa-strong); }
 .cref {
-  display: inline-flex; align-items: center; min-width: 44px; min-height: 44px;
-  justify-content: center; font-family: var(--fa-mono); font-size: 0.75rem; color: var(--fa-accent);
-  background: var(--fa-accent-dim); border-radius: 5px; padding: 0px 4px; margin: 0 1px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--fa-mono); font-size: 0.75rem; line-height: 1.4; color: var(--fa-accent);
+  background: var(--fa-accent-dim); border-radius: 5px; padding: 1px 5px; margin: 0 1px;
 }
 .fa-user-q {
   background: var(--fa-user-bg); border: 1px solid var(--fa-user-border);
