@@ -66,6 +66,19 @@ def _domain(url: str) -> str:
 
 
 def is_credible(url: str) -> bool:
+    parsed = urlparse(url)
+    if (
+        parsed.scheme != "https"
+        or not parsed.hostname
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        return False
+    try:
+        if parsed.port not in {None, 443}:
+            return False
+    except ValueError:
+        return False
     host = _domain(url)
     return any(host == d or host.endswith("." + d) for d in CREDIBLE_DOMAINS)
 
@@ -82,6 +95,114 @@ def filter_credible(sources: list[dict]) -> list[dict]:
         kept.append({"n": len(kept) + 1, "title": source.get("title") or _domain(url),
                      "url": url, "domain": _domain(url)})
     return kept[:4]
+
+
+def _sentence_spans(text: str) -> list[tuple[int, int, str]]:
+    """Return readable sentence spans without changing citation offsets."""
+    boundaries = re.compile(r"(?<=[.!?])\s+(?=[A-Z0-9\"'\u201c\u2018])")
+    spans: list[tuple[int, int, str]] = []
+    start = 0
+    for match in boundaries.finditer(text):
+        raw = text[start:match.start()]
+        leading = len(raw) - len(raw.lstrip())
+        trailing = len(raw.rstrip())
+        if raw.strip():
+            spans.append((start + leading, start + trailing, raw.strip()))
+        start = match.end()
+    raw = text[start:]
+    leading = len(raw) - len(raw.lstrip())
+    trailing = len(raw.rstrip())
+    if raw.strip():
+        spans.append((start + leading, start + trailing, raw.strip()))
+    return spans
+
+
+def _clean_sentence(text: str) -> str:
+    """Remove model formatting after source offsets have been consumed."""
+    text = re.sub(r"\s*\(\[[^\]]*\]\([^)]*\)\)", "", text)
+    text = re.sub(r"\[([^\]]*)\]\((?:https?://)[^)]*\)", r"\1", text)
+    text = re.sub(r"\s*\[W\d+\]", "", text, flags=re.IGNORECASE)
+    return re.sub(r"[ \t]{2,}", " ", text.replace("**", "")).strip()
+
+
+def source_bound_background(text: str, annotations: list[dict]) -> dict | None:
+    """Keep only sentences carrying a surviving, allowlisted citation.
+
+    Filtering a source must also filter every claim attributed to that source.
+    This prevents an untrusted sentence from remaining beside a credible but
+    unrelated source list.
+    """
+    if not text.strip() or "NO_BACKGROUND" in text:
+        return None
+
+    eligible: list[dict] = []
+    for annotation in sorted(
+        annotations,
+        key=lambda item: item.get("end")
+        if isinstance(item.get("end"), int) else len(text) + 1,
+    ):
+        url = annotation.get("url") or ""
+        end = annotation.get("end")
+        if not is_credible(url) or not isinstance(end, int):
+            continue
+        if not 0 < end <= len(text):
+            continue
+        eligible.append(annotation)
+
+    if not eligible:
+        return None
+
+    used_urls: list[str] = []
+    supported_sentences: list[tuple[str, list[str]]] = []
+    for start, end, sentence in _sentence_spans(text):
+        sentence_urls: list[str] = []
+        for annotation in eligible:
+            annotation_end = annotation["end"]
+            annotation_start = annotation.get("start")
+            overlaps = start < annotation_end <= end
+            if isinstance(annotation_start, int):
+                overlaps = overlaps or (
+                    annotation_start < end and annotation_end > start
+                )
+            url = annotation["url"]
+            if overlaps and url not in sentence_urls:
+                sentence_urls.append(url)
+        sentence_urls = [
+            url for url in sentence_urls
+            if url in used_urls or len(used_urls) < 4
+        ]
+        if not sentence_urls:
+            continue
+        for url in sentence_urls:
+            if url not in used_urls and len(used_urls) < 4:
+                used_urls.append(url)
+        sentence_urls = [url for url in sentence_urls if url in used_urls]
+        cleaned = _clean_sentence(sentence)
+        if not cleaned:
+            continue
+        supported_sentences.append((cleaned, sentence_urls))
+        if len(supported_sentences) == 4:
+            break
+
+    if not supported_sentences:
+        return None
+
+    number_by_url = {url: index + 1 for index, url in enumerate(used_urls)}
+    first_by_url = {annotation["url"]: annotation for annotation in eligible}
+    sources = [
+        {
+            "n": number_by_url[url],
+            "title": first_by_url[url].get("title") or _domain(url),
+            "url": url,
+            "domain": _domain(url),
+        }
+        for url in used_urls
+    ]
+    rendered = []
+    for sentence, urls in supported_sentences:
+        markers = " ".join(f"[W{number_by_url[url]}]" for url in urls)
+        rendered.append(f"{sentence} {markers}")
+    return {"text": " ".join(rendered)[:1600], "sources": sources}
 
 
 def enrich(question: str, grounded_answer: str, company: str,
@@ -122,31 +243,7 @@ def enrich(question: str, grounded_answer: str, company: str,
                     annotations.append({
                         "title": getattr(annotation, "title", ""),
                         "url": getattr(annotation, "url", ""),
+                        "start": getattr(annotation, "start_index", None),
                         "end": getattr(annotation, "end_index", None)})
 
-    if not text.strip() or "NO_BACKGROUND" in text:
-        return None
-    sources = filter_credible(annotations)
-    if not sources:  # nothing credible survived: no unattributed background
-        return None
-
-    number_by_url = {s["url"]: s["n"] for s in sources}
-    placed: set[tuple] = set()
-    for annotation in sorted(annotations,
-                             key=lambda a: -(a["end"] or 0)):
-        n = number_by_url.get(annotation["url"])
-        if n is None or annotation["end"] is None:
-            continue
-        key = (annotation["url"], annotation["end"])
-        if key in placed or annotation["end"] > len(text):
-            continue
-        placed.add(key)
-        text = text[:annotation["end"]] + f" [W{n}]" + text[annotation["end"]:]
-
-    # The [Wn] markers now carry attribution; the model's inline markdown
-    # links duplicate them (and render as clutter), so strip them after
-    # insertion, when character offsets no longer matter.
-    text = re.sub(r"\s*\(\[[^\]]*\]\([^)]*\)\)", "", text)     # ([site](url))
-    text = re.sub(r"\[([^\]]*)\]\((?:https?://)[^)]*\)", r"\1", text)  # [t](url)
-    text = re.sub(r"[ \t]{2,}", " ", text.replace("**", "")).strip()
-    return {"text": text[:1600], "sources": sources}
+    return source_bound_background(text, annotations)
