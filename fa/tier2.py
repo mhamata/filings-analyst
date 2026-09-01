@@ -21,7 +21,7 @@ from fa import facts
 from fa.config import settings
 from fa.operations import advance_corpus_version
 
-EXTRACTION_VERSION = "press-release-v2"
+EXTRACTION_VERSION = "press-release-v3"
 MIN_CONFIDENCE = 0.75
 MAX_BATCH_CHARS = 30_000
 
@@ -34,7 +34,14 @@ For every fact:
 - source_chunk_id must be the numeric chunk id shown before the text
 - source_quote must be an exact, contiguous substring copied from that chunk;
   it must contain the metric, reported value and unit, and period_label
-- period_label must preserve the release's own wording and appear in source_quote
+- quote a complete prose sentence that itself states metric, value, and
+  period, like "Net revenues were $11.32 billion for the fourth quarter of
+  2023". Never quote table rows or fragments: "Net earnings | 14,276 | 8,516"
+  names no period and no single value, and a fragment like "was $5.48 for the
+  quarter" names no metric; both are always rejected
+- period_label must preserve the release's own wording and appear in
+  source_quote, as the full period phrase ("third quarter of 2024"), never a
+  bare year
 - end_date is the reported period end when stated, otherwise null
 - unit must be USD, USD/shares, shares, or percent
 - value is the absolute as-reported amount with any in-quote scale word
@@ -444,6 +451,18 @@ def _value_terminates_predicate(
         r"^\s*(?:for|during|in)\s+(?:the\s+)?", "", tail,
         flags=re.IGNORECASE,
     )
+    if re.match(
+        r"^\s*,\s*(?:essentially\s+unchanged\b|"
+        r"\d+(?:\.\d+)?\s*%\s+(?:higher|lower)\b)",
+        tail,
+        re.IGNORECASE,
+    ):
+        # Growth commentary after an absolute value ("$12.70 billion for the
+        # quarter, 7% higher than ...") does not turn the value into a delta.
+        # A second dollar figure in the clause is still rejected upstream,
+        # and segment phrasings never reach here - their "in <segment> were"
+        # gap already fails the direct-binding connector.
+        return True
     return not re.search(r"[A-Za-z0-9]", tail)
 
 

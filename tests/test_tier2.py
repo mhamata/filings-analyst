@@ -401,6 +401,51 @@ def test_plural_revenues_inside_cost_of_revenues_does_not_bind_revenue():
     ) is None
 
 
+def test_growth_commentary_after_the_value_does_not_reject_the_fact():
+    """Real GS sentence: the absolute value stands; the trailing percentage
+    comparison is commentary, not a competing figure."""
+    quote = ("Net revenues were $12.70 billion for the third quarter of 2024, "
+             "7% higher than the third quarter of 2023 and essentially "
+             "unchanged compared with the second quarter of 2024.")
+    extracted = ExtractedFact(
+        metric="revenue",
+        period_label="third quarter of 2024",
+        end_date=date(2024, 9, 30),
+        value=Decimal("12700000000"),
+        unit="USD",
+        confidence=0.9,
+        source_chunk_id=11,
+        source_quote=quote,
+    )
+
+    result = validate_extracted_fact(
+        extracted, {11: SourceChunk(11, quote, 886982, "https://www.sec.gov/f")})
+    assert result is not None
+    assert result.fact.end_date is None
+
+
+def test_segment_revenues_never_bind_the_company_revenue_metric():
+    """The segment qualifier sits between label and value, so the direct
+    connector fails; commentary tolerance must not resurrect it."""
+    quote = ("Net revenues in Global Banking & Markets were $8.55 billion "
+             "for the third quarter of 2024, 7% higher than the third "
+             "quarter of 2023.")
+    extracted = ExtractedFact(
+        metric="revenue",
+        period_label="third quarter of 2024",
+        end_date=None,
+        value=Decimal("8550000000"),
+        unit="USD",
+        confidence=0.9,
+        source_chunk_id=12,
+        source_quote=quote,
+    )
+
+    assert validate_extracted_fact(
+        extracted, {12: SourceChunk(12, quote, 886982, "https://www.sec.gov/f")},
+    ) is None
+
+
 def test_a_mid_sentence_line_wrap_is_not_a_clause_boundary():
     """Real GS chunk text: HTML wrapping put a newline between the label and
     its verb; the sentence is still one clause."""
