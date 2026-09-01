@@ -30,7 +30,10 @@ from fa.operations import advance_corpus_version
 # Metric name users ask for -> ordered XBRL concept aliases (first match wins).
 METRICS: dict[str, list[str]] = {
     "revenue": ["Revenues", "RevenueFromContractWithCustomerExcludingAssessedTax",
-                "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax"],
+                "SalesRevenueNet", "RevenueFromContractWithCustomerIncludingAssessedTax",
+                # Banks (e.g. GS) report total net revenues here; last so it
+                # never outranks the standard concepts for non-financials.
+                "RevenuesNetOfInterestExpense"],
     "cost_of_revenue": ["CostOfRevenue", "CostOfGoodsAndServicesSold"],
     "gross_profit": ["GrossProfit"],
     "operating_income": ["OperatingIncomeLoss"],

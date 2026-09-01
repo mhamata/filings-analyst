@@ -1,13 +1,24 @@
 """The fy/fp gotchas, tested without a database (fa.facts pure functions)."""
 from datetime import date
 
-from fa.facts import derive_q4, pick_canonical
+from fa.facts import METRICS, derive_q4, pick_canonical
 
 
 def row(end, val=100.0, start=None, frame=None, filed=None, concept="Revenues"):
     return {"concept": concept, "val": val, "start_date": start,
             "end_date": end, "frame": frame, "filed": filed, "form": "10-Q",
             "accession": "acc"}
+
+
+def test_bank_net_revenues_count_as_revenue_without_outranking_standard_tags():
+    """Banks (GS) tag total revenue as RevenuesNetOfInterestExpense; it must
+    resolve as revenue but lose to a standard concept for the same period."""
+    concepts = METRICS["revenue"]
+    assert concepts[-1] == "RevenuesNetOfInterestExpense"
+    standard = row(date(2026, 6, 30), val=90.0, frame="CY2026Q2")
+    bank = row(date(2026, 6, 30), val=94.0, frame="CY2026Q2",
+               concept="RevenuesNetOfInterestExpense")
+    assert pick_canonical([bank, standard], concepts)[0]["concept"] == "Revenues"
 
 
 def test_framed_occurrence_beats_a_later_filed_comparative():
