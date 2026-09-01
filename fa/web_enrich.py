@@ -71,8 +71,11 @@ Rules:
 - Every sentence must come from the web sources you found; cite your web
   sources for every claim.
 - Prefer official sources, wire services, and major outlets.
-- Never state financial figures for {company}; the filings govern those. If a
-  web source conflicts with a filing, the filing governs.
+- Use no figures at all: no digits, amounts, percentages, or spelled-out
+  quantities anywhere except years and quarter names like Q1 2026. Describe
+  magnitudes in words ("a one-time tariff benefit", "higher aluminum
+  costs"); the filings-grounded answer owns every number. If a web source
+  conflicts with a filing, the filing governs.
 - No investment advice, price talk, or predictions. Plain prose, no markdown.
 - If you cannot find reliable background, reply exactly NO_BACKGROUND."""
 
