@@ -2088,6 +2088,55 @@ def test_web_background_now_serves_numeric_answers(monkeypatch):
     assert result == {"enrichment": {"text": "context", "sources": []}}
 
 
+def test_a_closing_offer_does_not_discard_a_verified_answer():
+    """Production case: every risk bullet verified; the model's uncited
+    follow-up offer must cost itself, not the whole answer."""
+    blocks = [{"n": 1, "header": "Item 1A", "text": (
+        "Tariffs could increase costs for our products. "
+        "Inflation may raise operating expenses.")}]
+    draft = (
+        "The filing lists these risks:\n\n"
+        "- Tariffs could increase costs for our products. [1]\n"
+        "- Inflation may raise operating expenses. [1]\n\n"
+        "If you want, I can turn these into a shorter plain-English summary."
+    )
+
+    result = graph._verify_narrative({
+        "draft": draft, "blocks": blocks, "retries": 1,
+        "standalone_question": "what are the risks", "analysis": {}})
+
+    assert result["verification_failed"] is False
+    assert "Tariffs could increase costs" in result["answer"]
+    assert "If you want" not in result["answer"]
+
+
+def test_nothing_verifiable_still_refuses():
+    blocks = [{"n": 1, "header": "Item 1A", "text": "Tariffs could increase costs."}]
+    draft = "Everything is going wonderfully with no problems in sight."
+
+    result = graph._verify_narrative({
+        "draft": draft, "blocks": blocks, "retries": 1,
+        "standalone_question": "what are the risks", "analysis": {}})
+
+    assert result["verification_failed"] is True
+    assert result["evidence_unavailable"] is True
+
+
+def test_an_unsupported_number_sentence_is_dropped_not_fatal():
+    blocks = [{"n": 1, "header": "Results",
+               "text": "Revenue was $5.0 billion in the quarter."}]
+    draft = ("Revenue was $5.0 billion in the quarter. [1]\n\n"
+             "Margins reached 99% in the quarter. [1]")
+
+    result = graph._verify_narrative({
+        "draft": draft, "blocks": blocks, "retries": 1,
+        "standalone_question": "how was the quarter", "analysis": {}})
+
+    assert result["verification_failed"] is False
+    assert "$5.0 billion" in result["answer"]
+    assert "99%" not in result["answer"]
+
+
 def test_finance_vocabulary_is_not_investment_advice():
     """This product's users are analysts, traders, and accountants; their
     ordinary filing questions must never trip the advice refusal."""

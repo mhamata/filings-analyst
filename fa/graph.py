@@ -144,7 +144,9 @@ Rules:
    language and the reader is not a lawyer. Say what a passage means in
    plain everyday words, define any unavoidable term of art in the same
    sentence, and never paste legal boilerplate - the citation already
-   carries the exact wording."""
+   carries the exact wording.
+8. Never end with an offer, a question, or an invitation to continue; the
+   interface supplies follow-up suggestions itself."""
 
 REWRITE_SYSTEM = """Rewrite the user's follow-up as one standalone question about
 SEC filings, resolving pronouns and references from the conversation. Keep every
@@ -1533,6 +1535,25 @@ def verify(state: AnswerState) -> dict:
     }
 
 
+def _without_spans(text: str, spans: list[tuple[int, int]]) -> str:
+    """Remove the given spans and tidy the leftover whitespace."""
+    for start, end in sorted(spans, reverse=True):
+        text = text[:start] + text[end:]
+    text = re.sub(r"[ \t]+\n", "\n", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
+def _substantive_cited_answer(text: str, valid_numbers: set[int]) -> bool:
+    """A salvaged answer must still cite real blocks and say something."""
+    markers = {int(number) for number in re.findall(r"\[(\d+)\]", text)}
+    if not markers or not markers <= valid_numbers:
+        return False
+    plain = re.sub(r"\[(?:F)?\d+\]", "", text)
+    # One real sentence clears this; leftover fragments and headings do not.
+    return len(re.sub(r"[^A-Za-z]", "", plain)) >= 25
+
+
 def _verify_narrative(state: AnswerState) -> dict:
     """Require every substantive filing claim to identify its exact block."""
     draft = state.get("draft", "")
@@ -1554,6 +1575,8 @@ def _verify_narrative(state: AnswerState) -> dict:
     unsupported_attribution = False
     marker_count = 0
     list_heading = ""
+    dropped_spans: list[tuple[int, int]] = []
+    question_attribution_unsupported = False
     question_attribution = _question_person_attribution(
         state.get("standalone_question", "")
     )
@@ -1561,6 +1584,7 @@ def _verify_narrative(state: AnswerState) -> dict:
         question_attribution, draft, blocks
     ):
         unsupported_attribution = True
+        question_attribution_unsupported = True
         unsupported.append(
             f"{question_attribution.group('speaker')} attribution is not "
             "supported by a local cited filing sentence"
@@ -1569,6 +1593,7 @@ def _verify_narrative(state: AnswerState) -> dict:
         sentence = sentence_match.group(0).strip()
         if not sentence:
             continue
+        sentence_problems_before = len(unsupported)
         markers = [int(number) for number in re.findall(r"\[(\d+)\]", sentence)]
         marker_count += len(markers)
         invalid = [number for number in markers if number not in valid_numbers]
@@ -1633,6 +1658,8 @@ def _verify_narrative(state: AnswerState) -> dict:
                     f"{count_match.group(0)} is not present with the same subject "
                     "in its cited filing block"
                 )
+        if len(unsupported) > sentence_problems_before:
+            dropped_spans.append(sentence_match.span())
 
     if marker_count == 0:
         unsupported.append("the narrative answer did not cite a filing block")
@@ -1653,11 +1680,27 @@ def _verify_narrative(state: AnswerState) -> dict:
                 "evidence_unavailable": False,
                 "outside_corpus_transcript": True,
             }
+        question_asks_person = _question_requests_person_attribution(
+            state.get("standalone_question", "")
+        )
+        if not question_attribution_unsupported and not question_asks_person:
+            # Fail closed per sentence, not per answer: keep everything that
+            # verified, drop only what did not. A stray uncited aside (the
+            # model offering a follow-up) must not discard a page of cited,
+            # checked findings. The full refusal remains for the case where
+            # nothing substantive survives.
+            salvaged = _without_spans(draft, dropped_spans)
+            if _substantive_cited_answer(salvaged, valid_numbers):
+                return {
+                    "answer": salvaged,
+                    "feedback": "",
+                    "verification_failed": False,
+                    "evidence_unavailable": False,
+                    "outside_corpus_transcript": False,
+                }
         answer = (
             _ATTRIBUTION_UNAVAILABLE_ANSWER
-            if unsupported_attribution or _question_requests_person_attribution(
-                state.get("standalone_question", "")
-            )
+            if unsupported_attribution or question_asks_person
             else (
                 "I could not verify every factual sentence against its cited "
                 "SEC passage, so no unsupported answer was returned."
