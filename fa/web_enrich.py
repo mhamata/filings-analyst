@@ -259,7 +259,9 @@ def enrich(question: str, grounded_answer: str, company: str,
     from openai import OpenAI
     client = OpenAI(
         api_key=api_key or settings.openai_api_key,
-        timeout=settings.model_request_timeout_seconds,
+        # Search plus reasoning routinely outlasts the chat timeout; this
+        # call is optional background, so it gets its own patience.
+        timeout=settings.enrich_timeout_seconds,
         max_retries=provider_max_retries(settings.model_max_retries),
     )
 

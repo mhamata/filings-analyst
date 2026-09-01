@@ -92,6 +92,7 @@ class Settings:
     model_max_output_tokens: int
     tier2_max_output_tokens: int
     enrich_max_output_tokens: int
+    enrich_timeout_seconds: float
     public_ingest_filing_limit: int
     answer_max_input_tokens: int
     answer_max_model_calls: int
@@ -153,6 +154,7 @@ settings = Settings(
     model_max_output_tokens=int(os.environ.get("MODEL_MAX_OUTPUT_TOKENS", "1200")),
     tier2_max_output_tokens=int(os.environ.get("TIER2_MAX_OUTPUT_TOKENS", "8000")),
     enrich_max_output_tokens=int(os.environ.get("ENRICH_MAX_OUTPUT_TOKENS", "8000")),
+    enrich_timeout_seconds=float(os.environ.get("ENRICH_TIMEOUT_SECONDS", "120")),
     public_ingest_filing_limit=int(os.environ.get("PUBLIC_INGEST_FILING_LIMIT", "0")),
     answer_max_input_tokens=int(os.environ.get("ANSWER_MAX_INPUT_TOKENS", "150000")),
     answer_max_model_calls=int(os.environ.get("ANSWER_MAX_MODEL_CALLS", "16")),
@@ -252,6 +254,7 @@ def validate_settings(value: Settings) -> None:
     positive("MODEL_MAX_OUTPUT_TOKENS", value.model_max_output_tokens)
     positive("TIER2_MAX_OUTPUT_TOKENS", value.tier2_max_output_tokens)
     positive("ENRICH_MAX_OUTPUT_TOKENS", value.enrich_max_output_tokens)
+    positive("ENRICH_TIMEOUT_SECONDS", value.enrich_timeout_seconds)
     if value.public_ingest_filing_limit < 0:
         raise ValueError(
             "PUBLIC_INGEST_FILING_LIMIT must be zero (complete ingestion) "
