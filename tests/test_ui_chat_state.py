@@ -44,3 +44,17 @@ def test_limit_is_enforced_without_queuing_the_question():
     queued = chat_state.queue_question(state, "What was revenue?", readiness, 40)
 
     assert (queued, state.get("rate_limited"), state["messages"]) == (False, True, [])
+
+
+def test_a_second_draft_is_narrated_as_verifier_feedback():
+    from ui.chat_state import REDRAFT_LABEL, stage_label
+
+    assert stage_label("Drafting with citations", 1) == "Drafting with citations"
+    assert stage_label("Drafting with citations", 2) == REDRAFT_LABEL
+    assert stage_label("Verifying the numbers", 2) == "Verifying the numbers"
+
+
+def test_writing_pulse_reports_progress_without_content():
+    from ui.chat_state import writing_pulse
+
+    assert writing_pulse(120) == "Drafting with citations · about 120 words"

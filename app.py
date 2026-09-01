@@ -79,23 +79,29 @@ for index, message in enumerate(state.messages):
 if state.awaiting_answer and state.messages:
     with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
         status = st.status("Working on it", expanded=True)
-        stream_area = st.empty()
-        draft = {"text": ""}
+        progress = {"drafts": 0, "words": 0}
 
         def on_event(label: str) -> None:
             try:  # the graph narrates its route as it runs
-                status.update(label=label)
-                status.write(label)
-                if label == "Drafting with citations":
-                    draft["text"] = ""  # a verify retry starts a fresh draft
-                    stream_area.empty()
+                if label == chat_state.DRAFT_EVENT:
+                    progress["drafts"] += 1
+                    progress["words"] = 0
+                shown = chat_state.stage_label(label, progress["drafts"])
+                status.update(label=shown)
+                status.write(shown)
             except Exception:
                 pass
 
         def on_token(delta: str) -> None:
-            try:  # the answer takes shape live instead of appearing at once
-                draft["text"] += delta
-                stream_area.markdown(draft["text"])
+            # The draft stays private until every verification check passes;
+            # only a progress pulse is shown, never text that could be
+            # retracted in front of the user.
+            try:
+                before = progress["words"]
+                progress["words"] += len(delta.split())
+                if progress["words"] // 25 > before // 25:
+                    status.update(
+                        label=chat_state.writing_pulse(progress["words"]))
             except Exception:
                 pass
 
@@ -131,7 +137,6 @@ if state.awaiting_answer and state.messages:
             }
         else:
             status.update(label="Done", state="complete", expanded=False)
-        stream_area.empty()
     state.messages.append({"role": "assistant", **result})
     state.awaiting_answer = False
     st.rerun()
