@@ -97,7 +97,9 @@ recent; numeric beats recent whenever a known metric is named), comparison (a
 metric across two or more companies), narrative (what a filing says or discusses),
 recent (the latest filing or earnings release in general, no specific metric),
 out_of_scope (investment advice, price targets, predictions, market data, or
-companies outside the known tickers).
+companies outside the known tickers). A company's own guidance, outlook,
+targets, or forecasts stated in its filings are in-scope narrative
+questions, not predictions.
 Map company names to tickers. A question may ask several metrics at once
 ("revenue and net income"): fill metrics with every requested metric name and
 metric with the first. Questions asking whether to buy, sell, or hold are
@@ -191,9 +193,22 @@ _DELIVERY_BREAKDOWN_RE = re.compile(
     r"\bnumbers?\b|\bby\s+models?\b|\bbreak\s+(?:it|them\s+)?down\b",
     re.IGNORECASE,
 )
+# Advice refusals key on ASKING for advice or a market prediction, never on
+# finance vocabulary alone: analysts, traders, and accountants are this
+# product's users, and "did Ford sell the division" or "what did management
+# forecast" are ordinary filing questions.
 _INVESTMENT_ADVICE_RE = re.compile(
-    r"\b(?:buy|sell|hold|invest|price target|predict|forecast|go up|go down|"
-    r"stock price|worth buying|outperform)\b",
+    r"\bshould\s+(?:i|we|you|one|anyone)\b"
+    r"|\bworth\s+(?:buying|selling|holding|owning|investing)\b"
+    r"|\b(?:good|bad|smart|safe|right)\s+(?:buy|investment|bet)\b"
+    r"|\b(?:good|bad|right)\s+time\s+to\s+(?:buy|sell|invest)\b"
+    r"|\bprice\s+targets?\b|\btarget\s+price\b"
+    r"|\b(?:buy|sell|short|hold)\s+(?:the\s+|this\s+|its\s+)?"
+    r"(?:stock|shares?|calls?|puts?)\b"
+    r"|\bstock\s+price\b|\bshare\s+price\b"
+    r"|\b(?:will|gonna|going\s+to)\s+(?:the\s+)?(?:stock|shares?|price)\b"
+    r"|\b(?:stock|shares?|price)\s+(?:go|going|head|heading)\s+(?:up|down)\b"
+    r"|\binvestment\s+advice\b",
     re.IGNORECASE,
 )
 _FUTURE_DELIVERY_RE = re.compile(

@@ -243,3 +243,33 @@ def test_trusted_source_cannot_smuggle_investment_advice() -> None:
     ])
 
     assert result is None
+
+
+@pytest.mark.parametrize("text", [
+    "Analysts attributed the softer quarter to tariff costs and supplier fires.",
+    "The securities division led results for the quarter, per the company.",
+    "Ford agreed to sell its stake in the joint venture to its partner.",
+    "Moody's downgraded the credit outlook after the recall announcement.",
+    "The maker cited higher aluminum exposure and a stronger truck position.",
+])
+def test_professional_finance_prose_survives_the_background_filter(text) -> None:
+    """The card's boundary is advice and predictions, never the descriptive
+    vocabulary its professional users and their news sources speak."""
+    result = source_bound_background(text, [
+        _annotation(text, text.split()[1], "https://www.reuters.com/story"),
+    ])
+
+    assert result is not None
+
+
+@pytest.mark.parametrize("text", [
+    "Analysts recommend buying before the report.",
+    "Shares are expected to rise after earnings.",
+    "Reuters says investors should sell the stock.",
+])
+def test_advice_and_market_predictions_stay_out_of_the_background(text) -> None:
+    result = source_bound_background(text, [
+        _annotation(text, text.split()[1], "https://www.reuters.com/story"),
+    ])
+
+    assert result is None

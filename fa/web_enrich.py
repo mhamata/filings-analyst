@@ -135,19 +135,40 @@ def _clean_sentence(text: str) -> str:
 def _forbidden_background_sentence(text: str) -> bool:
     """Enforce the web card's product boundary after model generation."""
     lowered = text.casefold()
+    # Advice and market predictions are the boundary - not the descriptive
+    # vocabulary of finance. "Analysts", "securities", "exposure", "sold its
+    # stake", and "downgraded the credit outlook" are ordinary professional
+    # prose and must survive; telling the reader what to do with the stock,
+    # or where it is heading, must not.
     advice_or_prediction = re.search(
-        r"\b(?:invest[a-z]*|accumulat[a-z]*|acquir[a-z]*|own[a-z]*|"
-        r"merit[a-z]*|opportunit[a-z]*|holders?|traders?|analysts?|buy|sell|"
-        r"hold|purchase|purchasing|dispose|reduce|add|trim|exit|avoid|divest|"
-        r"worth|recommend(?:s|ed|ing|ation)?|suggest(?:s|ed|ing)?|"
-        r"advis(?:e|es|ed|ing)|ratings?|rated|upgrade|downgrade|overweight|"
-        r"underweight|investment advice|price target|target price|stock price|"
-        r"share price|security|securities|entry point|attractive|unattractive|"
-        r"compelling|appealing|favorable|unfavorable|opportunity|upside|downside|"
-        r"cheap|expensive|undervalued|overvalued|bullish|bearish|bargain|steal|"
-        r"risk.reward|portfolio|position|exposure|should|"
-        r"will (?:rise|fall|double|drop|increase|decrease)|"
-        r"expected to|forecast|predicts?|likely to|outperform|underperform)\b",
+        r"\b(?:investors?|you|one)\s+should\b"
+        r"|\bshould\s+(?:buy|sell|purchase|invest|own|avoid|accumulate|"
+        r"acquire|add|trim|exit|short)\b"
+        r"|\binvestment\s+advice\b"
+        r"|\binvest(?:ment)?\s+opportunit(?:y|ies)\b"
+        r"|\binvestable\b"
+        r"|\brecommend(?:s|ed|ing|ation|ations)?\b"
+        r"|\badvis(?:e|es|ed|ing)\b"
+        r"|\bmerits?\s+(?:accumulat[a-z]*|buying|owning|acquiring|"
+        r"purchas[a-z]*)\b"
+        r"|\bworth\s+(?:buying|selling|holding|owning|acquiring|investing)\b"
+        r"|\boverweight\b|\bunderweight\b"
+        r"|\bprice\s+targets?\b|\btarget\s+price\b"
+        r"|\bstock\s+price\b|\bshare\s+price\b"
+        r"|\bbullish\b|\bbearish\b|\bundervalued\b|\bovervalued\b"
+        r"|\bentry\s+point\b|\brisk[-/ ]reward\b"
+        r"|\b(?:buy|sell|short|hold|purchase|accumulate)\s+"
+        r"(?:the\s+|this\s+|its\s+)?(?:stock|shares?|security|securities|"
+        r"calls?|puts?|company)\b"
+        r"|\brat(?:e|es|ed|ing)s?\s+(?:the\s+)?(?:company|stock|shares?|it)\s+"
+        r"(?:a\s+|an\s+)?(?:strong\s+)?(?:buy|sell|hold|neutral|purchase|"
+        r"accumulate)\b"
+        r"|\b(?:upgrad|downgrad)(?:e|es|ed|ing)\s+(?:the\s+stock|to\s+"
+        r"(?:buy|sell|hold|neutral|overweight|underweight))\b"
+        r"|\b(?:will|expected\s+to|likely\s+to|poised\s+to|set\s+to|"
+        r"forecast\s+to|predicted\s+to|projected\s+to)\s+"
+        r"(?:rise|fall|double|halve|drop|jump|surge|grow|shrink|decline|"
+        r"beat|miss|increase|decrease|rally|rebound|climb)\b",
         lowered,
     )
     # The boundary is FIGURES, not the financial lexicon: this card exists to

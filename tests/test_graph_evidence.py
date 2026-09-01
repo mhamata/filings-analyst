@@ -2088,6 +2088,29 @@ def test_web_background_now_serves_numeric_answers(monkeypatch):
     assert result == {"enrichment": {"text": "context", "sources": []}}
 
 
+def test_finance_vocabulary_is_not_investment_advice():
+    """This product's users are analysts, traders, and accountants; their
+    ordinary filing questions must never trip the advice refusal."""
+    for question in [
+        "Did Ford sell its stake in Rivian?",
+        "What did management forecast for capital expenditures?",
+        "How much did GS invest in its platform business?",
+        "Which holdings did the filing disclose?",
+        "Did margins go up last quarter?",
+    ]:
+        assert not graph._INVESTMENT_ADVICE_RE.search(question), question
+
+
+def test_advice_intent_still_refuses():
+    for question in [
+        "Should I buy Apple before earnings?",
+        "Is Tesla worth buying right now?",
+        "What's your price target for GS?",
+        "Will the stock go up after this filing?",
+    ]:
+        assert graph._INVESTMENT_ADVICE_RE.search(question), question
+
+
 def test_management_questions_are_not_person_attribution_requests():
     """MD&A prose IS management's statement; only a named person routes to
     the transcript-attribution refusal."""
