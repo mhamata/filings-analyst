@@ -250,6 +250,14 @@ _ACCORDING_TO_ATTRIBUTION_RE = re.compile(
 _QUESTION_PERSON_PATTERN = (
     r"[A-Za-z'’-]+(?:\s+[A-Za-z'’-]+){1,2}"
 )
+# "Management", "the company", and similar collective subjects are not named
+# people: their statements ARE the filing's own prose (MD&A), so asking what
+# they said is an ordinary narrative question, not a transcript-attribution
+# request.
+_COLLECTIVE_SUBJECT_RE = re.compile(
+    r"(?i)\b(?:management|the\s+compan(?:y|ies)|the\s+firm|the\s+business|"
+    r"leadership|executives?|the\s+board)\s*$"
+)
 _QUESTION_PERSON_ATTRIBUTION_PATTERNS = (
     re.compile(
         rf"\b(?i:(?:what|how)\s+(?:did|does|has))\s+"
@@ -471,7 +479,7 @@ def _question_requests_call_transcript(question: str) -> bool:
 def _question_person_attribution(question: str):
     for pattern in _QUESTION_PERSON_ATTRIBUTION_PATTERNS:
         match = pattern.search(question)
-        if match:
+        if match and not _COLLECTIVE_SUBJECT_RE.search(match.group("speaker")):
             return match
     return None
 
@@ -2572,8 +2580,12 @@ _ATTRIBUTION_SOURCE_VERB_PATTERN = (
 def _named_attributions(sentence: str):
     """Yield direct and 'according to' named-person attribution claims."""
     matches = [
-        *_DIRECT_ATTRIBUTION_RE.finditer(sentence),
-        *_ACCORDING_TO_ATTRIBUTION_RE.finditer(sentence),
+        match
+        for match in (
+            *_DIRECT_ATTRIBUTION_RE.finditer(sentence),
+            *_ACCORDING_TO_ATTRIBUTION_RE.finditer(sentence),
+        )
+        if not _COLLECTIVE_SUBJECT_RE.search(match.group("speaker"))
     ]
     return iter(sorted(matches, key=lambda match: match.start()))
 

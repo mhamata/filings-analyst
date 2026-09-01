@@ -2066,6 +2066,24 @@ def test_analyzer_metric_list_is_normalized_and_primary_filled(monkeypatch):
     assert result["analysis"]["metric"] == "revenue"
 
 
+def test_management_questions_are_not_person_attribution_requests():
+    """MD&A prose IS management's statement; only a named person routes to
+    the transcript-attribution refusal."""
+    assert not graph._question_requests_person_attribution(
+        "What did F's management say about net income?")
+    assert graph._question_requests_person_attribution(
+        "What did Elon Musk say about Cybertruck deliveries?")
+
+
+def test_collective_subjects_are_not_named_attribution_claims():
+    assert list(_named_attributions_for_test(
+        "Management stated that costs declined.")) == []
+
+
+def _named_attributions_for_test(sentence):
+    return graph._named_attributions(sentence)
+
+
 def test_facts_node_fetches_every_requested_metric(monkeypatch):
     calls = []
 
