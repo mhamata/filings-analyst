@@ -147,27 +147,27 @@ def _forbidden_background_sentence(text: str) -> bool:
         r"expected to|forecast|predicts?|likely to|outperform|underperform)\b",
         lowered,
     )
-    # This card is qualitative only. Reject all quantified sentences instead
-    # of trying to enumerate financial formats or concepts: digits, currency,
-    # percentages, scaled words, and spelled-out quantities all stay in the
-    # filing-grounded answer path.
-    quantified = re.search(
-        r"\d|[$%]|\b(?:usd|dollars?|percent|zero|one|two|three|four|five|six|"
-        r"seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"
-        r"sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|"
-        r"sixty|seventy|eighty|ninety|hundred|thousand|million|billion|"
-        r"trillion|dozen|score)\b",
-        lowered,
+    # The boundary is FIGURES, not the financial lexicon: this card exists to
+    # explain financial context in prose, so topic words (revenue, quarter,
+    # guidance) are fine while every number stays in the filing-grounded
+    # path. Digits are permitted only in period shapes - years, quarter
+    # labels, and month-day dates - because a sentence about "Q1 2026" is
+    # context, not a figure.
+    stripped = re.sub(r"\b(?:19|20)\d{2}\b", " ", lowered)
+    stripped = re.sub(r"\bq[1-4]\b", " ", stripped)
+    stripped = re.sub(
+        r"\b(?:january|february|march|april|may|june|july|august|september|"
+        r"october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|"
+        r"oct|nov|dec)\.?\s+\d{1,2}\b",
+        " ",
+        stripped,
     )
-    financial_subject = re.search(
-        r"\b(?:revenue|sales|turnover|income|loss|profit|earnings|ebitda|eps|"
-        r"margin|cash|debt|assets?|liabilit(?:y|ies)|equity|capital|expenses?|"
-        r"costs?|financial|stock|shares?|valuation|price|bookings?|backlog|"
-        r"orders?|obligations?|receivables?|inventory|taxes?|commissions?|"
-        r"dividends?|guidance|fiscal|quarter|ratios?|basis points?|bps)\b",
-        lowered,
+    figure = re.search(
+        r"[\d$%€£]|\b(?:usd|dollars?|percent|per\s+cent|hundred|thousand|"
+        r"million|billion|trillion|dozen|score|basis\s+points?|bps)\b",
+        stripped,
     )
-    return bool(advice_or_prediction or quantified or financial_subject)
+    return bool(advice_or_prediction or figure)
 
 
 def source_bound_background(text: str, annotations: list[dict]) -> dict | None:

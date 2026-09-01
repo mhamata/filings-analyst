@@ -80,6 +80,30 @@ def test_credible_urls_must_use_clean_https_origins() -> None:
     assert is_credible("https://user:password@sec.gov/Archives/example") is False
 
 
+def test_financial_topic_prose_without_figures_survives() -> None:
+    """The card exists to explain financial context; topic words and period
+    references are not figures."""
+    text = ("Ford attributed the softer quarter to planned downtime at its "
+            "Kentucky truck plant and weaker fleet demand in Q1 2026.")
+
+    result = source_bound_background(text, [
+        _annotation(text, "planned downtime", "https://www.reuters.com/story"),
+    ])
+
+    assert result is not None
+    assert "Kentucky truck plant" in result["text"]
+
+
+def test_a_bare_metric_decimal_is_still_a_forbidden_figure() -> None:
+    text = "Reuters noted the operating margin came in near 8.4 for the year."
+
+    result = source_bound_background(text, [
+        _annotation(text, "operating margin", "https://www.reuters.com/story"),
+    ])
+
+    assert result is None
+
+
 def test_trusted_source_cannot_smuggle_financial_figures_or_predictions() -> None:
     text = "Reuters says revenue was $999 billion and the stock will double."
 
