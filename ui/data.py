@@ -163,7 +163,9 @@ def query_readiness(api_key: str | None) -> QueryReadiness:
 
 def web_enrichment_enabled() -> bool:
     """Web background is a visible per-session opt-in and defaults off."""
-    return bool(st.session_state.get("web_enrichment", False))
+    # On by default: the background is part of the product's value, and the
+    # sidebar toggle remains the opt-out for faster filings-only answers.
+    return bool(st.session_state.get("web_enrichment", True))
 
 
 def directory() -> dict[str, dict]:

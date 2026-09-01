@@ -181,9 +181,10 @@ def sidebar(selected_ticker: str | None = None) -> None:
         st.toggle(
             "Include web background",
             key="web_enrichment",
-            value=False,
-            help=("Optional context from approved web domains. It is displayed separately "
-                  "and never treated as filing evidence."),
+            value=True,
+            help=("On by default: context from approved web domains, displayed "
+                  "separately and never treated as filing evidence. Turn off "
+                  "for faster, filings-only answers."),
         )
 
         feed = data.recent_filings(selected_ticker)
