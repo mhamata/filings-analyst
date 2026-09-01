@@ -33,10 +33,13 @@ state.setdefault("awaiting_answer", False)
 state.setdefault("session_id", uuid.uuid4().hex)
 state.setdefault("questions_asked", 0)
 
-components.sidebar()
 components.page_header()
 selected_ticker = components.symbol_search()
 components.company_strip(selected_ticker)
+components.sidebar(selected_ticker)
+if state.get("_console_viewed") != selected_ticker:
+    data.record_console_view(selected_ticker)
+    state["_console_viewed"] = selected_ticker
 st.markdown("<hr>", unsafe_allow_html=True)
 readiness = data.query_readiness(api_key.current_key())
 
@@ -55,7 +58,8 @@ USER_AVATAR = ":material/person:"
 
 if not state.messages:
     components.hero()
-    components.suggestion_chips(data.example_questions(), disabled=not readiness.ready)
+    components.suggestion_chips(
+        data.example_questions(selected_ticker), disabled=not readiness.ready)
 else:
     with st.container(key="newchat"):
         if st.button("New conversation", key="clear_chat"):

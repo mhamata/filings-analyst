@@ -159,9 +159,10 @@ def _finite_frame(frame: object, x_column: str, y_column: str,
 
 # ------------------------------------------------------------------ sidebar --
 
-def sidebar() -> None:
+def sidebar(selected_ticker: str | None = None) -> None:
     """Brand, theme toggle, key entry, what's-new feed. Selection lives in the
-    main symbol search now, the way a terminal does it."""
+    main symbol search now, the way a terminal does it, and the feed follows
+    the active symbol like every other pane."""
     with st.sidebar:
         p = theme.palette()
         brand_mark = (f'<svg width="16" height="16" viewBox="0 0 16 16">'
@@ -185,8 +186,10 @@ def sidebar() -> None:
                   "and never treated as filing evidence."),
         )
 
-        feed = data.recent_filings()
-        feed_heading = "Sample filing activity" if feed.is_synthetic else "What’s new on EDGAR"
+        feed = data.recent_filings(selected_ticker)
+        feed_heading = ("Sample filing activity" if feed.is_synthetic
+                        else (f"What’s new on EDGAR · {selected_ticker}"
+                              if selected_ticker else "What’s new on EDGAR"))
         st.markdown(f'<div class="fa-side-label">{feed_heading}</div>',
                     unsafe_allow_html=True)
         feed_rows = "".join(

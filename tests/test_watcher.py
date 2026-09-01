@@ -25,6 +25,8 @@ class Result:
 class DiscoveryConnection:
     def execute(self, sql, params=()):
         normalized = " ".join(sql.lower().split())
+        if normalized.startswith("select distinct entity_id from operation_events"):
+            return Result([])
         if normalized.startswith("select cik, ticker from companies"):
             return Result([(42, "ACME")])
         if "from filings where cik" in normalized:
@@ -99,6 +101,8 @@ class SkippedRecoveryConnection:
 
     def execute(self, sql, params=()):
         normalized = " ".join(sql.lower().split())
+        if normalized.startswith("select distinct entity_id from operation_events"):
+            return Result([])
         if normalized.startswith("select cik, ticker from companies"):
             return Result([(42, "ACME")])
         if "from filings where cik" in normalized:

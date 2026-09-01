@@ -1281,6 +1281,21 @@ def rate(
     return True
 
 
+def record_console_view(ticker: str) -> None:
+    """Attention signal from the console: the watcher refreshes only symbols
+    someone has actually viewed recently."""
+    conn = db.connect()
+    try:
+        conn.execute(
+            """insert into operation_events
+                   (event_type, severity, entity_type, entity_id, detail)
+               values ('console.view', 'info', 'ticker', %s, '{}'::jsonb)""",
+            (ticker.upper(),))
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def ingest(ticker: str, api_key: str | None = None) -> dict:
     """Lazy ingestion for the UI: one company, fetched and embedded once."""
     key = _effective_key(api_key)
@@ -1299,16 +1314,27 @@ def ingest(ticker: str, api_key: str | None = None) -> dict:
     return ingest_ticker(ticker, since=since, limit=limit, api_key=key)
 
 
-def recent_filings(limit: int = 6) -> list[dict]:
-    """The sidebar what's-new feed, from actually ingested filings."""
+def recent_filings(limit: int = 6, ticker: str | None = None) -> list[dict]:
+    """The sidebar what's-new feed, scoped to the console's active symbol."""
     conn = db.connect()
     try:
-        rows = conn.execute(
-            """select co.ticker, f.form, f.filing_date,
-                      f.acceptance_datetime, f.ingested_at
-               from filings f join companies co using (cik)
-               where f.status = 'ingested'
-               order by f.filing_date desc limit %s""", (limit,)).fetchall()
+        if ticker:
+            rows = conn.execute(
+                """select co.ticker, f.form, f.filing_date,
+                          f.acceptance_datetime, f.ingested_at
+                   from filings f
+                   join companies co using (cik)
+                   join company_tickers ct on ct.cik = f.cik
+                   where f.status = 'ingested' and ct.ticker = %s
+                   order by f.filing_date desc limit %s""",
+                (ticker.upper(), limit)).fetchall()
+        else:
+            rows = conn.execute(
+                """select co.ticker, f.form, f.filing_date,
+                          f.acceptance_datetime, f.ingested_at
+                   from filings f join companies co using (cik)
+                   where f.status = 'ingested'
+                   order by f.filing_date desc limit %s""", (limit,)).fetchall()
     finally:
         conn.close()
     titles = {"10-K": "Annual report", "10-Q": "Quarterly report",

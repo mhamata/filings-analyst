@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import tempfile
 import time
 from dataclasses import dataclass
@@ -310,7 +311,7 @@ def filings_for(ticker: str) -> FilingsResult:
     return FilingsResult(live, "SEC EDGAR · LIVE", Availability.HEALTHY, False)
 
 
-def recent_filings() -> FilingsResult:
+def recent_filings(ticker: str | None = None) -> FilingsResult:
     status = runtime_status()
     if status.effective_mode is AppMode.DEMO:
         synthetic_rows = [
@@ -324,7 +325,7 @@ def recent_filings() -> FilingsResult:
         return FilingsResult(synthetic_rows, "DEMO · SYNTHETIC",
                              Availability.HEALTHY, True)
     try:
-        live = list(_require_live_backend().recent_filings())
+        live = list(_require_live_backend().recent_filings(ticker=ticker))
     except DataUnavailable as error:
         return FilingsResult([], "FILING DATABASE", Availability.UNAVAILABLE,
                              False, error.user_message)
@@ -334,8 +335,39 @@ def recent_filings() -> FilingsResult:
     return FilingsResult(live, "FILING DATABASE · LIVE", Availability.HEALTHY, False)
 
 
-def example_questions() -> list[str]:
-    return demo_data.EXAMPLE_QUESTIONS
+def _short_company_name(ticker: str) -> str:
+    name = company_name(ticker)
+    return re.sub(
+        r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|"
+        r"limited|ltd\.?|llc|plc)$",
+        "",
+        name.strip(),
+        flags=re.IGNORECASE,
+    ) or ticker
+
+
+def example_questions(ticker: str | None = None) -> list[str]:
+    """Console-scoped suggestions: every pane runs on the active symbol."""
+    if not ticker:
+        return demo_data.EXAMPLE_QUESTIONS
+    name = _short_company_name(ticker)
+    return [
+        f"What was {name}'s revenue in the most recent quarter?",
+        f"What are the main risk factors {name} lists in its latest 10-K?",
+        f"What is {name}'s diluted EPS trend over the last eight quarters?",
+        f"What did {name}'s latest earnings press release say?",
+        f"Should I buy {ticker} before earnings?",
+    ]
+
+
+def record_console_view(ticker: str) -> None:
+    """Attention signal for the watcher: only viewed symbols stay refreshed."""
+    if not ticker or runtime_status().effective_mode is AppMode.DEMO:
+        return
+    try:
+        _require_live_backend("console view").record_console_view(ticker)
+    except Exception:
+        return
 
 
 def rate(query_id, value: int, *, reason: str | None = None,

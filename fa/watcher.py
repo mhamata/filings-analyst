@@ -144,6 +144,28 @@ def _record_event_best_effort(connection, event_type: str, **kwargs: Any) -> boo
         return False
 
 
+def _watched_companies(connection, active_days: int) -> list[tuple[int, str]]:
+    """Trading-terminal attention model: refresh only symbols someone has
+    viewed in the console recently. With no view signal at all (fresh
+    install, telemetry cleared), every registered company stays watched so
+    freshness never silently dies."""
+    companies = connection.execute(
+        "select cik, ticker from companies order by cik"
+    ).fetchall()
+    viewed = {
+        ticker
+        for (ticker,) in connection.execute(
+            """select distinct entity_id from operation_events
+               where event_type = 'console.view'
+                 and created_at > now() - make_interval(days => %s)""",
+            (active_days,),
+        ).fetchall()
+    }
+    if not viewed:
+        return [(int(cik), ticker) for cik, ticker in companies]
+    return [(int(cik), ticker) for cik, ticker in companies if ticker in viewed]
+
+
 def _retryable_accessions(connection, cik: int) -> dict[str, FilingRetryState]:
     """Return known accessions and whether they currently need queue work."""
     rows = connection.execute(
@@ -344,9 +366,8 @@ def discover_filings(
     if max_enqueues is not None and max_enqueues < 1:
         raise ValueError("max_enqueues must be at least one")
     summary = DiscoverySummary()
-    companies = connection.execute(
-        "select cik, ticker from companies order by cik"
-    ).fetchall()
+    companies = _watched_companies(
+        connection, settings.watcher_active_days)
     for cik, ticker in companies:
         summary.companies_checked += 1
         known = _retryable_accessions(connection, int(cik))

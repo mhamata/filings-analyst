@@ -598,12 +598,23 @@ def analyze(state: AnswerState) -> dict:
     ]
     explicit_tickers = sorted(found | named)
     context_ticker = (state.get("context_ticker") or "").upper()
-    if explicit_tickers:
-        analysis["tickers"] = explicit_tickers
-    elif context_ticker in known:
-        # A selected ticker is the deterministic scope for an otherwise
-        # company-free question; model guesses must not widen it to a basket.
-        analysis["tickers"] = [context_ticker]
+    if context_ticker in known:
+        # Trading-terminal scope: the console's active symbol runs every
+        # operation. Another company's question means switching the console,
+        # except a comparison that includes the active symbol (an overlay).
+        other_tickers = [t for t in explicit_tickers if t != context_ticker]
+        if other_tickers and (
+            analysis.get("route") == "comparison"
+            and context_ticker in explicit_tickers
+        ):
+            analysis["tickers"] = explicit_tickers
+        elif other_tickers:
+            analysis["tickers"] = []
+            analysis["route"] = "out_of_scope"
+            analysis["console_ticker"] = context_ticker
+            analysis["console_redirect"] = other_tickers
+        else:
+            analysis["tickers"] = [context_ticker]
     elif context_ticker:
         # The selected company has no ingested filings. Refuse it by name
         # instead of letting model guesses answer about unrelated ingested
@@ -611,6 +622,8 @@ def analyze(state: AnswerState) -> dict:
         analysis["tickers"] = []
         analysis["route"] = "out_of_scope"
         analysis["not_ingested_ticker"] = context_ticker
+    elif explicit_tickers:
+        analysis["tickers"] = explicit_tickers
     else:
         analysis["tickers"] = model_tickers
     deterministic_delivery_scope = bool(
@@ -3152,10 +3165,18 @@ def refuse(state: AnswerState) -> dict:
         }
     ingested = ", ".join(sorted(_ingested_tickers()))
     not_ingested = state.get("analysis", {}).get("not_ingested_ticker")
+    console_ticker = state.get("analysis", {}).get("console_ticker")
+    console_redirect = state.get("analysis", {}).get("console_redirect")
     if _INVESTMENT_ADVICE_RE.search(question):
         answer = ("Filings Analyst explains what companies file with the SEC. It does "
                   "not give investment advice, price targets, or predictions. Ask about "
                   "revenue, risk factors, segments, or guidance language instead.")
+    elif console_redirect:
+        others = ", ".join(console_redirect)
+        answer = (f"The console is set to {console_ticker}, and every answer "
+                  f"runs on the active symbol. Switch the symbol above to "
+                  f"{others} to ask about it, or include {console_ticker} in a "
+                  "comparison to view them side by side.")
     elif not_ingested:
         answer = (f"{not_ingested} is not ingested yet, so it has no filings here "
                   f"to cite. The ingested set is {ingested}. {not_ingested}'s live "

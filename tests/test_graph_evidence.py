@@ -1818,8 +1818,11 @@ def test_selected_ticker_is_context_only_when_question_names_no_company(monkeypa
         "context_ticker": "AAPL",
     })
 
-    assert (contextual["analysis"]["tickers"], explicit["analysis"]["tickers"]) == (
-        ["AAPL"], ["MSFT"])
+    assert contextual["analysis"]["tickers"] == ["AAPL"]
+    # Trading-terminal scope: another company's question redirects to the
+    # console instead of silently switching companies.
+    assert explicit["analysis"]["route"] == "out_of_scope"
+    assert explicit["analysis"]["console_redirect"] == ["MSFT"]
 
 
 def test_selected_ticker_overrides_model_basket_for_company_free_question(
@@ -1862,7 +1865,7 @@ def test_lowercase_words_that_are_short_tickers_do_not_replace_context(
     ("question", "expected"),
     [("$has revenue", ["HAS"]), ("NOW revenue", ["NOW"])],
 )
-def test_explicit_short_ticker_syntax_replaces_context(
+def test_explicit_short_ticker_syntax_redirects_to_the_console(
     monkeypatch, question, expected,
 ):
     monkeypatch.setattr(graph.db, "connect", _CollisionCompanyConnection)
@@ -1873,11 +1876,20 @@ def test_explicit_short_ticker_syntax_replaces_context(
         "context_ticker": "TSLA",
     })
 
-    assert result["analysis"]["tickers"] == expected
+    assert result["analysis"]["route"] == "out_of_scope"
+    assert result["analysis"]["console_redirect"] == expected
 
 
-def test_lowercase_long_ticker_replaces_context(monkeypatch):
-    monkeypatch.setattr(graph.db, "connect", _TeslaCompanyConnection)
+class _AppleTeslaConnection:
+    def execute(self, query, params=None):
+        return [("AAPL", 320193, "Apple Inc."), ("TSLA", 1318605, "Tesla, Inc.")]
+
+    def close(self):
+        return None
+
+
+def test_another_companys_question_redirects_not_switches(monkeypatch):
+    monkeypatch.setattr(graph.db, "connect", lambda: _AppleTeslaConnection())
     monkeypatch.setattr(graph, "_model", lambda fast=False: _StructuredModel())
 
     result = graph.analyze({
@@ -1885,10 +1897,53 @@ def test_lowercase_long_ticker_replaces_context(monkeypatch):
         "context_ticker": "AAPL",
     })
 
-    assert result["analysis"]["tickers"] == ["TSLA"]
+    assert result["analysis"]["route"] == "out_of_scope"
+    assert result["analysis"]["console_ticker"] == "AAPL"
+    assert result["analysis"]["console_redirect"] == ["TSLA"]
 
 
-def test_company_name_in_the_question_beats_selected_ticker_context(monkeypatch):
+class _ComparisonModel:
+    def with_structured_output(self, output_type):
+        return self
+
+    def invoke(self, messages):
+        return graph.Analysis(
+            tickers=["AAPL", "TSLA"], route="comparison", metric="revenue",
+            period_type="annual", latest=True,
+        )
+
+
+def test_comparison_including_the_console_symbol_is_an_overlay(monkeypatch):
+    """Like a chart overlay: comparing against the active symbol is allowed;
+    the console stays the anchor."""
+    monkeypatch.setattr(graph.db, "connect", lambda: _AppleTeslaConnection())
+    monkeypatch.setattr(graph, "_model", lambda fast=False: _ComparisonModel())
+
+    result = graph.analyze({
+        "standalone_question": "Compare Apple's revenue with Tesla, Inc.'s revenue",
+        "context_ticker": "AAPL",
+    })
+
+    assert result["analysis"]["route"] == "comparison"
+    assert sorted(result["analysis"]["tickers"]) == ["AAPL", "TSLA"]
+
+
+def test_refusal_redirects_to_the_console_symbol(monkeypatch):
+    monkeypatch.setattr(
+        graph, "_ingested_tickers", lambda: {"AAPL": 1, "MSFT": 2})
+
+    result = graph.refuse({
+        "standalone_question": "what are apple's risk factors",
+        "analysis": {"route": "out_of_scope", "console_ticker": "MSFT",
+                     "console_redirect": ["AAPL"]},
+    })
+
+    assert "console is set to MSFT" in result["answer"]
+    assert "AAPL" in result["answer"]
+    assert result["route"] == "out_of_scope"
+
+
+def test_company_name_for_another_symbol_redirects_to_the_console(monkeypatch):
     monkeypatch.setattr(graph.db, "connect", lambda: _CompanyConnection())
     monkeypatch.setattr(graph, "_model", lambda fast=False: _StructuredModel())
 
@@ -1897,7 +1952,8 @@ def test_company_name_in_the_question_beats_selected_ticker_context(monkeypatch)
         "context_ticker": "MSFT",
     })
 
-    assert result["analysis"]["tickers"] == ["AAPL"]
+    assert result["analysis"]["route"] == "out_of_scope"
+    assert result["analysis"]["console_redirect"] == ["AAPL"]
 
 
 def test_not_ingested_context_ticker_refuses_instead_of_model_basket(monkeypatch):
@@ -1916,7 +1972,10 @@ def test_not_ingested_context_ticker_refuses_instead_of_model_basket(monkeypatch
     assert result["analysis"]["not_ingested_ticker"] == "GS"
 
 
-def test_explicit_corpus_company_beats_a_not_ingested_context_ticker(monkeypatch):
+def test_a_not_ingested_console_symbol_redirects_even_for_other_names(monkeypatch):
+    """The console is the operating context: with a not-ingested symbol
+    loaded, the answer is to ingest or switch, never to silently answer
+    about a different company."""
     monkeypatch.setattr(graph.db, "connect", lambda: _CompanyConnection())
     monkeypatch.setattr(graph, "_model", lambda fast=False: _StructuredModel())
 
@@ -1925,9 +1984,8 @@ def test_explicit_corpus_company_beats_a_not_ingested_context_ticker(monkeypatch
         "context_ticker": "GS",
     })
 
-    assert result["analysis"]["tickers"] == ["AAPL"]
-    assert result["analysis"]["route"] != "out_of_scope"
-    assert "not_ingested_ticker" not in result["analysis"]
+    assert result["analysis"]["route"] == "out_of_scope"
+    assert result["analysis"]["not_ingested_ticker"] == "GS"
 
 
 def test_refusal_names_the_not_ingested_context_company(monkeypatch):
