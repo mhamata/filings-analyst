@@ -80,6 +80,36 @@ def test_credible_urls_must_use_clean_https_origins() -> None:
     assert is_credible("https://user:password@sec.gov/Archives/example") is False
 
 
+def test_enrichment_reserves_a_reasoning_sized_output_budget(monkeypatch) -> None:
+    """The web-searching call must not run under the 1200-token chat cap."""
+    import openai
+
+    from fa import web_enrich
+
+    captured: dict = {}
+
+    class _FakeResponses:
+        def create(self, **kwargs):
+            captured.update(kwargs)
+            raise RuntimeError("stop after capture")
+
+    class _FakeClient:
+        def __init__(self, **kwargs):
+            self.responses = _FakeResponses()
+
+    monkeypatch.setattr(openai, "OpenAI", _FakeClient)
+    monkeypatch.setattr(
+        web_enrich, "consume_provider_request", lambda *args, **kwargs: None)
+
+    assert web_enrich.enrich(
+        "why did revenue move", "grounded answer", company="F",
+        api_key="sk-test") is None
+    assert captured["max_output_tokens"] == (
+        web_enrich.settings.enrich_max_output_tokens)
+    assert captured["max_output_tokens"] > (
+        web_enrich.settings.model_max_output_tokens)
+
+
 def test_financial_topic_prose_without_figures_survives() -> None:
     """The card exists to explain financial context; topic words and period
     references are not figures."""

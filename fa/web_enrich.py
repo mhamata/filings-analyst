@@ -269,11 +269,14 @@ def enrich(question: str, grounded_answer: str, company: str,
     for tool_type in ("web_search", "web_search_preview"):
         try:
             consume_provider_request([prompt])
+            # Not the general chat cap: a reasoning model spends this budget
+            # on hidden reasoning plus its own web searches before writing
+            # anything; the 1200-token chat cap starves the call every time.
             response = client.responses.create(
                 model=settings.gen_model,
                 tools=[{"type": tool_type}],
                 input=prompt,
-                max_output_tokens=settings.model_max_output_tokens,
+                max_output_tokens=settings.enrich_max_output_tokens,
             )
             break
         except Exception:
