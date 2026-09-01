@@ -480,12 +480,16 @@ def _chunk_batches(chunks: list[SourceChunk]) -> Iterable[list[SourceChunk]]:
 
 
 def _default_extractor(api_key: str, model: str):
+    # Not the general chat cap: reasoning models spend the output budget on
+    # hidden reasoning first, and extraction reasons at length. Under the
+    # 1200-token chat cap the provider rejects the unfinished structured
+    # message with a 400 before any facts are returned.
     return ChatOpenAI(
         model=model,
         api_key=api_key,
         timeout=settings.model_request_timeout_seconds,
         max_retries=settings.model_max_retries,
-        max_tokens=settings.model_max_output_tokens,
+        max_tokens=settings.tier2_max_output_tokens,
     ).with_structured_output(ExtractionBatch)
 
 

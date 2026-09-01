@@ -4,6 +4,7 @@ from decimal import Decimal
 
 import pytest
 
+from fa import tier2
 from fa.tier2 import (
     ExtractedFact,
     SourceChunk,
@@ -12,6 +13,26 @@ from fa.tier2 import (
     locate_exact_quote,
     validate_extracted_fact,
 )
+
+
+def test_extractor_reserves_a_reasoning_sized_output_budget(monkeypatch):
+    """The general 1200-token chat cap starves a reasoning model before it can
+    emit the structured extraction, and the provider rejects the request."""
+    captured = {}
+
+    class _RecordingChat:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+        def with_structured_output(self, schema):
+            return self
+
+    monkeypatch.setattr(tier2, "ChatOpenAI", _RecordingChat)
+
+    tier2._default_extractor("sk-test", "gpt-5.4-mini")
+
+    assert captured["max_tokens"] == tier2.settings.tier2_max_output_tokens
+    assert captured["max_tokens"] > tier2.settings.model_max_output_tokens
 
 
 class Tier2MetricConnection:

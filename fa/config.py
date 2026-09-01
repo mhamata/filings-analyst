@@ -90,6 +90,7 @@ class Settings:
     model_request_timeout_seconds: float
     model_max_retries: int
     model_max_output_tokens: int
+    tier2_max_output_tokens: int
     answer_max_input_tokens: int
     answer_max_model_calls: int
 
@@ -148,6 +149,7 @@ settings = Settings(
         os.environ.get("MODEL_REQUEST_TIMEOUT_SECONDS", "60")),
     model_max_retries=int(os.environ.get("MODEL_MAX_RETRIES", "2")),
     model_max_output_tokens=int(os.environ.get("MODEL_MAX_OUTPUT_TOKENS", "1200")),
+    tier2_max_output_tokens=int(os.environ.get("TIER2_MAX_OUTPUT_TOKENS", "8000")),
     answer_max_input_tokens=int(os.environ.get("ANSWER_MAX_INPUT_TOKENS", "150000")),
     answer_max_model_calls=int(os.environ.get("ANSWER_MAX_MODEL_CALLS", "16")),
     response_cache_enabled=_boolean("RESPONSE_CACHE_ENABLED", True),
@@ -244,6 +246,7 @@ def validate_settings(value: Settings) -> None:
     if value.model_max_retries < 0:
         errors.append("MODEL_MAX_RETRIES must not be negative")
     positive("MODEL_MAX_OUTPUT_TOKENS", value.model_max_output_tokens)
+    positive("TIER2_MAX_OUTPUT_TOKENS", value.tier2_max_output_tokens)
     positive("ANSWER_MAX_INPUT_TOKENS", value.answer_max_input_tokens)
     positive("ANSWER_MAX_MODEL_CALLS", value.answer_max_model_calls)
     positive("RESPONSE_CACHE_TTL_SECONDS", value.response_cache_ttl_seconds)

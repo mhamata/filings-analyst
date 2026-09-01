@@ -65,6 +65,13 @@ def test_operator_spend_limit_requires_complete_nonzero_pricing() -> None:
         validate_settings(invalid)
 
 
+def test_tier2_output_budget_must_be_positive() -> None:
+    invalid = replace(settings, tier2_max_output_tokens=0)
+
+    with pytest.raises(ValueError, match="TIER2_MAX_OUTPUT_TOKENS"):
+        validate_settings(invalid)
+
+
 def test_checked_in_schema_rejects_an_incompatible_embedding_width() -> None:
     invalid = replace(settings, embed_dim=3072)
 
