@@ -229,10 +229,11 @@ def test_extracted_fact_rejects_a_period_not_bound_to_the_source_quote():
     ) is None
 
 
-def test_extracted_fact_rejects_an_ambiguous_quote_with_two_dollar_values():
+def test_two_values_in_the_same_clause_stay_rejected():
+    """A comparative carries both figures in one clause; neither may bind."""
     quote = (
-        "For the quarter ended June 30, 2026, revenue was $12.4 billion "
-        "and net income was $2.1 billion"
+        "Revenue was $12.4 billion compared with $10.1 billion "
+        "for the quarter ended June 30, 2026"
     )
     extracted = ExtractedFact(
         metric="revenue",
@@ -249,6 +250,215 @@ def test_extracted_fact_rejects_an_ambiguous_quote_with_two_dollar_values():
         extracted,
         {8: SourceChunk(8, quote, 123, "https://www.sec.gov/filing")},
     ) is None
+
+
+def test_clause_bound_value_beside_a_conjoined_second_metric_validates():
+    """Calibrated boundary: the old whole-quote two-value rule rejected every
+    real conjunction sentence. The value bound to metric and period inside
+    its own clause validates; the conjoined figure whose clause lacks the
+    period stays rejected."""
+    quote = (
+        "For the quarter ended June 30, 2026, revenue was $12.4 billion "
+        "and net income was $2.1 billion"
+    )
+    chunks = {8: SourceChunk(8, quote, 123, "https://www.sec.gov/filing")}
+    revenue = ExtractedFact(
+        metric="revenue",
+        period_label="quarter ended June 30, 2026",
+        end_date=date(2026, 6, 30),
+        value=Decimal("12400000000"),
+        unit="USD",
+        confidence=0.99,
+        source_chunk_id=8,
+        source_quote=quote,
+    )
+    conjoined_income = ExtractedFact(
+        metric="net_income",
+        period_label="quarter ended June 30, 2026",
+        end_date=date(2026, 6, 30),
+        value=Decimal("2100000000"),
+        unit="USD",
+        confidence=0.99,
+        source_chunk_id=8,
+        source_quote=quote,
+    )
+
+    accepted = validate_extracted_fact(revenue, chunks)
+    assert accepted is not None
+    assert accepted.fact.end_date == date(2026, 6, 30)
+    assert validate_extracted_fact(conjoined_income, chunks) is None
+
+
+def test_conjoined_metrics_validate_only_the_clause_holding_the_period():
+    """Real GS sentence: the trailing period binds the second conjunct."""
+    quote = (
+        "Net revenues were $39.64 billion and net earnings were "
+        "$10.17 billion for the first nine months of 2024"
+    )
+    chunks = {5: SourceChunk(5, quote, 886982, "https://www.sec.gov/filing")}
+    income = ExtractedFact(
+        metric="net_income",
+        period_label="first nine months of 2024",
+        end_date=None,
+        value=Decimal("10170000000"),
+        unit="USD",
+        confidence=0.9,
+        source_chunk_id=5,
+        source_quote=quote,
+    )
+    revenue = ExtractedFact(
+        metric="revenue",
+        period_label="first nine months of 2024",
+        end_date=None,
+        value=Decimal("39640000000"),
+        unit="USD",
+        confidence=0.9,
+        source_chunk_id=5,
+        source_quote=quote,
+    )
+
+    assert validate_extracted_fact(income, chunks) is not None
+    assert validate_extracted_fact(revenue, chunks) is None
+
+
+def test_bank_diluted_eps_prose_with_appositive_validates():
+    quote = ("Diluted earnings per common share (EPS) was $22.87 for the "
+             "year ended December 31, 2023")
+    extracted = ExtractedFact(
+        metric="eps_diluted",
+        period_label="year ended December 31, 2023",
+        end_date=date(2023, 12, 31),
+        value=Decimal("22.87"),
+        unit="USD/shares",
+        confidence=0.95,
+        source_chunk_id=3,
+        source_quote=quote,
+    )
+
+    result = validate_extracted_fact(
+        extracted, {3: SourceChunk(3, quote, 886982, "https://www.sec.gov/f")})
+    assert result is not None
+    assert result.fact.end_date == date(2023, 12, 31)
+
+
+def test_quarter_word_label_validates_with_unstated_end_date_dropped():
+    """The quote fully evidences the fact; the inferred December 31 end date
+    appears nowhere in it, so the date is dropped rather than trusted."""
+    quote = "Net revenues were $11.32 billion for the fourth quarter of 2023"
+    extracted = ExtractedFact(
+        metric="revenue",
+        period_label="fourth quarter of 2023",
+        end_date=date(2023, 12, 31),
+        value=Decimal("11320000000"),
+        unit="USD",
+        confidence=0.9,
+        source_chunk_id=4,
+        source_quote=quote,
+    )
+
+    result = validate_extracted_fact(
+        extracted, {4: SourceChunk(4, quote, 886982, "https://www.sec.gov/f")})
+    assert result is not None
+    assert result.fact.end_date is None
+
+
+def test_end_date_stated_in_the_quote_is_kept():
+    quote = ("net earnings of $2.99 billion for the third quarter ended "
+             "September 30, 2024")
+    extracted = ExtractedFact(
+        metric="net_income",
+        period_label="third quarter ended September 30, 2024",
+        end_date=date(2024, 9, 30),
+        value=Decimal("2990000000"),
+        unit="USD",
+        confidence=0.9,
+        source_chunk_id=6,
+        source_quote=quote,
+    )
+
+    result = validate_extracted_fact(
+        extracted, {6: SourceChunk(6, quote, 886982, "https://www.sec.gov/f")})
+    assert result is not None
+    assert result.fact.end_date == date(2024, 9, 30)
+
+
+def test_plural_revenues_inside_cost_of_revenues_does_not_bind_revenue():
+    quote = ("Total cost of revenues was $20.39 billion for the "
+             "third quarter of 2025")
+    extracted = ExtractedFact(
+        metric="revenue",
+        period_label="third quarter of 2025",
+        end_date=None,
+        value=Decimal("20390000000"),
+        unit="USD",
+        confidence=0.9,
+        source_chunk_id=7,
+        source_quote=quote,
+    )
+
+    assert validate_extracted_fact(
+        extracted, {7: SourceChunk(7, quote, 1318605, "https://www.sec.gov/f")},
+    ) is None
+
+
+def test_a_mid_sentence_line_wrap_is_not_a_clause_boundary():
+    """Real GS chunk text: HTML wrapping put a newline between the label and
+    its verb; the sentence is still one clause."""
+    quote = ("Diluted earnings per common share (EPS)\nwas $8.40 "
+             "for the third quarter of 2024")
+    extracted = ExtractedFact(
+        metric="eps_diluted",
+        period_label="third quarter of 2024",
+        end_date=date(2024, 9, 30),
+        value=Decimal("8.40"),
+        unit="USD/shares",
+        confidence=0.9,
+        source_chunk_id=9,
+        source_quote=quote,
+    )
+
+    result = validate_extracted_fact(
+        extracted, {9: SourceChunk(9, quote, 886982, "https://www.sec.gov/f")})
+    assert result is not None
+    assert result.fact.end_date is None
+
+
+def test_a_newline_before_a_new_row_still_separates_clauses():
+    quote = ("Net revenues were $11.32 billion for the fourth quarter of 2023\n"
+             "Net earnings were $2.01 billion")
+    second_row = ExtractedFact(
+        metric="net_income",
+        period_label="fourth quarter of 2023",
+        end_date=None,
+        value=Decimal("2010000000"),
+        unit="USD",
+        confidence=0.9,
+        source_chunk_id=9,
+        source_quote=quote,
+    )
+
+    assert validate_extracted_fact(
+        second_row, {9: SourceChunk(9, quote, 886982, "https://www.sec.gov/f")},
+    ) is None
+
+
+def test_locate_exact_quote_tolerates_only_whitespace_differences():
+    content = ("Net revenues  were\n$11.32 billion for the fourth "
+               "quarter of 2023")
+    span = locate_exact_quote(
+        content,
+        "Net revenues were $11.32 billion for the fourth quarter of 2023")
+
+    assert span is not None
+    assert content[span[0]:span[1]].startswith("Net revenues")
+
+
+def test_locate_exact_quote_rejects_a_spliced_quote():
+    content = ("net revenues of $12.70 billion for the third quarter "
+               "ended September 30, 2024")
+
+    assert locate_exact_quote(
+        content, "net revenues of $12.70 billion ... third quarter") is None
 
 
 @pytest.mark.parametrize(

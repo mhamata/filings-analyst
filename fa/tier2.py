@@ -21,7 +21,7 @@ from fa import facts
 from fa.config import settings
 from fa.operations import advance_corpus_version
 
-EXTRACTION_VERSION = "press-release-v1"
+EXTRACTION_VERSION = "press-release-v2"
 MIN_CONFIDENCE = 0.75
 MAX_BATCH_CHARS = 30_000
 
@@ -37,6 +37,8 @@ For every fact:
 - period_label must preserve the release's own wording and appear in source_quote
 - end_date is the reported period end when stated, otherwise null
 - unit must be USD, USD/shares, shares, or percent
+- value is the absolute as-reported amount with any in-quote scale word
+  expanded: "$8.52 billion" is 8520000000, never 8520 or 8.52
 - percent values must be decimal ratios (8% is 0.08)
 - confidence is 0 to 1 and reflects extraction certainty
 
@@ -99,20 +101,31 @@ class ValidatedFact:
 
 _METRIC_TERMS: dict[str, tuple[str, ...]] = {
     # Standalone "sales" is intentionally excluded: phrases such as "sales
-    # and marketing expense" are not revenue evidence.
-    "revenue": ("revenue", "net sales"),
-    "cost_of_revenue": ("cost of revenue", "cost of sales"),
+    # and marketing expense" are not revenue evidence. Plural "revenues" is a
+    # real reporting style (GS, TSLA); "cost of revenues" must also be listed
+    # so the containment rule keeps the inner "revenues" from binding revenue.
+    "revenue": ("revenue", "revenues", "net sales"),
+    "cost_of_revenue": ("cost of revenue", "cost of revenues", "cost of sales"),
     "gross_profit": ("gross profit",),
     "operating_income": ("operating income", "operating loss"),
     "net_income": ("net income", "net loss", "net earnings"),
+    # Banks write "per common share", usually with the (EPS) appositive; the
+    # parenthetical is part of the alias so the label-to-value connector
+    # stays a plain allowlisted verb.
     "eps_diluted": (
         "diluted earnings per share",
+        "diluted earnings per common share (eps)",
+        "diluted earnings per common share",
         "diluted loss per share",
+        "diluted loss per common share",
         "diluted eps",
     ),
     "eps_basic": (
         "basic earnings per share",
+        "basic earnings per common share (eps)",
+        "basic earnings per common share",
         "basic loss per share",
+        "basic loss per common share",
         "basic eps",
     ),
     "rnd": ("research and development", "r&d"),
@@ -211,27 +224,43 @@ def _metric_binding_is_unambiguous(metric: str, quote: str) -> bool:
     return bound_metrics == {metric}
 
 
-def _period_is_bound(fact: ExtractedFact, quote: str) -> bool:
-    normalized_period = _normalized_text(fact.period_label)
-    normalized_quote = _normalized_text(quote)
-    if not normalized_period or normalized_period not in normalized_quote:
-        return False
-    if fact.end_date is None:
-        return True
-    month = fact.end_date.strftime("%B").casefold()
-    abbreviated_month = fact.end_date.strftime("%b").casefold()
-    day = str(fact.end_date.day)
-    year = str(fact.end_date.year)
-    candidates = {
-        fact.end_date.isoformat(),
+# _period_is_bound was replaced by the two helpers below: rejecting a fully
+# quoted fact because its inferred end_date was absent from the label killed
+# every "fourth quarter of 2023"-style prose fact. The label must still appear
+# in the quote; an end_date neither the label nor the quote states is dropped
+# rather than trusted.
+
+def _label_is_bound(period_label: str, quote: str) -> bool:
+    normalized_period = _normalized_text(period_label)
+    return bool(normalized_period) and normalized_period in _normalized_text(quote)
+
+
+def _end_date_forms(end_date) -> set[str]:
+    month = end_date.strftime("%B").casefold()
+    abbreviated_month = end_date.strftime("%b").casefold()
+    day = str(end_date.day)
+    year = str(end_date.year)
+    return {
+        end_date.isoformat(),
         f"{month} {day}, {year}",
         f"{month} {day} {year}",
         f"{abbreviated_month} {day}, {year}",
         f"{abbreviated_month} {day} {year}",
-        f"{fact.end_date.month}/{fact.end_date.day}/{year}",
-        f"{fact.end_date.month:02d}/{fact.end_date.day:02d}/{year}",
+        f"{end_date.month}/{end_date.day}/{year}",
+        f"{end_date.month:02d}/{end_date.day:02d}/{year}",
     }
-    return any(candidate in normalized_period for candidate in candidates)
+
+
+def _supported_end_date(fact: ExtractedFact, quote: str):
+    """Keep end_date only when the label or the quote itself states it."""
+    if fact.end_date is None:
+        return None
+    normalized_label = _normalized_text(fact.period_label)
+    normalized_quote = _normalized_text(quote)
+    for form in _end_date_forms(fact.end_date):
+        if form in normalized_label or form in normalized_quote:
+            return fact.end_date
+    return None
 
 
 def _quoted_value_candidates(
@@ -327,7 +356,11 @@ def _metric_and_value_are_directly_bound(
 
 
 _CLAUSE_SEPARATOR_RE = re.compile(
-    r"[;\n]|[.!?](?=\s+[A-Z]|\s*$)|"
+    # A newline followed by a lowercase continuation is HTML line-wrapping
+    # inside one sentence, not a boundary; before anything else (a table row,
+    # a new sentence) it still separates. The lookahead is case-sensitive on
+    # purpose - IGNORECASE would make [a-z] match capitals too.
+    r";|\n(?![^\S\n]*(?-i:[a-z]))|[.!?](?=\s+[A-Z]|\s*$)|"
     r"(?:,\s*)?\b(?:while|whereas|although|though|but|and)\b",
     re.IGNORECASE,
 )
@@ -415,12 +448,75 @@ def _value_terminates_predicate(
 
 
 def locate_exact_quote(content: str, quote: str) -> tuple[int, int] | None:
-    """Return a zero-based source span only when the quote is exact."""
+    """Return a zero-based source span only when the quote is exact.
+
+    Whitespace is the one tolerated difference: table-derived chunks carry
+    newlines and non-breaking spaces the model reads as single spaces. The
+    span always covers contiguous original content, so offsets and hashes
+    stay exact; any wording difference (including a spliced "...") fails."""
     stripped = quote.strip()
     start = content.find(stripped)
-    if start < 0:
+    if start >= 0:
+        return start, start + len(stripped)
+    tokens = stripped.split()
+    if not tokens:
         return None
-    return start, start + len(stripped)
+    pattern = r"\s+".join(re.escape(token) for token in tokens)
+    match = re.search(pattern, content)
+    if match is None:
+        return None
+    return match.start(), match.end()
+
+
+def _candidate_binding(
+    quote: str,
+    fact: ExtractedFact,
+    metric_spans: list[tuple[int, int]],
+    same_unit_candidates: list[tuple[Decimal, str, int, int]],
+    candidate: tuple[Decimal, str, int, int],
+) -> bool:
+    """Apply every exactness rule inside the candidate's own binding clause.
+
+    Scoping to the clause (instead of the whole quote) is what admits real
+    conjunction sentences - "net revenues were $X and net earnings were $Y
+    for the period" - while a clause holding a second value or a second
+    financial concept still fails, so comparatives stay rejected."""
+    value, unit, value_start, value_end = candidate
+    if (value, unit) != (fact.value, fact.unit):
+        return False
+    clause = _evidence_binding_clause(
+        quote, fact.period_label, metric_spans, (value_start, value_end))
+    if clause is None:
+        return False
+    clause_start, clause_end = clause
+    clause_metric_spans = [
+        (start, end) for start, end in metric_spans
+        if clause_start <= start and end <= clause_end
+    ]
+    if not clause_metric_spans:
+        return False
+    if not _metric_binding_is_unambiguous(
+            fact.metric, quote[clause_start:clause_end]):
+        return False
+    in_clause = [
+        other for other in same_unit_candidates
+        if clause_start <= other[2] and other[3] <= clause_end
+    ]
+    if len(in_clause) != 1 or in_clause[0] != candidate:
+        return False
+    if not _metric_and_value_are_directly_bound(
+        quote,
+        fact.period_label,
+        clause_metric_spans,
+        (value_start, value_end),
+    ):
+        return False
+    return _value_terminates_predicate(
+        quote,
+        fact.period_label,
+        (value_start, value_end),
+        clause,
+    )
 
 
 def validate_extracted_fact(
@@ -442,44 +538,29 @@ def validate_extracted_fact(
         return None
     quote = chunk.content[span[0]:span[1]]
     metric_spans = _metric_spans(extracted.metric, quote)
-    if not metric_spans or not _metric_binding_is_unambiguous(extracted.metric, quote):
+    if not metric_spans:
         return None
-    if not _period_is_bound(extracted, quote):
+    if not _label_is_bound(extracted.period_label, quote):
         return None
-    unit_candidates = [
+    same_unit_candidates = [
         candidate
         for candidate in _quoted_value_candidates(quote, extracted.metric)
         if candidate[1] == extracted.unit
     ]
-    if len(unit_candidates) != 1:
+    supported = [
+        candidate for candidate in same_unit_candidates
+        if _candidate_binding(
+            quote, extracted, metric_spans, same_unit_candidates, candidate)
+    ]
+    if len(supported) != 1:
         return None
-    candidate_value, candidate_unit, value_start, value_end = unit_candidates[0]
-    if (candidate_value, candidate_unit) != (extracted.value, extracted.unit):
-        return None
-    binding_clause = _evidence_binding_clause(
-        quote,
-        extracted.period_label,
-        metric_spans,
-        (value_start, value_end),
-    )
-    if binding_clause is None:
-        return None
-    if not _metric_and_value_are_directly_bound(
-        quote,
-        extracted.period_label,
-        metric_spans,
-        (value_start, value_end),
-    ):
-        return None
-    if not _value_terminates_predicate(
-        quote,
-        extracted.period_label,
-        (value_start, value_end),
-        binding_clause,
-    ):
-        return None
+    fact = extracted
+    if _supported_end_date(extracted, quote) != extracted.end_date:
+        # An inferred period end the evidence cannot state is dropped, not
+        # trusted; the quoted period_label remains the period evidence.
+        fact = extracted.model_copy(update={"end_date": None})
     return ValidatedFact(
-        fact=extracted,
+        fact=fact,
         source_start=span[0],
         source_end=span[1],
         source_hash=hashlib.sha256(quote.encode("utf-8")).hexdigest(),
