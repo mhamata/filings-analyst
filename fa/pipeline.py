@@ -24,6 +24,7 @@ import math
 import threading
 import time
 from dataclasses import dataclass
+from datetime import date, timedelta
 from typing import Any
 from urllib.parse import urlparse
 
@@ -1290,9 +1291,12 @@ def ingest(ticker: str, api_key: str | None = None) -> dict:
     # Complete by default: a user who clicks ingest must end up able to ask
     # about every discovered filing, not a four-filing sample stranded as
     # pending. A shared deployment that needs a per-click cost bound sets
-    # PUBLIC_INGEST_FILING_LIMIT; the since date matches the corpus baseline.
+    # PUBLIC_INGEST_FILING_LIMIT. At least three years of history, so
+    # multi-year questions work; the marginal embedding cost is under a cent
+    # per company.
+    since = (date.today() - timedelta(days=3 * 366)).isoformat()
     limit = settings.public_ingest_filing_limit or None
-    return ingest_ticker(ticker, since="2024-01-01", limit=limit, api_key=key)
+    return ingest_ticker(ticker, since=since, limit=limit, api_key=key)
 
 
 def recent_filings(limit: int = 6) -> list[dict]:

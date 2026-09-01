@@ -1,5 +1,6 @@
 """The in-app ingest click must leave a company completely queryable."""
 from dataclasses import replace
+from datetime import date, timedelta
 
 import fa.ingest
 from fa import pipeline
@@ -21,7 +22,8 @@ def test_ingest_click_covers_every_discovered_filing_by_default(monkeypatch):
     pipeline.ingest("F")
 
     assert captured["limit"] is None
-    assert captured["since"] == "2024-01-01"
+    assert captured["since"] == (
+        date.today() - timedelta(days=3 * 366)).isoformat()
 
 
 def test_ingest_click_honors_a_configured_shared_deployment_cap(monkeypatch):
