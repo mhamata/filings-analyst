@@ -485,16 +485,18 @@ def _metric_cards(ov: dict) -> str:
     return f'<div class="fa-cards">{cells}</div>'
 
 
-def trend_chart(ticker: str, metric: str) -> alt.Chart | None:
+def trend_chart(ticker: str, metric: str) -> tuple[alt.Chart | None, int]:
+    """Chart plus the number of quarters actually plotted, for an honest
+    caption: a company public for two years shows and says two years."""
     p = theme.palette()
     try:
         rows = data.metric_series(ticker, metric)
     except data.DataUnavailable:
-        return None
+        return None, 0
     df = pd.DataFrame(rows, columns=["quarter", "value"])
     df = _finite_frame(df, "quarter", "value")
     if df is None:
-        return None
+        return None, 0
     is_margin = metric == "gross_margin"
     is_eps = metric == "eps"
     axis_format = ".0%" if is_margin else ("$.2f" if is_eps else "$.0f")
@@ -512,14 +514,19 @@ def trend_chart(ticker: str, metric: str) -> alt.Chart | None:
         tooltip=[alt.Tooltip("quarter:N", title="Quarter"),
                  alt.Tooltip("value:Q", title="Value", format=tooltip_format)],
     )
+    # Up to twelve quarters now render; slimmer marks and labels keep the
+    # axis readable at that density.
+    dense = len(df) > 8
     if is_eps or is_margin:
         chart = base.mark_line(color=p["accent"], strokeWidth=2.5, point=alt.OverlayMarkDef(
-            color=p["accent"], size=46, filled=True))
+            color=p["accent"], size=32 if dense else 46, filled=True))
     else:
         chart = base.mark_bar(color=p["accent"], opacity=0.85,
-                              cornerRadiusTopLeft=4, cornerRadiusTopRight=4, size=26)
+                              cornerRadiusTopLeft=4, cornerRadiusTopRight=4,
+                              size=16 if dense else 26)
     return (chart.properties(height=210, background="transparent")
-            .configure_view(strokeWidth=0))
+            .configure_view(strokeWidth=0)
+            .configure_axisX(labelFontSize=10.5 if dense else 12), len(df))
 
 
 def company_strip(ticker: str) -> None:
@@ -541,10 +548,17 @@ def company_strip(ticker: str) -> None:
         status = pill(label, p["form_10k"] if data.runtime_status().is_synthetic else p["accent"])
     else:
         status = pill("NOT INGESTED YET", p["route_out_of_scope"])
+    coverage = (data.ingested_coverage(ticker)
+                if ingested and not backend_error else None)
+    coverage_text = (
+        f'<span class="co-meta">{coverage["filings"]} filings · '
+        f'{coverage["years"]:g} years of history since '
+        f'{coverage["oldest"]:%b %Y}</span>'
+        if coverage else "")
     st.markdown(
         f'<div class="fa-co-head"><span class="co-name">{safety.escape(name)}</span>'
         f'{pill(ticker, p["accent"])}{status}'
-        f'<span class="co-meta">{cik_text}</span></div>',
+        f'<span class="co-meta">{cik_text}</span>{coverage_text}</div>',
         unsafe_allow_html=True)
 
     market_overview(ticker)
@@ -573,11 +587,16 @@ def company_strip(ticker: str) -> None:
                                            "eps": "Diluted EPS", "gross_margin": "Gross margin"}[m],
                     horizontal=True, label_visibility="collapsed", key="metric_pick")
                 _set_query_choice("metric", metric)
-            chart = trend_chart(ticker, metric)
+            chart, quarters = trend_chart(ticker, metric)
             if chart is not None:
                 st.altair_chart(chart, width="stretch")
-                source = "synthetic example" if data.runtime_status().is_synthetic else "SEC XBRL facts"
-                st.caption(f"Eight quarters · {source}")
+                if data.runtime_status().is_synthetic:
+                    st.caption(f"{quarters} quarters · synthetic example")
+                else:
+                    coverage = data.ingested_coverage(ticker)
+                    span = (f" · {coverage['years']:g} years of ingested history"
+                            if coverage else "")
+                    st.caption(f"{quarters} quarters · SEC XBRL facts{span}")
             else:
                 st.caption("No tagged facts for this metric yet.")
         with filings_col:

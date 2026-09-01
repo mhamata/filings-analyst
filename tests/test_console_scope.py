@@ -1,4 +1,6 @@
 """The console's active symbol drives every pane, like a trading terminal."""
+from datetime import date
+
 from fa import pipeline, watcher
 from ui import data
 
@@ -15,8 +17,9 @@ def test_example_questions_follow_the_active_symbol(monkeypatch):
 
 
 class _RecordingConnection:
-    def __init__(self, rows=()):
+    def __init__(self, rows=(), one=None):
         self.rows = list(rows)
+        self.one = one
         self.queries: list[tuple[str, tuple]] = []
 
     def execute(self, query, params=None):
@@ -25,6 +28,9 @@ class _RecordingConnection:
 
     def fetchall(self):
         return list(self.rows)
+
+    def fetchone(self):
+        return self.one
 
     def commit(self):
         return None
@@ -53,6 +59,43 @@ def test_console_views_are_recorded_for_the_watcher(monkeypatch):
     query, params = connection.queries[0]
     assert "console.view" in query
     assert params == ("GOLD",)
+
+
+def test_ingested_coverage_reports_the_real_span(monkeypatch):
+    """A company public for two years says two years, never the window."""
+    connection = _RecordingConnection(
+        one=(22, date(2023, 9, 15), date(2026, 8, 3)))
+    monkeypatch.setattr(pipeline.db, "connect", lambda: connection)
+
+    coverage = pipeline.ingested_coverage("gold")
+
+    assert coverage["filings"] == 22
+    assert coverage["years"] == 2.9
+    assert coverage["oldest"] == date(2023, 9, 15)
+
+
+def test_ingested_coverage_is_none_before_ingestion(monkeypatch):
+    connection = _RecordingConnection(one=(0, None, None))
+    monkeypatch.setattr(pipeline.db, "connect", lambda: connection)
+
+    assert pipeline.ingested_coverage("NEWCO") is None
+
+
+def test_metric_series_requests_three_years_of_quarters(monkeypatch):
+    captured = {}
+
+    def fake_series(conn, cik, column, n):
+        captured["n"] = n
+        return []
+
+    monkeypatch.setattr(pipeline.db, "connect", lambda: _RecordingConnection())
+    monkeypatch.setattr(
+        pipeline.facts, "lookup_company", lambda conn, ticker: (1, "X", "X"))
+    monkeypatch.setattr(pipeline, "_series", fake_series)
+
+    pipeline.metric_series("X", "revenue")
+
+    assert captured["n"] == 12
 
 
 class _WatcherConnection:

@@ -290,6 +290,16 @@ def metric_series(ticker: str, metric: str) -> list[tuple[str, float]]:
         raise DataUnavailable("XBRL facts", "Metric history is unavailable.") from error
 
 
+def ingested_coverage(ticker: str) -> dict | None:
+    """Real ingested-history span; None in demo mode or when unavailable."""
+    if runtime_status().effective_mode is AppMode.DEMO:
+        return None
+    try:
+        return _require_live_backend().ingested_coverage(ticker)
+    except Exception:
+        return None
+
+
 def filings_for(ticker: str) -> FilingsResult:
     """Recent filing metadata with explicit provenance and availability."""
     status = runtime_status()

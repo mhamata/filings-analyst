@@ -1614,6 +1614,11 @@ def overview(ticker: str) -> dict:
         conn.close()
 
 
+# Three ingested years is twelve quarters; the chart shows whatever actually
+# exists and the caption states the honest span.
+METRIC_SERIES_QUARTERS = 12
+
+
 def metric_series(ticker: str, metric: str) -> list[tuple[str, float]]:
     conn = db.connect()
     try:
@@ -1623,11 +1628,32 @@ def metric_series(ticker: str, metric: str) -> list[tuple[str, float]]:
         cik = company[0]
         if metric == "gross_margin":
             return [(_label(point["end_date"]), round(point["value"], 3))
-                    for point in _margin_series(conn, cik, 8)]
+                    for point in _margin_series(
+                        conn, cik, METRIC_SERIES_QUARTERS)]
         column = {"revenue": "revenue", "net_income": "net_income",
                   "eps": "eps_diluted"}[metric]
         scale = 1.0 if metric == "eps" else 1e9
         return [(_label(r["end_date"]), round(float(r["val"]) / scale, 2))
-                for r in _series(conn, cik, column, 8)]
+                for r in _series(conn, cik, column, METRIC_SERIES_QUARTERS)]
     finally:
         conn.close()
+
+
+def ingested_coverage(ticker: str) -> dict | None:
+    """Honest ingested-history span for the console: real dates, not the
+    ingestion window. A company public for two years reports two years."""
+    conn = db.connect()
+    try:
+        row = conn.execute(
+            """select count(*), min(f.filing_date), max(f.filing_date)
+               from filings f join company_tickers ct on ct.cik = f.cik
+               where ct.ticker = %s and f.status = 'ingested'""",
+            (ticker.upper(),)).fetchone()
+    finally:
+        conn.close()
+    if not row or not row[0]:
+        return None
+    count, oldest, newest = row
+    years = max((newest - oldest).days / 365.25, 0.0)
+    return {"filings": int(count), "oldest": oldest, "newest": newest,
+            "years": round(years, 1)}
