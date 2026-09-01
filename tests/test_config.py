@@ -65,6 +65,13 @@ def test_operator_spend_limit_requires_complete_nonzero_pricing() -> None:
         validate_settings(invalid)
 
 
+def test_public_ingest_cap_cannot_be_negative() -> None:
+    invalid = replace(settings, public_ingest_filing_limit=-1)
+
+    with pytest.raises(ValueError, match="PUBLIC_INGEST_FILING_LIMIT"):
+        validate_settings(invalid)
+
+
 def test_tier2_output_budget_must_be_positive() -> None:
     invalid = replace(settings, tier2_max_output_tokens=0)
 

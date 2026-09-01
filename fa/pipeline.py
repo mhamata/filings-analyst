@@ -1287,7 +1287,12 @@ def ingest(ticker: str, api_key: str | None = None) -> dict:
         raise RuntimeError("This shared demo ingests new companies with your "
                            "own OpenAI key; add one in the sidebar first.")
     from fa.ingest import ingest_ticker
-    return ingest_ticker(ticker, since="2025-01-01", limit=4, api_key=key)
+    # Complete by default: a user who clicks ingest must end up able to ask
+    # about every discovered filing, not a four-filing sample stranded as
+    # pending. A shared deployment that needs a per-click cost bound sets
+    # PUBLIC_INGEST_FILING_LIMIT; the since date matches the corpus baseline.
+    limit = settings.public_ingest_filing_limit or None
+    return ingest_ticker(ticker, since="2024-01-01", limit=limit, api_key=key)
 
 
 def recent_filings(limit: int = 6) -> list[dict]:
