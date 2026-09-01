@@ -374,6 +374,9 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
 .fa-cite .n { font-family: var(--fa-mono); color: var(--fa-accent); font-size: 0.78rem; font-weight: 600; }
 .fa-cite .cite-main { min-width: 0; }
 .fa-cite .hd { font-size: 0.82rem; font-weight: 600; }
+.fa-cite.compact { padding: 6px 2px 10px; }
+.fa-cite.compact .hd { color: var(--fa-muted); font-weight: 500; font-size: 0.76rem; }
+.fa-web-empty { color: var(--fa-muted); font-size: 0.78rem; margin: 6px 0 2px; }
 .fa-cite .cite-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--fa-muted);
   font-family: var(--fa-mono); font-size: 0.75rem; margin-top: 3px; }
 .fa-cite .sn { color: var(--fa-muted); font-size: 0.76rem; line-height: 1.5; margin-top: 2px; }

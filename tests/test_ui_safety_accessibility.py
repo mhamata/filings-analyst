@@ -7,7 +7,42 @@ import pandas as pd
 
 from ui import safety
 from ui import components
-from ui.components import _finite_frame, _metric_cards, _query_choice, _source_card
+from ui.components import (
+    _finite_frame,
+    _metric_cards,
+    _query_choice,
+    _same_filing_markers,
+    _source_card,
+)
+
+
+def test_repeat_citations_of_one_filing_point_back_to_the_first():
+    citations = [
+        {"n": "1", "accession": "A"},
+        {"n": "2", "accession": "B"},
+        {"n": "3", "accession": "A"},
+        {"n": "4", "accession": "C"},
+        {"n": "5", "accession": "B"},
+    ]
+
+    assert _same_filing_markers(citations) == {
+        0: None, 1: None, 2: "1", 3: None, 4: "2"}
+
+
+def test_compact_source_card_does_not_repeat_the_filing_identity():
+    rendered = _source_card({
+        "n": "3", "company": "Gold.com, Inc.", "ticker": "GOLD",
+        "form": "10-Q", "filed": "2025-05-12", "period": "2025-03-31",
+        "section": "PII-1A", "accession": "0000950170-25-069268",
+        "snippet": "our Direct-to-Consumer businesses",
+        "url": "https://www.sec.gov/Archives/example",
+    }, anchor_prefix="answer-1-source", same_as="1")
+
+    assert "Same filing as [1]" in rendered
+    assert "Accession" not in rendered
+    assert "Filed" not in rendered
+    assert 'id="answer-1-source-3"' in rendered
+    assert "Section" in rendered
 
 THEME = Path(__file__).parent.parent / "ui" / "theme.py"
 

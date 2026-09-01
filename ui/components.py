@@ -735,21 +735,47 @@ def _citation_identity(citation: dict) -> dict[str, str]:
     }
 
 
+def _same_filing_markers(citations: list[dict]) -> dict[int, str | None]:
+    """Map each citation index to the first marker citing the same filing.
+
+    Readers asked for each filing's identity to be printed once: later
+    citations of an already-shown accession render compactly and point back
+    to the first card instead of repeating company, dates, and accession."""
+    first_marker_by_accession: dict[str, str] = {}
+    result: dict[int, str | None] = {}
+    for index, citation in enumerate(citations):
+        accession = str(citation.get("accession") or "")
+        marker = str(citation.get("n") or "?")
+        if accession and accession in first_marker_by_accession:
+            result[index] = first_marker_by_accession[accession]
+        else:
+            result[index] = None
+            if accession:
+                first_marker_by_accession[accession] = marker
+    return result
+
+
 def _source_card(citation: dict, *, anchor_prefix: str,
-                 synthetic: bool = False) -> str:
+                 synthetic: bool = False, same_as: str | None = None) -> str:
     marker = str(citation.get("n") or "?")
     marker_slug = re.sub(r"[^a-z0-9_-]", "", marker.lower()) or "unknown"
     identity = _citation_identity(citation)
-    details = ([
-        '<span><b>Evidence</b> Illustrative fixture · not SEC-sourced</span>',
-    ] if synthetic else [
-        f'<span><b>Filed</b> {safety.escape(identity["filed"])}</span>',
-        f'<span><b>Period</b> {safety.escape(identity["period"])}</span>',
-    ])
-    if identity["section"]:
-        details.append(f'<span><b>Section</b> {safety.escape(identity["section"])}</span>')
-    if identity["accession"]:
-        details.append(f'<span><b>Accession</b> {safety.escape(identity["accession"])}</span>')
+    if same_as and not synthetic:
+        details = []
+        if identity["section"]:
+            details.append(
+                f'<span><b>Section</b> {safety.escape(identity["section"])}</span>')
+    else:
+        details = ([
+            '<span><b>Evidence</b> Illustrative fixture · not SEC-sourced</span>',
+        ] if synthetic else [
+            f'<span><b>Filed</b> {safety.escape(identity["filed"])}</span>',
+            f'<span><b>Period</b> {safety.escape(identity["period"])}</span>',
+        ])
+        if identity["section"]:
+            details.append(f'<span><b>Section</b> {safety.escape(identity["section"])}</span>')
+        if identity["accession"]:
+            details.append(f'<span><b>Accession</b> {safety.escape(identity["accession"])}</span>')
 
     if synthetic:
         link_label = "Browse real SEC filings (separate from this demo fixture)"
@@ -764,13 +790,20 @@ def _source_card(citation: dict, *, anchor_prefix: str,
         'content, and the SEC browse link does not support the claim.</div>'
         if synthetic else ""
     )
+    if same_as and not synthetic:
+        heading = f"Same filing as [{safety.escape(same_as)}]"
+        compact_class = " compact"
+    else:
+        heading = (f'{safety.escape(identity["company"])} '
+                   f'({safety.escape(identity["ticker"])}) · '
+                   f'{safety.escape(identity["form"])}')
+        compact_class = ""
     return (
-        f'<article class="fa-cite" id="{safety.escape(anchor_prefix)}-{marker_slug}" '
+        f'<article class="fa-cite{compact_class}" id="{safety.escape(anchor_prefix)}-{marker_slug}" '
         f'aria-labelledby="{safety.escape(anchor_prefix)}-{marker_slug}-title">'
         f'<div class="n" aria-hidden="true">[{safety.escape(marker)}]</div><div class="cite-main">'
         f'<div class="hd" id="{safety.escape(anchor_prefix)}-{marker_slug}-title">'
-        f'{safety.escape(identity["company"])} ({safety.escape(identity["ticker"])}) · '
-        f'{safety.escape(identity["form"])}</div>'
+        f'{heading}</div>'
         f'<div class="cite-meta">{"".join(details)}</div>{synthetic_note}'
         f'<div class="sn">“{safety.escape(citation.get("snippet") or "Excerpt unavailable.")}”</div>'
         f'<div class="cite-link">{link}</div></div></article>'
@@ -832,15 +865,25 @@ def answer_card(result: dict, index: int) -> None:
             f'<div class="body">{_decorate(str(enrichment["text"]), web_prefix)}</div>'
             f'<div class="fa-web-sources">{" · ".join(source_links)}</div></div>',
             unsafe_allow_html=True)
+    elif enrichment and enrichment.get("empty"):
+        st.markdown(
+            '<div class="fa-web-empty">Web background: no credible web sources '
+            'were found for this answer.</div>',
+            unsafe_allow_html=True)
 
     if citations:
         source_label = "Illustrative demo fixtures" if result.get("is_synthetic") else "Sources"
+        same_filing = _same_filing_markers(citations)
+        distinct_filings = sum(1 for value in same_filing.values() if value is None)
+        count_label = (f"{len(citations)} passages · {distinct_filings} filings"
+                       if distinct_filings < len(citations) else str(len(citations)))
         st.markdown(
             f'<div class="fa-sources" role="region" aria-label="{safety.escape(source_label)}">'
-            f'<div class="fa-sources-title">{safety.escape(source_label)} ({len(citations)})</div>'
+            f'<div class="fa-sources-title">{safety.escape(source_label)} ({count_label})</div>'
             + "".join(_source_card(
                 citation, anchor_prefix=source_prefix,
-                synthetic=bool(result.get("is_synthetic"))) for citation in citations)
+                synthetic=bool(result.get("is_synthetic")),
+                same_as=same_filing.get(position)) for position, citation in enumerate(citations))
             + "</div>",
             unsafe_allow_html=True)
 

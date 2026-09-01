@@ -3211,8 +3211,12 @@ def enrich_node(state: AnswerState) -> dict:
                         company=", ".join(analysis.get("tickers") or ["the company"]),
                         api_key=BYOK_KEY.get())
     except Exception:
-        return {}
-    return {"enrichment": result} if result else {}
+        result = None
+    if result:
+        return {"enrichment": result}
+    # The toggle was on and enrichment ran but nothing credible survived (or
+    # the search failed): say so, or the user cannot tell empty from off.
+    return {"enrichment": {"text": "", "sources": [], "empty": True}}
 
 
 def suggested_followups(analysis: dict, route: str, question: str) -> list[str]:

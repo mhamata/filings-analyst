@@ -2066,6 +2066,27 @@ def test_analyzer_metric_list_is_normalized_and_primary_filled(monkeypatch):
     assert result["analysis"]["metric"] == "revenue"
 
 
+def test_empty_web_background_is_visible_not_silent(monkeypatch):
+    """When the toggle is on but nothing credible survives, the result says
+    so; otherwise the user cannot tell empty from off."""
+    import fa.web_enrich
+
+    monkeypatch.setattr(
+        fa.web_enrich, "enrich",
+        lambda question, answer, company=None, api_key=None: None)
+    token = graph.ENRICH_ENABLED.set(True)
+    try:
+        result = graph.enrich_node({
+            "analysis": {"route": "narrative", "tickers": ["GOLD"]},
+            "answer": "The filing lists tariff risks. [1]",
+            "standalone_question": "what are the risks",
+        })
+    finally:
+        graph.ENRICH_ENABLED.reset(token)
+
+    assert result == {"enrichment": {"text": "", "sources": [], "empty": True}}
+
+
 def test_web_background_now_serves_numeric_answers(monkeypatch):
     """A verified figure's intent (\"why did it move\") deserves the same
     web context a narrative answer gets."""
