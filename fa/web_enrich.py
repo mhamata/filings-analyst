@@ -76,9 +76,16 @@ Rules:
   definitions of terms, and what the filing leaves unnamed.
 - Write 2 to 6 sentences of background only: identify entities, explain
   context, name what the filing leaves unnamed. Plain everyday language.
-- Organize the findings as short labeled angles, one per line and only when
-  credible sources support that angle:
-  Company news - ... / Industry context - ... / Competitors - ...
+- The background must be about {company} specifically. Tickers and similar
+  names collide across markets: if a source concerns a different company (a
+  miner when this company is a retailer, for example), exclude it. If
+  nothing credible about this exact company survives, reply NO_BACKGROUND.
+- Serve the user's question first. You may organize findings as short
+  labeled angles (Company news - / Industry context - / Competitors - ),
+  but include an angle only when it directly helps explain this company's
+  own figures or filing content that the user asked about. Never force
+  angles, and never bring in other companies unless their connection to
+  {company} is explicit in the source.
 - Every sentence must come from the web sources you found; cite your web
   sources for every claim.
 - Prefer official sources, wire services, and major outlets.
@@ -288,6 +295,48 @@ def source_bound_background(
     return {"text": " ".join(rendered)[:1600], "sources": sources}
 
 
+_NAME_SUFFIX_RE = re.compile(
+    r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|"
+    r"limited|ltd\.?|llc|plc|group)\s*$",
+    re.IGNORECASE,
+)
+
+
+_GENERIC_NAME_TOKENS = {
+    "the", "general", "american", "united", "national", "international",
+    "global", "first", "standard", "pacific", "century", "digital",
+}
+
+
+def _mentions_company(text: str, company_names: list[str],
+                      tickers: list[str] | None = None) -> bool:
+    """Deterministic identity backstop: background that never names the
+    company is background about someone else (a ticker collision), and it
+    must be dropped rather than shown. A mention is the suffix-stripped name
+    phrase, a distinctive leading name token (prose says "Ford", not "Ford
+    Motor Co"), or the ticker as a standalone uppercase word."""
+    if not company_names and not tickers:
+        return True
+    lowered = " ".join(text.casefold().split())
+    for name in company_names or []:
+        short = str(name).strip()
+        while short and _NAME_SUFFIX_RE.search(short):
+            short = _NAME_SUFFIX_RE.sub("", short).strip()
+        phrase = " ".join(short.casefold().split())
+        if phrase and phrase in lowered:
+            return True
+        first = phrase.split(" ")[0] if phrase else ""
+        if (len(first) >= 4 and first not in _GENERIC_NAME_TOKENS
+                and re.search(rf"(?<![a-z0-9]){re.escape(first)}(?![a-z0-9])",
+                              lowered)):
+            return True
+    for ticker in tickers or []:
+        if re.search(rf"(?<![A-Za-z0-9]){re.escape(ticker.upper())}(?![A-Za-z0-9])",
+                     text):
+            return True
+    return False
+
+
 def _company_domains(tickers: list[str] | None) -> frozenset[str]:
     """The companies' own newsroom domains, captured at ingest time; each is
     a credible background source for its own company only."""
@@ -362,7 +411,8 @@ def _cache_store(cache_key: str, payload: dict) -> None:
 
 def enrich(question: str, grounded_answer: str, company: str,
            api_key: str | None = None, movements: str = "",
-           tickers: list[str] | None = None) -> dict | None:
+           tickers: list[str] | None = None,
+           company_names: list[str] | None = None) -> dict | None:
     """One web-searching model call. Returns {text, sources} or None."""
     cache_key = _cache_key(question, company, movements)
     cached = _cache_lookup(cache_key)
@@ -425,6 +475,9 @@ def enrich(question: str, grounded_answer: str, company: str,
 
     result = source_bound_background(
         text, annotations, extra_domains=_company_domains(tickers))
+    if result and not _mentions_company(
+            result["text"], company_names or [], tickers):
+        result = None
     if result:
         _cache_store(cache_key, result)
     return result

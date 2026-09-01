@@ -3264,11 +3264,20 @@ def enrich_node(state: AnswerState) -> dict:
         return {}
     try:
         from fa.web_enrich import enrich
+        company_names = analysis.get("company_names") or []
+        tickers = analysis.get("tickers") or []
+        # The ticker alone is dangerously ambiguous on the open web (GOLD is
+        # a miner's symbol elsewhere); the full name is the search identity.
+        display = ", ".join(
+            f"{name} (ticker {ticker})"
+            for name, ticker in zip(company_names, tickers)
+        ) or ", ".join(tickers) or "the company"
         result = enrich(state["standalone_question"], state["answer"],
-                        company=", ".join(analysis.get("tickers") or ["the company"]),
+                        company=display,
                         api_key=BYOK_KEY.get(),
                         movements=_fact_movements(state.get("facts_payload")),
-                        tickers=analysis.get("tickers"))
+                        tickers=tickers,
+                        company_names=company_names)
     except Exception:
         result = None
     if result:

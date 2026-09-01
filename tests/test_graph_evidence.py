@@ -2131,7 +2131,8 @@ def test_empty_web_background_is_visible_not_silent(monkeypatch):
 
     monkeypatch.setattr(
         fa.web_enrich, "enrich",
-        lambda question, answer, company=None, api_key=None: None)
+        lambda question, answer, company=None, api_key=None,
+        movements="", tickers=None, company_names=None: None)
     token = graph.ENRICH_ENABLED.set(True)
     try:
         result = graph.enrich_node({
@@ -2153,7 +2154,8 @@ def test_web_background_now_serves_numeric_answers(monkeypatch):
     monkeypatch.setattr(
         fa.web_enrich, "enrich",
         lambda question, answer, company=None, api_key=None,
-        movements="", tickers=None: {"text": "context", "sources": []})
+        movements="", tickers=None, company_names=None: {
+            "text": "context", "sources": []})
     token = graph.ENRICH_ENABLED.set(True)
     try:
         result = graph.enrich_node({

@@ -65,6 +65,23 @@ def test_newly_covered_company_newsrooms_are_credible() -> None:
     assert is_credible("https://www.goldmansachs.com/pressroom/item")
 
 
+def test_background_about_a_ticker_collision_company_is_dropped() -> None:
+    """Production incident: GOLD is Gold.com here but Barrick's symbol on the
+    open web; background about Barrick and Newmont never mentioned Gold.com
+    and must never be shown."""
+    from fa.web_enrich import _mentions_company
+
+    barrick_text = ("Reuters reported that Barrick's separation plan depended "
+                    "on Newmont's position in the joint venture.")
+    assert not _mentions_company(barrick_text, ["Gold.com, Inc."], ["GOLD"])
+    assert _mentions_company(
+        "Gold.com attributed the quarter to retail demand.",
+        ["Gold.com, Inc."], ["GOLD"])
+    assert _mentions_company(
+        "Ford cited plant downtime in Kentucky.", ["Ford Motor Co"], ["F"])
+    assert _mentions_company("anything", [], None)
+
+
 def test_a_companys_own_newsroom_is_credible_for_that_company() -> None:
     from fa.web_enrich import is_credible
 
