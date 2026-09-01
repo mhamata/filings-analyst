@@ -15,7 +15,7 @@ from typing import Any, Callable, Iterable
 
 from langchain_openai import ChatOpenAI
 from psycopg.types.json import Jsonb
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from fa import facts
 from fa.config import settings
@@ -57,6 +57,28 @@ class ExtractedFact(BaseModel):
 
 class ExtractionBatch(BaseModel):
     facts: list[ExtractedFact] = Field(default_factory=list)
+
+    @field_validator("facts", mode="before")
+    @classmethod
+    def _keep_only_wellformed(cls, items: Any) -> list[Any]:
+        """One malformed fact costs itself, never the whole batch.
+
+        Function-call arguments are not grammar-enforced, so the model can
+        return a stray value (a bare year as end_date, in production) among
+        otherwise good facts; every kept fact is still fully re-verified
+        against its source text before storage."""
+        if not isinstance(items, list):
+            return []
+        wellformed: list[Any] = []
+        for item in items:
+            if isinstance(item, ExtractedFact):
+                wellformed.append(item)
+                continue
+            try:
+                wellformed.append(ExtractedFact.model_validate(item))
+            except ValidationError:
+                continue
+        return wellformed
 
 
 @dataclass(frozen=True)

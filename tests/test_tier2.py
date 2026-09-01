@@ -36,6 +36,32 @@ def test_extractor_reserves_a_reasoning_sized_output_budget(monkeypatch):
     assert captured["max_tokens"] > tier2.settings.model_max_output_tokens
 
 
+def test_one_malformed_extracted_fact_does_not_fail_the_batch():
+    """Production case: one fact carried a bare year (2024) as end_date; the
+    batch must keep the well-formed facts and drop only that one."""
+    batch = tier2.ExtractionBatch.model_validate({"facts": [
+        {
+            "metric": "revenue", "period_label": "second quarter of 2026",
+            "end_date": "2026-06-30", "value": "20300000000", "unit": "USD",
+            "confidence": 0.9, "source_chunk_id": 1,
+            "source_quote": "net revenues were $20.30 billion for the quarter",
+        },
+        {
+            "metric": "revenue", "period_label": "fiscal 2024",
+            "end_date": 2024, "value": "1000000", "unit": "USD",
+            "confidence": 0.9, "source_chunk_id": 1,
+            "source_quote": "revenues were $1.0 million for fiscal 2024",
+        },
+    ]})
+
+    assert len(batch.facts) == 1
+    assert batch.facts[0].end_date == date(2026, 6, 30)
+
+
+def test_a_non_list_facts_payload_becomes_an_empty_batch():
+    assert tier2.ExtractionBatch.model_validate({"facts": "none"}).facts == []
+
+
 def test_extractor_uses_function_calling_not_strict_schema_decoding(monkeypatch):
     """Strict json_schema decoding never terminates for this schema on the
     fast model; function calling returns the same validated shape."""
