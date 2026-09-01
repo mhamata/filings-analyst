@@ -12,6 +12,8 @@ import logging
 import math
 from collections.abc import Sequence
 
+from urllib.parse import urlparse
+
 from langchain_core.embeddings import Embeddings
 from pgvector import Vector
 
@@ -82,15 +84,34 @@ def _validate_embedding_batch(
             )
 
 
+def website_domain(submissions: dict) -> str | None:
+    """The company's own site from SEC submissions, as a bare domain. It
+    becomes a credible web-background source for that company only."""
+    raw = str(submissions.get("website")
+              or submissions.get("investorWebsite") or "").strip()
+    if not raw:
+        return None
+    if "://" not in raw:
+        raw = "https://" + raw
+    host = (urlparse(raw).hostname or "").lower()
+    host = host[4:] if host.startswith("www.") else host
+    return host or None
+
+
 def upsert_company(conn, cik: int, ticker: str, name: str,
-                   fiscal_year_end: str | None) -> None:
+                   fiscal_year_end: str | None,
+                   site_domain: str | None = None) -> None:
     normalized_ticker = facts.normalize_ticker(ticker)
     conn.execute(
-        """insert into companies (cik, ticker, name, fiscal_year_end)
-           values (%s, %s, %s, %s)
-           on conflict (cik) do update set name = excluded.name,
-                                           fiscal_year_end = excluded.fiscal_year_end""",
-        (cik, normalized_ticker, name, fiscal_year_end))
+        """insert into companies (cik, ticker, name, fiscal_year_end,
+                                  website_domain)
+           values (%s, %s, %s, %s, %s)
+           on conflict (cik) do update set
+               name = excluded.name,
+               fiscal_year_end = excluded.fiscal_year_end,
+               website_domain = coalesce(excluded.website_domain,
+                                         companies.website_domain)""",
+        (cik, normalized_ticker, name, fiscal_year_end, site_domain))
     conn.execute(
         """insert into company_tickers (ticker, cik, is_primary)
            values (
@@ -251,7 +272,8 @@ def ingest_ticker(ticker: str, since: str = "2024-01-01",
         company = client.ticker_map()[normalized_ticker]
         submissions = client.submissions(company["cik"])
         upsert_company(conn, company["cik"], normalized_ticker, company["name"],
-                       submissions.get("fiscalYearEnd"))
+                       submissions.get("fiscalYearEnd"),
+                       site_domain=website_domain(submissions))
         registered = register_filings(conn, client, company["cik"], since)
         fact_rows = facts.load_companyfacts(conn, client, company["cik"])
 

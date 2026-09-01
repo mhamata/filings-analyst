@@ -1281,6 +1281,20 @@ def rate(
     return True
 
 
+def record_background_rating(query_id: int, rating: int) -> None:
+    """Thumbs on the web-background card, for the quality feedback loop."""
+    conn = db.connect()
+    try:
+        conn.execute(
+            """insert into operation_events
+                   (event_type, severity, entity_type, entity_id, detail)
+               values ('web_background.rating', 'info', 'query', %s, %s)""",
+            (str(query_id), Jsonb({"rating": 1 if rating >= 0 else -1})))
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def record_console_view(ticker: str) -> None:
     """Attention signal from the console: the watcher refreshes only symbols
     someone has actually viewed recently."""

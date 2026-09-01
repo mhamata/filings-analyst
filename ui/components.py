@@ -888,6 +888,25 @@ def answer_card(result: dict, index: int) -> None:
             f'<div class="body">{_decorate(str(enrichment["text"]), web_prefix)}</div>'
             f'<div class="fa-web-sources">{" · ".join(source_links)}</div></div>',
             unsafe_allow_html=True)
+        if result.get("query_id"):
+            web_rating = result.get("web_rating", 0)
+            with st.container(key=f"webrate-{index}"):
+                up_col, down_col, label_col = st.columns([1, 1, 10])
+                if up_col.button("👍", key=f"web_up_{index}",
+                                 disabled=web_rating == 1,
+                                 help="This background was useful"):
+                    if data.rate_background(result["query_id"], 1):
+                        result["web_rating"] = 1
+                    st.rerun()
+                if down_col.button("👎", key=f"web_down_{index}",
+                                   disabled=web_rating == -1,
+                                   help="This background was not useful"):
+                    if data.rate_background(result["query_id"], -1):
+                        result["web_rating"] = -1
+                    st.rerun()
+                label_col.caption(
+                    "Thanks for the feedback." if web_rating
+                    else "Was this background useful?")
     elif enrichment and enrichment.get("empty"):
         st.markdown(
             '<div class="fa-web-empty">Web background: no credible web sources '

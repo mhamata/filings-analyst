@@ -20,10 +20,14 @@ Hard boundaries, non-negotiable:
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 from urllib.parse import urlparse
 
+from psycopg.types.json import Jsonb
+
+from fa import db
 from fa.config import settings
 from fa.model_budget import consume_provider_request, provider_max_retries
 
@@ -62,12 +66,19 @@ Company: {company}
 The filings-grounded answer they already have (do not restate it):
 {grounded}
 
+Verified figure movements the user already has (search direction only -
+find causes and context for these specific moves; NEVER repeat a number):
+{movements}
+
 Rules:
 - First infer the user's underlying intent - why they are asking - then
   search to serve that intent: causes and consequences, competitive context,
   definitions of terms, and what the filing leaves unnamed.
-- Write 2 to 5 sentences of background only: identify entities, explain
+- Write 2 to 6 sentences of background only: identify entities, explain
   context, name what the filing leaves unnamed. Plain everyday language.
+- Organize the findings as short labeled angles, one per line and only when
+  credible sources support that angle:
+  Company news - ... / Industry context - ... / Competitors - ...
 - Every sentence must come from the web sources you found; cite your web
   sources for every claim.
 - Prefer official sources, wire services, and major outlets.
@@ -85,7 +96,7 @@ def _domain(url: str) -> str:
     return host[4:] if host.startswith("www.") else host
 
 
-def is_credible(url: str) -> bool:
+def is_credible(url: str, extra_domains: frozenset[str] | set[str] = frozenset()) -> bool:
     parsed = urlparse(url)
     if (
         parsed.scheme != "https"
@@ -100,7 +111,7 @@ def is_credible(url: str) -> bool:
     except ValueError:
         return False
     host = _domain(url)
-    allowed = CREDIBLE_DOMAINS | _operator_domains()
+    allowed = CREDIBLE_DOMAINS | _operator_domains() | set(extra_domains)
     return any(host == d or host.endswith("." + d) for d in allowed)
 
 
@@ -194,7 +205,10 @@ def _forbidden_background_sentence(text: str) -> bool:
     return bool(advice_or_prediction or figure)
 
 
-def source_bound_background(text: str, annotations: list[dict]) -> dict | None:
+def source_bound_background(
+    text: str, annotations: list[dict],
+    extra_domains: frozenset[str] | set[str] = frozenset(),
+) -> dict | None:
     """Keep only sentences carrying a surviving, allowlisted citation.
 
     Filtering a source must also filter every claim attributed to that source.
@@ -212,7 +226,7 @@ def source_bound_background(text: str, annotations: list[dict]) -> dict | None:
     ):
         url = annotation.get("url") or ""
         end = annotation.get("end")
-        if not is_credible(url) or not isinstance(end, int):
+        if not is_credible(url, extra_domains) or not isinstance(end, int):
             continue
         if not 0 < end <= len(text):
             continue
@@ -274,9 +288,86 @@ def source_bound_background(text: str, annotations: list[dict]) -> dict | None:
     return {"text": " ".join(rendered)[:1600], "sources": sources}
 
 
+def _company_domains(tickers: list[str] | None) -> frozenset[str]:
+    """The companies' own newsroom domains, captured at ingest time; each is
+    a credible background source for its own company only."""
+    if not tickers:
+        return frozenset()
+    try:
+        conn = db.connect()
+        try:
+            rows = conn.execute(
+                """select distinct c.website_domain
+                   from companies c
+                   join company_tickers ct on ct.cik = c.cik
+                   where ct.ticker = any(%s)
+                     and c.website_domain is not null""",
+                ([ticker.upper() for ticker in tickers],)).fetchall()
+        finally:
+            conn.close()
+    except Exception:
+        return frozenset()
+    return frozenset(domain for (domain,) in rows if domain)
+
+
+_CACHE_MAX_ENTRIES = 500
+
+
+def _cache_key(question: str, company: str, movements: str) -> str:
+    basis = "|".join((
+        " ".join(question.casefold().split()), company, movements))
+    return hashlib.sha256(basis.encode("utf-8")).hexdigest()
+
+
+def _cache_lookup(cache_key: str) -> dict | None:
+    """A finished card is shared and reused: news moves faster than filings,
+    so entries expire on a short TTL, and the movements string in the key
+    naturally invalidates when a new quarter's figures arrive."""
+    try:
+        conn = db.connect()
+        try:
+            row = conn.execute(
+                """select payload from enrichment_cache
+                   where cache_key = %s
+                     and created_at > now() - make_interval(secs => %s)""",
+                (cache_key, settings.enrich_cache_ttl_seconds)).fetchone()
+        finally:
+            conn.close()
+    except Exception:
+        return None
+    return dict(row[0]) if row and row[0] else None
+
+
+def _cache_store(cache_key: str, payload: dict) -> None:
+    try:
+        conn = db.connect()
+        try:
+            conn.execute(
+                """insert into enrichment_cache (cache_key, payload)
+                   values (%s, %s)
+                   on conflict (cache_key) do update
+                       set payload = excluded.payload, created_at = now()""",
+                (cache_key, Jsonb(payload)))
+            conn.execute(
+                """delete from enrichment_cache where cache_key in (
+                       select cache_key from enrichment_cache
+                       order by created_at desc offset %s)""",
+                (_CACHE_MAX_ENTRIES,))
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception:
+        return
+
+
 def enrich(question: str, grounded_answer: str, company: str,
-           api_key: str | None = None) -> dict | None:
+           api_key: str | None = None, movements: str = "",
+           tickers: list[str] | None = None) -> dict | None:
     """One web-searching model call. Returns {text, sources} or None."""
+    cache_key = _cache_key(question, company, movements)
+    cached = _cache_lookup(cache_key)
+    if cached is not None:
+        return cached
     from openai import OpenAI
     client = OpenAI(
         api_key=api_key or settings.openai_api_key,
@@ -290,6 +381,7 @@ def enrich(question: str, grounded_answer: str, company: str,
         question=question,
         company=company,
         grounded=grounded_answer[:700],
+        movements=movements or "(none provided)",
     )
     response = None
     for tool_type in ("web_search", "web_search_preview"):
@@ -331,4 +423,8 @@ def enrich(question: str, grounded_answer: str, company: str,
                         "start": getattr(annotation, "start_index", None),
                         "end": getattr(annotation, "end_index", None)})
 
-    return source_bound_background(text, annotations)
+    result = source_bound_background(
+        text, annotations, extra_domains=_company_domains(tickers))
+    if result:
+        _cache_store(cache_key, result)
+    return result

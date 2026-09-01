@@ -153,7 +153,7 @@ def test_upsert_company_refreshes_fiscal_year_end_and_registers_alias():
     alias_sql, alias_params = connection.calls[1]
     assert "fiscal_year_end = excluded.fiscal_year_end" in company_sql
     assert "ticker = excluded.ticker" not in company_sql
-    assert company_params == (42, "BRK.B", "Berkshire", "1231")
+    assert company_params == (42, "BRK.B", "Berkshire", "1231", None)
     assert "insert into company_tickers" in alias_sql
     assert alias_params == ("BRK.B", 42, "BRK.B", 42)
 

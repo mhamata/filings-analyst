@@ -372,6 +372,18 @@ def example_questions(ticker: str | None = None) -> list[str]:
     ]
 
 
+def rate_background(query_id: int, rating: int) -> bool:
+    """Record whether the web-background card helped; never breaks the page."""
+    if not runtime_status().live_ready or not query_id:
+        return False
+    try:
+        _require_live_backend("feedback").record_background_rating(
+            query_id, rating)
+        return True
+    except Exception:
+        return False
+
+
 def record_console_view(ticker: str) -> None:
     """Attention signal for the watcher: only viewed symbols stay refreshed."""
     if not ticker or runtime_status().effective_mode is AppMode.DEMO:

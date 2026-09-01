@@ -3211,6 +3211,42 @@ def _route_after_verify(state: AnswerState) -> str:
     return "generate" if state.get("feedback") else "enrich"
 
 
+def _fact_movements(payload: dict | None) -> str:
+    """Verified figure movements as a search brief for the web background.
+
+    Input-only context: the web step hunts causes for these specific moves
+    ("down 8.4% vs prior period") but is instructed never to repeat numbers."""
+    if not payload:
+        return ""
+    lines: list[str] = []
+    for company in payload.get("per_company", []):
+        by_metric: dict[str, list[dict]] = {}
+        for row in company.get("results", []):
+            by_metric.setdefault(str(row.get("metric")), []).append(row)
+        for metric, rows in by_metric.items():
+            ordered = sorted(
+                rows, key=lambda r: str(r.get("end") or ""), reverse=True)
+            try:
+                value = float(ordered[0].get("value"))
+            except (TypeError, ValueError):
+                continue
+            line = (f"{company.get('ticker')} {metric}: {value:,.0f} "
+                    f"{ordered[0].get('unit')} for period ending "
+                    f"{ordered[0].get('end')}")
+            if len(ordered) > 1:
+                try:
+                    prior = float(ordered[1].get("value"))
+                except (TypeError, ValueError):
+                    prior = 0.0
+                if prior:
+                    change = (value - prior) / abs(prior) * 100
+                    line += (f", {'up' if change >= 0 else 'down'} "
+                             f"{abs(change):.1f}% vs prior period ending "
+                             f"{ordered[1].get('end')}")
+            lines.append(line)
+    return "\n".join(lines[:6])
+
+
 def enrich_node(state: AnswerState) -> dict:
     """Web background, AI-Mode style: satisfy the intent beyond the filing.
     Separate field, separate [W] citations, never part of the grounded answer,
@@ -3230,7 +3266,9 @@ def enrich_node(state: AnswerState) -> dict:
         from fa.web_enrich import enrich
         result = enrich(state["standalone_question"], state["answer"],
                         company=", ".join(analysis.get("tickers") or ["the company"]),
-                        api_key=BYOK_KEY.get())
+                        api_key=BYOK_KEY.get(),
+                        movements=_fact_movements(state.get("facts_payload")),
+                        tickers=analysis.get("tickers"))
     except Exception:
         result = None
     if result:

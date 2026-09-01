@@ -65,6 +65,87 @@ def test_newly_covered_company_newsrooms_are_credible() -> None:
     assert is_credible("https://www.goldmansachs.com/pressroom/item")
 
 
+def test_a_companys_own_newsroom_is_credible_for_that_company() -> None:
+    from fa.web_enrich import is_credible
+
+    assert not is_credible("https://news.gold.com/press-release")
+    assert is_credible("https://news.gold.com/press-release",
+                       extra_domains={"gold.com"})
+
+
+def test_cached_background_short_circuits_the_model(monkeypatch) -> None:
+    import openai
+
+    from fa import web_enrich
+
+    class _Explodes:
+        def __init__(self, **kwargs):
+            raise AssertionError("the model must not be called on a cache hit")
+
+    class _CacheConnection:
+        def execute(self, query, params=None):
+            return self
+
+        def fetchone(self):
+            return ({"text": "cached background", "sources": []},)
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(openai, "OpenAI", _Explodes)
+    monkeypatch.setattr(web_enrich.db, "connect", lambda: _CacheConnection())
+
+    result = web_enrich.enrich("why did revenue move", "grounded", company="F",
+                               api_key="sk-test")
+
+    assert result == {"text": "cached background", "sources": []}
+
+
+def test_movements_brief_reaches_the_search_prompt(monkeypatch) -> None:
+    import openai
+
+    from fa import web_enrich
+
+    captured: dict = {}
+
+    class _FakeResponses:
+        def create(self, **kwargs):
+            captured.update(kwargs)
+            raise RuntimeError("stop after capture")
+
+    class _FakeClient:
+        def __init__(self, **kwargs):
+            self.responses = _FakeResponses()
+
+    class _MissConnection:
+        def execute(self, query, params=None):
+            return self
+
+        def fetchone(self):
+            return None
+
+        def fetchall(self):
+            return []
+
+        def commit(self):
+            return None
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(openai, "OpenAI", _FakeClient)
+    monkeypatch.setattr(web_enrich.db, "connect", lambda: _MissConnection())
+    monkeypatch.setattr(
+        web_enrich, "consume_provider_request", lambda *args, **kwargs: None)
+
+    assert web_enrich.enrich(
+        "why did revenue move", "grounded", company="F", api_key="sk-test",
+        movements="F revenue: 43,253,000,000 USD, down 8.3% vs prior period",
+    ) is None
+    assert "down 8.3% vs prior period" in captured["input"]
+    assert "Company news" in captured["input"]
+
+
 def test_operator_extended_domains_become_credible(monkeypatch) -> None:
     from fa.web_enrich import is_credible
 

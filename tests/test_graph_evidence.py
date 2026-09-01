@@ -2152,8 +2152,8 @@ def test_web_background_now_serves_numeric_answers(monkeypatch):
 
     monkeypatch.setattr(
         fa.web_enrich, "enrich",
-        lambda question, answer, company=None, api_key=None: {
-            "text": "context", "sources": []})
+        lambda question, answer, company=None, api_key=None,
+        movements="", tickers=None: {"text": "context", "sources": []})
     token = graph.ENRICH_ENABLED.set(True)
     try:
         result = graph.enrich_node({

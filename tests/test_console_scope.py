@@ -50,6 +50,42 @@ def test_recent_filings_scope_to_the_console_symbol(monkeypatch):
     assert params[0] == "GOLD"
 
 
+def test_fact_movements_brief_states_direction_and_periods():
+    from fa import graph
+
+    payload = {"per_company": [{"ticker": "F", "results": [
+        {"metric": "revenue", "value": 43253000000, "unit": "USD",
+         "end": "2026-03-31"},
+        {"metric": "revenue", "value": 47200000000, "unit": "USD",
+         "end": "2025-12-31"},
+    ]}]}
+
+    brief = graph._fact_movements(payload)
+
+    assert "F revenue" in brief
+    assert "down 8.4% vs prior period ending 2025-12-31" in brief
+    assert graph._fact_movements(None) == ""
+
+
+def test_website_domain_is_extracted_as_a_bare_host():
+    from fa import ingest
+
+    assert ingest.website_domain({"website": "https://www.gold.com/"}) == "gold.com"
+    assert ingest.website_domain({"investorWebsite": "ir.gold.com"}) == "ir.gold.com"
+    assert ingest.website_domain({}) is None
+
+
+def test_background_ratings_are_recorded(monkeypatch):
+    connection = _RecordingConnection()
+    monkeypatch.setattr(pipeline.db, "connect", lambda: connection)
+
+    pipeline.record_background_rating(41, -1)
+
+    query, params = connection.queries[0]
+    assert "web_background.rating" in query
+    assert params[0] == "41"
+
+
 def test_console_views_are_recorded_for_the_watcher(monkeypatch):
     connection = _RecordingConnection()
     monkeypatch.setattr(pipeline.db, "connect", lambda: connection)
