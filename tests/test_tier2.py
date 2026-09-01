@@ -24,7 +24,8 @@ def test_extractor_reserves_a_reasoning_sized_output_budget(monkeypatch):
         def __init__(self, **kwargs):
             captured.update(kwargs)
 
-        def with_structured_output(self, schema):
+        def with_structured_output(self, schema, **kwargs):
+            captured.update(kwargs)
             return self
 
     monkeypatch.setattr(tier2, "ChatOpenAI", _RecordingChat)
@@ -33,6 +34,26 @@ def test_extractor_reserves_a_reasoning_sized_output_budget(monkeypatch):
 
     assert captured["max_tokens"] == tier2.settings.tier2_max_output_tokens
     assert captured["max_tokens"] > tier2.settings.model_max_output_tokens
+
+
+def test_extractor_uses_function_calling_not_strict_schema_decoding(monkeypatch):
+    """Strict json_schema decoding never terminates for this schema on the
+    fast model; function calling returns the same validated shape."""
+    captured = {}
+
+    class _RecordingChat:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+        def with_structured_output(self, schema, **kwargs):
+            captured.update(kwargs)
+            return self
+
+    monkeypatch.setattr(tier2, "ChatOpenAI", _RecordingChat)
+
+    tier2._default_extractor("sk-test", "gpt-5.4-mini")
+
+    assert captured["method"] == "function_calling"
 
 
 class Tier2MetricConnection:

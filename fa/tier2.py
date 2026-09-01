@@ -480,17 +480,20 @@ def _chunk_batches(chunks: list[SourceChunk]) -> Iterable[list[SourceChunk]]:
 
 
 def _default_extractor(api_key: str, model: str):
-    # Not the general chat cap: reasoning models spend the output budget on
-    # hidden reasoning first, and extraction reasons at length. Under the
-    # 1200-token chat cap the provider rejects the unfinished structured
-    # message with a 400 before any facts are returned.
+    # method="function_calling" is load-bearing: under the default strict
+    # json_schema method this schema's constrained decoding never terminates
+    # for the fast model - every request burns its whole output budget and the
+    # provider rejects it with a 400. Function calling emits the same shape,
+    # and pydantic still validates the parsed arguments client-side. The
+    # budget is not the general chat cap because hidden reasoning and dense
+    # release tables both spend from it.
     return ChatOpenAI(
         model=model,
         api_key=api_key,
         timeout=settings.model_request_timeout_seconds,
         max_retries=settings.model_max_retries,
         max_tokens=settings.tier2_max_output_tokens,
-    ).with_structured_output(ExtractionBatch)
+    ).with_structured_output(ExtractionBatch, method="function_calling")
 
 
 def _load_press_release_chunks(connection, accession: str) -> list[SourceChunk]:
