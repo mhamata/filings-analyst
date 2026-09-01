@@ -20,6 +20,7 @@ Hard boundaries, non-negotiable:
 """
 from __future__ import annotations
 
+import os
 import re
 from urllib.parse import urlparse
 
@@ -37,8 +38,20 @@ CREDIBLE_DOMAINS = {
     # the covered companies' own newsrooms and security blogs
     "microsoft.com", "apple.com", "nvidia.com", "amazon.com", "aboutamazon.com",
     "blog.google", "abc.xyz", "meta.com", "about.fb.com", "tesla.com",
-    "netflix.com",
+    "netflix.com", "ford.com", "media.ford.com", "goldmansachs.com",
+    "micron.com",
 }
+
+
+def _operator_domains() -> set[str]:
+    """Operator-extended allowlist (EXTRA_CREDIBLE_DOMAINS, comma-separated)
+    so newly ingested companies' own newsrooms can be cited."""
+    raw = os.environ.get("EXTRA_CREDIBLE_DOMAINS", "")
+    return {
+        item.strip().lower().removeprefix("www.")
+        for item in raw.split(",")
+        if item.strip()
+    }
 
 _PROMPT = """A user asked about SEC filings and received a filings-grounded
 answer. Search the web for background that satisfies the user's underlying
@@ -50,8 +63,11 @@ The filings-grounded answer they already have (do not restate it):
 {grounded}
 
 Rules:
-- Write 2 to 4 sentences of background only: identify entities, explain
-  context, name what the filing leaves unnamed.
+- First infer the user's underlying intent - why they are asking - then
+  search to serve that intent: causes and consequences, competitive context,
+  definitions of terms, and what the filing leaves unnamed.
+- Write 2 to 5 sentences of background only: identify entities, explain
+  context, name what the filing leaves unnamed. Plain everyday language.
 - Every sentence must come from the web sources you found; cite your web
   sources for every claim.
 - Prefer official sources, wire services, and major outlets.
@@ -81,7 +97,8 @@ def is_credible(url: str) -> bool:
     except ValueError:
         return False
     host = _domain(url)
-    return any(host == d or host.endswith("." + d) for d in CREDIBLE_DOMAINS)
+    allowed = CREDIBLE_DOMAINS | _operator_domains()
+    return any(host == d or host.endswith("." + d) for d in allowed)
 
 
 def _sentence_spans(text: str) -> list[tuple[int, int, str]]:

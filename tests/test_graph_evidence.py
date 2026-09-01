@@ -2066,6 +2066,28 @@ def test_analyzer_metric_list_is_normalized_and_primary_filled(monkeypatch):
     assert result["analysis"]["metric"] == "revenue"
 
 
+def test_web_background_now_serves_numeric_answers(monkeypatch):
+    """A verified figure's intent (\"why did it move\") deserves the same
+    web context a narrative answer gets."""
+    import fa.web_enrich
+
+    monkeypatch.setattr(
+        fa.web_enrich, "enrich",
+        lambda question, answer, company=None, api_key=None: {
+            "text": "context", "sources": []})
+    token = graph.ENRICH_ENABLED.set(True)
+    try:
+        result = graph.enrich_node({
+            "analysis": {"route": "numeric", "tickers": ["F"]},
+            "answer": "Revenue was $43.3 billion. [F1]",
+            "standalone_question": "ford revenue",
+        })
+    finally:
+        graph.ENRICH_ENABLED.reset(token)
+
+    assert result == {"enrichment": {"text": "context", "sources": []}}
+
+
 def test_management_questions_are_not_person_attribution_requests():
     """MD&A prose IS management's statement; only a named person routes to
     the transcript-attribution refusal."""

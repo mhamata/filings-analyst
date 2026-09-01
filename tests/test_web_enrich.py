@@ -58,6 +58,21 @@ def test_background_is_dropped_when_no_sentence_has_a_surviving_source() -> None
     assert result is None
 
 
+def test_newly_covered_company_newsrooms_are_credible() -> None:
+    from fa.web_enrich import is_credible
+
+    assert is_credible("https://media.ford.com/some-release")
+    assert is_credible("https://www.goldmansachs.com/pressroom/item")
+
+
+def test_operator_extended_domains_become_credible(monkeypatch) -> None:
+    from fa.web_enrich import is_credible
+
+    assert not is_credible("https://ir.examplemotors.com/q1")
+    monkeypatch.setenv("EXTRA_CREDIBLE_DOMAINS", "examplemotors.com")
+    assert is_credible("https://ir.examplemotors.com/q1")
+
+
 def test_credible_urls_must_use_clean_https_origins() -> None:
     assert is_credible("https://www.sec.gov/Archives/example") is True
     assert is_credible("http://www.sec.gov/Archives/example") is False

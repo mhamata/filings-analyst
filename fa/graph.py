@@ -137,7 +137,12 @@ Rules:
    from it, cited by its number.
 6. Be concise: lead with the answer, then the supporting detail. Plain prose
    by default, no markdown; when the user asks for a list or a table, use
-   simple hyphen bullets or a plain text table."""
+   simple hyphen bullets or a plain text table.
+7. Translate, never transcribe: filings are written in legal and accounting
+   language and the reader is not a lawyer. Say what a passage means in
+   plain everyday words, define any unavoidable term of art in the same
+   sentence, and never paste legal boilerplate - the citation already
+   carries the exact wording."""
 
 REWRITE_SYSTEM = """Rewrite the user's follow-up as one standalone question about
 SEC filings, resolving pronouns and references from the conversation. Keep every
@@ -3134,7 +3139,11 @@ def enrich_node(state: AnswerState) -> dict:
     analysis = state.get("analysis", {})
     if not ENRICH_ENABLED.get():
         return {}
-    if analysis.get("route") not in ("narrative", "recent"):
+    # Every grounded answer can carry web background - a numeric figure's
+    # intent ("why did revenue move") needs it as much as a narrative answer.
+    # Evals stay enrichment-free via the ContextVar gate.
+    if analysis.get("route") not in ("narrative", "recent", "numeric",
+                                     "comparison"):
         return {}
     if not state.get("answer"):
         return {}
