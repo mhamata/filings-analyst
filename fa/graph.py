@@ -68,6 +68,9 @@ class Analysis(BaseModel):
     tickers: list[str] = Field(default_factory=list)
     route: str = Field(description="numeric | narrative | comparison | recent | out_of_scope")
     metric: str | None = Field(default=None, description="one of the known metric names, or null")
+    metrics: list[str] = Field(default_factory=list, description=(
+        "every requested metric name from the known list, in question order; "
+        "a single-metric question lists that one metric"))
     period_type: str | None = Field(default=None, description="quarter | annual | null")
     fiscal_year: int | None = None
     period_end: str | None = Field(
@@ -95,7 +98,9 @@ metric across two or more companies), narrative (what a filing says or discusses
 recent (the latest filing or earnings release in general, no specific metric),
 out_of_scope (investment advice, price targets, predictions, market data, or
 companies outside the known tickers).
-Map company names to tickers. Questions asking whether to buy, sell, or hold are
+Map company names to tickers. A question may ask several metrics at once
+("revenue and net income"): fill metrics with every requested metric name and
+metric with the first. Questions asking whether to buy, sell, or hold are
 always out_of_scope. Segment-level figures (Services revenue, Data Center revenue,
 cloud revenue) are not in the metrics list: route those narrative, because the
 answer lives in MD&A prose and press releases, not in tagged facts.
@@ -527,10 +532,19 @@ def analyze(state: AnswerState) -> dict:
         analysis = {"tickers": [], "route": "narrative", "metric": None,
                     "period_type": None, "fiscal_year": None, "latest": True,
                     "forms": [], "search_queries": [question]}
+    # The metric vocabulary is closed. An unrecognized analyzer label must
+    # not survive into fact lookups where it could alias another metric.
+    requested_metrics = [
+        candidate for candidate in (analysis.get("metrics") or [])
+        if candidate in facts.METRICS
+    ]
     if analysis.get("metric") not in facts.METRICS:
-        # The metric vocabulary is closed. An unrecognized analyzer label must
-        # not survive into fact lookups where it could alias another metric.
         analysis["metric"] = None
+    if analysis["metric"] and analysis["metric"] not in requested_metrics:
+        requested_metrics.insert(0, analysis["metric"])
+    if analysis["metric"] is None and requested_metrics:
+        analysis["metric"] = requested_metrics[0]
+    analysis["metrics"] = requested_metrics
     # Regex fallback: catch tickers the model missed ($AAPL, bare AAPL).
     found = {
         ticker.removeprefix("$").upper()
@@ -606,11 +620,13 @@ def analyze(state: AnswerState) -> dict:
         # analyzer classification must not turn it out of scope.
         analysis["route"] = "numeric"
         analysis["metric"] = "revenue"
+        analysis["metrics"] = ["revenue"]
     if deterministic_delivery_scope:
         # This is a filing-table lookup even if the analyzer model labels the
         # misspelled, company-free wording as out of scope.
         analysis["route"] = "narrative"
         analysis["metric"] = None
+        analysis["metrics"] = []
         analysis["search_queries"] = [
             "vehicle deliveries by model",
             "Model 3/Y Other models total deliveries",
@@ -667,16 +683,23 @@ def analyze(state: AnswerState) -> dict:
 
 def facts_node(state: AnswerState) -> dict:
     analysis = state["analysis"]
-    metric = analysis.get("metric")
     period = analysis.get("period_type") or "quarter"
-    if metric not in facts.METRICS:
+    requested_metrics = [
+        candidate for candidate in (analysis.get("metrics") or [])
+        if candidate in facts.METRICS
+    ]
+    primary = analysis.get("metric")
+    if primary in facts.METRICS and primary not in requested_metrics:
+        requested_metrics.insert(0, primary)
+    metric = requested_metrics[0] if requested_metrics else None
+    if metric is None:
         # A missing or unrecognized metric must never default to revenue: the
         # wrong facts would either mislead or doom verification. Without a
         # metric a comparison has nothing to align, while a numeric question
         # still falls back to prose retrieval with cited filing text.
         if analysis["route"] == "comparison":
             return {"facts_payload": {
-                "metric": metric, "period": period, "frame": None,
+                "metric": primary, "period": period, "frame": None,
                 "per_company": [],
                 "alignment_error": (
                     "The question did not name a known comparable metric, so "
@@ -684,8 +707,12 @@ def facts_node(state: AnswerState) -> dict:
             }}
         return {"facts_payload": None}
     # Twenty quarters covers five years of "what was X in <year>" questions;
-    # the payload stays small and the model quotes only what it needs.
-    count = 8 if analysis["route"] == "comparison" else 20
+    # the payload stays small and the model quotes only what it needs. A
+    # multi-metric question splits the budget across its metrics.
+    if analysis["route"] == "comparison":
+        count = 8
+    else:
+        count = 20 if len(requested_metrics) == 1 else 10
     conn = db.connect()
     try:
         if analysis["route"] == "comparison":
@@ -730,23 +757,35 @@ def facts_node(state: AnswerState) -> dict:
             frame = None
             per_company = []
             for ticker in analysis["tickers"]:
-                company = facts.financial_metric_tool(
-                    conn, ticker, metric, period=period, n=count)
-                company["results"] = _scope_fact_results(
-                    company.get("results", []), analysis)
-                if not company["results"]:
-                    provisional = _scope_fact_results(
-                        tier2.get_tier2_metric(conn, ticker, metric, n=count),
-                        analysis,
-                    )
-                    if provisional:
-                        company = {
-                            "company": provisional[0]["company"],
-                            "ticker": ticker,
-                            "cik": provisional[0]["cik"],
-                            "results": provisional,
-                            "note": "Provisional press-release facts; Tier 1 is unavailable.",
-                        }
+                company: dict | None = None
+                for requested in requested_metrics:
+                    fetched = facts.financial_metric_tool(
+                        conn, ticker, requested, period=period, n=count)
+                    fetched["results"] = _scope_fact_results(
+                        fetched.get("results", []), analysis)
+                    if not fetched["results"]:
+                        provisional = _scope_fact_results(
+                            tier2.get_tier2_metric(
+                                conn, ticker, requested, n=count),
+                            analysis,
+                        )
+                        if provisional:
+                            fetched = {
+                                "company": provisional[0]["company"],
+                                "ticker": ticker,
+                                "cik": provisional[0]["cik"],
+                                "results": provisional,
+                                "note": ("Provisional press-release facts; "
+                                         "Tier 1 is unavailable."),
+                            }
+                    if company is None:
+                        company = fetched
+                    else:
+                        company["results"] = (
+                            company.get("results", [])
+                            + fetched.get("results", []))
+                        if fetched.get("note") and not company.get("note"):
+                            company["note"] = fetched["note"]
                 per_company.append(company)
     finally:
         conn.close()
@@ -1394,7 +1433,8 @@ def fact_answer_discrepancies(
                 unsupported.append(f"[{fact_id}] does not name period {fact.get('end')}")
             for claim in claims:
                 value = _claim_value(claim.group(0))
-                if value is None or not _value_matches(value, float(fact["value"])):
+                if value is None or not _value_matches(
+                        value, float(fact["value"]), claim.group(0)):
                     unsupported.append(
                         f"{claim.group(0).strip()} does not match [{fact_id}]")
                 elif not _claim_unit_matches(
@@ -1684,8 +1724,34 @@ def _sentence_matches(text: str):
     return (match for match in pattern.finditer(text) if match.group(0))
 
 
-def _value_matches(claim: float, fact: float) -> bool:
-    return abs(claim - fact) <= 0.005 * max(abs(fact), 1.0) + 0.01
+def _claim_display_half_unit(claim_text: str) -> float | None:
+    """Half of the smallest displayed digit, in absolute terms."""
+    digits = re.search(r"-?[\d,]+(?:\.(\d+))?", claim_text)
+    if not digits:
+        return None
+    decimals = len(digits.group(1) or "")
+    scale_word = re.search(
+        r"(trillion|billion|million|thousand|tn|bn|mm|b|m|k)\b",
+        claim_text, re.IGNORECASE)
+    scale = float(_SCALE[scale_word.group(1).lower()]) if scale_word else 1.0
+    if "%" in claim_text:
+        scale /= 100.0
+    return 0.5 * (10.0 ** -decimals) * scale
+
+
+def _value_matches(claim: float, fact: float, claim_text: str = "") -> bool:
+    if abs(claim - fact) <= 0.005 * max(abs(fact), 1.0) + 0.01:
+        return True
+    if not claim_text or claim == 0:
+        return False
+    # The generator is told to render "$2.6 billion ($2,551,000,000)"; a
+    # faithfully rounded form is exact at its displayed precision, so accept
+    # a difference within half of the last shown digit - capped at 5 percent
+    # of the fact so a coarse rounding can never stretch the tolerance.
+    half_unit = _claim_display_half_unit(claim_text)
+    if half_unit is None:
+        return False
+    return abs(claim - fact) <= min(half_unit, 0.05 * abs(fact))
 
 
 def _phrase_spans(text: str, phrase: str) -> list[tuple[int, int]]:
@@ -1796,6 +1862,11 @@ _STRUCTURED_PREFIX_WORDS = {
 _STRUCTURED_CONNECTOR_WORDS = _STRUCTURED_PREFIX_WORDS | {
     "amounted", "are", "is", "reached", "stood", "to", "totaled",
     "totalled", "was", "were", "last",
+    # Natural filing references between the metric and its value, as in
+    # "net income in its latest 10-Q was $2.6 billion". Nothing here can
+    # change what quantity is being stated.
+    "its", "latest", "newest", "filing", "filed", "form", "report",
+    "quarterly", "annual", "k",
 }
 
 

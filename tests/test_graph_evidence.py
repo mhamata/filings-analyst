@@ -1992,6 +1992,106 @@ def test_comparison_without_a_known_metric_reports_no_alignment():
     assert "not compared" in payload["alignment_error"]
 
 
+_FORD_NET_INCOME_FACT = {
+    "company": "Ford Motor Co", "ticker": "F", "cik": 37996,
+    "metric": "net_income", "value": 2551000000, "unit": "USD",
+    "end": "2026-03-31", "form": "10-Q",
+    "accession": "0000037996-26-000086",
+}
+
+
+def test_faithful_rounding_with_exact_parenthetical_verifies():
+    """The generator is instructed to render one-decimal billions plus the
+    exact value; the verifier must accept its own house format."""
+    draft = ("Ford Motor Co's net income in its latest 10-Q was $2.6 billion "
+             "($2,551,000,000) for the quarter ended March 31, 2026. [F1]")
+
+    assert graph.fact_answer_discrepancies(
+        draft, {"F1": dict(_FORD_NET_INCOME_FACT)}) == []
+
+
+def test_an_unfaithful_rounding_still_fails_verification():
+    draft = ("Ford Motor Co's net income in its latest 10-Q was $2.7 billion "
+             "($2,551,000,000) for the quarter ended March 31, 2026. [F1]")
+
+    unsupported = graph.fact_answer_discrepancies(
+        draft, {"F1": dict(_FORD_NET_INCOME_FACT)})
+    assert any("does not match" in item for item in unsupported)
+
+
+def test_two_metrics_with_their_own_markers_both_verify():
+    evidence = {
+        "F1": {
+            "company": "Ford Motor Co", "ticker": "F", "cik": 37996,
+            "metric": "revenue", "value": 43253000000, "unit": "USD",
+            "end": "2026-03-31", "form": "10-Q",
+            "accession": "0000037996-26-000086",
+        },
+        "F2": dict(_FORD_NET_INCOME_FACT),
+    }
+    draft = (
+        "Ford Motor Co's revenue for the quarter ended March 31, 2026 was "
+        "$43.3 billion ($43,253,000,000). [F1] Ford Motor Co's net income "
+        "for the quarter ended March 31, 2026 was $2.6 billion "
+        "($2,551,000,000). [F2]"
+    )
+
+    assert graph.fact_answer_discrepancies(draft, evidence) == []
+
+
+class _TwoMetricNumericModel:
+    def with_structured_output(self, output_type):
+        return self
+
+    def invoke(self, messages):
+        return graph.Analysis(
+            tickers=["TSLA"], route="numeric", metric=None,
+            metrics=["revenue", "net_income", "bogus"],
+            period_type="quarter", latest=True,
+        )
+
+
+def test_analyzer_metric_list_is_normalized_and_primary_filled(monkeypatch):
+    monkeypatch.setattr(graph.db, "connect", _TeslaCompanyConnection)
+    monkeypatch.setattr(
+        graph, "_model", lambda fast=False: _TwoMetricNumericModel()
+    )
+
+    result = graph.analyze({
+        "standalone_question": "what were the revenue and net income figures",
+        "context_ticker": "TSLA",
+    })
+
+    assert result["analysis"]["metrics"] == ["revenue", "net_income"]
+    assert result["analysis"]["metric"] == "revenue"
+
+
+def test_facts_node_fetches_every_requested_metric(monkeypatch):
+    calls = []
+
+    def fake_tool(conn, ticker, metric, period="quarter", n=20):
+        calls.append((ticker, metric, n))
+        return {"company": "Tesla, Inc.", "ticker": ticker, "cik": 1318605,
+                "results": [{"metric": metric, "value": 1, "unit": "USD",
+                             "end": "2026-06-30", "cik": 1318605}]}
+
+    monkeypatch.setattr(graph.facts, "financial_metric_tool", fake_tool)
+    monkeypatch.setattr(graph.db, "connect", lambda: _CompanyConnection())
+    monkeypatch.setattr(
+        graph.tier2, "get_tier2_metric", lambda *args, **kwargs: [])
+
+    result = graph.facts_node({"analysis": {
+        "route": "numeric", "tickers": ["TSLA"], "metric": "revenue",
+        "metrics": ["revenue", "net_income"], "period_type": "quarter",
+    }})
+
+    payload = result["facts_payload"]
+    assert [call[1] for call in calls] == ["revenue", "net_income"]
+    rows = payload["per_company"][0]["results"]
+    assert [row["metric"] for row in rows] == ["revenue", "net_income"]
+    assert [row["evidence_id"] for row in rows] == ["F1", "F2"]
+
+
 def test_exact_period_end_is_extracted_without_relying_on_the_model(monkeypatch):
     monkeypatch.setattr(graph.db, "connect", lambda: _CompanyConnection())
     monkeypatch.setattr(graph, "_model", lambda fast=False: _StructuredModel())
