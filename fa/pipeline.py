@@ -39,7 +39,8 @@ from fa import db, facts, model_budget, operations, privacy
 from fa.config import settings
 from fa.edgar_client import EdgarClient
 from fa.feedback import RATING_COMMENT_MAX_CHARS, RATING_REASONS
-from fa.graph import BYOK_KEY, ENRICH_ENABLED, build_graph
+from fa.graph import (BYOK_KEY, ENRICH_ENABLED, ENRICH_ON_PARTIAL, ENRICH_TIERS,
+                      build_graph)
 from fa.ingestion_jobs import company_readiness
 
 _graph = None
@@ -947,7 +948,9 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
            on_event=None, on_token=None, include_context: bool = False,
            enrich: bool | None = None,
            context_ticker: str | None = None,
-           standalone: bool = False, on_answer=None) -> dict:
+           standalone: bool = False, on_answer=None,
+           web_tiers: str | tuple[str, ...] | None = None,
+           on_background=None) -> dict:
     """on_event receives node labels; on_token receives generation text deltas
     (from the generate node only), so the UI can stream the draft as it forms.
     on_answer receives the complete grounded result (answer, citations, route,
@@ -956,6 +959,9 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
     waiting for the slowest step.
     enrich turns web background on (UI default from settings); eval callers
     pass False so benchmark and calibration runs never touch the web.
+    web_tiers is the source setting ("official", "press", "all", or a tuple of
+    tiers); on_background receives provisional background cards as bullets
+    complete, so the UI can render the card while the search continues.
 
     standalone is an explicit caller assertion that the question is complete,
     public, and must not use conversation history. It is a terminal one-shot:
@@ -1037,6 +1043,11 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
                     "history": [{"role": "user", "content": question}]}
     token = BYOK_KEY.set(key)  # ContextVar, never near the checkpoint
     enrich_token = ENRICH_ENABLED.set(enrichment_enabled)
+    from fa.web_enrich import tiers_for
+    tiers = (tuple(web_tiers) if isinstance(web_tiers, (tuple, list))
+             else tiers_for(web_tiers or settings.web_source_tiers))
+    tiers_token = ENRICH_TIERS.set(tiers)
+    partial_token = ENRICH_ON_PARTIAL.set(on_background if enrichment_enabled else None)
     budget_token = None
     request_budget: model_budget.RequestModelBudget | None = None
     reservation = _Reservation(False)
@@ -1132,6 +1143,8 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
             model_budget.reset_budget(budget_token)
         BYOK_KEY.reset(token)
         ENRICH_ENABLED.reset(enrich_token)
+        ENRICH_TIERS.reset(tiers_token)
+        ENRICH_ON_PARTIAL.reset(partial_token)
         _answer_slots.release()
 
     if merged.get("route") == "out_of_scope":

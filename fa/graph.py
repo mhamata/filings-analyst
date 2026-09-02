@@ -441,6 +441,10 @@ BYOK_KEY: ContextVar[str | None] = ContextVar("byok_key", default=None)
 # Web enrichment gate: the UI turns it on; eval paths keep it off so benchmark
 # and calibration runs never touch the web.
 ENRICH_ENABLED: ContextVar[bool] = ContextVar("enrich_enabled", default=False)
+# The user's web-source setting and the UI's progressive-render callback
+# travel beside the enrichment gate, never in the checkpointed state.
+ENRICH_TIERS: ContextVar[tuple[str, ...] | None] = ContextVar("enrich_tiers", default=None)
+ENRICH_ON_PARTIAL: ContextVar = ContextVar("enrich_on_partial", default=None)
 
 
 def _model(fast: bool = False) -> ChatOpenAI:
@@ -4730,7 +4734,9 @@ def enrich_node(state: AnswerState) -> dict:
                         api_key=BYOK_KEY.get(),
                         movements=_fact_movements(state.get("facts_payload")),
                         tickers=tickers,
-                        company_names=company_names)
+                        company_names=company_names,
+                        tiers=ENRICH_TIERS.get(),
+                        on_partial=ENRICH_ON_PARTIAL.get())
     except Exception:
         result = None
     if result:

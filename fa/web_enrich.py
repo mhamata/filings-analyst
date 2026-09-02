@@ -59,6 +59,127 @@ def _operator_domains() -> set[str]:
         if item.strip()
     }
 
+# ---------------------------------------------------------------- tiers --
+# The card searches the open web. Every source is classed into a tier that
+# decides how its claims may be written; only the "blocked" class is dropped.
+#   official  - regulators, courts, governments, the company's own site
+#   press     - established news, analysis, and reference sites
+#   community - forums and social discussion (Reddit, Hacker News, ...)
+#   web       - anything else that passes the structural checks
+#   blocked   - lookalike hosts, credentialed URLs, IPs, document mirrors
+TIERS = ("official", "press", "community", "web")
+TIER_CHOICES = {
+    "official": ("official",),
+    "press": ("official", "press"),
+    "all": TIERS,
+}
+TIER_LABELS = {"official": "Official", "press": "Press", "community": "Community",
+               "web": "Web"}
+
+OFFICIAL_DOMAINS = frozenset({
+    "sec.gov", "finra.org", "cftc.gov", "fdic.gov", "occ.gov", "federalreserve.gov",
+    "treasury.gov", "justice.gov", "ftc.gov", "uscourts.gov", "supremecourt.gov",
+    "congress.gov", "gao.gov", "cisa.gov", "nist.gov", "irs.gov", "bls.gov",
+    "census.gov", "fcc.gov", "nhtsa.gov", "fda.gov", "epa.gov", "europa.eu",
+    "gov.uk", "ecb.europa.eu", "bankofengland.co.uk", "courtlistener.com",
+    "msrb.org", "nfa.futures.org", "pcaobus.org", "fasb.org", "sipc.org",
+})
+PRESS_DOMAINS = frozenset({
+    "reuters.com", "apnews.com", "bloomberg.com", "wsj.com", "ft.com",
+    "nytimes.com", "cnbc.com", "marketwatch.com", "barrons.com", "axios.com",
+    "businessinsider.com", "bloomberglaw.com", "law360.com", "finance.yahoo.com",
+    "yahoo.com", "investopedia.com", "techcrunch.com", "theverge.com",
+    "wikipedia.org", "fool.com", "seekingalpha.com", "investing.com",
+    "benzinga.com", "thestreet.com", "morningstar.com", "zacks.com", "nasdaq.com",
+    "forbes.com", "fortune.com", "theinformation.com", "semafor.com",
+    "politico.com", "washingtonpost.com", "theguardian.com", "bbc.com",
+    "bbc.co.uk", "economist.com", "wired.com", "arstechnica.com", "cnn.com",
+    "nbcnews.com", "cbsnews.com", "abcnews.go.com", "npr.org", "usatoday.com",
+    "latimes.com", "nikkei.com", "scmp.com", "engadget.com", "zdnet.com",
+    "protocol.com", "tipranks.com", "simplywall.st", "gurufocus.com",
+    "americanbanker.com", "risk.net", "thetradenews.com", "financemagnates.com",
+    "coindesk.com", "theblock.co", "decrypt.co", "pymnts.com", "fintechfutures.com",
+})
+COMMUNITY_DOMAINS = frozenset({
+    "reddit.com", "news.ycombinator.com", "stocktwits.com", "x.com", "twitter.com",
+    "quora.com", "medium.com", "substack.com", "youtube.com", "tiktok.com",
+    "facebook.com", "threads.net", "linkedin.com", "bogleheads.org",
+    "elitetrader.com", "wallstreetoasis.com", "tradingview.com", "glassdoor.com",
+    "teamblind.com", "investorshub.advfn.com", "discord.com",
+})
+_BLOCKED_DOMAINS = frozenset({
+    # document mirrors and content farms that repost filings without context
+    "pinterest.com", "scribd.com", "coursehero.com", "slideshare.net", "issuu.com",
+    "docplayer.net", "studocu.com", "pdfcoffee.com", "dokumen.pub",
+})
+# A host label that carries one of these brands without being that brand's
+# domain is a lookalike ("finra-news.co", "secgov.info") and is blocked.
+_PROTECTED_BRANDS = ("finra", "reuters", "bloomberg", "edgar", "secgov", "sec-gov",
+                     "nytimes", "cnbc", "apnews", "wsj")
+_PROTECTED_HOMES = ("finra.org", "reuters.com", "bloomberg.com", "sec.gov",
+                    "nytimes.com", "cnbc.com", "apnews.com", "wsj.com",
+                    "bloomberglaw.com")
+
+
+def _matches(host: str, domains) -> bool:
+    return any(host == d or host.endswith("." + d) for d in domains)
+
+
+def tier_of(url: str, extra_official: frozenset[str] | set[str] = frozenset()) -> str:
+    """Classify a source URL into one of TIERS, or "blocked"."""
+    parsed = urlparse(url)
+    if (parsed.scheme != "https" or not parsed.hostname
+            or parsed.username is not None or parsed.password is not None):
+        return "blocked"
+    try:
+        if parsed.port not in {None, 443}:
+            return "blocked"
+    except ValueError:
+        return "blocked"
+    host = _domain(url)
+    if not host or re.fullmatch(r"[\d.]+|\[?[0-9a-f:]+\]?", host) or any(
+            label.startswith("xn--") for label in host.split(".")):
+        return "blocked"
+    if _matches(host, _BLOCKED_DOMAINS):
+        return "blocked"
+    if _matches(host, extra_official) or _matches(host, OFFICIAL_DOMAINS):
+        return "official"
+    if host.endswith(".gov") or host.endswith(".mil"):
+        return "official"
+    labels = host.split(".")[:-1]
+    # "sec.gov.evil.example": a government label anywhere but the suffix is a
+    # lookalike, as is any host label carrying a protected brand.
+    if "gov" in labels:
+        return "blocked"
+    if any(brand in label for label in labels for brand in _PROTECTED_BRANDS) and \
+            not _matches(host, _PROTECTED_HOMES):
+        return "blocked"
+    if (_matches(host, _operator_domains()) or _matches(host, PRESS_DOMAINS)
+            or _matches(host, CREDIBLE_DOMAINS)):
+        return "press"
+    if _matches(host, COMMUNITY_DOMAINS):
+        return "community"
+    if host.endswith(".edu") or host.endswith(".ac.uk"):
+        return "press"
+    return "web"
+
+
+def tiers_for(choice: str | None) -> tuple[str, ...]:
+    """Map a setting ("official", "press", "all") to the allowed tiers."""
+    return TIER_CHOICES.get((choice or "all").strip().lower(), TIERS)
+
+
+def _tier_instruction(tiers: tuple[str, ...]) -> str:
+    if "community" in tiers or "web" in tiers:
+        return ("Search the open web: official sources (regulators, courts, the "
+                "company's own site), established news and analysis, AND community "
+                "discussion such as Reddit threads, Hacker News, and investor forums.")
+    if "press" in tiers:
+        return ("Use official sources (regulators, courts, the company's own site) "
+                "and established news, analysis, and reference sites only.")
+    return "Use only official sources: regulators, courts, and the company's own site."
+
+
 _PROMPT = """A user asked about SEC filings and received a filings-grounded
 answer. Search the web for background that satisfies the user's underlying
 intent beyond what the filing states, then write it up.
@@ -72,27 +193,36 @@ Verified figure movements the user already has (search direction only -
 find causes and context for these specific moves; do not repeat them):
 {movements}
 
+Sources: {tier_instruction}
+
 Rules:
-- First infer the user's underlying intent - why they are asking - then
-  search to serve that intent: causes and consequences, competitive context,
-  definitions of terms, and what the filing leaves unnamed.
-- Write 3 to 6 bullets of background only, each starting with "- " and a
-  two-to-four-word label followed by a colon ("- Regulatory record: ..."),
-  then one or two plain sentences: identify entities, explain context, name
-  what the filing leaves unnamed. Plain everyday language, no other markdown.
+- First infer the user's underlying intent - why they are asking - then run
+  several searches from different angles and keep the angles that help:
+  what has happened since the filing's period end; regulators, courts, and
+  lawsuits; counterparties and competitors named or implied; how investors
+  and users discuss it (forums, comment threads); definitions of named
+  things the filing leaves unexplained.
 - The background must be about {company} specifically. Tickers and similar
   names collide across markets: if a source concerns a different company (a
   miner when this company is a retailer, for example), exclude it. If
   nothing credible about this exact company survives, reply NO_BACKGROUND.
-- Serve the user's question first. You may organize findings as short
-  labeled angles (Company news - / Industry context - / Competitors - ),
-  but include an angle only when it directly helps explain this company's
-  own figures or filing content that the user asked about. Never force
-  angles, and never bring in other companies unless their connection to
-  {company} is explicit in the source.
-- Every sentence must come from the web sources you found; cite your web
-  sources for every claim.
-- Prefer official sources, wire services, and major outlets.
+- Output shape, plain text, no other markdown:
+  * If the question names a partner, product, lawsuit, person, or place, the
+    first bullet is "- Who is <name>: " (or "- What is <name>: ") with one
+    or two sentences identifying it.
+  * Then 3 to 6 bullets. Each starts with "- ", then the event date as
+    YYYY-MM-DD or YYYY-MM followed by " · " when the source gives a date,
+    then a two-to-four-word label and a colon, then one or two plain
+    sentences. Example: "- 2025-01-13 · SEC settlement: ..."
+  * Then a line "FOLLOW-UPS" and 2 to 4 short questions the user might ask
+    next, one per line as "- (filings) ..." when a 10-K, 10-Q, or 8-K could
+    answer it, or "- (web) ..." otherwise.
+- Every bullet must come from the web sources you found; cite your web
+  sources for every bullet. Cite at least three different sites and no more
+  than two bullets from any one site when the material allows.
+- Community sources (Reddit, forums, social posts) are opinion: write them
+  as "Users on r/investing argue ..." or "Commenters note ...", never as
+  fact, and never take a figure from them.
 - Do not state {company}'s own financial results, guidance, or valuation
   (revenue, profit, margins, per-share figures, cash flow, market value,
   share price): the filings-grounded answer owns those numbers, and if a web
@@ -110,22 +240,8 @@ def _domain(url: str) -> str:
 
 
 def is_credible(url: str, extra_domains: frozenset[str] | set[str] = frozenset()) -> bool:
-    parsed = urlparse(url)
-    if (
-        parsed.scheme != "https"
-        or not parsed.hostname
-        or parsed.username is not None
-        or parsed.password is not None
-    ):
-        return False
-    try:
-        if parsed.port not in {None, 443}:
-            return False
-    except ValueError:
-        return False
-    host = _domain(url)
-    allowed = CREDIBLE_DOMAINS | _operator_domains() | set(extra_domains)
-    return any(host == d or host.endswith("." + d) for d in allowed)
+    """Historical allowlist check: an official or press-tier source."""
+    return tier_of(url, extra_domains) in ("official", "press")
 
 
 def _sentence_spans(text: str) -> list[tuple[int, int, str]]:
@@ -157,8 +273,12 @@ def _clean_sentence(text: str) -> str:
     return re.sub(r"[ \t]{2,}", " ", text.replace("**", "")).strip()
 
 
-def _forbidden_background_sentence(text: str) -> bool:
-    """Enforce the web card's product boundary after model generation."""
+def _forbidden_background_sentence(text: str, strict: bool = False) -> bool:
+    """Enforce the web card's product boundary after model generation.
+
+    strict applies to community and unknown-web sources: no figures at all
+    (years and quarter names aside), because a number from a forum post is
+    not evidence the card can stand behind."""
     lowered = text.casefold()
     # Advice and market predictions are the boundary - not the descriptive
     # vocabulary of finance. "Analysts", "securities", "exposure", "sold its
@@ -215,6 +335,8 @@ def _forbidden_background_sentence(text: str) -> bool:
         r"operating\s+income|assets\s+under\s+custody|net\s+deposits)\b",
         lowered,
     )
+    if strict:
+        return bool(advice_or_prediction or figure)
     return bool(advice_or_prediction or (figure and company_financial))
 
 
@@ -246,6 +368,56 @@ def _display_title(title: str, url: str) -> str:
     return cleaned
 
 
+_FOLLOWUPS_RE = re.compile(r"^\s*(?:\*\*)?follow[- ]?ups?(?:\*\*)?\s*:?\s*$", re.IGNORECASE | re.MULTILINE)
+_FOLLOWUP_LINE_RE = re.compile(r"^\s*(?:[-*\u2022]|\d+[.)])\s*\(?(?P<kind>filings?|web)\)?\s*[:\-\u00b7]?\s*(?P<text>.+?)\s*$", re.IGNORECASE)
+_DATE_PREFIX_RE = re.compile(r"^(?P<date>(?:19|20)\d{2}(?:-\d{2}(?:-\d{2})?)?)\s*[\u00b7|:\-]\s*")
+_WHO_IS_RE = re.compile(r"^(?:who|what)\s+(?:is|are|was)\b", re.IGNORECASE)
+
+
+def split_followups(text: str) -> tuple[str, list[dict]]:
+    """Separate the trailing FOLLOW-UPS section from the bullet text.
+
+    Returns the bullet text (offsets unchanged, so citations still apply)
+    and up to four {"text", "kind"} follow-ups, kind "filings" or "web"."""
+    match = _FOLLOWUPS_RE.search(text)
+    if not match:
+        return text, []
+    body, tail = text[:match.start()], text[match.end():]
+    followups: list[dict] = []
+    seen: set[str] = set()
+    for line in tail.splitlines():
+        parsed = _FOLLOWUP_LINE_RE.match(line)
+        if not parsed:
+            continue
+        question = _clean_sentence(parsed.group("text")).strip()
+        if not question.endswith("?"):
+            question += "?"
+        key = question.casefold()
+        if len(question) > 160 or key in seen:
+            continue
+        seen.add(key)
+        kind = "filings" if parsed.group("kind").lower().startswith("filing") else "web"
+        followups.append({"text": question, "kind": kind})
+        if len(followups) == 4:
+            break
+    return body, followups
+
+
+def _unit_date(unit: str) -> str | None:
+    match = _DATE_PREFIX_RE.match(re.sub(r"^\s*(?:[-*\u2022]|\d+[.)])\s+", "", unit))
+    return match.group("date") if match else None
+
+
+def _order_units(units: list[tuple[str, list[str], str]]) -> list[tuple[str, list[str], str]]:
+    """Who-is line first, then dated units newest first, then the rest."""
+    who = [unit for unit in units if _WHO_IS_RE.match(unit[0])]
+    rest = [unit for unit in units if unit not in who]
+    dated_rest = sorted((unit for unit in rest if _unit_date(unit[0])),
+                        key=lambda unit: _unit_date(unit[0]) or "", reverse=True)
+    undated = [unit for unit in rest if not _unit_date(unit[0])]
+    return who + dated_rest + undated
+
+
 def _unit_spans(text: str) -> list[tuple[int, int, str]]:
     """Units of attribution: bullet lines when the model wrote bullets (a
     label and its one or two sentences share one citation), else sentences."""
@@ -263,98 +435,99 @@ def _unit_spans(text: str) -> list[tuple[int, int, str]]:
 def source_bound_background(
     text: str, annotations: list[dict],
     extra_domains: frozenset[str] | set[str] = frozenset(),
+    tiers: tuple[str, ...] | None = None,
 ) -> dict | None:
-    """Keep only sentences carrying a surviving, allowlisted citation.
+    """Keep only units (bullets or sentences) carrying a citation whose
+    source tier is allowed, and apply that tier's writing rules.
 
     Filtering a source must also filter every claim attributed to that source.
     This prevents an untrusted sentence from remaining beside a credible but
-    unrelated source list.
+    unrelated source list. tiers defaults to the historical allowlist
+    (official and press); callers pass the user's setting.
     """
     if not text.strip() or "NO_BACKGROUND" in text:
         return None
-
+    allowed = tuple(tiers) if tiers else ("official", "press")
+    rank = {tier: index for index, tier in enumerate(TIERS)}
     eligible: list[dict] = []
-    for annotation in sorted(
-        annotations,
-        key=lambda item: item.get("end")
-        if isinstance(item.get("end"), int) else len(text) + 1,
-    ):
-        url = annotation.get("url") or ""
-        end = annotation.get("end")
-        if not is_credible(url, extra_domains) or not isinstance(end, int):
+    for annotation in annotations:
+        url = str(annotation.get("url") or "")
+        start, end = annotation.get("start"), annotation.get("end")
+        if not url or start is None or end is None:
             continue
-        if not 0 < end <= len(text):
+        tier = tier_of(url, extra_domains)
+        if tier not in allowed:
             continue
-        eligible.append(annotation)
-
-    if not eligible:
-        return None
+        eligible.append({**annotation, "tier": tier})
 
     used_urls: list[str] = []
-    supported_sentences: list[tuple[str, list[str]]] = []
-    for start, end, sentence in _unit_spans(text):
-        sentence_urls: list[str] = []
+    tier_by_url: dict[str, str] = {}
+    supported: list[tuple[str, list[str], str]] = []
+    dropped = 0
+    for start, end, unit in _unit_spans(text):
+        unit_urls: list[str] = []
         for annotation in eligible:
-            annotation_end = annotation["end"]
-            annotation_start = annotation.get("start")
-            overlaps = start < annotation_end <= end
-            if isinstance(annotation_start, int):
-                overlaps = overlaps or (
-                    annotation_start < end and annotation_end > start
-                )
-            url = annotation["url"]
-            if overlaps and url not in sentence_urls:
-                sentence_urls.append(url)
-        sentence_urls = [
-            url for url in sentence_urls
-            if url in used_urls or len(used_urls) < 4
-        ]
-        if not sentence_urls:
+            if annotation["start"] < end and start < annotation["end"]:
+                url = annotation["url"]
+                if url not in unit_urls:
+                    unit_urls.append(url)
+                tier_by_url.setdefault(url, annotation["tier"])
+        if not unit_urls:
+            dropped += 1
             continue
-        cleaned = _clean_sentence(sentence)
-        if not cleaned or _forbidden_background_sentence(cleaned):
+        # A unit is as trustworthy as its best source.
+        unit_tier = min((tier_by_url[url] for url in unit_urls), key=lambda tier: rank[tier])
+        cleaned = _clean_sentence(unit)
+        if not cleaned or _forbidden_background_sentence(
+                cleaned, strict=unit_tier in ("community", "web")):
+            dropped += 1
             continue
-        for url in sentence_urls:
-            if url not in used_urls and len(used_urls) < 4:
+        for url in unit_urls:
+            if url not in used_urls:
                 used_urls.append(url)
-        sentence_urls = [url for url in sentence_urls if url in used_urls]
-        supported_sentences.append((cleaned, sentence_urls))
-        if len(supported_sentences) == 6:
+        supported.append((cleaned, unit_urls, unit_tier))
+        if len(supported) == 7:
             break
-
-    if not supported_sentences:
+    if not supported:
         return None
 
+    supported = _order_units(supported)
+    # Number sources in display order, so [W1] is the first bullet's source.
+    used_urls = []
+    for _sentence, urls, _tier in supported:
+        for url in urls:
+            if url not in used_urls:
+                used_urls.append(url)
     number_by_url = {url: index + 1 for index, url in enumerate(used_urls)}
     first_by_url = {annotation["url"]: annotation for annotation in eligible}
+    rendered = []
+    prefix = "- " if len(supported) > 1 else ""
+    for sentence, urls, _tier in supported:
+        markers = " ".join(f"[W{number_by_url[url]}]" for url in urls)
+        rendered.append(f"{prefix}{sentence} {markers}")
+    # Cut on whole units, never mid-sentence, and keep only the sources
+    # still cited.
+    lines: list[str] = []
+    total = 0
+    for line in rendered:
+        if lines and total + len(line) + 1 > 3600:
+            break
+        lines.append(line)
+        total += len(line) + 1
+    kept_markers = {int(number) for number in re.findall(r"\[W(\d+)\]", "\n".join(lines))}
     sources = [
         {
             "n": number_by_url[url],
             "title": _display_title(first_by_url[url].get("title") or "", url),
             "url": _clean_url(url),
             "domain": _domain(url),
+            "tier": tier_by_url[url],
         }
-        for url in used_urls
+        for url in used_urls if number_by_url[url] in kept_markers
     ]
-    rendered = []
-    # A single supported unit stays prose; two or more become a list.
-    prefix = "- " if len(supported_sentences) > 1 else ""
-    for sentence, urls in supported_sentences:
-        markers = " ".join(f"[W{number_by_url[url]}]" for url in urls)
-        rendered.append(f"{prefix}{sentence} {markers}")
-    # One bullet per supported unit: the answer card renders "- " lines as a
-    # list, which reads far better than sentences run together. Cut on whole
-    # units, never mid-sentence, and keep only the sources still cited.
-    lines: list[str] = []
-    total = 0
-    for line in rendered:
-        if lines and total + len(line) + 1 > 3200:
-            break
-        lines.append(line)
-        total += len(line) + 1
-    kept_markers = {int(number) for number in re.findall(r"\[W(\d+)\]", "\n".join(lines))}
-    sources = [source for source in sources if source["n"] in kept_markers]
-    return {"text": "\n".join(lines), "sources": sources}
+    return {"text": "\n".join(lines), "sources": sources,
+            "tiers": sorted({source["tier"] for source in sources}, key=lambda tier: rank[tier]),
+            "dropped_units": dropped}
 
 
 _NAME_SUFFIX_RE = re.compile(
@@ -479,12 +652,101 @@ def _cache_store(cache_key: str, payload: dict) -> None:
         return
 
 
+def _annotation_dict(annotation) -> dict | None:
+    if getattr(annotation, "type", "") != "url_citation":
+        return None
+    return {"title": getattr(annotation, "title", "") or "",
+            "url": getattr(annotation, "url", "") or "",
+            "start": getattr(annotation, "start_index", None),
+            "end": getattr(annotation, "end_index", None)}
+
+
+def _collect_output(response) -> tuple[str, list[dict]]:
+    """Text and url_citation annotations from a completed Responses object."""
+    text = ""
+    annotations: list[dict] = []
+    for item in getattr(response, "output", []) or []:
+        if getattr(item, "type", "") != "message":
+            continue
+        for content in getattr(item, "content", []) or []:
+            if getattr(content, "type", "") != "output_text":
+                continue
+            text = getattr(content, "text", "") or ""
+            for annotation in getattr(content, "annotations", []) or []:
+                parsed = _annotation_dict(annotation)
+                if parsed:
+                    annotations.append(parsed)
+    return text, annotations
+
+
+def consume_stream(events, on_lines=None) -> tuple[str, list[dict], object]:
+    """Fold Responses streaming events into (text, annotations, final).
+
+    on_lines(text_so_far) is called each time a new complete line has
+    arrived, so a caller can render bullets as they finish. Annotations for
+    a line arrive with or just after its text, which is why rendering waits
+    for the following line to begin rather than for the newline itself.
+    """
+    text = ""
+    annotations: list[dict] = []
+    final = None
+    last_rendered: tuple[int, int] | None = None
+
+    def maybe_render() -> None:
+        nonlocal last_rendered
+        if on_lines is None or "\n" not in text:
+            return
+        ready = text[:text.rfind("\n")]
+        key = (len(ready), len(annotations))
+        if key == last_rendered:
+            return
+        last_rendered = key
+        try:
+            on_lines(ready, list(annotations))
+        except Exception:
+            pass
+
+    for event in events:
+        kind = getattr(event, "type", "")
+        if kind == "response.output_text.delta":
+            text += getattr(event, "delta", "") or ""
+            maybe_render()
+        elif kind == "response.output_text.annotation.added":
+            parsed = _annotation_dict(getattr(event, "annotation", None))
+            if parsed:
+                annotations.append(parsed)
+                maybe_render()
+        elif kind == "response.completed":
+            final = getattr(event, "response", None)
+    return text, annotations, final
+
+
+def assemble_card(text: str, annotations: list[dict], *, tiers: tuple[str, ...],
+                  extra_domains: frozenset[str] | set[str] = frozenset(),
+                  company_names: list[str] | None = None,
+                  tickers: list[str] | None = None) -> dict | None:
+    """Bullets filtered by source tier plus the parsed follow-ups."""
+    body, followups = split_followups(text)
+    result = source_bound_background(body, annotations, extra_domains=extra_domains,
+                                     tiers=tiers)
+    if result and not _mentions_company(result["text"], company_names or [], tickers):
+        return None
+    if result:
+        result["followups"] = followups
+    return result
+
+
 def enrich(question: str, grounded_answer: str, company: str,
            api_key: str | None = None, movements: str = "",
            tickers: list[str] | None = None,
-           company_names: list[str] | None = None) -> dict | None:
-    """One web-searching model call. Returns {text, sources} or None."""
-    cache_key = _cache_key(question, company, movements)
+           company_names: list[str] | None = None,
+           tiers: tuple[str, ...] | None = None,
+           on_partial=None) -> dict | None:
+    """One web-searching model call. Returns {text, sources, tiers, followups}
+    or None. tiers is the user's source setting; on_partial, when given,
+    receives a provisional card each time a bullet completes."""
+    tiers = tuple(tiers) if tiers else TIERS
+    cache_key = _cache_key(question, company, f"{movements}|{','.join(tiers)}")
     cached = _cache_lookup(cache_key)
     if cached is not None:
         return cached
@@ -496,66 +758,62 @@ def enrich(question: str, grounded_answer: str, company: str,
         timeout=settings.enrich_timeout_seconds,
         max_retries=provider_max_retries(settings.model_max_retries),
     )
-
     prompt = _PROMPT.format(
         question=question,
         company=company,
         grounded=grounded_answer[:700],
         movements=movements or "(none provided)",
+        tier_instruction=_tier_instruction(tiers),
     )
-    response = None
-    # Filter at search time, not only afterwards: the model otherwise spends
-    # its budget reading and writing about sources the card will discard.
-    # The API accepts at most 20 domains; operator-configured sites go first.
-    allowed_domains = list(dict.fromkeys(
-        sorted(_operator_domains()) + _PREFERRED_SEARCH_DOMAINS))[:20]
+    company_domains = _company_domains(tickers)
+    # Filter at search time only when the user narrowed the tiers: the API
+    # takes an allowlist of at most 20 domains, which cannot express "the
+    # open web minus lookalikes"; the tier classifier does that afterwards.
+    allowed_domains: list[str] | None = None
+    if "community" not in tiers and "web" not in tiers:
+        preferred = (sorted(company_domains) + sorted(_operator_domains())
+                     + _PREFERRED_SEARCH_DOMAINS)
+        if "press" not in tiers:
+            preferred = sorted(company_domains) + [
+                d for d in _PREFERRED_SEARCH_DOMAINS if tier_of(f"https://{d}/") == "official"]
+        allowed_domains = list(dict.fromkeys(preferred))[:20]
+
+    def partial(text_so_far: str, annotations_so_far: list[dict]) -> None:
+        if on_partial is None or _FOLLOWUPS_RE.search(text_so_far):
+            return
+        card = assemble_card(text_so_far, annotations_so_far, tiers=tiers,
+                             extra_domains=company_domains,
+                             company_names=company_names, tickers=tickers)
+        if card:
+            on_partial({**card, "streaming": True})
+
+    text, annotations = "", []
+    got_response = False
     for tool_type in ("web_search", "web_search_preview"):
         tool: dict = {"type": tool_type, "search_context_size": "medium"}
-        if tool_type == "web_search":
+        if tool_type == "web_search" and allowed_domains:
             tool["filters"] = {"allowed_domains": allowed_domains}
+        kwargs = dict(model=settings.gen_model, tools=[tool], input=prompt,
+                      # Not the general chat cap: a reasoning model spends this
+                      # budget on hidden reasoning plus its own web searches
+                      # before writing anything.
+                      max_output_tokens=settings.enrich_max_output_tokens)
         try:
             consume_provider_request([prompt])
-            # Not the general chat cap: a reasoning model spends this budget
-            # on hidden reasoning plus its own web searches before writing
-            # anything; the 1200-token chat cap starves the call every time.
-            response = client.responses.create(
-                model=settings.gen_model,
-                tools=[tool],
-                input=prompt,
-                max_output_tokens=settings.enrich_max_output_tokens,
-            )
+            if on_partial is not None:
+                events = client.responses.create(stream=True, **kwargs)
+                text, annotations, _final = consume_stream(events, on_lines=partial)
+            else:
+                text, annotations = _collect_output(client.responses.create(**kwargs))
+            got_response = True
             break
         except Exception:
             continue
-    if response is None:
+    if not got_response:
         return None
 
-    # The API cites natively via url_citation annotations with character
-    # offsets into the text. Build [Wn] markers from those offsets (insert
-    # back-to-front so earlier offsets stay valid), numbering credible sources
-    # in order of first appearance and skipping the rest.
-    text = ""
-    annotations: list[dict] = []
-    for item in getattr(response, "output", []) or []:
-        if getattr(item, "type", "") != "message":
-            continue
-        for content in getattr(item, "content", []) or []:
-            if getattr(content, "type", "") != "output_text":
-                continue
-            text = getattr(content, "text", "") or ""
-            for annotation in getattr(content, "annotations", []) or []:
-                if getattr(annotation, "type", "") == "url_citation":
-                    annotations.append({
-                        "title": getattr(annotation, "title", ""),
-                        "url": getattr(annotation, "url", ""),
-                        "start": getattr(annotation, "start_index", None),
-                        "end": getattr(annotation, "end_index", None)})
-
-    result = source_bound_background(
-        text, annotations, extra_domains=_company_domains(tickers))
-    if result and not _mentions_company(
-            result["text"], company_names or [], tickers):
-        result = None
+    result = assemble_card(text, annotations, tiers=tiers, extra_domains=company_domains,
+                           company_names=company_names, tickers=tickers)
     if result:
         _cache_store(cache_key, result)
     return result

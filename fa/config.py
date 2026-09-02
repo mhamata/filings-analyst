@@ -75,6 +75,10 @@ class Settings:
 
     # Web background enrichment is an explicit opt-in. Eval paths stay off.
     web_enrich: bool
+    # Which web-source tiers the background card may cite by default:
+    # "official", "press" (official + press), or "all" (adds community and
+    # the open web). The sidebar lets a user narrow it per session.
+    web_source_tiers: str
 
     # Sharing hardening: when true, answers and ingestion run only on a
     # user-provided key, never the operator's, so a shared URL cannot spend
@@ -144,6 +148,7 @@ settings = Settings(
     use_rerank=_boolean("USE_RERANK"),
     structured_generation=_boolean("STRUCTURED_GENERATION", True),
     web_enrich=_boolean("WEB_ENRICH"),
+    web_source_tiers=os.environ.get("WEB_SOURCE_TIERS", "all").strip().lower() or "all",
     require_user_key=_boolean("REQUIRE_USER_KEY"),
     allow_public_ingest=_boolean("ALLOW_PUBLIC_INGEST"),
     watcher_enabled=_boolean("WATCHER_ENABLED"),
@@ -263,6 +268,8 @@ def validate_settings(value: Settings) -> None:
     positive("MODEL_MAX_OUTPUT_TOKENS", value.model_max_output_tokens)
     positive("TIER2_MAX_OUTPUT_TOKENS", value.tier2_max_output_tokens)
     positive("ENRICH_MAX_OUTPUT_TOKENS", value.enrich_max_output_tokens)
+    if value.web_source_tiers not in {"official", "press", "all"}:
+        raise ValueError("WEB_SOURCE_TIERS must be one of: official, press, all")
     positive("ENRICH_TIMEOUT_SECONDS", value.enrich_timeout_seconds)
     positive("ENRICH_CACHE_TTL_SECONDS", value.enrich_cache_ttl_seconds)
     positive("WATCHER_ACTIVE_DAYS", value.watcher_active_days)

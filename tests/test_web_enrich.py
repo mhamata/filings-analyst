@@ -160,7 +160,7 @@ def test_movements_brief_reaches_the_search_prompt(monkeypatch) -> None:
         movements="F revenue: 43,253,000,000 USD, down 8.3% vs prior period",
     ) is None
     assert "down 8.3% vs prior period" in captured["input"]
-    assert "Company news" in captured["input"]
+    assert "counterparties and competitors" in captured["input"]
 
 
 def test_operator_extended_domains_become_credible(monkeypatch) -> None:
