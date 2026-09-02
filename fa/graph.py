@@ -34,6 +34,7 @@ from pydantic import BaseModel, Field
 
 from fa import db, facts, fiscal, tier2
 from fa.config import settings
+from fa import numbers as numkinds
 from fa.embeddings import get_embeddings
 from pgvector import Vector
 from fa.model_budget import provider_max_retries
@@ -56,6 +57,8 @@ class AnswerState(TypedDict, total=False):
     latest_filing_status: dict | None
     draft: str
     draft_quotes: dict             # sentence key -> verbatim quotes from CONTEXT
+    draft_figures: dict            # sentence key -> declared figures (text, subject, period)
+    omitted_details: list[dict]    # removed sentences with reasons and quote coverage
     feedback: str
     retries: int
     failure_count: int | None      # problems in the last verified draft
@@ -189,8 +192,13 @@ STRUCTURED_OUTPUT_RULE = """10. Respond with a JSON object and nothing else, in 
 {"sentences": [{"text": "one sentence ending with its citation marker(s)",
                 "citations": ["F1"] or [2],
                 "quotes": [{"block": 2, "span": "words copied exactly from
-                that CONTEXT block that support the sentence"}]}]}
-Every sentence carries at least one citation. Give a quote for each sentence
+                that CONTEXT block that support the sentence"}],
+                "figures": [{"text": "$45 million", "subject": "civil penalty",
+                "period": "January 13, 2025", "block": 2}]}]}
+Every sentence carries at least one citation. Declare every figure a
+sentence states (money, percentage, count) in "figures", with the subject and
+period worded exactly as the cited block words them; a declared figure is
+checked against the passage using those words. Give a quote for each sentence
 built on CONTEXT (none for sentences built only on FACTS); a quote must be
 copied verbatim from the cited block, never paraphrased, and kept to the
 shortest span that supports the sentence (one clause or table row, under
@@ -875,6 +883,7 @@ def analyze(state: AnswerState) -> dict:
     # earlier turn's facts and blocks (phantom [F] citations, inflated sources).
     return {"analysis": analysis, "retries": 0, "facts_payload": None,
             "failure_count": None, "omitted_sentences": 0, "draft_quotes": {},
+            "draft_figures": {}, "omitted_details": [],
             "next_actions": [], "suggestions_override": [], "missing_entities": [],
             "entity_hints": [],
             "blocks": [], "draft": "", "feedback": "", "enrichment": None,
@@ -1884,11 +1893,12 @@ def generate(state: AnswerState) -> dict:
         return {"draft": (response.content or "").strip(), "draft_quotes": {}}
     content = (response.content or "").strip()
     if settings.structured_generation:
-        parsed = _parse_structured_draft(content)
+        figures: dict = {}
+        parsed = _parse_structured_draft(content, figures)
         if parsed is not None:
             prose, quotes = parsed
-            return {"draft": prose, "draft_quotes": quotes}
-    return {"draft": content, "draft_quotes": {}}
+            return {"draft": prose, "draft_quotes": quotes, "draft_figures": figures}
+    return {"draft": content, "draft_quotes": {}, "draft_figures": {}}
 
 
 _PROMPT_FACT_FIELDS = (
@@ -1927,12 +1937,14 @@ def _sentence_key(text: str) -> str:
     return " ".join(plain.casefold().split())
 
 
-def _parse_structured_draft(content: str) -> tuple[str, dict[str, list[dict]]] | None:
+def _parse_structured_draft(content: str, figures_out: dict | None = None
+                            ) -> tuple[str, dict[str, list[dict]]] | None:
     """Render the model's JSON sentences to cited prose.
 
     Returns None when the content is not the expected JSON, in which case the
     caller treats the content as ordinary prose; a malformed reply must never
-    become an empty answer.
+    become an empty answer. figures_out, when given, receives the declared
+    figures per sentence key.
     """
     import json
     text = content.strip()
@@ -1967,6 +1979,17 @@ def _parse_structured_draft(content: str) -> tuple[str, dict[str, list[dict]]] |
         ]
         if quotes:
             quotes_by_key[_sentence_key(text)] = quotes
+        if figures_out is not None:
+            figures = [
+                {"text": " ".join(str(figure.get("text") or "").split()),
+                 "subject": " ".join(str(figure.get("subject") or "").split()),
+                 "period": " ".join(str(figure.get("period") or "").split()),
+                 "block": figure.get("block")}
+                for figure in item.get("figures") or []
+                if isinstance(figure, dict) and str(figure.get("text") or "").strip()
+            ]
+            if figures:
+                figures_out[_sentence_key(text)] = figures
         if text.startswith("- "):
             prose += ("\n" if prose else "") + text
         elif text.endswith(":"):
@@ -2227,6 +2250,55 @@ def _substantive_cited_answer(text: str, valid_numbers: set[int]) -> bool:
     return len(re.sub(r"[^A-Za-z]", "", plain)) >= 25
 
 
+def _declared_figure_supports(claim: str, sentence: str, declared: list[dict],
+                              blocks: list[dict], analysis: dict | None = None) -> bool:
+    """Bind a figure through the model's own declaration of its subject and
+    period, worded as the passage words them. The declaration is a hint, not
+    evidence: the synthetic sentence still has to pass the same binder
+    against the cited block."""
+    markers = " ".join(re.findall(r"\[\d+\]", sentence))
+    if not markers:
+        return False
+    claim_text = _normalized_text(claim)
+    for figure in declared:
+        declared_text = _normalized_text(figure.get("text") or "")
+        if not declared_text or (claim_text not in declared_text and declared_text not in claim_text):
+            continue
+        subject = str(figure.get("subject") or "").strip().rstrip(".")
+        period = str(figure.get("period") or "").strip().rstrip(".")
+        if not subject:
+            continue
+        synthetic = f"{subject} was {claim.strip()}" + (f" for {period}" if period else "") + f". {markers}"
+        if _CLAIM_RE.fullmatch(claim.strip()) or _CLAIM_RE.search(claim):
+            if _context_supports_claim(claim, synthetic, blocks):
+                return True
+            continue
+        span = next((candidate for candidate in numkinds.counts(synthetic)
+                     if candidate.text == claim.strip()), None)
+        if span is not None and _context_supports_count(
+                span, synthetic, blocks, analysis=analysis or {}, period_context=synthetic):
+            return True
+    return False
+
+
+def _covered_by_cited_blocks(sentence: str, cited_blocks: list[dict]) -> bool:
+    """True when the cited passage literally contains what the verifier is
+    about to remove: the whole sentence verbatim, or every figure and name in
+    it with its neighbouring words. This is the false-rejection signal the
+    benchmark tracks; a fabricated figure cannot satisfy it."""
+    if not cited_blocks:
+        return False
+    plain = _normalized_text(re.sub(r"\[(?:F|W)?\d+\]", "", sentence))
+    if plain and any(plain in _normalized_text(block.get("text", "")) for block in cited_blocks):
+        return True
+    spans = [span for span in numkinds.classify_numbers(sentence)
+             if span.kind in numkinds.CLAIM_KINDS or span.kind == "name"]
+    if not spans:
+        return False
+    return all(_copied_from_cited_block(sentence, span, cited_blocks, require_both=True)
+               for span in spans)
+
+
 def _verify_narrative(state: AnswerState) -> dict:
     """Require every substantive filing claim to identify its exact block."""
     draft = state.get("draft", "")
@@ -2267,12 +2339,15 @@ def _verify_narrative(state: AnswerState) -> dict:
             "supported by a local cited filing sentence"
         )
     draft_quotes = state.get("draft_quotes") or {}
+    draft_figures = state.get("draft_figures") or {}
+    omitted_details: list[dict] = []
     for sentence_match in _sentence_matches(draft):
         sentence = sentence_match.group(0).strip()
         if not sentence:
             continue
         sentence_problems_before = len(unsupported)
         quotes = _sentence_quotes(draft_quotes, sentence)
+        declared = _sentence_quotes(draft_figures, sentence)
         for quote in quotes:
             if _quote_block(quote, sentence, blocks) is None:
                 unsupported.append(
@@ -2312,7 +2387,10 @@ def _verify_narrative(state: AnswerState) -> dict:
         for claim in _CLAIM_RE.finditer(sentence):
             if (not _context_supports_claim(claim.group(0), sentence, blocks)
                     and not _quote_supports_claim(claim.group(0), sentence,
-                                                  quotes, blocks)):
+                                                  quotes, blocks)
+                    and not _declared_figure_supports(
+                        claim.group(0), sentence, declared, blocks,
+                        analysis=state.get("analysis", {}))):
                 if (
                     _question_requests_vehicle_delivery_breakdown(
                         state.get("standalone_question", "")
@@ -2333,24 +2411,40 @@ def _verify_narrative(state: AnswerState) -> dict:
                         f"{claim.group(0).strip()} is not present in its "
                         "cited filing block"
                     )
-        for count_match in _plain_count_matches(sentence):
-            if _number_in_name(count_match, sentence, blocks):
+        cited_blocks = [block for block in blocks if block.get("n") in set(markers)]
+        for span in numkinds.classify_numbers(sentence):
+            if span.kind == "name":
+                # A number inside a name or rule reference is not a quantity,
+                # but the name itself must come from the passage.
+                if not _copied_from_cited_block(sentence, span, cited_blocks):
+                    unsupported.append(f"{span.text} is not in the cited passage")
                 continue
+            if span.kind != "count":
+                continue
+            if _copied_from_cited_block(sentence, span, cited_blocks, require_both=True):
+                continue  # the model copied the count with its own words
             if not _context_supports_count(
-                count_match,
+                span,
                 sentence,
                 blocks,
                 analysis=state.get("analysis", {}),
                 period_context=period_context,
             ) and not _quote_supports_count(
-                count_match, sentence, quotes, blocks, period_context
+                span, sentence, quotes, blocks, period_context
+            ) and not _declared_figure_supports(
+                span.text, sentence, declared, blocks, analysis=state.get("analysis", {})
             ):
                 unsupported.append(
-                    f"{count_match.group(0)} is not present with the same subject "
+                    f"{span.text} is not present with the same subject "
                     "in its cited filing block"
                 )
         if len(unsupported) > sentence_problems_before:
             dropped_spans.append(sentence_match.span())
+            omitted_details.append({
+                "sentence": plain[:240],
+                "reasons": unsupported[sentence_problems_before:][:4],
+                "quote_covered": _covered_by_cited_blocks(sentence, cited_blocks),
+            })
 
     if marker_count == 0:
         unsupported.append("the narrative answer did not cite a filing block")
@@ -2398,6 +2492,7 @@ def _verify_narrative(state: AnswerState) -> dict:
                     # Surfaced to the reader: silently removed sentences
                     # were the least honest part of a fail-closed design.
                     "omitted_sentences": len(dropped_spans),
+                    "omitted_details": omitted_details,
                 }
         answer = (
             _ATTRIBUTION_UNAVAILABLE_ANSWER
@@ -2411,6 +2506,7 @@ def _verify_narrative(state: AnswerState) -> dict:
             "answer": answer,
             "feedback": "",
             "verification_failed": True,
+            "omitted_details": omitted_details,
             "evidence_unavailable": True,
             "outside_corpus_transcript": False,
         }
@@ -2487,9 +2583,14 @@ _REPAIR_HINTS = (
      "cite the block number that actually contains this figure, keep the "
      "dollar sign and scale (write $30.7 billion, never a bare table cell), "
      "use the passage's own subject words and the table's row label, and "
-     "state the period the column belongs to; otherwise remove the figure"),
+     "state the period the column belongs to, or declare the figure in "
+     "\"figures\" with the subject and period worded as the passage words "
+     "them; otherwise remove the figure"),
     ("is not present with the same subject",
      "use the passage's own noun and qualifier for that count"),
+    ("is not in the cited passage",
+     "use only names, numbers, and identifiers that appear in the cited "
+     "passage, or remove them"),
     ("must use one exact as-filed integer",
      "quote the as-filed integer once, unscaled"),
     ("must include a filing citation",
@@ -3413,45 +3514,22 @@ def _count_period_context(claim_context: str, sentence_context: str) -> str:
     return claim_context
 
 
-_NAME_NUMBER_WORDS = frozenset({
-    "rule", "rules", "regulation", "reg", "section", "article", "chapter",
-    "schedule", "release", "act", "series", "class", "tier", "phase", "type",
-})
+def _copied_from_cited_block(sentence: str, span, cited_blocks: list[dict],
+                             require_both: bool = False) -> bool:
+    """The number with its neighbouring word(s) appears verbatim in a cited
+    block: the model copied it from the passage, so it needs no binding.
 
-
-def _number_in_name(count_match, sentence: str, blocks: list[dict]) -> bool:
-    """A digit string inside a name is not a count claim.
-
-    "Robinhood 24 Hour Market" and "Rule 606" carry digits the count binder
-    tried to bind as quantities, which dropped the one sentence that
-    answered a question about Virtu. When a neighbouring word is capitalised
-    (or a rule-style word) and the same neighbourhood appears verbatim in a
-    cited block, the number is part of a name the model copied, not a claim.
-    """
-    cited = {int(number) for number in re.findall(r"\[(\d+)\]", sentence)}
-    if not cited:
-        return False
-    start, end = count_match.span()
-    before = re.search(r"([A-Za-z][A-Za-z&'-]*)\s+$", sentence[:start])
-    after = re.match(r"\s+([A-Za-z][A-Za-z&'-]*)", sentence[end:])
-    neighbours = [match.group(1) for match in (before, after) if match]
-    if not neighbours:
-        return False
-    name_shape = any(word[0].isupper() for word in neighbours) or (
-        before is not None and before.group(1).casefold() in _NAME_NUMBER_WORDS)
-    if not name_shape:
-        return False
-    number = count_match.group(0)
-    candidates = [f"{word} {number}" if match is before else f"{number} {word}"
-                  for match, word in ((before, before and before.group(1)),
-                                      (after, after and after.group(1))) if match]
-    if before and after:
-        candidates.append(f"{before.group(1)} {number} {after.group(1)}")
-    for block in blocks:
-        if block.get("n") not in cited:
-            continue
-        text = re.sub(r"\s+", " ", str(block.get("text") or "")).casefold()
-        if any(candidate.casefold() in text for candidate in candidates):
+    Names need any neighbour ("Rule 606", "24 Hour"); a plain count needs
+    both neighbours ("operates 24 data") so that a bare value cannot borrow
+    support from an unrelated figure in the passage."""
+    candidates = numkinds.neighbourhood(sentence, span)
+    if require_both:
+        candidates = [candidate for candidate in candidates if candidate.count(" ") >= 2] or (
+            candidates if not re.search(r"[A-Za-z]", sentence[:span.lo]) or
+            not re.search(r"[A-Za-z]", sentence[span.hi:]) else [])
+    for block in cited_blocks:
+        text = _normalized_text(block.get("text", ""))
+        if any(candidate in text for candidate in candidates):
             return True
     return False
 

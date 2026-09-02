@@ -159,30 +159,44 @@ def test_a_number_inside_a_product_name_is_not_a_count_claim():
                                "through one Liquidity Provider - Virtu, to support Robinhood 24 Hour Market."}]
     sentence = ("Orders through Robinhood 24 Hour Market are routed primarily through one "
                 "liquidity provider, Virtu. [2]")
-    matches = list(graph._plain_count_matches(sentence))
 
-    assert [m.group(0) for m in matches] == ["24"]
-    assert graph._number_in_name(matches[0], sentence, blocks) is True
+    assert graph.numkinds.counts(sentence) == []
+    span = graph.numkinds.classify_numbers(sentence)[0]
+    assert span.kind == "name"
+    assert graph._copied_from_cited_block(sentence, span, blocks) is True
 
 
 def test_a_real_count_with_lowercase_neighbours_is_still_checked():
     blocks = [{"n": 1, "text": "We operate 24 data centers across three regions."}]
     sentence = "The company operates 24 data centers. [1]"
-    matches = list(graph._plain_count_matches(sentence))
+    (span,) = graph.numkinds.counts(sentence)
 
-    assert graph._number_in_name(matches[0], sentence, blocks) is False
+    # "operates 24 data" is not in the passage ("operate 24 data" is), so the
+    # count goes to the binder instead of being accepted as a verbatim copy
+    assert graph._copied_from_cited_block(sentence, span, blocks, require_both=True) is False
 
 
-def test_a_number_inside_a_name_absent_from_the_block_is_still_a_claim():
-    blocks = [{"n": 1, "text": "We route orders to several liquidity providers."}]
-    sentence = "Orders flow through the Apex 24 Hour Desk. [1]"
-    matches = list(graph._plain_count_matches(sentence))
+def test_a_verbatim_count_copy_is_accepted():
+    blocks = [{"n": 1, "text": "We operate 24 data centers across three regions."}]
+    sentence = "The company said it will operate 24 data centers. [1]"
+    (span,) = graph.numkinds.counts(sentence)
 
-    assert graph._number_in_name(matches[0], sentence, blocks) is False
+    assert graph._copied_from_cited_block(sentence, span, blocks, require_both=True) is True
+
+
+def test_a_name_absent_from_the_passage_is_flagged_by_the_verifier():
+    block = {"n": 1, "header": "Co | 10-K | 1A", "text": "We route orders to several liquidity providers."}
+    state = {"standalone_question": "How are orders routed?",
+             "draft": "Orders flow through the Apex 24 Hour Desk. [1]",
+             "blocks": [block], "analysis": {}, "draft_quotes": {}, "retries": 3, "failure_count": None}
+
+    result = graph._verify_narrative(state)
+
+    assert result["verification_failed"] is True or result.get("omitted_sentences")
 
 
 def test_rule_numbers_are_never_counts():
-    assert list(graph._plain_count_matches("Rule 606 reports and Regulation NMS Rule 612 apply. [1]")) == []
+    assert graph.numkinds.counts("Rule 606 reports and Regulation NMS Rule 612 apply. [1]") == []
 
 
 def test_web_sources_lose_tracking_parameters_and_get_readable_edgar_titles():
@@ -250,3 +264,60 @@ def test_fragment_titles_are_tidied():
         "Also beginning in July 2016, when RHF introduced"
     long_title = "A " * 60
     assert web_enrich._display_title(long_title, "https://www.finra.org/x").endswith("\u2026")
+
+
+# ------------------------------------------------ declared figures + coverage --
+
+def test_structured_draft_collects_declared_figures():
+    content = ('{"sentences": [{"text": "The SEC penalty was $45 million. [2]", "citations": [2],'
+               ' "quotes": [{"block": 2, "span": "civil penalty of $45 million"}],'
+               ' "figures": [{"text": "$45 million", "subject": "civil penalty", "period": "January 13, 2025", "block": 2}]}]}')
+    figures = {}
+
+    prose, quotes = graph._parse_structured_draft(content, figures)
+
+    assert prose == "The SEC penalty was $45 million. [2]"
+    assert list(figures.values()) == [[{"text": "$45 million", "subject": "civil penalty",
+                                        "period": "January 13, 2025", "block": 2}]]
+
+
+def test_declared_figure_is_a_second_chance_through_the_same_binder(monkeypatch):
+    seen = {}
+
+    def fake_supports(claim, sentence, blocks):
+        seen["sentence"] = sentence
+        return "civil penalty" in sentence
+
+    monkeypatch.setattr(graph, "_context_supports_claim", fake_supports)
+    declared = [{"text": "$45 million", "subject": "civil penalty", "period": "January 13, 2025", "block": 2}]
+
+    assert graph._declared_figure_supports("$45 million", "Robinhood paid $45 million. [2]", declared, []) is True
+    assert seen["sentence"] == "civil penalty was $45 million for January 13, 2025. [2]"
+    assert graph._declared_figure_supports("$45 million", "Robinhood paid $45 million. [2]",
+                                           [{"text": "$45 million", "subject": "", "period": ""}], []) is False
+    assert graph._declared_figure_supports("$45 million", "Robinhood paid $45 million.", declared, []) is False
+
+
+def test_quote_covered_omissions_are_recognised():
+    block = {"n": 1, "text": "Currently brokerage trades executed overnight primarily are routed "
+                             "through one Liquidity Provider - Virtu, to support Robinhood 24 Hour Market."}
+    assert graph._covered_by_cited_blocks(
+        "Trades are routed through Robinhood 24 Hour Market. [1]", [block]) is True
+    assert graph._covered_by_cited_blocks(
+        "Virtu handled 60% of the flow. [1]", [block]) is False
+    assert graph._covered_by_cited_blocks("No figures here. [1]", [block]) is False
+
+
+def test_verify_reports_omitted_details_with_reasons_and_coverage():
+    block = {"n": 1, "header": "Co | 10-K | 1A", "text": "We route orders to several liquidity providers."}
+    state = {"standalone_question": "How are orders routed?",
+             "draft": "Orders are routed to several liquidity providers. [1] Virtu handled 60% of the flow. [1]",
+             "blocks": [block], "analysis": {}, "draft_quotes": {}, "draft_figures": {},
+             "retries": 3, "failure_count": None}
+
+    result = graph._verify_narrative(state)
+
+    assert result["omitted_sentences"] == 1
+    assert result["omitted_details"][0]["sentence"].startswith("Virtu handled 60%")
+    assert result["omitted_details"][0]["quote_covered"] is False
+    assert any("60%" in reason for reason in result["omitted_details"][0]["reasons"])

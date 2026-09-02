@@ -940,6 +940,9 @@ def _public_result(merged: dict, *, context_ticker: str | None, started: float,
         # Sentences the narrative verifier removed rather than refuse; shown
         # to the reader so a trimmed answer never passes as a complete one.
         "omitted_sentences": int(merged.get("omitted_sentences") or 0),
+        # Which sentences the verifier removed and why; quote_covered marks
+        # the ones the cited passage literally contains (false rejections).
+        "omitted_details": list(merged.get("omitted_details") or [])[:10],
         "next_actions": _next_actions(merged, error_code),
     }
 

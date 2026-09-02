@@ -28,6 +28,7 @@ from urllib.parse import urlparse
 from psycopg.types.json import Jsonb
 
 from fa import db
+from fa import numbers as numkinds
 from fa.config import settings
 from fa.model_budget import consume_provider_request, provider_max_retries
 
@@ -273,25 +274,11 @@ def _clean_sentence(text: str) -> str:
     return re.sub(r"[ \t]{2,}", " ", text.replace("**", "")).strip()
 
 
-_NAME_NUMBER_RE = re.compile(
-    r"\b(?:Rule|Regulation|Reg\.?|Section|Form|Item|Schedule|Release|Notice|Part|Note)\s+"
-    r"\d+[A-Za-z0-9().-]*"
-    r"|\b[A-Z][A-Za-z]+\s+\d+\s+[A-Z][A-Za-z]+"      # Robinhood 24 Hour Market
-    r"|\b\d+\s+[A-Z][a-z]+\s+[A-Z][a-z]+"              # 24 Hour Market
-    r"|\b[A-Za-z]+\d[A-Za-z0-9-]*\b"                  # EA26002, 10b5-1, A320
-    r"|\b\d+-[A-Za-z][A-Za-z0-9-]*\b")                 # 10-K, 8-K, 13F-HR
-_DATE_LIKE_RE = re.compile(
-    r"\b(?:19|20)\d{2}-\d{2}(?:-\d{2})?\b"
-    r"|\b(?:19|20)\d{2}\b|\bq[1-4]\b|\bfy\s?\d{2,4}\b"
-    r"|\b(?:january|february|march|april|may|june|july|august|september|october|"
-    r"november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+\d{1,2}"
-    r"(?:st|nd|rd|th)?(?:,\s*(?:19|20)\d{2})?\b"
-    r"|\b\d{1,2}\s+(?:january|february|march|april|may|june|july|august|september|"
-    r"october|november|december)\b",
-    re.IGNORECASE)
-_FIGURE_RE = re.compile(
-    r"[\d$%\u20ac\u00a3]|\b(?:usd|dollars?|percent|per\s+cent|hundred|thousand|"
-    r"million|billion|trillion|basis\s+points?|bps)\b")
+_WORD_FIGURE_RE = re.compile(
+    r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|"
+    r"twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|hundreds|thousands|"
+    r"millions|billions|dozens?|several)\s+(?:percent|per\s+cent|million|billion|"
+    r"trillion|thousand)\b", re.IGNORECASE)
 _COMPANY_FINANCIAL_RE = re.compile(
     r"\b(?:revenues?|turnover|net\s+sales|sales\s+(?:rose|fell|grew|declined|of)|"
     r"net\s+income|net\s+loss|earnings|eps|per\s+share|margins?|profits?|"
@@ -342,12 +329,21 @@ def _forbidden_background_sentence(text: str, strict: bool = False) -> bool:
         r"beat|miss|increase|decrease|rally|rebound|climb)\b",
         lowered,
     )
-    # Blank names and dates in place so figure offsets line up with `lowered`.
-    stripped = _NAME_NUMBER_RE.sub(lambda m: " " * (m.end() - m.start()), text)
-    stripped = _DATE_LIKE_RE.sub(lambda m: " " * (m.end() - m.start()), stripped).casefold()
-    figures = list(_FIGURE_RE.finditer(stripped))
-    if not figures:
+    # One classifier decides what is a figure: dates, years, quarter labels,
+    # names ("Robinhood 24 Hour Market", "Rule 606"), identifiers, and
+    # citation markers are never figures; money, percentages, scaled and
+    # per-share values, and plain counts are.
+    figure_windows = [(span.lo, span.hi) for span in numkinds.figures(text)]
+    figure_windows += [match.span() for match in _WORD_FIGURE_RE.finditer(text)]
+    if not figure_windows:
         return bool(advice_or_prediction)
+    if strict:
+        return True
+    for lo, hi in figure_windows:
+        window = lowered[max(0, lo - 70):hi + 70]
+        if _COMPANY_FINANCIAL_RE.search(window):
+            return True
+    return bool(advice_or_prediction)
     if strict:
         return True
     for figure in figures:

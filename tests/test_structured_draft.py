@@ -105,7 +105,7 @@ def test_generate_without_structured_mode_returns_plain_prose(monkeypatch):
 
     assert model.bound is None
     assert "JSON" not in model.messages[0]["content"]
-    assert result == {"draft": "Services net sales were $27.4 billion. [2]", "draft_quotes": {}}
+    assert result == {"draft": "Services net sales were $27.4 billion. [2]", "draft_quotes": {}, "draft_figures": {}}
 
 
 def test_prompt_facts_drop_plumbing_fields():
