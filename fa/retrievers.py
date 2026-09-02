@@ -62,6 +62,34 @@ def _filter_clause(ciks: list[int] | None, forms: list[str] | None,
     return (" and ".join(clauses) or "true"), params
 
 
+_ITERATIVE_SCAN_AVAILABLE: bool | None = None
+
+
+def _enable_iterative_scan(conn) -> None:
+    """Keep the HNSW scan going until the filtered result is full (pgvector 0.8+).
+
+    Company, form, accession, and section filters are applied after the graph
+    walk, so with ef_search = 100 a query scoped to one Item of one company
+    could return a handful of rows or none, and production widened to the
+    whole filing without recording it. A savepoint guards the SET so an older
+    pgvector without the setting keeps the previous behavior.
+    """
+    global _ITERATIVE_SCAN_AVAILABLE
+    if _ITERATIVE_SCAN_AVAILABLE is False:
+        return
+    try:
+        conn.execute("savepoint hnsw_scan")
+        conn.execute("set local hnsw.iterative_scan = relaxed_order")
+        conn.execute("release savepoint hnsw_scan")
+        _ITERATIVE_SCAN_AVAILABLE = True
+    except Exception:
+        try:
+            conn.execute("rollback to savepoint hnsw_scan")
+        except Exception:
+            pass
+        _ITERATIVE_SCAN_AVAILABLE = False
+
+
 class DenseFilingRetriever(BaseRetriever):
     """Cosine search over pgvector, with metadata filters pushed into SQL."""
     model_config = {"arbitrary_types_allowed": True}
@@ -81,6 +109,7 @@ class DenseFilingRetriever(BaseRetriever):
         conn = db.connect()
         try:
             conn.execute("set local hnsw.ef_search = 100")  # recall over latency
+            _enable_iterative_scan(conn)
             rows = conn.execute(
                 f"""select {_CHUNK_COLUMNS}, 1 - (embedding <=> %s) as score
                     from chunks where {where}
@@ -91,13 +120,25 @@ class DenseFilingRetriever(BaseRetriever):
         return [_row_to_document(row[:-1], float(row[-1])) for row in rows]
 
 
+# An AND query returning fewer hits than this is treated as too narrow and is
+# topped up with an OR query over the same terms.
+LEXICAL_MIN_AND_HITS = 5
+
+# plainto_tsquery stems and ANDs the terms; rewriting its text form joins them
+# with OR instead, so a chunk matching most of the words still ranks (cover
+# density rewards more matched terms, closer together) without needing all.
+_OR_TSQUERY = "replace(plainto_tsquery('english', %s)::text, '&', '|')::tsquery"
+
+
 class LexicalFilingRetriever(BaseRetriever):
-    """BM25-style keyword search over the tsvector column.
+    """Keyword search over the tsvector column.
 
     Exists because filings are full of exact tokens ("Item 1A", product and
     segment names) that dense embeddings blur. websearch_to_tsquery accepts
-    quoted phrases and never throws on odd punctuation; ts_rank_cd rewards
-    term proximity.
+    quoted phrases and never throws on odd punctuation, but it ANDs every
+    term: a fifteen-word question matched almost nothing, which left the
+    lexical leg of the hybrid empty on natural-language questions. Thin AND
+    results are now topped up with an OR query over the same stemmed terms.
     """
     k: int = 30
     ciks: list[int] | None = None
@@ -111,13 +152,24 @@ class LexicalFilingRetriever(BaseRetriever):
                                        self.section_labels)
         conn = db.connect()
         try:
-            rows = conn.execute(
+            rows = list(conn.execute(
                 f"""select {_CHUNK_COLUMNS},
-                           ts_rank_cd(tsv, websearch_to_tsquery('english', %s)) as score
+                           ts_rank_cd(tsv, websearch_to_tsquery('english', %s), 1) as score
                     from chunks
                     where {where} and tsv @@ websearch_to_tsquery('english', %s)
                     order by score desc limit %s""",
-                [query, *params, query, self.k]).fetchall()
+                [query, *params, query, self.k]).fetchall())
+            if len(rows) < min(self.k, LEXICAL_MIN_AND_HITS):
+                seen = {row[0] for row in rows}
+                broader = conn.execute(
+                    f"""select {_CHUNK_COLUMNS},
+                               ts_rank_cd(tsv, {_OR_TSQUERY}, 1) as score
+                        from chunks
+                        where {where} and tsv @@ {_OR_TSQUERY}
+                        order by score desc limit %s""",
+                    [query, *params, query, self.k]).fetchall()
+                rows.extend(row for row in broader if row[0] not in seen)
+                rows = rows[:self.k]
         finally:
             conn.close()
         return [_row_to_document(row[:-1], float(row[-1])) for row in rows]
@@ -342,7 +394,9 @@ def expand_parents(documents: list[Document], budget_tokens: int = 6000) -> list
                 continue
             window_tokens = sum(r[2] for r in rows)
             if total_tokens + window_tokens > budget_tokens and blocks:
-                break
+                # A window that does not fit is skipped, not fatal: a smaller
+                # relevant window further down the ranking can still fit.
+                continue
             total_tokens += window_tokens
             blocks.append(ContextBlock(
                 n=len(blocks) + 1,
