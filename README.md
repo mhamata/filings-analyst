@@ -50,10 +50,11 @@ The current operating decisions are in
 
 Web background is on by default in the interface and off in every evaluation
 run; the sidebar toggle turns it off for faster, filings-only answers. When
-enabled, it is rendered separately,
-keeps only qualitative sentence-level context with allowlisted HTTPS
-citations, and never becomes SEC evidence. Quantified, financial, predictive,
-or investment-opinion sentences are removed. Delayed market quotes are
+enabled, it is rendered separately as short labeled bullets, each carrying
+its own allowlisted HTTPS citation, and never becomes SEC evidence. Bullets
+that state the company's own financial results, predictions, or investment
+opinions are removed; figures from regulators, courts, and third parties
+(fines, settlements, rule numbers, dates) stay. Delayed market quotes are
 display-only context and never enter the answer pipeline. The product explains
 filings; it is not investment advice.
 

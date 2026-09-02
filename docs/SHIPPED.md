@@ -56,6 +56,8 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 | 2026-09-02 | `f8d1dde`, `2a0eecd` | Ingestion fidelity fixes found by the re-embed | Only period headers repeat across spanned columns; header-row repetition bounded (a 17,006-fragment 10-K became 312 chunks); running "(Continued)" Item headers merge into one section (Ford's 10-Q keeps 98% of its text instead of 10%) |
 | 2026-09-02 | `1347ce9` | No web search for non-answers | Evidence gaps, failed verification, and transcript refusals return without a background search |
 | 2026-09-02 | `b9e254e`, `3516291`, `fc43386` | Benchmark-found verifier and scoping fixes | Explicit period ends settle scoping; fiscal labels only when the question says fiscal; JSON drafts fall back to prose at the output cap; document phrases, abbreviations, coordinated clauses, 8-K period windows, reference numbers, XBRL spacing in quotes, distinct subjects; partial-form and fiscal-window filing resolution; grounded-absence grading; `--engines` and `--sets` runner flags; Decimal-safe query logging |
+| 2026-09-02 | `bed20b8` | Web background as labeled bullets with regulatory figures | The card no longer bans every digit ("Rule six oh six"): only the company's own financial results are excluded; fines, settlements, rule numbers, and dates appear as digits; three to six labeled bullets attributed per bullet; search filtered to credible domains at query time; more regulators and outlets allowlisted; tracking parameters stripped; readable EDGAR titles |
+| 2026-09-02 | `42f5c38` | Follow-ups about a named entity keep their answer | The count binder no longer reads the 24 in "Robinhood 24 Hour Market" as a count; the company is never a "speaker" whose quote must be found; rare names from the question that retrieval missed are fetched lexically and re-ranked by embedding distance, with a FOCUS line to the generator; narrow follow-ups stay narrow in the rewrite; the repair prompt never leaks into the answer; omitted sentences are logged |
 
 ## Not recorded as shipped
 
@@ -80,8 +82,26 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 - Narrative-only re-run at `3516291` after the second round of verifier
   fixes: false abstention 3/30, faithfulness 0.87, citation precision 0.82,
   correctness 1.40/2, readability 2.0, cited anchor hit 13/30 (the retrieval
-  ceiling, unchanged). Two further fixes in `fc43386` (distinct subjects,
-  fiscal-year filing windows) are deployed but not yet measured.
+  ceiling, unchanged).
+- Narrative-only re-run at `fc43386` (distinct subjects, fiscal-year filing
+  windows): false abstention 4/30, faithfulness 0.80, citation precision
+  0.71, correctness 0.97/2, readability 2.0, cited anchor hit 11/30, judge
+  abstained 8/30 (5/30 before). A question-by-question comparison against
+  the `3516291` run attributes the drop to run-to-run routing and judge
+  variance rather than to the two fixes: nar-020 was routed numeric and
+  failed fact verification (daily active people is not an XBRL fact),
+  nar-025 was misrouted out of scope by the analyzer, nar-030 refused on
+  verification, and nar-022 improved from a refusal to a cited answer. A
+  single 30-question trial cannot separate a 0.07 move from noise; the
+  next measurement should use three repeats.
+- The `42f5c38` fixes were verified by tracing the reported Robinhood
+  follow-up ("tell me more about their risk and problem with Virtu") on the
+  local corpus with HOOD ingested: before, the verifier dropped the one
+  sentence about Virtu; after, the answer opens with the Virtu concentration
+  risk from the correct 10-K passage with no omitted sentences, and the web
+  background lists Robinhood's Rule 606 routing shares, the SEC's $45 million
+  January 2025 settlement, and FINRA's March 2025 order with amounts. Not
+  yet re-benchmarked.
 - Production corpus re-embedded 2026-09-02 with `python -m fa.reembed --all
   --apply`: 275 filings, 46,638 chunks, all 49 Tier 2 citations re-linked,
   no failures. HOOD ingested (26 filings) at a user's request.
