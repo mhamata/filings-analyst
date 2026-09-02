@@ -155,6 +155,7 @@ Rules:
    hyphen bullets, one item per bullet; for a comparison use a plain text
    table. Name the company and the filing in the first sentence; afterwards
    say "the company", "it", or "the filing" unless a figure needs the name.
+   Use the company's short name (Robinhood, not Robinhood Markets, Inc.'s).
    Never begin consecutive sentences with the company's name.
    When the question names a specific thing (a partner, product, case, or
    person), the first sentence answers about that thing; do not open with a
@@ -2443,7 +2444,7 @@ def _verify_narrative(state: AnswerState) -> dict:
             omitted_details.append({
                 "sentence": plain[:240],
                 "reasons": unsupported[sentence_problems_before:][:4],
-                "quote_covered": _covered_by_cited_blocks(sentence, cited_blocks),
+                "quote_covered": _covered_by_cited_blocks(sentence, cited_blocks or blocks),
             })
 
     if marker_count == 0:
@@ -2695,7 +2696,53 @@ def _sentence_matches(text: str):
         + r"(?=\s|$)|\n|$)",
         re.DOTALL,
     )
-    return (match for match in pattern.finditer(text) if match.group(0))
+    return iter(_merge_broken_sentences(
+        text, [match for match in pattern.finditer(text) if match.group(0)]))
+
+
+def _merge_broken_sentences(text: str, matches: list) -> list:
+    """Re-join sentence pieces the boundary regex split by mistake.
+
+    A quotation with an ellipsis inside it ('are "primarily ... routed
+    through one Liquidity Provider - Virtu," so if ...') was cut at the
+    ellipsis, leaving an uncited first half that the verifier then removed.
+    A piece continues into the next one when it ends with an ellipsis, when
+    it leaves a double quote open and the next piece closes it, or when the
+    next piece begins with a lowercase letter or closing punctuation, which
+    no real sentence does. At most three pieces are joined, so a stray quote
+    mark cannot swallow a paragraph.
+    """
+    merged: list = []
+    index = 0
+    while index < len(matches):
+        start, end = matches[index].start(), matches[index].end()
+        joined = 0
+        while index + 1 < len(matches) and joined < 3 and _continues(
+                text[start:end], matches[index + 1].group(0)):
+            index += 1
+            end = matches[index].end()
+            joined += 1
+        if joined:
+            match = re.compile(re.escape(text[start:end]), re.DOTALL).match(text, start)
+            merged.append(match if match is not None else matches[index])
+        else:
+            merged.append(matches[index])
+        index += 1
+    return merged
+
+
+def _continues(current: str, following: str) -> bool:
+    body = re.sub(r"(?:\s*\[(?:F|W)?\d+\])+\s*$", "", current.rstrip())
+    if re.search(r"(?:\.\.\.|\u2026)[\"\u201d\u2019']?$", body):
+        return True
+    following = following.lstrip()
+    if not following:
+        return False
+    if body.count('"') % 2 == 1 and '"' in following[:240]:
+        return True
+    if body.count("\u201c") > body.count("\u201d") and "\u201d" in following[:240]:
+        return True
+    return bool(re.match(r"[a-z,;)\]\u201d\"']", following))
 
 
 def _claim_display_half_unit(claim_text: str) -> float | None:

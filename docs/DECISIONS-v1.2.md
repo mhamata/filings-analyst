@@ -91,6 +91,21 @@ retrieval. Bare “earnings” wording can still search SEC-filed material; a cl
 about what a named person said is returned only when a local cited passage
 supports that attribution.
 
+Revised 2026-09-02: which numbers are claims is decided by positive
+definition, not by exception. A shared classifier (`fa/numbers.py`) labels
+every digit string in a sentence as money, percent, per-share, scaled, count,
+date, year, period, name, identifier, compound, ordinal, or citation; only
+the first five are claims that the passage must support. A number inside a
+name or rule reference ("Robinhood 24 Hour Market", "Rule 606") must appear in
+the cited passage but is never bound as a quantity, and a count the model
+copied with its neighbouring words from the passage needs no binding. The
+draft contract lets the model declare each figure's subject and period as the
+passage words them; a declaration is a hint that still has to pass the same
+binder. Every removed sentence is recorded with its reasons, and the
+benchmark counts false rejections: removed sentences the cited passage
+literally contains. New surface forms are added to the labeled corpus, never
+to an exception list.
+
 ## 2. Fresh figures remain provisional until reconciled
 
 Tier 1 XBRL remains authoritative. The Tier 2 extractor reads an SEC-filed

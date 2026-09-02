@@ -321,3 +321,51 @@ def test_verify_reports_omitted_details_with_reasons_and_coverage():
     assert result["omitted_details"][0]["sentence"].startswith("Virtu handled 60%")
     assert result["omitted_details"][0]["quote_covered"] is False
     assert any("60%" in reason for reason in result["omitted_details"][0]["reasons"])
+
+
+# ------------------------------------------------------- sentence joining --
+
+def _sentences(text):
+    return [m.group(0).strip() for m in graph._sentence_matches(text)]
+
+
+def test_a_quotation_with_an_ellipsis_stays_one_sentence():
+    text = ('In the latest 10-K, the risk involving Virtu is that trades are "primarily ... routed '
+            'through one Liquidity Provider - Virtu," so if Virtu leaves, revenue could fall. [2] '
+            'More broadly, the filing describes reliance on providers. [2]')
+    sentences = _sentences(text)
+    assert len(sentences) == 2
+    assert sentences[0].startswith("In the latest 10-K") and sentences[0].endswith("could fall. [2]")
+
+
+def test_lowercase_fragments_rejoin_but_real_sentences_do_not():
+    assert _sentences("Revenue rose. [1] It fell later. [1]") == ["Revenue rose. [1]", "It fell later. [1]"]
+    assert _sentences("Apple Inc. reported growth. [1] The U.S. market led. [1]") == [
+        "Apple Inc. reported growth. [1]", "The U.S. market led. [1]"]
+    assert _sentences("The filing says etc. and then continues. [1]") == ["The filing says etc. and then continues. [1]"]
+
+
+def test_a_stray_quote_cannot_swallow_a_paragraph():
+    text = 'He said "hello. [1] A second sentence. [1] A third one. [1] A fourth one. [1] A fifth one. [1]'
+    assert len(_sentences(text)) >= 2
+
+
+def test_verifier_keeps_the_quoted_virtu_sentence_whole():
+    block = {"n": 2, "header": "Robinhood Markets, Inc. | 10-K | 1A: RISK FACTORS",
+             "text": ("currently brokerage trades executed overnight primarily are routed through one "
+                      "Liquidity Provider - Virtu. If Virtu becomes unwilling or unable to do business with us "
+                      "in the future, we may be unable to find additional Liquidity Providers to support "
+                      "Robinhood 24 Hour Market, which could negatively impact our transaction-based revenue.")}
+    draft = ('In its latest 10-K, the specific risk involving Virtu is that brokerage trades executed '
+             'overnight are "primarily ... routed through one Liquidity Provider - Virtu," so if Virtu '
+             'becomes unwilling or unable to do business with the company, it may be unable to find '
+             'additional Liquidity Providers to support Robinhood 24 Hour Market. [2]')
+    state = {"standalone_question": "What is the risk with Virtu?", "draft": draft, "blocks": [block],
+             "analysis": {"company_names": ["Robinhood Markets, Inc."], "tickers": ["HOOD"]},
+             "draft_quotes": {}, "draft_figures": {}, "retries": 3, "failure_count": None}
+
+    result = graph._verify_narrative(state)
+
+    assert result["verification_failed"] is False
+    assert result.get("omitted_sentences", 0) == 0
+    assert result["answer"].startswith("In its latest 10-K")
