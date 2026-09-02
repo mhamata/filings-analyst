@@ -134,6 +134,17 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
   as "reduced the fine from €4.3 billion to €4.1 billion" and "annulled the
   €1.5 billion fine in September 2024"; the binder names the failing check
   (qualifier conflict, period) in the reason.
+- Narrative-only re-run at `fc98058` (round six: re-citation, table-row
+  quotes, durations): false rejections 0 (2), removed sentences whose figures
+  the passage states 0 (3), omitted sentences 4 (7), faithfulness 0.87 (0.86),
+  citation precision 0.83 (0.89), correctness 1.27/2 (1.53), false abstention
+  3/30 (1/30), cited anchor hit 11/30 (14/30), judge abstained 7/30 (5/30),
+  p50 5.7 s. The three changed outcomes are routing, not verification: two
+  questions the analyzer sent down the numeric route (one answered, one
+  refused for lack of a matching XBRL fact) and one filing-resolution refusal;
+  a numeric route that finds no fact should fall back to narrative retrieval.
+  Rule hits: figure_bound 71 pass / 22 fail, quote_verbatim 168 / 1,
+  citation_required 113 / 1, name_in_passage 3 / 0.
 - Rule grader on the decisions recorded during that run (8 per rule and
   decision): figure_bound rejections 0 of 5 correct (euro fine with a
   doubled currency code, and Reality Labs table cells stated as $(8,647)

@@ -3763,8 +3763,15 @@ def _event(rule: str, decision: str, sentence: str, blocks: list[dict] | None = 
         cited = {int(number) for number in re.findall(r"\[(\d+)\]", sentence)}
         for block in blocks:
             if block.get("n") in cited or not cited:
-                evidence = rule_events.excerpt(block.get("text", ""), token)
-                if evidence and (token is None or re.search(r"\d", evidence)):
+                text = block.get("text", "")
+                # A quote is located by its words, a figure by its digits.
+                if rule == "quote_verbatim" and token:
+                    found = _normalized_text(text).find(_normalized_text(token)[:40])
+                    evidence = (" ".join(text.split())[max(0, found - 200):found + 320]
+                                if found >= 0 else rule_events.excerpt(text, None))
+                else:
+                    evidence = rule_events.excerpt(text, token)
+                if evidence and (token is None or rule == "quote_verbatim" or re.search(r"\d", evidence)):
                     break
     rule_events.record(rule, decision, sentence, token=token, evidence=evidence, **fields)
 
