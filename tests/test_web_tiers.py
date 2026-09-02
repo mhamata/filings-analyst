@@ -339,3 +339,10 @@ def test_a_fine_beside_the_word_revenue_is_not_a_financial_result():
                      "$65 million penalty.") is False
     assert forbidden("Robinhood's revenue rose 20% to $2.1 billion.") is True
     assert forbidden("Analysts put the company's revenue near $3 billion for the year.") is True
+
+
+def test_identifiers_with_digits_are_not_figures():
+    forbidden = web_enrich._forbidden_background_sentence
+    assert forbidden("NHTSA opened Engineering Analysis EA26002 into the driver-assistance system.", strict=True) is False
+    assert forbidden("Commenters compared the 10-K language with the 8-K filed a week later.", strict=True) is False
+    assert forbidden("Commenters say the recall covers 2 million vehicles.", strict=True) is True

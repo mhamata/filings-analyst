@@ -277,7 +277,9 @@ _NAME_NUMBER_RE = re.compile(
     r"\b(?:Rule|Regulation|Reg\.?|Section|Form|Item|Schedule|Release|Notice|Part|Note)\s+"
     r"\d+[A-Za-z0-9().-]*"
     r"|\b[A-Z][A-Za-z]+\s+\d+\s+[A-Z][A-Za-z]+"      # Robinhood 24 Hour Market
-    r"|\b\d+\s+[A-Z][a-z]+\s+[A-Z][a-z]+")             # 24 Hour Market
+    r"|\b\d+\s+[A-Z][a-z]+\s+[A-Z][a-z]+"              # 24 Hour Market
+    r"|\b[A-Za-z]+\d[A-Za-z0-9-]*\b"                  # EA26002, 10b5-1, A320
+    r"|\b\d+-[A-Za-z][A-Za-z0-9-]*\b")                 # 10-K, 8-K, 13F-HR
 _DATE_LIKE_RE = re.compile(
     r"\b(?:19|20)\d{2}-\d{2}(?:-\d{2})?\b"
     r"|\b(?:19|20)\d{2}\b|\bq[1-4]\b|\bfy\s?\d{2,4}\b"
