@@ -154,6 +154,9 @@ def _validate_record_shape(
             raise DatasetValidationError(
                 f"{prefix}: anchor_accession must be an SEC accession number")
 
+    if "pinned" in row and not isinstance(row["pinned"], bool):
+        raise DatasetValidationError(f"{prefix}: pinned must be true or false")
+
     if kind == "unanswerable":
         if row["expected"] not in _EXPECTED_BEHAVIORS:
             raise DatasetValidationError(

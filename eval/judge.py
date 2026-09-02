@@ -20,9 +20,19 @@ JUDGE_SYSTEM = """You grade an answer produced strictly from the provided contex
 blocks. Be strict. faithfulness: fraction of factual claims supported by the
 cited or provided blocks (0 to 1). citation_precision: fraction of citation
 markers whose block actually supports the attached sentence (0 to 1; 0 if no
-citations). correctness versus the REFERENCE: 0 wrong or missing, 1 partially
-right, 2 right (2 only if no reference given and the answer is fully supported).
-abstained: true if the answer declines or says the information is unavailable."""
+citations). correctness: 0 wrong or missing, 1 partially right, 2 right. Judge
+correctness against the REFERENCE when one is given (2 means the answer states
+what the reference states, in any wording); when no reference is given, 2
+means the answer is complete and fully supported by the context.
+abstained: true if the answer declines or says the information is unavailable.
+readability: 0 legal or accounting boilerplate pasted without explanation,
+1 mostly plain language with some undefined jargon, 2 plain everyday language
+that leads with the answer and defines any term of art it uses."""
+
+# Characters of context shown to the judge. The generator reads up to 16,000
+# tokens on enumeration questions, so the cap sits well above that; a judge
+# that saw less context than the generator scored grounded claims as unfaithful.
+CONTEXT_CHAR_CAP = 80_000
 
 
 class Judgment(BaseModel):
@@ -30,20 +40,42 @@ class Judgment(BaseModel):
     citation_precision: float = Field(ge=0, le=1)
     correctness: int = Field(ge=0, le=2)
     abstained: bool
+    readability: int = Field(default=1, ge=0, le=2)
     notes: str = ""
+
+
+def judge_error(message: str) -> dict:
+    """A judge failure is recorded as missing, never as a zero score: a zero
+    was indistinguishable from a bad answer and dragged every mean down."""
+    return {"faithfulness": None, "citation_precision": None, "correctness": None,
+            "abstained": None, "readability": None, "error": True,
+            "notes": f"judge error: {message}"}
 
 
 def judge(question: str, answer: str, context_text: str,
           reference: str | None = None, api_key: str | None = None) -> dict:
-    kwargs = {"model": settings.fast_model}
+    kwargs: dict = {"model": settings.fast_model}
     if api_key:
         kwargs["api_key"] = api_key
-    model = ChatOpenAI(**kwargs).with_structured_output(Judgment)
-    user = (f"QUESTION:\n{question}\n\nCONTEXT BLOCKS:\n{context_text[:24000]}\n\n"
+    user = (f"QUESTION:\n{question}\n\nCONTEXT BLOCKS:\n"
+            f"{context_text[:CONTEXT_CHAR_CAP]}\n\n"
             f"REFERENCE:\n{reference or '(none)'}\n\nANSWER:\n{answer}")
-    try:
-        return model.invoke([{"role": "system", "content": JUDGE_SYSTEM},
-                             {"role": "user", "content": user}]).model_dump()
-    except Exception as error:
-        return {"faithfulness": 0.0, "citation_precision": 0.0, "correctness": 0,
-                "abstained": False, "notes": f"judge error: {error}"}
+    messages = [{"role": "system", "content": JUDGE_SYSTEM},
+                {"role": "user", "content": user}]
+    # Deterministic where the provider allows it. Reasoning models reject a
+    # temperature at call time; they then run at their default and the
+    # benchmark's repeat count is what reports variance.
+    attempts = ({**kwargs, "temperature": 0}, kwargs)
+    last_error: Exception | None = None
+    for attempt in attempts:
+        try:
+            model = ChatOpenAI(**attempt).with_structured_output(Judgment)
+            verdict = model.invoke(messages).model_dump()
+        except Exception as error:
+            last_error = error
+            if "temperature" in str(error).lower() and "temperature" in attempt:
+                continue
+            return judge_error(str(error))
+        verdict["error"] = False
+        return verdict
+    return judge_error(str(last_error))

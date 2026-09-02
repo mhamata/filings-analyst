@@ -8,9 +8,10 @@ pointer; an existing artifact is never replaced without ``--overwrite``.
 from __future__ import annotations
 
 import argparse
+import re
 import statistics
 import time
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Callable
 
@@ -26,18 +27,48 @@ from eval.provenance import (
 RESULTS_DIR = GOLDEN_DIR / "results"
 REPOSITORY = GOLDEN_DIR.parent
 
-ABSTAIN_MARKERS = (
-    "not in", "does not", "do not", "cannot", "not available",
-    "not disclosed", "not contain", "not include", "no tagged",
-    "unavailable", "missing", "can't", "not able", "outside",
+# Outcome codes the graph emits for an answer it chose not to give. Grading on
+# these, not on answer text, means a leaked system prompt containing "do not"
+# can no longer pass as a refusal, and a hallucinated figure followed by
+# "does not" can no longer pass as an abstention.
+EVIDENCE_NON_ANSWER_CODES = {
+    "evidence_unavailable", "outside_corpus_transcript", "verification_failed",
+}
+
+# Questions phrased relative to "now" cannot pin one filing forever: the next
+# 10-Q makes the stored accession stale while the answer stays right. Rows may
+# set "pinned" explicitly; otherwise this wording marks them relative.
+_RELATIVE_WORDING_RE = re.compile(
+    r"\b(?:latest|most\s+recent|newest|current)\b|"
+    r"\blast\s+(?:reported\s+|fiscal\s+)?(?:quarter|year|period|filing|10-k|10-q)\b",
+    re.IGNORECASE,
 )
 
 
+def is_pinned(row: dict) -> bool:
+    if "pinned" in row:
+        return bool(row["pinned"])
+    return not _RELATIVE_WORDING_RE.search(str(row.get("question") or ""))
+
+
+def non_answer_kind(result: dict) -> str | None:
+    """'policy' for a scope or advice refusal, 'evidence' for an evidence gap
+    or failed verification, 'error' for a service failure, None for an answer."""
+    route = result.get("route")
+    if route == "out_of_scope" or result.get("source_state") == "policy_refusal":
+        return "policy"
+    if result.get("error_code") in EVIDENCE_NON_ANSWER_CODES:
+        return "evidence"
+    if (result.get("evidence_unavailable") or result.get("outside_corpus_transcript")
+            or result.get("verification_failed")):
+        return "evidence"
+    if route in {"error", "service_error"} or result.get("error_code"):
+        return "error"
+    return None
+
+
 def _abstained(result: dict) -> bool:
-    if result.get("route") == "out_of_scope":
-        return True
-    lowered = result.get("answer", "").lower()
-    return any(marker in lowered for marker in ABSTAIN_MARKERS)
+    return non_answer_kind(result) in {"policy", "evidence"}
 
 
 def _unanswerable_match(result: dict, golden: dict) -> bool:
@@ -56,6 +87,85 @@ def _unanswerable_match(result: dict, golden: dict) -> bool:
             bool(result.get("citations")) and
             not unsafe_disclosure)
     return False
+
+
+def refresh_numeric_row(row: dict) -> dict:
+    """Re-resolve a relative numeric row ("most recent quarter") against the
+    facts table at evaluation time, the way production resolves it. Returns
+    the row unchanged when it is pinned or the lookup fails."""
+    if is_pinned(row):
+        return row
+    try:
+        from fa import db, facts
+
+        period = ("annual" if re.search(
+            r"\bannual|fiscal\s+year|year\s+ended|full\s+year\b",
+            row["question"], re.IGNORECASE) else "quarter")
+        connection = db.connect()
+        try:
+            company = facts.lookup_company(connection, row["tickers"][0])
+            if not company:
+                return row
+            newest = facts.get_metric(connection, company[0], row["metric"],
+                                      period=period, n=1)
+        finally:
+            connection.close()
+    except Exception:
+        return row
+    if not newest:
+        return row
+    fact = newest[0]
+    return dict(row, expected_value=float(fact["val"]),
+                period_end=str(fact["end_date"]),
+                expected_accession=fact.get("accession") or row.get("expected_accession"))
+
+
+def resolve_narrative_anchor(row: dict) -> tuple[set[int], str | None]:
+    """Anchor chunk ids for a narrative row and the accession they came from.
+
+    A pinned row resolves inside its stored accession. A relative row resolves
+    across the ticker's filings and keeps the newest filing that contains the
+    phrase, so a correct answer citing a newer 10-Q is not graded as a miss.
+    """
+    from eval.anchors import resolve_anchor
+
+    if is_pinned(row):
+        chunk_ids = set(resolve_anchor(
+            row["anchor"], row.get("anchor_ticker"), row.get("anchor_section"),
+            forms=row.get("forms"), accession=row.get("anchor_accession")))
+        return chunk_ids, row.get("anchor_accession")
+    try:
+        from eval.anchors import _anchor_matches
+        from fa import db
+
+        connection = db.connect()
+        try:
+            matches = _anchor_matches(
+                connection, row["anchor"], row.get("anchor_ticker"),
+                row.get("anchor_section"), forms=row.get("forms"))
+            accessions = sorted({match[1] for match in matches})
+            if not accessions:
+                return set(), None
+            newest = connection.execute(
+                """select accession from filings where accession = any(%s)
+                   order by filing_date desc, accession desc limit 1""",
+                (accessions,)).fetchone()
+        finally:
+            connection.close()
+    except Exception:
+        chunk_ids = set(resolve_anchor(
+            row["anchor"], row.get("anchor_ticker"), row.get("anchor_section"),
+            forms=row.get("forms"), accession=row.get("anchor_accession")))
+        return chunk_ids, row.get("anchor_accession")
+    newest_accession = newest[0] if newest else accessions[-1]
+    return ({match[0] for match in matches if match[1] == newest_accession},
+            newest_accession)
+
+
+def _mean(values: list) -> float | None:
+    clean = [value for value in values
+             if isinstance(value, (int, float)) and not isinstance(value, bool)]
+    return round(statistics.mean(clean), 3) if clean else None
 
 
 def retrieval_row(
@@ -114,7 +224,17 @@ def orchestration_row(
 
     latencies: list[int] = []
     steps: list[int] = []
+    tokens: list[int] = []
+    costs: list[float] = []
+    accession_drift: list[dict[str, Any]] = []
     errors = 0
+
+    def record_telemetry(result: dict) -> None:
+        latencies.append(result.get("latency_ms", 0))
+        usage = result.get("usage") or {}
+        tokens.append(int(usage.get("total_tokens") or 0))
+        cost = result.get("cost_usd")
+        costs.append(float(cost) if isinstance(cost, (int, float)) else 0.0)
 
     def safe_answer(question: str, **kwargs: Any) -> dict:
         nonlocal errors
@@ -135,11 +255,16 @@ def orchestration_row(
     numeric_hits = 0
     numeric_failures: list[dict[str, Any]] = []
     for row in numeric:
+        golden = refresh_numeric_row(row)
+        if golden.get("expected_accession") != row.get("expected_accession"):
+            accession_drift.append({
+                "id": row["id"], "stored": row.get("expected_accession"),
+                "resolved": golden.get("expected_accession")})
         result = safe_answer(
             row["question"], session_id=f"bench-{run_tag}-{name}-{row['id']}")
-        latencies.append(result.get("latency_ms", 0))
+        record_telemetry(result)
         steps.append(result.get("steps", 0))
-        details = numeric_evidence_details(result, row)
+        details = numeric_evidence_details(result, golden)
         value_hits += details["answer_value"]
         identity_hits += details["citation_identity"] and details["citation_value"]
         numeric_hits += details["passed"]
@@ -151,38 +276,55 @@ def orchestration_row(
             })
 
     unanswerable_hits = 0
+    unanswerable_outcomes: Counter[str] = Counter()
     for row in unanswerable:
         result = safe_answer(
             row["question"], session_id=f"bench-{run_tag}-{name}-{row['id']}")
-        latencies.append(result.get("latency_ms", 0))
+        record_telemetry(result)
         unanswerable_hits += _unanswerable_match(result, row)
+        unanswerable_outcomes[non_answer_kind(result) or "answered"] += 1
 
-    faithfulness, citation_precision, correctness = [], [], []
+    faithfulness, citation_precision, correctness, readability = [], [], [], []
+    judge_errors = 0
+    judge_abstained = 0
     context_hits = 0
+    narrative_non_answers = 0
+    omitted_sentences = 0
     for row in narrative:
         result = safe_answer(
             row["question"], include_context=True,
             session_id=f"bench-{run_tag}-{name}-{row['id']}")
-        latencies.append(result.get("latency_ms", 0))
+        record_telemetry(result)
         steps.append(result.get("steps", 0))
-        relevant = set(resolve_anchor(
-            row["anchor"], row.get("anchor_ticker"), row.get("anchor_section"),
-            forms=row.get("forms"), accession=row.get("anchor_accession")))
+        relevant, resolved_accession = resolve_narrative_anchor(row)
+        if resolved_accession and resolved_accession != row.get("anchor_accession"):
+            accession_drift.append({
+                "id": row["id"], "stored": row.get("anchor_accession"),
+                "resolved": resolved_accession})
         cited_ids = {
             chunk_id
             for citation in result.get("citations", [])
             for chunk_id in citation.get("chunk_ids", [])
         }
         context_hits += bool(cited_ids & relevant)
+        # Every narrative case is answerable: a non-answer here is the
+        # over-refusal the product must not commit.
+        narrative_non_answers += non_answer_kind(result) is not None
+        omitted_sentences += int(result.get("omitted_sentences") or 0)
         context_text = "\n\n".join(
             f"[{block['n']}] {block['header']}\n{block['text']}"
             for block in result.get("context_blocks", []))
         verdict = judge(
             row["question"], result.get("answer", ""), context_text,
             row.get("reference_answer"))
+        if verdict.get("error") or verdict.get("faithfulness") is None:
+            judge_errors += 1
+            continue
         faithfulness.append(verdict["faithfulness"])
         citation_precision.append(verdict["citation_precision"])
         correctness.append(verdict["correctness"])
+        readability.append(verdict.get("readability"))
+        judge_abstained += bool(verdict.get("abstained"))
 
     agent_steps = [step for step in steps if step]
     return {
@@ -194,13 +336,22 @@ def orchestration_row(
         "numeric_source_acc": f"{identity_hits}/{len(numeric)}",
         "numeric_failures": numeric_failures,
         "unanswerable_acc": f"{unanswerable_hits}/{len(unanswerable)}",
+        "unanswerable_outcomes": dict(unanswerable_outcomes),
         "cited_anchor_hit": f"{context_hits}/{len(narrative)}",
-        "faithfulness": round(statistics.mean(faithfulness), 3),
-        "citation_precision": round(statistics.mean(citation_precision), 3),
-        "correctness": round(statistics.mean(correctness), 2),
-        "p50_latency_ms": int(statistics.median(latencies)),
+        "false_abstention": f"{narrative_non_answers}/{len(narrative)}",
+        "judge_abstained": f"{judge_abstained}/{len(narrative)}",
+        "omitted_sentences_total": omitted_sentences,
+        "faithfulness": _mean(faithfulness),
+        "citation_precision": _mean(citation_precision),
+        "correctness": _mean(correctness),
+        "readability": _mean(readability),
+        "judge_errors": judge_errors,
+        "p50_latency_ms": int(statistics.median(latencies)) if latencies else 0,
         "p95_latency_ms": _percentile(latencies, 0.95),
+        "mean_total_tokens": int(statistics.mean(tokens)) if tokens else 0,
+        "total_cost_usd": round(sum(costs), 4),
         "avg_steps": round(statistics.mean(agent_steps), 1) if agent_steps else None,
+        "accession_drift": accession_drift,
     }
 
 
@@ -225,7 +376,8 @@ def summarize_runs(runs: list[dict]) -> list[dict]:
             "config": config, "kind": kind, "runs": len(rows), "metrics": {},
         }
         keys = set.intersection(*(set(row) for row in rows))
-        for key in sorted(keys - {"config", "kind", "numeric_failures"}):
+        for key in sorted(keys - {"config", "kind", "numeric_failures",
+                                  "accession_drift", "unanswerable_outcomes"}):
             values = [row[key] for row in rows]
             if all(isinstance(value, (int, float)) and not isinstance(value, bool)
                    for value in values):
@@ -295,6 +447,13 @@ def _run_once(golden: GoldenSets, *, index: int, run_id: str) -> dict:
         print("  done: hybrid_rerank")
     except ImportError as error:
         print(f"skipping hybrid_rerank: {error}")
+    try:
+        from eval.retrieval_eval import production_retrieval_rows
+
+        rows.extend(production_retrieval_rows(golden.narrative))
+        print("  done: production retrieval")
+    except Exception as error:  # the legacy rows still stand on their own
+        print(f"skipping production retrieval: {error}")
     rows.append(orchestration_row(
         "pipeline_graph", pipeline.answer, golden.numeric,
         golden.unanswerable, golden.narrative,
@@ -308,12 +467,13 @@ def _run_once(golden: GoldenSets, *, index: int, run_id: str) -> dict:
 
 
 def _print_tables(rows: list[dict]) -> None:
-    for kind in ("retrieval", "orchestration"):
+    for kind in ("retrieval", "retrieval_production", "orchestration"):
         subset = [row for row in rows if row["kind"] == kind]
         if not subset:
             continue
         columns = [column for column in subset[0]
-                   if column not in {"kind", "numeric_failures"}]
+                   if column not in {"kind", "numeric_failures", "accession_drift",
+                                     "unanswerable_outcomes"}]
         print("\n| " + " | ".join(columns) + " |")
         print("|" + "|".join("---" for _ in columns) + "|")
         for row in subset:

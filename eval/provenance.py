@@ -58,6 +58,7 @@ def benchmark_configuration(settings: Any) -> dict[str, Any]:
         },
         "embedding_dimension": settings.embed_dim,
         "web_enrichment": False,
+        "structured_generation": getattr(settings, "structured_generation", None),
     }
 
 
