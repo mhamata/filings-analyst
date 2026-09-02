@@ -31,7 +31,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-from fa import db, facts, tier2
+from fa import db, facts, fiscal, tier2
 from fa.config import settings
 from fa.embeddings import get_embeddings
 from fa.model_budget import provider_max_retries
@@ -52,6 +52,8 @@ class AnswerState(TypedDict, total=False):
     draft: str
     feedback: str
     retries: int
+    failure_count: int | None      # problems in the last verified draft
+    omitted_sentences: int         # sentences salvage removed from the answer
     answer: str
     citations: list[dict]
     suggestions: list[str]
@@ -408,6 +410,31 @@ def _ingested_companies() -> dict[str, tuple[int, str]]:
         conn.close()
 
 
+def _fiscal_year_end_months() -> dict[str, int]:
+    """Ticker -> fiscal year-end month from SEC's submissions MMDD field.
+
+    Failure-tolerant on purpose: without it, period resolution falls back to
+    calendar quarters, which is the pre-existing behavior.
+    """
+    try:
+        conn = db.connect()
+        try:
+            rows = conn.execute(
+                """select ct.ticker, c.fiscal_year_end
+                   from company_tickers ct
+                   join companies c on c.cik = ct.cik""").fetchall()
+        finally:
+            conn.close()
+        months: dict[str, int] = {}
+        for ticker, mmdd in rows:
+            month = fiscal.fiscal_year_end_month(mmdd)
+            if month:
+                months[str(ticker)] = month
+        return months
+    except Exception:
+        return {}
+
+
 def _explicit_period_end(question: str) -> str | None:
     iso = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", question)
     if iso:
@@ -656,8 +683,35 @@ def analyze(state: AnswerState) -> dict:
         except (TypeError, ValueError):
             analysis["period_end"] = None
     explicit_frame = _explicit_calendar_frame(question)
+    explicit_quarters = _explicit_quarters(question)
+    if not explicit_frame and len(explicit_quarters) == 1:
+        (quarter_year, quarter_number), = explicit_quarters
+        explicit_frame = f"CY{quarter_year}Q{quarter_number}"
+    fiscal_year_ends = _fiscal_year_end_months()
+    analysis["fiscal_year_end_months"] = {
+        ticker: fiscal_year_ends[ticker]
+        for ticker in analysis["tickers"] if ticker in fiscal_year_ends
+    }
+    analysis["fiscal_quarter"] = None
     if explicit_frame:
         analysis["calendar_frame"] = explicit_frame
+        frame_match = re.fullmatch(r"CY(20\d{2})Q([1-4])", explicit_frame)
+        fiscal_months = [
+            month for month in analysis["fiscal_year_end_months"].values()
+            if month != 12
+        ]
+        if (frame_match and fiscal_months and len(analysis["tickers"]) == 1
+                and not fiscal.label_is_calendar(question)):
+            # Filers label quarters by their own fiscal calendar: "Apple Q3
+            # 2025" is Apple's third fiscal quarter, which ended June 28, 2025
+            # and which the SEC frames as CY2025Q2. Only the word "calendar"
+            # keeps the calendar reading. Comparisons stay on SEC frames.
+            analysis["fiscal_quarter"] = {
+                "year": int(frame_match.group(1)),
+                "quarter": int(frame_match.group(2)),
+                "fiscal_year_end_month": fiscal_months[0],
+            }
+            analysis["calendar_frame"] = None
     if simple_latest_revenue:
         # This picker-scoped question is fully deterministic; a transient
         # analyzer classification must not turn it out of scope.
@@ -717,6 +771,7 @@ def analyze(state: AnswerState) -> dict:
     # for conversation memory; without this, a later narrative turn inherits an
     # earlier turn's facts and blocks (phantom [F] citations, inflated sources).
     return {"analysis": analysis, "retries": 0, "facts_payload": None,
+            "failure_count": None, "omitted_sentences": 0,
             "blocks": [], "draft": "", "feedback": "", "enrichment": None,
             "selected_accessions": [], "verification_failed": False,
             "evidence_unavailable": False,
@@ -724,9 +779,23 @@ def analyze(state: AnswerState) -> dict:
             "latest_filing_status": None}
 
 
+def _default_period_type(analysis: dict, question: str) -> str:
+    """A bare year ("revenue in 2024") asks for the annual figure, not four
+    quarters; anything naming a quarter or months stays quarterly."""
+    if (analysis.get("fiscal_year") and not analysis.get("latest")
+            and not analysis.get("calendar_frame")
+            and not analysis.get("fiscal_quarter")
+            and not _explicit_quarters(question)
+            and not re.search(r"\bquarter(?:ly|s)?\b|\bq[1-4]\b|\bmonths?\b",
+                              question, re.IGNORECASE)):
+        return "annual"
+    return "quarter"
+
+
 def facts_node(state: AnswerState) -> dict:
     analysis = state["analysis"]
-    period = analysis.get("period_type") or "quarter"
+    period = analysis.get("period_type") or _default_period_type(
+        analysis, state.get("standalone_question", ""))
     requested_metrics = [
         candidate for candidate in (analysis.get("metrics") or [])
         if candidate in facts.METRICS
@@ -833,10 +902,15 @@ def facts_node(state: AnswerState) -> dict:
     finally:
         conn.close()
     evidence_number = 1
+    fiscal_months = analysis.get("fiscal_year_end_months") or {}
     for company in per_company:
         for result in company.get("results", []):
             result["evidence_id"] = f"F{evidence_number}"
             evidence_number += 1
+            # The verifier reads fiscal quarter labels ("Q3 2025") against
+            # this company's own calendar.
+            result.setdefault("fiscal_year_end_month", fiscal_months.get(
+                str(result.get("ticker") or company.get("ticker") or "")))
     payload = {"metric": metric, "period": period, "frame": frame,
                "per_company": per_company}
     has_any = any(company.get("results") for company in per_company)
@@ -868,6 +942,30 @@ def _public_fact(result: dict, ticker: str, company_name: str) -> dict:
     }
 
 
+def _result_end_date(result: dict) -> date | None:
+    try:
+        return date.fromisoformat(
+            str(result.get("end") or result.get("end_date") or ""))
+    except ValueError:
+        return None
+
+
+def _result_in_fiscal_quarter(result: dict, fiscal_quarter: dict) -> bool:
+    end = _result_end_date(result)
+    return end is not None and fiscal.in_fiscal_quarter(
+        end, int(fiscal_quarter["fiscal_year_end_month"]),
+        int(fiscal_quarter["year"]), int(fiscal_quarter["quarter"]))
+
+
+def _fact_year_end_month(fact: dict, analysis: dict) -> int | None:
+    month = fact.get("fiscal_year_end_month")
+    if month:
+        return int(month)
+    months = analysis.get("fiscal_year_end_months") or {}
+    month = months.get(str(fact.get("ticker") or ""))
+    return int(month) if month else None
+
+
 def _scope_fact_results(results: list[dict], analysis: dict) -> list[dict]:
     """Apply the question's period constraint before generation or verification."""
     if not results:
@@ -876,6 +974,10 @@ def _scope_fact_results(results: list[dict], analysis: dict) -> list[dict]:
     if period_end:
         return [result for result in results
                 if str(result.get("end") or result.get("end_date") or "") == period_end]
+    fiscal_quarter = analysis.get("fiscal_quarter")
+    if fiscal_quarter:
+        return [result for result in results
+                if _result_in_fiscal_quarter(result, fiscal_quarter)]
     frame = analysis.get("calendar_frame")
     if frame:
         framed = [result for result in results if result.get("frame") == frame]
@@ -899,12 +1001,17 @@ def _scope_fact_results(results: list[dict], analysis: dict) -> list[dict]:
     if fiscal_year:
         scoped = []
         for result in results:
-            end = str(result.get("end") or result.get("end_date") or "")
-            try:
-                if date.fromisoformat(end).year == int(fiscal_year):
-                    scoped.append(result)
-            except ValueError:
+            end = _result_end_date(result)
+            if end is None:
                 continue
+            month = _fact_year_end_month(result, analysis)
+            if month:
+                # "Fiscal 2025" spans the filer's own year, not the calendar
+                # year: Microsoft's ended June 30, 2025.
+                if fiscal.in_fiscal_year(end, month, int(fiscal_year)):
+                    scoped.append(result)
+            elif end.year == int(fiscal_year):
+                scoped.append(result)
         return scoped
     if analysis.get("latest"):
         return results[:1]
@@ -941,7 +1048,7 @@ def _enrich_narrative_blocks(blocks: list[dict]) -> list[dict]:
         rows = conn.execute(
             """select ch.id, ch.accession, ch.cik, co.ticker, co.name,
                       ch.form, ch.filing_date, ch.report_date,
-                      ch.section_label, d.url
+                      ch.section_label, d.url, co.fiscal_year_end
                from chunks ch
                join companies co on co.cik = ch.cik
                join documents d on d.id = ch.document_id
@@ -970,6 +1077,10 @@ def _enrich_narrative_blocks(blocks: list[dict]) -> list[dict]:
         period_end = _consistent_value(list(fields[6])) if fields else None
         section = _consistent_value(list(fields[7])) if fields else None
         source_url = _consistent_value(list(fields[8])) if fields else None
+        fiscal_year_end_month = (
+            fiscal.fiscal_year_end_month(_consistent_value(list(fields[9])))
+            if fields and len(fields) > 9 else None
+        )
         # The retrieval object already carries these two values. Accept them
         # only when they agree with the stored records (or records are absent).
         if accession and block.get("accession") != accession:
@@ -981,6 +1092,7 @@ def _enrich_narrative_blocks(blocks: list[dict]) -> list[dict]:
         block.update({
             "accession": accession,
             "cik": cik,
+            "fiscal_year_end_month": fiscal_year_end_month,
             "ticker": ticker,
             "company": company,
             "form": form,
@@ -1413,8 +1525,8 @@ def generate(state: AnswerState) -> dict:
                   "incompleteness in the answer]" if block.get("truncated") else "")
         parts.append(f"CONTEXT [{block['n']}] {block['header']}\n{block['text']}{suffix}")
     if state.get("feedback"):
-        parts.append("CORRECTIONS REQUIRED (previous draft had unsupported "
-                     f"numbers): {state['feedback']}")
+        parts.append("CORRECTIONS REQUIRED. The previous draft failed "
+                     f"verification.\n{state['feedback']}")
     response = _model().invoke([
         {"role": "system", "content": GENERATE_SYSTEM},
         {"role": "user", "content": "\n\n".join(parts)},
@@ -1475,7 +1587,8 @@ def fact_answer_discrepancies(
             if claims and not _period_mentioned(clause, fact):
                 unsupported.append(f"[{fact_id}] does not name period {fact.get('end')}")
             for claim in claims:
-                value = _claim_value(claim.group(0))
+                value = _signed_claim_value(
+                    claim.group(0), clause[:claim.start()])
                 if value is None or not _value_matches(
                         value, float(fact["value"]), claim.group(0)):
                     unsupported.append(
@@ -1531,9 +1644,10 @@ def verify(state: AnswerState) -> dict:
         blocks=state.get("blocks", []),
     )
 
-    if unsupported and state.get("retries", 0) < 1:
-        return {"feedback": "; ".join(unsupported)[:800],
-                "retries": state.get("retries", 0) + 1}
+    if unsupported and _should_retry(state, len(unsupported)):
+        return {"feedback": _repair_feedback(unsupported, state["draft"]),
+                "retries": state.get("retries", 0) + 1,
+                "failure_count": len(unsupported)}
     if unsupported:
         return {
             "answer": ("I could not produce an answer whose company, period, value, "
@@ -1676,10 +1790,11 @@ def _verify_narrative(state: AnswerState) -> dict:
 
     if marker_count == 0:
         unsupported.append("the narrative answer did not cite a filing block")
-    if unsupported and state.get("retries", 0) < 1:
+    if unsupported and _should_retry(state, len(unsupported)):
         return {
-            "feedback": "; ".join(dict.fromkeys(unsupported))[:800],
+            "feedback": _repair_feedback(list(dict.fromkeys(unsupported)), draft),
             "retries": state.get("retries", 0) + 1,
+            "failure_count": len(unsupported),
         }
     if unsupported:
         call_only = _question_requests_call_transcript(
@@ -1710,6 +1825,9 @@ def _verify_narrative(state: AnswerState) -> dict:
                     "verification_failed": False,
                     "evidence_unavailable": False,
                     "outside_corpus_transcript": False,
+                    # Surfaced to the reader: silently removed sentences
+                    # were the least honest part of a fail-closed design.
+                    "omitted_sentences": len(dropped_spans),
                 }
         answer = (
             _ATTRIBUTION_UNAVAILABLE_ANSWER
@@ -1750,6 +1868,94 @@ def _claim_value(text: str) -> float | None:
     if "%" in text:
         value /= 100.0
     return value
+
+
+_LOSS_WORDING_RE = re.compile(
+    r"\b(?:net\s+)?loss(?:es)?\s+(?:of|was|were|totaled|totalled|amounted\s+to|"
+    r"at|reached|came\s+to|:)?\s*(?:approximately\s+|about\s+|roughly\s+|"
+    r"nearly\s+)?$"
+    r"|\bnegative\s+$|\bdeficit\s+of\s+$",
+    re.IGNORECASE,
+)
+
+
+def _signed_claim_value(claim: str, preceding: str) -> float | None:
+    """A figure written as a loss in words is negative, as it is in XBRL.
+
+    "a net loss of $1.2 billion" must match a NetIncomeLoss fact of
+    -1,200,000,000; before this, only parentheses or a leading minus counted.
+    """
+    value = _claim_value(claim)
+    if value is not None and value > 0 and _LOSS_WORDING_RE.search(
+            (preceding or "")[-60:]):
+        return -value
+    return value
+
+
+_REPAIR_HINTS = (
+    ("does not name period",
+     "state that fact's exact period end date (for example June 28, 2025) "
+     "in the same sentence as the figure"),
+    ("does not match the requested period",
+     "cite a fact whose period matches the question, or say that period is "
+     "not available"),
+    ("does not name",
+     "name the company and put the metric name immediately before the "
+     "figure, with only words such as 'was', 'were', or 'of' between them"),
+    ("has the wrong unit",
+     "use the fact's unit: dollars for USD facts, 'per share' for EPS, "
+     "'shares' for share counts"),
+    ("does not match [",
+     "use that fact's exact value rounded to one decimal, or cite the fact "
+     "that has this value; write a loss in parentheses or as 'net loss of'"),
+    ("has no exact evidence marker",
+     "cite the [F#] marker whose value this is, or remove the figure"),
+    ("did not cite an exact fact marker", "cite each figure with its [F#] marker"),
+    ("was not attached to a numeric claim",
+     "place the [F#] marker right after the figure it supports"),
+    ("is not present in its cited filing block",
+     "state the figure as the cited passage states it, using the passage's "
+     "own subject words, one figure per sentence, or remove it"),
+    ("is not present with the same subject",
+     "use the passage's own noun and qualifier for that count"),
+    ("must use one exact as-filed integer",
+     "quote the as-filed integer once, unscaled"),
+    ("must include a filing citation",
+     "end each factual sentence with the [n] of the passage supporting it"),
+    ("unknown filing citation", "cite only the numbered CONTEXT blocks provided"),
+    ("attribution is not supported",
+     "attribute a statement to a person only when the cited passage itself "
+     "quotes that person; otherwise present it as the filing's statement"),
+    ("did not cite a filing block", "cite the numbered CONTEXT blocks"),
+)
+
+
+def _repair_hint(problem: str) -> str:
+    for needle, hint in _REPAIR_HINTS:
+        if needle in problem:
+            return hint
+    return "correct or remove this statement"
+
+
+def _repair_feedback(unsupported: list[str], draft: str) -> str:
+    """Turn verifier findings into an edit brief: what failed, how to fix
+    it, and the draft to edit. A bare list of failures made the model start
+    over and repeat the same shape."""
+    lines = ["Fix only the problems listed and keep every other sentence as it is."]
+    for problem in list(dict.fromkeys(unsupported))[:12]:
+        lines.append(f"- {problem} -> {_repair_hint(problem)}")
+    lines.append("PREVIOUS DRAFT (revise it; do not start over):")
+    lines.append((draft or "").strip()[:1800])
+    return "\n".join(lines)[:3000]
+
+
+def _should_retry(state: AnswerState, failures: int) -> bool:
+    """One retry always; a second only when the first one made progress."""
+    retries = state.get("retries", 0)
+    if retries < 1:
+        return True
+    previous = state.get("failure_count")
+    return retries < 2 and previous is not None and failures < previous
 
 
 def _claim_unit_matches(claim: str, fact_unit: str) -> bool:
@@ -1922,16 +2128,36 @@ def _mentioned_metrics(text: str) -> set[str]:
     }
 
 
+_GENERIC_NAME_TOKENS = {
+    "the", "general", "american", "united", "national", "international",
+    "global", "first", "standard", "pacific", "century", "digital", "new",
+}
+
+
+def _leading_name_token(short_company: str) -> str:
+    """The distinctive first word of a company name ("Ford", "Micron"),
+    or "" when it is generic ("General", "American") or too short."""
+    first = re.split(r"[\s,]+", short_company.strip())[0] if short_company else ""
+    first = first.strip(".&'’")
+    if len(first) < 4 or first.casefold() in _GENERIC_NAME_TOKENS:
+        return ""
+    return first
+
+
 def _company_mentioned(text: str, fact: dict) -> bool:
     company = str(fact.get("company") or "")
     short_company = re.sub(
         r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|"
         r"limited|ltd\.?|llc|plc)$",
         "", company, flags=re.IGNORECASE)
+    # Prose says "Ford", not "Ford Motor Co"; the distinctive leading token
+    # is accepted the same way the web-background identity check accepts it.
+    leading = _leading_name_token(short_company)
     return (
         _identifier_mentioned(text, fact.get("ticker"), ticker=True)
         or _identifier_mentioned(text, company, ticker=False)
         or _identifier_mentioned(text, short_company, ticker=False)
+        or (bool(leading) and _identifier_mentioned(text, leading, ticker=False))
     )
 
 
@@ -1942,6 +2168,14 @@ _STRUCTURED_PREFIX_WORDS = {
     "january", "february", "of", "on", "period", "q", "quarter",
     "reported", "s", "the", "three", "six", "nine", "twelve", "months",
     "month", "year",
+    # Ordinary ways to introduce a headline figure. None of these words can
+    # change which quantity is being stated, so they must not fail a sentence
+    # such as "Apple's total net sales for the quarter were $94.0 billion".
+    "total", "consolidated", "gaap", "quarterly", "annual", "a", "an",
+    "and", "its", "their", "latest", "most", "recent", "recently", "newest",
+    "first", "second", "third", "fourth", "q1", "q2", "q3", "q4", "cy",
+    "calendar", "posted", "generated", "recorded", "delivered", "reports",
+    "reporting", "approximately", "about", "roughly", "nearly", "record",
 }
 _STRUCTURED_CONNECTOR_WORDS = _STRUCTURED_PREFIX_WORDS | {
     "amounted", "are", "is", "reached", "stood", "to", "totaled",
@@ -1951,6 +2185,8 @@ _STRUCTURED_CONNECTOR_WORDS = _STRUCTURED_PREFIX_WORDS | {
     # change what quantity is being stated.
     "its", "latest", "newest", "filing", "filed", "form", "report",
     "quarterly", "annual", "k",
+    "came", "which", "that", "totaling", "totalling", "equaled",
+    "equalled", "hit",
 }
 
 
@@ -2027,6 +2263,27 @@ def _period_mentioned(text: str, fact: dict) -> bool:
     period_label = str(fact.get("period_label") or "")
     if period_label and period_label.lower() in lowered:
         return True
+    # Quarter labels are read on the filer's own calendar: "Q3 2025" names
+    # Apple's quarter ended June 28, 2025.
+    quarters = _explicit_quarters(text)
+    if quarters and quarters & _date_quarters(
+            {end}, fact.get("fiscal_year_end_month")):
+        return True
+    fiscal_years = {
+        int(year) for year in re.findall(
+            r"\b(?:fy|fiscal(?:\s+year)?|year|annual)\s*(20\d{2})\b", lowered)
+    }
+    if fiscal_years:
+        start = str(fact.get("start") or fact.get("start_date") or "")
+        try:
+            fact_end = date.fromisoformat(end)
+            annual = bool(start) and (fact_end - date.fromisoformat(start)).days >= 350
+        except ValueError:
+            annual = False
+        if annual and fiscal.fiscal_label(
+                fact_end, int(fact.get("fiscal_year_end_month") or 12)
+        )[0] in fiscal_years:
+            return True
     return False
 
 
@@ -2035,6 +2292,9 @@ def _fact_satisfies_question(fact: dict, analysis: dict) -> bool:
     fact_end = str(fact.get("end") or "")
     if requested_end and fact_end != requested_end:
         return False
+    fiscal_quarter = analysis.get("fiscal_quarter")
+    if fiscal_quarter:
+        return _result_in_fiscal_quarter(fact, fiscal_quarter)
     requested_frame = analysis.get("calendar_frame")
     if requested_frame:
         if fact.get("frame") == requested_frame:
@@ -2051,9 +2311,13 @@ def _fact_satisfies_question(fact: dict, analysis: dict) -> bool:
     fiscal_year = analysis.get("fiscal_year")
     if fiscal_year:
         try:
-            return date.fromisoformat(fact_end).year == int(fiscal_year)
+            fact_date = date.fromisoformat(fact_end)
         except ValueError:
             return str(fiscal_year) in str(fact.get("period_label") or "")
+        month = _fact_year_end_month(fact, analysis)
+        if month:
+            return fiscal.in_fiscal_year(fact_date, month, int(fiscal_year))
+        return fact_date.year == int(fiscal_year)
     return True
 
 
@@ -2496,6 +2760,9 @@ def _count_subject_terms(text: str, count: str, block: dict) -> set[str]:
 
 
 def _analysis_count_quarter(analysis: dict, block: dict) -> tuple[int, int] | None:
+    fiscal_quarter = analysis.get("fiscal_quarter")
+    if fiscal_quarter:
+        return int(fiscal_quarter["year"]), int(fiscal_quarter["quarter"])
     frame = str(analysis.get("calendar_frame") or "")
     frame_match = re.fullmatch(r"CY(20\d{2})Q([1-4])", frame, re.IGNORECASE)
     if frame_match:
@@ -2504,11 +2771,8 @@ def _analysis_count_quarter(analysis: dict, block: dict) -> tuple[int, int] | No
     period = str(analysis.get("period_end") or "")
     if not period and analysis.get("latest"):
         period = str(block.get("period_end") or block.get("period") or "")
-    try:
-        parsed = date.fromisoformat(period)
-    except ValueError:
-        return None
-    return parsed.year, (parsed.month - 1) // 3 + 1
+    quarters = _date_quarters({period}, block.get("fiscal_year_end_month"))
+    return next(iter(quarters), None)
 
 
 def _flattened_count_matches_query_scope(
@@ -2573,25 +2837,10 @@ def _context_supports_count(count_match, sentence: str,
             evidence_value = int(evidence_match.group(0).replace(",", ""))
             if evidence_value != claim_value:
                 continue
-            evidence_context = _table_count_context(block_text, evidence_match)
-            flattened_context = None
+            evidence_context, flattened_context = _evidence_count_context(
+                block_text, evidence_match)
             if evidence_context is None:
-                flattened_context = _flattened_vehicle_count_context(
-                    block_text, evidence_match
-                )
-                if (
-                    flattened_context is None
-                    and _count_is_in_flattened_vehicle_row(
-                        block_text,
-                        evidence_match,
-                    )
-                ):
-                    continue
-                evidence_context = flattened_context
-            if evidence_context is None:
-                evidence_context = _bounded_count_clause(
-                    block_text, evidence_match.start(), evidence_match.end()
-                )
+                continue
             if _financial_subject_spans(evidence_context):
                 continue
             if flattened_context is not None and not _flattened_count_matches_query_scope(
@@ -2608,11 +2857,94 @@ def _context_supports_count(count_match, sentence: str,
             claim_qualifiers = claim_terms - _COUNT_GENERIC_TERMS
             evidence_qualifiers = evidence_terms - _COUNT_GENERIC_TERMS
             if claim_qualifiers or evidence_qualifiers:
-                if claim_qualifiers == evidence_qualifiers:
+                if not _count_qualifier_conflict(
+                        claim_terms, evidence_terms, claim_value,
+                        block_text, block):
                     return True
                 continue
             if claim_terms & evidence_terms:
                 return True
+    return False
+
+
+# Hedges that never change which count is meant, and the default reading of
+# an unqualified count (the total row).
+_COUNT_HEDGE_TERMS = {
+    "had", "has", "have", "approximately", "about", "roughly", "nearly",
+    "employed", "employs", "including", "some", "over", "more", "than",
+}
+_COUNT_DEFAULT_TERMS = {"total", "totals", "overall"}
+
+
+def _evidence_count_context(block_text: str, count_match) -> tuple[str | None, str | None]:
+    """(context, flattened_context) for one count in a passage.
+
+    Table rows and flattened vehicle rows get their own row context so a
+    count is never read with its neighbours' labels; loose prose falls back
+    to the bounded clause. A count inside a flattened vehicle row that yields
+    no row context returns (None, None): it must never use the loose fallback.
+    """
+    context = _table_count_context(block_text, count_match)
+    flattened_context = None
+    if context is None:
+        flattened_context = _flattened_vehicle_count_context(block_text, count_match)
+        if flattened_context is None and _count_is_in_flattened_vehicle_row(
+                block_text, count_match):
+            return None, None
+        context = flattened_context
+    if context is None:
+        context = _bounded_count_clause(block_text, count_match.start(), count_match.end())
+    return context, flattened_context
+
+
+def _other_count_terms(block_text: str, claim_value: int, block: dict):
+    """Full subject-term sets of the passage's counts with another value."""
+    for other in _plain_count_matches(block_text):
+        if int(other.group(0).replace(",", "")) == claim_value:
+            continue
+        context, _flattened = _evidence_count_context(block_text, other)
+        if context is None:
+            continue
+        yield _count_subject_terms(context, other.group(0), block)
+
+
+def _count_qualifier_conflict(claim_terms: set[str], evidence_terms: set[str],
+                              claim_value: int, block_text: str,
+                              block: dict) -> bool:
+    """Reject a count only when its wording points at a different figure.
+
+    Paraphrase is not a conflict: "has about 164,000 employees" supports
+    "had approximately 164,000 full-time equivalent employees". A conflict is
+    one of three things, judged against the passage's other counts of the
+    same kind (its alternative referents): the claim carries another row's
+    label (calling the Model 3/Y figure the total); the claim uses a word the
+    passage attaches to another count; or the claim drops a qualifier that
+    distinguishes this row from the alternatives (calling the Model 3/Y
+    figure simply "deliveries"). A row's own value in other quarters is the
+    same subject, not an alternative.
+    """
+    generic_claim = claim_terms & _COUNT_GENERIC_TERMS
+    claim_raw = claim_terms - _COUNT_GENERIC_TERMS - _COUNT_HEDGE_TERMS
+    evidence_raw = evidence_terms - _COUNT_GENERIC_TERMS - _COUNT_HEDGE_TERMS
+    alternatives: list[set[str]] = []
+    everything_else: set[str] = set()
+    for other_terms in _other_count_terms(block_text, claim_value, block):
+        other_raw = other_terms - _COUNT_GENERIC_TERMS - _COUNT_HEDGE_TERMS
+        if other_raw == evidence_raw:
+            continue
+        everything_else |= other_raw
+        generic_other = other_terms & _COUNT_GENERIC_TERMS
+        if (generic_other & generic_claim) or not (generic_other or generic_claim):
+            alternatives.append(other_raw)
+    for alternative in alternatives:
+        if alternative and alternative <= claim_raw and not alternative <= evidence_raw:
+            return True
+    if (claim_raw - evidence_raw) & everything_else:
+        return True
+    if alternatives:
+        common = set.intersection(*alternatives)
+        distinguishing = (evidence_raw - _COUNT_DEFAULT_TERMS) - common
+        return bool(distinguishing - claim_raw)
     return False
 
 
@@ -2922,8 +3254,24 @@ def _context_supports_question_attribution(
     return False
 
 
+_COMPARATIVE_CONNECTOR_RE = re.compile(
+    r"\b(?:as\s+)?(?:compared\s+(?:to|with)|versus|vs\.?|up\s+from|down\s+from|"
+    r"from)\b",
+    re.IGNORECASE,
+)
+
+
 def _local_numeric_clauses(text: str):
-    """Yield one bounded clause for each unambiguous numeric evidence token."""
+    """Yield (clause, figure, window) for every numeric evidence token.
+
+    Comparative filing sentences carry several figures: "Net sales increased
+    8% to $94.9 billion compared to $85.8 billion". Each figure is checked
+    with the clause (for its subject and labels) and a window bounded by the
+    neighbouring figures (for its own period words and unit), so a year-ago
+    comparative can neither lend its period to the headline figure nor be
+    dismissed along with it. Before this, a clause with two figures could
+    support nothing, which rejected most of MD&A.
+    """
     for sentence_match in _sentence_matches(text):
         sentence = sentence_match.group(0)
         parts = re.split(
@@ -2933,9 +3281,21 @@ def _local_numeric_clauses(text: str):
         )
         for part in parts:
             claims = list(_CLAIM_RE.finditer(part))
-            if len(claims) != 1:
+            if not claims:
                 continue
-            yield part, claims[0].group(0)
+            # The text between two figures belongs to the earlier one ("$94.0
+            # billion for the third quarter of 2025") up to a comparative
+            # connector, which opens the later figure's window ("compared to
+            # $85.8 billion in the same quarter a year ago").
+            boundaries = [0]
+            for earlier, later in zip(claims, claims[1:]):
+                gap = part[earlier.end():later.start()]
+                connector = _COMPARATIVE_CONNECTOR_RE.search(gap)
+                boundaries.append(
+                    earlier.end() + (connector.start() if connector else len(gap)))
+            boundaries.append(len(part))
+            for index, claim in enumerate(claims):
+                yield part, claim.group(0), part[boundaries[index]:boundaries[index + 1]]
 
 
 def _block_matches_named_company(sentence: str, block: dict, blocks: list[dict]) -> bool:
@@ -3040,14 +3400,19 @@ def _explicit_durations(text: str) -> set[tuple[str, int]]:
     return durations
 
 
-def _date_quarters(values: set[str]) -> set[tuple[int, int]]:
+def _date_quarters(values: set[str],
+                   fiscal_year_end_month: int | None = None) -> set[tuple[int, int]]:
+    """Quarter labels for period-end dates, on the filer's calendar when known."""
     quarters: set[tuple[int, int]] = set()
     for value in values:
         try:
             parsed = date.fromisoformat(value)
         except ValueError:
             continue
-        quarters.add((parsed.year, (parsed.month - 1) // 3 + 1))
+        if fiscal_year_end_month:
+            quarters.add(fiscal.fiscal_label(parsed, int(fiscal_year_end_month)))
+        else:
+            quarters.add((parsed.year, (parsed.month - 1) // 3 + 1))
     return quarters
 
 
@@ -3077,24 +3442,29 @@ def _block_matches_named_period(sentence: str, local_evidence: str, block: dict)
     except ValueError:
         period_date = None
 
+    year_end_month = block.get("fiscal_year_end_month")
     if claim_dates:
         if evidence_dates:
             return bool(claim_dates & evidence_dates)
         if evidence_quarters:
-            return bool(_date_quarters(claim_dates) & evidence_quarters)
+            return bool(_date_quarters(claim_dates, year_end_month) & evidence_quarters)
+        if evidence_years and not ({date.fromisoformat(value).year for value in claim_dates}
+                                   & evidence_years):
+            return False
         return period in claim_dates
 
     if claim_quarters:
         if evidence_dates:
-            return bool(claim_quarters & _date_quarters(evidence_dates))
+            return bool(claim_quarters & _date_quarters(evidence_dates, year_end_month))
         if evidence_quarters:
             return bool(claim_quarters & evidence_quarters)
+        # A window that names only a year ("in the same period of 2024")
+        # cannot support a claim about a different year's quarter.
+        if evidence_years and not ({year for year, _ in claim_quarters} & evidence_years):
+            return False
         if period_date is None:
             return False
-        return (
-            period_date.year,
-            (period_date.month - 1) // 3 + 1,
-        ) in claim_quarters
+        return bool(_date_quarters({period}, year_end_month) & claim_quarters)
 
     if evidence_dates:
         return bool(claim_years & {date.fromisoformat(value).year
@@ -3106,9 +3476,122 @@ def _block_matches_named_period(sentence: str, local_evidence: str, block: dict)
     return period_date is not None and period_date.year in claim_years
 
 
+def _claim_unit_kind(claim: str, context: str) -> str:
+    """The unit of one figure: the token plus the words right after it, up to
+    the next figure. A sentence-wide reading made "rose 8% to $94.9 billion"
+    invalid because it mixes percent and dollars."""
+    position = context.find(claim)
+    if position < 0:
+        return _unit_kind(claim)
+    after = context[position + len(claim):]
+    following = _CLAIM_RE.search(after)
+    tail = after[:following.start()] if following else after
+    return _unit_kind(f"{claim} {tail[:24]}")
+
+
+# Words that place or hedge a figure without naming what it measures. They are
+# ignored when deciding whether an answer sentence and a filing clause are
+# talking about the same thing.
+_INCIDENTAL_WORDS = {
+    "january", "february", "march", "april", "may", "june", "july", "august",
+    "september", "october", "november", "december", "jan", "feb", "mar",
+    "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+    "first", "second", "third", "fourth", "q1", "q2", "q3", "q4", "fy", "cy",
+    "fiscal", "calendar", "ended", "ending", "ends", "compared", "versus",
+    "vs", "prior", "previous", "same", "period", "periods", "respectively",
+    "approximately", "about", "roughly", "nearly", "earlier", "ago", "last",
+    "latest", "most", "recent", "recently", "percentage", "percent", "points",
+    "basis", "record", "level", "levels", "reached", "grew", "climbed",
+    "declined", "dropped", "came", "totaled", "totalled", "stood", "hit",
+    "posted", "generated", "recorded", "reports", "reporting", "which",
+    "that", "this", "these", "those", "than", "up", "down", "into", "over",
+    "under", "primarily", "mainly", "driven", "due", "reflecting",
+}
+_FINANCIAL_MODIFIER_WORDS = {
+    word
+    for phrases in _FINANCIAL_MODIFIER_TERMS.values()
+    for phrase in phrases
+    for word in re.findall(r"[a-z][a-z&-]*", phrase)
+}
+_COMPARATIVE_LEAD_RE = re.compile(
+    r"^\W*(?:as\s+)?(?:compared\s+(?:to|with)|versus|vs\.?|up\s+from|"
+    r"down\s+from|from)\b",
+    re.IGNORECASE,
+)
+_RELATIVE_PERIOD_RE = re.compile(
+    r"\b(?:prior|previous|preceding|earlier|ago|year-ago|year-earlier|"
+    r"compared|versus|vs\.?|up\s+from|down\s+from|last\s+year|a\s+year)\b"
+    r"|\bfrom\s+\$?\d",
+    re.IGNORECASE,
+)
+
+
+def _label_words(text: str) -> set[str]:
+    return {
+        word
+        for _label, start, end in _financial_subject_spans(text)
+        for word in re.findall(r"[a-z][a-z&-]*", text[start:end].casefold())
+    }
+
+
+def _capitalized_terms(sentence: str, block: dict) -> set[str]:
+    """Casefolded words with a capital letter, excluding the sentence opener."""
+    cleaned = _without_block_identity(
+        re.sub(r"\[(?:F|W)?\d+\]", " ", sentence), block).strip()
+    tokens = re.findall(r"[A-Za-z][A-Za-z&-]*", cleaned)
+    return {
+        token.casefold() for token in tokens[1:]
+        if any(character.isupper() for character in token)
+    }
+
+
+def _qualifier_conflict(sentence: str, clause: str, window: str,
+                        evidence_claim: str, block: dict) -> bool:
+    """Do the answer sentence and the filing clause describe different figures?
+
+    Requiring the two word sets to be equal rejected every paraphrase and
+    contradicted the prompt's "translate, never transcribe" rule. A conflict
+    is now one of two things: a word in the answer that the passage attaches
+    to some other figure, or that is a proper name absent from the matched
+    clause (iPhone against Mac); or a word the passage places before this
+    figure to narrow it that the answer drops (Services net sales reported as
+    net sales).
+    """
+    claim_qualifiers = _subject_qualifiers(sentence, block) - _INCIDENTAL_WORDS
+    evidence_qualifiers = _subject_qualifiers(clause, block) - _INCIDENTAL_WORDS
+    stray = claim_qualifiers - evidence_qualifiers
+    if stray:
+        elsewhere = (_subject_qualifiers(block.get("text", ""), block)
+                     - evidence_qualifiers)
+        if stray & (elsewhere | _capitalized_terms(sentence, block)):
+            return True
+    position = window.find(evidence_claim)
+    prefix = window[:position] if position >= 0 else window
+    prefix_terms = (
+        _subject_terms(_without_block_identity(prefix, block))
+        - _INCIDENTAL_WORDS - _FINANCIAL_MODIFIER_WORDS - _label_words(prefix)
+    )
+    claim_terms = _subject_terms(_without_block_identity(sentence, block))
+    return bool(prefix_terms - claim_terms)
+
+
+def _comparative_window_ok(sentence: str, window: str) -> bool:
+    """A figure introduced by "compared to" belongs to another period. The
+    answer may use it only while saying so, or while the window itself names
+    the period (which the period check then enforces)."""
+    if not _COMPARATIVE_LEAD_RE.match(window):
+        return True
+    if (_explicit_dates(window) or _explicit_quarters(window)
+            or re.search(r"\b20\d{2}\b", window)):
+        return True
+    return bool(_RELATIVE_PERIOD_RE.search(sentence))
+
+
 def _context_supports_claim(claim: str, sentence: str,
                             blocks: list[dict]) -> bool:
-    claim_value = _claim_value(claim)
+    claim_position = sentence.find(claim)
+    claim_value = _signed_claim_value(
+        claim, sentence[:claim_position] if claim_position >= 0 else "")
     if claim_value is None:
         return False
     cited = {int(number) for number in re.findall(r"\[(\d+)\]", sentence)}
@@ -3117,34 +3600,37 @@ def _context_supports_claim(claim: str, sentence: str,
     if len(claim_subject_spans) > 1:
         return False
     claim_financial_labels = _financial_subject_labels(sentence)
-    claim_unit = _unit_kind(sentence)
-    if not claim_terms:
+    claim_unit = _claim_unit_kind(claim, sentence)
+    if not claim_terms or claim_unit == "invalid":
         return False
     for block in blocks:
         if block.get("n") not in cited:
             continue
         if not _block_matches_named_company(sentence, block, blocks):
             continue
-        for local_evidence, evidence_claim in _local_numeric_clauses(
+        for clause, evidence_claim, window in _local_numeric_clauses(
             block.get("text", "")
         ):
-            if len(_financial_subject_spans(local_evidence)) > 1:
+            if len(_financial_subject_spans(clause)) > 1:
                 continue
-            evidence_value = _claim_value(evidence_claim)
+            evidence_position = window.find(evidence_claim)
+            evidence_value = _signed_claim_value(
+                evidence_claim,
+                window[:evidence_position] if evidence_position >= 0 else "")
             if evidence_value is None or not _value_matches(claim_value, evidence_value):
                 continue
-            if claim_unit == "invalid" or claim_unit != _unit_kind(local_evidence):
+            if claim_unit != _claim_unit_kind(evidence_claim, window):
                 continue
-            evidence_financial_labels = _financial_subject_labels(local_evidence)
-            if claim_financial_labels != evidence_financial_labels:
+            if claim_financial_labels != _financial_subject_labels(clause):
                 continue
-            claim_qualifiers = _subject_qualifiers(sentence, block)
-            evidence_qualifiers = _subject_qualifiers(local_evidence, block)
-            if claim_qualifiers != evidence_qualifiers:
+            if _qualifier_conflict(sentence, clause, window, evidence_claim, block):
                 continue
-            if not claim_financial_labels and not claim_qualifiers:
+            if not claim_financial_labels and not (
+                    _subject_qualifiers(sentence, block) - _INCIDENTAL_WORDS):
                 continue
-            if not _block_matches_named_period(sentence, local_evidence, block):
+            if not _comparative_window_ok(sentence, window):
+                continue
+            if not _block_matches_named_period(sentence, window, block):
                 continue
             return True
     return False

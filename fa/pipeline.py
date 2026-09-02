@@ -913,6 +913,9 @@ def _public_result(merged: dict, *, context_ticker: str | None, started: float,
         "usage": usage,
         "cache_hit": False,
         "conversation_continuable": not standalone,
+        # Sentences the narrative verifier removed rather than refuse; shown
+        # to the reader so a trimmed answer never passes as a complete one.
+        "omitted_sentences": int(merged.get("omitted_sentences") or 0),
     }
 
 

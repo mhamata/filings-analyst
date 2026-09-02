@@ -2684,6 +2684,7 @@ def test_narrative_block_identity_comes_from_every_stored_chunk(monkeypatch):
         "chunk_ids": [41, 42],
         "url": "https://www.sec.gov/Archives/edgar/data/320193/source.htm",
         "cik": 320193,
+        "fiscal_year_end_month": None,
         "ticker": "AAPL",
         "company": "Apple Inc.",
         "form": "10-Q",

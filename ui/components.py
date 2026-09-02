@@ -923,6 +923,14 @@ def answer_card(result: dict, index: int) -> None:
         f'<div class="fa-answer"><div class="head">{badges}{meta}</div>'
         f'<div class="body">{_decorate(str(result.get("answer") or ""), source_prefix, citation_markers)}</div></div>',
         unsafe_allow_html=True)
+    omitted = int(result.get("omitted_sentences") or 0)
+    if omitted:
+        noun = "sentence was" if omitted == 1 else "sentences were"
+        st.markdown(
+            f'<div class="fa-omitted">{omitted} {noun} removed from this answer '
+            f'because a figure or attribution could not be verified against the '
+            f'cited passage.</div>',
+            unsafe_allow_html=True)
 
     enrichment = result.get("enrichment")
     if enrichment and enrichment.get("text"):
