@@ -2343,6 +2343,7 @@ def _verify_narrative(state: AnswerState) -> dict:
     unsupported_attribution = False
     marker_count = 0
     list_heading = ""
+    list_heading_markers: list[int] = []
     dropped_spans: list[tuple[int, int]] = []
     question_attribution_unsupported = False
     question_attribution = _question_person_attribution(
@@ -2391,6 +2392,13 @@ def _verify_narrative(state: AnswerState) -> dict:
                 _event("quote_verbatim", "pass", sentence, blocks,
                        token=str(quote.get("span") or "")[:80], block=quote.get("block"))
         markers = [int(number) for number in re.findall(r"\[(\d+)\]", sentence)]
+        is_list_item = bool(re.match(r"^\s*(?:[-*\u2022]|\d+[.)])\s+", sentence))
+        if is_list_item and not markers and list_heading_markers:
+            # "Alphabet's filings discuss these matters: [2]" followed by
+            # "- Shopping: ..." - the heading's citation scopes its list, so
+            # an item without its own marker is checked against that block.
+            markers = list(list_heading_markers)
+            sentence = f"{sentence} " + " ".join(f"[{number}]" for number in markers)
         marker_count += len(markers)
         invalid = [number for number in markers if number not in valid_numbers]
         if invalid:
@@ -2401,11 +2409,9 @@ def _verify_narrative(state: AnswerState) -> dict:
                    token=", ".join(f"[{number}]" for number in invalid),
                    reason="citation marker names no context block")
         plain = re.sub(r"\[(?:F)?\d+\]", "", sentence).strip(" -\t")
-        is_list_item = bool(re.match(
-            r"^\s*(?:[-*•]|\d+[.)])\s+", sentence
-        ))
         if not is_list_item:
             list_heading = plain if plain.endswith(":") else ""
+            list_heading_markers = list(markers) if plain.endswith(":") else []
         period_context = (
             f"{list_heading} {sentence}" if is_list_item and list_heading
             else sentence
@@ -4639,13 +4645,18 @@ def _stem(word: str) -> str:
     """A light stem for word-set comparison: expected, expects, expecting and
     expect are one word; so are recognized and recognize. Not a linguistic
     stemmer, just enough that inflection never reads as a different subject."""
+    stem = word
     for suffix in ("ing", "ied", "ies", "ed", "es", "s"):
         if word.endswith(suffix) and len(word) - len(suffix) >= 4:
             stem = word[:-len(suffix)]
-            if suffix == "ied" or suffix == "ies":
+            if suffix in ("ied", "ies"):
                 stem += "y"
-            return stem
-    return word
+            break
+    # recognize / recognized both become "recogniz"; expense stays distinct
+    # from expend because only a trailing "e" is dropped.
+    if stem.endswith("e") and len(stem) > 4:
+        stem = stem[:-1]
+    return stem
 
 
 def _stems(words) -> set[str]:

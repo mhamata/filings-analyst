@@ -168,3 +168,36 @@ def test_rounded_figure_and_inflected_verbs_bind():
     second = ("Tesla said it expected to recognize $4.6 billion of this amount in the next 12 months, with the rest "
               "recognized over the remaining performance obligation period. [6]")
     assert graph._context_supports_claim("$4.6 billion", second, [TSLA_RPO])
+
+
+def test_stems_unify_inflections_without_merging_distinct_words():
+    assert graph._stem("recognize") == graph._stem("recognized") == graph._stem("recognizes")
+    assert graph._stem("expected") == graph._stem("expect") == graph._stem("expects")
+    assert graph._stem("increase") == graph._stem("increased")
+    assert graph._stem("expense") != graph._stem("expend")
+
+
+GOOG_PLAY = _block(2, (
+    "Google Play: In July 2021, a number of state Attorneys General filed a lawsuit alleging that Android and "
+    "Google Play violated U.S. antitrust laws and state antitrust and consumer protection laws. In September 2023, "
+    "we reached a settlement in principle with 50 state Attorneys General and three territories and recognized a "
+    "charge. In May 2024, we funded the settlement amount to an escrow agent."),
+    header="Alphabet Inc. | 10-K (period ended 2024-12-31, FY2024) | 8: Notes", company="Alphabet Inc.",
+    ticker="GOOGL", period_end="2024-12-31", fiscal_year_end_month=12)
+
+
+def test_list_items_inherit_the_heading_citation():
+    draft = ("Alphabet's filings discuss these antitrust matters: [2]\n"
+             "- Google Play: The filing says Alphabet reached a settlement in principle in September 2023 with "
+             "50 state Attorneys General and three territories, and funded the settlement amount to an escrow "
+             "agent in May 2024.\n"
+             "- Android: The filing says the appeal remains pending. [2]")
+    state = {"standalone_question": "What antitrust matters does Alphabet discuss?", "draft": draft,
+             "blocks": [GOOG_PLAY], "analysis": {"company_names": ["Alphabet Inc."], "tickers": ["GOOGL"]},
+             "draft_quotes": {}, "draft_figures": {}, "retries": 3, "failure_count": None}
+
+    result = graph._verify_narrative(state)
+
+    assert result["verification_failed"] is False
+    assert result.get("omitted_sentences", 0) == 0
+    assert "50 state Attorneys General" in result["answer"]
