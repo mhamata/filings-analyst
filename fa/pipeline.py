@@ -35,7 +35,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
-from fa import db, facts, model_budget, operations, privacy
+from fa import db, facts, model_budget, operations, privacy, rule_events
 from fa.config import settings
 from fa.edgar_client import EdgarClient
 from fa.feedback import RATING_COMMENT_MAX_CHARS, RATING_REASONS
@@ -1051,6 +1051,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
              else tiers_for(web_tiers or settings.web_source_tiers))
     tiers_token = ENRICH_TIERS.set(tiers)
     partial_token = ENRICH_ON_PARTIAL.set(on_background if enrichment_enabled else None)
+    events_token = rule_events.start()
     budget_token = None
     request_budget: model_budget.RequestModelBudget | None = None
     reservation = _Reservation(False)
@@ -1153,6 +1154,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         ENRICH_ENABLED.reset(enrich_token)
         ENRICH_TIERS.reset(tiers_token)
         ENRICH_ON_PARTIAL.reset(partial_token)
+        collected_events = rule_events.drain(events_token)
         _answer_slots.release()
 
     if merged.get("route") == "out_of_scope":
@@ -1166,6 +1168,8 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
     if result.get("enrichment") is None and enrichment_paused_reason:
         result["enrichment"] = {"text": "", "sources": [], "empty": True,
                                 "reason": enrichment_paused_reason}
+    # Every verifier decision, for the query log and the rule grader.
+    result["rule_events"] = collected_events
     if include_context:  # for the eval judge, never for the UI
         result["context_blocks"] = merged.get("blocks", [])
     result["cost_usd"] = _record_usage(
@@ -1522,8 +1526,31 @@ def _log_query(session_id: str, question: str, result: dict) -> int | None:
                  Jsonb(result.get("timings", {}), dumps=_json_for_log),
                  Jsonb(result.get("usage", {}), dumps=_json_for_log),
                  _PROMPT_VERSION)).fetchone()
+            query_id = row[0]
+            events = result.get("rule_events") or []
+            if events:
+                # Optional companion rows: a missing table (migration not yet
+                # applied) or a bad row must never cost the query log itself.
+                conn.execute("savepoint rule_events")
+                try:
+                    conn.cursor().executemany(
+                    """insert into rule_events (query_id, rule, decision, sentence, token,
+                                                reason, block_n, path, evidence,
+                                                figures_present, quote_covered,
+                                                prompt_version, corpus_version_id)
+                       values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+                    [(query_id, event.get("rule"), event.get("decision"),
+                      event.get("sentence"), event.get("token"), event.get("reason"),
+                      event.get("block"), event.get("path"), event.get("evidence"),
+                      event.get("figures_present"), event.get("quote_covered"),
+                      _PROMPT_VERSION, corpus_version)
+                         for event in events[:rule_events.MAX_EVENTS]])
+                    conn.execute("release savepoint rule_events")
+                except Exception:
+                    conn.execute("rollback to savepoint rule_events")
+                    log.warning("rule events could not be logged", exc_info=True)
             conn.commit()
-            return row[0]
+            return query_id
         finally:
             conn.close()
     except Exception:

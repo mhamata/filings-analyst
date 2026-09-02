@@ -35,6 +35,7 @@ from pydantic import BaseModel, Field
 from fa import db, facts, fiscal, tier2
 from fa.config import settings
 from fa import numbers as numkinds
+from fa import rule_events
 from fa.embeddings import get_embeddings
 from pgvector import Vector
 from fa.model_budget import provider_max_retries
@@ -2359,6 +2360,12 @@ def _verify_narrative(state: AnswerState) -> dict:
             f"{question_attribution.group('speaker')} attribution is not "
             "supported by a local cited filing sentence"
         )
+        _event("attribution_question", "fail", draft[:400], blocks,
+               token=question_attribution.group("speaker"),
+               reason="no attributable sentence in the cited passage")
+    elif question_attribution:
+        _event("attribution_question", "pass", draft[:400], blocks,
+               token=question_attribution.group("speaker"))
     draft_quotes = state.get("draft_quotes") or {}
     draft_figures = state.get("draft_figures") or {}
     omitted_details: list[dict] = []
@@ -2375,6 +2382,13 @@ def _verify_narrative(state: AnswerState) -> dict:
                     f"quoted span not found in block {quote.get('block')}: "
                     f"\"{str(quote.get('span') or '')[:60]}\""
                 )
+                _event("quote_verbatim", "fail", sentence, blocks,
+                       token=str(quote.get("span") or "")[:80],
+                       reason="quoted span not found in the cited block",
+                       block=quote.get("block"))
+            else:
+                _event("quote_verbatim", "pass", sentence, blocks,
+                       token=str(quote.get("span") or "")[:80], block=quote.get("block"))
         markers = [int(number) for number in re.findall(r"\[(\d+)\]", sentence)]
         marker_count += len(markers)
         invalid = [number for number in markers if number not in valid_numbers]
@@ -2382,6 +2396,9 @@ def _verify_narrative(state: AnswerState) -> dict:
             unsupported.append(
                 "unknown filing citation " + ", ".join(f"[{number}]" for number in invalid)
             )
+            _event("citation_known", "fail", sentence, None,
+                   token=", ".join(f"[{number}]" for number in invalid),
+                   reason="citation marker names no context block")
         plain = re.sub(r"\[(?:F)?\d+\]", "", sentence).strip(" -\t")
         is_list_item = bool(re.match(
             r"^\s*(?:[-*•]|\d+[.)])\s+", sentence
@@ -2397,21 +2414,35 @@ def _verify_narrative(state: AnswerState) -> dict:
                 unsupported.append(
                     "every factual sentence must include a filing citation"
                 )
+                _event("citation_required", "fail", sentence, blocks,
+                       reason="factual sentence without a citation marker")
+            else:
+                _event("citation_required", "pass", sentence, None)
         for attribution in _named_attributions(sentence):
             if _context_supports_attribution(attribution, sentence, blocks):
+                _event("attribution_person", "pass", sentence, blocks,
+                       token=attribution.group("speaker"))
                 continue
             unsupported_attribution = True
             unsupported.append(
                 f"{attribution.group('speaker')} attribution is not supported "
                 "by a local cited filing sentence"
             )
+            _event("attribution_person", "fail", sentence, blocks,
+                   token=attribution.group("speaker"),
+                   reason="no attributable sentence for this person in the cited passage")
         for claim in _CLAIM_RE.finditer(sentence):
-            if (not _context_supports_claim(claim.group(0), sentence, blocks)
-                    and not _quote_supports_claim(claim.group(0), sentence,
-                                                  quotes, blocks)
-                    and not _declared_figure_supports(
-                        claim.group(0), sentence, declared, blocks,
-                        analysis=state.get("analysis", {}))):
+            figure_path = (
+                "context" if _context_supports_claim(claim.group(0), sentence, blocks)
+                else "quote" if _quote_supports_claim(claim.group(0), sentence, quotes, blocks)
+                else "declared" if _declared_figure_supports(
+                    claim.group(0), sentence, declared, blocks,
+                    analysis=state.get("analysis", {}))
+                else None)
+            if figure_path:
+                _event("figure_bound", "pass", sentence, blocks,
+                       token=claim.group(0).strip(), path=figure_path)
+            if figure_path is None:
                 if (
                     _question_requests_vehicle_delivery_breakdown(
                         state.get("standalone_question", "")
@@ -2427,11 +2458,17 @@ def _verify_narrative(state: AnswerState) -> dict:
                         "non-monetary delivery counts must use one exact "
                         "as-filed integer and must not be scaled or repeated"
                     )
+                    _event("figure_bound", "fail", sentence, blocks,
+                           token=claim.group(0).strip(),
+                           reason="scaled delivery count instead of the as-filed integer")
                 else:
                     unsupported.append(
                         f"{claim.group(0).strip()} is not present in its "
                         "cited filing block"
                     )
+                    _event("figure_bound", "fail", sentence, blocks,
+                           token=claim.group(0).strip(),
+                           reason="figure not bound to the cited block (value, unit, subject, or period)")
         cited_blocks = [block for block in blocks if block.get("n") in set(markers)]
         for span in numkinds.classify_numbers(sentence):
             if span.kind == "name":
@@ -2439,10 +2476,15 @@ def _verify_narrative(state: AnswerState) -> dict:
                 # but the name itself must come from the passage.
                 if not _copied_from_cited_block(sentence, span, cited_blocks):
                     unsupported.append(f"{span.text} is not in the cited passage")
+                    _event("name_in_passage", "fail", sentence, blocks, token=span.text,
+                           reason="number-bearing name absent from the cited passage")
+                else:
+                    _event("name_in_passage", "pass", sentence, blocks, token=span.text)
                 continue
             if span.kind != "count":
                 continue
             if _copied_from_cited_block(sentence, span, cited_blocks, require_both=True):
+                _event("count_bound", "pass", sentence, blocks, token=span.text, path="copied")
                 continue  # the model copied the count with its own words
             if not _context_supports_count(
                 span,
@@ -2459,14 +2501,23 @@ def _verify_narrative(state: AnswerState) -> dict:
                     f"{span.text} is not present with the same subject "
                     "in its cited filing block"
                 )
+                _event("count_bound", "fail", sentence, blocks, token=span.text,
+                       reason="count not bound to the cited block with the same subject")
+            else:
+                _event("count_bound", "pass", sentence, blocks, token=span.text, path="bound")
         if len(unsupported) > sentence_problems_before:
             dropped_spans.append(sentence_match.span())
-            omitted_details.append({
+            detail = {
                 "sentence": plain[:240],
                 "reasons": unsupported[sentence_problems_before:][:4],
                 "quote_covered": _covered_by_cited_blocks(sentence, cited_blocks or blocks),
                 "figures_present": _figures_present_in_blocks(sentence, cited_blocks or blocks),
-            })
+            }
+            omitted_details.append(detail)
+            _event("sentence_removed", "fail", sentence, blocks,
+                   reason="; ".join(detail["reasons"])[:300],
+                   quote_covered=detail["quote_covered"],
+                   figures_present=detail["figures_present"])
 
     if marker_count == 0:
         unsupported.append("the narrative answer did not cite a filing block")
@@ -3580,6 +3631,22 @@ def _count_period_context(claim_context: str, sentence_context: str) -> str:
         year, quarter = next(iter(quarters))
         return f"{claim_context} Q{quarter} {year}"
     return claim_context
+
+
+def _event(rule: str, decision: str, sentence: str, blocks: list[dict] | None = None,
+           token: str | None = None, **fields) -> None:
+    """Record one verifier decision with the passage it was judged against."""
+    if not rule_events.active():
+        return
+    evidence = None
+    if blocks:
+        cited = {int(number) for number in re.findall(r"\[(\d+)\]", sentence)}
+        for block in blocks:
+            if block.get("n") in cited or not cited:
+                evidence = rule_events.excerpt(block.get("text", ""), token)
+                if evidence and (token is None or re.search(r"\d", evidence)):
+                    break
+    rule_events.record(rule, decision, sentence, token=token, evidence=evidence, **fields)
 
 
 def _copied_from_cited_block(sentence: str, span, cited_blocks: list[dict],

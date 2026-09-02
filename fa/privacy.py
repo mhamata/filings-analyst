@@ -116,6 +116,12 @@ with candidates as (
   where query_id in (select id from candidates)
     and comment is not null
   returning query_id
+), cleared_events as (
+  update rule_events
+  set sentence = null, token = null, reason = null, evidence = null
+  where query_id in (select id from candidates)
+    and (sentence is not null or evidence is not null)
+  returning query_id
 )
 update queries as query_log
 set question = %s,

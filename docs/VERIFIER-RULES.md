@@ -1,0 +1,74 @@
+# Verifier rules: inventory and design audit
+
+Updated: 2026-09-02. Every rule the answer verifier and the web card apply,
+how each decides, where its design is sound or brittle, and what changed.
+The measuring layer (`rule_events`, `eval/rule_grader.py`) records every
+decision each rule makes so this page is maintained from data, not anecdote.
+
+Design principle applied throughout: a rule must decide by **positive
+definition** (what a claim, a name, a period, or a quote *is*) rather than by
+**exception** (everything is a claim unless it matches a growing list). Where
+an exception list still exists it is listed below as debt with a proposed
+replacement. A second principle: when a rule cannot decide, the failure mode
+must not destroy correct content silently; it must be recorded and graded.
+
+## Shared dependencies
+
+| Component | What it does | Design status |
+|---|---|---|
+| Sentence segmentation (`_sentence_matches`, `_merge_broken_sentences`) | Splits the draft into sentences; abbreviation- and citation-aware; rejoins pieces cut inside quotations or before a lowercase fragment | Sound. Residual debt: abbreviation and company-suffix lists; a positive definition (a period ends a sentence only when followed by a capitalized word or citation) would remove them |
+| Number classifier (`fa/numbers.py`) | Labels every digit string as money, percent, per-share, scaled, count, date, year, period, name, identifier, compound, ordinal, or citation | Positive definition. Labeled corpus in `tests/fixtures/number_kinds.jsonl`; `eval/number_sweep.py` checks real filings |
+| Normalization (`_normalized_text`) | Casefold, quote and whitespace folding, XBRL spacing | Sound |
+
+## Narrative answer rules
+
+| # | Rule (event name) | Decides by | Failure mode | Audit |
+|---|---|---|---|---|
+| 1 | Citation required (`citation_required`) | Any sentence with 12+ letters that is not a heading must carry a block marker | Sentence removed | Sound. Depends on segmentation; a mis-split fragment looks uncited (fixed by rejoining) |
+| 2 | Citation known (`citation_known`) | Marker must name a context block | Sentence removed | Sound |
+| 3 | Quote verbatim (`quote_verbatim`) | Declared quotes must occur in the cited block after normalization | Sentence removed | Sound. Debt: a quote spanning a table cell boundary or an XBRL tag split can fail; normalization covers `$ 425` and `43 %` only |
+| 4 | Person attribution (`attribution_person`, `attribution_question`) | Regex for "X said" and "what did X say"; the speaker must have an attributable sentence in the passage; collective subjects and the company itself are excluded | Whole answer refused | Brittle: decides by regex over surface forms; the company exclusion was added after a false refusal. Proposed: classify the speaker with the same positive approach as numbers (person vs organization vs document) using the passage's own named entities, and refuse per sentence, not per answer |
+| 5 | Figure binding (`figure_bound`) | Money, percent, scaled, per-share claims must bind to a clause of the cited block with matching value, unit kind, financial subject labels, qualifiers, comparative window, and period; table cells bind through declared scale and row labels; quotes and declared figures are second chances | Sentence removed | **Dominant source of removed sentences (26 of 32 reasons in round four).** Brittle in two places: distributive filing sentences ("A and B ... for X and Y, respectively") where the unit word attaches only to the last item and the period phrase covers two items; and a set of word lists (`_INCIDENTAL_WORDS`, `_SUBJECT_STOPWORDS`, `_STRUCTURED_PREFIX_WORDS`) that decide which words may differ between answer and passage. Fix in progress: normalize evidence by expanding distributive constructions into per-item clauses before binding; measure with `figures_present` on removed sentences |
+| 6 | Count binding (`count_bound`) | Plain counts (classifier kind `count`) bind by value with the same subject noun in the cited block; a count copied with both neighbouring words needs no binding | Sentence removed | Redesigned 2026-09-02 (positive definition). Residual debt: `_COUNT_HEDGE_TERMS`, `_COUNT_DEFAULT_TERMS` word lists |
+| 7 | Name in passage (`name_in_passage`) | A number-bearing name or rule reference must appear in the cited block with a neighbouring word | Sentence removed | New; positive definition |
+| 8 | Vehicle delivery integer rule | For Tesla-style delivery breakdown questions, scaled counts are rejected in favour of the as-filed integer | Sentence removed | **Special case.** A question-shape regex (`_question_requests_vehicle_delivery_breakdown`) that hard-codes one company's table. Proposed: generalize to "counts in a table row are bound as the row states them" and delete the question regex |
+| 9 | Transcript refusal | Questions about earnings-call remarks are refused because transcripts are not in the corpus | Refusal | Sound as a corpus-boundary rule; the detector is a regex over question words (debt) |
+| 10 | Salvage (`sentence_removed`, `answer_refused`) | Sentences that failed any rule are removed; the answer is refused only when nothing substantive and cited survives | Removal is visible to the reader with a count; details carry reasons, `quote_covered`, `figures_present` | Sound as a policy; the measurement layer now grades whether each removal was right |
+
+## Numeric (XBRL fact) route rules
+
+| # | Rule (event name) | Decides by | Audit |
+|---|---|---|---|
+| 11 | Marker attached (`fact_marker`) | Every figure must sit next to its `[F#]` marker; every marker must be attached to a figure | Sound |
+| 12 | Fact identity (`fact_identity`) | The fact carries company, accession, form, period | Sound |
+| 13 | Requested period (`fact_period`) | The fact's period satisfies the question's period on the filer's fiscal calendar | Sound since the fiscal-calendar work; explicit dates settle it |
+| 14 | Company, metric, period named (`fact_company`, `fact_metric`) | The clause names the company (ticker, name, or distinctive leading token), exactly one metric, and the period | Brittle: `_STRUCTURED_PREFIX_WORDS` and `_STRUCTURED_CONNECTOR_WORDS` enumerate the words allowed between metric and figure. Proposed: bind the metric by the classifier's subject spans and drop the allowed-word lists |
+| 15 | Value and unit (`fact_value`, `fact_unit`) | Value within rounding tolerance of the displayed precision; unit kind matches the fact's unit | Sound |
+
+## Web background rules
+
+| # | Rule (event name) | Decides by | Audit |
+|---|---|---|---|
+| 16 | Source tier (`web_source_tier`) | Every source is classed official, press, community, web, or blocked by domain lists and structural checks; a unit is kept only if its tier is allowed | Positive definition plus lists of known domains; unknown domains are `web`, never blocked. Sound |
+| 17 | Figure rule (`web_figure_rule`) | Community and web units may carry no figures; official and press units may not state the company's own financial results near a figure | Uses the shared classifier. Sound |
+| 18 | Advice and prediction | Regex over recommendation and price-talk phrasing | Brittle by nature (language is open); acceptable because the cost of a miss is low and the rule is graded |
+| 19 | Company mention | The card must mention the company or ticker | Sound |
+| 20 | No citation (`web_no_citation`) | A unit without a surviving citation is dropped | Sound |
+
+## Pipeline rules outside the verifier
+
+Route classification, filing resolution (`_resolve_filing_accessions`,
+fiscal-year windows), section scoping and widening, the enumerate fast path,
+and the entity guarantee are decision rules too. They are not yet recorded as
+events; adding them is the next step of the measurement layer.
+
+## Measurement
+
+- `rule_events` (migration 015): one row per decision with rule, pass/fail,
+  sentence, token, reason, block, path, evidence excerpt, `figures_present`,
+  `quote_covered`; redacted with the parent query.
+- `eval/run_experiments.py` reports `false_rejections`,
+  `omissions_with_figures_present`, `omission_reasons`, and `rule_hits`.
+- `eval/rule_grader.py` samples recorded decisions and asks a judge whether the
+  sentence was supported; false rejections become candidate corpus lines.
+- `eval/number_sweep.py` checks the classifier against real filing text.

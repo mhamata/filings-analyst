@@ -29,6 +29,7 @@ from psycopg.types.json import Jsonb
 
 from fa import db
 from fa import numbers as numkinds
+from fa import rule_events
 from fa.config import settings
 from fa.model_budget import consume_provider_request, provider_max_retries
 
@@ -484,6 +485,10 @@ def source_bound_background(
         dropped += 1
         if len(dropped_examples) < 6:
             dropped_examples.append({"reason": reason, "unit": _clean_sentence(unit)[:200]})
+        rule = ("web_no_citation" if reason == "no citation"
+                else "web_source_tier" if reason.startswith("source tier")
+                else "web_figure_rule")
+        rule_events.record(rule, "fail", _clean_sentence(unit), reason=reason)
 
     for start, end, unit in _unit_spans(text):
         unit_urls: list[str] = []

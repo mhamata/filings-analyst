@@ -334,6 +334,7 @@ def orchestration_row(
     figures_present_omissions = 0
     omission_reasons: Counter = Counter()
     false_rejection_examples: list[dict] = []
+    rule_hits: dict[str, dict[str, int]] = {}
     for row in narrative:
         result = safe_answer(
             row["question"], include_context=True,
@@ -355,6 +356,9 @@ def orchestration_row(
         # over-refusal the product must not commit.
         narrative_non_answers += non_answer_kind(result) is not None
         omitted_sentences += int(result.get("omitted_sentences") or 0)
+        for event in result.get("rule_events") or []:
+            bucket = rule_hits.setdefault(event.get("rule", "?"), {"pass": 0, "fail": 0})
+            bucket[event.get("decision", "fail")] += 1
         for detail in result.get("omitted_details") or []:
             # A removed sentence the cited passage literally contains is a
             # false rejection: the verifier destroyed correct content.
@@ -402,6 +406,7 @@ def orchestration_row(
         "omissions_with_figures_present": figures_present_omissions,
         "omission_reasons": dict(omission_reasons.most_common(6)),
         "false_rejection_examples": false_rejection_examples,
+        "rule_hits": rule_hits,
         "faithfulness": _mean(faithfulness),
         "citation_precision": _mean(citation_precision),
         "correctness": _mean(correctness),
@@ -439,7 +444,8 @@ def summarize_runs(runs: list[dict]) -> list[dict]:
         keys = set.intersection(*(set(row) for row in rows))
         for key in sorted(keys - {"config", "kind", "numeric_failures",
                                   "accession_drift", "unanswerable_outcomes",
-                                  "omission_reasons", "false_rejection_examples"}):
+                                  "omission_reasons", "false_rejection_examples",
+                                  "rule_hits"}):
             values = [row[key] for row in rows]
             if all(isinstance(value, (int, float)) and not isinstance(value, bool)
                    for value in values):
