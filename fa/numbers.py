@@ -238,6 +238,8 @@ def _classify_at(text: str, match: re.Match) -> NumberSpan:
         return NumberSpan(lo, hi, digits, "identifier")
     if re.fullmatch(r"\d{10}-\d{2}-\d{6}", text[lo:lo + 20]):
         return NumberSpan(lo, lo + 20, text[lo:lo + 20], "identifier")
+    if re.match(r"-[A-Z]", right):
+        return NumberSpan(lo, hi, digits, "identifier")  # Form 10-K, 8-K, 20-F
     if _previous_word(left).lower().rstrip(".") in _RULE_WORDS:
         return NumberSpan(lo, hi, digits, "name")       # Model 3/Y, Rule 10b5-1
     if (before and before in "-/") or (after and after in "-/" and re.match(r"[-/][A-Za-z0-9]", right)):

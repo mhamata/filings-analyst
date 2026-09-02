@@ -34,6 +34,7 @@ from pydantic import BaseModel, Field
 
 from fa import db, facts, fiscal, tier2
 from fa.config import settings
+from fa import evidence as evnorm
 from fa import numbers as numkinds
 from fa import rule_events
 from fa.embeddings import get_embeddings
@@ -221,9 +222,9 @@ _LOWERCASE_TICKER_ALIASES = {
     "aapl", "amzn", "googl", "msft", "nvda", "tsla",
 }
 _CLAIM_RE = re.compile(
-    r"((?:\$\s*)?\(?-?[\d,]+(?:\.\d+)?\)?\s+"
+    r"((?:[$\u20ac\u00a3\u00a5]\s*)?\(?-?[\d,]+(?:\.\d+)?\)?\s+"
     r"(?:per\s+(?:basic\s+|diluted\s+)?share|per share)"
-    r"|\$\s*\(?-?[\d,]+(?:\.\d+)?\)?\s*(?:trillion|billion|million|thousand|tn|bn|mm|b|m|k)?"
+    r"|[$\u20ac\u00a3\u00a5]\s*\(?-?[\d,]+(?:\.\d+)?\)?\s*(?:trillion|billion|million|thousand|tn|bn|mm|b|m|k)?"
     r"|-?[\d,]+(?:\.\d+)?\s*(?:trillion|billion|million|thousand|bn|mm)"
     r"(?:\s+shares?)?\b"
     r"|-?[\d,]+(?:\.\d+)?\s*%"
@@ -3300,11 +3301,13 @@ def _unit_kind(text: str) -> str:
         r"\bbasis\s+points?\b|\bbps\b",
         lowered,
     ))
-    monetary = bool(re.search(r"\$|\busd\b|\bdollars?\b", lowered))
+    monetary = bool(re.search(
+        r"[$\u20ac\u00a3\u00a5]|\b(?:usd|eur|gbp|jpy|cad)\b|\bdollars?\b|\beuros?\b|\bpounds?\b",
+        lowered))
     per_share = bool(re.search(
         r"\bper\s+(?:basic\s+|diluted\s+)?share\b", lowered
     ))
-    shares = bool(re.search(r"\bshares?\b", lowered))
+    shares = bool(re.search(r"\bshares\b", lowered))
     if percent and (monetary or shares):
         return "invalid"
     if percent:
@@ -4135,33 +4138,37 @@ def _local_numeric_clauses(text: str):
     with the clause (for its subject and labels) and a window bounded by the
     neighbouring figures (for its own period words and unit), so a year-ago
     comparative can neither lend its period to the headline figure nor be
-    dismissed along with it. Before this, a clause with two figures could
-    support nothing, which rejected most of MD&A.
+    dismissed along with it. Parenthetical currency conversions are dropped
+    first, and a distributive sentence ("A and B ... for X and Y,
+    respectively") is read once as written and once per item, so each figure
+    gets its own unit and period.
     """
+    text = evnorm.strip_conversions(text)
     for sentence_match in _sentence_matches(text):
-        sentence = sentence_match.group(0)
-        parts = re.split(
-            r"(?:[;\n]|,\s+and\s+|\b(?:because|while|whereas|although|though|but)\b)",
-            sentence,
-            flags=re.IGNORECASE,
-        )
-        for part in parts:
-            claims = list(_CLAIM_RE.finditer(part))
-            if not claims:
-                continue
-            # The text between two figures belongs to the earlier one ("$94.0
-            # billion for the third quarter of 2025") up to a comparative
-            # connector, which opens the later figure's window ("compared to
-            # $85.8 billion in the same quarter a year ago").
-            boundaries = [0]
-            for earlier, later in zip(claims, claims[1:]):
-                gap = part[earlier.end():later.start()]
-                connector = _COMPARATIVE_CONNECTOR_RE.search(gap)
-                boundaries.append(
-                    earlier.end() + (connector.start() if connector else len(gap)))
-            boundaries.append(len(part))
-            for index, claim in enumerate(claims):
-                yield part, claim.group(0), part[boundaries[index]:boundaries[index + 1]]
+        for sentence in evnorm.expand_distributive(sentence_match.group(0)):
+            parts = re.split(
+                r"(?:[;\n\u2022\u25e6\u25aa]|\s\|\s|,\s+and\s+|"
+                r"\b(?:because|while|whereas|although|though|but)\b)",
+                sentence,
+                flags=re.IGNORECASE,
+            )
+            for part in parts:
+                claims = list(_CLAIM_RE.finditer(part))
+                if not claims:
+                    continue
+                # The text between two figures belongs to the earlier one
+                # ("$94.0 billion for the third quarter of 2025") up to a
+                # comparative connector, which opens the later figure's window
+                # ("compared to $85.8 billion in the same quarter a year ago").
+                boundaries = [0]
+                for earlier, later in zip(claims, claims[1:]):
+                    gap = part[earlier.end():later.start()]
+                    connector = _COMPARATIVE_CONNECTOR_RE.search(gap)
+                    boundaries.append(
+                        earlier.end() + (connector.start() if connector else len(gap)))
+                boundaries.append(len(part))
+                for index, claim in enumerate(claims):
+                    yield part, claim.group(0), part[boundaries[index]:boundaries[index + 1]]
 
 
 def _block_matches_named_company(sentence: str, block: dict, blocks: list[dict]) -> bool:
@@ -4219,6 +4226,7 @@ def _explicit_quarters(text: str) -> set[tuple[int, int]]:
     ordinal_patterns = (
         r"\b(first|second|third|fourth)\s+(?:fiscal\s+)?quarter"
         r"(?:\s+of)?\s+(20\d{2})\b",
+        r"\b(first|second|third|fourth)\s+quarter\s+of\s+fiscal(?:\s+year)?\s+(20\d{2})\b",
         r"\bfiscal\s+(first|second|third|fourth)\s+quarter"
         r"(?:\s+of)?\s+(20\d{2})\b",
     )
@@ -4235,13 +4243,19 @@ def _explicit_durations(text: str) -> set[tuple[str, int]]:
         year = int(raw)
         return year if year >= 2000 else 2000 + year
 
+    # Two-digit years need the apostrophe (H2'25): otherwise "H200", a
+    # product name, would read as the second half of 2000.
     for half, year in re.findall(
-        r"\bH([12])\s*['\u2019]?(20\d{2}|\d{2})\b", text, re.IGNORECASE
-    ):
+        r"\bH([12])(?:\s*(20\d{2})|['\u2019](\d{2}))\b", text, re.IGNORECASE
+    ) and [] or [
+        (m.group(1), m.group(2) or m.group(3)) for m in re.finditer(
+            r"\bH([12])(?:\s*(20\d{2})|['\u2019](\d{2}))\b", text, re.IGNORECASE)
+    ]:
         durations.add((f"H{half}", normalized_year(year)))
-    for half, year in re.findall(
-        r"\b([12])H\s*['\u2019]?(20\d{2}|\d{2})\b", text, re.IGNORECASE
-    ):
+    for half, year in [
+        (m.group(1), m.group(2) or m.group(3)) for m in re.finditer(
+            r"\b([12])H(?:\s*(20\d{2})|['\u2019](\d{2}))\b", text, re.IGNORECASE)
+    ]:
         durations.add((f"H{half}", normalized_year(year)))
     half_numbers = {"first": "H1", "second": "H2"}
     for half, year in re.findall(
@@ -4322,16 +4336,30 @@ def _within_event_window(block: dict, dates: set[str]) -> bool:
     return False
 
 
-def _block_matches_named_period(sentence: str, local_evidence: str, block: dict) -> bool:
+def _block_matches_named_period(sentence: str, local_evidence: str, block: dict,
+                                lenient_years: bool = False) -> bool:
+    """lenient_years: for a figure without a metric label (a fine, a count),
+    a year the answer mentions that the figure's own clause lacks is accepted
+    when the passage discusses that year, because the year may belong to the
+    surrounding event ("upheld the €2.4 billion fine in September 2024")."""
     claim_dates = _explicit_dates(sentence)
     claim_quarters = _explicit_quarters(sentence)
     claim_durations = _explicit_durations(sentence)
     claim_years = {int(value) for value in re.findall(r"\b20\d{2}\b", sentence)}
     evidence_durations = _explicit_durations(local_evidence)
-    if claim_durations or evidence_durations:
-        if not claim_durations or not evidence_durations:
-            return False
+    if claim_durations and evidence_durations:
         if not (claim_durations & evidence_durations):
+            return False
+        if not (claim_dates or claim_years or claim_quarters):
+            return True
+    elif evidence_durations:
+        return False
+    elif claim_durations:
+        # The passage's clause carries no period of its own ("Azure revenue
+        # increased 43%" in a bullet): the answer's duration must belong to
+        # the filing's own period, judged on the block's period end.
+        period_year = str(block.get("period_end") or block.get("period") or "")[:4]
+        if not any(str(year) in ("0", period_year) for _, year in claim_durations):
             return False
         if not (claim_dates or claim_years or claim_quarters):
             return True
@@ -4356,7 +4384,8 @@ def _block_matches_named_period(sentence: str, local_evidence: str, block: dict)
             return bool(_date_quarters(claim_dates, year_end_month) & evidence_quarters)
         if evidence_years and not ({date.fromisoformat(value).year for value in claim_dates}
                                    & evidence_years):
-            return False
+            if not (lenient_years and _years_in_block(claim_years, block)):
+                return False
         return period in claim_dates or _within_event_window(block, claim_dates)
 
     if claim_quarters:
@@ -4379,11 +4408,17 @@ def _block_matches_named_period(sentence: str, local_evidence: str, block: dict)
     if evidence_quarters:
         return bool(claim_years & {year for year, _ in evidence_quarters})
     if evidence_years:
-        return bool(claim_years & evidence_years)
+        return bool(claim_years & evidence_years) or (
+            lenient_years and _years_in_block(claim_years, block))
     if period_date is None:
         return False
     candidate_years = {int(value[:4]) for value in _event_period_ends(block)} | {period_date.year}
     return bool(candidate_years & claim_years)
+
+
+def _years_in_block(years: set[int], block: dict) -> bool:
+    block_years = {int(value) for value in re.findall(r"\b20\d{2}\b", str(block.get("text") or ""))}
+    return bool(years) and years <= block_years
 
 
 def _claim_unit_kind(claim: str, context: str) -> str:
@@ -4481,7 +4516,8 @@ def _capitalized_terms(sentence: str, block: dict) -> set[str]:
 
 
 def _qualifier_conflict(sentence: str, clause: str, window: str,
-                        evidence_claim: str, block: dict) -> bool:
+                        evidence_claim: str, block: dict,
+                        other_windows: list[str] | None = None) -> bool:
     """Do the answer sentence and the filing clause describe different figures?
 
     Requiring the two word sets to be equal rejected every paraphrase and
@@ -4496,18 +4532,105 @@ def _qualifier_conflict(sentence: str, clause: str, window: str,
     evidence_qualifiers = _subject_qualifiers(clause, block) - _INCIDENTAL_WORDS
     stray = claim_qualifiers - evidence_qualifiers
     if stray:
-        elsewhere = (_subject_qualifiers(block.get("text", ""), block)
-                     - evidence_qualifiers)
-        if stray & (elsewhere | _capitalized_terms(sentence, block)):
+        block_text = block.get("text", "")
+        if other_windows is None:
+            elsewhere = _subject_qualifiers(block_text, block) - evidence_qualifiers
+            names_elsewhere = _capitalized_terms(sentence, block)
+        else:
+            # A stray word conflicts only when the passage attaches it to a
+            # different figure; words from the neighbouring sentences of the
+            # same passage (the answer synthesised two sentences) do not.
+            elsewhere = set()
+            for other in other_windows:
+                elsewhere |= _subject_qualifiers(other, block)
+            elsewhere -= evidence_qualifiers
+            block_words = _subject_terms(block_text) | {
+                token.casefold() for token in re.findall(r"\b[A-Z]{2,5}\b", block_text)}
+            relabels = _qualifier_names_in_block(block)
+            names_elsewhere = {
+                name for name in _capitalized_terms(sentence, block)
+                if (name in elsewhere or name in relabels or name not in block_words)
+                and name not in _TIME_WORDS and name not in _INCIDENTAL_WORDS
+            }
+        if stray & (elsewhere | names_elsewhere):
             return True
     position = window.find(evidence_claim)
-    prefix = window[:position] if position >= 0 else window
-    prefix_terms = (
-        _subject_terms(_without_block_identity(prefix, block))
-        - _INCIDENTAL_WORDS - _FINANCIAL_MODIFIER_WORDS - _label_words(prefix)
-    )
+    prefix = _strip_leading_heading(window[:position] if position >= 0 else window)
     claim_terms = _subject_terms(_without_block_identity(sentence, block))
-    return bool(prefix_terms - claim_terms)
+    narrowing = _narrowing_terms(prefix, block) - claim_terms - _initialisms(sentence)
+    if narrowing:
+        # "Reality Labs RL" in the passage against "RL" in the answer: the
+        # capitalised run's initials name the same thing.
+        abbreviations = _initialisms(sentence)
+        for run in re.findall(r"(?:\b[A-Z][a-z&'-]+\s+){1,4}\b[A-Z][a-z&'-]+", prefix):
+            initials = "".join(word[0] for word in run.split()).casefold()
+            if initials in abbreviations:
+                narrowing -= {word.casefold() for word in run.split()}
+    return bool(narrowing)
+
+
+def _strip_leading_heading(text: str) -> str:
+    """Drop a section heading glued to the front of a flattened sentence
+    ("Capital Return to Shareholders We repurchased ...")."""
+    return re.sub(r"^\s*(?:[A-Z][\w&'-]*\s+(?:(?:to|of|and|for|in|on|the|from|&)\s+)*){2,7}"
+                  r"(?=(?:We|Our|The|In|During|As|On|For|At|Since|Total|Net)\b)", "", text)
+
+
+def _narrowing_terms(prefix: str, block: dict) -> set[str]:
+    """Proper-noun words that narrow the figure: those within three tokens
+    before its metric label ("Services net sales", "Azure ... revenue") or,
+    for a figure without a label, before the figure itself ("iPhone units").
+    Verbs, actors, and heading words further back are not qualifiers."""
+    cleaned = _without_block_identity(prefix, block)
+    spans = _financial_subject_spans(cleaned)
+    cutoff = spans[-1][1] if spans else len(cleaned)
+    head = cleaned[:spans[-1][1]] if spans else cleaned
+    tokens = re.findall(r"[A-Za-z][A-Za-z&'-]*", head)
+    scope = tokens[-6:] if spans else tokens[-4:]
+    label_words = _label_words(head)
+    return {
+        token.casefold() for token in scope
+        if any(character.isupper() for character in token)
+        # "We repurchased" opens a sentence; "Services net sales" names a
+        # segment even when it opens one, so only pronoun openers are dropped.
+        and token.casefold() not in _PRONOUN_WORDS
+        and token.casefold() not in _INCIDENTAL_WORDS
+        and token.casefold() not in _SUBJECT_STOPWORDS
+        and token.casefold() not in _FINANCIAL_MODIFIER_WORDS
+        and token.casefold() not in label_words
+        and token.casefold() not in _TIME_WORDS
+    }
+
+
+_PRONOUN_WORDS = frozenset({"we", "our", "us", "it", "its", "they", "their", "this",
+                            "these", "that", "those", "the", "a", "an"})
+_TIME_WORDS = frozenset({
+    "month", "months", "week", "weeks", "day", "days", "year", "years", "quarter",
+    "quarters", "half", "period", "periods", "ended", "ending", "three", "six", "nine",
+    "twelve", "first", "second", "third", "fourth", "fiscal",
+})
+
+
+def _qualifier_names_in_block(block: dict) -> set[str]:
+    """Capitalised words the passage uses to narrow a metric anywhere
+    ("Products net sales", "iPhone revenue"): a relabel in the answer
+    conflicts even when that word never sits next to a figure."""
+    text = _without_block_identity(str(block.get("text") or ""), block)
+    names: set[str] = set()
+    for _label, start, _end in _financial_subject_spans(text):
+        tokens = re.findall(r"[A-Za-z][A-Za-z&'-]*", text[max(0, start - 60):start])[-3:]
+        names.update(token.casefold() for token in tokens
+                     if any(character.isupper() for character in token))
+    return names - _INCIDENTAL_WORDS - _SUBJECT_STOPWORDS - _TIME_WORDS
+
+
+def _initialisms(sentence: str) -> set[str]:
+    """Words satisfied by an abbreviation in the answer: "RL" covers "Reality
+    Labs", so the answer may drop the long form the passage uses."""
+    covered: set[str] = set()
+    for abbreviation in re.findall(r"\b[A-Z]{2,5}\b", sentence):
+        covered.add(abbreviation.casefold())
+    return covered
 
 
 # ---- financial statement tables ------------------------------------------
@@ -4724,7 +4847,10 @@ def _comparative_window_ok(sentence: str, window: str) -> bool:
 
 
 def _context_supports_claim(claim: str, sentence: str,
-                            blocks: list[dict]) -> bool:
+                            blocks: list[dict], trace: list | None = None) -> bool:
+    """trace, when given, receives one entry per evidence figure whose value
+    matched the claim but which failed a later check, naming that check: the
+    reason a supported-looking figure was rejected."""
     sentence = _without_document_phrases(sentence)
     claim_position = sentence.find(claim)
     claim_value = _signed_claim_value(
@@ -4732,41 +4858,90 @@ def _context_supports_claim(claim: str, sentence: str,
     if claim_value is None:
         return False
     cited = {int(number) for number in re.findall(r"\[(\d+)\]", sentence)}
-    claim_terms = _subject_terms(sentence)
-    if len(_distinct_subject_labels(sentence)) > 1:
+    # The figure's own segment: metrics named as causes ("driven by higher
+    # costs partially offset by an increase in revenue") are not subjects.
+    claim_segment = evnorm.figure_segment(sentence, max(claim_position, 0))
+    claim_terms = _subject_terms(claim_segment)
+    if len(_distinct_subject_labels(claim_segment)) > 1:
         return False
-    claim_financial_labels = _financial_subject_labels(sentence)
+    claim_financial_labels = _financial_subject_labels(claim_segment)
     claim_unit = _claim_unit_kind(claim, sentence)
     if not claim_terms or claim_unit == "invalid":
         return False
+    # The claim's own window inside the answer (bounded by its other figures):
+    # words that belong to a neighbouring figure are not this figure's words.
+    claim_window = next((window for _, figure, window in _local_numeric_clauses(sentence)
+                         if figure == claim), sentence)
+    claim_scope = evnorm.figure_segment(claim_window, max(claim_window.find(claim), 0))
+    answer_values = [value for value in (
+        _signed_claim_value(match.group(0), sentence[:match.start()])
+        for match in _CLAIM_RE.finditer(sentence)) if value is not None]
     for block in blocks:
         if block.get("n") not in cited:
             continue
         if not _block_matches_named_company(sentence, block, blocks):
             continue
-        for clause, evidence_claim, window in _local_numeric_clauses(
-            block.get("text", "")
-        ):
-            if len(_distinct_subject_labels(clause)) > 1:
-                continue
-            evidence_position = window.find(evidence_claim)
+        evidence_clauses = list(_local_numeric_clauses(block.get("text", "")))
+        for clause, evidence_claim, window in evidence_clauses:
+            window_position = window.find(evidence_claim)
             evidence_value = _signed_claim_value(
                 evidence_claim,
-                window[:evidence_position] if evidence_position >= 0 else "")
+                window[:window_position] if window_position >= 0 else "")
             if evidence_value is None or not _value_matches(claim_value, evidence_value):
                 continue
+            def miss(check: str) -> None:
+                if trace is not None:
+                    trace.append({"evidence": window.strip()[:160], "check": check})
+
             if claim_unit != _claim_unit_kind(evidence_claim, window):
+                miss(f"unit {_claim_unit_kind(evidence_claim, window)} vs {claim_unit}")
                 continue
-            if claim_financial_labels != _financial_subject_labels(clause):
+            # The figure's subject is read from its own window; an appositive
+            # ("$89 million, or 2%") inherits the clause's subject.
+            window_segment = evnorm.figure_segment(window, max(window_position, 0))
+            evidence_labels = _financial_subject_labels(window_segment)
+            evidence_segment = window_segment
+            if not evidence_labels:
+                clause_segment = evnorm.figure_segment(clause, max(clause.find(evidence_claim), 0))
+                evidence_labels = _financial_subject_labels(clause_segment)
+                evidence_segment = clause_segment
+            if len(evidence_labels - {label for label in evidence_labels if label.startswith("modifier:")}) > 1:
+                miss(f"evidence names several subjects {sorted(evidence_labels)}")
                 continue
-            if _qualifier_conflict(sentence, clause, window, evidence_claim, block):
+            if claim_financial_labels != evidence_labels:
+                miss(f"subject {sorted(evidence_labels)} vs {sorted(claim_financial_labels)}")
+                continue
+            # Words attached to a passage figure the answer does not state
+            # are the only "elsewhere"; a figure the answer also states may
+            # legitimately share its words with this sentence.
+            other_windows = [
+                other_window for _, other_claim, other_window in evidence_clauses
+                if other_window is not window and other_claim != evidence_claim
+                and not any(_value_matches(answer_value, other_value)
+                            for answer_value in answer_values
+                            for other_value in [_claim_value(other_claim)] if other_value is not None)
+            ]
+            if _qualifier_conflict(claim_scope, evidence_segment, window, evidence_claim,
+                                   block, other_windows=other_windows):
+                miss("qualifier conflict")
                 continue
             if not claim_financial_labels and not (
-                    _subject_qualifiers(sentence, block) - _INCIDENTAL_WORDS):
+                    _subject_qualifiers(claim_segment, block) - _INCIDENTAL_WORDS):
+                miss("answer names no subject for the figure")
                 continue
             if not _comparative_window_ok(sentence, window):
+                miss("comparative window")
                 continue
-            if not _block_matches_named_period(sentence, window, block):
+            period_scope = window
+            head = _COMPARATIVE_CONNECTOR_RE.split(window, maxsplit=1)[0]
+            if not (_explicit_dates(head) or _explicit_quarters(head) or _explicit_durations(head)
+                    or re.search(r"\b20\d{2}\b", head)):
+                # ", or 2%, compared to the same period in 2025": the figure's
+                # period is the clause's, not the comparison's.
+                period_scope = evnorm.figure_segment(clause, max(clause.find(evidence_claim), 0))
+            if not _block_matches_named_period(sentence, period_scope, block,
+                                               lenient_years=not claim_financial_labels):
+                miss("period")
                 continue
             return True
     for block in blocks:

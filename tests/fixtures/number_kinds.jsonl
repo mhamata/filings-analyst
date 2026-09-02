@@ -27,3 +27,4 @@
 {"text": "Gemini 3 integrates enhanced reasoning; Model 3 deliveries rose.", "expect": {"3": "name"}}
 {"text": "Between 3 and 5 stores closed. Reported 3 incidents. Only 12 remained. Nearly 400 employees left.", "expect": {"3": "count", "5": "count", "12": "count", "400": "count"}}
 {"text": "Approximately 24 employees left; About 3 stores opened; Over 24 hours passed.", "expect": {"24": "count", "3": "count"}}
+{"text": "In Meta's 2025 Form 10-K and its Form 8-K, the fine was \u20ac798 million.", "expect": {"10": "identifier", "8": "identifier", "2025": "year", "\u20ac798 million": "money"}}
