@@ -106,6 +106,16 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
   questions produced 3.8 bullets, 3.0 domains, no community sources, and
   2.2 dropped units per card, because dated bullets and product names were
   read as figures. Full 30-question run not yet performed.
+- Narrative-only re-run at `f4393a5` after the number-classifier redesign
+  (round four): faithfulness 0.88 (0.80 in round three), citation precision
+  0.74 (0.71), correctness 1.27/2 (0.97), cited anchor hit 13/30 (11/30),
+  judge abstained 6/30 (8/30), omitted sentences 11 (14), false rejections
+  2 (new metric: removed sentences the cited passage literally contains),
+  false abstention 5/30 (4/30) of which one was a service error on the NVIDIA
+  repurchase question rather than a refusal. Omission reasons: 26 money or
+  percent figures the binder could not place in the cited block, 5 quoted
+  spans not found, 1 name not in the passage. The money and percent binder is
+  now the dominant source of removed sentences and the next design target.
 - The `42f5c38` fixes were verified by tracing the reported Robinhood
   follow-up ("tell me more about their risk and problem with Virtu") on the
   local corpus with HOOD ingested: before, the verifier dropped the one
