@@ -182,13 +182,24 @@ verification-failed outcomes are also ineligible.
 
 ## 6. External context cannot impersonate filing evidence
 
-Optional web enrichment is background only. Each retained sentence must carry
-an allowlisted HTTPS citation. It is displayed in a separate card with `[W]`
-markers, does not enter the grounded answer or verifier, and is disabled in
-evaluation. A deterministic post-filter keeps the card qualitative: quantified
-sentences, financial subjects, predictions, price targets, recommendation
-language, and investment opinions are removed. Market data remains delayed,
-display-only context.
+Optional web enrichment is background only. It is displayed in a separate card
+with `[W]` markers, does not enter the grounded answer or verifier, and is
+disabled in evaluation. Market data remains delayed, display-only context.
+
+Revised 2026-09-02: the card searches the open web, and every source is
+classed into a tier that governs how its claims may be written. Official
+(regulators, courts, governments, the company's own site) and press
+(established news, analysis, and reference sites) units may carry the figures
+those sources state - fines, settlements, rule numbers, dates, third parties'
+figures - but never the company's own financial results, guidance, or
+valuation, which belong to the filings-grounded answer. Community (forums and
+social discussion) and unknown-web units are opinion: attributed as such, with
+no figures at all. Lookalike hosts, credentialed URLs, IP hosts, and document
+mirrors are blocked. Every bullet and source carries its tier badge, and the
+user can narrow the tiers per session (everything including forums, official
+and press, official only). A deterministic post-filter still removes
+predictions, price targets, recommendation language, and investment opinions
+from every tier.
 
 ## 7. UI safety and feedback are part of correctness
 

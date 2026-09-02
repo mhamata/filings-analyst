@@ -50,13 +50,18 @@ The current operating decisions are in
 
 Web background is on by default in the interface and off in every evaluation
 run; the sidebar toggle turns it off for faster, filings-only answers. When
-enabled, it is rendered separately as short labeled bullets, each carrying
-its own allowlisted HTTPS citation, and never becomes SEC evidence. Bullets
-that state the company's own financial results, predictions, or investment
-opinions are removed; figures from regulators, courts, and third parties
-(fines, settlements, rule numbers, dates) stay. Delayed market quotes are
-display-only context and never enter the answer pipeline. The product explains
-filings; it is not investment advice.
+enabled, it searches the open web and renders separately as short, dated,
+labeled bullets, each carrying its own citation and a source-tier badge:
+official (regulators, courts, the company's own site), press (established
+news, analysis, and reference), community (Reddit, Hacker News, investor
+forums, shown as opinion and never as a source of figures), or web. Lookalike
+hosts and document mirrors are blocked. Bullets that state the company's own
+financial results, predictions, or investment opinions are removed; figures
+from regulators, courts, and third parties (fines, settlements, rule numbers,
+dates) stay. The card streams in under the verified answer and ends with
+"People also ask" follow-ups. A sidebar setting narrows the tiers per session.
+Delayed market quotes are display-only context and never enter the answer
+pipeline. The product explains filings; it is not investment advice.
 
 ## Data modes
 

@@ -1,8 +1,8 @@
 # End-to-end hardening status
 
 Updated: 2026-09-02 (review batches A through F deployed, plus the web
-background redesign and the named-entity follow-up fixes; see the 2026-09-02
-rows in [SHIPPED.md](SHIPPED.md))
+background redesign, the named-entity follow-up fixes, and tiered open-web
+background sources; see the 2026-09-02 rows in [SHIPPED.md](SHIPPED.md))
 
 Branch: `codex/end-to-end-hardening`
 
