@@ -66,3 +66,17 @@ def in_fiscal_year(period_end: date, year_end_month: int, fiscal_year: int) -> b
 def label_is_calendar(question: str) -> bool:
     """The user explicitly asked for a calendar period ("calendar Q3 2025")."""
     return bool(_CALENDAR_WORD_RE.search(question or ""))
+
+
+def fiscal_year_bounds(year_end_month: int, fiscal_year: int) -> tuple[date, date]:
+    """Inclusive date window of period ends belonging to a fiscal year, with
+    the month-end slack that 52/53-week calendars need."""
+    import calendar
+    from datetime import timedelta
+
+    end = date(fiscal_year, year_end_month,
+               calendar.monthrange(fiscal_year, year_end_month)[1])
+    previous_end = date(fiscal_year - 1, year_end_month,
+                        calendar.monthrange(fiscal_year - 1, year_end_month)[1])
+    slack = timedelta(days=MONTH_END_SLACK_DAYS)
+    return previous_end + timedelta(days=1) - slack, end + slack

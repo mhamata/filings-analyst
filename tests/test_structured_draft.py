@@ -135,17 +135,30 @@ def _verify(draft: str, quotes: dict, blocks=None):
 
 
 def test_a_verbatim_quote_supports_a_figure_the_clause_split_cannot():
-    """The passage states two metrics in one clause, which the automatic
-    clause check skips as ambiguous; the model's verbatim sub-span is not."""
+    """The passage states two different metrics in one clause, which the
+    automatic clause check skips as ambiguous; the model's verbatim sub-span
+    carries one metric and supports the figure."""
+    block = dict(BLOCK, text=(
+        "Revenue was $94.0 billion and operating income was $28.2 billion in the "
+        "third quarter of 2025."))
+    draft = "Apple's revenue was $94.0 billion in the third quarter of 2025. [2]"
+
+    without = _verify(draft, {}, [block])
+    with_quote = _verify(draft, {graph._sentence_key(draft): [
+        {"block": 2, "span": "Revenue was $94.0 billion"}]}, [block])
+
+    assert "$94.0 billion" not in without["answer"]
+    assert with_quote["verification_failed"] is False
+    assert "$94.0 billion" in with_quote["answer"]
+
+
+def test_one_metric_named_twice_in_a_clause_is_supported_directly():
     draft = "Services net sales were $27.4 billion in the third quarter of 2025. [2]"
 
-    without = _verify(draft, {})
-    with_quote = _verify(draft, {graph._sentence_key(draft): [
-        {"block": 2, "span": "Services net sales were $27.4 billion"}]})
+    result = _verify(draft, {})
 
-    assert "$27.4 billion" not in without["answer"]
-    assert with_quote["verification_failed"] is False
-    assert "$27.4 billion" in with_quote["answer"]
+    assert result["verification_failed"] is False
+    assert "$27.4 billion" in result["answer"]
 
 
 def test_a_quote_cannot_relabel_the_figure_it_contains():

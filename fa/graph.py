@@ -1199,6 +1199,36 @@ class _ResolvedAccessions(list[str]):
         self.unavailable_status = unavailable_status
 
 
+def _fiscal_year_filter(analysis: dict, ciks: list[int], fiscal_year: int) -> tuple[str, list]:
+    """SQL selecting filings whose period falls in the requested year.
+
+    "Fiscal 2027" for NVIDIA ends in January 2027; comparing that label with
+    the calendar year of the report date found no filing and reported the
+    company as not indexed. When the question said fiscal, each company's
+    year is a date window on its own calendar; otherwise it is a calendar
+    year, as before.
+    """
+    months = analysis.get("fiscal_year_end_months") or {}
+    tickers = analysis.get("tickers") or []
+    if analysis.get("fiscal_year_is_fiscal"):
+        clauses: list[str] = []
+        params: list = []
+        for cik, ticker in zip(ciks, tickers):
+            month = months.get(ticker)
+            if not month:
+                clauses.append("(f.cik = %s and extract(year from "
+                               "coalesce(f.report_date, f.filing_date)) = %s)")
+                params.extend([cik, fiscal_year])
+                continue
+            start, end = fiscal.fiscal_year_bounds(int(month), fiscal_year)
+            clauses.append("(f.cik = %s and coalesce(f.report_date, f.filing_date) "
+                           "between %s and %s)")
+            params.extend([cik, start, end])
+        if clauses:
+            return "(" + " or ".join(clauses) + ")", params
+    return "extract(year from coalesce(f.report_date, f.filing_date)) = %s", [fiscal_year]
+
+
 def _resolve_filing_accessions(analysis: dict) -> list[str] | None:
     """Resolve date language to filing identities before semantic retrieval."""
     ciks = analysis.get("ciks") or []
@@ -1213,8 +1243,9 @@ def _resolve_filing_accessions(analysis: dict) -> list[str] | None:
         filters.append("f.form = any(%s)")
         params.append(forms)
     if fiscal_year:
-        filters.append("extract(year from coalesce(f.report_date, f.filing_date)) = %s")
-        params.append(fiscal_year)
+        clause, clause_params = _fiscal_year_filter(analysis, ciks, int(fiscal_year))
+        filters.append(clause)
+        params.extend(clause_params)
     conn = db.connect()
     try:
         if latest:
@@ -1766,7 +1797,7 @@ def _quote_supports_claim(claim: str, sentence: str, quotes: list[dict],
     claim_position = sentence.find(claim)
     claim_value = _signed_claim_value(
         claim, sentence[:claim_position] if claim_position >= 0 else "")
-    if claim_value is None or len(_financial_subject_spans(sentence)) > 1:
+    if claim_value is None or len(_distinct_subject_labels(sentence)) > 1:
         return False
     claim_unit = _claim_unit_kind(claim, sentence)
     claim_labels = _financial_subject_labels(sentence)
@@ -1775,7 +1806,7 @@ def _quote_supports_claim(claim: str, sentence: str, quotes: list[dict],
         if block is None:
             continue
         span = str(quote.get("span") or "")
-        if len(_financial_subject_spans(span)) > 1:
+        if len(_distinct_subject_labels(span)) > 1:
             continue
         for evidence_claim in _CLAIM_RE.finditer(span):
             token = evidence_claim.group(0)
@@ -3926,6 +3957,12 @@ def _without_document_phrases(text: str) -> str:
     return _DOCUMENT_PHRASE_RE.sub(" ", text)
 
 
+def _distinct_subject_labels(text: str) -> set[str]:
+    """Financial subjects a sentence names, counted once each. Mentioning
+    "revenue" twice is one subject; "revenue" and "operating income" are two."""
+    return {label for label, _start, _end in _financial_subject_spans(text)}
+
+
 def _label_words(text: str) -> set[str]:
     return {
         word
@@ -4198,8 +4235,7 @@ def _context_supports_claim(claim: str, sentence: str,
         return False
     cited = {int(number) for number in re.findall(r"\[(\d+)\]", sentence)}
     claim_terms = _subject_terms(sentence)
-    claim_subject_spans = _financial_subject_spans(sentence)
-    if len(claim_subject_spans) > 1:
+    if len(_distinct_subject_labels(sentence)) > 1:
         return False
     claim_financial_labels = _financial_subject_labels(sentence)
     claim_unit = _claim_unit_kind(claim, sentence)
@@ -4213,7 +4249,7 @@ def _context_supports_claim(claim: str, sentence: str,
         for clause, evidence_claim, window in _local_numeric_clauses(
             block.get("text", "")
         ):
-            if len(_financial_subject_spans(clause)) > 1:
+            if len(_distinct_subject_labels(clause)) > 1:
                 continue
             evidence_position = window.find(evidence_claim)
             evidence_value = _signed_claim_value(

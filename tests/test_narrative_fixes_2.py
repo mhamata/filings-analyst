@@ -117,3 +117,44 @@ def test_sets_flag_limits_the_run():
     parsed = _parser().parse_args(["--engines", "pipeline", "--sets", "narrative"])
     assert parsed.sets == "narrative"
     assert parsed.engines == "pipeline"
+
+
+def test_repeating_one_metric_is_one_subject():
+    block = {"n": 1, "form": "10-K", "period_end": "2026-06-30", "fiscal_year_end_month": 6,
+             "cik": 789019, "ticker": "MSFT", "company": "MICROSOFT CORP",
+             "header": "MICROSOFT CORP | 10-K | Item 7",
+             "text": "Azure and other cloud services revenue grew 41% driven by demand for AI services."}
+    sentence = ("Microsoft reported Azure and other cloud services revenue growth of 41% for fiscal "
+                "year 2026, and the excerpts do not include a separate fiscal Q4 2026 Azure and other "
+                "cloud services revenue growth figure. [1]")
+
+    assert graph._distinct_subject_labels(sentence) == {"revenue"}
+    assert graph._context_supports_claim("41%", sentence, [block]) is True
+
+
+def test_fiscal_year_labels_resolve_filings_on_the_filers_calendar(monkeypatch):
+    from datetime import date
+
+    class Capture(_Connection):
+        def __init__(self):
+            super().__init__([("0001045810-26-000075", "ingested")])
+            self.query, self.params = "", []
+
+        def execute(self, sql, params=None):
+            self.query, self.params = sql, params or []
+            return _Result(self.rows)
+
+    connection = Capture()
+    monkeypatch.setattr(graph.db, "connect", lambda: connection)
+    analysis = {"ciks": [1045810], "tickers": ["NVDA"], "latest": True,
+                "forms": ["10-Q", "10-K"], "fiscal_year": 2027,
+                "fiscal_year_is_fiscal": True, "fiscal_year_end_months": {"NVDA": 1}}
+
+    resolution = graph._resolve_filing_accessions(analysis)
+
+    assert list(resolution) == ["0001045810-26-000075"]
+    assert "between %s and %s" in connection.query
+    assert date(2026, 1, 12) in connection.params and date(2027, 2, 20) in connection.params
+
+    graph._resolve_filing_accessions(dict(analysis, fiscal_year=2026, fiscal_year_is_fiscal=False))
+    assert "extract(year from" in connection.query and 2026 in connection.params
