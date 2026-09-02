@@ -27,6 +27,26 @@ TABLE_BLOCK = {
     ),
 }
 
+MDNA_BLOCK = {
+    "n": 1, "accession": "0000320193-26-000020", "cik": 320193,
+    "ticker": "AAPL", "company": "Apple Inc.", "form": "10-Q",
+    "period_end": "2026-06-27", "fiscal_year_end_month": 9,
+    "header": "Apple Inc. | 10-Q (period ended 2026-06-27) | PI-2: MD&A",
+    "text": (
+        "Products and Services Performance\n"
+        "The following table shows net sales by category for the three months "
+        "ended June 27, 2026 and June 28, 2025 (dollars in millions):\n"
+        "Three Months Ended\n"
+        "June 27, 2026 | June 28, 2025 | Change\n"
+        "Net sales by category:\n"
+        "iPhone | 46,321 | 44,582 | 4%\n"
+        "Services | 30,739 | 27,423 | 12%\n"
+        "Gross margin percentage:\n"
+        "Products | 40.1 | 34.5\n"
+        "Services | 75.6 | 75.6\n"
+    ),
+}
+
 
 def _verify(draft: str, blocks=None):
     return graph._verify_narrative({
@@ -110,6 +130,31 @@ def test_without_a_declared_scale_a_bare_cell_supports_nothing():
                      "2026 were $30.7 billion. [4]", [block])
 
     assert "$30.7 billion" not in result["answer"]
+
+
+def test_a_change_column_percent_binds_to_its_row():
+    result = _verify("Apple's Services net sales rose 12% to $30.7 billion in the "
+                     "three months ended June 27, 2026. [1]", [MDNA_BLOCK])
+
+    assert result["verification_failed"] is False
+    assert "12%" in result["answer"] and "$30.7 billion" in result["answer"]
+
+
+def test_the_wrong_rows_percent_is_rejected():
+    result = _verify("Apple's Services net sales rose 4% in the three months ended "
+                     "June 27, 2026. [1]", [MDNA_BLOCK])
+
+    assert "4%" not in result["answer"]
+
+
+def test_a_percentage_table_row_binds_without_a_percent_sign():
+    good = _verify("Apple's Services gross margin percentage was 75.6% in the three "
+                   "months ended June 27, 2026. [1]", [MDNA_BLOCK])
+    bad = _verify("Apple's Services net sales margin was 40.1% in the three months "
+                  "ended June 27, 2026. [1]", [MDNA_BLOCK])
+
+    assert "75.6%" in good["answer"]
+    assert "40.1%" not in bad["answer"]
 
 
 def test_a_quote_of_the_row_also_supports_the_figure():

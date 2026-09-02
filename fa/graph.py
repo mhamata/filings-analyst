@@ -3856,6 +3856,8 @@ _TABLE_SCALE_RE = re.compile(
 )
 _TABLE_SCALES = {"thousands": 1e3, "millions": 1e6, "billions": 1e9}
 _TABLE_NUMBER_RE = re.compile(r"\(?-?\d{1,3}(?:,\d{3})*(?:\.\d+)?\)?")
+_TABLE_PERCENT_RE = re.compile(r"\(?-?\d{1,3}(?:,\d{3})*(?:\.\d+)?\)?\s*%")
+_TABLE_PERCENT_ROW_RE = re.compile(r"percent|percentage|%", re.IGNORECASE)
 _TABLE_DURATION_RE = re.compile(
     r"\b(three|six|nine|twelve)\s+months\s+ended\b|\b(fiscal\s+)?years?\s+ended\b",
     re.IGNORECASE,
@@ -3885,7 +3887,8 @@ def _table_cells(block: dict) -> list[dict]:
         parts = [part.strip() for part in stripped.split("|")]
         numeric_positions = [
             index for index, part in enumerate(parts)
-            if part and _TABLE_NUMBER_RE.fullmatch(part)
+            if part and (_TABLE_NUMBER_RE.fullmatch(part)
+                         or _TABLE_PERCENT_RE.fullmatch(part))
         ]
         date_matches = list(re.finditer(_MONTH_PATTERN, stripped, re.IGNORECASE))
         if len(date_matches) >= 2 and not numeric_positions:
@@ -3911,14 +3914,29 @@ def _table_cells(block: dict) -> list[dict]:
         label = " ".join(part for part in parts[:numeric_positions[0]] if part)
         per_share = bool(re.search(
             r"per\s+(?:basic\s+|diluted\s+)?share", f"{heading} {label}", re.IGNORECASE))
+        percent_row = bool(_TABLE_PERCENT_ROW_RE.search(f"{heading} {label}"))
         row_scale = 1.0 if per_share else scale
         per_duration = (
             len(header_dates) // len(header_durations)
             if header_dates and header_durations else 0
         )
         for column, index in enumerate(numeric_positions):
-            value = _claim_value(parts[index])
+            raw = parts[index]
+            value = _claim_value(raw)
             if value is None:
+                continue
+            percent_cell = "%" in raw or percent_row
+            if percent_cell:
+                if "%" not in raw:
+                    value /= 100.0  # a percentage table writes 75.6 for 75.6%
+                # A change or margin percentage describes the current period
+                # against the prior one; it belongs to the first column.
+                cells.append({
+                    "raw": raw, "label": label, "heading": heading,
+                    "column": column, "value": value, "unit": "percent",
+                    "date": header_dates[0] if header_dates else None,
+                    "duration": header_durations[0] if header_durations else None,
+                })
                 continue
             if row_scale:
                 value *= row_scale
@@ -3926,7 +3944,7 @@ def _table_cells(block: dict) -> list[dict]:
             if per_duration and column // per_duration < len(header_durations):
                 duration = header_durations[column // per_duration]
             cells.append({
-                "raw": parts[index], "label": label, "heading": heading,
+                "raw": raw, "label": label, "heading": heading,
                 "column": column, "value": value,
                 "unit": ("USD/shares" if per_share
                          else "USD" if row_scale else "number"),
@@ -3991,7 +4009,7 @@ def _table_cell_supports_claim(claim: str, sentence: str, block: dict,
     claim_value = _signed_claim_value(
         claim, sentence[:claim_position] if claim_position >= 0 else "")
     claim_unit = _claim_unit_kind(claim, sentence)
-    if claim_value is None or claim_unit not in ("USD", "USD/shares"):
+    if claim_value is None or claim_unit not in ("USD", "USD/shares", "percent"):
         return False
     sentence_terms = _subject_terms(_without_block_identity(sentence, block))
     sentence_metrics = _mentioned_metrics(sentence)
