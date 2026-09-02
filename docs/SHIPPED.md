@@ -96,6 +96,15 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
   verification, and nar-022 improved from a refusal to a cited answer. A
   single 30-question trial cannot separate a 0.07 move from noise; the
   next measurement should use three repeats.
+- Web-card benchmark (`eval/web_card_eval.py --limit 6 --tiers all --fresh`,
+  first six narrative questions, one trial): 6/6 cards, 5.7 bullets and 4.5
+  distinct domains per card, every card cited three or more sites and at
+  least one community source, 0.33 units dropped per card, 4 follow-ups per
+  card, judge relevance 2.0/2, beyond-filing value 2.0, framing 2.0,
+  readability 2.0, p50 latency 23.5 s. Before the figure-rule fix the same
+  questions produced 3.8 bullets, 3.0 domains, no community sources, and
+  2.2 dropped units per card, because dated bullets and product names were
+  read as figures. Full 30-question run not yet performed.
 - The `42f5c38` fixes were verified by tracing the reported Robinhood
   follow-up ("tell me more about their risk and problem with Virtu") on the
   local corpus with HOOD ingested: before, the verifier dropped the one
