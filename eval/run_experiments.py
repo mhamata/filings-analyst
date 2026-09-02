@@ -183,6 +183,22 @@ def resolve_narrative_anchor(row: dict) -> tuple[set[int], str | None]:
             newest_accession)
 
 
+_OMISSION_BUCKETS = (
+    "is not present with the same subject", "is not present in its cited filing block",
+    "is not in the cited passage", "must include a filing citation",
+    "attribution is not supported", "quoted span not found", "unknown filing citation",
+    "has no exact evidence marker", "does not name", "does not match",
+)
+
+
+def omission_bucket(reason: str) -> str:
+    """Group a verifier reason by its rule, dropping the specific token."""
+    for bucket in _OMISSION_BUCKETS:
+        if bucket in reason:
+            return bucket
+    return "other"
+
+
 def _mean(values: list) -> float | None:
     clean = [value for value in values
              if isinstance(value, (int, float)) and not isinstance(value, bool)]
@@ -314,6 +330,8 @@ def orchestration_row(
     context_hits = 0
     narrative_non_answers = 0
     omitted_sentences = 0
+    false_rejections = 0
+    omission_reasons: Counter = Counter()
     for row in narrative:
         result = safe_answer(
             row["question"], include_context=True,
@@ -335,6 +353,12 @@ def orchestration_row(
         # over-refusal the product must not commit.
         narrative_non_answers += non_answer_kind(result) is not None
         omitted_sentences += int(result.get("omitted_sentences") or 0)
+        for detail in result.get("omitted_details") or []:
+            # A removed sentence the cited passage literally contains is a
+            # false rejection: the verifier destroyed correct content.
+            false_rejections += bool(detail.get("quote_covered"))
+            for reason in detail.get("reasons") or []:
+                omission_reasons[omission_bucket(reason)] += 1
         context_text = "\n\n".join(
             f"[{block['n']}] {block['header']}\n{block['text']}"
             for block in result.get("context_blocks", []))
@@ -365,6 +389,8 @@ def orchestration_row(
         "false_abstention": f"{narrative_non_answers}/{len(narrative)}",
         "judge_abstained": f"{judge_abstained}/{len(narrative)}",
         "omitted_sentences_total": omitted_sentences,
+        "false_rejections": false_rejections,
+        "omission_reasons": dict(omission_reasons.most_common(6)),
         "faithfulness": _mean(faithfulness),
         "citation_precision": _mean(citation_precision),
         "correctness": _mean(correctness),
