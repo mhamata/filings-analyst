@@ -1123,6 +1123,11 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
                         if delta and on_token:
                             on_token(delta)
         except Exception:
+            # The user sees a retry message; the operator needs the cause. A
+            # benchmark run recorded one of these with nothing in the log.
+            log.warning("answer execution failed (session %s)",
+                        privacy.stable_session_identifier(session_id)[:16] if session_id else "-",
+                        exc_info=True)
             _refund_question(usage_identity)
             failure = _error_result(
                 "The answer service could not complete this question. Please retry.",
