@@ -72,3 +72,15 @@ events; adding them is the next step of the measurement layer.
 - `eval/rule_grader.py` samples recorded decisions and asks a judge whether the
   sentence was supported; false rejections become candidate corpus lines.
 - `eval/number_sweep.py` checks the classifier against real filing text.
+
+## Measured 2026-09-02 (round five, `0067d54`)
+
+| Rule | Pass / fail in 30 narrative answers | Grader sample | Next target |
+|---|---|---|---|
+| figure_bound | 79 / 17 | 5 false rejections of 5 fails graded | comparative euro fines ("from €4.3 billion to €4.1 billion"), doubled currency codes ("EUR €798 million"), negative table cells stated as "$(8,647) million" |
+| quote_verbatim | 223 / 9 | 2 of 3 fails were supported | quotes that copy a table row or a heading; normalise table rows before matching |
+| count_bound | 3 / 0 | 1 false rejection (bullet without heading marker, before inheritance), 1 false accept ("12 months") | durations are not counts; classify "N months" as a period |
+| name_in_passage | 1 / 0 | accepts graded against another figure in the sentence | grader prompt must ask about the shown token only |
+| citation_required | 127 / 0 | 1 correct rejection | none |
+| attribution_person | - | 2 correct rejections (Satya Nadella) | none |
+

@@ -120,6 +120,26 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
   percent figures the binder could not place in the cited block, 5 quoted
   spans not found, 1 name not in the passage. The money and percent binder is
   now the dominant source of removed sentences and the next design target.
+- Narrative-only re-run at `0067d54` after the figure-binder redesign and
+  the measurement layer (round five): false abstention 1/30 (5/30 in round
+  four), correctness 1.53/2 (1.27), citation precision 0.89 (0.74),
+  faithfulness 0.86 (0.88), cited anchor hit 14/30 (13/30), judge abstained
+  5/30 (6/30), omitted sentences 7 (11), figure rejections 10 (26), false
+  rejections 2 (2), removed sentences whose figures the passage states 3,
+  p50 latency 5.9 s (9.8 s). Rule hits: figure_bound 79 pass / 17 fail,
+  quote_verbatim 223 / 9, citation_required 127 / 0, count_bound 3 / 0. The
+  two false rejections are euro fines in Alphabet's antitrust note written
+  as "reduced the fine from €4.3 billion to €4.1 billion" and "annulled the
+  €1.5 billion fine in September 2024"; the binder names the failing check
+  (qualifier conflict, period) in the reason.
+- Rule grader on the decisions recorded during that run (8 per rule and
+  decision): figure_bound rejections 0 of 5 correct (euro fine with a
+  doubled currency code, and Reality Labs table cells stated as $(8,647)
+  million), quote_verbatim rejections 1 of 3 correct (table-row quotes),
+  count_bound 1 false rejection and 1 false accept (a "12 months" duration
+  read as a count), name_in_passage accepts graded against the sentence's
+  other figure rather than the name. These are the next design targets, and
+  the grader's per-rule prompt needs to ask about the token it was shown.
 - The `42f5c38` fixes were verified by tracing the reported Robinhood
   follow-up ("tell me more about their risk and problem with Virtu") on the
   local corpus with HOOD ingested: before, the verifier dropped the one
