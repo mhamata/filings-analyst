@@ -778,6 +778,60 @@ def _same_filing_markers(citations: list[dict]) -> dict[int, str | None]:
     return result
 
 
+def _passage_details(citation: dict) -> str:
+    """The exact retrieved passage behind a filing-text citation.
+
+    The snippet is a teaser; the evidence the verifier checked is the whole
+    block, which the pipeline already ships in evidence_span. It renders
+    collapsed under the snippet and expands in place, so a reader can check
+    a claim without opening a 300-page filing.
+    """
+    span = citation.get("evidence_span") or {}
+    text = str(span.get("text") or "").strip()
+    if span.get("kind") != "filing_text" or not text:
+        return ""
+    snippet = str(citation.get("snippet") or "").rstrip(".").strip()
+    if len(text) <= len(snippet) + 20:
+        return ""
+    return (
+        '<details class="cite-passage"><summary>Show the full passage</summary>'
+        f'<div class="passage">{safety.escape(text)}</div></details>'
+    )
+
+
+def _fact_line(citation: dict) -> str:
+    """One plain sentence above a structured fact's as-filed line."""
+    span = citation.get("evidence_span") or {}
+    if span.get("kind") != "structured_fact":
+        return ""
+    try:
+        number = float(citation.get("value"))
+    except (TypeError, ValueError):
+        return ""
+    unit = str(citation.get("unit") or "")
+    sign = "-" if number < 0 else ""
+    magnitude = abs(number)
+    if unit == "USD":
+        if magnitude >= 1e9:
+            shown = f"{sign}${magnitude / 1e9:,.1f} billion"
+        elif magnitude >= 1e6:
+            shown = f"{sign}${magnitude / 1e6:,.1f} million"
+        else:
+            shown = f"{sign}${magnitude:,.0f}"
+    elif unit == "USD/shares":
+        shown = f"{sign}${magnitude:,.2f} per share"
+    elif unit == "shares":
+        shown = (f"{sign}{magnitude / 1e6:,.1f} million shares"
+                 if magnitude >= 1e6 else f"{sign}{magnitude:,.0f} shares")
+    else:
+        shown = f"{sign}{magnitude:,} {unit}".strip()
+    metric = str(citation.get("metric") or "value").replace("_", " ")
+    period_end = str(citation.get("period_end") or citation.get("period") or "")
+    period = f" for the period ended {safety.escape(period_end)}" if period_end else ""
+    return (f'<div class="fact-line">{safety.escape(metric.capitalize())}{period}: '
+            f'<b>{safety.escape(shown)}</b></div>')
+
+
 def _source_card(citation: dict, *, anchor_prefix: str,
                  synthetic: bool = False, same_as: str | None = None) -> str:
     marker = str(citation.get("n") or "?")
@@ -828,7 +882,9 @@ def _source_card(citation: dict, *, anchor_prefix: str,
         f'<div class="hd" id="{safety.escape(anchor_prefix)}-{marker_slug}-title">'
         f'{heading}</div>'
         f'<div class="cite-meta">{"".join(details)}</div>{synthetic_note}'
+        f'{"" if synthetic else _fact_line(citation)}'
         f'<div class="sn">“{safety.escape(citation.get("snippet") or "Excerpt unavailable.")}”</div>'
+        f'{"" if synthetic else _passage_details(citation)}'
         f'<div class="cite-link">{link}</div></div></article>'
     )
 
@@ -908,10 +964,14 @@ def answer_card(result: dict, index: int) -> None:
                     "Thanks for the feedback." if web_rating
                     else "Was this background useful?")
     elif enrichment and enrichment.get("empty"):
-        st.markdown(
-            '<div class="fa-web-empty">Web background: no credible web sources '
-            'were found for this answer.</div>',
-            unsafe_allow_html=True)
+        if enrichment.get("reason") == "operator_budget":
+            note = ("Web background is paused for operator-funded answers "
+                    "under the daily spend cap. Add your own key to include it.")
+        else:
+            note = ("Web background: no credible web sources were found for "
+                    "this answer.")
+        st.markdown(f'<div class="fa-web-empty">{safety.escape(note)}</div>',
+                    unsafe_allow_html=True)
 
     if citations:
         source_label = "Illustrative demo fixtures" if result.get("is_synthetic") else "Sources"

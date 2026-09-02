@@ -2751,7 +2751,9 @@ def test_narrative_citation_emits_full_identity_and_exact_span():
         "period_end": "2026-06-30",
         "accession": "0000320193-26-000010",
         "section": "1A",
-        "source_url": "https://www.sec.gov/Archives/edgar/data/320193/source.htm",
+        # The public link now deep-links to the passage with a text fragment.
+        "source_url": "https://www.sec.gov/Archives/edgar/data/320193/source.htm"
+                      "#:~:text=Supply%20constraints%20could%20increase%20component%20costs.",
     }
     assert citation["evidence_span"]["text"] == text
 

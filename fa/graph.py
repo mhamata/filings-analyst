@@ -3208,7 +3208,9 @@ def _route_after_facts(state: AnswerState) -> str:
 
 
 def _route_after_verify(state: AnswerState) -> str:
-    return "generate" if state.get("feedback") else "enrich"
+    # The verified answer is assembled and delivered first; the web background
+    # runs afterwards so a slow search never delays a finished answer.
+    return "generate" if state.get("feedback") else "finish"
 
 
 def _fact_movements(payload: dict | None) -> str:
@@ -3314,10 +3316,45 @@ def suggested_followups(analysis: dict, route: str, question: str) -> list[str]:
             if not any(w in lowered for w in topic_words[topic])][:3]
 
 
+_PASSAGE_SENTENCE_BOUNDARY_RE = re.compile(
+    r"(?<=[.!?])\s+(?=[A-Z\"'“‘(])"
+)
+
+
+def _passage_fragment(text: str) -> str:
+    """A URL text fragment (#:~:text=) that lands the SEC document on the
+    cited passage instead of the top of a 300-page filing.
+
+    Uses the first prose sentence of the block. Table rows (pipe-joined) are
+    skipped because browsers match text fragments against rendered prose and
+    the match must be exact; very short fragments are skipped because they
+    are ambiguous in a long document. Commas and ampersands are the fragment
+    syntax's delimiters, so the sentence is percent-encoded with no safe set.
+    """
+    from urllib.parse import quote
+    for line in (text or "").split("\n"):
+        if "|" in line:
+            continue
+        for sentence in _PASSAGE_SENTENCE_BOUNDARY_RE.split(line):
+            sentence = " ".join(sentence.split())
+            if len(sentence) < 40:
+                continue
+            if len(sentence) > 160:  # keep the match on a word boundary
+                cut = sentence.rfind(" ", 0, 160)
+                sentence = sentence[:cut if cut > 40 else 160]
+            return "#:~:text=" + quote(sentence, safe="")
+    return ""
+
+
 def _narrative_citation(block: dict) -> dict:
     """Public citation shape for an exact filing-text retrieval window."""
     exact_text = block.get("text", "")
     source_url = block.get("source_url") or block.get("url")
+    if (source_url and "#" not in str(source_url)
+            and not str(source_url).endswith("-index.htm")):
+        # Deep-link the exact document to the passage; filing index pages
+        # have no passage to land on.
+        source_url = f"{source_url}{_passage_fragment(exact_text)}"
     evidence_span = block.get("evidence_span") or {
         "kind": "filing_text",
         "start": 0,
@@ -3492,8 +3529,12 @@ def build_graph(checkpointer=None):
     builder.add_edge("retrieve", "generate")
     builder.add_edge("generate", "verify")
     builder.add_conditional_edges("verify", _route_after_verify,
-                                  {"generate": "generate", "enrich": "enrich"})
-    builder.add_edge("enrich", "finish")
+                                  {"generate": "generate", "finish": "finish"})
     builder.add_edge("refuse", "finish")
-    builder.add_edge("finish", END)
+    # finish assembles citations and appends history before the web search
+    # runs, so the pipeline can hand the complete grounded answer to the UI
+    # while enrich is still working. The previous order (verify -> enrich ->
+    # finish) held a verified answer behind a search with a two-minute timeout.
+    builder.add_edge("finish", "enrich")
+    builder.add_edge("enrich", END)
     return builder.compile(checkpointer=checkpointer)

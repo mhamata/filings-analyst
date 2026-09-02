@@ -79,6 +79,10 @@ for index, message in enumerate(state.messages):
 if state.awaiting_answer and state.messages:
     with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
         status = st.status("Working on it", expanded=True)
+        # The verified answer renders here the moment the graph finishes
+        # assembling it. The web background, when enabled, keeps working in
+        # the status widget above instead of holding the answer back.
+        answer_slot = st.container()
         progress = {"drafts": 0, "words": 0}
 
         def on_event(label: str) -> None:
@@ -105,6 +109,18 @@ if state.awaiting_answer and state.messages:
             except Exception:
                 pass
 
+        def on_answer(partial: dict) -> None:
+            # Grounded answer first; the background card arrives on the
+            # rerun once the pipeline returns the complete result.
+            try:
+                with answer_slot:
+                    components.answer_card(partial, len(state.messages))
+                if data.web_enrichment_enabled():
+                    status.update(label=chat_state.ANSWER_READY_LABEL,
+                                  expanded=False)
+            except Exception:
+                pass
+
         try:
             result = data.answer(
                 state.messages[-1]["content"],
@@ -112,6 +128,7 @@ if state.awaiting_answer and state.messages:
                 api_key=api_key.current_key(),
                 on_event=on_event,
                 on_token=on_token,
+                on_answer=on_answer,
                 context_ticker=selected_ticker,
                 enrich=data.web_enrichment_enabled(),
             )

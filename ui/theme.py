@@ -380,6 +380,14 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
 .fa-cite .cite-meta { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--fa-muted);
   font-family: var(--fa-mono); font-size: 0.75rem; margin-top: 3px; }
 .fa-cite .sn { color: var(--fa-muted); font-size: 0.76rem; line-height: 1.5; margin-top: 2px; }
+.fa-cite .fact-line { font-size: 0.82rem; color: var(--fa-text); margin-top: 4px; }
+.fa-cite .fact-line b { color: var(--fa-strong); font-family: var(--fa-mono); }
+.fa-cite details.cite-passage { margin-top: 4px; }
+.fa-cite details.cite-passage summary { cursor: pointer; color: var(--fa-muted); font-size: 0.75rem;
+  min-height: 44px; display: inline-flex; align-items: center; }
+.fa-cite details.cite-passage summary:hover { color: var(--fa-accent); }
+.fa-cite details.cite-passage .passage { white-space: pre-wrap; font-size: 0.8rem; line-height: 1.55;
+  color: var(--fa-text); border-left: 2px solid var(--fa-border); padding: 6px 10px; margin: 4px 0 6px; }
 .fa-cite .synthetic-note { color: var(--fa-route-recent); font-size: 0.76rem;
   line-height: 1.5; margin-top: 6px; }
 .fa-cite .cite-link a { color: var(--fa-muted); font-size: 0.75rem; min-height: 44px;

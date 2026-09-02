@@ -46,6 +46,9 @@ def queue_question(
 
 DRAFT_EVENT = "Drafting with citations"
 REDRAFT_LABEL = "Verifier flagged an issue · redrafting"
+# Shown once the verified answer is on screen and only the optional web
+# background is still running.
+ANSWER_READY_LABEL = "Answer ready · searching the web for background"
 
 
 def stage_label(event_label: str, drafts_seen: int) -> str:

@@ -423,8 +423,11 @@ def ingest(ticker: str, api_key: str | None = None) -> dict:
 
 def answer(question: str, session_id: str = "", api_key: str | None = None,
            on_event=None, on_token=None, context_ticker: str | None = None,
-           enrich: bool = False) -> dict:
-    """Answer with explicit ticker context and web enrichment opt-in."""
+           enrich: bool = False, on_answer=None) -> dict:
+    """Answer with explicit ticker context and web enrichment opt-in.
+
+    on_answer receives the grounded answer as soon as it is verified and
+    assembled, before any web background search completes."""
     status = runtime_status()
     if status.effective_mode is AppMode.DEMO:
         explicit = demo_data.find_tickers(question)
@@ -441,7 +444,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
     try:
         return _require_live_backend("answer service").answer(
             question, session_id=session_id, api_key=api_key,
-            on_event=on_event, on_token=on_token,
+            on_event=on_event, on_token=on_token, on_answer=on_answer,
             context_ticker=context_ticker, enrich=bool(enrich))
     except DataUnavailable:
         raise

@@ -879,13 +879,54 @@ def _replay_cached_callbacks(
             pass
 
 
+def _public_result(merged: dict, *, context_ticker: str | None, started: float,
+                   node_timings: dict, first_token_ms: int | None, usage: dict,
+                   standalone: bool) -> dict:
+    """The public answer contract, built from graph state.
+
+    Built twice per question: once when the finish node completes (the
+    grounded answer, citations, and suggestions are final and can be shown)
+    and once at the very end, when the web background, cost, cache, and query
+    bookkeeping are added.
+    """
+    latency_ms = int((time.perf_counter() - started) * 1000)
+    error_code = _graph_error_code(merged)
+    return {
+        "answer": merged.get("answer") or merged.get("draft") or
+                  "No answer was produced. Try rephrasing the question.",
+        "route": merged.get("route", "narrative"),
+        "tier": merged.get("tier"),
+        "citations": merged.get("citations", []),
+        "suggestions": merged.get("suggestions", []),
+        "enrichment": merged.get("enrichment"),
+        "selected_accessions": merged.get("selected_accessions", []),
+        "tickers": _result_tickers(merged, fallback=context_ticker),
+        "latency_ms": latency_ms,
+        "can_rate": True,
+        "verification_failed": error_code == "verification_failed",
+        "evidence_unavailable": error_code == "evidence_unavailable",
+        "outside_corpus_transcript": error_code == "outside_corpus_transcript",
+        "error_code": error_code,
+        "source_state": "unavailable" if error_code else _source_state(merged),
+        "timings": {"nodes_ms": dict(node_timings), "total_ms": latency_ms,
+                    "first_token_ms": first_token_ms},
+        "usage": usage,
+        "cache_hit": False,
+        "conversation_continuable": not standalone,
+    }
+
+
 def answer(question: str, session_id: str = "", api_key: str | None = None,
            on_event=None, on_token=None, include_context: bool = False,
            enrich: bool | None = None,
            context_ticker: str | None = None,
-           standalone: bool = False) -> dict:
+           standalone: bool = False, on_answer=None) -> dict:
     """on_event receives node labels; on_token receives generation text deltas
     (from the generate node only), so the UI can stream the draft as it forms.
+    on_answer receives the complete grounded result (answer, citations, route,
+    suggestions) as soon as the graph's finish node completes and before the
+    web background search runs, so the UI can show a verified answer without
+    waiting for the slowest step.
     enrich turns web background on (UI default from settings); eval callers
     pass False so benchmark and calibration runs never touch the web.
 
@@ -919,10 +960,14 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         key, operator_funded=operator_funded, session_id=session_id
     )
     enrichment_enabled = settings.web_enrich if enrich is None else enrich
-    if operator_funded and settings.operator_daily_spend_limit_usd > 0:
+    enrichment_paused_reason: str | None = None
+    if (enrichment_enabled and operator_funded
+            and settings.operator_daily_spend_limit_usd > 0):
         # Web-search tools can carry non-token fees. Keep them outside a hard
-        # token-priced ceiling unless the caller supplies its own key.
+        # token-priced ceiling unless the caller supplies its own key. The
+        # result records why, because the UI toggle still reads "on".
         enrichment_enabled = False
+        enrichment_paused_reason = "operator_budget"
     cache_enabled = _response_cache_requested(
         standalone=standalone,
         include_context=include_context,
@@ -1015,6 +1060,18 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
                             on_event(_EVENT_LABELS.get(node, node))
                         if values:
                             merged.update(values)
+                        if node == "finish" and on_answer:
+                            # Answer, citations, route, and suggestions are
+                            # final here; only the optional web background
+                            # is still to come.
+                            try:
+                                on_answer(_public_result(
+                                    merged, context_ticker=context_ticker,
+                                    started=started, node_timings=node_timings,
+                                    first_token_ms=first_token_ms, usage=usage,
+                                    standalone=standalone))
+                            except Exception:
+                                pass
                 elif mode == "messages":
                     message, metadata = chunk
                     _merge_usage(usage, message, metadata)
@@ -1050,32 +1107,13 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         ENRICH_ENABLED.reset(enrich_token)
         _answer_slots.release()
 
-    latency_ms = int((time.perf_counter() - started) * 1000)
-    error_code = _graph_error_code(merged)
-    verification_failed = error_code == "verification_failed"
-    result = {
-        "answer": merged.get("answer") or merged.get("draft") or
-                  "No answer was produced. Try rephrasing the question.",
-        "route": merged.get("route", "narrative"),
-        "tier": merged.get("tier"),
-        "citations": merged.get("citations", []),
-        "suggestions": merged.get("suggestions", []),
-        "enrichment": merged.get("enrichment"),
-        "selected_accessions": merged.get("selected_accessions", []),
-        "tickers": _result_tickers(merged, fallback=context_ticker),
-        "latency_ms": latency_ms,
-        "can_rate": True,
-        "verification_failed": verification_failed,
-        "evidence_unavailable": error_code == "evidence_unavailable",
-        "outside_corpus_transcript": error_code == "outside_corpus_transcript",
-        "error_code": error_code,
-        "source_state": "unavailable" if error_code else _source_state(merged),
-        "timings": {"nodes_ms": dict(node_timings), "total_ms": latency_ms,
-                    "first_token_ms": first_token_ms},
-        "usage": usage,
-        "cache_hit": False,
-        "conversation_continuable": not standalone,
-    }
+    result = _public_result(
+        merged, context_ticker=context_ticker, started=started,
+        node_timings=node_timings, first_token_ms=first_token_ms, usage=usage,
+        standalone=standalone)
+    if result.get("enrichment") is None and enrichment_paused_reason:
+        result["enrichment"] = {"text": "", "sources": [], "empty": True,
+                                "reason": enrichment_paused_reason}
     if include_context:  # for the eval judge, never for the UI
         result["context_blocks"] = merged.get("blocks", [])
     result["cost_usd"] = _record_usage(
