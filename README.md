@@ -48,7 +48,9 @@ The current operating decisions are in
   dependency locking, additive checksummed migrations, local Compose, and CI
   against disposable pgvector Postgres.
 
-Web background is off by default. When enabled, it is rendered separately,
+Web background is on by default in the interface and off in every evaluation
+run; the sidebar toggle turns it off for faster, filings-only answers. When
+enabled, it is rendered separately,
 keeps only qualitative sentence-level context with allowlisted HTTPS
 citations, and never becomes SEC evidence. Quantified, financial, predictive,
 or investment-opinion sentences are removed. Delayed market quotes are

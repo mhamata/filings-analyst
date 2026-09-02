@@ -248,13 +248,19 @@ def symbol_search() -> str:
         key="symsearch_box", default=None)
 
     if picked and picked.get("ticker"):
-        candidate = str(picked["ticker"]).upper()
-        try:
-            valid_candidate = candidate in data.universe()
-        except Exception:
-            valid_candidate = False
-        if valid_candidate:
-            state.company_ticker = candidate
+        # The component replays its last pick on every rerun. Apply a pick
+        # once, so a programmatic switch ("Switch to NVDA and ask again")
+        # is not undone by the stale replay.
+        sequence = picked.get("seq")
+        if sequence is None or sequence != state.get("_symsearch_applied_seq"):
+            candidate = str(picked["ticker"]).upper()
+            try:
+                valid_candidate = candidate in data.universe()
+            except Exception:
+                valid_candidate = False
+            if valid_candidate:
+                state.company_ticker = candidate
+            state["_symsearch_applied_seq"] = sequence
     _set_query_choice("ticker", state.company_ticker)
     return state.company_ticker
 
@@ -619,28 +625,31 @@ def company_strip(ticker: str) -> None:
             if data.can_ingest():
                 with st.container(key="ingestrow"):
                     if st.button(f"Ingest {ticker} now", key=f"ingest_{ticker}"):
-                        with st.status(f"Ingesting {ticker}", expanded=True) as status:
-                            status.write("Fetching filings, loading XBRL facts, "
-                                         "embedding sections. A minute or three.")
-                            try:
-                                summary = data.ingest(ticker,
-                                                      api_key=api_key.current_key())
-                                status.update(label=(
-                                    f"Ingested {summary['filings_ingested']} filings, "
-                                    f"{summary['chunks']} chunks, "
-                                    f"{summary['fact_rows']:,} facts"), state="complete")
-                            except data.DataUnavailable as error:
-                                status.update(label=error.user_message,
-                                              state="error")
-                            except Exception:
-                                status.update(label="Ingestion failed. Retry later or contact the operator.",
-                                              state="error")
-                            else:
-                                st.rerun()
+                        run_ingestion(ticker)
             elif not backend_error:
                 st.caption("Ingestion is operator-only on this deployment.")
         with filings_col:
             _filings_panel(ticker, filing_result)
+
+
+def run_ingestion(ticker: str) -> None:
+    """Ingest one company from the console, narrating progress and outcome."""
+    with st.status(f"Ingesting {ticker}", expanded=True) as status:
+        status.write("Fetching filings, loading XBRL facts, "
+                     "embedding sections. A minute or three.")
+        try:
+            summary = data.ingest(ticker, api_key=api_key.current_key())
+            status.update(label=(
+                f"Ingested {summary['filings_ingested']} filings, "
+                f"{summary['chunks']} chunks, "
+                f"{summary['fact_rows']:,} facts"), state="complete")
+        except data.DataUnavailable as error:
+            status.update(label=error.user_message, state="error")
+        except Exception:
+            status.update(label="Ingestion failed. Retry later or contact the operator.",
+                          state="error")
+        else:
+            st.rerun()
 
 
 def _filings_panel(ticker: str, result: data.FilingsResult) -> None:
@@ -705,10 +714,72 @@ def user_message(text: str) -> None:
     st.markdown(f'<div class="fa-user-q">{safety.escape(text)}</div>', unsafe_allow_html=True)
 
 
-def setup_required(message: str) -> None:
+def setup_required(message: str, held_question: str | None = None) -> None:
+    held = (f'<span class="held">Saved question: “{safety.escape(held_question)}”</span>'
+            if held_question else "")
     st.markdown(
-        f'<div class="fa-setup"><b>Setup required</b><span>{safety.escape(message)}</span></div>',
+        f'<div class="fa-setup"><b>Setup required</b><span>{safety.escape(message)}</span>'
+        f'{held}</div>',
         unsafe_allow_html=True)
+
+
+def held_question_chip(question: str) -> None:
+    """Send the question that was typed before setup finished."""
+    with st.container(key="held-question"):
+        if st.button(f"Ask now: {question}", key="held_question_btn"):
+            st.session_state.pending_question = question
+            st.session_state.pop("held_question", None)
+            st.rerun()
+
+
+def next_action_row(result: dict, index: int) -> None:
+    """One click to recover from a refusal or failure.
+
+    Honest refusals with nowhere to go are where users leave. Each outcome
+    carries actions the interface can perform: switch the console to the
+    company that was asked about and ask again, retry a failed answer without
+    a second quota charge, ask the nearest question the corpus can answer, or
+    ingest the missing company when the deployment allows it.
+    """
+    actions = [action for action in (result.get("next_actions") or [])
+               if isinstance(action, dict)]
+    if not actions:
+        return
+    messages = st.session_state.get("messages", [])
+    original = ""
+    if 0 < index <= len(messages) and messages[index - 1].get("role") == "user":
+        original = str(messages[index - 1].get("content") or "")
+    with st.container(key=f"actions-{index}"):
+        for position, action in enumerate(actions[:4]):
+            kind = action.get("kind")
+            key = f"act_{index}_{position}"
+            if kind == "switch_ticker" and action.get("ticker"):
+                ticker = str(action["ticker"]).upper()
+                if st.button(f"Switch to {ticker} and ask again", key=key):
+                    st.session_state.company_ticker = ticker
+                    if original:
+                        st.session_state.pending_question = original
+                        st.session_state.pending_free = True
+                    st.rerun()
+            elif kind == "retry" and original:
+                if st.button("Retry this question", key=key):
+                    st.session_state.pending_question = original
+                    st.session_state.pending_free = True
+                    st.rerun()
+            elif kind == "ask_instead" and action.get("question"):
+                question = str(action["question"])
+                if st.button(question, key=key):
+                    st.session_state.pending_question = question
+                    st.rerun()
+            elif kind == "ingest" and action.get("ticker") and data.can_ingest():
+                ticker = str(action["ticker"]).upper()
+                if st.button(f"Ingest {ticker} now", key=key):
+                    run_ingestion(ticker)
+            elif kind == "pending_filing" and action.get("accession"):
+                st.caption(
+                    f"The newest requested filing ({action['accession']}) is "
+                    f"{action.get('status') or 'pending'} in the index and becomes "
+                    "answerable when ingestion finishes.")
 
 
 def chat_footer(ticker: str, web_enrichment: bool) -> None:
@@ -931,6 +1002,7 @@ def answer_card(result: dict, index: int) -> None:
             f'because a figure or attribution could not be verified against the '
             f'cited passage.</div>',
             unsafe_allow_html=True)
+    next_action_row(result, index)
 
     enrichment = result.get("enrichment")
     if enrichment and enrichment.get("text"):

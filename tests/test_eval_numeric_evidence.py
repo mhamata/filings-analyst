@@ -46,13 +46,20 @@ def test_numeric_grade_rejects_the_right_value_cited_to_the_wrong_company():
     assert not details["passed"]
 
 
-def test_numeric_grade_derives_expected_cik_from_the_accession_when_absent():
+def test_numeric_grade_does_not_infer_the_issuer_from_the_accession_prefix():
+    """Meta and Tesla file through an agent whose CIK leads the accession
+    number, so the prefix is not the issuer. Identity is judged on ticker,
+    accession, period, metric, and unit; CIK only when the row states it."""
     golden = deepcopy(GOLDEN)
     del golden["expected_cik"]
+    golden["expected_accession"] = "0001628280-26-049270"
     result = deepcopy(RESULT)
-    result["citations"][0]["cik"] = 789019
+    result["citations"][0]["accession"] = "0001628280-26-049270"
+    result["citations"][0]["cik"] = 1318605
 
-    assert not numeric_evidence_match(result, golden)
+    details = numeric_evidence_details(result, golden)
+
+    assert details["citation_identity"] is True
 
 
 def test_numeric_grade_rejects_the_right_value_from_the_wrong_period():

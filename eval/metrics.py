@@ -86,10 +86,11 @@ def numeric_evidence_details(result: dict, golden: dict) -> dict[str, bool]:
         str(ticker).upper() for ticker in golden.get("tickers", [])
     }
     expected_accession = golden.get("expected_accession")
+    # CIK is enforced only when the golden row states it. An accession's
+    # prefix is the CIK of whoever transmitted the filing, which for Meta and
+    # Tesla is a filing agent, not the issuer; deriving the issuer from it
+    # made every one of their correct citations fail identity.
     expected_cik = golden.get("expected_cik")
-    if expected_cik is None and expected_accession:
-        # SEC accession numbers begin with the zero-padded filing CIK.
-        expected_cik = str(expected_accession).split("-", maxsplit=1)[0]
 
     for citation in result.get("citations", []):
         ticker_ok = (not expected_tickers or

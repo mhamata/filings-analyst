@@ -19,27 +19,53 @@ def reset_conversation(
     state.pop("answer_error", None)
 
 
+# Outcomes that gave the user no answer and cost no answer work worth
+# metering: the session counter gives the question back.
+REFUNDABLE_ROUTES = frozenset({
+    "out_of_scope", "service_busy", "service_error", "setup_required",
+    "invalid_request",
+})
+
+
 def queue_question(
     state: MutableMapping,
     question: str,
     readiness: QueryReadiness,
     question_limit: int,
+    *,
+    charge: bool = True,
 ) -> bool:
-    """Queue only executable questions; setup failures do not consume quota."""
+    """Queue only executable questions; setup failures do not consume quota.
+
+    A question typed before setup is complete is held, not discarded, so the
+    user can send it with one click once a key is in place. charge=False
+    re-queues a question after a refusal or failure without counting it twice.
+    """
     cleaned = question.strip()
     if not cleaned:
         return False
     if not readiness.ready:
         state["setup_notice"] = readiness.message
+        state["held_question"] = cleaned
         return False
-    if int(state.get("questions_asked", 0)) >= question_limit:
+    if charge and int(state.get("questions_asked", 0)) >= question_limit:
         state["rate_limited"] = True
         return False
     state.setdefault("messages", []).append({"role": "user", "content": cleaned})
     state["awaiting_answer"] = True
-    state["questions_asked"] = int(state.get("questions_asked", 0)) + 1
+    if charge:
+        state["questions_asked"] = int(state.get("questions_asked", 0)) + 1
     state.pop("setup_notice", None)
+    state.pop("held_question", None)
     return True
+
+
+def should_refund(result: MutableMapping) -> bool:
+    return str(result.get("route") or "") in REFUNDABLE_ROUTES
+
+
+def refund_question(state: MutableMapping) -> None:
+    state["questions_asked"] = max(0, int(state.get("questions_asked", 0)) - 1)
 
 
 # ----------------------------------------------------------- answer progress --

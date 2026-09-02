@@ -232,6 +232,10 @@ def _error_result(message: str, route: str, error_code: str,
         "error_code": error_code,
         "usage": {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0,
                   "models": {}},
+        # A busy or failed service is worth one click to retry; a rejected
+        # request is not.
+        "next_actions": ([{"kind": "retry"}]
+                         if route in {"service_busy", "service_error"} else []),
     }
     if steps is not None:
         result["steps"] = steps
@@ -879,6 +883,21 @@ def _replay_cached_callbacks(
             pass
 
 
+def _next_actions(merged: dict, error_code: str | None) -> list[dict]:
+    """Recoveries the UI can offer for this outcome."""
+    actions = [action for action in (merged.get("next_actions") or [])
+               if isinstance(action, dict)]
+    if actions:
+        return actions
+    if error_code == "verification_failed":
+        return [{"kind": "retry"}]
+    status = merged.get("latest_filing_status")
+    if error_code == "evidence_unavailable" and isinstance(status, dict):
+        return [{"kind": "pending_filing", "accession": status.get("accession"),
+                 "status": status.get("status")}]
+    return []
+
+
 def _public_result(merged: dict, *, context_ticker: str | None, started: float,
                    node_timings: dict, first_token_ms: int | None, usage: dict,
                    standalone: bool) -> dict:
@@ -916,6 +935,7 @@ def _public_result(merged: dict, *, context_ticker: str | None, started: float,
         # Sentences the narrative verifier removed rather than refuse; shown
         # to the reader so a trimmed answer never passes as a complete one.
         "omitted_sentences": int(merged.get("omitted_sentences") or 0),
+        "next_actions": _next_actions(merged, error_code),
     }
 
 
@@ -1110,6 +1130,10 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         ENRICH_ENABLED.reset(enrich_token)
         _answer_slots.release()
 
+    if merged.get("route") == "out_of_scope":
+        # A scope or advice refusal is a redirect, not an answer; it must not
+        # cost the user one of the session's questions.
+        _refund_question(usage_identity)
     result = _public_result(
         merged, context_ticker=context_ticker, started=started,
         node_timings=node_timings, first_token_ms=first_token_ms, usage=usage,

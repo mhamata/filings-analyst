@@ -46,18 +46,23 @@ readiness = data.query_readiness(api_key.current_key())
 # Suggestion clicks and typed questions share the same prerequisite and quota
 # gate. A missing key or backend never becomes an answer or consumes quota.
 pending = state.pop("pending_question", None)
+pending_free = bool(state.pop("pending_free", False))
 if pending:
-    chat_state.queue_question(state, pending, readiness, SESSION_QUESTION_LIMIT)
+    # A retry or a console switch re-asks a question the user already paid
+    # for; it is not charged a second time.
+    chat_state.queue_question(state, pending, readiness, SESSION_QUESTION_LIMIT,
+                              charge=not pending_free)
 
 setup_notice = state.pop("setup_notice", None)
-if not readiness.ready:
-    components.setup_required(setup_notice or readiness.message)
 
 ASSISTANT_AVATAR = ":material/monitoring:"
 USER_AVATAR = ":material/person:"
 
 if not state.messages:
     components.hero()
+    example_note = data.example_note(selected_ticker)
+    if example_note:
+        st.caption(example_note)
     components.suggestion_chips(
         data.example_questions(selected_ticker), disabled=not readiness.ready)
 else:
@@ -156,6 +161,8 @@ if state.awaiting_answer and state.messages:
             status.update(label="Done", state="complete", expanded=False)
     state.messages.append({"role": "assistant", **result})
     state.awaiting_answer = False
+    if chat_state.should_refund(result):
+        chat_state.refund_question(state)
     st.rerun()
 
 # Global keyboard focus is intentionally not advertised: browser iframe
@@ -166,8 +173,15 @@ if state.pop("rate_limited", False):
                "Start a new browser session later or contact the operator for access.")
 
 components.chat_footer(selected_ticker, data.web_enrichment_enabled())
+# The setup banner sits next to the input it gates, and a question typed
+# before setup finished is kept ready to send.
+if not readiness.ready:
+    components.setup_required(setup_notice or readiness.message,
+                              held_question=state.get("held_question"))
+elif state.get("held_question") and not state.awaiting_answer:
+    components.held_question_chip(state["held_question"])
 typed_question = st.chat_input(
-    f"Ask about {selected_ticker}'s revenue, risks, or SEC filings",
+    data.placeholder_text(selected_ticker),
     disabled=not readiness.ready or state.awaiting_answer)
 if typed_question:
     chat_state.queue_question(state, typed_question, readiness, SESSION_QUESTION_LIMIT)

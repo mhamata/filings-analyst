@@ -399,6 +399,7 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
   background: var(--fa-accent-dim); border-radius: 10px; padding: 9px 12px; margin: 8px 0;
   color: var(--fa-text); font-size: 0.8rem; }
 .fa-setup b { color: var(--fa-accent); white-space: nowrap; }
+.fa-setup .held { color: var(--fa-muted); font-size: 0.76rem; margin-left: auto; }
 .fa-disclaimer { position: fixed; z-index: 999; bottom: 0; left: 50%; transform: translateX(-50%);
   width: min(1080px, calc(100vw - 2rem)); text-align: center; color: var(--fa-muted);
   background: var(--fa-bg); font-size: 0.75rem; line-height: 1.4;

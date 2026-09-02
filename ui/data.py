@@ -358,9 +358,58 @@ def _short_company_name(ticker: str) -> str:
     ) or ticker
 
 
-def example_questions(ticker: str | None = None) -> list[str]:
-    """Console-scoped suggestions: every pane runs on the active symbol."""
+def is_indexed(ticker: str | None) -> bool:
+    """Whether questions about this ticker can be answered right now.
+
+    Fails open: when the status cannot be read the console behaves as before
+    rather than hiding every example."""
     if not ticker:
+        return False
+    try:
+        return bool(is_ingested(ticker))
+    except Exception:
+        return True
+
+
+def indexed_examples(limit: int = 3) -> list[str]:
+    tickers = sorted(ingested_tickers())[:limit]
+    return [f"What was {_short_company_name(ticker)}'s revenue in the most recent quarter?"
+            for ticker in tickers]
+
+
+def placeholder_text(ticker: str | None) -> str:
+    if ticker and not is_indexed(ticker):
+        examples = ", ".join(sorted(ingested_tickers())[:3]) or "an indexed company"
+        hint = f", or ingest {ticker} above" if can_ingest() else ""
+        return f"{ticker} is not indexed yet. Ask about {examples}{hint}"
+    return f"Ask about {ticker}'s revenue, risks, or SEC filings"
+
+
+def example_note(ticker: str | None) -> str | None:
+    """Why the examples are not about the selected company, when they are not."""
+    if not ticker or is_indexed(ticker):
+        return None
+    hint = f" Ingest {ticker} above to ask about it." if can_ingest() else ""
+    return f"{ticker} is not indexed yet, so these examples use indexed companies.{hint}"
+
+
+def example_questions(ticker: str | None = None) -> list[str]:
+    """Console-scoped suggestions: every pane runs on the active symbol.
+
+    A company that is not indexed gets examples about companies that are;
+    four of the five console-scoped chips would otherwise spend a pipeline
+    run and a question slot to say the company is not ingested."""
+    if not ticker:
+        return demo_data.EXAMPLE_QUESTIONS
+    if not is_indexed(ticker):
+        indexed = indexed_examples()
+        if indexed:
+            first = sorted(ingested_tickers())[0]
+            return indexed + [
+                f"What are the main risk factors {_short_company_name(first)} "
+                "lists in its latest 10-K?",
+                f"Should I buy {first} before earnings?",
+            ]
         return demo_data.EXAMPLE_QUESTIONS
     name = _short_company_name(ticker)
     return [
