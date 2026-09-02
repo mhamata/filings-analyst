@@ -190,10 +190,19 @@ def test_quotes_apply_to_counts_too():
 
 
 def test_quote_must_come_from_the_cited_block():
+    """A quote declared for a block the sentence does not cite is a marker
+    mistake. When the quoted block supports the whole sentence, the sentence
+    is re-cited to it; when no block does, the sentence is removed."""
     other = dict(BLOCK, n=3)
     draft = "Services net sales were $27.4 billion in the third quarter of 2025. [3]"
 
     result = _verify(draft, {graph._sentence_key(draft): [
         {"block": 2, "span": "Services | 27,421 | 24,213 | 13%"}]}, [BLOCK, other])
+
+    assert result["answer"].endswith("[2]") and result.get("citations_repaired") == 1
+
+    unrelated = dict(BLOCK, n=3, text="Nothing about Services here.")
+    result = _verify(draft, {graph._sentence_key(draft): [
+        {"block": 4, "span": "Services | 27,421 | 24,213 | 13%"}]}, [unrelated])
 
     assert "$27.4 billion" not in result["answer"]

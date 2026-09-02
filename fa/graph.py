@@ -2037,9 +2037,37 @@ def _quote_block(quote: dict, sentence: str, blocks: list[dict]) -> dict | None:
         return None
     span = _normalized_text(quote.get("span") or "")
     for block in blocks:
-        if block.get("n") == number and span and span in _normalized_text(block.get("text", "")):
+        if block.get("n") != number or not span:
+            continue
+        text = _normalized_text(block.get("text", ""))
+        if span in text or _table_row_quote_found(span, block.get("text", "")):
             return block
     return None
+
+
+def _table_row_quote_found(span: str, block_text: str) -> bool:
+    """A quote copied from a table row may skip columns ("Reality Labs |
+    (8,647) | (8,739) | 1%" against a row that also carries the three-month
+    cells): it is found when its cells appear in one row of the block, in
+    order, starting with the row label."""
+    if "|" not in span:
+        return False
+    cells = [cell.strip() for cell in span.split("|") if cell.strip()]
+    if len(cells) < 2:
+        return False
+    for line in block_text.splitlines():
+        row = _normalized_text(line)
+        if "|" not in row or not row.startswith(cells[0]):
+            continue
+        position = 0
+        for cell in cells:
+            found = row.find(cell, position)
+            if found < 0:
+                break
+            position = found + len(cell)
+        else:
+            return True
+    return False
 
 
 def _quote_supports_claim(claim: str, sentence: str, quotes: list[dict],
@@ -2234,6 +2262,54 @@ def verify(state: AnswerState) -> dict:
     }
 
 
+_BINDING_PROBLEM_RE = re.compile(
+    r"is not present|is not in the cited passage|quoted span not found")
+
+
+def _binding_holds(sentence: str, quotes: list[dict], declared: list[dict], blocks: list[dict],
+                   analysis: dict, period_context: str) -> bool:
+    """Do every quote, figure, count, and name in the sentence bind to the
+    block(s) it cites? The same checks the verifier runs, used to test a
+    re-citation before adopting it."""
+    cited = {int(number) for number in re.findall(r"\[(\d+)\]", sentence)}
+    cited_blocks = [block for block in blocks if block.get("n") in cited]
+    if not cited_blocks:
+        return False
+    if any(_quote_block(quote, sentence, blocks) is None for quote in quotes):
+        return False
+    for claim in _CLAIM_RE.finditer(sentence):
+        token = claim.group(0)
+        if not (_context_supports_claim(token, sentence, blocks)
+                or _quote_supports_claim(token, sentence, quotes, blocks)
+                or _declared_figure_supports(token, sentence, declared, blocks, analysis=analysis)):
+            return False
+    for span in numkinds.classify_numbers(sentence):
+        if span.kind == "name":
+            if not _copied_from_cited_block(sentence, span, cited_blocks):
+                return False
+        elif span.kind == "count":
+            if not (_copied_from_cited_block(sentence, span, cited_blocks, require_both=True)
+                    or _context_supports_count(span, sentence, blocks, analysis=analysis,
+                                               period_context=period_context)
+                    or _quote_supports_count(span, sentence, quotes, blocks, period_context)
+                    or _declared_figure_supports(span.text, sentence, declared, blocks, analysis=analysis)):
+                return False
+    return True
+
+
+def _apply_edits(text: str, drops: list[tuple[int, int]],
+                 repairs: list[tuple[tuple[int, int], str]]) -> str:
+    """Remove dropped spans and substitute repaired sentences in one pass,
+    back to front, so earlier offsets stay valid."""
+    edits = [(start, end, "") for start, end in drops] + [
+        (start, end, replacement) for (start, end), replacement in repairs]
+    for start, end, replacement in sorted(edits, reverse=True):
+        text = text[:start] + replacement + text[end:]
+    text = re.sub(r"[ \t]+\n", "\n", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return text.strip()
+
+
 def _without_spans(text: str, spans: list[tuple[int, int]]) -> str:
     """Remove the given spans and tidy the leftover whitespace."""
     for start, end in sorted(spans, reverse=True):
@@ -2345,6 +2421,7 @@ def _verify_narrative(state: AnswerState) -> dict:
     list_heading = ""
     list_heading_markers: list[int] = []
     dropped_spans: list[tuple[int, int]] = []
+    repairs: list[tuple[tuple[int, int], str]] = []
     question_attribution_unsupported = False
     question_attribution = _question_person_attribution(
         state.get("standalone_question", "")
@@ -2518,6 +2595,30 @@ def _verify_narrative(state: AnswerState) -> dict:
                        reason="count not bound to the cited block with the same subject")
             else:
                 _event("count_bound", "pass", sentence, blocks, token=span.text, path="bound")
+        if len(unsupported) > sentence_problems_before and markers:
+            # The model's mistake may be the marker, not the fact: when another
+            # retrieved block supports every figure, count, name, and quote in
+            # the sentence, re-cite it instead of removing it.
+            problems = unsupported[sentence_problems_before:]
+            if all(_BINDING_PROBLEM_RE.search(problem) for problem in problems):
+                for block in blocks:
+                    number = block.get("n")
+                    if number is None or number in markers:
+                        continue
+                    trial = re.sub(r"\[\d+\]", f"[{number}]", sentence)
+                    trial_quotes = [{**quote, "block": number} for quote in quotes]
+                    if _binding_holds(trial, trial_quotes, declared, blocks,
+                                      state.get("analysis", {}), period_context):
+                        original = sentence_match.group(0)
+                        repaired = (re.sub(r"\[\d+\]", f"[{number}]", original)
+                                    if re.search(r"\[\d+\]", original)
+                                    else f"{original.rstrip()} [{number}]")
+                        repairs.append((sentence_match.span(), repaired))
+                        del unsupported[sentence_problems_before:]
+                        _event("citation_repaired", "pass", trial, blocks,
+                               token=f"[{','.join(str(m) for m in markers)}] -> [{number}]",
+                               path="re-cited")
+                        break
         if len(unsupported) > sentence_problems_before:
             dropped_spans.append(sentence_match.span())
             detail = {
@@ -2561,7 +2662,7 @@ def _verify_narrative(state: AnswerState) -> dict:
             # model offering a follow-up) must not discard a page of cited,
             # checked findings. The full refusal remains for the case where
             # nothing substantive survives.
-            salvaged = _without_spans(draft, dropped_spans)
+            salvaged = _apply_edits(draft, dropped_spans, repairs)
             # Operators debugging a vanished sentence need the sentence and
             # the reason, which the public result does not carry.
             log.info("verifier omitted %d sentence(s): %s | reasons: %s",
@@ -2579,6 +2680,7 @@ def _verify_narrative(state: AnswerState) -> dict:
                     # were the least honest part of a fail-closed design.
                     "omitted_sentences": len(dropped_spans),
                     "omitted_details": omitted_details,
+                    "citations_repaired": len(repairs),
                 }
         answer = (
             _ATTRIBUTION_UNAVAILABLE_ANSWER
@@ -2597,11 +2699,12 @@ def _verify_narrative(state: AnswerState) -> dict:
             "outside_corpus_transcript": False,
         }
     return {
-        "answer": draft,
+        "answer": _apply_edits(draft, [], repairs) if repairs else draft,
         "feedback": "",
         "verification_failed": False,
         "evidence_unavailable": False,
         "outside_corpus_transcript": False,
+        "citations_repaired": len(repairs),
     }
 
 
@@ -4960,17 +5063,25 @@ def _context_supports_claim(claim: str, sentence: str,
     # costs partially offset by an increase in revenue") are not subjects.
     claim_segment = evnorm.figure_segment(sentence, max(claim_position, 0))
     claim_terms = _subject_terms(claim_segment)
-    claim_financial_labels = _nearest_labels(claim_segment, claim_segment.find(claim))
+    # The claim's own window inside the answer (bounded by its other figures):
+    # words that belong to a neighbouring figure are not this figure's words.
+    claim_part, claim_window = next(
+        ((part, window) for part, figure, window in _local_numeric_clauses(sentence)
+         if figure == claim), (sentence, sentence))
+    claim_scope = evnorm.figure_segment(claim_window, max(claim_window.find(claim), 0))
+    claim_financial_labels = _nearest_labels(claim_scope, claim_scope.find(claim))
+    if not claim_financial_labels:
+        # "Net sales increased 8% to $94.0 billion": the second figure's window
+        # starts at the figure, so its subject is the clause's nearest label.
+        # The clause, not the sentence: "..., and Alphabet's cash payment was
+        # $3.0 billion" must not lend "cash" to the fine before the comma.
+        part_scope = evnorm.figure_segment(claim_part, max(claim_part.find(claim), 0))
+        claim_financial_labels = _nearest_labels(part_scope, part_scope.find(claim))
     if claim_financial_labels is None:
         return False
     claim_unit = _claim_unit_kind(claim, sentence)
     if not claim_terms or claim_unit == "invalid":
         return False
-    # The claim's own window inside the answer (bounded by its other figures):
-    # words that belong to a neighbouring figure are not this figure's words.
-    claim_window = next((window for _, figure, window in _local_numeric_clauses(sentence)
-                         if figure == claim), sentence)
-    claim_scope = evnorm.figure_segment(claim_window, max(claim_window.find(claim), 0))
     answer_values = [value for value in (
         _signed_claim_value(match.group(0), sentence[:match.start()])
         for match in _CLAIM_RE.finditer(sentence)) if value is not None]

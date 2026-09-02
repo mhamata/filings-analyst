@@ -30,15 +30,37 @@ GRADABLE = ("figure_bound", "count_bound", "name_in_passage", "quote_verbatim",
             "sentence_removed", "web_figure_rule", "web_source_tier")
 
 JUDGE_SYSTEM = """You audit an automatic verifier for SEC filing answers. You are shown one
-sentence from a draft answer, one token the verifier examined (a figure, a
-name, a quote, or a speaker), and the excerpt of the cited filing passage the
-verifier had. Decide whether the sentence's claim about that token is
-supported by the excerpt:
-- supported: the excerpt states it (a rounded figure, a paraphrase, or a
+sentence from a draft answer, one token the verifier examined, the rule that
+examined it, and the excerpt of the cited filing passage the verifier had.
+Judge ONLY the question the rule asks about that token, not the rest of the
+sentence:
+- supported: the excerpt establishes it (a rounded figure, a paraphrase, or a
   distributive sentence like "A and B ... for X and Y, respectively" counts)
 - unsupported: the excerpt contradicts it or does not contain it
 - cannot_tell: the excerpt is too short or unrelated to decide
 Give a one-sentence note."""
+
+# What each rule is asking, so the judge grades the decision the rule made and
+# not some other claim in the same sentence.
+RULE_QUESTIONS = {
+    "figure_bound": "Does the excerpt state this figure (value, unit, and what it measures, for the "
+                    "period the sentence gives)? Rounding to the sentence's precision is fine.",
+    "count_bound": "Does the excerpt state this count of the same thing the sentence counts?",
+    "name_in_passage": "Does this name, product, rule number, or identifier appear in the excerpt? "
+                       "Ignore every other figure in the sentence.",
+    "quote_verbatim": "Does the excerpt contain this quoted text, allowing only whitespace, "
+                      "punctuation, and table-formatting differences?",
+    "attribution_person": "Does the excerpt attribute a statement to this named person?",
+    "attribution_question": "Does the excerpt attribute a statement to this named person?",
+    "citation_required": "Is the sentence's content stated in the excerpt? (The verifier removed it "
+                         "for lacking a citation; you judge whether the content itself was supported.)",
+    "sentence_removed": "Is the whole sentence supported by the excerpt?",
+    "web_figure_rule": "Does the unit state a figure that the card policy forbids (a company financial "
+                       "result from a press source, or any figure from a community source)? Answer "
+                       "supported if the removal was right, unsupported if the unit carried no such figure.",
+    "web_source_tier": "Was the unit's only source outside the allowed tiers? Answer supported if the "
+                       "removal was right.",
+}
 
 
 class Grade(BaseModel):
@@ -75,7 +97,9 @@ def fetch_events(since_hours: float, per_rule: int, rules: tuple[str, ...]) -> l
 
 def grade(event: dict) -> dict:
     model = ChatOpenAI(model=settings.fast_model).with_structured_output(Grade)
-    user = (f"QUESTION: {event.get('question')}\n\nSENTENCE: {event['sentence']}\n\n"
+    user = (f"QUESTION: {event.get('question')}\n\nRULE: {event['rule']} - "
+            f"{RULE_QUESTIONS.get(event['rule'], 'Is the sentence supported by the excerpt?')}\n\n"
+            f"SENTENCE: {event['sentence']}\n\n"
             f"TOKEN EXAMINED: {event.get('token') or '(whole sentence)'}\n\n"
             f"VERIFIER DECISION: {event['decision']} ({event.get('reason') or 'passed'})\n\n"
             f"CITED PASSAGE EXCERPT:\n{event.get('evidence') or '(none recorded)'}")

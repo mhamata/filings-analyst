@@ -201,3 +201,57 @@ def test_list_items_inherit_the_heading_citation():
     assert result["verification_failed"] is False
     assert result.get("omitted_sentences", 0) == 0
     assert "50 state Attorneys General" in result["answer"]
+
+
+GOOG_SHOPPING = _block(2, (
+    "Shopping: In June 2017, the EC announced its decision that certain actions taken by Google relating to "
+    "its display and ranking of shopping search results and ads infringed European antitrust laws and imposed "
+    "a €2.4 billion fine. In September 2024, the European Court of Justice rejected our appeal and upheld the "
+    "€2.4 billion fine. In 2024, we made a cash payment of $3.0 billion for the fine."),
+    header="Alphabet Inc. | 10-K (period ended 2024-12-31, FY2024) | 8: Notes", company="Alphabet Inc.",
+    ticker="GOOGL", period_end="2024-12-31", fiscal_year_end_month=12)
+
+
+def test_a_label_in_the_next_clause_does_not_become_this_figures_subject():
+    sentence = ("For Shopping, Alphabet says the European Court of Justice rejected its appeal in September 2024 "
+                "and upheld the €2.4 billion fine, and Alphabet's cash payment for the fine in 2024 was $3.0 billion. [2]")
+    assert graph._context_supports_claim("€2.4 billion", sentence, [GOOG_SHOPPING])
+    assert graph._context_supports_claim("$3.0 billion", sentence, [GOOG_SHOPPING])
+
+
+def test_table_row_quote_may_skip_columns():
+    block = {"n": 3, "text": ("(in millions, except percentages)\n\nFamily of Apps | 23,394 | 24,971 | (6)% | 50,294 | 46,736 | 8%\n"
+                              "Reality Labs | (4,619) | (4,530) | (2)% | (8,647) | (8,739) | 1%\n"
+                              "Total income from operations | 18,775 | 20,441 | (8)% | 41,647 | 37,997 | 10%")}
+    sentence = "Reality Labs lost $(8,647) million in the six months. [3]"
+    assert graph._quote_block({"block": 3, "span": "Reality Labs | (8,647) | (8,739) | 1%"}, sentence, [block]) is block
+    assert graph._quote_block({"block": 3, "span": "Reality Labs | (8,739) | (8,647)"}, sentence, [block]) is None
+    assert graph._quote_block({"block": 3, "span": "Family of Apps | (8,647)"}, sentence, [block]) is None
+
+
+def test_a_sentence_citing_the_wrong_block_is_re_cited_not_removed():
+    other = _block(7, "Our Board of Directors approved a dividend policy in 2025.", company="NVIDIA CORP", ticker="NVDA",
+                   period_end="2025-10-26", fiscal_year_end_month=1)
+    state = {"standalone_question": "What does NVIDIA report about share repurchases?",
+             "draft": ("From October 27, 2025 through November 14, 2025, NVIDIA repurchased 6 million shares for "
+                       "$1.1 billion pursuant to a pre-established trading plan. [7]"),
+             "blocks": [other, NVDA_REPURCHASE], "analysis": {"company_names": ["NVIDIA CORP"], "tickers": ["NVDA"]},
+             "draft_quotes": {}, "draft_figures": {}, "retries": 3, "failure_count": None}
+
+    result = graph._verify_narrative(state)
+
+    assert result["verification_failed"] is False
+    assert result.get("omitted_sentences", 0) == 0
+    assert result["answer"].endswith("[1]")          # re-cited to the block that states it
+    assert result["citations_repaired"] == 1
+
+
+def test_a_figure_no_block_states_is_still_removed():
+    state = {"standalone_question": "What does NVIDIA report about share repurchases?",
+             "draft": "NVIDIA repurchased 9 million shares for $2.9 billion under the plan. [1]",
+             "blocks": [NVDA_REPURCHASE], "analysis": {"company_names": ["NVIDIA CORP"], "tickers": ["NVDA"]},
+             "draft_quotes": {}, "draft_figures": {}, "retries": 3, "failure_count": None}
+
+    result = graph._verify_narrative(state)
+
+    assert result["verification_failed"] is True or result.get("omitted_sentences")

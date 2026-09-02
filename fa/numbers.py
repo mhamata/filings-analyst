@@ -24,6 +24,7 @@ Kinds:
   scaled      1.2 billion, 500 thousand (no currency)
   name        a number inside a proper name or a rule reference:
               Robinhood 24 Hour Market, S&P 500, Model 3, Rule 606, Item 7
+  duration    a span of time: 12 months, 24 hours, five-year (as digits: 5 years)
   count       a plain quantity: 24 data centers, employs 1,200, grew to 24
 """
 from __future__ import annotations
@@ -86,6 +87,9 @@ _MEASURE_WORDS = frozenset("""
 year years month months week weeks day days hour hours minute minutes second seconds
 percent point points share shares unit units
 """.split())
+_DURATION_AFTER_RE = re.compile(
+    r"^-?\s*(?:calendar\s+|fiscal\s+|business\s+|trading\s+|consecutive\s+)?"
+    r"(?:years?|months?|weeks?|days?|hours?|minutes?|quarters?|decades?)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -226,6 +230,11 @@ def _classify_at(text: str, match: re.Match) -> NumberSpan:
     scale = _SCALE_AFTER_RE.match(right)
     if scale and not (before.isalpha()):
         return NumberSpan(lo, hi + scale.end(), text[lo:hi + scale.end()], "scaled", _value(digits))
+
+    # ---- durations: "in the next 12 months", "24 hours", "a 5-year term" -----
+    if _DURATION_AFTER_RE.match(right) and not _has_upper(_next_word(right.lstrip("- "))):
+        end = hi + _DURATION_AFTER_RE.match(right).end()
+        return NumberSpan(lo, end, text[lo:end], "duration", _value(digits))
 
     # ---- identifiers, compounds, ordinals ----------------------------------
     if _ORDINAL_AFTER_RE.match(right):
