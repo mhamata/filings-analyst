@@ -59,11 +59,22 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 ## Not recorded as shipped
 
 - The 30 blind human grades are unfinished and their files were untouched.
-- No paid v1.2 benchmark run was performed. A `--quick` run of the revised
-  harness on 2026-09-02 validated the runner end to end; the full 68/30/30
-  release run remains an operator decision.
-- The production corpus has not been re-embedded with the 2026-09-02 chunk
-  headers and table handling; `python -m fa.reembed --all --apply` is the
-  operator step, previewed by default.
+- Full benchmark, 2026-09-02, three repeats at `e7e993d` on the re-embedded
+  local corpus (68 numeric, 30 narrative, 30 unanswerable), pipeline engine:
+  numeric 171/204 (every miss a verification refusal from a fiscal-year bug
+  fixed in `b9e254e`), unanswerable 81/90 (the misses are cited "not
+  disclosed" answers, now graded as grounded absence), cited anchor hit 38/90,
+  false abstention 20/90, faithfulness 0.79, citation precision 0.68,
+  correctness 1.18/2, readability 2.0, p50 2.1 s. Production-path retrieval:
+  recall@10 0.50, parent-window hit 45/90; removing the lexical leg drops it to
+  33/90 and removing the analyzer queries to 36/90. Agent engine: numeric
+  4/204, unanswerable 25/90 (experimental path, unchanged).
+- Pipeline-only re-run at `b9e254e`: numeric 65/68, unanswerable 28/30. Its
+  narrative rows are invalid: the OpenAI account's credit balance ran out
+  mid-run and 15 of 30 questions failed with a provider error. Re-run
+  `python -m eval.run_experiments --engines pipeline` after adding credits.
+- Production corpus re-embedded 2026-09-02 with `python -m fa.reembed --all
+  --apply`: 275 filings, 46,638 chunks, all 49 Tier 2 citations re-linked,
+  no failures. HOOD ingested (26 filings) at a user's request.
 - No external cloud deployment was performed.
 - The old `eval/results/benchmark.json` remains historical evidence only.
