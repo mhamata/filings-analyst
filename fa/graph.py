@@ -2177,7 +2177,10 @@ def _quote_supports_claim(claim: str, sentence: str, quotes: list[dict],
 def _quote_supports_count(count_match, sentence: str, quotes: list[dict],
                           blocks: list[dict], period_context: str) -> bool:
     raw_count = count_match.group(0)
-    claim_value = int(raw_count.replace(",", ""))
+    try:
+        claim_value = int(raw_count.replace(",", ""))
+    except ValueError:
+        return False
     claim_context = _bounded_count_clause(sentence, count_match.start(), count_match.end())
     for quote in quotes:
         block = _quote_block(quote, sentence, blocks)
@@ -2350,6 +2353,9 @@ def _binding_holds(sentence: str, quotes: list[dict], declared: list[dict], bloc
     for span in numkinds.classify_numbers(sentence):
         if span.kind == "name":
             if not _copied_from_cited_block(sentence, span, cited_blocks):
+                return False
+        elif span.kind == "count" and "." in span.text:
+            if not any(span.text in _normalized_text(block.get("text", "")) for block in cited_blocks):
                 return False
         elif span.kind == "count":
             if not (_copied_from_cited_block(sentence, span, cited_blocks, require_both=True)
@@ -2636,6 +2642,17 @@ def _verify_narrative(state: AnswerState) -> dict:
                     _event("name_in_passage", "pass", sentence, blocks, token=span.text)
                 continue
             if span.kind != "count":
+                continue
+            if "." in span.text:
+                # A bare decimal ("0.76") is not a count of anything; the
+                # integer binders cannot read it, so it must appear verbatim
+                # in the cited passage.
+                present = any(span.text in _normalized_text(block.get("text", "")) for block in cited_blocks)
+                if not present:
+                    unsupported.append(f"{span.text} is not in the cited passage")
+                _event("count_bound", "fail" if not present else "pass", sentence, blocks,
+                       token=span.text, path="verbatim decimal",
+                       reason=None if present else "bare decimal absent from the cited passage")
                 continue
             if _copied_from_cited_block(sentence, span, cited_blocks, require_both=True):
                 _event("count_bound", "pass", sentence, blocks, token=span.text, path="copied")
@@ -3871,7 +3888,10 @@ def _context_supports_count(count_match, sentence: str,
     if _financial_subject_spans(claim_context):
         return False
     raw_count = count_match.group(0)
-    claim_value = int(raw_count.replace(",", ""))
+    try:
+        claim_value = int(raw_count.replace(",", ""))
+    except ValueError:
+        return False
     period_context = _count_period_context(
         claim_context, period_context or sentence
     )

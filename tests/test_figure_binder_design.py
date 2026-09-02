@@ -255,3 +255,20 @@ def test_a_figure_no_block_states_is_still_removed():
     result = graph._verify_narrative(state)
 
     assert result["verification_failed"] is True or result.get("omitted_sentences")
+
+
+def test_a_bare_decimal_must_appear_in_the_passage_and_never_crashes():
+    block = {"n": 1, "header": "Co | 10-Q | 2: MD&A", "text": "The debt-to-equity ratio was 0.76 at quarter end."}
+    base = {"standalone_question": "What was the ratio?", "blocks": [block], "analysis": {},
+            "draft_quotes": {}, "draft_figures": {}, "retries": 3, "failure_count": None}
+
+    kept = graph._verify_narrative({**base, "draft": "The debt-to-equity ratio was 0.76 at quarter end. [1]"})
+    assert kept["verification_failed"] is False and "0.76" in kept["answer"]
+
+    removed = graph._verify_narrative({**base, "draft": "The debt-to-equity ratio was 0.81 at quarter end. [1]"})
+    assert removed["verification_failed"] is True or removed.get("omitted_sentences")
+
+    quoted = graph._verify_narrative({**base, "draft": "The ratio was 0.76 at quarter end. [1]",
+                                      "draft_quotes": {graph._sentence_key("The ratio was 0.76 at quarter end. [1]"):
+                                                       [{"block": 1, "span": "ratio was 0.76"}]}})
+    assert quoted["verification_failed"] is False
