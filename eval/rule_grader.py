@@ -53,7 +53,7 @@ def fetch_events(since_hours: float, per_rule: int, rules: tuple[str, ...]) -> l
             """select e.id, e.rule, e.decision, e.sentence, e.token, e.reason, e.evidence,
                       e.figures_present, e.quote_covered, q.question, e.created_at
                from rule_events e join queries q on q.id = e.query_id
-               where e.created_at > now() - make_interval(hours => %s)
+               where e.created_at > now() - (%s * interval '1 hour')
                  and e.sentence is not null and e.rule = any(%s)
                order by e.created_at desc""",
             (since_hours, list(rules))).fetchall()

@@ -127,3 +127,20 @@ def figure_segment(text: str, position: int) -> str:
         if start <= position < end:
             return text[start:end]
     return text
+
+
+_PARENTHETICAL_RE = re.compile(r"\s*\([^()]*\)")
+# A figure with a currency, percent, or scale: "(see Note 12)" is a reference.
+_ANY_FIGURE_RE = re.compile(r"[$\u20ac\u00a3\u00a5]\s?\d|\d\s*(?:%|(?:percent|trillion|billion|million|thousand)\b)",
+                            re.IGNORECASE)
+
+
+def strip_other_parentheticals(text: str, keep: str) -> str:
+    """Remove parenthetical groups that carry a figure other than `keep`:
+    "increased 32% (up 31% in constant currency)" -> "increased 32%"."""
+    def drop(match: re.Match) -> str:
+        inner = match.group(0)
+        if keep and keep in inner:
+            return inner
+        return "" if _ANY_FIGURE_RE.search(inner) else inner
+    return _PARENTHETICAL_RE.sub(drop, text)

@@ -124,3 +124,47 @@ def test_percent_bound_when_answer_merges_two_passage_sentences():
                 "shipment, so any H200 shipped under that program is subject to a 25% tariff upon importation "
                 "into the United States. [1]")
     assert graph._context_supports_claim("25%", sentence, [NVDA_H200])
+
+
+def test_percent_beside_a_constant_currency_parenthetical_binds():
+    sentence = ("Microsoft's Intelligent Cloud revenue for the quarter ended June 30, 2026 was $39.3 billion "
+                "and increased 32%, and Azure and other cloud services revenue increased 43%. [1]")
+    assert graph._context_supports_claim("32%", sentence, [MSFT_8K])
+    assert not graph._context_supports_claim("34%", sentence.replace("32%", "34%"), [MSFT_8K])
+
+
+def test_shortened_actor_and_reordered_noun_still_bind():
+    sentence = ("NVIDIA also reported that on August 26, 2025, its Board approved an additional share repurchase "
+                "authorization of $60.0 billion, and as of October 26, 2025, NVIDIA was authorized to repurchase "
+                "up to $62.2 billion. [1]")
+    assert graph._context_supports_claim("$60.0 billion", sentence, [NVDA_REPURCHASE])
+
+
+NVDA_EXCISE = _block(1, (
+    "The U.S. Inflation Reduction Act of 2022 requires a 1% excise tax on certain share repurchases in excess "
+    "of shares issued for employee compensation made after December 31, 2022. The excise tax is included in "
+    "the cost of the share repurchases and was not significant for the third quarter and first nine months of "
+    "fiscal year 2026."), company="NVIDIA CORP", ticker="NVDA", period_end="2025-10-26", fiscal_year_end_month=1)
+
+
+def test_label_less_percent_accepts_a_year_the_passage_discusses():
+    sentence = ("NVIDIA further said the 1% excise tax on certain share repurchases is included in repurchase cost "
+                "and was not significant in the third quarter and first nine months of fiscal year 2026. [1]")
+    assert graph._context_supports_claim("1%", sentence, [NVDA_EXCISE])
+
+
+TSLA_RPO = _block(6, (
+    "As of June 30, 2026, total transaction price allocated to performance obligations that were unsatisfied or "
+    "partially unsatisfied for contracts with an original expected length of more than one year was $10.05 "
+    "billion. Of this amount, we expect to recognize $4.56 billion in the next 12 months and the rest over the "
+    "remaining performance obligation period."), company="Tesla, Inc.", ticker="TSLA", period_end="2026-06-30",
+    fiscal_year_end_month=12)
+
+
+def test_rounded_figure_and_inflected_verbs_bind():
+    first = ("At June 30, 2026, Tesla disclosed that total transaction price allocated to unsatisfied performance "
+             "obligations for contracts longer than one year was $10.1 billion. [6]")
+    assert graph._context_supports_claim("$10.1 billion", first, [TSLA_RPO])
+    second = ("Tesla said it expected to recognize $4.6 billion of this amount in the next 12 months, with the rest "
+              "recognized over the remaining performance obligation period. [6]")
+    assert graph._context_supports_claim("$4.6 billion", second, [TSLA_RPO])

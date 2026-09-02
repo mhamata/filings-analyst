@@ -53,3 +53,11 @@ def test_conversions_are_stripped():
     assert evidence.strip_conversions("a fine of €1.5 billion ($1.7 billion as of March 20, 2019) and directed") == \
         "a fine of €1.5 billion and directed"
     assert evidence.strip_conversions("revenue of $2.1 billion (up 20%)") == "revenue of $2.1 billion (up 20%)"
+
+
+def test_other_parenthetical_figures_are_removed_but_the_kept_one_stays():
+    text = "Revenue in Intelligent Cloud was $39.3 billion and increased 32% (up 31% in constant currency)."
+    assert evidence.strip_other_parentheticals(text, "32%") == \
+        "Revenue in Intelligent Cloud was $39.3 billion and increased 32%."
+    assert evidence.strip_other_parentheticals(text, "31%") == text
+    assert evidence.strip_other_parentheticals("a fine (see Note 12) applies", "€1 billion") == "a fine (see Note 12) applies"

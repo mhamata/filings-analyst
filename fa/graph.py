@@ -2064,7 +2064,7 @@ def _quote_supports_claim(claim: str, sentence: str, quotes: list[dict],
         for evidence_claim in _CLAIM_RE.finditer(span):
             token = evidence_claim.group(0)
             evidence_value = _signed_claim_value(token, span[:evidence_claim.start()])
-            if evidence_value is None or not _value_matches(claim_value, evidence_value):
+            if evidence_value is None or not _value_matches(claim_value, evidence_value, claim):
                 continue
             if claim_unit != _claim_unit_kind(token, span):
                 continue
@@ -2433,8 +2433,9 @@ def _verify_narrative(state: AnswerState) -> dict:
                    token=attribution.group("speaker"),
                    reason="no attributable sentence for this person in the cited passage")
         for claim in _CLAIM_RE.finditer(sentence):
+            misses: list[dict] = []
             figure_path = (
-                "context" if _context_supports_claim(claim.group(0), sentence, blocks)
+                "context" if _context_supports_claim(claim.group(0), sentence, blocks, trace=misses)
                 else "quote" if _quote_supports_claim(claim.group(0), sentence, quotes, blocks)
                 else "declared" if _declared_figure_supports(
                     claim.group(0), sentence, declared, blocks,
@@ -2463,13 +2464,18 @@ def _verify_narrative(state: AnswerState) -> dict:
                            token=claim.group(0).strip(),
                            reason="scaled delivery count instead of the as-filed integer")
                 else:
+                    # The nearest evidence figure with the same value, and the
+                    # check it failed: the difference between "the passage
+                    # never says this" and "the binder could not read it".
+                    closest = misses[0]["check"] if misses else "no matching value"
                     unsupported.append(
                         f"{claim.group(0).strip()} is not present in its "
-                        "cited filing block"
+                        f"cited filing block (closest evidence: {closest})"
                     )
                     _event("figure_bound", "fail", sentence, blocks,
                            token=claim.group(0).strip(),
-                           reason="figure not bound to the cited block (value, unit, subject, or period)")
+                           reason=f"figure not bound; closest evidence failed on {closest}",
+                           closest=closest)
         cited_blocks = [block for block in blocks if block.get("n") in set(markers)]
         for span in numkinds.classify_numbers(sentence):
             if span.kind == "name":
@@ -2845,7 +2851,9 @@ def _value_matches(claim: float, fact: float, claim_text: str = "") -> bool:
     half_unit = _claim_display_half_unit(claim_text)
     if half_unit is None:
         return False
-    return abs(claim - fact) <= min(half_unit, 0.05 * abs(fact))
+    # "$10.1 billion" for 10.05 billion sits exactly on the half unit; the
+    # float difference lands a hair above it without the epsilon.
+    return abs(claim - fact) <= min(half_unit, 0.05 * abs(fact)) * (1 + 1e-9) + 1e-6
 
 
 def _phrase_spans(text: str, phrase: str) -> list[tuple[int, int]]:
@@ -4359,7 +4367,16 @@ def _block_matches_named_period(sentence: str, local_evidence: str, block: dict,
         # increased 43%" in a bullet): the answer's duration must belong to
         # the filing's own period, judged on the block's period end.
         period_year = str(block.get("period_end") or block.get("period") or "")[:4]
-        if not any(str(year) in ("0", period_year) for _, year in claim_durations):
+        # NVIDIA's quarter ended October 26, 2025 is a fiscal 2026 period:
+        # the filer's fiscal year counts as well as the calendar year.
+        block_years = {period_year}
+        try:
+            block_years.add(str(fiscal.fiscal_label(
+                date.fromisoformat(str(block.get("period_end") or block.get("period") or "")),
+                int(block.get("fiscal_year_end_month") or 12))[0]))
+        except (TypeError, ValueError):
+            pass
+        if not any(str(year) in block_years | {"0"} for _, year in claim_durations):
             return False
         if not (claim_dates or claim_years or claim_quarters):
             return True
@@ -4404,9 +4421,11 @@ def _block_matches_named_period(sentence: str, local_evidence: str, block: dict,
 
     if evidence_dates:
         return bool(claim_years & {date.fromisoformat(value).year
-                                  for value in evidence_dates})
+                                  for value in evidence_dates}) or (
+            lenient_years and _years_in_block(claim_years, block))
     if evidence_quarters:
-        return bool(claim_years & {year for year, _ in evidence_quarters})
+        return bool(claim_years & {year for year, _ in evidence_quarters}) or (
+            lenient_years and _years_in_block(claim_years, block))
     if evidence_years:
         return bool(claim_years & evidence_years) or (
             lenient_years and _years_in_block(claim_years, block))
@@ -4490,6 +4509,53 @@ def _without_document_phrases(text: str) -> str:
     return _DOCUMENT_PHRASE_RE.sub(" ", text)
 
 
+_PERIOD_PHRASING_RE = re.compile(
+    r"\b(?:quarter|quarters|months\s+ended|year\s+ended|years\s+ended|fiscal|as\s+of|"
+    r"period\s+ended|for\s+the\s+(?:three|six|nine|twelve|year|full)|the\s+year|"
+    r"year-over-year|compared\s+(?:to|with))\b", re.IGNORECASE)
+
+
+def _labels_compatible(claim_labels: set[str], evidence_labels: set[str],
+                       claim_sentence_labels: set[str], evidence_clause_labels: set[str]) -> bool:
+    """Same subject, or one side names none near the figure while the other
+    side's subject is named elsewhere in the same sentence or clause
+    ("recognize $4.6 billion of this amount ... performance obligation period")."""
+    if claim_labels == evidence_labels:
+        return True
+    if not claim_labels and evidence_labels <= claim_sentence_labels:
+        return True
+    if not evidence_labels and claim_labels <= evidence_clause_labels:
+        return True
+    return False
+
+
+def _nearest_labels(segment: str, position: int, reach: int = 80) -> set[str] | None:
+    """The figure's subject: the metric label nearest to it in its segment,
+    with the modifiers that belong to that label. "1% excise tax ... included
+    in repurchase cost" is about tax, not cost. None when two different
+    labels sit at the same distance, which is genuinely ambiguous."""
+    spans = _financial_subject_spans(segment)
+    if not spans:
+        return _financial_subject_labels(segment)   # modifiers only, if any
+
+    def distance(span) -> int:
+        _label, start, end = span
+        return 0 if start <= position < end else min(abs(start - position), abs(end - position))
+
+    nearest = min(distance(span) for span in spans)
+    if nearest > reach:
+        return set()
+    labels = {label for label, start, end in spans if distance((label, start, end)) == nearest}
+    if len(labels) > 1:
+        return None
+    (label,) = labels
+    lo = min(start for other, start, _end in spans if other == label)
+    hi = max(end for other, _start, end in spans if other == label)
+    # modifiers attach to their label: "Services net sales" keeps "modifier:net"
+    scoped = segment[max(0, lo - 40):hi + 1]
+    return {label} | {m for m in _financial_subject_labels(scoped) if m.startswith("modifier:")}
+
+
 def _distinct_subject_labels(text: str) -> set[str]:
     """Financial subjects a sentence names, counted once each. Mentioning
     "revenue" twice is one subject; "revenue" and "operating income" are two."""
@@ -4528,27 +4594,27 @@ def _qualifier_conflict(sentence: str, clause: str, window: str,
     figure to narrow it that the answer drops (Services net sales reported as
     net sales).
     """
-    claim_qualifiers = _subject_qualifiers(sentence, block) - _INCIDENTAL_WORDS
-    evidence_qualifiers = _subject_qualifiers(clause, block) - _INCIDENTAL_WORDS
+    claim_qualifiers = _stems(_subject_qualifiers(sentence, block) - _INCIDENTAL_WORDS)
+    evidence_qualifiers = _stems(_subject_qualifiers(clause, block) - _INCIDENTAL_WORDS)
     stray = claim_qualifiers - evidence_qualifiers
     if stray:
         block_text = block.get("text", "")
         if other_windows is None:
-            elsewhere = _subject_qualifiers(block_text, block) - evidence_qualifiers
-            names_elsewhere = _capitalized_terms(sentence, block)
+            elsewhere = _stems(_subject_qualifiers(block_text, block)) - evidence_qualifiers
+            names_elsewhere = _stems(_capitalized_terms(sentence, block))
         else:
             # A stray word conflicts only when the passage attaches it to a
             # different figure; words from the neighbouring sentences of the
             # same passage (the answer synthesised two sentences) do not.
             elsewhere = set()
             for other in other_windows:
-                elsewhere |= _subject_qualifiers(other, block)
+                elsewhere |= _stems(_subject_qualifiers(other, block))
             elsewhere -= evidence_qualifiers
-            block_words = _subject_terms(block_text) | {
+            block_words = _stems(_subject_terms(block_text)) | {
                 token.casefold() for token in re.findall(r"\b[A-Z]{2,5}\b", block_text)}
-            relabels = _qualifier_names_in_block(block)
+            relabels = _stems(_qualifier_names_in_block(block))
             names_elsewhere = {
-                name for name in _capitalized_terms(sentence, block)
+                name for name in _stems(_capitalized_terms(sentence, block))
                 if (name in elsewhere or name in relabels or name not in block_words)
                 and name not in _TIME_WORDS and name not in _INCIDENTAL_WORDS
             }
@@ -4569,6 +4635,23 @@ def _qualifier_conflict(sentence: str, clause: str, window: str,
     return bool(narrowing)
 
 
+def _stem(word: str) -> str:
+    """A light stem for word-set comparison: expected, expects, expecting and
+    expect are one word; so are recognized and recognize. Not a linguistic
+    stemmer, just enough that inflection never reads as a different subject."""
+    for suffix in ("ing", "ied", "ies", "ed", "es", "s"):
+        if word.endswith(suffix) and len(word) - len(suffix) >= 4:
+            stem = word[:-len(suffix)]
+            if suffix == "ied" or suffix == "ies":
+                stem += "y"
+            return stem
+    return word
+
+
+def _stems(words) -> set[str]:
+    return {_stem(word) for word in words}
+
+
 def _strip_leading_heading(text: str) -> str:
     """Drop a section heading glued to the front of a flattened sentence
     ("Capital Return to Shareholders We repurchased ...")."""
@@ -4586,7 +4669,11 @@ def _narrowing_terms(prefix: str, block: dict) -> set[str]:
     cutoff = spans[-1][1] if spans else len(cleaned)
     head = cleaned[:spans[-1][1]] if spans else cleaned
     tokens = re.findall(r"[A-Za-z][A-Za-z&'-]*", head)
-    scope = tokens[-6:] if spans else tokens[-4:]
+    # With a label, the proper nouns beside it narrow it ("Services net
+    # sales"); without one, only the word touching the figure can ("iPhone
+    # units"), because anything further back is an actor or a date
+    # ("our Board of Directors approved an additional $80.0 billion").
+    scope = tokens[-6:] if spans else tokens[-1:]
     label_words = _label_words(head)
     return {
         token.casefold() for token in scope
@@ -4862,9 +4949,9 @@ def _context_supports_claim(claim: str, sentence: str,
     # costs partially offset by an increase in revenue") are not subjects.
     claim_segment = evnorm.figure_segment(sentence, max(claim_position, 0))
     claim_terms = _subject_terms(claim_segment)
-    if len(_distinct_subject_labels(claim_segment)) > 1:
+    claim_financial_labels = _nearest_labels(claim_segment, claim_segment.find(claim))
+    if claim_financial_labels is None:
         return False
-    claim_financial_labels = _financial_subject_labels(claim_segment)
     claim_unit = _claim_unit_kind(claim, sentence)
     if not claim_terms or claim_unit == "invalid":
         return False
@@ -4887,7 +4974,7 @@ def _context_supports_claim(claim: str, sentence: str,
             evidence_value = _signed_claim_value(
                 evidence_claim,
                 window[:window_position] if window_position >= 0 else "")
-            if evidence_value is None or not _value_matches(claim_value, evidence_value):
+            if evidence_value is None or not _value_matches(claim_value, evidence_value, claim):
                 continue
             def miss(check: str) -> None:
                 if trace is not None:
@@ -4902,13 +4989,18 @@ def _context_supports_claim(claim: str, sentence: str,
             evidence_labels = _financial_subject_labels(window_segment)
             evidence_segment = window_segment
             if not evidence_labels:
-                clause_segment = evnorm.figure_segment(clause, max(clause.find(evidence_claim), 0))
-                evidence_labels = _financial_subject_labels(clause_segment)
+                # "(up 31% in constant currency)" beside "increased 32%" is
+                # another figure's fact; it must not lend its modifier here.
+                bare_clause = evnorm.strip_other_parentheticals(clause, evidence_claim)
+                clause_segment = evnorm.figure_segment(bare_clause, max(bare_clause.find(evidence_claim), 0))
+                evidence_labels = _nearest_labels(clause_segment, clause_segment.find(evidence_claim))
                 evidence_segment = clause_segment
-            if len(evidence_labels - {label for label in evidence_labels if label.startswith("modifier:")}) > 1:
-                miss(f"evidence names several subjects {sorted(evidence_labels)}")
+            if evidence_labels is None:
+                miss("evidence names several subjects at the same distance")
                 continue
-            if claim_financial_labels != evidence_labels:
+            if not _labels_compatible(claim_financial_labels, evidence_labels,
+                                      _financial_subject_labels(claim_segment),
+                                      _financial_subject_labels(clause)):
                 miss(f"subject {sorted(evidence_labels)} vs {sorted(claim_financial_labels)}")
                 continue
             # Words attached to a passage figure the answer does not state
@@ -4939,8 +5031,12 @@ def _context_supports_claim(claim: str, sentence: str,
                 # ", or 2%, compared to the same period in 2025": the figure's
                 # period is the clause's, not the comparison's.
                 period_scope = evnorm.figure_segment(clause, max(clause.find(evidence_claim), 0))
+            # A date in the evidence that is not a reporting period ("made
+            # after December 31, 2022") cannot fix the figure's period.
+            lenient = (not claim_financial_labels
+                       or not _PERIOD_PHRASING_RE.search(period_scope))
             if not _block_matches_named_period(sentence, period_scope, block,
-                                               lenient_years=not claim_financial_labels):
+                                               lenient_years=lenient):
                 miss("period")
                 continue
             return True
