@@ -25,7 +25,7 @@ import operator
 import logging
 import re
 from contextvars import ContextVar
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Annotated, Any, TypedDict
 
 from langchain_openai import ChatOpenAI
@@ -711,6 +711,18 @@ def analyze(state: AnswerState) -> dict:
     if analysis["metric"] is None and requested_metrics:
         analysis["metric"] = requested_metrics[0]
     analysis["metrics"] = requested_metrics
+    # "By July 26, 2026" for NVIDIA is fiscal 2027: when the model's year
+    # label matches the filer's fiscal year for the explicit date, treat it
+    # as fiscal rather than calendar so no filing is excluded by mistake.
+    if analysis.get("period_end") and analysis.get("fiscal_year"):
+        try:
+            explicit_end = date.fromisoformat(str(analysis["period_end"]))
+            for ticker, month in (analysis.get("fiscal_year_end_months") or {}).items():
+                if month and fiscal.fiscal_label(explicit_end, int(month))[0] == int(analysis["fiscal_year"]) \
+                        and explicit_end.year != int(analysis["fiscal_year"]):
+                    analysis["fiscal_year_is_fiscal"] = True
+        except (TypeError, ValueError):
+            pass
     # A question about why or how, even one naming a metric, is answered from
     # prose: the numeric route has no passage to explain anything with.
     if analysis.get("route") in ("numeric", "comparison") and question_intent(question) == "explain":
@@ -1290,14 +1302,55 @@ def _fiscal_year_filter(analysis: dict, ciks: list[int], fiscal_year: int) -> tu
     return "extract(year from coalesce(f.report_date, f.filing_date)) = %s", [fiscal_year]
 
 
+def _resolve_by_period_end(ciks: list[int], forms: list[str], period_end: str):
+    """Filings that report the period ending on `period_end`: periodic reports
+    whose report date is that day (a week's slack for calendar drift) and
+    current reports filed in the following quarter about it. None when no
+    such filing is indexed, so the caller falls back to date language."""
+    try:
+        target = date.fromisoformat(period_end)
+    except ValueError:
+        return None
+    filters = ["f.cik = any(%s)", "f.status = 'ingested'"]
+    params: list[Any] = [ciks]
+    if forms:
+        filters.append("f.form = any(%s)")
+        params.append(forms)
+    filters.append(
+        "((f.form in ('10-K', '10-Q', '10-K/A', '10-Q/A') and f.report_date between %s and %s)"
+        " or (f.form like '8-K%%' and coalesce(f.report_date, f.filing_date) between %s and %s))")
+    params.extend([target - timedelta(days=7), target + timedelta(days=7),
+                   target, target + timedelta(days=75)])
+    conn = db.connect()
+    try:
+        rows = conn.execute(
+            f"""select f.accession from filings f where {' and '.join(filters)}
+                order by f.filing_date desc, f.accession desc""", params).fetchall()
+    finally:
+        conn.close()
+    if not rows:
+        return None
+    return _ResolvedAccessions(row[0] for row in rows)
+
+
 def _resolve_filing_accessions(analysis: dict) -> list[str] | None:
     """Resolve date language to filing identities before semantic retrieval."""
     ciks = analysis.get("ciks") or []
     latest = analysis.get("latest") or analysis.get("route") == "recent"
     fiscal_year = analysis.get("fiscal_year")
+    forms = analysis.get("forms") or []
+    if ciks and analysis.get("period_end"):
+        # An explicit period end is the strongest signal and settles the
+        # filing alone: the analyzer's fiscal-year label ("2027" for NVIDIA's
+        # quarter ended July 26, 2026) must not exclude the filing that
+        # reports that very quarter.
+        resolved = _resolve_by_period_end(ciks, forms, str(analysis["period_end"]))
+        if resolved is not None:
+            rule_events.record("filing_resolution", "pass", str(analysis.get("period_end")),
+                               reason="filings chosen by the explicit period end", path="period_end")
+            return resolved
     if not ciks or (not latest and not fiscal_year):
         return None
-    forms = analysis.get("forms") or []
     filters = ["f.cik = any(%s)"]
     params: list[Any] = [ciks]
     if forms:

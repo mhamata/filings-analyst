@@ -275,3 +275,33 @@ def test_optional_reranker_falls_back_without_optional_dependency(monkeypatch):
     selected = wrapper.invoke("query")
 
     assert [document.metadata["chunk_id"] for document in selected] == [1]
+
+
+def test_an_explicit_period_end_settles_the_filing_before_year_labels(monkeypatch):
+    connection = _RowsConnection([("0001045810-26-000075",), ("0001045810-26-000073",)])
+    monkeypatch.setattr(graph.db, "connect", lambda: connection)
+
+    resolution = graph._resolve_filing_accessions({
+        "ciks": [1045810], "forms": ["10-Q", "8-K"], "latest": True, "route": "narrative",
+        "fiscal_year": 2027, "fiscal_year_is_fiscal": False, "period_end": "2026-07-26",
+    })
+
+    assert list(resolution) == ["0001045810-26-000075", "0001045810-26-000073"]
+    assert "f.report_date between" in connection.query and "extract(year" not in connection.query
+
+
+def test_period_end_with_no_matching_filing_falls_back_to_date_language(monkeypatch):
+    class _Empty(_RowsConnection):
+        def execute(self, query, params=None):
+            self.query = query
+            self.rows = [] if "report_date between" in query else [("latest-ingested", "ingested")]
+            return self
+    connection = _Empty([])
+    monkeypatch.setattr(graph.db, "connect", lambda: connection)
+
+    resolution = graph._resolve_filing_accessions({
+        "ciks": [1045810], "forms": ["10-Q"], "latest": True, "route": "narrative",
+        "fiscal_year": None, "period_end": "2019-01-27",
+    })
+
+    assert list(resolution) == ["latest-ingested"]
