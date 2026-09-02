@@ -1734,6 +1734,8 @@ def _quote_supports_claim(claim: str, sentence: str, quotes: list[dict],
             if not _block_matches_named_period(sentence, span, block):
                 continue
             return True
+        if _table_cell_supports_claim(claim, sentence, block, within=span):
+            return True
     return False
 
 
@@ -2153,8 +2155,10 @@ _REPAIR_HINTS = (
     ("was not attached to a numeric claim",
      "place the [F#] marker right after the figure it supports"),
     ("is not present in its cited filing block",
-     "state the figure as the cited passage states it, using the passage's "
-     "own subject words, one figure per sentence, or remove it"),
+     "cite the block number that actually contains this figure, keep the "
+     "dollar sign and scale (write $30.7 billion, never a bare table cell), "
+     "use the passage's own subject words and the table's row label, and "
+     "state the period the column belongs to; otherwise remove the figure"),
     ("is not present with the same subject",
      "use the passage's own noun and qualifier for that count"),
     ("must use one exact as-filed integer",
@@ -3840,6 +3844,188 @@ def _qualifier_conflict(sentence: str, clause: str, window: str,
     return bool(prefix_terms - claim_terms)
 
 
+# ---- financial statement tables ------------------------------------------
+# Statement tables state values in a declared scale ("(In millions, except
+# per-share amounts)") under period header rows. A claim such as "$30.7
+# billion" is bound to the cell "30,739" only through that declaration, the
+# row label, the column heading, and the header's dates and durations.
+
+_TABLE_SCALE_RE = re.compile(
+    r"\(?\s*(?:amounts?\s+|dollars?\s+|\$\s*)?in\s+(millions|thousands|billions)\b",
+    re.IGNORECASE,
+)
+_TABLE_SCALES = {"thousands": 1e3, "millions": 1e6, "billions": 1e9}
+_TABLE_NUMBER_RE = re.compile(r"\(?-?\d{1,3}(?:,\d{3})*(?:\.\d+)?\)?")
+_TABLE_DURATION_RE = re.compile(
+    r"\b(three|six|nine|twelve)\s+months\s+ended\b|\b(fiscal\s+)?years?\s+ended\b",
+    re.IGNORECASE,
+)
+_TABLE_DURATION_CODES = {"three": "M3", "six": "M6", "nine": "M9", "twelve": "M12"}
+
+
+def _table_scale(text: str) -> float | None:
+    match = _TABLE_SCALE_RE.search(text)
+    return _TABLE_SCALES[match.group(1).lower()] if match else None
+
+
+def _table_cells(block: dict) -> list[dict]:
+    """Every numeric cell of the block's pipe tables with its label, heading,
+    column, declared scale, and the header's date and duration for that
+    column when the block carries them."""
+    text = block.get("text", "")
+    scale = _table_scale(text)
+    header_dates: list[str] = []
+    header_durations: list[str] = []
+    heading = ""
+    cells: list[dict] = []
+    for line in text.split("\n"):
+        stripped = line.strip()
+        if not stripped:
+            continue
+        parts = [part.strip() for part in stripped.split("|")]
+        numeric_positions = [
+            index for index, part in enumerate(parts)
+            if part and _TABLE_NUMBER_RE.fullmatch(part)
+        ]
+        date_matches = list(re.finditer(_MONTH_PATTERN, stripped, re.IGNORECASE))
+        if len(date_matches) >= 2 and not numeric_positions:
+            header_dates = []
+            for match in date_matches:
+                try:
+                    header_dates.append(datetime.strptime(
+                        f"{match.group(1)} {match.group(2)} {match.group(3)}",
+                        "%B %d %Y").date().isoformat())
+                except ValueError:
+                    header_dates.append("")
+            continue
+        duration_matches = list(_TABLE_DURATION_RE.finditer(stripped))
+        if duration_matches and not numeric_positions:
+            header_durations = [
+                _TABLE_DURATION_CODES.get((match.group(1) or "").lower(), "M12")
+                for match in duration_matches
+            ]
+            continue
+        if not numeric_positions:
+            heading = stripped.rstrip(":") if stripped.endswith(":") else heading
+            continue
+        label = " ".join(part for part in parts[:numeric_positions[0]] if part)
+        per_share = bool(re.search(
+            r"per\s+(?:basic\s+|diluted\s+)?share", f"{heading} {label}", re.IGNORECASE))
+        row_scale = 1.0 if per_share else scale
+        per_duration = (
+            len(header_dates) // len(header_durations)
+            if header_dates and header_durations else 0
+        )
+        for column, index in enumerate(numeric_positions):
+            value = _claim_value(parts[index])
+            if value is None:
+                continue
+            if row_scale:
+                value *= row_scale
+            duration = None
+            if per_duration and column // per_duration < len(header_durations):
+                duration = header_durations[column // per_duration]
+            cells.append({
+                "raw": parts[index], "label": label, "heading": heading,
+                "column": column, "value": value,
+                "unit": ("USD/shares" if per_share
+                         else "USD" if row_scale else "number"),
+                "date": header_dates[column] if column < len(header_dates) else None,
+                "duration": duration,
+            })
+    return cells
+
+
+def _table_cell_period_ok(sentence: str, cell: dict, block: dict) -> bool:
+    claim_dates = _explicit_dates(sentence)
+    claim_quarters = _explicit_quarters(sentence)
+    claim_durations = {code for code, _year in _explicit_durations(sentence)}
+    if cell.get("duration"):
+        if claim_durations and cell["duration"] not in claim_durations:
+            return False
+        if not claim_durations and cell["duration"] != "M3" and str(
+                block.get("form") or "").startswith("10-Q"):
+            return False  # an unqualified quarterly figure is the three-month column
+    if cell.get("date"):
+        if claim_dates:
+            return cell["date"] in claim_dates
+        if claim_quarters:
+            return bool(_date_quarters({cell["date"]}, block.get("fiscal_year_end_month"))
+                        & claim_quarters)
+        return (cell["date"] == str(block.get("period_end") or "")
+                or bool(_RELATIVE_PERIOD_RE.search(sentence)))
+    if cell["column"] == 0:
+        return _block_matches_named_period(sentence, "", block)
+    return bool(_RELATIVE_PERIOD_RE.search(sentence))
+
+
+_LABEL_FAMILIES = {"eps_basic": "eps", "eps_diluted": "eps"}
+
+
+def _label_family(labels: set[str]) -> set[str]:
+    """Collapse per-share variants: a statement heading says "Earnings per
+    share" and the row says "Diluted"; the row-label check keeps basic and
+    diluted apart."""
+    return {_LABEL_FAMILIES.get(label, label) for label in labels}
+
+
+def _table_labels(text: str) -> set[str]:
+    """Financial labels of a table heading or row, where "Earnings per share"
+    is the per-share family rather than the earnings (net income) subject."""
+    labels = _label_family(_financial_subject_labels(text))
+    if re.search(r"\bper\s+(?:basic\s+|diluted\s+)?share\b", text, re.IGNORECASE):
+        labels = {"eps" if label == "earnings" else label for label in labels}
+    return labels
+
+
+def _table_cell_supports_claim(claim: str, sentence: str, block: dict,
+                               within: str | None = None) -> bool:
+    """Bind a monetary claim to a statement-table cell.
+
+    Requires a declared scale, every word of the row label in the sentence
+    (Services, Products), the column heading's metric in the sentence (Net
+    sales), and a period consistent with the header's dates and durations.
+    ``within`` restricts the cells to those inside a quoted span.
+    """
+    claim_position = sentence.find(claim)
+    claim_value = _signed_claim_value(
+        claim, sentence[:claim_position] if claim_position >= 0 else "")
+    claim_unit = _claim_unit_kind(claim, sentence)
+    if claim_value is None or claim_unit not in ("USD", "USD/shares"):
+        return False
+    sentence_terms = _subject_terms(_without_block_identity(sentence, block))
+    sentence_metrics = _mentioned_metrics(sentence)
+    sentence_labels = _financial_subject_labels(sentence)
+    for cell in _table_cells(block):
+        if cell["unit"] != claim_unit:
+            continue
+        if not _value_matches(claim_value, cell["value"], claim):
+            continue
+        if within is not None and cell["raw"] not in within:
+            continue
+        label_terms = _subject_terms(cell["label"]) - _INCIDENTAL_WORDS
+        if label_terms - sentence_terms:
+            continue
+        heading_metrics = _label_family(_mentioned_metrics(cell["heading"]))
+        heading_labels = _table_labels(cell["heading"])
+        family_sentence_metrics = _label_family(sentence_metrics)
+        family_sentence_labels = _label_family(sentence_labels)
+        if heading_metrics and not heading_metrics & family_sentence_metrics:
+            continue
+        if (not heading_metrics and heading_labels
+                and not heading_labels <= family_sentence_labels):
+            continue
+        cell_labels = _table_labels(f"{cell['heading']} {cell['label']}")
+        if sentence_labels and cell_labels and family_sentence_labels != cell_labels:
+            continue
+        if not cell_labels and not label_terms:
+            continue
+        if not _table_cell_period_ok(sentence, cell, block):
+            continue
+        return True
+    return False
+
+
 def _comparative_window_ok(sentence: str, window: str) -> bool:
     """A figure introduced by "compared to" belongs to another period. The
     answer may use it only while saying so, or while the window itself names
@@ -3897,6 +4083,11 @@ def _context_supports_claim(claim: str, sentence: str,
                 continue
             if not _block_matches_named_period(sentence, window, block):
                 continue
+            return True
+    for block in blocks:
+        if block.get("n") in cited and _block_matches_named_company(
+                sentence, block, blocks) and _table_cell_supports_claim(
+                    claim, sentence, block):
             return True
     return False
 
