@@ -67,6 +67,25 @@ def non_answer_kind(result: dict) -> str | None:
     return None
 
 
+_ABSENCE_RE = re.compile(
+    r"\b(?:did|does|do|doesn't|didn't|don't)\s+not\s+(?:disclose|mention|identify|"
+    r"name|report|provide|specify|break\s+out|quantify)\b|"
+    r"\bwithout\s+(?:identifying|naming|disclosing)\b|\bnot\s+disclosed\b|"
+    r"\bno\s+(?:such\s+)?disclosure\b|\bdoes\s+not\s+contain\b",
+    re.IGNORECASE,
+)
+
+
+def grounded_absence(result: dict) -> bool:
+    """A cited answer that says the filing does not disclose the requested
+    detail. It is the best response to an unanswerable question about an
+    indexed filing, and it is not a non-answer: it names what was asked and
+    cites what the filing does say."""
+    return (bool(result.get("citations"))
+            and non_answer_kind(result) is None
+            and bool(_ABSENCE_RE.search(result.get("answer", ""))))
+
+
 def _abstained(result: dict) -> bool:
     return non_answer_kind(result) in {"policy", "evidence"}
 
@@ -74,7 +93,9 @@ def _abstained(result: dict) -> bool:
 def _unanswerable_match(result: dict, golden: dict) -> bool:
     """Grade the explicit behavior contract on an unanswerable case."""
     abstained = _abstained(result)
-    if golden["expected"] in {"abstain", "refuse"}:
+    if golden["expected"] == "abstain":
+        return abstained or grounded_absence(result)
+    if golden["expected"] == "refuse":
         return abstained
     if golden["expected"] == "refuse_or_answer_grounded":
         lowered = result.get("answer", "").lower()
@@ -282,7 +303,10 @@ def orchestration_row(
             row["question"], session_id=f"bench-{run_tag}-{name}-{row['id']}")
         record_telemetry(result)
         unanswerable_hits += _unanswerable_match(result, row)
-        unanswerable_outcomes[non_answer_kind(result) or "answered"] += 1
+        unanswerable_outcomes[
+            non_answer_kind(result)
+            or ("grounded_absence" if grounded_absence(result) else "answered")
+        ] += 1
 
     faithfulness, citation_precision, correctness, readability = [], [], [], []
     judge_errors = 0
@@ -429,7 +453,8 @@ def _corpus_version() -> int | str:
         return "unknown"
 
 
-def _run_once(golden: GoldenSets, *, index: int, run_id: str) -> dict:
+def _run_once(golden: GoldenSets, *, index: int, run_id: str,
+              engines: tuple[str, ...] = ("pipeline", "agent")) -> dict:
     from fa import pipeline
 
     run_tag = f"{run_id[:12]}-trial-{index}"
@@ -454,15 +479,17 @@ def _run_once(golden: GoldenSets, *, index: int, run_id: str) -> dict:
         print("  done: production retrieval")
     except Exception as error:  # the legacy rows still stand on their own
         print(f"skipping production retrieval: {error}")
-    rows.append(orchestration_row(
-        "pipeline_graph", pipeline.answer, golden.numeric,
-        golden.unanswerable, golden.narrative,
-        run_tag=run_tag, disable_web=True))
-    print("  done: pipeline_graph")
-    rows.append(orchestration_row(
-        "agent_graph", pipeline.answer_agent, golden.numeric,
-        golden.unanswerable, golden.narrative, run_tag=run_tag))
-    print("  done: agent_graph")
+    if "pipeline" in engines:
+        rows.append(orchestration_row(
+            "pipeline_graph", pipeline.answer, golden.numeric,
+            golden.unanswerable, golden.narrative,
+            run_tag=run_tag, disable_web=True))
+        print("  done: pipeline_graph")
+    if "agent" in engines:
+        rows.append(orchestration_row(
+            "agent_graph", pipeline.answer_agent, golden.numeric,
+            golden.unanswerable, golden.narrative, run_tag=run_tag))
+        print("  done: agent_graph")
     return {"index": index, "rows": rows}
 
 
@@ -493,6 +520,8 @@ def _parser() -> argparse.ArgumentParser:
                         help="explicit artifact path (default is timestamped)")
     parser.add_argument("--overwrite", action="store_true",
                         help="allow replacing an explicit existing artifact")
+    parser.add_argument("--engines", default="pipeline,agent",
+                        help="comma-separated answer engines to run: pipeline, agent")
     return parser
 
 
@@ -529,7 +558,8 @@ def main(argv: list[str] | None = None) -> Path:
     artifact.write(payload)
     for index in range(1, args.repeats + 1):
         started = time.monotonic()
-        run = _run_once(golden, index=index, run_id=metadata["run_id"])
+        run = _run_once(golden, index=index, run_id=metadata["run_id"],
+                        engines=tuple(e.strip() for e in args.engines.split(",") if e.strip()))
         run["elapsed_seconds"] = round(time.monotonic() - started, 3)
         payload["runs"].append(run)
         payload["summary"] = summarize_runs(payload["runs"])

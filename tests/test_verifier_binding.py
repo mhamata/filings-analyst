@@ -261,7 +261,8 @@ def test_fiscal_year_scoping_follows_the_filers_year():
     ]
 
     scoped = graph._scope_fact_results(results, {
-        "fiscal_year": 2025, "fiscal_year_end_months": {"MSFT": 6}})
+        "fiscal_year": 2025, "fiscal_year_end_months": {"MSFT": 6},
+        "fiscal_year_is_fiscal": True})
 
     assert [result["end"] for result in scoped] == [
         "2025-06-30", "2025-03-31", "2024-12-31", "2024-09-30"]

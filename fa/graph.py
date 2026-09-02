@@ -181,8 +181,10 @@ STRUCTURED_OUTPUT_RULE = """10. Respond with a JSON object and nothing else, in 
                 that CONTEXT block that support the sentence"}]}]}
 Every sentence carries at least one citation. Give a quote for each sentence
 built on CONTEXT (none for sentences built only on FACTS); a quote must be
-copied verbatim from the cited block, never paraphrased. A list item's text
-starts with "- "; a heading's text ends with ":"."""
+copied verbatim from the cited block, never paraphrased, and kept to the
+shortest span that supports the sentence (one clause or table row, under
+200 characters). A list item's text starts with "- "; a heading's text ends
+with ":"."""
 
 REWRITE_SYSTEM = """Rewrite the user's follow-up as one standalone question about
 SEC filings, resolving pronouns and references from the conversation. Keep every
@@ -751,6 +753,11 @@ def analyze(state: AnswerState) -> dict:
         ticker: fiscal_year_ends[ticker]
         for ticker in analysis["tickers"] if ticker in fiscal_year_ends
     }
+    # The analyzer's fiscal_year is a year hint pulled from the question. It
+    # names the filer's own fiscal year only when the question says so
+    # ("fiscal 2025", "FY25"); a bare year or a date is a calendar year.
+    analysis["fiscal_year_is_fiscal"] = bool(re.search(
+        r"\bfiscal\b|\bFY\s*['’]?\d{2,4}\b", question, re.IGNORECASE))
     analysis["fiscal_quarter"] = None
     if explicit_frame:
         analysis["calendar_frame"] = explicit_frame
@@ -1065,7 +1072,7 @@ def _scope_fact_results(results: list[dict], analysis: dict) -> list[dict]:
             if end is None:
                 continue
             month = _fact_year_end_month(result, analysis)
-            if month:
+            if month and analysis.get("fiscal_year_is_fiscal"):
                 # "Fiscal 2025" spans the filer's own year, not the calendar
                 # year: Microsoft's ended June 30, 2025.
                 if fiscal.in_fiscal_year(end, month, int(fiscal_year)):
@@ -1593,10 +1600,21 @@ def generate(state: AnswerState) -> dict:
     if settings.structured_generation:
         model = model.bind(response_format={"type": "json_object"})
         system = f"{GENERATE_SYSTEM}\n{STRUCTURED_OUTPUT_RULE}"
-    response = model.invoke([
+    messages = [
         {"role": "system", "content": system},
         {"role": "user", "content": "\n\n".join(parts)},
-    ])
+    ]
+    try:
+        response = model.invoke(messages)
+    except Exception as error:
+        # A JSON draft that hits the output cap is rejected whole by the
+        # provider SDK instead of being truncated. Draft the same answer as
+        # plain prose, which truncates gracefully and is verified as before.
+        if not settings.structured_generation or "length" not in type(error).__name__.lower():
+            raise
+        response = _model().invoke([
+            {"role": "system", "content": GENERATE_SYSTEM}, messages[1]])
+        return {"draft": (response.content or "").strip(), "draft_quotes": {}}
     content = (response.content or "").strip()
     if settings.structured_generation:
         parsed = _parse_structured_draft(content)
@@ -1732,6 +1750,7 @@ def _quote_supports_claim(claim: str, sentence: str, quotes: list[dict],
                           blocks: list[dict]) -> bool:
     """A verbatim quote is evidence chosen by the model: it must still carry
     the figure with the same value, unit, subject, and period."""
+    sentence = _without_document_phrases(sentence)
     claim_position = sentence.find(claim)
     claim_value = _signed_claim_value(
         claim, sentence[:claim_position] if claim_position >= 0 else "")
@@ -2564,8 +2583,10 @@ def _period_mentioned(text: str, fact: dict) -> bool:
 def _fact_satisfies_question(fact: dict, analysis: dict) -> bool:
     requested_end = analysis.get("period_end")
     fact_end = str(fact.get("end") or "")
-    if requested_end and fact_end != requested_end:
-        return False
+    if requested_end:
+        # An explicit period end settles the period by itself; the year hint
+        # the analyzer also extracts must not re-judge it on another calendar.
+        return fact_end == requested_end
     fiscal_quarter = analysis.get("fiscal_quarter")
     if fiscal_quarter:
         return _result_in_fiscal_quarter(fact, fiscal_quarter)
@@ -2589,7 +2610,7 @@ def _fact_satisfies_question(fact: dict, analysis: dict) -> bool:
         except ValueError:
             return str(fiscal_year) in str(fact.get("period_label") or "")
         month = _fact_year_end_month(fact, analysis)
-        if month:
+        if month and analysis.get("fiscal_year_is_fiscal"):
             return fiscal.in_fiscal_year(fact_date, month, int(fiscal_year))
         return fact_date.year == int(fiscal_year)
     return True
@@ -3823,6 +3844,19 @@ _RELATIVE_PERIOD_RE = re.compile(
 )
 
 
+_DOCUMENT_PHRASE_RE = re.compile(
+    r"\b(?:earnings|press|news)\s+(?:release|call|report|announcement|"
+    r"presentation|webcast)s?\b|\bpress\s+release\b|\bearnings\s+(?:season|day)\b",
+    re.IGNORECASE,
+)
+
+
+def _without_document_phrases(text: str) -> str:
+    """Strip references to the document itself ("in its latest earnings
+    release") so "earnings" is not read as a second financial subject."""
+    return _DOCUMENT_PHRASE_RE.sub(" ", text)
+
+
 def _label_words(text: str) -> set[str]:
     return {
         word
@@ -4033,6 +4067,7 @@ def _table_cell_supports_claim(claim: str, sentence: str, block: dict,
     sales), and a period consistent with the header's dates and durations.
     ``within`` restricts the cells to those inside a quoted span.
     """
+    sentence = _without_document_phrases(sentence)
     claim_position = sentence.find(claim)
     claim_value = _signed_claim_value(
         claim, sentence[:claim_position] if claim_position >= 0 else "")
@@ -4086,6 +4121,7 @@ def _comparative_window_ok(sentence: str, window: str) -> bool:
 
 def _context_supports_claim(claim: str, sentence: str,
                             blocks: list[dict]) -> bool:
+    sentence = _without_document_phrases(sentence)
     claim_position = sentence.find(claim)
     claim_value = _signed_claim_value(
         claim, sentence[:claim_position] if claim_position >= 0 else "")

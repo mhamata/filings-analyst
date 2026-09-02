@@ -158,7 +158,7 @@ settings = Settings(
     model_request_timeout_seconds=float(
         os.environ.get("MODEL_REQUEST_TIMEOUT_SECONDS", "60")),
     model_max_retries=int(os.environ.get("MODEL_MAX_RETRIES", "2")),
-    model_max_output_tokens=int(os.environ.get("MODEL_MAX_OUTPUT_TOKENS", "1200")),
+    model_max_output_tokens=int(os.environ.get("MODEL_MAX_OUTPUT_TOKENS", "1800")),
     tier2_max_output_tokens=int(os.environ.get("TIER2_MAX_OUTPUT_TOKENS", "8000")),
     enrich_max_output_tokens=int(os.environ.get("ENRICH_MAX_OUTPUT_TOKENS", "8000")),
     enrich_timeout_seconds=float(os.environ.get("ENRICH_TIMEOUT_SECONDS", "120")),

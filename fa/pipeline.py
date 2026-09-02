@@ -17,6 +17,8 @@ not serialized: independent sessions can run concurrently.
 """
 from __future__ import annotations
 
+import logging
+
 from collections import defaultdict
 import hashlib
 import json
@@ -52,6 +54,8 @@ if settings.answer_max_concurrency < 1:
 if settings.checkpoint_pool_size < 1:
     raise ValueError("CHECKPOINT_POOL_SIZE must be at least 1")
 _answer_slots = threading.BoundedSemaphore(settings.answer_max_concurrency)
+
+log = logging.getLogger(__name__)
 
 _PROMPT_VERSION = "filings-answer-v2"
 _CONFIG_VERSION = "pooled-graph-v2"
@@ -1458,6 +1462,13 @@ def _query_tickers(result: dict) -> list[str]:
     return [str(ticker).upper() for ticker in (tickers or [])]
 
 
+def _json_for_log(value: object) -> str:
+    """JSON for telemetry columns. Derived fourth-quarter facts carry Decimal
+    derivation inputs; the default encoder rejected them and the whole answer
+    went unlogged, which also left the UI with no query id to rate."""
+    return json.dumps(value, default=str)
+
+
 def _log_query(session_id: str, question: str, result: dict) -> int | None:
     """Outcome logging for the eval loop. Never the API key, never a failure.
     Returns the row id so the UI can attach thumbs ratings."""
@@ -1482,17 +1493,20 @@ def _log_query(session_id: str, question: str, result: dict) -> int | None:
                            %s, %s, %s, %s, %s, %s) returning id""",
                 (privacy.stable_session_identifier(session_id), question,
                  result["route"], result["answer"],
-                 Jsonb(result.get("citations", [])), _query_tickers(result),
+                 Jsonb(result.get("citations", []), dumps=_json_for_log),
+                 _query_tickers(result),
                  result.get("latency_ms", 0), result.get("cost_usd"),
                  settings.gen_model, config, corpus_version,
                  result.get("source_state"), result.get("error_code"),
-                 Jsonb(result.get("timings", {})), Jsonb(result.get("usage", {})),
+                 Jsonb(result.get("timings", {}), dumps=_json_for_log),
+                 Jsonb(result.get("usage", {}), dumps=_json_for_log),
                  _PROMPT_VERSION)).fetchone()
             conn.commit()
             return row[0]
         finally:
             conn.close()
     except Exception:
+        log.warning("query outcome could not be logged", exc_info=True)
         return None
 
 
