@@ -45,10 +45,23 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 | 2026-08-31 | `26c596c` | Narrative evidence hardening | Plain counts, table-row subjects, named attribution, transcript scope, and query-scoped evidence gaps |
 | 2026-08-31 | `1cdb1bc` | Stable latest-revenue routing | Simple last/latest-quarter revenue questions deterministically retain company, metric, quarter, and numeric route |
 | 2026-08-31 | `0dd7e21` | Stable cited delivery breakdowns | Safe intent plus exact company, CIK, form, accession, table span, quarter column, row width, and count binding; ambiguous multi-table evidence fails closed |
+| 2026-09-02 | `68ae075` | Answer before web background, cited passages | Graph runs verify, finish, enrich; the UI renders the verified answer while the web search continues; source cards show the exact passage and deep-link into the document |
+| 2026-09-02 | `28a4e83` | Value-bound verification, fiscal calendars | Comparative sentences, per-figure units, conflict-based qualifiers, loss wording, repair-style retries, visible omitted sentences; quarter and year labels resolve on the filer's fiscal calendar (`fa/fiscal.py`) |
+| 2026-09-02 | `803db32` | Structured drafting with verbatim quotes | JSON sentences with citations and quotes; quotes are a second acceptance path and fabricated quotes fail; verification contract and examples in the prompt |
+| 2026-09-02 | `e87b515`, `284940e` | Statement-table binding | Monetary and percent claims bind to table cells through declared scale, row label, heading, header dates and durations |
+| 2026-09-02 | `3f8abec` | Outcome-code grading and production retrieval eval | Unanswerables graded on outcome codes; relative rows re-resolve; false abstention, omitted sentences, cost, readability; `eval/retrieval_eval.py` on the production path |
+| 2026-09-02 | `3bb3029` | Lexical OR fallback and iterative HNSW scan | Thin AND results widen to OR; filtered dense queries scan iteratively under a savepoint guard; parent expansion skips oversized windows |
+| 2026-09-02 | `0b30328` | Next actions on every refusal | Switch console, retry, ask instead, ingest; refusals and failures refund the question; held questions; indexed-aware examples |
+| 2026-09-02 | `5ae03f4` | Table-preserving ingest and re-embed script | Spanning headers, reattached marks, header rows repeated on split tables, fiscal labels and subsection headings in chunk headers; `scripts/reembed.py` with Tier 2 re-linking |
 
 ## Not recorded as shipped
 
 - The 30 blind human grades are unfinished and their files were untouched.
-- No paid v1.2 benchmark run was performed.
+- No paid v1.2 benchmark run was performed. A `--quick` run of the revised
+  harness on 2026-09-02 validated the runner end to end; the full 68/30/30
+  release run remains an operator decision.
+- The production corpus has not been re-embedded with the 2026-09-02 chunk
+  headers and table handling; `scripts/reembed.py --all --apply` is the
+  operator step, previewed by default.
 - No external cloud deployment was performed.
 - The old `eval/results/benchmark.json` remains historical evidence only.

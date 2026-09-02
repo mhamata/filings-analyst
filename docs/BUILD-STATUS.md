@@ -1,6 +1,7 @@
 # End-to-end hardening status
 
-Updated: 2026-08-31
+Updated: 2026-09-02 (review batches A through F deployed; see the 2026-09-02
+rows in [SHIPPED.md](SHIPPED.md))
 
 Branch: `codex/end-to-end-hardening`
 

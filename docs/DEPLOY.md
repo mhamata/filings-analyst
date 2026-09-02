@@ -35,6 +35,24 @@ The container listens on `http://127.0.0.1:8517`. `Dockerfile` installs the
 hashed lock and exposes Streamlit's health endpoint. `compose.yaml` waits for
 Postgres health before starting the app.
 
+## Re-embedding after parser or header changes
+
+Chunk headers now carry the filer's fiscal period label and the subsection
+heading, and tables keep their spanning headers. Filings ingested before that
+change keep their old chunks until re-embedded:
+
+```bash
+.venv/bin/python scripts/reembed.py --all            # preview: counts only
+.venv/bin/python scripts/reembed.py --all --apply    # re-ingest every indexed filing
+```
+
+The script claims each filing the way the watcher does, detaches Tier 2
+press-release citations before the chunks are rewritten, and re-links each
+fact by locating its exact quote in the new chunks. Quotes that no longer sit
+inside one chunk are counted as unlinked in the summary. It re-fetches source
+documents through the shared SEC limiter and re-embeds every chunk, so run it
+with the operator key and off peak.
+
 ## Database migrations
 
 Migration files under `sql/` are immutable and applied in filename order. The
