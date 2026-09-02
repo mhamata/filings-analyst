@@ -57,10 +57,14 @@ must not destroy correct content silently; it must be recorded and graded.
 
 ## Pipeline rules outside the verifier
 
-Route classification, filing resolution (`_resolve_filing_accessions`,
-fiscal-year windows), section scoping and widening, the enumerate fast path,
-and the entity guarantee are decision rules too. They are not yet recorded as
-events; adding them is the next step of the measurement layer.
+| # | Rule (event name) | Decides by | Audit |
+|---|---|---|---|
+| 21 | Route guard (`route_guard`) | Explanation intent (why, driver, how did X describe, what does X say about) forces the narrative route whatever metric the question names; the analyzer model's route stands otherwise | Positive definition over intent words; measured by the event. Residual: the model's numeric/narrative choice is still nondeterministic on value questions |
+| 22 | Numeric fallback (`route_fallback`) | A numeric answer with facts but nothing verifiable, and no passages retrieved, restarts once on the narrative path; a numeric question without a known metric is relabelled when it falls back | Replaces a refusal with a second attempt; the narrative verifier still guards the result |
+| 23 | Filing resolution (`filing_resolution`) | An explicit period end chooses filings by date before any year label; fiscal-year labels matching the filer's calendar are read as fiscal; otherwise latest-per-form with ingested filings preferred and skipped ones reported | Was the largest source of "not indexed" refusals on questions that named a date |
+
+Section scoping and widening, the enumerate fast path, and the entity
+guarantee are decision rules too and are not yet recorded as events.
 
 ## Measurement
 
