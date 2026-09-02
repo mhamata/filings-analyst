@@ -53,6 +53,8 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 | 2026-09-02 | `3bb3029` | Lexical OR fallback and iterative HNSW scan | Thin AND results widen to OR; filtered dense queries scan iteratively under a savepoint guard; parent expansion skips oversized windows |
 | 2026-09-02 | `0b30328` | Next actions on every refusal | Switch console, retry, ask instead, ingest; refusals and failures refund the question; held questions; indexed-aware examples |
 | 2026-09-02 | `5ae03f4` | Table-preserving ingest and re-embed script | Spanning headers, reattached marks, header rows repeated on split tables, fiscal labels and subsection headings in chunk headers; `fa/reembed.py` with Tier 2 re-linking |
+| 2026-09-02 | `f8d1dde`, `2a0eecd` | Ingestion fidelity fixes found by the re-embed | Only period headers repeat across spanned columns; header-row repetition bounded (a 17,006-fragment 10-K became 312 chunks); running "(Continued)" Item headers merge into one section (Ford's 10-Q keeps 98% of its text instead of 10%) |
+| 2026-09-02 | `1347ce9` | No web search for non-answers | Evidence gaps, failed verification, and transcript refusals return without a background search |
 
 ## Not recorded as shipped
 
