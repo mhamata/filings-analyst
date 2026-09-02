@@ -38,7 +38,9 @@ CREDIBLE_DOMAINS = {
     "reuters.com", "apnews.com", "bloomberg.com", "wsj.com", "ft.com",
     "nytimes.com", "cnbc.com", "economist.com", "axios.com", "barrons.com",
     "theverge.com", "arstechnica.com", "techcrunch.com", "wired.com",
-    "wikipedia.org", "cisa.gov", "nist.gov",
+    "wikipedia.org", "cisa.gov", "nist.gov", "finra.org", "cftc.gov",
+    "fdic.gov", "occ.gov", "marketwatch.com", "businessinsider.com",
+    "bloomberglaw.com", "law360.com", "finance.yahoo.com", "investopedia.com",
     # the covered companies' own newsrooms and security blogs
     "microsoft.com", "apple.com", "nvidia.com", "amazon.com", "aboutamazon.com",
     "blog.google", "abc.xyz", "meta.com", "about.fb.com", "tesla.com",
@@ -67,15 +69,17 @@ The filings-grounded answer they already have (do not restate it):
 {grounded}
 
 Verified figure movements the user already has (search direction only -
-find causes and context for these specific moves; NEVER repeat a number):
+find causes and context for these specific moves; do not repeat them):
 {movements}
 
 Rules:
 - First infer the user's underlying intent - why they are asking - then
   search to serve that intent: causes and consequences, competitive context,
   definitions of terms, and what the filing leaves unnamed.
-- Write 2 to 6 sentences of background only: identify entities, explain
-  context, name what the filing leaves unnamed. Plain everyday language.
+- Write 3 to 6 bullets of background only, each starting with "- " and a
+  two-to-four-word label followed by a colon ("- Regulatory record: ..."),
+  then one or two plain sentences: identify entities, explain context, name
+  what the filing leaves unnamed. Plain everyday language, no other markdown.
 - The background must be about {company} specifically. Tickers and similar
   names collide across markets: if a source concerns a different company (a
   miner when this company is a retailer, for example), exclude it. If
@@ -89,12 +93,14 @@ Rules:
 - Every sentence must come from the web sources you found; cite your web
   sources for every claim.
 - Prefer official sources, wire services, and major outlets.
-- Use no figures at all: no digits, amounts, percentages, or spelled-out
-  quantities anywhere except years and quarter names like Q1 2026. Describe
-  magnitudes in words ("a one-time tariff benefit", "higher aluminum
-  costs"); the filings-grounded answer owns every number. If a web source
-  conflicts with a filing, the filing governs.
-- No investment advice, price talk, or predictions. Plain prose, no markdown.
+- Do not state {company}'s own financial results, guidance, or valuation
+  (revenue, profit, margins, per-share figures, cash flow, market value,
+  share price): the filings-grounded answer owns those numbers, and if a web
+  source conflicts with a filing, the filing governs. Other figures that a
+  source states are welcome, written as digits: fines, settlements, rule
+  numbers, dates, counts, and third parties' figures. State the amounts of
+  fines, settlements, and penalties whenever a source gives them.
+- No investment advice, price talk, or predictions.
 - If you cannot find reliable background, reply exactly NO_BACKGROUND."""
 
 
@@ -144,6 +150,7 @@ def _sentence_spans(text: str) -> list[tuple[int, int, str]]:
 
 def _clean_sentence(text: str) -> str:
     """Remove model formatting after source offsets have been consumed."""
+    text = re.sub(r"^\s*(?:[-*\u2022]|\d+[.)])\s+", "", text)
     text = re.sub(r"\s*\(\[[^\]]*\]\([^)]*\)\)", "", text)
     text = re.sub(r"\[([^\]]*)\]\((?:https?://)[^)]*\)", r"\1", text)
     text = re.sub(r"\s*\[W\d+\]", "", text, flags=re.IGNORECASE)
@@ -189,27 +196,68 @@ def _forbidden_background_sentence(text: str) -> bool:
         r"beat|miss|increase|decrease|rally|rebound|climb)\b",
         lowered,
     )
-    # The boundary is FIGURES, not the financial lexicon: this card exists to
-    # explain financial context in prose, so topic words (revenue, quarter,
-    # guidance) are fine while every number stays in the filing-grounded
-    # path. Digits are permitted only in period shapes - years, quarter
-    # labels, and month-day dates - because a sentence about "Q1 2026" is
-    # context, not a figure.
+    # The boundary is the company's OWN financial figures, which belong to
+    # the filings-grounded answer. A fine, a settlement, a rule number, or a
+    # third party's figure is context a reader wants as digits; the earlier
+    # blanket ban on digits produced "Rule six oh six" and vague magnitudes.
     stripped = re.sub(r"\b(?:19|20)\d{2}\b", " ", lowered)
     stripped = re.sub(r"\bq[1-4]\b", " ", stripped)
-    stripped = re.sub(
-        r"\b(?:january|february|march|april|may|june|july|august|september|"
-        r"october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|"
-        r"oct|nov|dec)\.?\s+\d{1,2}\b",
-        " ",
-        stripped,
-    )
     figure = re.search(
-        r"[\d$%€£]|\b(?:usd|dollars?|percent|per\s+cent|hundred|thousand|"
-        r"million|billion|trillion|dozen|score|basis\s+points?|bps)\b",
+        r"[\d$%\u20ac\u00a3]|\b(?:usd|dollars?|percent|per\s+cent|hundred|thousand|"
+        r"million|billion|trillion|basis\s+points?|bps)\b",
         stripped,
     )
-    return bool(advice_or_prediction or figure)
+    company_financial = re.search(
+        r"\b(?:revenues?|turnover|net\s+sales|sales\s+(?:rose|fell|grew|declined|of)|"
+        r"net\s+income|net\s+loss|earnings|eps|per\s+share|margins?|profits?|"
+        r"cash\s+flows?|free\s+cash|guidance|outlook|forecast|market\s+(?:cap|value)|"
+        r"valuation|shares?\s+outstanding|dividends?|buybacks?|ebitda|"
+        r"operating\s+income|assets\s+under\s+custody|net\s+deposits)\b",
+        lowered,
+    )
+    return bool(advice_or_prediction or (figure and company_financial))
+
+
+_TRACKING_PARAMS = re.compile(r"(?:^|&)(?:utm_[a-z]+|ref|source)=[^&]*", re.IGNORECASE)
+_EDGAR_TITLE = re.compile(r"^([a-z]{1,6})-(\d{4})(\d{2})(\d{2})$", re.IGNORECASE)
+
+
+def _clean_url(url: str) -> str:
+    """Drop tracking parameters the search tool appends (utm_source=openai)."""
+    parsed = urlparse(url)
+    query = _TRACKING_PARAMS.sub("", parsed.query).lstrip("&")
+    return parsed._replace(query=query).geturl()
+
+
+def _display_title(title: str, url: str) -> str:
+    """EDGAR filing pages are titled by file name ("hood-20251231"); say
+    what the reader is about to open instead."""
+    match = _EDGAR_TITLE.match(title.strip())
+    if match and _domain(url) == "sec.gov":
+        ticker, year, month, day = match.groups()
+        return f"{ticker.upper()} SEC filing for the period ended {year}-{month}-{day}"
+    host = (urlparse(url).hostname or "").lower()
+    # Some pages have no <title>; the tool then hands back a text fragment.
+    cleaned = re.sub(r"^[\s\u2022*\-]+", "", title).strip()
+    if cleaned.lower() in {"", host, host.removeprefix("www.")}:
+        return _domain(url)
+    if len(cleaned) > 90:
+        cleaned = cleaned[:87].rstrip() + "\u2026"
+    return cleaned
+
+
+def _unit_spans(text: str) -> list[tuple[int, int, str]]:
+    """Units of attribution: bullet lines when the model wrote bullets (a
+    label and its one or two sentences share one citation), else sentences."""
+    bullets: list[tuple[int, int, str]] = []
+    position = 0
+    for line in text.split("\n"):
+        stripped = line.strip()
+        if re.match(r"^(?:[-*\u2022]|\d+[.)])\s+", stripped):
+            leading = len(line) - len(line.lstrip())
+            bullets.append((position + leading, position + leading + len(stripped), stripped))
+        position += len(line) + 1
+    return bullets if len(bullets) >= 2 else _sentence_spans(text)
 
 
 def source_bound_background(
@@ -244,7 +292,7 @@ def source_bound_background(
 
     used_urls: list[str] = []
     supported_sentences: list[tuple[str, list[str]]] = []
-    for start, end, sentence in _sentence_spans(text):
+    for start, end, sentence in _unit_spans(text):
         sentence_urls: list[str] = []
         for annotation in eligible:
             annotation_end = annotation["end"]
@@ -271,7 +319,7 @@ def source_bound_background(
                 used_urls.append(url)
         sentence_urls = [url for url in sentence_urls if url in used_urls]
         supported_sentences.append((cleaned, sentence_urls))
-        if len(supported_sentences) == 4:
+        if len(supported_sentences) == 6:
             break
 
     if not supported_sentences:
@@ -282,17 +330,31 @@ def source_bound_background(
     sources = [
         {
             "n": number_by_url[url],
-            "title": first_by_url[url].get("title") or _domain(url),
-            "url": url,
+            "title": _display_title(first_by_url[url].get("title") or "", url),
+            "url": _clean_url(url),
             "domain": _domain(url),
         }
         for url in used_urls
     ]
     rendered = []
+    # A single supported unit stays prose; two or more become a list.
+    prefix = "- " if len(supported_sentences) > 1 else ""
     for sentence, urls in supported_sentences:
         markers = " ".join(f"[W{number_by_url[url]}]" for url in urls)
-        rendered.append(f"{sentence} {markers}")
-    return {"text": " ".join(rendered)[:1600], "sources": sources}
+        rendered.append(f"{prefix}{sentence} {markers}")
+    # One bullet per supported unit: the answer card renders "- " lines as a
+    # list, which reads far better than sentences run together. Cut on whole
+    # units, never mid-sentence, and keep only the sources still cited.
+    lines: list[str] = []
+    total = 0
+    for line in rendered:
+        if lines and total + len(line) + 1 > 3200:
+            break
+        lines.append(line)
+        total += len(line) + 1
+    kept_markers = {int(number) for number in re.findall(r"\[W(\d+)\]", "\n".join(lines))}
+    sources = [source for source in sources if source["n"] in kept_markers]
+    return {"text": "\n".join(lines), "sources": sources}
 
 
 _NAME_SUFFIX_RE = re.compile(
@@ -360,6 +422,14 @@ def _company_domains(tickers: list[str] | None) -> frozenset[str]:
 
 
 _CACHE_MAX_ENTRIES = 500
+
+# Search-time allowlist, in priority order (the API takes at most 20).
+_PREFERRED_SEARCH_DOMAINS = [
+    "sec.gov", "reuters.com", "apnews.com", "bloomberg.com", "wsj.com", "ft.com",
+    "nytimes.com", "cnbc.com", "marketwatch.com", "barrons.com", "axios.com",
+    "finra.org", "cftc.gov", "justice.gov", "ftc.gov", "federalreserve.gov",
+    "techcrunch.com", "theverge.com", "wikipedia.org",
+]
 
 
 def _cache_key(question: str, company: str, movements: str) -> str:
@@ -434,7 +504,15 @@ def enrich(question: str, grounded_answer: str, company: str,
         movements=movements or "(none provided)",
     )
     response = None
+    # Filter at search time, not only afterwards: the model otherwise spends
+    # its budget reading and writing about sources the card will discard.
+    # The API accepts at most 20 domains; operator-configured sites go first.
+    allowed_domains = list(dict.fromkeys(
+        sorted(_operator_domains()) + _PREFERRED_SEARCH_DOMAINS))[:20]
     for tool_type in ("web_search", "web_search_preview"):
+        tool: dict = {"type": tool_type, "search_context_size": "medium"}
+        if tool_type == "web_search":
+            tool["filters"] = {"allowed_domains": allowed_domains}
         try:
             consume_provider_request([prompt])
             # Not the general chat cap: a reasoning model spends this budget
@@ -442,7 +520,7 @@ def enrich(question: str, grounded_answer: str, company: str,
             # anything; the 1200-token chat cap starves the call every time.
             response = client.responses.create(
                 model=settings.gen_model,
-                tools=[{"type": tool_type}],
+                tools=[tool],
                 input=prompt,
                 max_output_tokens=settings.enrich_max_output_tokens,
             )

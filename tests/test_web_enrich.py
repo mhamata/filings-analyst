@@ -42,8 +42,8 @@ def test_every_displayed_sentence_keeps_its_own_source_marker() -> None:
 
     assert result is not None
     assert result["text"] == (
-        "The regulator filed a complaint. [W1] "
-        "Reuters reported the response. [W2]"
+        "- The regulator filed a complaint. [W1]\n"
+        "- Reuters reported the response. [W2]"
     )
     assert {source["n"] for source in result["sources"]} == {1, 2}
 
