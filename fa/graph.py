@@ -22,6 +22,7 @@ The pipeline sets BYOK_KEY around each invocation and resets it in finally.
 from __future__ import annotations
 
 import operator
+import logging
 import re
 from contextvars import ContextVar
 from datetime import date, datetime
@@ -34,8 +35,10 @@ from pydantic import BaseModel, Field
 from fa import db, facts, fiscal, tier2
 from fa.config import settings
 from fa.embeddings import get_embeddings
+from pgvector import Vector
 from fa.model_budget import provider_max_retries
-from fa.retrievers import build_hybrid_retriever, expand_parents, fetch_section_blocks
+from fa.retrievers import (LexicalFilingRetriever, build_hybrid_retriever,
+                           expand_parents, fetch_section_blocks)
 
 # ------------------------------------------------------------------- state --
 
@@ -47,6 +50,8 @@ class AnswerState(TypedDict, total=False):
     analysis: dict
     facts_payload: dict | None
     blocks: list[dict]
+    missing_entities: list[str]       # question names not found in the corpus
+    entity_hints: list[str]           # which blocks mention the question's names
     selected_accessions: list[str]
     latest_filing_status: dict | None
     draft: str
@@ -143,8 +148,14 @@ Rules:
    where it helps understanding, add one or two sentences of business context
    from it, cited by its number.
 6. Be concise: lead with the answer, then the supporting detail. Plain prose
-   by default, no markdown; when the user asks for a list or a table, use
-   simple hyphen bullets or a plain text table.
+   by default, no markdown; for a list of risks, items, or reasons use simple
+   hyphen bullets, one item per bullet; for a comparison use a plain text
+   table. Name the company and the filing in the first sentence; afterwards
+   say "the company", "it", or "the filing" unless a figure needs the name.
+   Never begin consecutive sentences with the company's name.
+   When the question names a specific thing (a partner, product, case, or
+   person), the first sentence answers about that thing; do not open with a
+   general summary or restate an earlier answer.
 7. Translate, never transcribe: filings are written in legal and accounting
    language and the reader is not a lawyer. Say what a passage means in
    plain everyday words, define any unavoidable term of art in the same
@@ -188,7 +199,10 @@ with ":"."""
 
 REWRITE_SYSTEM = """Rewrite the user's follow-up as one standalone question about
 SEC filings, resolving pronouns and references from the conversation. Keep every
-constraint (company, metric, period). Return only the rewritten question."""
+constraint (company, metric, period). When the follow-up narrows to a specific
+name (a partner, product, lawsuit, person, or place), the standalone question is
+about that name only; do not fold the earlier, broader topic back in. Return only
+the rewritten question."""
 
 _TICKER_FALLBACK_RE = re.compile(
     r"\$[A-Za-z]{1,5}\b|\b[A-Z]{1,5}\b"
@@ -598,6 +612,25 @@ def _question_requests_person_attribution(question: str) -> bool:
     return _question_person_attribution(question) is not None
 
 
+def _speaker_is_company(speaker: str, state: dict) -> bool:
+    """"What does Robinhood Markets say about Virtu?" asks what the filing
+    says, not for a quotation from a named person. The person-attribution
+    check refused exactly that question, so the company itself (by name or
+    ticker, from the analysis or the cited block headers) is never a speaker."""
+    lowered = speaker.strip().lower()
+    analysis = state.get("analysis") or {}
+    names = list(analysis.get("company_names") or [])
+    for block in state.get("blocks") or []:
+        header = str(block.get("header") or "")
+        if " | " in header:
+            names.append(header.split(" | ", 1)[0])
+    tickers = {str(ticker).lower() for ticker in (analysis.get("tickers") or [])}
+    if lowered in tickers:
+        return True
+    return any(_question_names_company(speaker, name) or
+               _question_names_company(name, speaker) for name in names if name)
+
+
 def _question_names_company(question: str, company_name: str) -> bool:
     lowered = question.lower()
     short_name = re.sub(
@@ -838,7 +871,8 @@ def analyze(state: AnswerState) -> dict:
     # earlier turn's facts and blocks (phantom [F] citations, inflated sources).
     return {"analysis": analysis, "retries": 0, "facts_payload": None,
             "failure_count": None, "omitted_sentences": 0, "draft_quotes": {},
-            "next_actions": [], "suggestions_override": [],
+            "next_actions": [], "suggestions_override": [], "missing_entities": [],
+            "entity_hints": [],
             "blocks": [], "draft": "", "feedback": "", "enrichment": None,
             "selected_accessions": [], "verification_failed": False,
             "evidence_unavailable": False,
@@ -1286,6 +1320,170 @@ def _resolve_filing_accessions(analysis: dict) -> list[str] | None:
     return _ResolvedAccessions(row[0] for row in rows)
 
 
+log = logging.getLogger(__name__)
+
+_ENTITY_STOPWORDS = frozenset("""
+about above across after again against ago all almost also although always among
+amount amounts and another any anything anyone are around as ask asked asking
+at back based basis be because been before being below between both but by can
+cannot changed changes company compare compared could current describe described
+details did discuss discussed disclose disclosed disclosures does doing done down
+during each either else ever every everything explain filing filings first for
+from further give given had has have having here how however if in include included
+including information into is it its itself just know last latest less like list
+listed lists main make many may me mention mentioned might more most much must my
+need new next no not now of off on one only or other others our out over own part
+please problem problems provide question recent regarding related report reported
+reports risk risks said same say says see should show since so some something
+still such summarize tell than that the their them then there these they thing
+things this those through to told too under until up upon us use used very want
+was we well were what when where whether which while who whose why will with within
+would year years you your annual quarter quarterly period business overview
+details background additional factor factors specific specifically particular
+detail information exactly elaborate expand further again else anything""".split())
+_ENTITY_MAX_CHUNKS = 60
+_RANKING_FUNCTION_WORDS = frozenset("""
+about above after again against also another anything around because been before
+being below between both could describe does doing down during each either else
+every explain filing filings from further give given have having here into just
+know last latest like list lists many mention more most much must need only other
+over please provide question recent same should show since some something such
+summarize tell than that their them then there these they thing things this those
+through under until upon very want were what when where whether which while whose
+will with within would your""".split())
+
+
+def _distinctive_terms(question: str, analysis: dict | None = None) -> list[str]:
+    """Words in the question that could name a specific thing the passages
+    must mention: not function words, not metric or financial vocabulary,
+    not the company itself. "virtu" in "tell me more about their problem
+    with virtu" is one; whether it is rare is decided against the corpus."""
+    analysis = analysis or {}
+    identity = set()
+    for value in (analysis.get("company_names") or []) + (analysis.get("tickers") or []):
+        identity.update(re.findall(r"[a-z][a-z&'-]*", str(value).casefold()))
+    metric_words = {
+        word for aliases in _METRIC_TERMS.values() for alias in aliases
+        for word in re.findall(r"[a-z][a-z&'-]*", alias)
+    }
+    terms: list[str] = []
+    for word in re.findall(r"[A-Za-z][A-Za-z&'-]{3,}", question):
+        lowered = re.sub(r"'s$", "", word.casefold().strip("'-"))
+        if (lowered in _ENTITY_STOPWORDS or lowered in identity or lowered in metric_words
+                or lowered in _FINANCIAL_SUBJECT_WORDS or lowered in _SUBJECT_STOPWORDS
+                or lowered in _INCIDENTAL_WORDS):
+            continue
+        if lowered not in terms:
+            terms.append(lowered)
+    return terms
+
+
+def _entity_guarantee(question: str, analysis: dict, ciks: list[int] | None,
+                      accessions: list[str] | None, blocks: list[dict],
+                      next_n: int) -> tuple[list[dict], list[str], list[str]]:
+    """Make sure a passage mentioning each rare name in the question is in
+    the context, report names the corpus never mentions, and tell the
+    generator which blocks mention each name.
+
+    Section-scoped retrieval answered "tell me about the problem with Virtu"
+    with the general risk factors because the Virtu passage sat in another
+    Item and the scoped results were already full. A rare term (few chunks
+    company-wide) that appears in none of the retrieved blocks is fetched
+    lexically; a term with no chunk at all is reported so the generator can
+    say so instead of answering a broader question.
+    """
+    terms = _distinctive_terms(question, analysis)
+    if not terms or not ciks:
+        return [], [], []
+    present = " ".join(str(block.get("text") or "") for block in blocks).casefold()
+    unseen = [term for term in terms if term not in present][:4]
+    if not unseen:
+        return [], [], _entity_hints(terms, blocks)
+    rare: list[str] = []
+    absent: list[str] = []
+    try:
+        conn = db.connect()
+        try:
+            for term in unseen:
+                count = conn.execute(
+                    """select count(*) from chunks
+                       where cik = any(%s) and tsv @@ plainto_tsquery('english', %s)""",
+                    (ciks, term)).fetchone()[0]
+                if count == 0:
+                    absent.append(term)
+                elif count <= _ENTITY_MAX_CHUNKS:
+                    rare.append(term)
+        finally:
+            conn.close()
+    except Exception:
+        return [], [], _entity_hints(terms, blocks)
+    added: list[dict] = []
+    # Rank with the question's content words ("risk", "problem"), which the
+    # entity stopword list deliberately excludes from being entities.
+    question_words = {
+        word for word in re.findall(r"[a-z][a-z&'-]{3,}", question.casefold())
+        if word not in _RANKING_FUNCTION_WORDS
+    }
+    for term in rare[:2]:
+        documents = []
+        for scope in ((accessions,) if accessions else ()) + (None,):
+            try:
+                documents = LexicalFilingRetriever(
+                    k=20, ciks=ciks, accessions=scope).invoke(term)
+            except Exception:
+                documents = []
+            if documents:
+                break
+        # Lexical rank favours the chunk that repeats the name most (often a
+        # glossary entry). Rank the candidates by embedding distance to the
+        # question instead, so "problem with Virtu" lands on the risk
+        # passage; fall back to question-word overlap without embeddings.
+        chosen = _closest_to_question(question, documents, question_words)[:2]
+        for block in _block_dicts(expand_parents(chosen, budget_tokens=1500)):
+            block["n"] = next_n
+            next_n += 1
+            block["header"] = f"{block['header']} | mentions {term}"
+            added.append(block)
+    return added, absent, _entity_hints(terms, list(blocks) + added)
+
+
+def _closest_to_question(question: str, documents: list, question_words: set[str]) -> list:
+    if len(documents) < 2:
+        return list(documents)
+    try:
+        vector = Vector(get_embeddings(api_key=BYOK_KEY.get()).embed_query(question))
+        ids = [int(document.metadata["chunk_id"]) for document in documents]
+        conn = db.connect()
+        try:
+            rows = conn.execute(
+                "select id, embedding <=> %s from chunks where id = any(%s)",
+                (vector, ids)).fetchall()
+        finally:
+            conn.close()
+        distance = {int(chunk_id): float(value) for chunk_id, value in rows}
+        return sorted(documents,
+                      key=lambda document: distance.get(int(document.metadata["chunk_id"]), 9.0))
+    except Exception:
+        ranked = sorted(
+            enumerate(documents),
+            key=lambda pair: (-sum(word in pair[1].page_content.casefold()
+                                   for word in question_words), pair[0]))
+        return [document for _, document in ranked]
+
+
+def _entity_hints(terms: list[str], blocks: list[dict]) -> list[str]:
+    """"virtu" appears in block(s) 2, 5: a pointer the generator can follow
+    instead of summarising the whole context."""
+    hints: list[str] = []
+    for term in terms:
+        numbers = [str(block.get("n")) for block in blocks
+                   if term in str(block.get("text") or "").casefold()
+                   and block.get("n") is not None]
+        if numbers:
+            hints.append(f'"{term}" appears in block(s) {", ".join(numbers)}')
+    return hints
+
+
 def retrieve(state: AnswerState) -> dict:
     analysis = state["analysis"]
     ciks = analysis.get("ciks") or None
@@ -1308,7 +1506,15 @@ def retrieve(state: AnswerState) -> dict:
         section_blocks = fetch_section_blocks(
             ciks[0], sections, accessions=accessions)
         if section_blocks:
-            return {"blocks": _enrich_narrative_blocks(_block_dicts(section_blocks)),
+            section_dicts = _block_dicts(section_blocks)
+            # The fast path skipped the entity guarantee, so a follow-up about
+            # one name inside a whole-section answer never reached its passage.
+            entity_blocks, missing_entities, entity_hints = _entity_guarantee(
+                state["standalone_question"], analysis, ciks, accessions, section_dicts,
+                next_n=len(section_dicts) + 1)
+            section_dicts.extend(entity_blocks)
+            return {"blocks": _enrich_narrative_blocks(section_dicts),
+                    "missing_entities": missing_entities, "entity_hints": entity_hints,
                     "selected_accessions": accessions or [],
                     "latest_filing_status": unavailable_status}
 
@@ -1332,6 +1538,10 @@ def retrieve(state: AnswerState) -> dict:
         _run_queries(broad, queries, seen, documents)
     blocks = expand_parents(documents[:10], budget_tokens=settings.context_budget_tokens)
     block_dicts = _block_dicts(blocks)
+    entity_blocks, missing_entities, entity_hints = _entity_guarantee(
+        state["standalone_question"], analysis, ciks, accessions, block_dicts,
+        next_n=len(block_dicts) + 1)
+    block_dicts.extend(entity_blocks)
     background = _business_background(
         embeddings, ciks, state["standalone_question"],
         next_n=len(block_dicts) + 1,
@@ -1341,7 +1551,9 @@ def retrieve(state: AnswerState) -> dict:
         block_dicts.append(background)
     return {"blocks": _enrich_narrative_blocks(block_dicts),
             "selected_accessions": accessions or [],
-            "latest_filing_status": unavailable_status}
+            "latest_filing_status": unavailable_status,
+            "missing_entities": missing_entities,
+            "entity_hints": entity_hints}
 
 
 def _business_background(embeddings, ciks, question: str, next_n: int,
@@ -1632,6 +1844,17 @@ def generate(state: AnswerState) -> dict:
         suffix = ("\n[section truncated at the token budget; note any "
                   "incompleteness in the answer]" if block.get("truncated") else "")
         parts.append(f"CONTEXT [{block['n']}] {block['header']}\n{block['text']}{suffix}")
+    hints = [hint for hint in (state.get("entity_hints") or []) if hint]
+    if hints:
+        parts.append("FOCUS: the question names something specific. " + "; ".join(hints)
+                     + ". Answer about it first, from those passages, before any "
+                     "broader context.")
+    missing = [term for term in (state.get("missing_entities") or []) if term]
+    if missing:
+        names = ", ".join(f'"{term}"' for term in missing)
+        parts.append(f"NOTE: the retrieved passages never mention {names}. If the "
+                     "question is about that, say so plainly in one sentence and do "
+                     "not answer a broader question instead.")
     if state.get("feedback"):
         parts.append("CORRECTIONS REQUIRED. The previous draft failed "
                      f"verification.\n{state['feedback']}")
@@ -2026,6 +2249,10 @@ def _verify_narrative(state: AnswerState) -> dict:
     question_attribution = _question_person_attribution(
         state.get("standalone_question", "")
     )
+    company_speaker = bool(question_attribution) and _speaker_is_company(
+        question_attribution.group("speaker"), state)
+    if company_speaker:
+        question_attribution = None
     if question_attribution and not _context_supports_question_attribution(
         question_attribution, draft, blocks
     ):
@@ -2103,6 +2330,8 @@ def _verify_narrative(state: AnswerState) -> dict:
                         "cited filing block"
                     )
         for count_match in _plain_count_matches(sentence):
+            if _number_in_name(count_match, sentence, blocks):
+                continue
             if not _context_supports_count(
                 count_match,
                 sentence,
@@ -2139,7 +2368,7 @@ def _verify_narrative(state: AnswerState) -> dict:
                 "evidence_unavailable": False,
                 "outside_corpus_transcript": True,
             }
-        question_asks_person = _question_requests_person_attribution(
+        question_asks_person = not company_speaker and _question_requests_person_attribution(
             state.get("standalone_question", "")
         )
         if not question_attribution_unsupported and not question_asks_person:
@@ -2149,6 +2378,12 @@ def _verify_narrative(state: AnswerState) -> dict:
             # checked findings. The full refusal remains for the case where
             # nothing substantive survives.
             salvaged = _without_spans(draft, dropped_spans)
+            # Operators debugging a vanished sentence need the sentence and
+            # the reason, which the public result does not carry.
+            log.info("verifier omitted %d sentence(s): %s | reasons: %s",
+                     len(dropped_spans),
+                     [draft[start:end][:160] for start, end in dropped_spans],
+                     list(dict.fromkeys(unsupported))[:6])
             if _substantive_cited_answer(salvaged, valid_numbers):
                 return {
                     "answer": salvaged,
@@ -2277,7 +2512,9 @@ def _repair_feedback(unsupported: list[str], draft: str) -> str:
     """Turn verifier findings into an edit brief: what failed, how to fix
     it, and the draft to edit. A bare list of failures made the model start
     over and repeat the same shape."""
-    lines = ["Fix only the problems listed and keep every other sentence as it is."]
+    lines = ["Fix only the problems listed and keep every other sentence as it is. Write the corrected "
+        "answer only: never mention these corrections, verification, or what the excerpt "
+        "cannot verify; if a figure cannot be supported by its cited block, leave it out."]
     for problem in list(dict.fromkeys(unsupported))[:12]:
         lines.append(f"- {problem} -> {_repair_hint(problem)}")
     lines.append("PREVIOUS DRAFT (revise it; do not start over):")
@@ -2895,6 +3132,7 @@ def _plain_count_matches(text: str):
         previous_word = re.search(r"([A-Za-z]+)\s*$", text[:start])
         if previous_word and previous_word.group(1).casefold() in {
             "form", "item", "model", "note", "part", "q", "section",
+            "rule", "rules", "regulation", "reg", "release", "schedule",
         }:
             continue
         line_prefix = text[text.rfind("\n", 0, start) + 1:start]
@@ -3169,6 +3407,49 @@ def _count_period_context(claim_context: str, sentence_context: str) -> str:
         year, quarter = next(iter(quarters))
         return f"{claim_context} Q{quarter} {year}"
     return claim_context
+
+
+_NAME_NUMBER_WORDS = frozenset({
+    "rule", "rules", "regulation", "reg", "section", "article", "chapter",
+    "schedule", "release", "act", "series", "class", "tier", "phase", "type",
+})
+
+
+def _number_in_name(count_match, sentence: str, blocks: list[dict]) -> bool:
+    """A digit string inside a name is not a count claim.
+
+    "Robinhood 24 Hour Market" and "Rule 606" carry digits the count binder
+    tried to bind as quantities, which dropped the one sentence that
+    answered a question about Virtu. When a neighbouring word is capitalised
+    (or a rule-style word) and the same neighbourhood appears verbatim in a
+    cited block, the number is part of a name the model copied, not a claim.
+    """
+    cited = {int(number) for number in re.findall(r"\[(\d+)\]", sentence)}
+    if not cited:
+        return False
+    start, end = count_match.span()
+    before = re.search(r"([A-Za-z][A-Za-z&'-]*)\s+$", sentence[:start])
+    after = re.match(r"\s+([A-Za-z][A-Za-z&'-]*)", sentence[end:])
+    neighbours = [match.group(1) for match in (before, after) if match]
+    if not neighbours:
+        return False
+    name_shape = any(word[0].isupper() for word in neighbours) or (
+        before is not None and before.group(1).casefold() in _NAME_NUMBER_WORDS)
+    if not name_shape:
+        return False
+    number = count_match.group(0)
+    candidates = [f"{word} {number}" if match is before else f"{number} {word}"
+                  for match, word in ((before, before and before.group(1)),
+                                      (after, after and after.group(1))) if match]
+    if before and after:
+        candidates.append(f"{before.group(1)} {number} {after.group(1)}")
+    for block in blocks:
+        if block.get("n") not in cited:
+            continue
+        text = re.sub(r"\s+", " ", str(block.get("text") or "")).casefold()
+        if any(candidate.casefold() in text for candidate in candidates):
+            return True
+    return False
 
 
 def _context_supports_count(count_match, sentence: str,

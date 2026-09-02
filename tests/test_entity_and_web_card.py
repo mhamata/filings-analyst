@@ -1,0 +1,252 @@
+"""Follow-ups about a specific name reach the passage that mentions it, and
+the web background reads as labeled bullets with the figures a reader wants."""
+from __future__ import annotations
+
+from fa import graph, web_enrich
+
+
+def test_distinctive_terms_keep_names_and_drop_function_and_metric_words():
+    analysis = {"company_names": ["Robinhood Markets, Inc."], "tickers": ["HOOD"]}
+
+    assert graph._distinctive_terms(
+        "can you tell me more about their risk and problem with virtu?", analysis) == ["virtu"]
+    assert graph._distinctive_terms(
+        "What was Robinhood's revenue last quarter?", analysis) == []
+    terms = graph._distinctive_terms(
+        "What did the Netlist jury verdict assign to Micron?",
+        {"company_names": ["Micron Technology Inc"], "tickers": ["MU"]})
+    assert "netlist" in terms and "micron" not in terms
+
+
+class _CountConnection:
+    def __init__(self, counts):
+        self.counts = counts
+
+    def execute(self, sql, params):
+        term = params[1]
+        return _Row(self.counts.get(term, 0))
+
+    def close(self):
+        pass
+
+
+class _Row:
+    def __init__(self, value):
+        self.value = value
+
+    def fetchone(self):
+        return (self.value,)
+
+
+def test_entity_guarantee_fetches_rare_names_and_reports_absent_ones(monkeypatch):
+    monkeypatch.setattr(graph.db, "connect", lambda: _CountConnection({"virtu": 7, "zephyrix": 0}))
+    monkeypatch.setattr(graph, "get_embeddings",
+                        lambda **kwargs: (_ for _ in ()).throw(RuntimeError("no embeddings in tests")))
+    calls = []
+
+    class Doc:
+        def __init__(self, text):
+            self.page_content = text
+
+    class FakeLexical:
+        def __init__(self, **kwargs):
+            calls.append(kwargs)
+
+        def invoke(self, query):
+            return [Doc("Virtu means Virtu Financial, Inc."),
+                    Doc("A problem with Virtu could impair overnight trading.")]
+
+    monkeypatch.setattr(graph, "LexicalFilingRetriever", FakeLexical)
+    chosen = {}
+    monkeypatch.setattr(graph, "expand_parents", lambda docs, budget_tokens: chosen.setdefault("docs", docs) and [
+        type("B", (), {"n": 0, "accession": "acc", "header": "Robinhood | 10-K | 1: Business",
+                       "text": docs[0].page_content,
+                       "chunk_ids": [9], "url": "https://www.sec.gov/x"})()])
+
+    added, absent, hints = graph._entity_guarantee(
+        "tell me about the problem with virtu and zephyrix",
+        {"company_names": ["Robinhood Markets, Inc."], "tickers": ["HOOD"]},
+        [1783879], ["0001783879-26-000023"],
+        [{"text": "General risk factors about growth and regulation."}], next_n=5)
+
+    assert [block["n"] for block in added] == [5]
+    assert added[0]["header"].endswith("| mentions virtu")
+    # the passage carrying the question's other words outranks the glossary entry
+    assert chosen["docs"][0].page_content.startswith("A problem with Virtu")
+    assert absent == ["zephyrix"]
+    assert hints == ['"virtu" appears in block(s) 5']
+    assert calls[0]["accessions"] == ["0001783879-26-000023"]
+
+
+def test_entity_guarantee_is_silent_when_the_name_is_already_in_context(monkeypatch):
+    monkeypatch.setattr(graph.db, "connect", lambda: (_ for _ in ()).throw(AssertionError("no query")))
+
+    added, absent, hints = graph._entity_guarantee(
+        "problem with virtu", {"tickers": ["HOOD"]}, [1783879], None,
+        [{"n": 2, "text": "A problem with Virtu could make it harder to support trading."}], next_n=3)
+
+    assert (added, absent) == ([], [])
+    assert hints == ['"virtu" appears in block(s) 2']
+
+
+def test_generate_tells_the_model_when_a_name_is_absent(monkeypatch):
+    captured = {}
+
+    class Model:
+        def bind(self, **kwargs):
+            return self
+
+        def invoke(self, messages):
+            captured["user"] = messages[1]["content"]
+            return type("R", (), {"content": "The passages never mention Zephyrix. [1]"})()
+
+    monkeypatch.setattr(graph, "_model", lambda fast=False: Model())
+    graph.generate({"standalone_question": "What about Zephyrix?", "analysis": {},
+                    "facts_payload": None, "missing_entities": ["zephyrix"],
+                    "entity_hints": ['"virtu" appears in block(s) 2'],
+                    "blocks": [{"n": 1, "header": "h", "text": "Risk factors."}]})
+
+    assert 'never mention "zephyrix"' in captured["user"]
+    assert 'FOCUS: the question names something specific. "virtu" appears in block(s) 2' in captured["user"]
+
+
+# --------------------------------------------------------------- web card --
+
+def test_regulatory_figures_are_allowed_but_company_financials_are_not():
+    forbidden = web_enrich._forbidden_background_sentence
+    assert forbidden("The SEC fined Robinhood $65 million in 2020 over best-execution failures.") is False
+    assert forbidden("Robinhood's Rule 606 reports show Virtu as its largest venue.") is False
+    assert forbidden("Robinhood's revenue rose 20% to $2.1 billion last quarter.") is True
+    assert forbidden("Analysts expect the stock price to climb.") is True
+    assert forbidden("Investors should buy the shares before earnings.") is True
+
+
+def test_bulleted_background_keeps_each_labeled_bullet_with_its_source():
+    text = ("- Regulatory record: The SEC fined Robinhood $65 million in 2020. It also faulted best execution.\n"
+            "- Market structure: Virtu executes a large share of retail orders.\n"
+            "- Ignored: This bullet has no credible source.")
+    first_end = text.index("\n")
+    second_end = text.index("\n", first_end + 1)
+    annotations = [
+        {"url": "https://www.reuters.com/a", "title": "Reuters", "start": 0, "end": first_end},
+        {"url": "https://www.marketwatch.com/b", "title": "MarketWatch", "start": first_end + 1, "end": second_end},
+        {"url": "https://randomblog.example/c", "title": "Blog", "start": second_end + 1, "end": len(text)},
+    ]
+
+    result = web_enrich.source_bound_background(text, annotations)
+
+    lines = result["text"].split("\n")
+    assert len(lines) == 2
+    assert lines[0].startswith("- Regulatory record: The SEC fined Robinhood $65 million in 2020. It also faulted best execution.")
+    assert lines[0].endswith("[W1]") and lines[1].endswith("[W2]")
+    assert [source["domain"] for source in result["sources"]] == ["reuters.com", "marketwatch.com"]
+
+
+def test_prose_background_still_splits_by_sentence():
+    text = "Virtu is a market maker. Robinhood routes orders to it."
+    annotations = [{"url": "https://www.reuters.com/a", "title": "Reuters", "start": 0, "end": len(text)}]
+
+    result = web_enrich.source_bound_background(text, annotations)
+
+    assert result["text"].count("\n") == 1
+    assert result["text"].startswith("- Virtu is a market maker. [W1]")
+
+
+# --------------------------------------------------- digits inside names --
+
+def test_a_number_inside_a_product_name_is_not_a_count_claim():
+    blocks = [{"n": 2, "text": "Currently brokerage trades executed overnight primarily are routed "
+                               "through one Liquidity Provider - Virtu, to support Robinhood 24 Hour Market."}]
+    sentence = ("Orders through Robinhood 24 Hour Market are routed primarily through one "
+                "liquidity provider, Virtu. [2]")
+    matches = list(graph._plain_count_matches(sentence))
+
+    assert [m.group(0) for m in matches] == ["24"]
+    assert graph._number_in_name(matches[0], sentence, blocks) is True
+
+
+def test_a_real_count_with_lowercase_neighbours_is_still_checked():
+    blocks = [{"n": 1, "text": "We operate 24 data centers across three regions."}]
+    sentence = "The company operates 24 data centers. [1]"
+    matches = list(graph._plain_count_matches(sentence))
+
+    assert graph._number_in_name(matches[0], sentence, blocks) is False
+
+
+def test_a_number_inside_a_name_absent_from_the_block_is_still_a_claim():
+    blocks = [{"n": 1, "text": "We route orders to several liquidity providers."}]
+    sentence = "Orders flow through the Apex 24 Hour Desk. [1]"
+    matches = list(graph._plain_count_matches(sentence))
+
+    assert graph._number_in_name(matches[0], sentence, blocks) is False
+
+
+def test_rule_numbers_are_never_counts():
+    assert list(graph._plain_count_matches("Rule 606 reports and Regulation NMS Rule 612 apply. [1]")) == []
+
+
+def test_web_sources_lose_tracking_parameters_and_get_readable_edgar_titles():
+    assert web_enrich._clean_url("https://www.sec.gov/Archives/x/hood-20251231.htm?utm_source=openai") == \
+        "https://www.sec.gov/Archives/x/hood-20251231.htm"
+    assert web_enrich._clean_url("https://www.reuters.com/a?id=3&utm_source=openai") == "https://www.reuters.com/a?id=3"
+    assert web_enrich._display_title("hood-20251231", "https://www.sec.gov/Archives/x/hood-20251231.htm") == \
+        "HOOD SEC filing for the period ended 2025-12-31"
+    assert web_enrich._display_title("SEC Charges Robinhood", "https://www.sec.gov/news") == "SEC Charges Robinhood"
+    assert web_enrich._display_title("", "https://www.reuters.com/a") == "reuters.com"
+
+
+def test_long_bulleted_cards_are_cut_on_whole_bullets_and_prune_unused_sources():
+    bullets = [f"- Point {i}: " + ("word " * 200).strip() + "." for i in range(1, 6)]
+    text = "\n".join(bullets)
+    annotations, position = [], 0
+    for i, bullet in enumerate(bullets, start=1):
+        annotations.append({"url": f"https://www.reuters.com/{i}", "title": f"R{i}",
+                            "start": position, "end": position + len(bullet)})
+        position += len(bullet) + 1
+
+    result = web_enrich.source_bound_background(text, annotations)
+
+    lines = result["text"].split("\n")
+    assert 1 < len(lines) < 5
+    assert all(line.endswith(f"[W{i}]") for i, line in enumerate(lines, start=1))
+    assert [source["n"] for source in result["sources"]] == list(range(1, len(lines) + 1))
+
+
+def test_bare_host_titles_become_the_domain():
+    assert web_enrich._display_title("www.finra.org", "https://www.finra.org/x") == "finra.org"
+
+
+def test_repair_feedback_forbids_talking_about_the_correction():
+    feedback = graph._repair_feedback(["$8.0 million is not present in its cited filing block"], "Draft. [1]")
+
+    assert "never mention these corrections" in feedback
+
+
+def test_the_company_itself_is_not_a_person_whose_quote_must_be_found():
+    state = {"analysis": {"company_names": ["Robinhood Markets, Inc."], "tickers": ["HOOD"]},
+             "blocks": [{"n": 1, "header": "Robinhood Markets, Inc. | 10-K | 1A: RISK FACTORS", "text": "x"}]}
+
+    assert graph._speaker_is_company("Robinhood Markets", state) is True
+    assert graph._speaker_is_company("HOOD", state) is True
+    assert graph._speaker_is_company("Tim Cook", state) is False
+
+
+def test_what_does_the_company_say_is_verified_as_a_filing_question(monkeypatch):
+    block = {"n": 1, "header": "Robinhood Markets, Inc. | 10-K | 1A: RISK FACTORS",
+             "text": "Brokerage trades executed overnight are routed primarily through one Liquidity Provider - Virtu."}
+    state = {"standalone_question": "What does Robinhood Markets say in its latest SEC filing about Virtu?",
+             "draft": "Robinhood says overnight trades are routed primarily through one liquidity provider, Virtu. [1]",
+             "blocks": [block], "analysis": {"company_names": ["Robinhood Markets, Inc."], "tickers": ["HOOD"]},
+             "draft_quotes": {}, "retries": 3, "failure_count": None}
+
+    result = graph._verify_narrative(state)
+
+    assert result["verification_failed"] is False
+    assert result["answer"].startswith("Robinhood says overnight trades")
+
+
+def test_fragment_titles_are_tidied():
+    assert web_enrich._display_title("\u2022 Also beginning in July 2016, when RHF introduced", "https://www.finra.org/x") == \
+        "Also beginning in July 2016, when RHF introduced"
+    long_title = "A " * 60
+    assert web_enrich._display_title(long_title, "https://www.finra.org/x").endswith("\u2026")
