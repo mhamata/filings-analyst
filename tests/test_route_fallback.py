@@ -61,5 +61,6 @@ def test_grounded_absence_recognises_honest_missing_statements():
                    "The provided context does not include any Apple filing for that quarter, so the revenue is missing from the materials. [1]",
                    "The filing does not name any of the specific China-based customers. [2]",
                    "The excerpt only says its datacenters depend on servers. [1]"):
-        assert grounded_absence({"answer": answer, "route": "narrative"}), answer
-    assert not grounded_absence({"answer": "Revenue was $94.0 billion. [1]", "route": "narrative"})
+        assert grounded_absence({"answer": answer, "route": "narrative", "citations": [{"n": 1}]}), answer
+    assert not grounded_absence({"answer": "Revenue was $94.0 billion. [1]", "route": "narrative", "citations": [{"n": 1}]})
+    assert not grounded_absence({"answer": "The filing does not state it.", "route": "narrative", "citations": []})
