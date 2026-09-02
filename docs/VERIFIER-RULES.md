@@ -33,7 +33,7 @@ must not destroy correct content silently; it must be recorded and graded.
 | 7 | Name in passage (`name_in_passage`) | A number-bearing name or rule reference must appear in the cited block with a neighbouring word | Sentence removed | New; positive definition |
 | 8 | Vehicle delivery integer rule | For Tesla-style delivery breakdown questions, scaled counts are rejected in favour of the as-filed integer | Sentence removed | **Special case.** A question-shape regex (`_question_requests_vehicle_delivery_breakdown`) that hard-codes one company's table. Proposed: generalize to "counts in a table row are bound as the row states them" and delete the question regex |
 | 9 | Transcript refusal | Questions about earnings-call remarks are refused because transcripts are not in the corpus | Refusal | Sound as a corpus-boundary rule; the detector is a regex over question words (debt) |
-| 10 | Salvage (`sentence_removed`, `answer_refused`) | Sentences that failed any rule are removed; the answer is refused only when nothing substantive and cited survives | Removal is visible to the reader with a count; details carry reasons, `quote_covered`, `figures_present` | Sound as a policy; the measurement layer now grades whether each removal was right |
+| 10 | Salvage (`sentence_removed`, `answer_refused`, `citation_repaired`) | A sentence whose bindings hold against another retrieved block is re-cited to it; sentences that fail every block are removed; the answer is refused only when nothing substantive and cited survives | Removal and correction are visible to the reader with a disclosure listing each sentence and a plain reason | Sound as a policy; the measurement layer grades whether each removal was right |
 
 ## Numeric (XBRL fact) route rules
 
