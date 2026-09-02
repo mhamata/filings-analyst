@@ -19,7 +19,7 @@ from fa.feedback import (
     NEGATIVE_FEEDBACK_REASONS as _NEGATIVE_FEEDBACK_REASONS,
     RATING_COMMENT_MAX_CHARS,
 )
-from ui import api_key, data, market_data, safety, theme, webcard
+from ui import answer_notes, api_key, data, market_data, safety, theme, webcard
 
 _NUMBER_RE = re.compile(r"(\$[\d,]+(?:\.\d+)?[BMK]?|[+\-]?\d+(?:\.\d+)?%)")
 _CREF_RE = re.compile(r"\[(W?\d+|F\d*)\]")
@@ -204,13 +204,16 @@ def sidebar(selected_ticker: str | None = None) -> None:
                               if selected_ticker else "What’s new on EDGAR"))
         st.markdown(f'<div class="fa-side-label">{feed_heading}</div>',
                     unsafe_allow_html=True)
+        # Indexing latency against the SLA is an operator signal; a reader
+        # wants the form, the company, and the date.
+        show_telemetry = data.can_ingest()
         feed_rows = "".join(
             f'<div class="fa-feed-item">{form_pill(f["form"])}'
             f'<div><div class="who">{safety.escape(f["ticker"])}</div>'
             f'<div class="what">{safety.escape(f["what"])}</div>'
-            f'<div class="freshness {safety.escape(f.get("freshness_state") or "unmeasured")}">'
-            f'{safety.escape(f.get("freshness") or "Freshness unmeasured")}</div></div>'
-            f'<div class="when">{safety.escape(f["when"])}</div></div>'
+            + (f'<div class="freshness {safety.escape(f.get("freshness_state") or "unmeasured")}">'
+               f'{safety.escape(f.get("freshness") or "Freshness unmeasured")}</div>' if show_telemetry else "")
+            + f'</div><div class="when">{safety.escape(f["when"])}</div></div>'
             for f in feed.filings)
         if not feed_rows:
             feed_rows = (f'<div class="fa-side-hint">'
@@ -985,22 +988,25 @@ def _source_card(citation: dict, *, anchor_prefix: str,
     marker = str(citation.get("n") or "?")
     marker_slug = re.sub(r"[^a-z0-9_-]", "", marker.lower()) or "unknown"
     identity = _citation_identity(citation)
-    if same_as and not synthetic:
-        details = []
-        if identity["section"]:
-            details.append(
-                f'<span><b>Section</b> {safety.escape(identity["section"])}</span>')
+    if synthetic:
+        details = ['<span>Illustrative fixture · not SEC-sourced</span>']
+        more = ""
+    elif same_as:
+        # Same filing as an earlier card: only what differs, the section.
+        details = ([f'<span>Section {safety.escape(identity["section"])}</span>']
+                   if identity["section"] else [])
+        more = ""
     else:
-        details = ([
-            '<span><b>Evidence</b> Illustrative fixture · not SEC-sourced</span>',
-        ] if synthetic else [
-            f'<span><b>Filed</b> {safety.escape(identity["filed"])}</span>',
-            f'<span><b>Period</b> {safety.escape(identity["period"])}</span>',
-        ])
-        if identity["section"]:
-            details.append(f'<span><b>Section</b> {safety.escape(identity["section"])}</span>')
+        details = [f'<span>{safety.escape(answer_notes.source_meta(identity))}</span>']
+        extra = []
+        if identity["filed"]:
+            extra.append(f'Filed {safety.escape(identity["filed"])}')
         if identity["accession"]:
-            details.append(f'<span><b>Accession</b> {safety.escape(identity["accession"])}</span>')
+            extra.append(f'Accession {safety.escape(identity["accession"])}')
+        # A compact card ("same filing as [1]") never repeats the identity.
+        more = (f'<details class="cite-more"><summary>Filing details</summary>'
+                f'<div class="cite-more-body">{" · ".join(extra)}</div></details>'
+                if extra else "")
 
     if synthetic:
         link_label = "Browse real SEC filings (separate from this demo fixture)"
@@ -1033,7 +1039,7 @@ def _source_card(citation: dict, *, anchor_prefix: str,
         f'{"" if synthetic else _fact_line(citation)}'
         f'<div class="sn">“{safety.escape(citation.get("snippet") or "Excerpt unavailable.")}”</div>'
         f'{"" if synthetic else _passage_details(citation)}'
-        f'<div class="cite-link">{link}</div></div></article>'
+        f'<div class="cite-link">{link}{more}</div></div></article>'
     )
 
 
@@ -1052,32 +1058,37 @@ def answer_card(result: dict, index: int) -> None:
             "comparison": "COMPARISON DEMO · SYNTHETIC",
             "recent": "LATEST-FILING DEMO · SYNTHETIC",
         }.get(result.get("route"), label)
-    badges = pill(label, color)
+    # The reader's first question is "where did this come from?" - answer it
+    # in words, not in route jargon or a latency counter.
+    trust = answer_notes.trust_line(result)
+    chips = ""
     raw_tickers = result.get("tickers")
     if isinstance(raw_tickers, (list, tuple)):
         tickers = list(dict.fromkeys(
             str(ticker).strip().upper() for ticker in raw_tickers
             if str(ticker).strip()
         ))
-        if tickers:
-            badges += " " + pill(f"SCOPE · {', '.join(tickers)}", p["muted"])
-    if result.get("tier") == 2:
-        tier_label = ("CONCEPT DEMO · SYNTHETIC" if result.get("is_synthetic")
-                      else "FROM PRESS RELEASE · PRE-XBRL")
-        badges += " " + pill(tier_label, p["route_recent"])
-    latency = result.get("latency_ms")
-    meta = f'<span class="meta">{latency / 1000:.1f}s</span>' if latency else ""
+        chips = "".join(f'<span class="fa-chip">{safety.escape(ticker)}</span>' for ticker in tickers[:4])
+    if result.get("tier") == 2 and not result.get("is_synthetic"):
+        chips += '<span class="fa-chip subtle">press release · pre-XBRL</span>'
     st.markdown(
-        f'<div class="fa-answer"><div class="head">{badges}{meta}</div>'
+        f'<div class="fa-answer" style="border-left-color:{color}">'
+        f'<div class="head"><span class="fa-trust"><span class="tick" style="color:{color}">●</span>'
+        f'{safety.escape(trust)}</span>{chips}</div>'
         f'<div class="body">{_decorate(str(result.get("answer") or ""), source_prefix, citation_markers)}</div></div>',
         unsafe_allow_html=True)
-    omitted = int(result.get("omitted_sentences") or 0)
-    if omitted:
-        noun = "sentence was" if omitted == 1 else "sentences were"
+    summary = answer_notes.withheld_summary(result)
+    if summary:
+        items = "".join(
+            f'<li>“{safety.escape(sentence)}” <span class="why">— {safety.escape(reason)}</span></li>'
+            for sentence, reason in answer_notes.withheld_items(result))
+        body = (f"<ul>{items}</ul>" if items else
+                "<p>Every sentence shown was verified against its cited passage.</p>")
         st.markdown(
-            f'<div class="fa-omitted">{omitted} {noun} removed from this answer '
-            f'because a figure or attribution could not be verified against the '
-            f'cited passage.</div>',
+            f'<details class="fa-withheld"><summary>{safety.escape(summary)} · why</summary>'
+            f'<div class="fa-withheld-body"><p>Sentences whose figures, names, or quotes could not '
+            f'be matched to the cited passage are left out rather than shown unverified. Corrected '
+            f'citations point to the passage that actually supports the sentence.</p>{body}</div></details>',
             unsafe_allow_html=True)
     next_action_row(result, index)
 
@@ -1099,11 +1110,12 @@ def answer_card(result: dict, index: int) -> None:
         source_label = "Illustrative demo fixtures" if result.get("is_synthetic") else "Sources"
         same_filing = _same_filing_markers(citations)
         distinct_filings = sum(1 for value in same_filing.values() if value is None)
-        count_label = (f"{len(citations)} passages · {distinct_filings} filings"
-                       if distinct_filings < len(citations) else str(len(citations)))
+        passages = len(citations)
+        count_label = (f"{passages} passage{'s' if passages != 1 else ''} from "
+                       f"{distinct_filings} filing{'s' if distinct_filings != 1 else ''}")
         st.markdown(
             f'<div class="fa-sources" role="region" aria-label="{safety.escape(source_label)}">'
-            f'<div class="fa-sources-title">{safety.escape(source_label)} ({count_label})</div>'
+            f'<div class="fa-sources-title">{safety.escape(source_label)} · {count_label}</div>'
             + "".join(_source_card(
                 citation, anchor_prefix=source_prefix,
                 synthetic=bool(result.get("is_synthetic")),

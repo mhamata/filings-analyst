@@ -35,13 +35,19 @@ state.setdefault("questions_asked", 0)
 
 components.page_header()
 selected_ticker = components.symbol_search()
-components.company_strip(selected_ticker)
 components.sidebar(selected_ticker)
 if state.get("_console_viewed") != selected_ticker:
     data.record_console_view(selected_ticker)
     state["_console_viewed"] = selected_ticker
-st.markdown("<hr>", unsafe_allow_html=True)
 readiness = data.query_readiness(api_key.current_key())
+
+
+def company_snapshot(expanded: bool) -> None:
+    """Market and filing context for the active company. The conversation is
+    the product; the snapshot is context, so it opens when there is nothing
+    else to read and folds away once an answer is on screen."""
+    with st.expander(f"Company snapshot · {selected_ticker}", expanded=expanded):
+        components.company_strip(selected_ticker)
 
 # Suggestion clicks and typed questions share the same prerequisite and quota
 # gate. A missing key or backend never becomes an answer or consumes quota.
@@ -65,6 +71,7 @@ if not state.messages:
         st.caption(example_note)
     components.suggestion_chips(
         data.example_questions(selected_ticker), disabled=not readiness.ready)
+    company_snapshot(expanded=True)
 else:
     with st.container(key="newchat"):
         if st.button("New conversation", key="clear_chat"):
@@ -83,7 +90,7 @@ for index, message in enumerate(state.messages):
 
 if state.awaiting_answer and state.messages:
     with st.chat_message("assistant", avatar=ASSISTANT_AVATAR):
-        status = st.status("Working on it", expanded=True)
+        status = st.status("Reading the filings", expanded=False)
         # The verified answer renders here the moment the graph finishes
         # assembling it. The web background, when enabled, keeps working in
         # the status widget above instead of holding the answer back.
@@ -97,7 +104,6 @@ if state.awaiting_answer and state.messages:
                     progress["words"] = 0
                 shown = chat_state.stage_label(label, progress["drafts"])
                 status.update(label=shown)
-                status.write(shown)
             except Exception:
                 pass
 
@@ -180,6 +186,9 @@ if state.awaiting_answer and state.messages:
     if chat_state.should_refund(result):
         chat_state.refund_question(state)
     st.rerun()
+
+if state.messages:
+    company_snapshot(expanded=False)
 
 # Global keyboard focus is intentionally not advertised: browser iframe
 # isolation makes a parent-page shortcut unreliable across Streamlit hosts.

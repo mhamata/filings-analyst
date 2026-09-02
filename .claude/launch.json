@@ -54,6 +54,14 @@
         "true"
       ],
       "port": 8519
+    },
+    {
+      "name": "filings-analyst-demo",
+      "runtimeExecutable": "${workspaceFolder}/.venv/bin/python",
+      "runtimeArgs": [
+        "scripts/demo_ui.py"
+      ],
+      "port": 8521
     }
   ]
 }

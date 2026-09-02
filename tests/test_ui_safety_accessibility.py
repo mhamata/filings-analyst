@@ -93,7 +93,7 @@ def test_answer_card_shows_the_answer_tickers_as_its_scope(monkeypatch):
         "can_rate": False,
     }, index=0)
 
-    assert "SCOPE · TSLA" in rendered[0]
+    assert '<span class="fa-chip">TSLA</span>' in rendered[0]
 
 
 def test_external_link_accepts_only_expected_https_host_family():

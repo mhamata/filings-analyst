@@ -325,11 +325,32 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
 [data-testid="stChatMessage"] { background: transparent; padding: 4px 0; }
 .fa-answer {
   background: var(--fa-card); border: 1px solid var(--fa-border); border-radius: 14px;
-  padding: 14px 16px; box-shadow: var(--fa-shadow);
+  border-left: 3px solid var(--fa-accent); padding: 14px 18px 16px; box-shadow: var(--fa-shadow);
 }
 .fa-answer .head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+.fa-trust { display: inline-flex; align-items: center; gap: 7px; color: var(--fa-muted);
+  font-size: 0.8rem; font-weight: 500; }
+.fa-trust .tick { font-size: 0.6rem; }
+.fa-chip { display: inline-block; font-family: var(--fa-mono); font-size: 0.72rem; font-weight: 600;
+  padding: 1px 8px; border-radius: 999px; border: 1px solid var(--fa-border); color: var(--fa-muted); }
+.fa-chip.subtle { text-transform: none; font-family: var(--fa-sans); font-weight: 500; }
 .fa-answer .meta { margin-left: auto; color: var(--fa-faint); font-size: 0.75rem; font-family: var(--fa-mono); }
-.fa-answer .body { font-size: 0.92rem; line-height: 1.65; }
+.fa-answer .body { font-size: 1rem; line-height: 1.7; }
+.fa-withheld { margin: 8px 0 2px; }
+.fa-withheld summary { cursor: pointer; color: var(--fa-route-recent); font-size: 0.78rem;
+  min-height: 44px; display: inline-flex; align-items: center; }
+.fa-withheld-body { font-size: 0.8rem; color: var(--fa-muted); line-height: 1.55;
+  border-left: 2px solid var(--fa-border); padding: 4px 12px; margin: 2px 0 6px; }
+.fa-withheld-body ul { margin: 6px 0 0; padding-left: 16px; }
+.fa-withheld-body li { margin: 4px 0; }
+.fa-withheld-body .why { color: var(--fa-text); }
+.cite-more { display: inline-block; margin-left: 12px; }
+.cite-more summary { cursor: pointer; color: var(--fa-faint); font-size: 0.75rem;
+  min-height: 44px; display: inline-flex; align-items: center; }
+.cite-more-body { font-family: var(--fa-mono); font-size: 0.72rem; color: var(--fa-muted); }
+[class*="st-key-chips-fu-"] [data-testid="stHorizontalBlock"] { flex-wrap: wrap; gap: 8px; }
+[class*="st-key-chips-fu-"] [data-testid="stColumn"] { width: auto; flex: 0 1 auto; min-width: 0; }
+[data-testid="stExpander"] summary { font-size: 0.82rem; }
 .fa-answer .body p { margin: 0 0 10px 0; }
 .fa-answer .body p:last-child { margin-bottom: 0; }
 .fa-answer .body ul { margin: 4px 0 10px 0; padding-left: 20px; }
