@@ -4288,6 +4288,11 @@ def enrich_node(state: AnswerState) -> dict:
         return {}
     if not state.get("answer"):
         return {}
+    if (state.get("evidence_unavailable") or state.get("verification_failed")
+            or state.get("outside_corpus_transcript")):
+        # There is no grounded answer to give background to; a web search
+        # here only delays the "evidence not available" message.
+        return {}
     try:
         from fa.web_enrich import enrich
         company_names = analysis.get("company_names") or []

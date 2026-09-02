@@ -240,3 +240,23 @@ def test_live_answer_forwards_the_early_answer_callback(monkeypatch):
     data.answer("What were the risks?", context_ticker="MSFT", on_answer=early)
 
     assert captured["on_answer"] is early
+
+
+def test_web_background_is_skipped_when_there_is_no_grounded_answer(monkeypatch):
+    calls = []
+    import fa.web_enrich
+    monkeypatch.setattr(fa.web_enrich, "enrich",
+                        lambda *args, **kwargs: calls.append(1) or {"text": "x", "sources": []})
+    token = graph.ENRICH_ENABLED.set(True)
+    try:
+        for flag in ("evidence_unavailable", "verification_failed", "outside_corpus_transcript"):
+            result = graph.enrich_node({
+                "analysis": {"route": "narrative", "tickers": ["HOOD"]},
+                "answer": "The newest requested HOOD 10-K is pending, so its passages are not available yet.",
+                "standalone_question": "What are HOOD's risk factors?",
+                flag: True,
+            })
+            assert result == {}
+    finally:
+        graph.ENRICH_ENABLED.reset(token)
+    assert calls == []
