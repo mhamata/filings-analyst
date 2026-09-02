@@ -49,6 +49,7 @@ ITEM_RE = re.compile(r"(?im)^\s*item\s+(\d{1,2}[a-c]?)\s*[.:\-–—]?\s*(.{0,12
 PART_RE = re.compile(r"(?im)^\s*part\s+(i{1,3}|iv)\b")
 
 MIN_SECTION_CHARS = 200  # anything shorter is a TOC fragment or a "[Reserved]" stub
+_CONTINUED_RE = re.compile(r"\s*\((?:continued|cont\.?)\)\s*$", re.IGNORECASE)
 
 
 @dataclass
@@ -152,10 +153,20 @@ def split_items(text: str, form: str) -> list[Section]:
     if not headings:
         return [Section("ALL", "Full document", text, 0)]
 
-    # Duplicates (TOC vs body): keep the occurrence with the most text after it.
+    # Running page headers repeat an Item on every page ("Item 1. Financial
+    # Statements (Continued)"). Consecutive headings with the same label are
+    # one continued section, not a new one; before this merge, only the single
+    # longest page survived and Ford's 10-Q lost nine tenths of its text.
+    runs: list[tuple[int, str, str]] = []
+    for pos, label, title in headings:
+        if runs and runs[-1][1] == label:
+            continue
+        runs.append((pos, label, _CONTINUED_RE.sub("", title).strip(" .:-")))
+
+    # Duplicates (TOC vs body): keep the run with the most text after it.
     spans: dict[str, tuple[int, int, str]] = {}
-    for i, (pos, label, title) in enumerate(headings):
-        end = headings[i + 1][0] if i + 1 < len(headings) else len(text)
+    for i, (pos, label, title) in enumerate(runs):
+        end = runs[i + 1][0] if i + 1 < len(runs) else len(text)
         if label not in spans or (end - pos) > (spans[label][1] - spans[label][0]):
             spans[label] = (pos, end, title)
 

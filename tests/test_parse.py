@@ -73,3 +73,23 @@ def test_press_releases_split_on_headings_once_enough_text_accumulates():
     parts = split_press_release(text)
     assert len(parts) == 2
     assert parts[1].title == "BUSINESS OUTLOOK"
+
+
+def test_running_continued_page_headers_extend_the_section_instead_of_splitting_it():
+    """Ford prints "Item 1. Financial Statements (Continued)" on every page.
+    Each page must extend Item 1, not compete with it as a duplicate heading."""
+    page = " ".join(["Cash and cash equivalents were reported on the balance sheet."] * 8)
+    text = "\n".join([
+        "Item 1. Financial Statements", page,
+        "Item 1. Financial Statements (Continued)", page,
+        "Item 1. Financial Statements (Continued)", page,
+        "Item 2. Management's Discussion and Analysis", page,
+    ])
+
+    sections = split_items(text, "10-Q")
+
+    labels = [section.label for section in sections]
+    assert labels == ["PI-1", "PI-2"]
+    financials = sections[0]
+    assert financials.title == "Financial Statements"
+    assert financials.text.count("Cash and cash equivalents") == 24
