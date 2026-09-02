@@ -69,9 +69,11 @@ def non_answer_kind(result: dict) -> str | None:
 
 _ABSENCE_RE = re.compile(
     r"\b(?:did|does|do|doesn't|didn't|don't)\s+not\s+(?:disclose|mention|identify|"
-    r"name|report|provide|specify|break\s+out|quantify)\b|"
-    r"\bwithout\s+(?:identifying|naming|disclosing)\b|\bnot\s+disclosed\b|"
-    r"\bno\s+(?:such\s+)?disclosure\b|\bdoes\s+not\s+contain\b",
+    r"name|report|provide|specify|break\s+out|quantify|state|include|give|list|say)\b|"
+    r"\bwithout\s+(?:identifying|naming|disclosing|stating)\b|\bnot\s+disclosed\b|"
+    r"\bno\s+(?:such\s+)?disclosure\b|\bdoes\s+not\s+contain\b|"
+    r"\bis\s+missing\s+from\b|\bare\s+missing\s+from\b|\bnot\s+(?:stated|included|named|"
+    r"provided|available)\s+in\b|\bonly\s+(?:says|shows|states|mentions)\b",
     re.IGNORECASE,
 )
 

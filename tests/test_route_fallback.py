@@ -34,9 +34,9 @@ def test_fallback_node_restarts_on_the_narrative_path_with_provenance():
                                       "facts_payload": {"per_company": []}, "retries": 2})
     finally:
         events = rule_events.drain(token)
-    assert out["analysis"]["route"] == "narrative"
-    assert out["analysis"]["route_fallback"] == "numeric_unverified"
-    assert out["facts_payload"] is None and out["retries"] == 0 and out["verification_failed"] is False
+    assert out["analysis"]["route"] == "numeric"                 # the facts stay available
+    assert out["analysis"]["route_fallback"] == "numeric_with_passages"
+    assert "facts_payload" not in out and out["retries"] == 0 and out["verification_failed"] is False
     assert [(e["rule"], e["decision"]) for e in events] == [("route_fallback", "pass")]
 
 
@@ -46,3 +46,20 @@ def test_graph_wires_the_fallback_back_into_retrieval():
     edges = {(e.source, e.target) for e in graph_def.edges}
     assert ("verify", "numeric_fallback") in edges
     assert ("numeric_fallback", "retrieve") in edges
+
+
+def test_last_year_without_a_year_means_the_latest_annual_filing():
+    assert graph._question_requests_latest_year("What was NVIDIA's employee attrition rate last year?")
+    assert graph._question_requests_latest_year("How much did Apple spend on R&D in the most recent fiscal year?")
+    assert not graph._question_requests_latest_year("What was revenue in fiscal 2025?")
+    assert not graph._question_requests_latest_year("What happened last quarter?")
+
+
+def test_grounded_absence_recognises_honest_missing_statements():
+    from eval.run_experiments import grounded_absence
+    for answer in ("Microsoft's FY2026 10-K does not state exactly how many GPUs it operated. [1]",
+                   "The provided context does not include any Apple filing for that quarter, so the revenue is missing from the materials. [1]",
+                   "The filing does not name any of the specific China-based customers. [2]",
+                   "The excerpt only says its datacenters depend on servers. [1]"):
+        assert grounded_absence({"answer": answer, "route": "narrative"}), answer
+    assert not grounded_absence({"answer": "Revenue was $94.0 billion. [1]", "route": "narrative"})

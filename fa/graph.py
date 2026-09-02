@@ -549,6 +549,16 @@ def _explicit_calendar_frame(question: str) -> str | None:
     return f"CY{match.group(2)}Q{match.group(1)}" if match else None
 
 
+_LATEST_YEAR_RE = re.compile(
+    r"\b(?:last|latest|most\s+recent|past|prior)\s+(?:fiscal\s+|full\s+)?year\b|"
+    r"\blast\s+(?:twelve|12)\s+months\b|\blatest\s+annual\b|\bmost\s+recent\s+10-K\b",
+    re.IGNORECASE)
+
+
+def _question_requests_latest_year(question: str) -> bool:
+    return bool(_LATEST_YEAR_RE.search(question))
+
+
 def _question_requests_latest_quarter(question: str) -> bool:
     return bool(_LATEST_QUARTER_RE.search(question))
 
@@ -861,6 +871,17 @@ def analyze(state: AnswerState) -> dict:
             "vehicle deliveries by model",
             "Model 3/Y Other models total deliveries",
         ]
+    if (_question_requests_latest_year(question) and not (explicit_end or explicit_frame)
+            and not analysis.get("fiscal_year") and not analysis.get("latest")):
+        # "Last year" without a year is the latest annual filing, not every
+        # annual filing the company ever made: otherwise retrieval ranges
+        # over old 10-Ks and an old figure answers a question about now.
+        analysis["latest"] = True
+        if not analysis.get("forms"):
+            analysis["forms"] = ["10-K"]
+        rule_events.record("route_guard", "pass", question, token="latest year",
+                           reason="relative year language resolved to the latest annual filing",
+                           path="latest")
     if latest_quarter and not (explicit_end or explicit_frame):
         # Relative-quarter language is a hard query constraint. Model output
         # cannot widen it to several plausible historical periods.
@@ -5393,14 +5414,15 @@ def _route_after_verify(state: AnswerState) -> str:
 
 
 def numeric_fallback(state: AnswerState) -> dict:
-    """Restart the answer on the narrative path after the numeric route
+    """Restart the answer with passages added after the numeric route
     produced nothing verifiable, once per question."""
-    analysis = {**state.get("analysis", {}), "route": "narrative",
-                "route_fallback": "numeric_unverified"}
+    # The facts stay: a figure the model states can still cite its XBRL
+    # fact, and the passages add what the facts alone could not verify.
+    analysis = {**state.get("analysis", {}), "route_fallback": "numeric_with_passages"}
     rule_events.record("route_fallback", "pass", state.get("standalone_question", ""),
-                       reason="numeric answer failed verification; retrieving prose",
-                       path="narrative")
-    return {"analysis": analysis, "facts_payload": None, "retries": 0, "feedback": "",
+                       reason="numeric answer failed verification; adding passages",
+                       path="facts+passages")
+    return {"analysis": analysis, "retries": 0, "feedback": "",
             "verification_failed": False, "evidence_unavailable": False,
             "answer": "", "draft": "", "draft_quotes": {}, "draft_figures": {},
             "omitted_sentences": 0, "omitted_details": [], "failure_count": None}
