@@ -55,6 +55,7 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 | 2026-09-02 | `5ae03f4` | Table-preserving ingest and re-embed script | Spanning headers, reattached marks, header rows repeated on split tables, fiscal labels and subsection headings in chunk headers; `fa/reembed.py` with Tier 2 re-linking |
 | 2026-09-02 | `f8d1dde`, `2a0eecd` | Ingestion fidelity fixes found by the re-embed | Only period headers repeat across spanned columns; header-row repetition bounded (a 17,006-fragment 10-K became 312 chunks); running "(Continued)" Item headers merge into one section (Ford's 10-Q keeps 98% of its text instead of 10%) |
 | 2026-09-02 | `1347ce9` | No web search for non-answers | Evidence gaps, failed verification, and transcript refusals return without a background search |
+| 2026-09-02 | `b9e254e`, `3516291`, `fc43386` | Benchmark-found verifier and scoping fixes | Explicit period ends settle scoping; fiscal labels only when the question says fiscal; JSON drafts fall back to prose at the output cap; document phrases, abbreviations, coordinated clauses, 8-K period windows, reference numbers, XBRL spacing in quotes, distinct subjects; partial-form and fiscal-window filing resolution; grounded-absence grading; `--engines` and `--sets` runner flags; Decimal-safe query logging |
 
 ## Not recorded as shipped
 
@@ -69,10 +70,18 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
   recall@10 0.50, parent-window hit 45/90; removing the lexical leg drops it to
   33/90 and removing the analyzer queries to 36/90. Agent engine: numeric
   4/204, unanswerable 25/90 (experimental path, unchanged).
-- Pipeline-only re-run at `b9e254e`: numeric 65/68, unanswerable 28/30. Its
-  narrative rows are invalid: the OpenAI account's credit balance ran out
-  mid-run and 15 of 30 questions failed with a provider error. Re-run
-  `python -m eval.run_experiments --engines pipeline` after adding credits.
+- Pipeline-only re-run at `f5424b9` after the fixes (credits restored):
+  numeric 66/68, unanswerable 30/30 (5 graded as grounded absence), cited
+  anchor hit 13/30, false abstention 4/30, faithfulness 0.83, citation
+  precision 0.75, correctness 1.23/2, readability 2.0, judge errors 0,
+  p50 2.3 s. An earlier attempt at `b9e254e` lost its narrative rows to the
+  account's credit balance running out mid-run; its numeric (65/68) and
+  unanswerable (28/30) rows completed first.
+- Narrative-only re-run at `3516291` after the second round of verifier
+  fixes: false abstention 3/30, faithfulness 0.87, citation precision 0.82,
+  correctness 1.40/2, readability 2.0, cited anchor hit 13/30 (the retrieval
+  ceiling, unchanged). Two further fixes in `fc43386` (distinct subjects,
+  fiscal-year filing windows) are deployed but not yet measured.
 - Production corpus re-embedded 2026-09-02 with `python -m fa.reembed --all
   --apply`: 275 filings, 46,638 chunks, all 49 Tier 2 citations re-linked,
   no failures. HOOD ingested (26 filings) at a user's request.
