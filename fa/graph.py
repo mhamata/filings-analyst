@@ -711,6 +711,13 @@ def analyze(state: AnswerState) -> dict:
     if analysis["metric"] is None and requested_metrics:
         analysis["metric"] = requested_metrics[0]
     analysis["metrics"] = requested_metrics
+    # A question about why or how, even one naming a metric, is answered from
+    # prose: the numeric route has no passage to explain anything with.
+    if analysis.get("route") in ("numeric", "comparison") and question_intent(question) == "explain":
+        rule_events.record("route_guard", "pass", question, token=analysis.get("route"),
+                           reason="explanation intent routed to narrative", path="narrative")
+        analysis["route"] = "narrative"
+        analysis["route_guard"] = "explanation_intent"
     # Regex fallback: catch tickers the model missed ($AAPL, bare AAPL).
     found = {
         ticker.removeprefix("$").upper()
@@ -934,7 +941,11 @@ def facts_node(state: AnswerState) -> dict:
                     "The question did not name a known comparable metric, so "
                     "the figures were not compared."),
             }}
-        return {"facts_payload": None}
+        rule_events.record("route_fallback", "pass", state.get("standalone_question", ""),
+                           reason="numeric route without a known metric; retrieving prose",
+                           path="narrative")
+        return {"facts_payload": None,
+                "analysis": {**analysis, "route": "narrative", "route_fallback": "no_known_metric"}}
     # Twenty quarters covers five years of "what was X in <year>" questions;
     # the payload stays small and the model quotes only what it needs. A
     # multi-metric question splits the budget across its metrics.
@@ -5254,6 +5265,30 @@ def refuse(state: AnswerState) -> dict:
 
 # ------------------------------------------------------------------- wiring --
 
+_EXPLANATION_INTENT_RE = re.compile(
+    r"\b(?:why|what\s+(?:drove|caused|explains?|contributed)|drivers?\b|driven\s+by|"
+    r"reasons?\s+(?:for|behind)|because|how\s+(?:did|does|do)\s+\S+(?:\s+\S+){0,3}\s+"
+    r"(?:describe|explain|characteri[sz]e|discuss|say|talk)|what\s+does\s+\S+(?:\s+\S+){0,4}\s+"
+    r"(?:say|disclose|report)\s+about|main\s+driver|primary\s+driver|attributed?\s+to|"
+    r"discuss(?:es|ed)?\b|describe[sd]?\b|outlook|guidance|risk|risks)\b", re.IGNORECASE)
+_VALUE_INTENT_RE = re.compile(
+    r"^\s*(?:what\s+(?:was|were|is|are)\s+(?:the\s+)?|how\s+much\b|how\s+many\b)", re.IGNORECASE)
+
+
+def question_intent(question: str) -> str | None:
+    """"explain" when the question asks why or how something is described,
+    "value" when it asks what a figure was, else None. The analyzer model
+    sometimes routes "what was the main driver of AWS growth" as numeric
+    because a metric is named; the intent words decide, not the metric."""
+    # "What was the main driver of ..." opens like a value question but asks
+    # for an explanation: the explanation words decide.
+    if _EXPLANATION_INTENT_RE.search(question):
+        return "explain"
+    if _VALUE_INTENT_RE.match(question):
+        return "value"
+    return None
+
+
 def _route_after_analyze(state: AnswerState) -> str:
     if state["analysis"].get("outside_corpus_transcript"):
         return "refuse"
@@ -5273,7 +5308,29 @@ def _route_after_facts(state: AnswerState) -> str:
 def _route_after_verify(state: AnswerState) -> str:
     # The verified answer is assembled and delivered first; the web background
     # runs afterwards so a slow search never delays a finished answer.
-    return "generate" if state.get("feedback") else "finish"
+    if state.get("feedback"):
+        return "generate"
+    if (state.get("verification_failed") and state.get("facts_payload")
+            and not state.get("blocks") and not (state.get("analysis") or {}).get("route_fallback")):
+        # The tagged facts did not yield a verifiable answer; the prose may
+        # state the figure (daily active people, a growth driver) even when
+        # no XBRL fact does.
+        return "numeric_fallback"
+    return "finish"
+
+
+def numeric_fallback(state: AnswerState) -> dict:
+    """Restart the answer on the narrative path after the numeric route
+    produced nothing verifiable, once per question."""
+    analysis = {**state.get("analysis", {}), "route": "narrative",
+                "route_fallback": "numeric_unverified"}
+    rule_events.record("route_fallback", "pass", state.get("standalone_question", ""),
+                       reason="numeric answer failed verification; retrieving prose",
+                       path="narrative")
+    return {"analysis": analysis, "facts_payload": None, "retries": 0, "feedback": "",
+            "verification_failed": False, "evidence_unavailable": False,
+            "answer": "", "draft": "", "draft_quotes": {}, "draft_figures": {},
+            "omitted_sentences": 0, "omitted_details": [], "failure_count": None}
 
 
 def _fact_movements(payload: dict | None) -> str:
@@ -5589,6 +5646,8 @@ def build_graph(checkpointer=None):
     builder.add_node("enrich", enrich_node)
     builder.add_node("refuse", refuse)
     builder.add_node("finish", finish)
+    builder.add_node("numeric_fallback", numeric_fallback)
+    builder.add_edge("numeric_fallback", "retrieve")
 
     builder.add_edge(START, "rewrite")
     builder.add_edge("rewrite", "analyze")
@@ -5600,7 +5659,8 @@ def build_graph(checkpointer=None):
     builder.add_edge("retrieve", "generate")
     builder.add_edge("generate", "verify")
     builder.add_conditional_edges("verify", _route_after_verify,
-                                  {"generate": "generate", "finish": "finish"})
+                                  {"generate": "generate", "finish": "finish",
+                                   "numeric_fallback": "numeric_fallback"})
     builder.add_edge("refuse", "finish")
     # finish assembles citations and appends history before the web search
     # runs, so the pipeline can hand the complete grounded answer to the UI

@@ -2037,7 +2037,7 @@ def test_facts_node_never_defaults_an_unknown_metric_to_revenue():
         "route": "numeric", "tickers": ["TSLA"], "metric": None,
     }})
 
-    assert result == {"facts_payload": None}
+    assert result["facts_payload"] is None
 
 
 def test_comparison_without_a_known_metric_reports_no_alignment():
