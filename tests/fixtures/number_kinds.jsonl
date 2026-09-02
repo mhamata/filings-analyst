@@ -1,0 +1,29 @@
+{"text": "Robinhood 24 Hour Market trades are routed through one Liquidity Provider, Virtu. [5]", "expect": {"24": "name", "[5]": "citation"}}
+{"text": "Brokerage trades executed overnight through the 24 hour market are routed primarily through Virtu.", "expect": {"24": "count"}}
+{"text": "The SEC fined Robinhood $65 million on December 17, 2020 under Rule 606 and Regulation NMS Rule 612.", "expect": {"$65 million": "money", "17": "date", "2020": "date", "606": "name", "612": "name"}}
+{"text": "Revenue was $2.1B, up 20% from $1.75 billion; diluted EPS was $0.62 per share in Q2 2026.", "expect": {"$2.1B": "money", "20%": "percent", "$1.75 billion": "money", "$0.62 per share": "per_share", "2": "period", "2026": "period"}}
+{"text": "We operate 24 data centers and employ 1,200 people across 3 regions; headcount grew to 24.", "expect": {"24": "count", "1,200": "count", "3": "count"}}
+{"text": "NHTSA opened Engineering Analysis EA26002 on 2026-03-18; see Item 1A and the 10-K filed 3/7/2025.", "expect": {"26002": "identifier", "2026-03-18": "date", "1": "identifier", "10": "identifier", "3/7/2025": "date"}}
+{"text": "The S&P 500 fell while Model 3 and Model Y volumes rose; iPhone 17 and Windows 11 launched in the 1990s style, with 24/7 support.", "expect": {"500": "name", "3": "name", "17": "name", "11": "name", "1990": "identifier", "24": "identifier", "7": "identifier"}}
+{"text": "A 2-year term, a 30-day notice period, and 401(k) plans were described.", "expect": {"2": "compound", "30": "compound", "401": "identifier"}}
+{"text": "FY2025 and fiscal 2025 and 2H 2025 results; the 1st and 2nd quarters; No. 24 and #24; accession 0001783879-26-000023.", "expect": {"2H": "period", "1st": "ordinal", "2nd": "ordinal", "0001783879-26-000023": "identifier"}}
+{"text": "Approximately 24 employees left.", "expect": {"24": "count"}}
+{"text": "24 Hour Market opened in May 2023.", "expect": {"24": "name", "2023": "date"}}
+{"text": "Level 3 assets of $1.2 billion and 25 basis points of margin.", "expect": {"3": "name", "$1.2 billion": "money", "25 basis points": "percent"}}
+{"text": "In the third quarter of 2026, net loss was $(1.2) million; USD 999 million; 43 %; top 10 customers.", "expect": {"2026": "year", "$(1.2) million": "money", "USD 999 million": "money", "43 %": "percent", "10": "count"}}
+{"text": "Section 230 and the Fortune 500; COVID-19 and the Boeing 737 MAX; the A320 family; Tier 1 capital; a Phase 3 trial.", "expect": {"230": "name", "500": "name", "19": "identifier", "737": "name", "320": "identifier", "1": "name", "3": "name"}}
+{"text": "Trading ran for 24 hours, over 24 hours in total, then a 24-hour outage followed at 12:30 p.m.", "expect": {"24": "compound", "12:30": "identifier"}}
+{"text": "Trading ran for 24 hours in total.", "expect": {"24": "count"}}
+{"text": "Route 66 and Highway 101; Table 3 and Exhibit 99.1; footnote (1) applies; see Note 12.", "expect": {"66": "name", "101": "name", "3": "name", "99.1": "name", "(1)": "citation", "12": "name"}}
+{"text": "The 2.75% notes due 2030 and the Series 2025 notes; 1.5x leverage; a 3D printer and 5G radios; the G7 and G20.", "expect": {"2.75%": "percent", "2030": "year", "2025": "name", "1.5x": "count", "3": "identifier", "5": "identifier", "7": "identifier", "20": "identifier"}}
+{"text": "Rule 10b5-1 plans and ASC 606; Form 10-Q and 8-K filings; the H-1B program.", "expect": {"10": "identifier", "606": "name", "8": "identifier", "1": "identifier"}}
+{"text": "Robinhood's 24 Hour Market and Big 4 auditors; one of 12 states; 3,000 stores and 1,000,000 customers.", "expect": {"24": "name", "4": "name", "12": "count", "3,000": "count", "1,000,000": "count"}}
+{"text": "Sales rose to 5 billion euros; a one-time $2.5 million charge; since 2023 and in 2023 and 2024; Q1 2026 versus the first quarter of 2025.", "expect": {"5 billion": "scaled", "$2.5 million": "money", "2023": "year", "2024": "year", "1": "period", "2026": "period", "2025": "year"}}
+{"text": "On August 4-5, 2024 the overnight session did not open; on 5 March 2025 FINRA acted; 20 percentage points; 300 bps.", "expect": {"4": "date", "5": "date", "2024": "date", "2025": "date", "20 percentage points": "percent", "300 bps": "percent"}}
+{"text": "Headcount was 24 and the ratio of 3.5 held; it employs 1,200 and operates 24 stores; another 12 opened.", "expect": {"24": "count", "3.5": "count", "1,200": "count", "12": "count"}}
+{"text": "Tesla delivered 467,762 Model 3/Y vehicles and 12,364 Other Models vehicles [1].", "expect": {"467,762": "count", "3": "name", "12,364": "count", "[1]": "citation"}}
+{"text": "It sold 12 Boeing aircraft and operates 3 Tesla stores; the 3 Series line continues.", "expect": {"12": "count", "3": "count"}}
+{"text": "Approximately 500 Fortune 500 companies use it.", "expect": {"500": "count"}}
+{"text": "Gemini 3 integrates enhanced reasoning; Model 3 deliveries rose.", "expect": {"3": "name"}}
+{"text": "Between 3 and 5 stores closed. Reported 3 incidents. Only 12 remained. Nearly 400 employees left.", "expect": {"3": "count", "5": "count", "12": "count", "400": "count"}}
+{"text": "Approximately 24 employees left; About 3 stores opened; Over 24 hours passed.", "expect": {"24": "count", "3": "count"}}
