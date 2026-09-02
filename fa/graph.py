@@ -1243,6 +1243,13 @@ def _resolve_filing_accessions(analysis: dict) -> list[str] | None:
         for row in rows
         if len(row) > 1 and str(row[1]).casefold() != "ingested"
     ]
+    ingested = [row[0] for row in rows
+                if len(row) > 1 and str(row[1]).casefold() == "ingested"]
+    if ingested:
+        # A skipped 8-K must not hide an indexed 10-Q: retrieve from the forms
+        # that are indexed and report the gap alongside the answer.
+        return _ResolvedAccessions(
+            ingested, unavailable_status=unavailable[0] if unavailable else None)
     if unavailable:
         return _ResolvedAccessions(unavailable_status=unavailable[0])
     return _ResolvedAccessions(row[0] for row in rows)
@@ -1271,7 +1278,8 @@ def retrieve(state: AnswerState) -> dict:
             ciks[0], sections, accessions=accessions)
         if section_blocks:
             return {"blocks": _enrich_narrative_blocks(_block_dicts(section_blocks)),
-                    "selected_accessions": accessions or []}
+                    "selected_accessions": accessions or [],
+                    "latest_filing_status": unavailable_status}
 
     embeddings = get_embeddings(api_key=BYOK_KEY.get())
     seen: set[int] = set()
@@ -1301,7 +1309,8 @@ def retrieve(state: AnswerState) -> dict:
     if background:
         block_dicts.append(background)
     return {"blocks": _enrich_narrative_blocks(block_dicts),
-            "selected_accessions": accessions or []}
+            "selected_accessions": accessions or [],
+            "latest_filing_status": unavailable_status}
 
 
 def _business_background(embeddings, ciks, question: str, next_n: int,
@@ -1725,9 +1734,12 @@ def _sentence_quotes(quotes_by_key: dict, sentence: str) -> list[dict]:
 
 
 def _normalized_text(text: str) -> str:
-    return " ".join(
+    collapsed = " ".join(
         str(text).replace("\u201c", '"').replace("\u201d", '"')
         .replace("\u2019", "'").replace("\u2018", "'").casefold().split())
+    # Inline XBRL puts the currency symbol and the percent sign in their own
+    # tags, so parsed text reads "$ 425 million" and "43 %".
+    return re.sub(r"\s+%", "%", re.sub(r"\$\s+", "$", collapsed))
 
 
 def _quote_block(quote: dict, sentence: str, blocks: list[dict]) -> dict | None:
@@ -2277,10 +2289,16 @@ def _sentence_matches(text: str):
         "Inc", "Incorporated", "Corp", "Corporation", "Co", "Company",
         "Ltd", "Limited", "LLC", "PLC",
     )
+    # Abbreviations whose period never ends a sentence. "U.S. Patent No.
+    # 7,619,912" used to split one cited sentence into uncited fragments.
+    abbreviations = (
+        "No", "Nos", "U.S", "U.K", "vs", "Mr", "Ms", "Mrs", "Dr", "Jr", "Sr",
+        "St", "approx", "e.g", "i.e", "et al",
+    )
     trailing_citations = r"(?:[ \t]*\[(?:[Ff])?\d+\])*"
     non_suffix_period = "".join(
         rf"(?<!\b(?i:{re.escape(suffix)}))"
-        for suffix in company_suffixes
+        for suffix in company_suffixes + abbreviations
     )
     suffix_period = "(?:" + "|".join(
         rf"(?<=\b(?i:{re.escape(suffix)}))"
@@ -2298,7 +2316,7 @@ def _sentence_matches(text: str):
         + trailing_citations
         + r'(?=$|[ \t]+(?!'
         + parenthetical_alias
-        + r')(?=[A-Z0-9$"“‘(\[]))|'
+        + r')(?=[A-Z"“‘(\[]))|'
         + r"[!?]"
         + trailing_citations
         + r"(?=\s|$)|\n|$)",
@@ -2817,6 +2835,7 @@ def _plain_count_matches(text: str):
             (r"\[(?:F|W)?\d+\]", re.IGNORECASE),
             (r"\b20\d{2}-\d{2}-\d{2}\b", 0),
             (r"\b\d{1,2}/\d{1,2}/(?:\d{2}|\d{4})\b", 0),
+            (r"\b(?:No|Nos)\.\s*[\d,]+|\bNumber\s+[\d,]+|#\s*[\d,]+", re.IGNORECASE),
             (_MONTH_PATTERN, re.IGNORECASE),
             (r"\b\d{6,}-\d{2}-\d{4,}\b", 0),
         )
@@ -3593,7 +3612,7 @@ def _local_numeric_clauses(text: str):
     for sentence_match in _sentence_matches(text):
         sentence = sentence_match.group(0)
         parts = re.split(
-            r"(?:[;\n]|\b(?:because|while|whereas|although|though|but)\b)",
+            r"(?:[;\n]|,\s+and\s+|\b(?:because|while|whereas|although|though|but)\b)",
             sentence,
             flags=re.IGNORECASE,
         )
@@ -3734,6 +3753,46 @@ def _date_quarters(values: set[str],
     return quarters
 
 
+def _event_period_ends(block: dict) -> set[str]:
+    """Period ends an 8-K plausibly reports on: month ends within the 100
+    days before its event date. A press release dated July 29 is about the
+    quarter ended June 30 (or June 27), not about July 29."""
+    if not str(block.get("form") or "").startswith("8-K"):
+        return set()
+    try:
+        event = date.fromisoformat(str(block.get("period_end") or block.get("period") or ""))
+    except ValueError:
+        return set()
+    import calendar
+    ends: set[str] = set()
+    year, month = event.year, event.month
+    for _ in range(4):
+        month_end = date(year, month, calendar.monthrange(year, month)[1])
+        if 0 <= (event - month_end).days <= 100:
+            ends.add(month_end.isoformat())
+        month -= 1
+        if month < 1:
+            month, year = 12, year - 1
+    return ends
+
+
+def _within_event_window(block: dict, dates: set[str]) -> bool:
+    """Claim dates that fall in the 100 days before an 8-K's event date."""
+    if not str(block.get("form") or "").startswith("8-K"):
+        return False
+    try:
+        event = date.fromisoformat(str(block.get("period_end") or block.get("period") or ""))
+    except ValueError:
+        return False
+    for value in dates:
+        try:
+            if 0 <= (event - date.fromisoformat(value)).days <= 100:
+                return True
+        except ValueError:
+            continue
+    return False
+
+
 def _block_matches_named_period(sentence: str, local_evidence: str, block: dict) -> bool:
     claim_dates = _explicit_dates(sentence)
     claim_quarters = _explicit_quarters(sentence)
@@ -3769,7 +3828,7 @@ def _block_matches_named_period(sentence: str, local_evidence: str, block: dict)
         if evidence_years and not ({date.fromisoformat(value).year for value in claim_dates}
                                    & evidence_years):
             return False
-        return period in claim_dates
+        return period in claim_dates or _within_event_window(block, claim_dates)
 
     if claim_quarters:
         if evidence_dates:
@@ -3782,7 +3841,8 @@ def _block_matches_named_period(sentence: str, local_evidence: str, block: dict)
             return False
         if period_date is None:
             return False
-        return bool(_date_quarters({period}, year_end_month) & claim_quarters)
+        candidate_periods = _event_period_ends(block) or {period}
+        return bool(_date_quarters(candidate_periods, year_end_month) & claim_quarters)
 
     if evidence_dates:
         return bool(claim_years & {date.fromisoformat(value).year
@@ -3791,7 +3851,10 @@ def _block_matches_named_period(sentence: str, local_evidence: str, block: dict)
         return bool(claim_years & {year for year, _ in evidence_quarters})
     if evidence_years:
         return bool(claim_years & evidence_years)
-    return period_date is not None and period_date.year in claim_years
+    if period_date is None:
+        return False
+    candidate_years = {int(value[:4]) for value in _event_period_ends(block)} | {period_date.year}
+    return bool(candidate_years & claim_years)
 
 
 def _claim_unit_kind(claim: str, context: str) -> str:
@@ -3824,6 +3887,12 @@ _INCIDENTAL_WORDS = {
     "posted", "generated", "recorded", "reports", "reporting", "which",
     "that", "this", "these", "those", "than", "up", "down", "into", "over",
     "under", "primarily", "mainly", "driven", "due", "reflecting",
+    "growth", "increase", "increases", "decrease", "decreases", "change",
+    "changes", "results", "performance", "highlighted", "noted", "said",
+    "year-over-year", "yoy",
+    # legal prose: the figure is the damages; these words describe the ruling
+    "damages", "verdict", "jury", "awarded", "award", "assigned", "found",
+    "ordered", "pay", "paid", "judgment",
 }
 _FINANCIAL_MODIFIER_WORDS = {
     word

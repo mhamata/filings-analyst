@@ -454,41 +454,48 @@ def _corpus_version() -> int | str:
 
 
 def _run_once(golden: GoldenSets, *, index: int, run_id: str,
-              engines: tuple[str, ...] = ("pipeline", "agent")) -> dict:
+              engines: tuple[str, ...] = ("pipeline", "agent"),
+              sets: tuple[str, ...] = ("numeric", "narrative", "unanswerable")) -> dict:
     from fa import pipeline
 
     run_tag = f"{run_id[:12]}-trial-{index}"
     rows: list[dict] = []
-    rows.append(retrieval_row(
-        "dense_only", golden.narrative, use_lexical=False, use_rerank=False))
-    print("  done: dense_only")
-    rows.append(retrieval_row(
-        "hybrid_rrf", golden.narrative, use_lexical=True, use_rerank=False))
-    print("  done: hybrid_rrf")
-    try:
+    numeric = golden.numeric if "numeric" in sets else []
+    narrative = golden.narrative if "narrative" in sets else []
+    unanswerable = golden.unanswerable if "unanswerable" in sets else []
+    if not narrative:
+        # Retrieval rows measure narrative anchors; nothing to measure.
+        golden = GoldenSets(numeric=numeric, narrative=[], unanswerable=unanswerable,
+                            hashes=golden.hashes)
+    if narrative:
         rows.append(retrieval_row(
-            "hybrid_rerank", golden.narrative,
-            use_lexical=True, use_rerank=True))
-        print("  done: hybrid_rerank")
-    except ImportError as error:
-        print(f"skipping hybrid_rerank: {error}")
-    try:
-        from eval.retrieval_eval import production_retrieval_rows
+            "dense_only", narrative, use_lexical=False, use_rerank=False))
+        print("  done: dense_only")
+        rows.append(retrieval_row(
+            "hybrid_rrf", narrative, use_lexical=True, use_rerank=False))
+        print("  done: hybrid_rrf")
+        try:
+            rows.append(retrieval_row(
+                "hybrid_rerank", narrative, use_lexical=True, use_rerank=True))
+            print("  done: hybrid_rerank")
+        except ImportError as error:
+            print(f"skipping hybrid_rerank: {error}")
+        try:
+            from eval.retrieval_eval import production_retrieval_rows
 
-        rows.extend(production_retrieval_rows(golden.narrative))
-        print("  done: production retrieval")
-    except Exception as error:  # the legacy rows still stand on their own
-        print(f"skipping production retrieval: {error}")
+            rows.extend(production_retrieval_rows(narrative))
+            print("  done: production retrieval")
+        except Exception as error:  # the legacy rows still stand on their own
+            print(f"skipping production retrieval: {error}")
     if "pipeline" in engines:
         rows.append(orchestration_row(
-            "pipeline_graph", pipeline.answer, golden.numeric,
-            golden.unanswerable, golden.narrative,
+            "pipeline_graph", pipeline.answer, numeric, unanswerable, narrative,
             run_tag=run_tag, disable_web=True))
         print("  done: pipeline_graph")
     if "agent" in engines:
         rows.append(orchestration_row(
-            "agent_graph", pipeline.answer_agent, golden.numeric,
-            golden.unanswerable, golden.narrative, run_tag=run_tag))
+            "agent_graph", pipeline.answer_agent, numeric, unanswerable, narrative,
+            run_tag=run_tag))
         print("  done: agent_graph")
     return {"index": index, "rows": rows}
 
@@ -522,6 +529,8 @@ def _parser() -> argparse.ArgumentParser:
                         help="allow replacing an explicit existing artifact")
     parser.add_argument("--engines", default="pipeline,agent",
                         help="comma-separated answer engines to run: pipeline, agent")
+    parser.add_argument("--sets", default="numeric,narrative,unanswerable",
+                        help="comma-separated golden sets to run")
     return parser
 
 
@@ -559,7 +568,8 @@ def main(argv: list[str] | None = None) -> Path:
     for index in range(1, args.repeats + 1):
         started = time.monotonic()
         run = _run_once(golden, index=index, run_id=metadata["run_id"],
-                        engines=tuple(e.strip() for e in args.engines.split(",") if e.strip()))
+                        engines=tuple(e.strip() for e in args.engines.split(",") if e.strip()),
+                        sets=tuple(s.strip() for s in args.sets.split(",") if s.strip()))
         run["elapsed_seconds"] = round(time.monotonic() - started, 3)
         payload["runs"].append(run)
         payload["summary"] = summarize_runs(payload["runs"])
