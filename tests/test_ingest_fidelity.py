@@ -85,6 +85,49 @@ def test_a_long_table_repeats_its_header_rows_on_every_fragment():
     assert any("Line item number 55" in chunk for chunk in chunks)
 
 
+EXHIBIT_INDEX = """
+<html><body><table>
+  <tr><td>Designation</td><td colspan="3">Description</td><td colspan="3">Method of Filing</td></tr>
+  <tr><td>Exhibit 3-A</td><td colspan="3">Restated Certificate of Incorporation, dated August 2, 2000.</td><td colspan="3">Filed as Exhibit 3-A to the 2000 Form 10-K.</td></tr>
+</table></body></html>
+"""
+
+
+def test_spanning_text_cells_are_not_repeated():
+    text = html_to_text(EXHIBIT_INDEX)
+
+    assert "Description | Description" not in text
+    assert text.count("Restated Certificate of Incorporation") == 1
+    assert "Designation | Description | Method of Filing" in text
+
+
+def test_a_text_only_table_splits_like_prose_within_budget():
+    rows = "\n".join(
+        f"Exhibit {i} | A long description of the exhibit and how it was filed with "
+        f"the Commission in an earlier report, number {i}. | Filed as Exhibit {i}."
+        for i in range(80))
+    splitter = SectionAwareSplitter(child_tokens=120, overlap_tokens=20, parent_tokens=400)
+
+    chunks = splitter.split_text(rows)
+
+    total_tokens = count_tokens(rows)
+    assert all(count_tokens(chunk) <= 120 for chunk in chunks)
+    assert len(chunks) <= total_tokens // 100 + 2
+
+
+def test_oversized_header_rows_disable_repetition_but_never_shrink_the_step():
+    header = "Metric | " + " | ".join(
+        f"Long period header cell number {i} describing the column" for i in range(12))
+    rows = "\n".join(f"Row {i} | {i * 1000:,} | {i * 900:,}" for i in range(80))
+    table = f"{header}\n{rows}"
+    splitter = SectionAwareSplitter(child_tokens=120, overlap_tokens=20, parent_tokens=400)
+
+    chunks = splitter.split_text(table)
+
+    assert all(count_tokens(chunk) <= 120 for chunk in chunks)
+    assert len(chunks) <= count_tokens(table) // 100 + 2
+
+
 def test_tier2_quotes_relink_to_the_new_chunk_that_holds_them():
     from fa import reembed
 

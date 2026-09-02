@@ -61,6 +61,15 @@ class Section:
 
 _MAX_SPAN_REPEAT = 6
 _TRAILING_CELL_MARKS = {")", "%", ")%", "%)"}
+# Only column headers that name a period or a change are repeated across the
+# columns they span. Repeating arbitrary spanning text (an exhibit index's
+# "Description" cells) tripled whole tables.
+_SPAN_HEADER_RE = re.compile(
+    r"\b(?:months?|quarters?|years?|weeks?|ended|ending|as\s+of|change|"
+    r"january|february|march|april|may|june|july|august|september|october|"
+    r"november|december|(?:19|20)\d{2})\b|%",
+    re.IGNORECASE,
+)
 
 
 def _table_to_text(table: Tag) -> str:
@@ -85,7 +94,7 @@ def _table_to_text(table: Tag) -> str:
             if text in ("", "$"):
                 continue
             repeat = 1
-            if position > 0:  # never repeat a row's leading label cell
+            if position > 0 and len(text) <= 40 and _SPAN_HEADER_RE.search(text):
                 try:
                     repeat = max(1, min(_MAX_SPAN_REPEAT, int(cell.get("colspan", 1))))
                 except (TypeError, ValueError):

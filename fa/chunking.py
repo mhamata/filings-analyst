@@ -66,13 +66,26 @@ def _is_subsection_heading(block: str) -> bool:
     return any(character.isupper() for character in line)
 
 
+_MAX_HEADER_ROW_TOKENS = 60
+
+
 def _table_header_rows(block: str) -> list[str]:
-    """Leading table rows with no purely numeric cell: the column headers."""
+    """Leading short table rows with no purely numeric cell: the column headers.
+
+    A table with no numeric cell at all (an exhibit index) has no column
+    headers worth repeating, and a long text row is a body row, not a header.
+    """
+    lines = block.split("\n")
+    if not any(
+            cell.strip() and _NUMERIC_CELL_RE.fullmatch(cell.strip())
+            for line in lines for cell in line.split("|")):
+        return []
     headers: list[str] = []
-    for line in block.split("\n")[:3]:
+    for line in lines[:3]:
         cells = [cell.strip() for cell in line.split("|")]
-        if " | " not in line or any(
-                cell and _NUMERIC_CELL_RE.fullmatch(cell) for cell in cells):
+        if (" | " not in line
+                or any(cell and _NUMERIC_CELL_RE.fullmatch(cell) for cell in cells)
+                or count_tokens(line) > _MAX_HEADER_ROW_TOKENS):
             break
         headers.append(line)
     return headers
@@ -173,11 +186,15 @@ class SectionAwareSplitter(TextSplitter):
                 header_rows = _table_header_rows(block) if " | " in block else []
                 header_text = "\n".join(header_rows)
                 header_tokens = count_tokens(header_text) + 1 if header_text else 0
+                # Headers are repeated only when they leave most of the budget
+                # for rows; otherwise the table splits exactly as prose does.
+                if header_tokens > self.child_tokens // 3:
+                    header_text, header_tokens = "", 0
                 body = block[len(header_text):].lstrip("\n") if header_text else block
                 ids = _encoding.encode(body)
-                width = max(self.child_tokens - header_tokens, self.overlap_tokens + 1)
-                step = max(width - self.overlap_tokens, 1)
-                for index, start in enumerate(range(0, len(ids), step)):
+                width = self.child_tokens - header_tokens
+                step = max(width - self.overlap_tokens, width // 2, 1)
+                for start in range(0, len(ids), step):
                     fragment = _encoding.decode(ids[start:start + width])
                     if header_text:
                         fragment = f"{header_text}\n{fragment}"
