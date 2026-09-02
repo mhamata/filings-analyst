@@ -92,6 +92,7 @@ def run(limit: int | None, tiers_choice: str) -> Path:
                 "tier_counts": {t: sum(1 for s in card["sources"] if s["tier"] == t)
                                 for t in web_enrich.TIERS},
                 "dropped_units": card.get("dropped_units", 0),
+                "dropped_examples": card.get("dropped_examples", []),
                 "followups": card.get("followups", []),
                 "judge": _judge(row["question"], card["text"]),
                 "text": card["text"],

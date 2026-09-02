@@ -273,18 +273,42 @@ def _clean_sentence(text: str) -> str:
     return re.sub(r"[ \t]{2,}", " ", text.replace("**", "")).strip()
 
 
+_NAME_NUMBER_RE = re.compile(
+    r"\b(?:Rule|Regulation|Reg\.?|Section|Form|Item|Schedule|Release|Notice|Part|Note)\s+"
+    r"\d+[A-Za-z0-9().-]*"
+    r"|\b[A-Z][A-Za-z]+\s+\d+\s+[A-Z][A-Za-z]+"      # Robinhood 24 Hour Market
+    r"|\b\d+\s+[A-Z][a-z]+\s+[A-Z][a-z]+")             # 24 Hour Market
+_DATE_LIKE_RE = re.compile(
+    r"\b(?:19|20)\d{2}-\d{2}(?:-\d{2})?\b"
+    r"|\b(?:19|20)\d{2}\b|\bq[1-4]\b|\bfy\s?\d{2,4}\b"
+    r"|\b(?:january|february|march|april|may|june|july|august|september|october|"
+    r"november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\.?\s+\d{1,2}"
+    r"(?:st|nd|rd|th)?(?:,\s*(?:19|20)\d{2})?\b"
+    r"|\b\d{1,2}\s+(?:january|february|march|april|may|june|july|august|september|"
+    r"october|november|december)\b",
+    re.IGNORECASE)
+_FIGURE_RE = re.compile(
+    r"[\d$%\u20ac\u00a3]|\b(?:usd|dollars?|percent|per\s+cent|hundred|thousand|"
+    r"million|billion|trillion|basis\s+points?|bps)\b")
+_COMPANY_FINANCIAL_RE = re.compile(
+    r"\b(?:revenues?|turnover|net\s+sales|sales\s+(?:rose|fell|grew|declined|of)|"
+    r"net\s+income|net\s+loss|earnings|eps|per\s+share|margins?|profits?|"
+    r"cash\s+flows?|free\s+cash|guidance|outlook|forecast|market\s+(?:cap|value)|"
+    r"valuation|shares?\s+outstanding|dividends?|buybacks?|ebitda|"
+    r"operating\s+income|assets\s+under\s+custody|net\s+deposits)\b")
+
+
 def _forbidden_background_sentence(text: str, strict: bool = False) -> bool:
     """Enforce the web card's product boundary after model generation.
 
-    strict applies to community and unknown-web sources: no figures at all
-    (years and quarter names aside), because a number from a forum post is
-    not evidence the card can stand behind."""
+    Dates, quarter labels, and numbers inside names ("Robinhood 24 Hour
+    Market", "Rule 606") are never figures. In the default mode a figure is
+    forbidden only when it sits next to the company's own financial vocabulary
+    (revenue, margin, EPS ...) - "misled customers about its revenue sources
+    ... paid $65 million" is a fine, not a financial result. strict applies to
+    community and unknown-web sources: no figures at all, because a number
+    from a forum post is not evidence the card can stand behind."""
     lowered = text.casefold()
-    # Advice and market predictions are the boundary - not the descriptive
-    # vocabulary of finance. "Analysts", "securities", "exposure", "sold its
-    # stake", and "downgraded the credit outlook" are ordinary professional
-    # prose and must survive; telling the reader what to do with the stock,
-    # or where it is heading, must not.
     advice_or_prediction = re.search(
         r"\b(?:investors?|you|one)\s+should\b"
         r"|\bshould\s+(?:buy|sell|purchase|invest|own|avoid|accumulate|"
@@ -316,28 +340,19 @@ def _forbidden_background_sentence(text: str, strict: bool = False) -> bool:
         r"beat|miss|increase|decrease|rally|rebound|climb)\b",
         lowered,
     )
-    # The boundary is the company's OWN financial figures, which belong to
-    # the filings-grounded answer. A fine, a settlement, a rule number, or a
-    # third party's figure is context a reader wants as digits; the earlier
-    # blanket ban on digits produced "Rule six oh six" and vague magnitudes.
-    stripped = re.sub(r"\b(?:19|20)\d{2}\b", " ", lowered)
-    stripped = re.sub(r"\bq[1-4]\b", " ", stripped)
-    figure = re.search(
-        r"[\d$%\u20ac\u00a3]|\b(?:usd|dollars?|percent|per\s+cent|hundred|thousand|"
-        r"million|billion|trillion|basis\s+points?|bps)\b",
-        stripped,
-    )
-    company_financial = re.search(
-        r"\b(?:revenues?|turnover|net\s+sales|sales\s+(?:rose|fell|grew|declined|of)|"
-        r"net\s+income|net\s+loss|earnings|eps|per\s+share|margins?|profits?|"
-        r"cash\s+flows?|free\s+cash|guidance|outlook|forecast|market\s+(?:cap|value)|"
-        r"valuation|shares?\s+outstanding|dividends?|buybacks?|ebitda|"
-        r"operating\s+income|assets\s+under\s+custody|net\s+deposits)\b",
-        lowered,
-    )
+    # Blank names and dates in place so figure offsets line up with `lowered`.
+    stripped = _NAME_NUMBER_RE.sub(lambda m: " " * (m.end() - m.start()), text)
+    stripped = _DATE_LIKE_RE.sub(lambda m: " " * (m.end() - m.start()), stripped).casefold()
+    figures = list(_FIGURE_RE.finditer(stripped))
+    if not figures:
+        return bool(advice_or_prediction)
     if strict:
-        return bool(advice_or_prediction or figure)
-    return bool(advice_or_prediction or (figure and company_financial))
+        return True
+    for figure in figures:
+        window = lowered[max(0, figure.start() - 70):figure.end() + 70]
+        if _COMPANY_FINANCIAL_RE.search(window):
+            return True
+    return bool(advice_or_prediction)
 
 
 _TRACKING_PARAMS = re.compile(r"(?:^|&)(?:utm_[a-z]+|ref|source)=[^&]*", re.IGNORECASE)
@@ -464,23 +479,41 @@ def source_bound_background(
     tier_by_url: dict[str, str] = {}
     supported: list[tuple[str, list[str], str]] = []
     dropped = 0
+    dropped_examples: list[dict] = []   # why units vanished, for the benchmark
+
+    def drop(unit: str, reason: str) -> None:
+        nonlocal dropped
+        dropped += 1
+        if len(dropped_examples) < 6:
+            dropped_examples.append({"reason": reason, "unit": _clean_sentence(unit)[:200]})
+
     for start, end, unit in _unit_spans(text):
         unit_urls: list[str] = []
-        for annotation in eligible:
-            if annotation["start"] < end and start < annotation["end"]:
-                url = annotation["url"]
-                if url not in unit_urls:
-                    unit_urls.append(url)
-                tier_by_url.setdefault(url, annotation["tier"])
+        blocked_tiers: list[str] = []
+        for annotation in annotations:
+            if not (annotation.get("start") is not None and annotation.get("end") is not None
+                    and annotation["start"] < end and start < annotation["end"]):
+                continue
+            url = str(annotation.get("url") or "")
+            tier = tier_of(url, extra_domains)
+            if tier not in allowed:
+                blocked_tiers.append(tier)
+                continue
+            if url not in unit_urls:
+                unit_urls.append(url)
+            tier_by_url.setdefault(url, tier)
         if not unit_urls:
-            dropped += 1
+            drop(unit, ("source tier not allowed: " + ",".join(sorted(set(blocked_tiers))))
+                 if blocked_tiers else "no citation")
             continue
         # A unit is as trustworthy as its best source.
         unit_tier = min((tier_by_url[url] for url in unit_urls), key=lambda tier: rank[tier])
         cleaned = _clean_sentence(unit)
-        if not cleaned or _forbidden_background_sentence(
-                cleaned, strict=unit_tier in ("community", "web")):
-            dropped += 1
+        if not cleaned:
+            drop(unit, "empty")
+            continue
+        if _forbidden_background_sentence(cleaned, strict=unit_tier in ("community", "web")):
+            drop(unit, f"forbidden wording for {unit_tier} tier")
             continue
         for url in unit_urls:
             if url not in used_urls:
@@ -527,7 +560,7 @@ def source_bound_background(
     ]
     return {"text": "\n".join(lines), "sources": sources,
             "tiers": sorted({source["tier"] for source in sources}, key=lambda tier: rank[tier]),
-            "dropped_units": dropped}
+            "dropped_units": dropped, "dropped_examples": dropped_examples}
 
 
 _NAME_SUFFIX_RE = re.compile(

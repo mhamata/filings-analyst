@@ -318,3 +318,24 @@ def test_card_html_shows_dates_labels_badges_and_a_who_is_line():
     assert '<span class="num">$45</span>' in html
     assert "Community</span>" in webcard.legend_html(enrichment)
     assert webcard.web_search_url("How did Virtu respond?") == "https://www.google.com/search?q=How+did+Virtu+respond%3F"
+
+
+# ------------------------------------------------- figure rule precision --
+
+def test_dates_and_numbers_in_names_are_not_figures_even_in_strict_mode():
+    forbidden = web_enrich._forbidden_background_sentence
+    assert forbidden("2023-05-10 · Overnight venue: When Robinhood launched its 24 Hour Market, "
+                     "symbols were chosen from Blue Ocean ATS volume.", strict=True) is False
+    assert forbidden("Users on r/investing argue Rule 606 reports hide overnight routing.", strict=True) is False
+    assert forbidden("On August 5, 2024 the overnight session did not open.", strict=True) is False
+    assert forbidden("Commenters say Virtu handles 60% of the flow.", strict=True) is True
+    assert forbidden("A Reddit user says the fine was $45 million.", strict=True) is True
+
+
+def test_a_fine_beside_the_word_revenue_is_not_a_financial_result():
+    forbidden = web_enrich._forbidden_background_sentence
+    assert forbidden("The SEC charged Robinhood with misleading customers about its revenue "
+                     "sources and failing its best-execution duty; Robinhood agreed to pay a "
+                     "$65 million penalty.") is False
+    assert forbidden("Robinhood's revenue rose 20% to $2.1 billion.") is True
+    assert forbidden("Analysts put the company's revenue near $3 billion for the year.") is True
