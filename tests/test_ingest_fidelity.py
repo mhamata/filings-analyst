@@ -86,13 +86,7 @@ def test_a_long_table_repeats_its_header_rows_on_every_fragment():
 
 
 def test_tier2_quotes_relink_to_the_new_chunk_that_holds_them():
-    import importlib.util
-    from pathlib import Path
-
-    spec = importlib.util.spec_from_file_location(
-        "reembed", Path(__file__).resolve().parent.parent / "scripts" / "reembed.py")
-    reembed = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(reembed)
+    from fa import reembed
 
     detached = [{"id": 1, "quote": "Revenue was $94.0 billion for the quarter"},
                 {"id": 2, "quote": "a sentence that no longer exists"}]

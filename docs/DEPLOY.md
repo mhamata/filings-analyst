@@ -42,8 +42,8 @@ heading, and tables keep their spanning headers. Filings ingested before that
 change keep their old chunks until re-embedded:
 
 ```bash
-.venv/bin/python scripts/reembed.py --all            # preview: counts only
-.venv/bin/python scripts/reembed.py --all --apply    # re-ingest every indexed filing
+.venv/bin/python -m fa.reembed --all            # preview: counts only
+.venv/bin/python -m fa.reembed --all --apply    # re-ingest every indexed filing
 ```
 
 The script claims each filing the way the watcher does, detaches Tier 2

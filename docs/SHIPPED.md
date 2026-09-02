@@ -52,7 +52,7 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 | 2026-09-02 | `3f8abec` | Outcome-code grading and production retrieval eval | Unanswerables graded on outcome codes; relative rows re-resolve; false abstention, omitted sentences, cost, readability; `eval/retrieval_eval.py` on the production path |
 | 2026-09-02 | `3bb3029` | Lexical OR fallback and iterative HNSW scan | Thin AND results widen to OR; filtered dense queries scan iteratively under a savepoint guard; parent expansion skips oversized windows |
 | 2026-09-02 | `0b30328` | Next actions on every refusal | Switch console, retry, ask instead, ingest; refusals and failures refund the question; held questions; indexed-aware examples |
-| 2026-09-02 | `5ae03f4` | Table-preserving ingest and re-embed script | Spanning headers, reattached marks, header rows repeated on split tables, fiscal labels and subsection headings in chunk headers; `scripts/reembed.py` with Tier 2 re-linking |
+| 2026-09-02 | `5ae03f4` | Table-preserving ingest and re-embed script | Spanning headers, reattached marks, header rows repeated on split tables, fiscal labels and subsection headings in chunk headers; `fa/reembed.py` with Tier 2 re-linking |
 
 ## Not recorded as shipped
 
@@ -61,7 +61,7 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
   harness on 2026-09-02 validated the runner end to end; the full 68/30/30
   release run remains an operator decision.
 - The production corpus has not been re-embedded with the 2026-09-02 chunk
-  headers and table handling; `scripts/reembed.py --all --apply` is the
+  headers and table handling; `python -m fa.reembed --all --apply` is the
   operator step, previewed by default.
 - No external cloud deployment was performed.
 - The old `eval/results/benchmark.json` remains historical evidence only.
