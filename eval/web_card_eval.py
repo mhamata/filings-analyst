@@ -67,7 +67,12 @@ def _judge(question: str, card_text: str) -> dict:
                 "readability": None, "note": f"judge error: {error}"}
 
 
-def run(limit: int | None, tiers_choice: str) -> Path:
+def run(limit: int | None, tiers_choice: str, fresh: bool = False) -> Path:
+    if fresh:
+        # The card cache (six-hour TTL) would otherwise replay the last run's
+        # cards and report zero latency; a benchmark measures fresh calls.
+        web_enrich._cache_lookup = lambda key: None
+        web_enrich._cache_store = lambda key, payload: None
     golden = load_golden_sets()
     rows = golden.narrative[:limit] if limit else golden.narrative
     names = _company_names()
@@ -136,8 +141,10 @@ def main(argv: list[str] | None = None) -> Path:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, default=None, help="first N narrative questions")
     parser.add_argument("--tiers", default="all", choices=["official", "press", "all"])
+    parser.add_argument("--fresh", action="store_true",
+                        help="bypass the six-hour card cache so every call is a real search")
     args = parser.parse_args(argv)
-    return run(args.limit, args.tiers)
+    return run(args.limit, args.tiers, fresh=args.fresh)
 
 
 if __name__ == "__main__":
