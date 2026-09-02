@@ -50,6 +50,7 @@ class AnswerState(TypedDict, total=False):
     selected_accessions: list[str]
     latest_filing_status: dict | None
     draft: str
+    draft_quotes: dict             # sentence key -> verbatim quotes from CONTEXT
     feedback: str
     retries: int
     failure_count: int | None      # problems in the last verified draft
@@ -148,7 +149,38 @@ Rules:
    sentence, and never paste legal boilerplate - the citation already
    carries the exact wording.
 8. Never end with an offer, a question, or an invitation to continue; the
-   interface supplies follow-up suggestions itself."""
+   interface supplies follow-up suggestions itself.
+9. Verification contract. Every answer is checked mechanically before it is
+   shown, so write figures the way the checker reads them:
+   - Put the metric name immediately before its figure with only words such
+     as "was", "were", "of", or "for the quarter ended June 28, 2025" in
+     between, and name the company in that sentence.
+   - State the period as its exact end date (June 28, 2025) or the filer's
+     own quarter label (Q3 2025). Do not convert fiscal quarters to calendar
+     quarters.
+   - Write a loss as "net loss of $1.2 billion" or "$(1.2) billion".
+   - One figure per sentence where possible. Never restate a count in
+     thousands or millions; quote the as-filed integer once.
+   - For a figure taken from CONTEXT, keep the passage's own subject words
+     ("Services net sales", not "Services revenue", when that is what the
+     passage says) and the qualifier that distinguishes it from neighbouring
+     figures ("Model 3/Y deliveries", not "deliveries").
+   Two sentences that pass:
+   "Apple's revenue for the quarter ended June 28, 2025 was $94.0 billion
+   ($94,036,000,000). [F1]"
+   "Services net sales rose to a record $27.4 billion in the third quarter
+   of 2025, which the filing attributes to advertising and cloud services. [2]"
+"""
+
+STRUCTURED_OUTPUT_RULE = """10. Respond with a JSON object and nothing else, in this shape:
+{"sentences": [{"text": "one sentence ending with its citation marker(s)",
+                "citations": ["F1"] or [2],
+                "quotes": [{"block": 2, "span": "words copied exactly from
+                that CONTEXT block that support the sentence"}]}]}
+Every sentence carries at least one citation. Give a quote for each sentence
+built on CONTEXT (none for sentences built only on FACTS); a quote must be
+copied verbatim from the cited block, never paraphrased. A list item's text
+starts with "- "; a heading's text ends with ":"."""
 
 REWRITE_SYSTEM = """Rewrite the user's follow-up as one standalone question about
 SEC filings, resolving pronouns and references from the conversation. Keep every
@@ -771,7 +803,7 @@ def analyze(state: AnswerState) -> dict:
     # for conversation memory; without this, a later narrative turn inherits an
     # earlier turn's facts and blocks (phantom [F] citations, inflated sources).
     return {"analysis": analysis, "retries": 0, "facts_payload": None,
-            "failure_count": None, "omitted_sentences": 0,
+            "failure_count": None, "omitted_sentences": 0, "draft_quotes": {},
             "blocks": [], "draft": "", "feedback": "", "enrichment": None,
             "selected_accessions": [], "verification_failed": False,
             "evidence_unavailable": False,
@@ -1519,7 +1551,8 @@ def generate(state: AnswerState) -> dict:
     if state.get("facts_payload"):
         import json
         parts.append("FACTS (structured, authoritative):\n"
-                     + json.dumps(state["facts_payload"], indent=1, default=str))
+                     + json.dumps(_facts_for_prompt(state["facts_payload"]),
+                                  indent=1, default=str))
     for block in state.get("blocks", []):
         suffix = ("\n[section truncated at the token budget; note any "
                   "incompleteness in the answer]" if block.get("truncated") else "")
@@ -1527,11 +1560,205 @@ def generate(state: AnswerState) -> dict:
     if state.get("feedback"):
         parts.append("CORRECTIONS REQUIRED. The previous draft failed "
                      f"verification.\n{state['feedback']}")
-    response = _model().invoke([
-        {"role": "system", "content": GENERATE_SYSTEM},
+    model = _model()
+    system = GENERATE_SYSTEM
+    if settings.structured_generation:
+        model = model.bind(response_format={"type": "json_object"})
+        system = f"{GENERATE_SYSTEM}\n{STRUCTURED_OUTPUT_RULE}"
+    response = model.invoke([
+        {"role": "system", "content": system},
         {"role": "user", "content": "\n\n".join(parts)},
     ])
-    return {"draft": (response.content or "").strip()}
+    content = (response.content or "").strip()
+    if settings.structured_generation:
+        parsed = _parse_structured_draft(content)
+        if parsed is not None:
+            prose, quotes = parsed
+            return {"draft": prose, "draft_quotes": quotes}
+    return {"draft": content, "draft_quotes": {}}
+
+
+_PROMPT_FACT_FIELDS = (
+    "evidence_id", "metric", "concept", "value", "unit", "start", "end",
+    "filed", "frame", "form", "accession", "ticker", "company", "derived",
+    "tier", "period_label", "confidence",
+)
+
+
+def _facts_for_prompt(payload: dict) -> dict:
+    """The FACTS block the model reads: identity and value, not plumbing.
+
+    Source dictionaries, derivation inputs, primary document names, and
+    taxonomies belong to the verifier and the citations, which read them from
+    graph state; in the prompt they were several thousand tokens of noise.
+    """
+    slim = {key: value for key, value in payload.items() if key != "per_company"}
+    slim["per_company"] = [
+        {
+            **{key: value for key, value in company.items() if key != "results"},
+            "results": [
+                {key: result.get(key) for key in _PROMPT_FACT_FIELDS
+                 if result.get(key) not in (None, "", [])}
+                for result in company.get("results", [])
+            ],
+        }
+        for company in payload.get("per_company", [])
+    ]
+    return slim
+
+
+def _sentence_key(text: str) -> str:
+    """Match a drafted sentence to its quotes regardless of markers or case."""
+    plain = re.sub(r"\[(?:F|W)?\d+\]", " ", text, flags=re.IGNORECASE)
+    plain = re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", plain)
+    return " ".join(plain.casefold().split())
+
+
+def _parse_structured_draft(content: str) -> tuple[str, dict[str, list[dict]]] | None:
+    """Render the model's JSON sentences to cited prose.
+
+    Returns None when the content is not the expected JSON, in which case the
+    caller treats the content as ordinary prose; a malformed reply must never
+    become an empty answer.
+    """
+    import json
+    text = content.strip()
+    fence = re.match(r"^```(?:json)?\s*(.*?)\s*```$", text, re.DOTALL)
+    if fence:
+        text = fence.group(1)
+    try:
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        return None
+    sentences = data.get("sentences") if isinstance(data, dict) else None
+    if not isinstance(sentences, list) or not sentences:
+        return None
+    prose = ""
+    quotes_by_key: dict[str, list[dict]] = {}
+    for item in sentences:
+        if isinstance(item, str):
+            item = {"text": item}
+        if not isinstance(item, dict):
+            continue
+        text = " ".join(str(item.get("text") or "").split())
+        if not text:
+            continue
+        for citation in item.get("citations") or []:
+            marker = str(citation).strip().strip("[]").upper()
+            if re.fullmatch(r"F\d+|\d+", marker) and f"[{marker}]" not in text.upper():
+                text = f"{text} [{marker}]"
+        quotes = [
+            {"block": quote.get("block"), "span": " ".join(str(quote.get("span")).split())}
+            for quote in item.get("quotes") or []
+            if isinstance(quote, dict) and str(quote.get("span") or "").strip()
+        ]
+        if quotes:
+            quotes_by_key[_sentence_key(text)] = quotes
+        if text.startswith("- "):
+            prose += ("\n" if prose else "") + text
+        elif text.endswith(":"):
+            prose += ("\n\n" if prose else "") + text
+        else:
+            prose += ("\n\n" if prose.endswith(":") else " " if prose else "") + text
+    prose = prose.strip()
+    return (prose, quotes_by_key) if prose else None
+
+
+def _sentence_quotes(quotes_by_key: dict, sentence: str) -> list[dict]:
+    key = _sentence_key(sentence)
+    if not key:
+        return []
+    if key in quotes_by_key:
+        return quotes_by_key[key]
+    return [
+        quote
+        for candidate, quotes in quotes_by_key.items()
+        if key in candidate or candidate in key
+        for quote in quotes
+    ]
+
+
+def _normalized_text(text: str) -> str:
+    return " ".join(
+        str(text).replace("\u201c", '"').replace("\u201d", '"')
+        .replace("\u2019", "'").replace("\u2018", "'").casefold().split())
+
+
+def _quote_block(quote: dict, sentence: str, blocks: list[dict]) -> dict | None:
+    """The cited block a quote is copied from verbatim, or None."""
+    try:
+        number = int(quote.get("block"))
+    except (TypeError, ValueError):
+        return None
+    cited = {int(value) for value in re.findall(r"\[(\d+)\]", sentence)}
+    if number not in cited:
+        return None
+    span = _normalized_text(quote.get("span") or "")
+    for block in blocks:
+        if block.get("n") == number and span and span in _normalized_text(block.get("text", "")):
+            return block
+    return None
+
+
+def _quote_supports_claim(claim: str, sentence: str, quotes: list[dict],
+                          blocks: list[dict]) -> bool:
+    """A verbatim quote is evidence chosen by the model: it must still carry
+    the figure with the same value, unit, subject, and period."""
+    claim_position = sentence.find(claim)
+    claim_value = _signed_claim_value(
+        claim, sentence[:claim_position] if claim_position >= 0 else "")
+    if claim_value is None or len(_financial_subject_spans(sentence)) > 1:
+        return False
+    claim_unit = _claim_unit_kind(claim, sentence)
+    claim_labels = _financial_subject_labels(sentence)
+    for quote in quotes:
+        block = _quote_block(quote, sentence, blocks)
+        if block is None:
+            continue
+        span = str(quote.get("span") or "")
+        if len(_financial_subject_spans(span)) > 1:
+            continue
+        for evidence_claim in _CLAIM_RE.finditer(span):
+            token = evidence_claim.group(0)
+            evidence_value = _signed_claim_value(token, span[:evidence_claim.start()])
+            if evidence_value is None or not _value_matches(claim_value, evidence_value):
+                continue
+            if claim_unit != _claim_unit_kind(token, span):
+                continue
+            if claim_labels != _financial_subject_labels(span):
+                continue
+            if _qualifier_conflict(sentence, span, span, token, block):
+                continue
+            if not _comparative_window_ok(sentence, span):
+                continue
+            if not _block_matches_named_period(sentence, span, block):
+                continue
+            return True
+    return False
+
+
+def _quote_supports_count(count_match, sentence: str, quotes: list[dict],
+                          blocks: list[dict], period_context: str) -> bool:
+    raw_count = count_match.group(0)
+    claim_value = int(raw_count.replace(",", ""))
+    claim_context = _bounded_count_clause(sentence, count_match.start(), count_match.end())
+    for quote in quotes:
+        block = _quote_block(quote, sentence, blocks)
+        if block is None:
+            continue
+        span = str(quote.get("span") or "")
+        for evidence_match in _plain_count_matches(span):
+            if int(evidence_match.group(0).replace(",", "")) != claim_value:
+                continue
+            claim_terms = _count_subject_terms(claim_context, raw_count, block)
+            evidence_terms = _count_subject_terms(span, evidence_match.group(0), block)
+            if _count_qualifier_conflict(claim_terms, evidence_terms, claim_value,
+                                         block.get("text", ""), block):
+                continue
+            if not _block_matches_named_period(period_context, span, block):
+                continue
+            return True
+    return False
 
 
 def fact_answer_discrepancies(
@@ -1716,11 +1943,19 @@ def _verify_narrative(state: AnswerState) -> dict:
             f"{question_attribution.group('speaker')} attribution is not "
             "supported by a local cited filing sentence"
         )
+    draft_quotes = state.get("draft_quotes") or {}
     for sentence_match in _sentence_matches(draft):
         sentence = sentence_match.group(0).strip()
         if not sentence:
             continue
         sentence_problems_before = len(unsupported)
+        quotes = _sentence_quotes(draft_quotes, sentence)
+        for quote in quotes:
+            if _quote_block(quote, sentence, blocks) is None:
+                unsupported.append(
+                    f"quoted span not found in block {quote.get('block')}: "
+                    f"\"{str(quote.get('span') or '')[:60]}\""
+                )
         markers = [int(number) for number in re.findall(r"\[(\d+)\]", sentence)]
         marker_count += len(markers)
         invalid = [number for number in markers if number not in valid_numbers]
@@ -1752,7 +1987,9 @@ def _verify_narrative(state: AnswerState) -> dict:
                 "by a local cited filing sentence"
             )
         for claim in _CLAIM_RE.finditer(sentence):
-            if not _context_supports_claim(claim.group(0), sentence, blocks):
+            if (not _context_supports_claim(claim.group(0), sentence, blocks)
+                    and not _quote_supports_claim(claim.group(0), sentence,
+                                                  quotes, blocks)):
                 if (
                     _question_requests_vehicle_delivery_breakdown(
                         state.get("standalone_question", "")
@@ -1780,6 +2017,8 @@ def _verify_narrative(state: AnswerState) -> dict:
                 blocks,
                 analysis=state.get("analysis", {}),
                 period_context=period_context,
+            ) and not _quote_supports_count(
+                count_match, sentence, quotes, blocks, period_context
             ):
                 unsupported.append(
                     f"{count_match.group(0)} is not present with the same subject "
@@ -1923,6 +2162,9 @@ _REPAIR_HINTS = (
     ("must include a filing citation",
      "end each factual sentence with the [n] of the passage supporting it"),
     ("unknown filing citation", "cite only the numbered CONTEXT blocks provided"),
+    ("quoted span not found",
+     "copy the quote exactly from the cited block, word for word, or remove "
+     "the quote"),
     ("attribution is not supported",
      "attribute a statement to a person only when the cited passage itself "
      "quotes that person; otherwise present it as the filing's statement"),
@@ -2732,7 +2974,7 @@ _COUNT_STOPWORDS = {
     "a", "about", "an", "and", "approximately", "as", "at", "by",
     "broken", "down", "during", "for", "from", "in", "into", "is", "its",
     "of", "on", "or", "quarter", "reported", "s", "the", "to", "was",
-    "were", "year",
+    "were", "year", "company", "fiscal", "ended", "end",
 }
 _COUNT_GENERIC_TERMS = {"count", "delivery", "number", "unit", "vehicle"}
 _COUNT_TERM_ALIASES = {
@@ -2743,12 +2985,29 @@ _COUNT_TERM_ALIASES = {
 }
 
 
+_COUNT_MONTH_TOKENS = {
+    "january", "february", "march", "april", "may", "june", "july", "august",
+    "september", "october", "november", "december", "jan", "feb", "mar",
+    "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+}
+
+
 def _count_subject_terms(text: str, count: str, block: dict) -> set[str]:
     cleaned = _without_block_identity(text, block)
     cleaned = re.sub(r"\[(?:F|W)?\d+\]", " ", cleaned, flags=re.IGNORECASE)
     cleaned = cleaned.replace(count, " ", 1)
     terms: set[str] = set()
+    after_month = False
     for token in re.findall(r"[a-z0-9]+", cleaned.casefold()):
+        # Dates place a count; they do not describe it. "September 27" must
+        # not make two headcount sentences look like different subjects.
+        if token in _COUNT_MONTH_TOKENS:
+            after_month = True
+            continue
+        if after_month and token.isdigit() and len(token) <= 2:
+            after_month = False
+            continue
+        after_month = False
         if token in _COUNT_STOPWORDS:
             continue
         if re.fullmatch(r"q[1-4]", token):
@@ -2934,7 +3193,13 @@ def _count_qualifier_conflict(claim_terms: set[str], evidence_terms: set[str],
             continue
         everything_else |= other_raw
         generic_other = other_terms & _COUNT_GENERIC_TERMS
-        if (generic_other & generic_claim) or not (generic_other or generic_claim):
+        if generic_other & generic_claim:
+            alternatives.append(other_raw)
+        elif not (generic_other or generic_claim) and other_raw & (
+                evidence_raw | claim_raw):
+            # Without a generic noun (deliveries, vehicles), another count
+            # is an alternative only when it shares a subject word; a table
+            # of segment sales is not an alternative to a headcount.
             alternatives.append(other_raw)
     for alternative in alternatives:
         if alternative and alternative <= claim_raw and not alternative <= evidence_raw:

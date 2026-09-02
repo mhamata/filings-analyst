@@ -68,6 +68,10 @@ class Settings:
     # Retrieval knobs (eval axis: retrieval config).
     context_budget_tokens: int
     use_rerank: bool
+    # Structured drafting: the generator returns sentences with citations and
+    # verbatim quotes as JSON, which the graph renders to prose. Falls back to
+    # plain prose parsing when the model returns anything else.
+    structured_generation: bool
 
     # Web background enrichment is an explicit opt-in. Eval paths stay off.
     web_enrich: bool
@@ -138,6 +142,7 @@ settings = Settings(
     parent_window_tokens=int(os.environ.get("PARENT_WINDOW_TOKENS", "1500")),
     context_budget_tokens=int(os.environ.get("CONTEXT_BUDGET_TOKENS", "6000")),
     use_rerank=_boolean("USE_RERANK"),
+    structured_generation=_boolean("STRUCTURED_GENERATION", True),
     web_enrich=_boolean("WEB_ENRICH"),
     require_user_key=_boolean("REQUIRE_USER_KEY"),
     allow_public_ingest=_boolean("ALLOW_PUBLIC_INGEST"),
