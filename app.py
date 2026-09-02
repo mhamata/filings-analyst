@@ -114,15 +114,29 @@ if state.awaiting_answer and state.messages:
             except Exception:
                 pass
 
+        web_slot: dict = {}
+
         def on_answer(partial: dict) -> None:
-            # Grounded answer first; the background card arrives on the
-            # rerun once the pipeline returns the complete result.
+            # Grounded answer first; the background card streams into the
+            # slot below it as bullets complete, and the rerun replaces both
+            # with the final message once the pipeline returns.
             try:
                 with answer_slot:
                     components.answer_card(partial, len(state.messages))
+                    web_slot["placeholder"] = st.empty()
                 if data.web_enrichment_enabled():
                     status.update(label=chat_state.ANSWER_READY_LABEL,
                                   expanded=False)
+            except Exception:
+                pass
+
+        def on_background(card: dict) -> None:
+            try:
+                placeholder = web_slot.get("placeholder")
+                if placeholder is None:
+                    return
+                with placeholder.container():
+                    components.web_background_card(card, len(state.messages))
             except Exception:
                 pass
 
@@ -136,6 +150,8 @@ if state.awaiting_answer and state.messages:
                 on_answer=on_answer,
                 context_ticker=selected_ticker,
                 enrich=data.web_enrichment_enabled(),
+                web_tiers=data.web_source_setting(),
+                on_background=on_background,
             )
         except data.DataUnavailable as error:
             status.update(label="Service unavailable", state="error", expanded=False)

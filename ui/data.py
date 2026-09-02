@@ -470,13 +470,28 @@ def ingest(ticker: str, api_key: str | None = None) -> dict:
             "ingestion", "Ingestion could not be completed. Retry later or contact the operator.") from error
 
 
+WEB_SOURCE_CHOICES = {
+    "Everything, including forums": "all",
+    "Official and press": "press",
+    "Official only": "official",
+}
+
+
+def web_source_setting() -> str:
+    """The sidebar's web-source choice as a pipeline setting ("all" default)."""
+    label = st.session_state.get("web_tiers_choice")
+    return WEB_SOURCE_CHOICES.get(str(label), "all")
+
+
 def answer(question: str, session_id: str = "", api_key: str | None = None,
            on_event=None, on_token=None, context_ticker: str | None = None,
-           enrich: bool = False, on_answer=None) -> dict:
+           enrich: bool = False, on_answer=None, web_tiers: str | None = None,
+           on_background=None) -> dict:
     """Answer with explicit ticker context and web enrichment opt-in.
 
     on_answer receives the grounded answer as soon as it is verified and
-    assembled, before any web background search completes."""
+    assembled, before any web background search completes; on_background
+    receives provisional background cards as bullets complete."""
     status = runtime_status()
     if status.effective_mode is AppMode.DEMO:
         explicit = demo_data.find_tickers(question)
@@ -494,7 +509,8 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         return _require_live_backend("answer service").answer(
             question, session_id=session_id, api_key=api_key,
             on_event=on_event, on_token=on_token, on_answer=on_answer,
-            context_ticker=context_ticker, enrich=bool(enrich))
+            context_ticker=context_ticker, enrich=bool(enrich),
+            web_tiers=web_tiers, on_background=on_background)
     except DataUnavailable:
         raise
     except Exception as error:

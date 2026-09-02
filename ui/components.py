@@ -19,7 +19,7 @@ from fa.feedback import (
     NEGATIVE_FEEDBACK_REASONS as _NEGATIVE_FEEDBACK_REASONS,
     RATING_COMMENT_MAX_CHARS,
 )
-from ui import api_key, data, market_data, safety, theme
+from ui import api_key, data, market_data, safety, theme, webcard
 
 _NUMBER_RE = re.compile(r"(\$[\d,]+(?:\.\d+)?[BMK]?|[+\-]?\d+(?:\.\d+)?%)")
 _CREF_RE = re.compile(r"\[(W?\d+|F\d*)\]")
@@ -182,10 +182,21 @@ def sidebar(selected_ticker: str | None = None) -> None:
             "Include web background",
             key="web_enrichment",
             value=True,
-            help=("On by default: context from approved web domains, displayed "
-                  "separately and never treated as filing evidence. Turn off "
-                  "for faster, filings-only answers."),
+            help=("On by default: background from the web, displayed separately "
+                  "and never treated as filing evidence. Turn off for faster, "
+                  "filings-only answers."),
         )
+        if st.session_state.get("web_enrichment", True):
+            st.radio(
+                "Web sources",
+                list(data.WEB_SOURCE_CHOICES),
+                key="web_tiers_choice",
+                help=("Official: regulators, courts, and the company's own site. "
+                      "Press: established news, analysis, and reference sites. "
+                      "Forums: Reddit, Hacker News, and investor communities, "
+                      "shown as opinion and never as a source of figures. Every "
+                      "bullet carries a badge for the tier of its source."),
+            )
 
         feed = data.recent_filings(selected_ticker)
         feed_heading = ("Sample filing activity" if feed.is_synthetic
@@ -700,6 +711,72 @@ def suggestion_chips(questions: list[str], columns: int = 2,
                 st.rerun()
 
 
+def web_background_card(enrichment: dict, index: int, query_id: int | None = None,
+                        result: dict | None = None) -> None:
+    """The web card: tiered bullets, sources with badges, follow-up chips,
+    and (for the final card) the usefulness rating. Also used for the
+    provisional card rendered while the search is still streaming."""
+    web_prefix = f"answer-{index}-web-source"
+    streaming = bool(enrichment.get("streaming"))
+    label = ("Background from the web · not from filings"
+             + (" · still searching" if streaming else ""))
+    st.markdown(
+        f'<div class="fa-web{" streaming" if streaming else ""}">'
+        f'<div class="fa-web-label">{label} {webcard.legend_html(enrichment)}</div>'
+        f'<div class="body">{webcard.card_body_html(enrichment, web_prefix)}</div>'
+        f'<div class="fa-web-sources">{webcard.sources_html(enrichment, web_prefix)}</div></div>',
+        unsafe_allow_html=True)
+    if streaming:
+        return
+    followups = [f for f in (enrichment.get("followups") or []) if f.get("text")]
+    if followups:
+        web_followups(followups, index)
+    if query_id and result is not None:
+        web_rating = result.get("web_rating", 0)
+        with st.container(key=f"webrate-{index}"):
+            up_col, down_col, label_col = st.columns([1, 1, 10])
+            if up_col.button("👍", key=f"web_up_{index}",
+                             disabled=web_rating == 1,
+                             help="This background was useful"):
+                if data.rate_background(query_id, 1):
+                    result["web_rating"] = 1
+                st.rerun()
+            if down_col.button("👎", key=f"web_down_{index}",
+                               disabled=web_rating == -1,
+                               help="This background was not useful"):
+                if data.rate_background(query_id, -1):
+                    result["web_rating"] = -1
+                st.rerun()
+            label_col.caption(
+                "Thanks for the feedback." if web_rating
+                else "Was this background useful?")
+
+
+def web_followups(followups: list[dict], index: int) -> None:
+    """"People also ask" under the web card: filings questions are chips that
+    ask the app; web questions open a web search, because the corpus cannot
+    answer them and a dead-end chip would be worse than a link."""
+    filings = [f["text"] for f in followups if f.get("kind") == "filings"][:4]
+    web = [f["text"] for f in followups if f.get("kind") != "filings"][:3]
+    st.markdown('<div class="fa-web-followups-label">People also ask</div>',
+                unsafe_allow_html=True)
+    if filings:
+        with st.container(key=f"chips-web-{index}"):
+            cols = st.columns(len(filings))
+            for i, question in enumerate(filings):
+                if cols[i].button(question, key=f"webfu_{index}_{i}", width="stretch"):
+                    st.session_state.pending_question = question
+                    st.rerun()
+    if web:
+        links = " · ".join(
+            safety.external_link(question, webcard.web_search_url(question),
+                                 expected_hosts={"google.com"},
+                                 aria_label=f"Search the web for: {question}")
+            for question in web)
+        st.markdown(f'<div class="fa-web-followups">Beyond the filings: {links}</div>',
+                    unsafe_allow_html=True)
+
+
 def followup_chips(questions: list[str], index: int) -> None:
     """Suggested next questions under the latest answer."""
     with st.container(key=f"chips-fu-{index}"):
@@ -1006,43 +1083,8 @@ def answer_card(result: dict, index: int) -> None:
 
     enrichment = result.get("enrichment")
     if enrichment and enrichment.get("text"):
-        web_sources = enrichment.get("sources", [])
-        web_prefix = f"answer-{index}-web-source"
-        source_links = []
-        for source in web_sources:
-            marker = f'W{source.get("n", "?")}'
-            domain = str(source.get("domain") or "")
-            link = safety.external_link(
-                f'[{marker}] {domain or "Web source"}', source.get("url"),
-                expected_hosts={domain} if domain else set(),
-                aria_label=f"Open web source {marker} in a new tab")
-            source_links.append(
-                f'<span id="{safety.escape(web_prefix)}-{safety.escape(marker.lower())}">{link}</span>')
-        st.markdown(
-            f'<div class="fa-web"><div class="fa-web-label">Background from the '
-            f'web · not from filings</div>'
-            f'<div class="body">{_decorate(str(enrichment["text"]), web_prefix)}</div>'
-            f'<div class="fa-web-sources">{" · ".join(source_links)}</div></div>',
-            unsafe_allow_html=True)
-        if result.get("query_id"):
-            web_rating = result.get("web_rating", 0)
-            with st.container(key=f"webrate-{index}"):
-                up_col, down_col, label_col = st.columns([1, 1, 10])
-                if up_col.button("👍", key=f"web_up_{index}",
-                                 disabled=web_rating == 1,
-                                 help="This background was useful"):
-                    if data.rate_background(result["query_id"], 1):
-                        result["web_rating"] = 1
-                    st.rerun()
-                if down_col.button("👎", key=f"web_down_{index}",
-                                   disabled=web_rating == -1,
-                                   help="This background was not useful"):
-                    if data.rate_background(result["query_id"], -1):
-                        result["web_rating"] = -1
-                    st.rerun()
-                label_col.caption(
-                    "Thanks for the feedback." if web_rating
-                    else "Was this background useful?")
+        web_background_card(enrichment, index, query_id=result.get("query_id"),
+                            result=result)
     elif enrichment and enrichment.get("empty"):
         if enrichment.get("reason") == "operator_budget":
             note = ("Web background is paused for operator-funded answers "

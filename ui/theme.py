@@ -363,6 +363,30 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
 .fa-web-sources a { color: var(--fa-muted); margin-right: 4px; min-height: 44px;
   display: inline-flex; align-items: center; }
 .fa-web-sources a:hover { color: var(--fa-accent); }
+.fa-web.streaming { border-left-style: dashed; }
+.fa-web .body ul { margin: 0; padding-left: 1.1rem; }
+.fa-web .body li { margin: 0 0 6px; }
+.fa-web-date { font-family: var(--fa-mono); font-size: 0.72rem; color: var(--fa-muted);
+  margin-right: 4px; }
+.fa-web-who { font-size: 0.86rem; line-height: 1.55; padding: 6px 10px; margin: 0 0 8px;
+  border-radius: 8px; background: var(--fa-raised); border: 1px solid var(--fa-border-soft); }
+.fa-tier { display: inline-block; font-family: var(--fa-mono); font-size: 0.62rem;
+  font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; padding: 1px 6px;
+  border-radius: 999px; border: 1px solid; vertical-align: middle; margin-left: 4px; }
+.fa-tier-official { color: #0d9488; border-color: #0d948866; background: #0d948814; }
+.fa-tier-press { color: #2563eb; border-color: #2563eb66; background: #2563eb14; }
+.fa-tier-community { color: #d97706; border-color: #d9770666; background: #d9770614; }
+.fa-tier-web { color: var(--fa-muted); border-color: var(--fa-border); background: transparent; }
+.fa-web-legend { margin-left: 8px; letter-spacing: 0; text-transform: none; }
+.fa-web-followups-label { color: var(--fa-muted); font-size: 0.74rem; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase; margin: 10px 0 4px; }
+.fa-web-followups { font-size: 0.82rem; color: var(--fa-muted); margin: 4px 0 2px; }
+.fa-web-followups a { color: var(--fa-text); }
+[class*="st-key-chips-web"] [data-testid="stButton"] button {
+  border-radius: 999px; border: 1px solid var(--fa-chip-border);
+  background: var(--fa-chip-bg); color: var(--fa-text); font-size: 0.82rem; }
+[class*="st-key-chips-web"] [data-testid="stButton"] button:hover {
+  background: var(--fa-chip-bg-hover); }
 
 /* citations */
 .fa-sources { margin-top: 10px; }
