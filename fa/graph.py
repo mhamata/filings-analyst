@@ -2300,6 +2300,26 @@ def _covered_by_cited_blocks(sentence: str, cited_blocks: list[dict]) -> bool:
                for span in spans)
 
 
+def _figures_present_in_blocks(sentence: str, blocks: list[dict]) -> bool:
+    """Every figure in the sentence occurs somewhere in a cited block, as
+    text. Weaker than quote coverage: "repurchased 94 million shares for
+    $19.7 billion" against a passage that says "94 million and 203 million
+    shares ... for $19.7 billion and $39.8 billion, respectively" has its
+    figures present but not its neighbourhoods. A removed sentence with its
+    figures present is a binder problem to investigate, not a fabrication."""
+    if not blocks:
+        return False
+    spans = [span for span in numkinds.classify_numbers(sentence) if span.kind in numkinds.CLAIM_KINDS]
+    if not spans:
+        return False
+    texts = [_normalized_text(block.get("text", "")) for block in blocks]
+    for span in spans:
+        needle = _normalized_text(re.sub(r"\s+shares?$", "", span.text, flags=re.IGNORECASE))
+        if not any(needle in text for text in texts):
+            return False
+    return True
+
+
 def _verify_narrative(state: AnswerState) -> dict:
     """Require every substantive filing claim to identify its exact block."""
     draft = state.get("draft", "")
@@ -2445,6 +2465,7 @@ def _verify_narrative(state: AnswerState) -> dict:
                 "sentence": plain[:240],
                 "reasons": unsupported[sentence_problems_before:][:4],
                 "quote_covered": _covered_by_cited_blocks(sentence, cited_blocks or blocks),
+                "figures_present": _figures_present_in_blocks(sentence, cited_blocks or blocks),
             })
 
     if marker_count == 0:

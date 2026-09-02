@@ -331,6 +331,7 @@ def orchestration_row(
     narrative_non_answers = 0
     omitted_sentences = 0
     false_rejections = 0
+    figures_present_omissions = 0
     omission_reasons: Counter = Counter()
     false_rejection_examples: list[dict] = []
     for row in narrative:
@@ -358,6 +359,9 @@ def orchestration_row(
             # A removed sentence the cited passage literally contains is a
             # false rejection: the verifier destroyed correct content.
             false_rejections += bool(detail.get("quote_covered"))
+            # The passage states every figure, yet the sentence was removed:
+            # the binder, not the model, is the suspect.
+            figures_present_omissions += bool(detail.get("figures_present"))
             if detail.get("quote_covered") and len(false_rejection_examples) < 12:
                 false_rejection_examples.append({
                     "id": row["id"], "sentence": str(detail.get("sentence") or "")[:240],
@@ -395,6 +399,7 @@ def orchestration_row(
         "judge_abstained": f"{judge_abstained}/{len(narrative)}",
         "omitted_sentences_total": omitted_sentences,
         "false_rejections": false_rejections,
+        "omissions_with_figures_present": figures_present_omissions,
         "omission_reasons": dict(omission_reasons.most_common(6)),
         "false_rejection_examples": false_rejection_examples,
         "faithfulness": _mean(faithfulness),

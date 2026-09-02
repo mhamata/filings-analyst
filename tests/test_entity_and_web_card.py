@@ -369,3 +369,14 @@ def test_verifier_keeps_the_quoted_virtu_sentence_whole():
     assert result["verification_failed"] is False
     assert result.get("omitted_sentences", 0) == 0
     assert result["answer"].startswith("In its latest 10-K")
+
+
+def test_figures_present_distinguishes_binder_problems_from_fabrication():
+    block = {"n": 1, "text": ("In the second quarter and first half of fiscal year 2027, we repurchased 94 million "
+                              "and 203 million shares of our common stock for $19.7 billion and $39.8 billion, "
+                              "respectively.")}
+    assert graph._figures_present_in_blocks(
+        "NVIDIA repurchased 94 million shares for $19.7 billion in the second quarter. [1]", [block]) is True
+    assert graph._figures_present_in_blocks(
+        "NVIDIA repurchased 94 million shares for $21.0 billion in the second quarter. [1]", [block]) is False
+    assert graph._figures_present_in_blocks("No figures here. [1]", [block]) is False
