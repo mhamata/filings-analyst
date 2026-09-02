@@ -17,7 +17,7 @@ from urllib.parse import urlparse
 from langchain_core.embeddings import Embeddings
 from pgvector import Vector
 
-from fa import facts
+from fa import facts, fiscal
 from fa.chunking import SectionAwareSplitter, embedding_input
 from fa.config import settings
 from fa.db import connect
@@ -125,6 +125,19 @@ def upsert_company(conn, cik: int, ticker: str, name: str,
     )
 
 
+def fiscal_label_for(form: str, report_date, fiscal_year_end: str | None) -> str | None:
+    """The filer's own name for a report period: "Q3 FY2026" or "FY2025".
+
+    Only annual and quarterly reports carry one; an 8-K's report date is the
+    event date, not a period end.
+    """
+    month = fiscal.fiscal_year_end_month(fiscal_year_end)
+    if not month or not report_date or not str(form).startswith(("10-K", "10-Q")):
+        return None
+    year, quarter = fiscal.fiscal_label(report_date, month)
+    return f"FY{year}" if str(form).startswith("10-K") else f"Q{quarter} FY{year}"
+
+
 def register_filing(conn, cik: int, filing: dict) -> bool:
     """Durably stage one exact SEC filing record without overwriting history."""
     inserted = conn.execute(
@@ -174,12 +187,14 @@ def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
                   splitter: SectionAwareSplitter, accession: str) -> int:
     """One filing end to end: fetch, parse, chunk, embed, store. Returns chunks."""
     row = conn.execute(
-        """select f.cik, f.form, f.filing_date, f.report_date, f.primary_doc, c.name
+        """select f.cik, f.form, f.filing_date, f.report_date, f.primary_doc, c.name,
+                  c.fiscal_year_end
            from filings f join companies c using (cik) where accession = %s""",
         (accession,)).fetchone()
     if row is None:
         raise ValueError(f"unknown accession {accession}; register filings first")
-    cik, form, filing_date, report_date, primary_doc, company = row
+    cik, form, filing_date, report_date, primary_doc, company, *extra = row
+    fiscal_year_end = extra[0] if extra else None
 
     if form == "8-K":
         filename = client.find_press_release(cik, accession)
@@ -200,9 +215,11 @@ def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
     sections = (split_press_release(text) if doc_type == "ex99"
                 else split_items(text, form))
 
-    documents = splitter.split_filing(sections, company=company, form=form,
-                                      report_date=str(report_date) if report_date else None,
-                                      filing_date=str(filing_date))
+    documents = splitter.split_filing(
+        sections, company=company, form=form,
+        report_date=str(report_date) if report_date else None,
+        filing_date=str(filing_date),
+        fiscal_label=fiscal_label_for(form, report_date, fiscal_year_end))
     if not documents:
         raise IngestionIntegrityError("filing parser produced no indexable chunks")
     vectors = embedder.embed_documents([embedding_input(d) for d in documents])

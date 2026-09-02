@@ -59,13 +59,38 @@ class Section:
     ordinal: int
 
 
+_MAX_SPAN_REPEAT = 6
+_TRAILING_CELL_MARKS = {")", "%", ")%", "%)"}
+
+
 def _table_to_text(table: Tag) -> str:
-    """Render an HTML table as pipe-separated rows so numbers keep their labels."""
+    """Render an HTML table as pipe-separated rows so numbers keep their labels.
+
+    Filers split a value across cells ("(1,234" then ")"; "12" then "%") and
+    spread a period header across the columns it covers with colspan. The
+    closing mark is reattached to its number and a spanning header cell is
+    repeated for each column it spans, so "Three Months Ended | Nine Months
+    Ended" over four date columns stays aligned with the values beneath it.
+    Currency-symbol cells and empty cells are dropped, as before.
+    """
     rows = []
     for tr in table.find_all("tr"):
-        cells = [WHITESPACE_RE.sub(" ", cell.get_text(" ", strip=True))
-                 for cell in tr.find_all(["td", "th"])]
-        cells = [c for c in cells if c not in ("", "$", ")", "%")]  # currency/paren litter
+        cells: list[str] = []
+        for position, cell in enumerate(tr.find_all(["td", "th"])):
+            text = WHITESPACE_RE.sub(" ", cell.get_text(" ", strip=True))
+            if text in _TRAILING_CELL_MARKS:
+                if cells:
+                    cells[-1] = cells[-1] + text
+                continue
+            if text in ("", "$"):
+                continue
+            repeat = 1
+            if position > 0:  # never repeat a row's leading label cell
+                try:
+                    repeat = max(1, min(_MAX_SPAN_REPEAT, int(cell.get("colspan", 1))))
+                except (TypeError, ValueError):
+                    repeat = 1
+            cells.extend([text] * repeat)
         if any(cells):
             rows.append(" | ".join(cells))
     return "\n".join(rows)

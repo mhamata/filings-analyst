@@ -17,6 +17,8 @@ generic baseline), while every line of splitting logic stays code we own.
 """
 from __future__ import annotations
 
+import re
+
 import tiktoken
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter, TextSplitter
@@ -32,10 +34,48 @@ def count_tokens(text: str) -> int:
 
 
 def make_header(company: str, form: str, report_date: str | None,
-                filing_date: str, section_title: str) -> str:
-    """The contextual header prepended to every chunk before embedding."""
+                filing_date: str, section_title: str,
+                fiscal_label: str | None = None,
+                subsection: str | None = None) -> str:
+    """The contextual header prepended to every chunk before embedding.
+
+    The fiscal label ("Q3 FY2026") is how the filer itself names the period,
+    and the subsection heading ("Services") is what separates one MD&A
+    paragraph from its neighbours that otherwise embed alike.
+    """
     period = f"period ended {report_date}" if report_date else f"filed {filing_date}"
-    return f"{company} | {form} ({period}) | {section_title}"
+    if fiscal_label:
+        period = f"{period}, {fiscal_label}"
+    header = f"{company} | {form} ({period}) | {section_title}"
+    if subsection:
+        header = f"{header} | {subsection}"
+    return header
+
+
+_NUMERIC_CELL_RE = re.compile(r"\(?-?[\d,]+(?:\.\d+)?\)?%?")
+
+
+def _is_subsection_heading(block: str) -> bool:
+    """A short standalone line without terminal punctuation reads as a heading."""
+    line = block.strip()
+    if "\n" in line or " | " in line or not 3 < len(line) < 90:
+        return False
+    if line.endswith((".", ";", ",", ")")) or re.fullmatch(r"[\d\W]+", line):
+        return False
+    # Filers capitalize headings, though not always the first letter ("iPhone").
+    return any(character.isupper() for character in line)
+
+
+def _table_header_rows(block: str) -> list[str]:
+    """Leading table rows with no purely numeric cell: the column headers."""
+    headers: list[str] = []
+    for line in block.split("\n")[:3]:
+        cells = [cell.strip() for cell in line.split("|")]
+        if " | " not in line or any(
+                cell and _NUMERIC_CELL_RE.fullmatch(cell) for cell in cells):
+            break
+        headers.append(line)
+    return headers
 
 
 def embedding_input(document: Document) -> str:
@@ -92,15 +132,23 @@ class SectionAwareSplitter(TextSplitter):
         return [b for b in blocks if b.strip()]
 
     def split_text(self, text: str) -> list[str]:
-        """Pack paragraph blocks into chunks of at most child_tokens tokens.
+        """Pack paragraph blocks into chunks of at most child_tokens tokens."""
+        return [chunk for chunk, _subsection in self.split_text_with_headings(text)]
+
+    def split_text_with_headings(self, text: str) -> list[tuple[str, str]]:
+        """Chunks paired with the subsection heading in force where each starts.
 
         Overlap carries the token tail of the previous chunk forward so a
         sentence cut at a boundary still matches something. The budget is
         enforced on the exact joined text (separators included), and the
-        overlap seed shrinks to whatever room the next block leaves.
+        overlap seed shrinks to whatever room the next block leaves. A table
+        too large for one chunk is split by tokens with its header rows
+        repeated on every fragment, so no row loses its column labels.
         """
-        chunks: list[str] = []
+        chunks: list[tuple[str, str]] = []
         current = ""
+        current_heading = ""
+        heading = ""
 
         def overlap_seed(previous_chunk: str, room: int) -> str:
             if room <= 0 or not self.overlap_tokens:
@@ -108,55 +156,76 @@ class SectionAwareSplitter(TextSplitter):
             tail_ids = _encoding.encode(previous_chunk)[-min(self.overlap_tokens, room):]
             return _encoding.decode(tail_ids)
 
+        def flush() -> None:
+            nonlocal current
+            if current.strip():
+                chunks.append((current.strip(), current_heading))
+            current = ""
+
         for block in self._paragraph_blocks(text):
+            if _is_subsection_heading(block):
+                heading = block.strip()
             block_tokens = count_tokens(block)
             if block_tokens > self.child_tokens:
-                # A huge paragraph or table: hard-split by tokens, no overlap seed.
-                if current.strip():
-                    chunks.append(current.strip())
-                    current = ""
-                ids = _encoding.encode(block)
-                step = self.child_tokens - self.overlap_tokens
-                for i in range(0, len(ids), step):
-                    chunks.append(_encoding.decode(ids[i:i + self.child_tokens]))
+                # A huge paragraph or table: hard-split by tokens, no overlap
+                # seed. Table fragments after the first repeat the header rows.
+                flush()
+                header_rows = _table_header_rows(block) if " | " in block else []
+                header_text = "\n".join(header_rows)
+                header_tokens = count_tokens(header_text) + 1 if header_text else 0
+                body = block[len(header_text):].lstrip("\n") if header_text else block
+                ids = _encoding.encode(body)
+                width = max(self.child_tokens - header_tokens, self.overlap_tokens + 1)
+                step = max(width - self.overlap_tokens, 1)
+                for index, start in enumerate(range(0, len(ids), step)):
+                    fragment = _encoding.decode(ids[start:start + width])
+                    if header_text:
+                        fragment = f"{header_text}\n{fragment}"
+                    chunks.append((fragment, heading))
                 continue
 
             candidate = f"{current}\n\n{block}" if current else block
             if current and count_tokens(candidate) > self.child_tokens:
-                chunks.append(current.strip())
+                chunks.append((current.strip(), current_heading))
                 seed = overlap_seed(current, self.child_tokens - block_tokens - 2)
                 candidate = f"{seed}\n\n{block}" if seed else block
                 if count_tokens(candidate) > self.child_tokens:  # re-tokenization drift
                     candidate = block
+                current_heading = heading
+            elif not current:
+                current_heading = heading
             current = candidate
-        if current.strip():
-            chunks.append(current.strip())
-        return [c for c in chunks if c.strip()]
+        flush()
+        return [(chunk, subsection) for chunk, subsection in chunks if chunk.strip()]
 
     # ---------------------------------------------------------- filing split --
 
     def split_filing(self, sections: list[Section], company: str, form: str,
-                     report_date: str | None, filing_date: str) -> list[Document]:
+                     report_date: str | None, filing_date: str,
+                     fiscal_label: str | None = None) -> list[Document]:
         """Sections in, Documents out: children with headers and parent windows."""
         documents: list[Document] = []
         ordinal = 0
         for section in sections:
-            header = make_header(company, form, report_date, filing_date,
-                                 f"{section.label}: {section.title}".strip(": "))
-            children = self.split_text(section.text)
-            token_counts = [count_tokens(c) for c in children]
+            section_title = f"{section.label}: {section.title}".strip(": ")
+            children = self.split_text_with_headings(section.text)
+            token_counts = [count_tokens(content) for content, _ in children]
             section_docs = [
                 Document(
                     page_content=content,
                     metadata={
-                        "header": header,
+                        "header": make_header(
+                            company, form, report_date, filing_date, section_title,
+                            fiscal_label=fiscal_label,
+                            subsection=subsection if subsection != section.title else None),
                         "section_label": section.label,
                         "section_title": section.title,
+                        "subsection": subsection,
                         "form": form,
                         "ordinal": ordinal + i,
                         "token_count": token_counts[i],
                     })
-                for i, content in enumerate(children)
+                for i, (content, subsection) in enumerate(children)
             ]
             self._assign_parent_windows(section_docs, token_counts, ordinal)
             documents.extend(section_docs)
