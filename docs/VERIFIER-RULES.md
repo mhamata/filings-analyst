@@ -24,7 +24,7 @@ must not destroy correct content silently; it must be recorded and graded.
 
 | # | Rule (event name) | Decides by | Failure mode | Audit |
 |---|---|---|---|---|
-| 1 | Citation required (`citation_required`) | Any sentence with 12+ letters that is not a heading must carry a block marker | Sentence removed | Sound. Depends on segmentation; a mis-split fragment looks uncited (fixed by rejoining) |
+| 1 | Citation required (`citation_required`) | Any sentence with 12+ letters that is not a heading must carry a block marker; a list item under a cited heading inherits the heading's citation | Sentence removed | Sound. Depends on segmentation; a mis-split fragment looks uncited (fixed by rejoining) |
 | 2 | Citation known (`citation_known`) | Marker must name a context block | Sentence removed | Sound |
 | 3 | Quote verbatim (`quote_verbatim`) | Declared quotes must occur in the cited block after normalization | Sentence removed | Sound. Debt: a quote spanning a table cell boundary or an XBRL tag split can fail; normalization covers `$ 425` and `43 %` only |
 | 4 | Person attribution (`attribution_person`, `attribution_question`) | Regex for "X said" and "what did X say"; the speaker must have an attributable sentence in the passage; collective subjects and the company itself are excluded | Whole answer refused | Brittle: decides by regex over surface forms; the company exclusion was added after a false refusal. Proposed: classify the speaker with the same positive approach as numbers (person vs organization vs document) using the passage's own named entities, and refuse per sentence, not per answer |
