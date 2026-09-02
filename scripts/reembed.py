@@ -94,13 +94,34 @@ def relink_tier2(conn, accession: str, detached: list[dict]) -> tuple[int, int]:
     return len(relinked), len(unlinked)
 
 
+def claim_for_reembed(conn, accession: str) -> bool:
+    """Hold the same advisory lock the watcher takes, for an indexed filing.
+
+    The watcher's claim is a compare-and-set on pending or failed rows; an
+    indexed filing never qualifies. The re-embed holds only the lock, and
+    only while the row is still 'ingested', so it can neither race a live
+    ingestion nor be raced by one.
+    """
+    acquired = conn.execute(
+        "select pg_try_advisory_lock(hashtextextended(%s, 0))", (accession,)
+    ).fetchone()[0]
+    if not acquired:
+        return False
+    status = conn.execute(
+        "select status from filings where accession = %s", (accession,)).fetchone()
+    if not status or status[0] != "ingested":
+        conn.execute("select pg_advisory_unlock(hashtextextended(%s, 0))", (accession,))
+        return False
+    return True
+
+
 def run(tickers: list[str] | None, *, apply: bool, limit: int | None) -> dict:
     from fa import ingest
     from fa.chunking import SectionAwareSplitter
     from fa.db import connect
     from fa.edgar_client import EdgarClient
     from fa.embeddings import get_embeddings
-    from fa.ingestion_jobs import release_filing_claim, try_claim_filing
+    from fa.ingestion_jobs import release_filing_claim
 
     conn = connect()
     try:
@@ -117,7 +138,7 @@ def run(tickers: list[str] | None, *, apply: bool, limit: int | None) -> dict:
         splitter = SectionAwareSplitter()
         for item in planned:
             accession = item["accession"]
-            if not try_claim_filing(conn, accession):
+            if not claim_for_reembed(conn, accession):
                 summary["busy"].append(accession)
                 continue
             try:
