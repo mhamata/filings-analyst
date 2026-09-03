@@ -33,7 +33,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-from fa import analytics, bridge, db, facts, findings, fiscal, peers, review, session_memory, statements, tier2
+from fa import analytics, bridge, db, deltas, facts, findings, fiscal, peers, review, session_memory, statements, tier2
 from fa.config import settings
 from fa import evidence as evnorm
 from fa import numbers as numkinds
@@ -55,6 +55,7 @@ class AnswerState(TypedDict, total=False):
     facts_payload: dict | None
     blocks: list[dict]
     missing_entities: list[str]       # question names not found in the corpus
+    deltas: str                       # CHANGES DETECTED block for a filing-comparison question
     entity_hints: list[str]           # which blocks mention the question's names
     selected_accessions: list[str]
     latest_filing_status: dict | None
@@ -1031,6 +1032,13 @@ def analyze(state: AnswerState) -> dict:
     qtype = question_type(question, analysis) or question_type(f"{question} {raw_question}", analysis)
     if qtype in ("explain_change", "analytical_review", "peer_comparison"):
         analysis["question_type"] = qtype
+    if qtype == "filing_changes" and analysis.get("tickers"):
+        # Two filings set against each other: prose over the changed
+        # passages, never the statement route and never a single filing.
+        analysis["question_type"] = "filing_changes"
+        analysis["compare_filings"] = {"form": "10-K", "sections": deltas.sections_for(question)}
+        if analysis.get("route") in ("analysis", "recent", "numeric", "comparison"):
+            analysis["route"] = "narrative"
     wants_analysis = (analysis_intent(question) or qtype in ("explain_change", "analytical_review", "peer_comparison")
                       or analysis.get("route") == "analysis")
     if wants_analysis and qtype == "explain_move":
@@ -2285,6 +2293,19 @@ def retrieve(state: AnswerState) -> dict:
             "latest_filing_status": unavailable_status,
         }
 
+    compare = analysis.get("compare_filings")
+    if compare and ciks and len(ciks) == 1:
+        # What changed between two filings: the changed passages of both,
+        # with the deterministic diff the generator narrates.
+        found = deltas.detect(ciks[0], list(compare.get("sections") or ["1A"]), str(compare.get("form") or "10-K"))
+        if found is not None and found.blocks:
+            rule_events.record("filing_resolution", "pass", state["standalone_question"],
+                               reason=f"two filings compared: {found.latest_accession} against {found.prior_accession}",
+                               path="compare_filings")
+            return {"blocks": _enrich_narrative_blocks(found.blocks), "deltas": found.summary(),
+                    "selected_accessions": [found.latest_accession, found.prior_accession],
+                    "latest_filing_status": unavailable_status, "missing_entities": [], "entity_hints": []}
+
     # Enumeration questions ("list every risk factor") read the whole Item:
     # top-k retrieval can never cover them, however good the ranking.
     if analysis.get("enumerate") and sections and ciks and len(ciks) == 1:
@@ -2651,6 +2672,8 @@ def generate(state: AnswerState) -> dict:
         parts.append("FACTS (structured, authoritative):\n"
                      + json.dumps(_facts_for_prompt(state["facts_payload"]),
                                   indent=1, default=str))
+    if state.get("deltas"):
+        parts.append(str(state["deltas"]))
     shown_passages = set(covered.get("passages") or [])
     for block in state.get("blocks", []):
         suffix = ("\n[section truncated at the token budget; note any "
@@ -7342,6 +7365,8 @@ def question_type(question: str, analysis: dict | None = None) -> str | None:
     an explanation intent, a change word, and a line a bridge explains.
     None otherwise; the frames decide the rest."""
     text = question or ""
+    if deltas.is_change_question(text):
+        return "filing_changes"
     if review.is_review_question(text):
         return "analytical_review"
     known_named = len([t for t in (analysis or {}).get("tickers") or [] if t])
