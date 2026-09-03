@@ -32,7 +32,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-from fa import db, facts, fiscal, tier2
+from fa import analytics, db, facts, fiscal, statements, tier2
 from fa.config import settings
 from fa import evidence as evnorm
 from fa import numbers as numkinds
@@ -71,6 +71,7 @@ class AnswerState(TypedDict, total=False):
     suggestions_override: list[str]   # refusal-specific follow-up chips
     next_actions: list[dict]          # one-click recoveries for the UI
     enrichment: dict | None
+    report: dict | None            # statement analysis: headline, series, notes, sources
     verification_failed: bool
     evidence_unavailable: bool
     outside_corpus_transcript: bool
@@ -81,7 +82,7 @@ class AnswerState(TypedDict, total=False):
 class Analysis(BaseModel):
     """Structured output of the analyzer (PRD 10.1)."""
     tickers: list[str] = Field(default_factory=list)
-    route: str = Field(description="numeric | narrative | comparison | recent | out_of_scope")
+    route: str = Field(description="numeric | narrative | comparison | recent | analysis | out_of_scope")
     metric: str | None = Field(default=None, description="one of the known metric names, or null")
     metrics: list[str] = Field(default_factory=list, description=(
         "every requested metric name from the known list, in question order; "
@@ -103,6 +104,21 @@ class Analysis(BaseModel):
         'risk factors ["1A","PII-1A"]; legal proceedings or litigation '
         '["3","PII-1","8","PI-1"]; MD&A or results discussion ["7","PI-2"]; '
         'cybersecurity ["1C"]; business overview ["1","PI-1"]; else empty'))
+    subject_terms: list[str] = Field(default_factory=list, description=(
+        "the specific things the question is about that a passage must mention "
+        "(a partner, product, lawsuit, person, place, or program), lowercase; "
+        "never the company, a metric, a statement name, or request words such as "
+        "analyze, report, list, or explain; empty when the question names none"))
+    statements: list[str] = Field(default_factory=list, description=(
+        "analysis route only: which statements to analyze, from income, balance, "
+        "cash_flow; empty means all three"))
+    horizon_quarters: int | None = Field(default=None, description=(
+        "analysis route only: how many recent quarters the user asked for, else null"))
+    horizon_years: int | None = Field(default=None, description=(
+        "analysis route only: how many recent fiscal years the user asked for, else null"))
+    focus_metrics: list[str] = Field(default_factory=list, description=(
+        "analysis route only: line items or ratios the user singled out, in the "
+        "user's words (gross margin, free cash flow, R&D), else empty"))
 
 
 ANALYZE_SYSTEM = """You turn a user question about SEC filings into a routing decision.
@@ -111,8 +127,16 @@ Routes: numeric (a specific metric was asked for, even phrased as latest or most
 recent; numeric beats recent whenever a known metric is named), comparison (a
 metric across two or more companies), narrative (what a filing says or discusses),
 recent (the latest filing or earnings release in general, no specific metric),
-out_of_scope (investment advice, price targets, predictions, market data, or
-companies outside the known tickers). A company's own guidance, outlook,
+analysis (analyze or assess a company's financial statements or performance:
+trends over time, an analyst report, margins and cost structure, cash
+generation, balance sheet strength, how figures changed over several quarters
+or years; descriptive only), out_of_scope (investment advice, price targets,
+predictions, market data, or companies outside the known tickers).
+For the analysis route fill statements, horizon_quarters, horizon_years, and
+focus_metrics from the question; leave them empty or null when the question
+does not say. Fill subject_terms with the specific named things a passage must
+mention, never with request words (analyze, analysis, analyst, report, create,
+summarize, list, explain, describe) and never with the company or a metric. A company's own guidance, outlook,
 targets, or forecasts stated in its filings are in-scope narrative
 questions, not predictions.
 Map company names to tickers. A question may ask several metrics at once
@@ -821,6 +845,26 @@ def analyze(state: AnswerState) -> dict:
                            path="narrative")
         analysis["route"] = "narrative"
         analysis["route_guard"] = "known_company"
+    # Statement analysis: a trend, a report, margins over time. Decided by
+    # the question's words as much as by the model; advice, predictions, and
+    # future periods stay refused; a transcript request stays a transcript
+    # refusal.
+    wants_analysis = (analysis_intent(question) or analysis.get("route") == "analysis")
+    if (wants_analysis and analysis.get("tickers") and not call_only
+            and not _INVESTMENT_ADVICE_RE.search(question)
+            and not _question_requests_future_period(question)
+            and analysis.get("route") not in ("out_of_scope",)):
+        if analysis.get("route") != "analysis":
+            rule_events.record("route_guard", "pass", question, token=analysis.get("route"),
+                               reason="statement analysis intent routed to analysis",
+                               path="analysis")
+            analysis["route_guard"] = "analysis_intent"
+        analysis["route"] = "analysis"
+        analysis.update(analysis_scope(question, analysis))
+    elif analysis.get("route") == "analysis":
+        analysis["route"] = "out_of_scope" if not analysis.get("tickers") or (
+            _INVESTMENT_ADVICE_RE.search(question)
+            or _question_requests_future_period(question)) else "narrative"
     deterministic_delivery_scope = bool(
         vehicle_delivery_breakdown
         and not _INVESTMENT_ADVICE_RE.search(question)
@@ -954,7 +998,7 @@ def analyze(state: AnswerState) -> dict:
     # Reset every per-turn field. The checkpointer persists state across turns
     # for conversation memory; without this, a later narrative turn inherits an
     # earlier turn's facts and blocks (phantom [F] citations, inflated sources).
-    return {"analysis": analysis, "retries": 0, "facts_payload": None,
+    return {"analysis": analysis, "retries": 0, "facts_payload": None, "report": None,
             "failure_count": None, "omitted_sentences": 0, "draft_quotes": {},
             "draft_figures": {}, "omitted_details": [],
             "next_actions": [], "suggestions_override": [], "missing_entities": [],
@@ -1106,6 +1150,123 @@ def facts_node(state: AnswerState) -> dict:
                "per_company": per_company}
     has_any = any(company.get("results") for company in per_company)
     return {"facts_payload": payload if has_any else None}
+
+
+_ANALYSIS_SECTIONS = ["7", "PI-2", "1A", "PII-1A"]
+
+
+def _analysis_fact(entry: dict, ticker: str, company_name: str, cik: int,
+                   year_end_month: int | None) -> dict:
+    """One statement cell as public evidence: the numeric-route shape plus
+    the statement, line label, prose aliases, and fiscal period label the
+    analysis verifier binds against."""
+    cell = entry["cell"]
+    item = statements.line_item(entry["line"])
+    result = {
+        "metric": entry["line"], "concept": cell.get("concept"), "val": cell["value"],
+        "unit": cell["unit"], "start_date": cell.get("start") or "", "end_date": cell["end"],
+        "filed": cell.get("filed") or "", "frame": cell.get("frame"), "form": cell.get("form"),
+        "accession": cell.get("accession"), "primary_doc": cell.get("primary_doc"),
+        "derivation_sources": cell.get("derivation_sources", []), "cik": cik,
+        "derived": bool(cell.get("derived")),
+    }
+    public = _public_fact(result, ticker, company_name)
+    public.update({
+        "evidence_id": cell["evidence_id"],
+        "period_label": entry["period"]["label"],
+        "period_kind": entry["period"]["kind"],
+        "statement": entry["statement"],
+        "label": entry["label"],
+        "aliases": list(item.aliases),
+        "fiscal_year_end_month": year_end_month,
+        "derived_from": cell.get("derived_from"),
+    })
+    return public
+
+
+def statement_analysis(state: AnswerState) -> dict:
+    """Build the statements, compute the derived facts, and stage both as
+    evidence (F ids for cells, D ids for computations) for the generator and
+    the verifier. Retrieval then adds MD&A and risk-factor passages."""
+    analysis = dict(state["analysis"])
+    scope = analysis_scope(state.get("standalone_question", ""), analysis)
+    ticker = (analysis.get("tickers") or [None])[0]
+    cik = (analysis.get("ciks") or [None])[0]
+    company_name = (analysis.get("company_names") or [ticker])[0]
+    if not ticker or not cik:
+        return {"facts_payload": None, "report": None}
+    year_end_month = (analysis.get("fiscal_year_end_months") or {}).get(ticker)
+    horizon = statements.Horizon(quarters=int(scope["horizon_quarters"]),
+                                 years=int(scope["horizon_years"]))
+    conn = db.connect()
+    try:
+        tables = statements.build_statements(
+            conn, int(cik), scope["statements"], horizon,
+            year_end_month=int(year_end_month) if year_end_month else None)
+    finally:
+        conn.close()
+    numbered = statements.number_cells(tables)
+    if not numbered:
+        rule_events.record("route_fallback", "pass", state.get("standalone_question", ""),
+                           reason="no tagged statement facts; retrieving prose", path="narrative")
+        return {"facts_payload": None, "report": None,
+                "analysis": {**analysis, "route": "narrative",
+                             "route_fallback": "no_statement_facts"}}
+    computed = analytics.analyze(tables)
+    resolved_month = next((t.get("year_end_month") for t in tables.values()
+                           if t.get("year_end_month")), year_end_month)
+    results = [_analysis_fact(entry, ticker, company_name, int(cik), resolved_month)
+               for entry in numbered]
+    for fact in computed.derived:
+        fact.update({"ticker": ticker, "company": company_name, "cik": int(cik),
+                     "fiscal_year_end_month": resolved_month, "tier": 1})
+    primary = next(iter(tables.values()))
+    latest_label = next((p["label"] for p in reversed(primary["periods"])
+                         if p["kind"] == "quarter"), None) or (
+        primary["periods"][-1]["label"] if primary["periods"] else "")
+    short_name = re.sub(r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|"
+                        r"limited|ltd\.?|llc|plc)$", "", company_name, flags=re.IGNORECASE)
+    payload = {
+        "metric": None, "period": "analysis", "frame": None,
+        "per_company": [{"company": company_name, "ticker": ticker, "cik": int(cik),
+                         "results": results}],
+        "derived": computed.derived,
+        "notes": computed.notes,
+        "movers": computed.movers,
+        "statements": scope["statements"],
+        "horizon": {"quarters": horizon.quarters, "years": horizon.years},
+        "focus_metrics": scope["focus_metrics"],
+        "latest_label": latest_label,
+    }
+    report = {
+        "company": company_name, "ticker": ticker, "cik": int(cik),
+        "statements": scope["statements"],
+        "horizon": {"quarters": horizon.quarters, "years": horizon.years},
+        "periods": [p["label"] for p in primary["periods"]],
+        "latest_label": latest_label,
+        "headline": computed.headline,
+        "series": computed.series,
+        "notes": computed.notes,
+        "flags": {name: table["flags"] for name, table in tables.items()},
+        "fact_count": len(results),
+        "filing_count": len({r.get("accession") for r in results if r.get("accession")}),
+    }
+    # Passages for the management-commentary and risk sections: the latest
+    # annual and quarterly reports, MD&A and risk factors first.
+    analysis.update({
+        "latest": True,
+        "forms": analysis.get("forms") or ["10-K", "10-Q"],
+        "target_sections": _ANALYSIS_SECTIONS,
+        "search_queries": [
+            f"{short_name} results of operations {latest_label} revenue gross margin "
+            f"operating expenses compared to the prior year",
+            f"{short_name} risk factors that could affect results of operations "
+            f"and financial condition",
+        ],
+        "period_end": None, "calendar_frame": None, "fiscal_quarter": None,
+        "fiscal_year": None,
+    })
+    return {"facts_payload": payload, "report": report, "analysis": analysis}
 
 
 def _public_fact(result: dict, ticker: str, company_name: str) -> dict:
@@ -5425,6 +5586,134 @@ _VALUE_INTENT_RE = re.compile(
     r"^\s*(?:what\s+(?:was|were|is|are)\s+(?:the\s+)?|how\s+much\b|how\s+many\b)", re.IGNORECASE)
 
 
+_ANALYSIS_INTENT_RE = re.compile(
+    r"\banaly[sz]e[sd]?\b|\banalysis\b|\banalyst(?:'s)?\s+(?:report|view|note|summary)\b|"
+    r"\btrends?\b|\btrending\b|\bover\s+time\b|\btrajectory\b|"
+    r"\bhow\s+(?:has|have|did)\b[^?.]{0,80}?\b(?:changed|evolved|trended|grown|developed|"
+    r"moved|shifted|progressed|held\s+up|performed)\b|"
+    r"\bcost\s+structure\b|\bcash\s+generation\b|\bcapital\s+allocation\b|"
+    r"\b(?:balance[- ]sheet|financial)\s+(?:strength|health|position|condition)\b|"
+    r"\bprofitability\b|\bseasonal(?:ity)?\b|\bmargin\s+(?:trend|expansion|compression|"
+    r"trajectory|profile|evolution)\b|\bmargins?\s+(?:over|across|through)\b|"
+    r"\b(?:last|past|previous|trailing|recent)\s+(?:\d{1,2}|two|three|four|five|six|seven|"
+    r"eight|nine|ten|twelve)\s+(?:quarters|years|fiscal\s+years)\b|"
+    r"\b(?:\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|twelve)[- ]year\b|"
+    r"\bmulti[- ]year\b|\byear[- ]by[- ]year\b|\bquarter[- ]by[- ]quarter\b|"
+    r"\b(?:assess|evaluate|review|break\s+down|walk\s+(?:me\s+)?through|dig\s+into|"
+    r"deep\s+dive\s+(?:on|into))\b[^?.]{0,60}?\b(?:financials|financial\s+statements?|"
+    r"income\s+statement|balance\s+sheet|cash\s+flows?|performance|results|"
+    r"fundamentals|numbers|figures)\b|"
+    r"\b(?:financial\s+statements?|income\s+statement|balance\s+sheet|cash\s+flow\s+"
+    r"statement|financials|fundamentals)\b[^?.]{0,60}?\b(?:analy|assess|review|evaluat|"
+    r"tell|show|look|say|reveal)",
+    re.IGNORECASE)
+_NUMBER_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+                 "seven": 7, "eight": 8, "nine": 9, "ten": 10, "twelve": 12}
+_HORIZON_RE = re.compile(
+    r"\b(?:last|past|previous|trailing|recent|latest)\s+(?P<count>\d{1,2}|one|two|three|four|"
+    r"five|six|seven|eight|nine|ten|twelve)\s+(?P<unit>quarters?|(?:fiscal\s+)?years?)\b|"
+    r"\b(?P<count2>\d{1,2}|two|three|four|five|six|seven|eight|nine|ten|twelve)[- ]"
+    r"(?P<unit2>quarter|year)\b",
+    re.IGNORECASE)
+_STATEMENT_WORDS = {
+    "income": ("income statement", "p&l", "profit and loss", "statement of operations",
+               "statement of income", "revenue", "revenues", "sales", "margin", "margins",
+               "earnings", "profitability", "expenses", "cost structure", "eps",
+               "operating income", "net income", "gross profit", "cost of"),
+    "balance": ("balance sheet", "balance-sheet", "assets", "liabilities", "debt",
+                "leverage", "liquidity", "equity", "cash position", "working capital",
+                "solvency", "financial position", "financial condition"),
+    "cash_flow": ("cash flow", "cash flows", "free cash flow", "capex", "capital expenditure",
+                  "capital expenditures", "buyback", "buybacks", "repurchase", "repurchases",
+                  "dividend", "dividends", "cash generation", "capital return",
+                  "capital allocation", "operating cash"),
+}
+_ALL_STATEMENT_WORDS = ("financial statements", "financials", "all three statements",
+                        "all statements", "fundamentals", "financial performance",
+                        "financial health", "financial strength", "overall")
+_MAX_HORIZON_QUARTERS = 12
+_MAX_HORIZON_YEARS = 8
+
+
+def analysis_intent(question: str) -> bool:
+    """Does the question ask for statement analysis rather than one figure or
+    one passage: a trend, an analyst-style report, margins over time, cost
+    structure, cash generation, balance sheet strength, several periods."""
+    return bool(_ANALYSIS_INTENT_RE.search(question or ""))
+
+
+def _requested_horizon(question: str) -> tuple[int | None, int | None]:
+    quarters = years = None
+    for match in _HORIZON_RE.finditer(question or ""):
+        raw = match.group("count") or match.group("count2")
+        unit = (match.group("unit") or match.group("unit2") or "").lower()
+        count = _NUMBER_WORDS.get(raw.lower()) if raw and not raw.isdigit() else int(raw)
+        if not count:
+            continue
+        if unit.startswith("quarter"):
+            quarters = min(count, _MAX_HORIZON_QUARTERS)
+        else:
+            years = min(count, _MAX_HORIZON_YEARS)
+    return quarters, years
+
+
+def analysis_scope(question: str, analysis: dict | None = None) -> dict:
+    """Statements, horizon, and focus for the analysis route. Explicit words
+    in the question decide; the analyzer's fields fill in; defaults are all
+    three statements over eight quarters and five fiscal years."""
+    analysis = analysis or {}
+    lowered = (question or "").casefold()
+    wanted: list[str] = []
+    if not any(word in lowered for word in _ALL_STATEMENT_WORDS):
+        for statement, words in _STATEMENT_WORDS.items():
+            if any(re.search(rf"(?<![a-z&]){re.escape(word)}(?![a-z])", lowered) for word in words):
+                wanted.append(statement)
+    if not wanted:
+        model_statements = [s for s in (analysis.get("statements") or [])
+                            if s in statements.STATEMENTS]
+        wanted = model_statements or list(statements.STATEMENTS)
+    quarters, years = _requested_horizon(question)
+    if quarters is None and years is None:
+        quarters = analysis.get("horizon_quarters")
+        years = analysis.get("horizon_years")
+        if quarters is None and years is None:
+            quarters, years = 8, 5
+    elif quarters is not None and years is None:
+        years = 0        # "last eight quarters" asks for quarters only
+    elif years is not None and quarters is None:
+        quarters = 4     # a multi-year view still shows the recent quarters
+    quarters = max(0, min(int(quarters or 0), _MAX_HORIZON_QUARTERS))
+    years = max(0, min(int(years or 0), _MAX_HORIZON_YEARS))
+    if quarters == 0 and years == 0:
+        quarters, years = 8, 5
+    # Focus: every derived or line-item phrase the question names, longest
+    # phrase first at each position so "free cash flow" is not also "cash".
+    phrases: list[tuple[str, str]] = []
+    for key, label, _line, aliases in analytics.MARGINS + analytics.EXPENSE_RATIOS:
+        phrases.extend((alias, key) for alias in aliases + (label.casefold(),))
+    phrases.extend((("free cash flow", "free_cash_flow"), ("cash conversion", "cash_conversion"),
+                    ("current ratio", "current_ratio"), ("debt to equity", "debt_to_equity"),
+                    ("leverage", "debt_to_equity"), ("tax rate", "effective_tax_rate"),
+                    ("seasonal", "revenue_quarter_share"), ("seasonality", "revenue_quarter_share"),
+                    ("buyback", "capital_returned"), ("buybacks", "capital_returned"),
+                    ("dividend", "capital_returned"), ("dividends", "capital_returned"),
+                    ("capital return", "capital_returned")))
+    for item in statements.LINE_ITEMS:
+        phrases.extend((alias, item.key) for alias in item.aliases if len(alias) > 3)
+    matches: list[tuple[int, int, str]] = []
+    for phrase, key in phrases:
+        for match in re.finditer(rf"(?<![a-z&]){re.escape(phrase)}(?![a-z])", lowered):
+            matches.append((match.start(), match.end(), key))
+    focus: list[str] = []
+    for start, end, key in sorted(matches, key=lambda m: (m[0], -(m[1] - m[0]))):
+        inside_longer = any(o_start <= start and end <= o_end and (o_end - o_start) > (end - start)
+                            for o_start, o_end, _ in matches)
+        if not inside_longer and key not in focus:
+            focus.append(key)
+    return {"statements": wanted, "horizon_quarters": quarters, "horizon_years": years,
+            "focus_metrics": focus[:8]}
+
+
 def question_intent(question: str) -> str | None:
     """"explain" when the question asks why or how something is described,
     "value" when it asks what a figure was, else None. The analyzer model
@@ -5445,6 +5734,8 @@ def _route_after_analyze(state: AnswerState) -> str:
     route = state["analysis"]["route"]
     if route in ("numeric", "comparison"):
         return "facts"
+    if route == "analysis":
+        return "statement_analysis"
     if route == "out_of_scope":
         return "refuse"
     return "retrieve"
@@ -5461,7 +5752,8 @@ def _route_after_verify(state: AnswerState) -> str:
     if state.get("feedback"):
         return "generate"
     if (state.get("verification_failed") and state.get("facts_payload")
-            and not state.get("blocks") and not (state.get("analysis") or {}).get("route_fallback")):
+            and not state.get("blocks") and not (state.get("analysis") or {}).get("route_fallback")
+            and (state.get("analysis") or {}).get("route") != "analysis"):
         # The tagged facts did not yield a verifiable answer; the prose may
         # state the figure (daily active people, a growth driver) even when
         # no XBRL fact does.
@@ -5531,7 +5823,7 @@ def enrich_node(state: AnswerState) -> dict:
     # intent ("why did revenue move") needs it as much as a narrative answer.
     # Evals stay enrichment-free via the ContextVar gate.
     if analysis.get("route") not in ("narrative", "recent", "numeric",
-                                     "comparison"):
+                                     "comparison", "analysis"):
         return {}
     if not state.get("answer"):
         return {}
@@ -5583,13 +5875,20 @@ def suggested_followups(analysis: dict, route: str, question: str) -> list[str]:
         pool = [("risk", f"List every risk factor in {company}'s latest filing"),
                 ("litigation", f"What litigation does {company} disclose, and what exposure is described?"),
                 ("revenue", f"What was {company}'s revenue last quarter?")]
+    elif route == "analysis":
+        pool = [("cash", f"How has {company}'s free cash flow trended over the last eight quarters?"),
+                ("balance", f"How strong is {company}'s balance sheet?"),
+                ("management", f"What did {company}'s management say about margins in its latest 10-Q?"),
+                ("risk", f"List every risk factor in {company}'s latest filing")]
     else:
         return []
     lowered = question.lower()
     topic_words = {"trend": ("trend", "eight quarters", "over time"),
                    "management": ("management say", "management said"),
                    "risk": ("risk",), "litigation": ("litigation", "lawsuit", "legal"),
-                   "revenue": ("revenue", "sales")}
+                   "revenue": ("revenue", "sales"),
+                   "cash": ("cash flow", "cash generation"),
+                   "balance": ("balance sheet", "debt", "liquidity")}
     return [s for topic, s in pool
             if not any(w in lowered for w in topic_words[topic])][:3]
 
@@ -5791,6 +6090,7 @@ def build_graph(checkpointer=None):
     builder.add_node("rewrite", rewrite)
     builder.add_node("analyze", analyze)
     builder.add_node("facts", facts_node)
+    builder.add_node("statement_analysis", statement_analysis)
     builder.add_node("retrieve", retrieve)
     builder.add_node("generate", generate)
     builder.add_node("verify", verify)
@@ -5804,7 +6104,10 @@ def build_graph(checkpointer=None):
     builder.add_edge("rewrite", "analyze")
     builder.add_conditional_edges("analyze", _route_after_analyze,
                                   {"facts": "facts", "retrieve": "retrieve",
-                                   "refuse": "refuse"})
+                                   "refuse": "refuse",
+                                   "statement_analysis": "statement_analysis"})
+    # The statements are evidence; the passages that explain them follow.
+    builder.add_edge("statement_analysis", "retrieve")
     builder.add_conditional_edges("facts", _route_after_facts,
                                   {"generate": "generate", "retrieve": "retrieve"})
     builder.add_edge("retrieve", "generate")

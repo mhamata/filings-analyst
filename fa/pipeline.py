@@ -67,6 +67,7 @@ _EVENT_LABELS = {
     "rewrite": "Restating the question",
     "analyze": "Analyzing the question",
     "facts": "Checking XBRL facts",
+    "statement_analysis": "Building the statements",
     "retrieve": "Searching the filings",
     "generate": "Drafting with citations",
     "verify": "Verifying the numbers",
@@ -944,6 +945,9 @@ def _public_result(merged: dict, *, context_ticker: str | None, started: float,
         # the ones the cited passage literally contains (false rejections).
         "omitted_details": list(merged.get("omitted_details") or [])[:10],
         "next_actions": _next_actions(merged, error_code),
+        # Statement analysis: headline rows, chart series, data notes, and
+        # the facts the report used, for the report card in the UI.
+        "report": merged.get("report") if not error_code else None,
     }
 
 
