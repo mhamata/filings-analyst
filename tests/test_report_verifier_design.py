@@ -308,7 +308,7 @@ def test_transcribed_labels_are_recognised_with_or_without_their_period():
 
 def test_a_long_report_comes_back_for_shortening_once(staged):
     revenue = _cell(staged, "revenue")
-    filler = " ".join(["The pattern holds across the horizon and the reader should weigh it."] * 60)
+    filler = " ".join(["The pattern holds across the horizon and the reader should weigh it."] * 80)
     draft = (f"Headline:\nApple's revenue came to {_billions(revenue)} in Q3 2026. [{revenue['evidence_id']}] "
              f"{filler}")
     first, events = _verify(staged, draft, retries=0)
@@ -316,3 +316,18 @@ def test_a_long_report_comes_back_for_shortening_once(staged):
     assert any(e["rule"] == "report_length" and e["decision"] == "fail" for e in events)
     second, _events = _verify(staged, draft, retries=1)
     assert second.get("verification_failed") is False and "came to" in second["answer"]
+
+
+def test_a_marker_on_a_figure_free_sentence_supports_it_without_a_naming_check(staged):
+    ocf = _cell(staged, "operating_cash_flow")
+    draft = (f"Headline:\nOperating cash flow was {_billions(ocf)} in Q3 2026. [{ocf['evidence_id']}] "
+             f"That cash generation explains how leverage can fall while capital keeps flowing to "
+             f"shareholders. [{ocf['evidence_id']}]")
+    result, _events = _verify(staged, draft)
+    assert result["omitted_sentences"] == 0, _reasons(result)
+
+
+def test_removing_the_first_sentence_of_a_line_leaves_no_leading_space():
+    text = "Heading:\nFirst sentence here. Second sentence stays. [F1]"
+    edited = graph._apply_edits(text, [(9, 29)], [])
+    assert edited == "Heading:\nSecond sentence stays. [F1]"

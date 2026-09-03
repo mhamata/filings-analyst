@@ -50,7 +50,7 @@ SECTION_HEADINGS = (
 BINDING_CHECKS = ("route", "answered", "figures", "recompute", "citations", "descriptive")
 READER_CHECKS = ("sections", "thesis", "explained", "attribution", "density", "plain_language",
                  "exact_values", "ratio_format", "length")
-MAX_WORDS = 650
+MAX_WORDS = 850
 _RECITATION_RE = re.compile(r"^\s*(?:[A-Z][A-Za-z0-9 ,&'\u2019-]{2,70}?)\s+(?:was|were)\s+[$(]?-?\d")
 _RATIO_AS_PERCENT_RE = re.compile(
     r"\b(?:current\s+ratio|coverage|cash\s+conversion)\b[^.\n]{0,50}?\d+(?:\.\d+)?\s*%", re.IGNORECASE)

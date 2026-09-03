@@ -50,17 +50,40 @@ must not destroy correct content silently; it must be recorded and graded.
 The analysis route (`statement_analysis` node, `_verify_analysis`) reports on
 built statements: every cell is an `[F#]` fact and every computed figure a
 `[D#]` fact with a formula and input ids (`fa/statements.py`,
-`fa/analytics.py`). Sentences citing a fact are bound here; sentences citing
-a passage go through the narrative rules above as one block, so heading
-inheritance (rule 1) and re-citation (rule 10) still apply.
+`fa/analytics.py`). Between the table and the prose sits `fa/findings.py`:
+the analyst's questions asked of the numbers, returned as ranked findings
+under a question frame (balance sheet strength, income statement, cash
+flow, margins, growth, or all three), each with a deterministic claim whose
+figures bind here. The model narrates the findings; the frame's questions
+are the report's headings. Sentences citing a fact are bound here; sentences
+citing a passage go through the narrative rules above as one block, so
+heading inheritance (rule 1) and re-citation (rule 10) still apply.
+
+Design revision (2026-09-03). The first report format graded 24 of 25 on
+binding while every report read like a transcribed table: rules 25 and 26
+required each figure sentence to name the fact's label and period, so the
+sentences that paraphrased were removed and the model learned to copy
+labels; sentences that interpreted the figures had no rule that admitted
+them and were removed for lacking a citation. Rules 25 and 26 now bind by
+marker and value and fail only on a contradiction; rules 29 to 35 admit
+interpretation and turn style into repair notes that never remove a
+sentence. Every decision is a rule event, so the grader watches the
+lenient paths (`figure_named`, inherited periods, `interpretation`).
 
 | # | Rule (event name) | Decides by | Failure mode | Audit |
 |---|---|---|---|---|
 | 24 | Derived value (`derived_value`, `fact_value` for cells) | Every figure in a fact-cited sentence is the value of a cited fact in that fact's unit: money and per-share figures within the displayed-precision tolerance of rule 15; a ratio as a percent or a multiple at its displayed precision; a margin move in percentage points (or basis points); a streak as a count. "down 8.4%" reads as negative from the words before the figure. A figure no cited fact states fails; a passage citation in the same sentence is a second chance through rule 5 | Sentence withheld | Positive definition over the fact's unit; the tolerance is the sentence's own precision |
-| 25 | Derived period (`derived_period`, `fact_period` for cells) | The sentence names the fact's period as its label (Q3 2026, FY2025), a spelled form (third quarter of fiscal 2026), its end date, or a year-ago or prior-quarter reference to a later period the sentence names | Sentence withheld | Positive definition from the label; the relative forms are enumerated (debt: a longer list of paraphrases would be needed for "the June quarter") |
-| 26 | Derived inputs (`derived_inputs`, `fact_metric` for cells) | The sentence names what the figure measures: a cell by its line label or alias from the catalog; a ratio by its own label; a growth, change, streak, inflection, or seasonality fact by the base line's alias plus a word of that kind. A D fact must also recompute from its input values (`analytics.recompute`) | Sentence withheld | Catalog aliases are a curated list per line (debt, like `_METRIC_TERMS`); the recomputation is exact |
+| 25 | Derived period (`derived_period`, `fact_period` for cells) | A sentence that states a figure names the fact's period (its label Q3 2026 or FY2025, a spelled form, its end date, or a year-ago or prior-quarter reference to a later period the sentence names) *or inherits it*: the report's latest period when the sentence names no period at all, or a period an earlier verified sentence of the same paragraph named. A sentence that names some other period fails | Sentence withheld | Positive definition from the label; the inherited path is recorded as a pass event with reason "inherited from the paragraph" so its share is measured |
+| 26 | Derived inputs (`derived_inputs`, `fact_metric` for cells) | The marker binds the figure to its fact and rule 24 binds the value, so the sentence may say what the figure measures in its own words. It fails only when the marker's own clause (the text from the previous marker to this one) names a *different* line or ratio from the evidence that no cited fact shares and that is not part of a cited fact's own longer name ("Revenue reached $62.4 billion [D304]" when D304 is cash and investments). A D fact must also recompute from its input values (`analytics.recompute`) | Sentence withheld | Conflict detection is a positive list (every evidence alias); a paraphrase that names nothing is recorded as a `figure_named` pass so the grader can ask whether the reader could tell what it measured |
 | 27 | Advice language (`advice_language`) | Recommendation, valuation opinion, price target, or stock prediction phrasing (should buy / sell / hold, buy rating, we recommend, undervalued, attractive entry point, price target, investors should, bullish, the stock is likely to outperform) | Sentence withheld; the descriptive content of the report stands; one pass event per clean report | Brittle by nature (language is open) but the cost of a miss is a removed sentence, and every decision is graded |
 | 28 | Citation-only sentence (`citation_only_sentence`) | A sentence whose markers remain after its words were stripped ("[7][2]") | Sentence removed | Positive definition |
+| 29 | Figure named by paraphrase (`figure_named`) | Recorded, never enforced: a fact-cited sentence whose clause contains none of the fact's catalog names and no conflicting name (rule 26). Grader question: could the reader tell what the figure measures? | Pass event only | The measurement behind the paraphrase allowance |
+| 30 | Interpretation (`interpretation`) | A sentence with no figure (by the number classifier), no quotation mark, and no attribution or forward-looking verb (says, attributes, according to, expects, guidance), at least twelve letters long, anchored in the analysis (it names a line or ratio from the evidence or uses the analyst's vocabulary: leverage, margin, cash, debt, growth, equity, coverage, liquidity, buybacks, tax, seasonal, mix, pricing...) is admitted when its paragraph (a section, since the JSON draft keeps headings but not paragraph breaks) holds at least one verified figure sentence or one cited passage sentence. "The company also sells watches" is not anchored and takes the passage path; "Management says leverage will fall" is an attribution and needs a citation | Sentence withheld when alone in its paragraph | Anchoring is a positive list (evidence names plus a vocabulary set); the cost of a false admission is one figure-free descriptive sentence, and every admission is a pass event the grader reads |
+| 31 | Figure density (`figure_density`) | More than two figures in one fact-cited sentence, or more than eight in one section | Repair note ("split it, at most two figures per sentence"); after one rewrite the report stands as written | Style rules never remove sentences; measured as pass or fail per report |
+| 32 | Attribution repeat (`attribution_repeat`) | A second sentence in the same section opening with an attribution ("Management says", "The company notes", "Apple reports") | Repair note ("attribute once, then continue") | Opener pattern is a positive list of reporting verbs |
+| 33 | Label transcription (`label_transcription`) | A sentence that copies a computed fact's label into prose, with or without its period: "growth, year over year, Q3 2026 was", "trailing four quarters was", "compound annual growth rate, FY2021 to FY2025" | Repair note ("say what the figure measures in plain words") | The prompt describes facts value-first ("$128.9 billion [D362] = net income summed over the four quarters to Q3 2026") so there is nothing to copy; the rule catches what slips through |
+| 34 | Exact values (`exact_values`) | More than one as-filed value in parentheses ("$109.4 billion ($109,417,000,000)") in the report | Repair note ("keep one, in the headline") | Positive pattern |
+| 35 | Report length (`report_length`) | More than 850 words after markers are stripped | Repair note ("cut it below 700 by dropping the least telling figures, not the explanations") | One rewrite, then the report stands |
 
 A data-notes sentence copied verbatim from the payload (derived quarters,
 untagged lines, restatements) needs no marker. A heading whose sentences were

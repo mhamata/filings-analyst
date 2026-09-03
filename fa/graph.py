@@ -316,7 +316,7 @@ Writing:
   a recommendation, a valuation, a rating, or a view on the stock, write the
   descriptive report and say in one sentence that the filings do not support
   a recommendation or valuation.
-- Aim for 300 to 550 words and never exceed 650. Hyphen bullets are allowed
+- Aim for 450 to 700 words and never exceed 800. Hyphen bullets are allowed
   in What the filings flag and Data notes only.
 """
 
@@ -3374,7 +3374,7 @@ _LABEL_TRANSCRIPTION_RE = re.compile(
     r"\bgrowth\s+acceleration\s+versus\s+the\s+prior\s+quarter\b|"
     r"\b(?:as\s+a\s+share\s+of\s+revenue|to\s+total\s+debt|to\s+equity|to\s+assets),\s*(?:q[1-4]\s*\d{4}|fy\d{4})\s+(?:was|were)\b",
     re.IGNORECASE)
-MAX_REPORT_WORDS = 700
+MAX_REPORT_WORDS = 850
 _ATTRIBUTION_OPENER_RE = re.compile(
     r"^\s*(?:[-*\u2022]\s*)?(?:management|the\s+company|the\s+filing|the\s+10-[qk]|it|"
     r"[A-Z][A-Za-z&'.]+(?:\s+[A-Z][A-Za-z&'.]+){0,2})\s+(?:says?|said|notes?|noted|attributes?|"
@@ -3494,7 +3494,7 @@ def _analysis_sentence_problems(sentence: str, evidence: dict[str, dict],
         if require_company and not _company_mentioned(sentence, fact):
             problems.append(("fact_company", f"[{fact_id}] does not name {fact.get('ticker')}", fact_id))
         naming_rule = "derived_inputs" if derived else "fact_metric"
-        if not _analysis_label_mentioned(sentence, fact) and _fact_key(fact) not in carried_keys:
+        if claims and not _analysis_label_mentioned(sentence, fact) and _fact_key(fact) not in carried_keys:
             conflict = _conflicting_name(windows.get(fact_id, sentence), cited, alias_index)
             if conflict:
                 problems.append((naming_rule,
@@ -3788,7 +3788,7 @@ def _verify_analysis(state: AnswerState) -> dict:
         withhold(match, sentence, [reason], plain)
     words = len(re.sub(r"\[(?:F|D|W)?\d+\]", "", draft).split())
     if words > MAX_REPORT_WORDS:
-        style.append(f"the report runs to {words} words; cut it below {MAX_REPORT_WORDS - 100} by dropping "
+        style.append(f"the report runs to {words} words; cut it below {MAX_REPORT_WORDS - 150} by dropping "
                      f"the least telling figures, not the explanations")
         _event("report_length", "fail", draft[:200], None, token=str(words),
                reason=f"{words} words, cap {MAX_REPORT_WORDS}")
@@ -3886,6 +3886,7 @@ def _apply_edits(text: str, drops: list[tuple[int, int]],
     for start, end, replacement in sorted(edits, reverse=True):
         text = text[:start] + replacement + text[end:]
     text = re.sub(r"[ \t]+\n", "\n", text)
+    text = re.sub(r"(?m)^[ \t]+(?=\S)", "", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 
