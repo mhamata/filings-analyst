@@ -235,3 +235,18 @@ def test_analysis_followups_point_at_cash_balance_and_management():
     narrowed = graph.suggested_followups({"tickers": ["AAPL"]}, "analysis",
                                          "How strong is Apple's balance sheet and cash flow?")
     assert all("balance sheet" not in chip and "cash flow" not in chip for chip in narrowed)
+
+
+class _NoTickerModel(_NarrativeModel):
+    def invoke(self, messages):
+        return graph.Analysis(tickers=[], route="out_of_scope")
+
+
+def test_a_company_the_user_typed_survives_a_rewrite_that_dropped_it(monkeypatch):
+    monkeypatch.setattr(graph.db, "connect", _AppleCompanies)
+    monkeypatch.setattr(graph, "_model", lambda fast=False: _NoTickerModel())
+    result = graph.analyze({
+        "question": "can you analyze apple's income statement and create an analyst report",
+        "standalone_question": "Provide the requested analyst report on the income statement"})
+    assert result["analysis"]["tickers"] == ["AAPL"]
+    assert result["analysis"]["route"] == "analysis"

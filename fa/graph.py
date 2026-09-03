@@ -845,10 +845,16 @@ def analyze(state: AnswerState) -> dict:
             question,
         )
     )
+    # A company the user typed stays in scope even when the follow-up
+    # rewrite dropped its name: the original turn is the user's own words.
+    original = str(state.get("question") or "")
     named = {
         ticker for ticker, (_, name) in companies.items()
         if _question_names_company(question, name)
         or _question_names_leading_token(question, name)
+        or (original and original != question and (
+            _question_names_company(original, name)
+            or _question_names_leading_token(original, name)))
     }
     model_tickers = [
         ticker for ticker in analysis.get("tickers", []) if ticker in known
