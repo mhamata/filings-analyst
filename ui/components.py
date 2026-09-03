@@ -1054,9 +1054,10 @@ def analyst_report(report: dict, head_html: str, body_html: str, *, color: str,
     # A follow-up in the same conversation already showed this company's
     # headline table and charts; it gets the narrative and its sources.
     compact = bool(report.get("compact"))
+    table = (report_card.peer_table_html(report, anchor_prefix) if report.get("peer_table")
+             else "" if compact else report_card.headline_table_html(report, anchor_prefix))
     st.markdown(
-        f'<div class="fa-answer fa-report-head" style="border-left-color:{color}">{head_html}'
-        f'{"" if compact else report_card.headline_table_html(report, anchor_prefix)}</div>',
+        f'<div class="fa-answer fa-report-head" style="border-left-color:{color}">{head_html}{table}</div>',
         unsafe_allow_html=True)
     focus = report.get("focus_chart")
     charts = (report_card.report_charts(report, p, only_line=focus) if focus

@@ -33,7 +33,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-from fa import analytics, bridge, db, facts, findings, fiscal, review, session_memory, statements, tier2
+from fa import analytics, bridge, db, facts, findings, fiscal, peers, review, session_memory, statements, tier2
 from fa.config import settings
 from fa import evidence as evnorm
 from fa import numbers as numkinds
@@ -1029,9 +1029,9 @@ def analyze(state: AnswerState) -> dict:
     # The cues ("why", "dropped") may sit in the user's words and the line in
     # the rewrite, so the two texts are read together.
     qtype = question_type(question, analysis) or question_type(f"{question} {raw_question}", analysis)
-    if qtype in ("explain_change", "analytical_review"):
+    if qtype in ("explain_change", "analytical_review", "peer_comparison"):
         analysis["question_type"] = qtype
-    wants_analysis = (analysis_intent(question) or qtype in ("explain_change", "analytical_review")
+    wants_analysis = (analysis_intent(question) or qtype in ("explain_change", "analytical_review", "peer_comparison")
                       or analysis.get("route") == "analysis")
     if wants_analysis and qtype == "explain_move":
         # "Why did revenue fall": the statements hold no components for it,
@@ -1453,11 +1453,92 @@ def _change_search_queries(short_name: str, change: tuple[str, str, str],
             f"{short_name} risk factors {label}"][:3]
 
 
+def _peer_analysis(state: AnswerState, analysis: dict) -> dict:
+    """Two or more companies read side by side: each company's statements
+    and derived facts on their own id ranges, the peer findings across
+    them, and passages from every company's latest filings."""
+    tickers = [t for t in analysis.get("tickers") or [] if t]
+    ciks = analysis.get("ciks") or []
+    names = analysis.get("company_names") or tickers
+    horizon = statements.Horizon(8, 5)
+    companies: list[peers.Company] = []
+    per_company: list[dict] = []
+    derived_all: list[dict] = []
+    fact_start = 1
+    derived_start = 1
+    conn = db.connect()
+    try:
+        for ticker, cik, name in zip(tickers, ciks, names):
+            year_end = (analysis.get("fiscal_year_end_months") or {}).get(ticker)
+            tables = statements.build_statements(conn, int(cik), list(statements.STATEMENTS), horizon,
+                                                 year_end_month=int(year_end) if year_end else None)
+            numbered = statements.number_cells(tables, start=fact_start)
+            if not numbered:
+                continue
+            fact_start += len(numbered)
+            computed = analytics.analyze(tables, start=derived_start)
+            derived_start += len(computed.derived)
+            resolved_month = next((tb.get("year_end_month") for tb in tables.values() if tb.get("year_end_month")), year_end)
+            results = [_analysis_fact(entry, ticker, name, int(cik), resolved_month) for entry in numbered]
+            for fact in computed.derived:
+                fact.update({"ticker": ticker, "company": name, "cik": int(cik),
+                             "fiscal_year_end_month": resolved_month, "tier": 1})
+            primary = next(iter(tables.values()))
+            latest = next((p["label"] for p in reversed(primary["periods"]) if p["kind"] == "quarter"), "")
+            grid = analytics._Grid(tables, start=1)
+            cells = {key: {**cell, "evidence_id": cell["evidence_id"]} for key, cell in grid.cells.items()}
+            short = re.sub(r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|limited|ltd\.?|llc|plc)$",
+                           "", name, flags=re.IGNORECASE)
+            companies.append(peers.Company(ticker, name, short, latest, computed.derived, cells))
+            per_company.append({"company": name, "ticker": ticker, "cik": int(cik), "results": results})
+            derived_all.extend(computed.derived)
+    finally:
+        conn.close()
+    if len(companies) < 2:
+        return {"facts_payload": None, "report": None,
+                "analysis": {**analysis, "route": "narrative", "route_fallback": "peer_statements_missing"}}
+    found, table, sections = peers.peer_findings(companies)
+    report = findings.Report(peers.FRAME, found, sections)
+    ranked = report.to_dict()
+    payload = {
+        "metric": None, "period": "analysis", "frame": ranked["frame"], "per_company": per_company,
+        "derived": derived_all, "notes": [], "movers": [], "headline": [],
+        "findings": ranked["findings"], "sections": ranked["sections"], "headings": ranked["headings"],
+        "statements": list(statements.STATEMENTS), "horizon": {"quarters": 8, "years": 5},
+        "focus_metrics": [], "latest_label": companies[0].latest_label,
+    }
+    card = {
+        "company": " and ".join(c.short_name for c in companies), "ticker": ", ".join(tickers),
+        "companies": [{"ticker": c.ticker, "company": c.name, "latest_label": c.latest_label} for c in companies],
+        "statements": list(statements.STATEMENTS), "horizon": {"quarters": 8, "years": 5},
+        "periods": [], "latest_label": companies[0].latest_label, "headline": [], "series": {},
+        "notes": [], "flags": {}, "fact_count": sum(len(c["results"]) for c in per_company),
+        "filing_count": len({r.get("accession") for c in per_company for r in c["results"] if r.get("accession")}),
+        "frame": ranked["frame"], "findings": [{"key": f["key"], "title": f["title"], "family": f["family"]}
+                                              for f in ranked["findings"]],
+        "headings": ranked["headings"], "compact": True, "focus_chart": None, "change": None, "review": False,
+        "peer_table": table,
+    }
+    analysis.update({
+        "latest": True, "forms": ["10-K", "10-Q"], "target_sections": _ANALYSIS_SECTIONS,
+        "search_queries": [f"{c.short_name} results of operations {c.latest_label} margins growth" for c in companies][:2]
+        + [f"{' and '.join(c.short_name for c in companies)} liquidity and capital resources debt"],
+        "period_end": None, "calendar_frame": None, "fiscal_quarter": None, "fiscal_year": None,
+        "question_type": "peer_comparison",
+    })
+    return {"facts_payload": payload, "report": card, "analysis": analysis}
+
+
 def statement_analysis(state: AnswerState) -> dict:
     """Build the statements, compute the derived facts, and stage both as
     evidence (F ids for cells, D ids for computations) for the generator and
     the verifier. Retrieval then adds MD&A and risk-factor passages."""
     analysis = dict(state["analysis"])
+    question_text = state.get("standalone_question", "")
+    if len([t for t in analysis.get("tickers") or [] if t]) >= 2 and (
+            analysis.get("question_type") == "peer_comparison"
+            or question_type(f"{question_text} {state.get('question') or ''}", analysis) == "peer_comparison"):
+        return _peer_analysis(state, analysis)
     scope = analysis_scope(state.get("standalone_question", ""), analysis)
     ticker = (analysis.get("tickers") or [None])[0]
     cik = (analysis.get("ciks") or [None])[0]
@@ -7263,6 +7344,9 @@ def question_type(question: str, analysis: dict | None = None) -> str | None:
     text = question or ""
     if review.is_review_question(text):
         return "analytical_review"
+    known_named = len([t for t in (analysis or {}).get("tickers") or [] if t])
+    if known_named >= 2 and peers.is_peer_question(text, known_named):
+        return "peer_comparison"
     if not (_EXPLANATION_INTENT_RE.search(text) and bridge.is_change_question(text)):
         return None
     scope = analysis_scope(text, analysis)

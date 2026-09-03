@@ -449,6 +449,8 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
 .fa-report-notes ul { margin: 4px 0 0; padding-left: 18px; }
 
 /* citations */
+.fa-peer-period { font-weight: 500; color: var(--fa-muted); font-size: 0.72rem; }
+.fa-peer .fa-peer-label { color: var(--fa-muted); }
 .fa-sources { margin-top: 10px; }
 .fa-sources-title { color: var(--fa-muted); font-size: 0.78rem; font-weight: 700;
   letter-spacing: 0.08em; text-transform: uppercase; margin: 12px 0 2px; }

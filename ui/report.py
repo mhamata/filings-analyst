@@ -232,3 +232,30 @@ def notes_html(report: dict) -> str:
         return ""
     items = "".join(f"<li>{safety.escape(str(note))}</li>" for note in notes)
     return f'<div class="fa-report-notes"><span class="k">Data notes</span><ul>{items}</ul></div>'
+
+
+def peer_table_html(report: dict, anchor_prefix: str = "source") -> str:
+    """Measures by company, one column per company, every value carrying its marker."""
+    rows = report.get("peer_table") or []
+    companies = report.get("companies") or []
+    if not rows or not companies:
+        return ""
+    head = "".join(f"<th>{safety.escape(c.get('ticker') or '')}<br><span class=\"fa-peer-period\">"
+                   f"{safety.escape(c.get('latest_label') or '')}</span></th>" for c in companies)
+    body = []
+    for row in rows:
+        by_ticker = {v["ticker"]: v for v in row.get("values", [])}
+        cells = []
+        for company in companies:
+            value = by_ticker.get(company.get("ticker"))
+            if value is None:
+                cells.append("<td>—</td>")
+                continue
+            shown = (f"{value['value']:.2f}x" if value.get("display") == "multiple"
+                     else format_value(value["value"], str(value.get("unit") or "ratio")))
+            cells.append(f"<td>{safety.escape(shown)} {_marker_chip(value.get('evidence_id'), anchor_prefix)}</td>")
+        body.append(f"<tr><td class=\"fa-peer-label\">{safety.escape(row.get('label') or row.get('metric'))}</td>"
+                    + "".join(cells) + "</tr>")
+    title = "Side by side · latest quarter of each company"
+    return (f'<div class="fa-report-title">{title}</div><table class="fa-headline fa-peer">'
+            f'<thead><tr><th>Measure</th>{head}</tr></thead><tbody>{"".join(body)}</tbody></table>')

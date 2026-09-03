@@ -1,0 +1,118 @@
+"""Peer comparison: two or more ingested companies read side by side.
+
+"Compare Apple's and Microsoft's balance sheets" is neither one company's
+report nor one metric's comparison. Each company's statements are built
+and analysed on their own (disjoint F and D ids), and the peer findings put
+the same measure for every company in one sentence each: growth, margins,
+leverage and coverage, cash conversion, returns on capital. Every figure
+names its company and its own period label, because filers close their
+quarters on different calendars, and the verifier requires the company in
+every fact sentence when a payload carries more than one.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from fa import findings as findings_module
+from fa.findings import Finding, Frame, money, pct, times
+
+PEER_WORDS_RE = re.compile(
+    r"\bcompar\w*\b|\bversus\b|\bvs\.?\b|\bagainst\b|\brelative\s+to\b|\bside[- ]by[- ]side\b|\bpeers?\b|"
+    r"\bstack\s+up\b|\bbetter\s+than\b|\bstronger\s+than\b|\bweaker\s+than\b|\bwhich\s+(?:is|has|one)\b|"
+    r"\bhead[- ]to[- ]head\b|\bboth\b|\band\b", re.IGNORECASE)
+TOPIC_RE = re.compile(
+    r"\bbalance\s+sheets?\b|\bmargins?\b|\bprofitab\w*|\bleverage\b|\bdebt\b|\bcash\b|\breturns?\b|"
+    r"\bfinancials?\b|\bstatements?\b|\bfundamentals\b|\bgrowth\b|\bcapital\b|\befficien\w*|\bhealth\b|"
+    r"\bstrength\b|\bquality\b|\bincome\s+statement\b|\bcash\s+flows?\b", re.IGNORECASE)
+
+# (finding key, section heading, [(metric key, plain name, kind of value)])
+PEER_SECTIONS = (
+    ("peer_growth", "Who is growing faster?", (("revenue_yoy", "revenue growth, year over year", "pct"),
+                                              ("net_income_yoy", "net income growth, year over year", "pct"))),
+    ("peer_margins", "Who earns more on each dollar of sales?", (("gross_margin", "gross margin", "pct"),
+                                                                 ("operating_margin", "operating margin", "pct"),
+                                                                 ("net_margin", "net margin", "pct"))),
+    ("peer_leverage", "Who carries more debt?", (("debt_to_equity", "debt to equity", "pct"),
+                                                 ("cash_to_debt", "cash and investments to total debt", "times"))),
+    ("peer_cash", "Who turns profit into cash?", (("cash_conversion", "cash conversion", "times"),
+                                                  ("fcf_margin", "free cash flow margin", "pct"))),
+    ("peer_returns", "Who earns more on capital?", (("roe", "return on equity", "pct"),
+                                                    ("roic", "return on invested capital", "pct"))),
+)
+FRAME = Frame(
+    "peer_comparison", "Peer comparison", "How do these companies compare on the same measures?",
+    tuple((heading, (key,)) for key, heading, _metrics in PEER_SECTIONS),
+    {"peer": 1.0}, flags=False, words=(400, 650))
+
+
+@dataclass
+class Company:
+    ticker: str
+    name: str
+    short_name: str
+    latest_label: str
+    derived: list[dict]
+    cells: dict[tuple[str, str], dict]
+
+    def fact(self, key: str) -> dict | None:
+        return next((f for f in self.derived if f.get("key") == key and f.get("period_label") == self.latest_label),
+                    None)
+
+    def cell(self, line: str) -> dict | None:
+        return self.cells.get((line, self.latest_label))
+
+
+def is_peer_question(question: str, known_named: int) -> bool:
+    """Two or more known companies named, comparison language, and a
+    statement topic rather than one metric's value."""
+    text = question or ""
+    if known_named < 2 or not PEER_WORDS_RE.search(text):
+        return False
+    if re.match(r"^\s*(?:what\s+(?:was|were|is|are)\s+(?:the\s+)?|how\s+much\b|how\s+many\b)", text, re.IGNORECASE):
+        return False
+    return bool(TOPIC_RE.search(text))
+
+
+def _format(value: float, kind: str) -> str:
+    return pct(value) if kind == "pct" else times(value)
+
+
+def peer_findings(companies: list[Company]) -> tuple[list[Finding], list[dict], list[dict]]:
+    """One finding per section, a table of every measure by company, and
+    the sections list, over the companies that carry each measure."""
+    findings: list[Finding] = []
+    table: list[dict] = []
+    sections: list[dict] = []
+    for key, heading, metrics in PEER_SECTIONS:
+        sentences: list[str] = []
+        evidence: list[str] = []
+        spreads: list[float] = []
+        for metric, name, kind in metrics:
+            values = [(c, c.fact(metric)) for c in companies]
+            values = [(c, f) for c, f in values if f is not None]
+            if len(values) < 2:
+                continue
+            table.append({"metric": metric, "label": name, "kind": kind,
+                          "values": [{"ticker": c.ticker, "company": c.name, "period_label": c.latest_label,
+                                      "value": float(f["value"]), "unit": f.get("unit"), "display": f.get("display"),
+                                      "evidence_id": f["evidence_id"]} for c, f in values]})
+            raw = [float(f["value"]) for _c, f in values]
+            spreads.append((max(raw) - min(raw)) / (abs(sum(raw) / len(raw)) or 1.0))
+            # Two companies per sentence, each naming its company and period.
+            for start in range(0, len(values), 2):
+                pair = values[start:start + 2]
+                pieces = [f"{c.short_name}'s {name} was {_format(float(f['value']), kind)} in {c.latest_label} "
+                          f"{findings_module._cite(f)}" for c, f in pair]
+                sentences.append(pieces[0] + (f", while {pieces[1][0].lower()}{pieces[1][1:]}" if len(pieces) == 2 else "") + ".")
+                evidence.extend(f["evidence_id"] for _c, f in pair)
+        if not sentences:
+            continue
+        findings.append(Finding(
+            key=key, family="peer", title=heading.rstrip("?"), claim=" ".join(sentences), evidence=evidence,
+            salience=1.0 + (max(spreads) if spreads else 0.0),
+            topics=tuple(name for _m, name, _k in metrics) + ("compared", "peers"),
+            ask="what each filing says drives the difference",
+            period_label=companies[0].latest_label, magnitude=min(2.0, max(spreads) if spreads else 0.5)))
+        sections.append({"heading": heading, "findings": [key]})
+    return findings, table, sections
