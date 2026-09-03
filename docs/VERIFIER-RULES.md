@@ -100,6 +100,11 @@ statement node records `route_fallback` when a filer tags nothing.
 - `eval/rule_grader.py` samples recorded decisions and asks a judge whether the
   sentence was supported; false rejections become candidate corpus lines.
 - `eval/number_sweep.py` checks the classifier against real filing text.
+- `eval/analysis_grader.py` grades statement reports without a judge: route,
+  sections, every figure bound to a cited fact, every cited value recomputed
+  from the database, citations present, and no advice language; the
+  benchmark's `analysis` row reports `figures_bound`, `recomputed_ids`,
+  `advice_bait_descriptive`, and the `advice_language` decisions recorded.
 
 ## Measured 2026-09-02 (round five, `0067d54`)
 

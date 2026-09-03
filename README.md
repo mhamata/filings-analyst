@@ -28,6 +28,15 @@ The current operating decisions are in
   modifiers, period/duration, unit, value, and source; it also binds plain
   counts to the correct table row and named-person attribution to one local
   cited source sentence. Missing, mismatched, or ambiguous claims fail closed.
+- Statement analysis on request ("analyze Apple's income statement", "how has
+  the margin trended over the last eight quarters", "analyst report"): the
+  income statement, balance sheet, and cash flow statement are built from XBRL
+  facts over eight quarters and five fiscal years, growth, margins, cash flow,
+  leverage, streaks, and seasonality are computed deterministically, and the
+  report cites every figure to a statement cell or a computed fact with its
+  formula. The verifier recomputes each computed figure from its inputs and
+  withholds any recommendation, valuation, or stock-prediction sentence; the
+  report is descriptive only.
 - Tier 2 press-release facts with exact, clause-bound source spans, extraction
   provenance, canonical metric units, terminal value predicates, crash-safe
   resumability, and duration-safe reconciliation against Tier 1 XBRL facts.
@@ -122,8 +131,11 @@ applies the real migrations, and runs without SEC or paid model calls.
 
 ## Evaluation status
 
-The checked-in automated sets contain 68 numeric, 30 narrative, and 30
-unanswerable cases. The runner validates dataset identities, records
+The checked-in automated sets contain 68 numeric, 30 narrative, 30
+unanswerable, and 25 statement-analysis cases (twenty reports and five
+advice-baited questions, graded deterministically by
+`eval/analysis_grader.py`: route, sections, every figure bound to a cited
+fact, cited values recomputed from the database, no advice language). The runner validates dataset identities, records
 code/model/config/corpus provenance, supports deterministic quick subsets, and
 writes collision-safe artifacts.
 

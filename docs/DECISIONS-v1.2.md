@@ -25,6 +25,7 @@ those choices now govern the product.
 | Reuse | Cache only explicitly standalone public SEC-grounded answers | Conversation state, web background, BYOK, and eval requests never reuse a cached answer |
 | Privacy | Store hashed conversation identity and expire content in bounded batches | Operational joins remain possible without retaining raw browser IDs indefinitely |
 | Evaluation | Automated release sets are provenance-bound; human calibration stays human | Old quality percentages are not promoted into a new release claim |
+| Statement analysis | Reports are descriptive analytics over built statements; every figure is a cell or a computed fact with a formula | Recommendations, valuation opinions, and predictions are withheld sentence by sentence; a report is never an opinion |
 
 ## Current architecture
 
@@ -36,6 +37,8 @@ flowchart LR
     MODE -->|live unavailable| STOP[setup or unavailable state]
     RT --> ANALYZE[rewrite and analyze]
     ANALYZE -->|numeric or comparison| FACTS[Tier 1 XBRL<br/>Tier 2 fallback]
+    ANALYZE -->|analysis| STATEMENTS[statement builder<br/>derived facts with formulas]
+    STATEMENTS --> RETRIEVE
     ANALYZE -->|narrative or recent| RETRIEVE[dense and lexical retrieval<br/>deterministic fusion]
     ANALYZE -->|explicit call transcript or Q&A| TRANSCRIPT[call transcript not included]
     FACTS --> VERIFY[fail-closed verifier]
@@ -247,6 +250,45 @@ branch. No paid release benchmark was run, and no external cloud deployment
 was performed. `eval/results/benchmark.json` predates v1.2 hardening. It and the
 quality percentages in `class-report.md` are historical development results,
 not claims about this release.
+
+## 9. Statement analysis is descriptive, and every figure is a checked fact
+
+Decided 2026-09-02. A question that asks for analysis (a trend, an
+analyst-style report, margins over time, cost structure, cash generation,
+balance sheet strength, the last N quarters or years) takes its own route.
+The `statement_analysis` node builds the income statement, balance sheet,
+and cash flow statement from XBRL facts (`fa/statements.py`: a curated
+line-item catalog, columns from a spine line, Q4 and the year-to-date
+quarters of cash flow statements derived, restatements and untagged lines
+flagged) and computes growth, margins, expense ratios, tax rate, free cash
+flow, cash conversion, leverage, liquidity, capital returned, margin moves,
+streaks, inflections, and seasonality (`fa/analytics.py`). Every cell is an
+`[F#]` fact and every computed figure a `[D#]` fact with its formula and
+input ids, so the report cites computed figures the way it cites filed ones.
+
+The boundary is descriptive analytics only: what the numbers show, how they
+changed, what management says about them in the cited MD&A passages, and
+what the risk factors flag. The generator is told so; the verifier enforces
+it. A sentence with a figure must name the line or ratio, the period, and a
+cited fact whose value it states in that fact's unit; a `[D#]` fact must
+recompute from its inputs; a recommendation, valuation opinion, price
+target, or stock prediction withholds its sentence (`advice_language`) and
+the descriptive content stands; a line of markers without words is removed
+(`citation_only_sentence`). Sentences that cite passages go through the
+narrative verifier unchanged. The report card in the chat shows the headline
+table, one chart per statement section, the narrative, and every statement
+cell behind the report with its accession and filed date.
+
+The entity guard was fixed at the source at the same time: the analyzer
+names the question's subjects, and the raw-token fallback ignores the
+request frame (imperative verbs, deliverable nouns) and statement
+vocabulary, so "analyze" and "report" can no longer be reported as names the
+filings never mention.
+
+Measured with `eval/golden_analysis.jsonl` (twenty analysis questions and
+five advice-baited ones) and `eval/analysis_grader.py`, which grades a report
+without a judge: route, sections, figures bound to cited facts, cited values
+recomputed from the database, citations present, and no advice language.
 
 ## Explicit departures from v1.1
 
