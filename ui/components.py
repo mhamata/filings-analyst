@@ -1148,14 +1148,19 @@ def answer_card(result: dict, index: int) -> None:
         passages = len(citations)
         count_label = (f"{passages} passage{'s' if passages != 1 else ''} from "
                        f"{distinct_filings} filing{'s' if distinct_filings != 1 else ''}")
+        # Collapsed by default: the answer is what the reader came for, and the
+        # sources are one click away. A native <details> keeps the citation
+        # chips working, because browsers open the element that contains the
+        # target of a fragment link (Chromium 97+, Firefox 119+, Safari 17+).
         st.markdown(
-            f'<div class="fa-sources" role="region" aria-label="{safety.escape(source_label)}">'
-            f'<div class="fa-sources-title">{safety.escape(source_label)} · {count_label}</div>'
+            f'<details class="fa-sources" role="region" aria-label="{safety.escape(source_label)}">'
+            f'<summary class="fa-sources-title">{safety.escape(source_label)} · {count_label}'
+            f'<span class="fa-sources-hint">show</span></summary>'
             + "".join(_source_card(
                 citation, anchor_prefix=source_prefix,
                 synthetic=bool(result.get("is_synthetic")),
                 same_as=same_filing.get(position)) for position, citation in enumerate(citations))
-            + "</div>",
+            + "</details>",
             unsafe_allow_html=True)
     if report and not result.get("is_synthetic"):
         facts_table = report_card.sources_table_html(report, source_prefix)

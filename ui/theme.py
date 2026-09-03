@@ -452,6 +452,16 @@ hr { border-color: var(--fa-border-soft); margin: 1.1rem 0; }
 .fa-sources { margin-top: 10px; }
 .fa-sources-title { color: var(--fa-muted); font-size: 0.78rem; font-weight: 700;
   letter-spacing: 0.08em; text-transform: uppercase; margin: 12px 0 2px; }
+details.fa-sources > summary { cursor: pointer; list-style: none; display: flex; align-items: center;
+  gap: 10px; padding: 6px 0; }
+details.fa-sources > summary::-webkit-details-marker { display: none; }
+details.fa-sources > summary::before { content: "▸"; font-size: 0.7rem; color: var(--fa-faint);
+  transition: transform 120ms ease; }
+details.fa-sources[open] > summary::before { transform: rotate(90deg); }
+details.fa-sources > summary:hover { color: var(--fa-accent); }
+.fa-sources-hint { margin-left: auto; font-size: 0.7rem; font-weight: 500; letter-spacing: 0.04em;
+  text-transform: none; color: var(--fa-faint); }
+details.fa-sources[open] .fa-sources-hint { display: none; }
 .fa-cite { display: flex; gap: 10px; padding: 12px 2px; scroll-margin-top: 16px;
   border-bottom: 1px dashed var(--fa-border-soft); }
 .fa-cite:last-child { border-bottom: none; }

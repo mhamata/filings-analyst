@@ -117,7 +117,7 @@ def test_the_answer_card_renders_the_report_before_the_narrative_and_facts_after
     assert "Statement analysis of Apple Inc. · 2 facts from 2 filings, every figure checked" in rendered[0]
     assert "fa-report-body" in rendered[1] and 'href="#answer-1-source-d171"' in rendered[1]
     assert captions == ["Income statement (US$ billions)", "Margins"] and len(charts) == 2
-    assert "fa-sources" in rendered[2] and "[D171]" in rendered[2]
+    assert rendered[2].startswith('<details class="fa-sources"') and "[D171]" in rendered[2]
     assert rendered[3].startswith('<details class="fa-facts">')
 
 
@@ -197,3 +197,24 @@ def test_report_source_cards_show_passages_and_computed_figures_not_cells(monkey
     assert "[D171]" in sources and "[F8]" not in sources
     assert "1 passage from" in sources
     assert any('<tr id="answer-1-source-f8">' in body for body in rendered)
+
+
+def test_sources_are_collapsed_by_default_behind_a_summary_with_the_count(monkeypatch):
+    rendered = []
+    monkeypatch.setattr(components.st, "markdown", lambda body, **_kwargs: rendered.append(body))
+    components.answer_card({
+        "answer": "Apple's revenue rose. [1] [2]", "route": "narrative", "tickers": ["AAPL"],
+        "can_rate": False,
+        "citations": [
+            {"n": 1, "company": "Apple Inc.", "ticker": "AAPL", "form": "10-Q", "section": "7",
+             "accession": "0000320193-26-000020", "period_end": "2026-06-27",
+             "url": "https://www.sec.gov/x", "snippet": "Total net sales increased 16%."},
+            {"n": 2, "company": "Apple Inc.", "ticker": "AAPL", "form": "10-K", "section": "1A",
+             "accession": "0000320193-25-000073", "period_end": "2025-09-27",
+             "url": "https://www.sec.gov/y", "snippet": "Tariffs could affect margins."}],
+    }, index=3)
+    sources = next(body for body in rendered if "fa-sources" in body)
+    assert sources.startswith('<details class="fa-sources"') and "<details class=\"fa-sources\" open" not in sources
+    assert "<summary" in sources and "Sources · 2 passages from 2 filings" in sources
+    # The citation anchors the chips jump to are still inside the block.
+    assert 'id="answer-3-source-1"' in sources and 'id="answer-3-source-2"' in sources
