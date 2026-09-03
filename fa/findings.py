@@ -845,17 +845,18 @@ def _signed_pct_words(value: float) -> str:
 def _articulation(f: _Facts, L: str) -> Finding | None:
     from fa import review as reviews
     gap = f.fact("balance_sheet_gap", L)
-    if gap is None:
+    eps_gap, implied = f.fact("eps_gap", L), f.fact("eps_implied_income", L)
+    if gap is None and eps_gap is None and f.fact("cash_flow_gap", L) is None:
         return None
     assets = f.cell("total_assets", L) if f.grid.cell("total_assets", L) else None
     parts, evidence, gaps = [], [], 0
     tolerance = reviews.TIE_TOLERANCE * (float(assets["value"]) if assets else 1.0)
-    ties = abs(float(gap["value"])) <= tolerance
-    parts.append(f"The balance sheet {'ties' if ties else 'does not tie'} at the end of {L}: total assets less "
-                 f"liabilities and equity leave a gap of {_signed_money(float(gap['value']))} {_cite(gap)}.")
-    evidence.append(gap["evidence_id"])
-    gaps += 0 if ties else 1
-    eps_gap, implied = f.fact("eps_gap", L), f.fact("eps_implied_income", L)
+    if gap is not None:
+        ties = abs(float(gap["value"])) <= tolerance
+        parts.append(f"The balance sheet {'ties' if ties else 'does not tie'} at the end of {L}: total assets less "
+                     f"liabilities and equity leave a gap of {_signed_money(float(gap['value']))} {_cite(gap)}.")
+        evidence.append(gap["evidence_id"])
+        gaps += 0 if ties else 1
     if eps_gap is not None and implied is not None:
         delta = float(eps_gap["value"])
         within = abs(delta) <= reviews.EPS_TOLERANCE * abs(float(implied["value"]))

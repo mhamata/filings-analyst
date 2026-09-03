@@ -116,3 +116,30 @@ def test_review_lines_are_optional_and_the_playbook_covers_every_finding():
     assert set(review.PLAYBOOK) >= {"articulation", "cash_quality", "working_capital_cycle",
                                     "unusual_fluctuations", "manipulation_screen", "auditor_flags"}
     assert all(len(text) > 80 for text in review.PLAYBOOK.values())
+
+
+def test_the_balance_sheet_ties_against_the_filers_own_total_when_liabilities_are_untagged(reviewed):
+    tables, _analysis, _values = reviewed
+    rows_without_liabilities = []
+    # Rebuild the fixture without the Liabilities concept, as Amazon files it,
+    # but with the total the filer does tag.
+    raw = [{**row, "start_date": _iso(row["start_date"]), "end_date": _iso(row["end_date"]),
+            "filed": _iso(row["filed"])} for row in json.loads(FIXTURE.read_text())]
+    for row in raw:
+        if row["concept"] == "Liabilities":
+            continue
+        rows_without_liabilities.append(row)
+        if row["concept"] == "Assets":
+            rows_without_liabilities.append({**row, "concept": "LiabilitiesAndStockholdersEquity"})
+    rebuilt = {statement: statements.build_from_rows(rows_without_liabilities, statement, Horizon(8, 5))
+               for statement in statements.STATEMENTS}
+    statements.number_cells(rebuilt)
+    analysis = analytics.analyze(rebuilt, review=True)
+    gap = next(f for f in analysis.derived if f["key"] == "balance_sheet_gap" and f["period_label"] == "Q3 2026")
+    assert gap["value"] == pytest.approx(0.0) and "total liabilities and equity" in gap["formula"]
+    assert review.screen_note(rebuilt) is None
+    without_sga = {k: {**v, "lines": [line for line in v["lines"] if line["key"] != "sga"]
+                       + [dict(line, tagged=False) for line in v["lines"] if line["key"] == "sga"]}
+                   for k, v in rebuilt.items()}
+    note = review.screen_note(without_sga)
+    assert note and "selling, general and administrative" in note

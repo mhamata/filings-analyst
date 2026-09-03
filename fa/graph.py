@@ -1528,7 +1528,8 @@ def statement_analysis(state: AnswerState) -> dict:
         "derived": computed.derived,
         # A review carries its boundary as the first data note, copied into
         # the report word for word.
-        "notes": ([review.DISCLAIMER] if review_mode else []) + computed.notes,
+        "notes": (([review.DISCLAIMER] + ([review.screen_note(tables)] if review.screen_note(tables) else []))
+                  if review_mode else []) + computed.notes,
         "movers": computed.movers,
         "headline": computed.headline,
         "findings": ranked_dict["findings"],

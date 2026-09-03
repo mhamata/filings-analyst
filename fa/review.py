@@ -108,14 +108,21 @@ def articulation_facts(grid: _Grid, index: dict) -> list[DerivedFact]:
         assets_id, assets = _lookup(grid, index, "total_assets", label)
         liabilities_id, liabilities = _lookup(grid, index, "total_liabilities", label)
         equity_id, equity = _lookup(grid, index, "stockholders_equity", label)
+        total_id, total_le = _lookup(grid, index, "liabilities_and_equity", label)
+        aliases = ("balance sheet gap", "balance sheet ties", "assets equal liabilities and equity",
+                   "the balance sheet balances", "tie-out", "ties out", "does not tie", "balances to within",
+                   "total liabilities and equity")
         if assets_id and liabilities_id and equity_id:
             out.append(_fact(grid, "balance_sheet_gap", "balance sheet gap: total assets minus liabilities and equity",
                              "tie", assets - liabilities - equity, "USD",
                              "total assets − (total liabilities + shareholders' equity)", "residual_sum",
-                             [assets_id, liabilities_id, equity_id], label,
-                             aliases=("balance sheet gap", "balance sheet ties", "assets equal liabilities and equity",
-                                      "the balance sheet balances", "tie-out", "ties out", "does not tie",
-                                      "balances to within")))
+                             [assets_id, liabilities_id, equity_id], label, aliases=aliases))
+        elif assets_id and total_id:
+            # Amazon and others tag no liabilities total; the filer's own
+            # "total liabilities and equity" line ties against assets instead.
+            out.append(_fact(grid, "balance_sheet_gap", "balance sheet gap: total assets minus total liabilities and equity",
+                             "tie", assets - total_le, "USD", "total assets − total liabilities and equity",
+                             "residual_sum", [assets_id, total_id], label, aliases=aliases))
         eps_id, eps = _lookup(grid, index, "eps_diluted", label)
         shares_id, shares = _lookup(grid, index, "shares_diluted", label)
         income_id, income = _lookup(grid, index, "net_income", label)
@@ -384,3 +391,19 @@ SEARCH_QUERIES = (
     "policies and estimates",
     "{company} restatement related party transactions commitments and contingencies",
 )
+
+
+SCREEN_LINES = ("receivables", "revenue", "gross_profit", "total_current_assets", "ppe_net", "total_assets",
+                "depreciation_amortization", "sga", "net_income", "operating_cash_flow", "long_term_debt",
+                "total_current_liabilities")
+
+
+def screen_note(tables: dict[str, dict]) -> str | None:
+    """Why the Beneish screen is absent, when it is: the lines the filer
+    does not tag, named so the reader knows the screen was not skipped."""
+    tagged = {line["key"] for table in tables.values() for line in table["lines"] if line["tagged"]}
+    missing = [line_item(key).label.lower() for key in SCREEN_LINES if key not in tagged]
+    if not missing:
+        return None
+    return ("The Beneish screen was not computed: it needs " + ", ".join(missing)
+            + ", which the filer does not tag under the standard concepts.")
