@@ -281,6 +281,13 @@ def parse_tables(text: str, block_n: int, year_end_month: int | None = None,
             if not rows:
                 return
             width = max(len(r["values"]) for r in rows)
+            if not header_rows and carry is not None and width == len(carry.columns):
+                # Rows with no header of their own in the passage after a
+                # table of the same width continue that table.
+                tables.append(Table(block_n, carry.scale_word if scale_word == "units" else scale_word,
+                                    carry.scale if scale_word == "units" else scale, list(carry.columns),
+                                    list(carry.column_periods), list(rows), carry.context, continuation=True))
+                return
             columns, year_hint = _columns_from(header_rows, width)
             table_hint = hint if not year_hint else f"{hint} {year_hint}".strip()
             periods = [_period_label_for(col, table_hint, year_end_month) for col in columns]
@@ -291,7 +298,7 @@ def parse_tables(text: str, block_n: int, year_end_month: int | None = None,
                 group = raw[3:]
                 continue
             cells = _split(raw)
-            if cells and cells[0].strip() and all(not c.strip() for c in cells[1:]) and header_rows:
+            if cells and cells[0].strip() and all(not c.strip() for c in cells[1:]) and (header_rows or rows or carry is not None):
                 # "Net interest revenues: | | |" is a group label between row
                 # blocks, not a header: the rows below it belong to it.
                 group = cells[0].strip().rstrip(":")
@@ -749,7 +756,7 @@ def extract(blocks: list[dict], company: dict, year_end_month: int | None, kind:
     read in filing order so a table cut by a passage boundary is rejoined,
     and a table whose passage lost its "(in millions)" line takes the scale
     its filing's other tables state."""
-    ordered = sorted(blocks, key=lambda b: (str(b.get("accession") or ""), int(b.get("ordinal") or b.get("n") or 0)))
+    ordered = sorted(blocks, key=lambda b: (str(b.get("accession") or ""), float(b.get("ordinal") or b.get("n") or 0)))
     parsed: list[Table] = []
     carry: Table | None = None
     for block in ordered:

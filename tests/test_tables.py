@@ -267,3 +267,24 @@ def test_a_revenue_note_with_group_labels_and_a_filing_total_yields_shares_acros
     assert "Total transaction-based revenues was $2.6 billion in FY2025" in largest["claim"]
     assert "58.9% of total net revenues" in largest["claim"]
     assert out["frame"]["title"] == "Revenue mix" and out["headings"][1] == "Where the revenue comes from"
+
+
+def test_a_pipe_table_cut_by_a_passage_boundary_continues_in_the_next_passage():
+    head = ("(in millions)\nYear Ended December 31, | Year Ended December 31, | Year Ended December 31,\n2023 | 2024 | 2025\n"
+            "Transaction-based revenues: | | \nOptions | 700 | 900 | 1,100\nCryptocurrencies | 135 | 626 | 901\n"
+            "Total transaction-based revenues | 785 | 1,647 | 2,628\nNet interest revenues: | | \nMargin interest | 287 | 383 | 573\n")
+    tail = ("Cash Sweep | 105 | 172 | 229\nTotal net interest revenues | 929 | 1,109 | 1,500\n"
+            "Other revenues: | | \nGold subscription revenues | 75 | 109 | 179\nTotal other revenues | 151 | 195 | 331\n"
+            "Total net revenues | 1,865 | 2,950 | 4,459\n")
+    blocks = [{"n": 1, "ordinal": 478, "text": head, "accession": "a", "form": "10-K", "cik": 1},
+              {"n": 2, "ordinal": 479, "text": tail, "accession": "a", "form": "10-K", "cik": 1}]
+    out = tables.extract(blocks, {"company": "Robinhood Markets, Inc.", "ticker": "HOOD", "cik": 1}, 12, "revenue_mix")
+    assert len(out["tables"]) == 1
+    labels = [r["label"] for r in out["tables"][0]["rows"]]
+    assert "Total net revenues" in labels and "Other revenues: Gold subscription revenues" in labels
+    total = next(f for f in out["facts"] if f["label"] == "Total net revenues" and f["period_label"] == "FY2025")
+    assert total["block_n"] == 2 and total["value"] == 4459e6 and total["scale"] == "millions"
+    share = next(d for d in out["derived"] if d["key"].startswith("total_transaction_based_revenues_share_of_total_net_revenues") and d["period_label"] == "FY2025")
+    assert abs(share["value"] - 2628 / 4459) < 1e-9
+    largest = next(f for f in out["findings"] if f["title"] == "The largest lines")
+    assert "58.9% of total net revenues in FY2025" in largest["claim"]

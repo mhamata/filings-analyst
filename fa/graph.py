@@ -2289,6 +2289,49 @@ def _entity_guarantee(question: str, analysis: dict, ciks: list[int] | None,
     return added, absent, _entity_hints(terms, list(blocks) + added)
 
 
+def _table_continuations(blocks: list[dict], next_n: int) -> list[dict]:
+    """A passage that ends inside a table (its last line is a table row) is
+    followed by the passages that carry the rest of it, so a revenue note's
+    filing-wide total is read with its lines. Each added passage is its own
+    block, cited by its own number, ordered right after its head."""
+    added: list[dict] = []
+    present = {chunk for block in blocks for chunk in (block.get("chunk_ids") or [])}
+    try:
+        conn = db.connect()
+    except Exception:
+        return added
+    try:
+        for block in list(blocks):
+            text = str(block.get("text") or "").rstrip()
+            last_line = text.rsplit("\n", 1)[-1] if text else ""
+            if "|" not in last_line or not block.get("chunk_ids"):
+                continue
+            last_chunk = max(int(c) for c in block["chunk_ids"])
+            row = conn.execute("select document_id, ordinal from chunks where id = %s", (last_chunk,)).fetchone()
+            if not row:
+                continue
+            following = conn.execute(
+                """select id, ordinal, content, accession from chunks
+                   where document_id = %s and ordinal > %s and ordinal <= %s order by ordinal""",
+                (row[0], row[1], row[1] + 2)).fetchall()
+            for offset, (chunk_id, ordinal, content, accession) in enumerate(following, start=1):
+                if chunk_id in present or "|" not in (content or ""):
+                    break
+                present.add(chunk_id)
+                added.append({"n": next_n, "accession": accession or block.get("accession"),
+                              "header": f"{block.get('header') or ''} | continued",
+                              "text": content, "chunk_ids": [chunk_id], "url": block.get("url"),
+                              "truncated": False, "ordinal": float(block.get("n") or 0) + offset / 10})
+                next_n += 1
+                if "|" not in (content or "").rstrip().rsplit("\n", 1)[-1]:
+                    break       # the table ended inside this passage
+    except Exception:
+        log.warning("table continuation lookup failed", exc_info=True)
+    finally:
+        conn.close()
+    return added
+
+
 def _auditor_guarantee(analysis: dict, ciks: list[int] | None, accessions: list[str] | None,
                        blocks: list[dict], next_n: int) -> list[dict]:
     """An analytical review reads the auditor's critical audit matters, and
@@ -2428,6 +2471,8 @@ def retrieve(state: AnswerState) -> dict:
         next_n=len(block_dicts) + 1)
     block_dicts.extend(entity_blocks)
     block_dicts.extend(_auditor_guarantee(analysis, ciks, accessions, block_dicts, next_n=len(block_dicts) + 1))
+    if analysis.get("extract_table"):
+        block_dicts.extend(_table_continuations(block_dicts, next_n=len(block_dicts) + 1))
     background = _business_background(
         embeddings, ciks, state["standalone_question"],
         next_n=len(block_dicts) + 1,
@@ -4105,6 +4150,52 @@ def _closest_removed(plain: str, removed: dict[str, dict]) -> dict | None:
     return None
 
 
+def _display_tolerance(text: str) -> float:
+    """Half a unit of the figure's last displayed digit, in its scale:
+    "$2.6 billion" admits 2.55 to 2.65 billion."""
+    number = re.search(r"[\d,]+(?:\.(\d+))?", text)
+    decimals = len(number.group(1)) if number and number.group(1) else 0
+    scale_word = re.search(r"(trillion|billion|million|thousand|tn|bn|mm|b|m|k)\b", text, re.IGNORECASE)
+    scale = _SCALE[scale_word.group(1).lower()] if scale_word else 1.0
+    return 0.5 * (10 ** -decimals) * scale
+
+
+def _recite_table_figures(draft: str, evidence: dict[str, dict]) -> tuple[str, int]:
+    """A sentence that cites a passage for money figures the filing's table
+    carries is re-cited to the table's cells when every figure matches
+    exactly one extracted fact at its displayed precision; a figure two
+    cells share is left to the verifier."""
+    cells = [fact for fact in evidence.values()
+             if fact.get("extracted") and not fact.get("derived") and fact.get("unit") == "USD"
+             and isinstance(fact.get("value"), (int, float))]
+    if not cells or not draft:
+        return draft, 0
+    edits: list[tuple[str, str]] = []
+    for match in _sentence_matches(draft):
+        sentence = match.group(0)
+        if _EVIDENCE_MARKER_RE.search(sentence) or not re.search(r"\[\d+\]", sentence):
+            continue
+        claims = [claim for claim in _analysis_claims(sentence) if claim.get("kind") in ("USD", "scaled")]
+        if not claims or len(claims) > 3:
+            continue
+        markers: list[str] = []
+        for claim in claims:
+            tolerance = _display_tolerance(claim["text"])
+            found = [fact for fact in cells if abs(float(fact["value"]) - float(claim["value"])) <= tolerance]
+            if len(found) != 1:
+                markers = []
+                break
+            markers.append(f"[{found[0]['evidence_id']}]")
+        if not markers:
+            continue
+        stripped = sentence.rstrip()
+        edits.append((sentence, f"{stripped} {' '.join(dict.fromkeys(markers))}" + sentence[len(stripped):]))
+    for old, new in edits:
+        if draft.count(old) == 1:
+            draft = draft.replace(old, new)
+    return draft, len(edits)
+
+
 def _trim_report(text: str, cap: int) -> tuple[str, int]:
     """A report still over the word cap after its rewrites loses whole
     trailing paragraphs from its longest sections, never a heading, a
@@ -4171,6 +4262,10 @@ def _verify_analysis(state: AnswerState) -> dict:
     blocks = state.get("blocks", []) or []
     payload = state.get("facts_payload") or {}
     evidence, values, require_company = _analysis_evidence(payload)
+    draft, recited = _recite_table_figures(draft, evidence)
+    if recited:
+        _event("citation_repaired", "pass", draft[:200], None, token=str(recited),
+               reason="passage-cited table figures re-cited to their cells")
     notes = {" ".join(str(note).casefold().split()).rstrip(".") for note in payload.get("notes") or []}
     valid_numbers = {int(block["n"]) for block in blocks if block.get("n") is not None}
     unsupported: list[str] = []
