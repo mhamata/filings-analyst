@@ -45,6 +45,28 @@ must not destroy correct content silently; it must be recorded and graded.
 | 14 | Company, metric, period named (`fact_company`, `fact_metric`) | The clause names the company (ticker, name, or distinctive leading token), exactly one metric, and the period | Brittle: `_STRUCTURED_PREFIX_WORDS` and `_STRUCTURED_CONNECTOR_WORDS` enumerate the words allowed between metric and figure. Proposed: bind the metric by the classifier's subject spans and drop the allowed-word lists |
 | 15 | Value and unit (`fact_value`, `fact_unit`) | Value within rounding tolerance of the displayed precision; unit kind matches the fact's unit | Sound |
 
+## Statement analysis rules
+
+The analysis route (`statement_analysis` node, `_verify_analysis`) reports on
+built statements: every cell is an `[F#]` fact and every computed figure a
+`[D#]` fact with a formula and input ids (`fa/statements.py`,
+`fa/analytics.py`). Sentences citing a fact are bound here; sentences citing
+a passage go through the narrative rules above as one block, so heading
+inheritance (rule 1) and re-citation (rule 10) still apply.
+
+| # | Rule (event name) | Decides by | Failure mode | Audit |
+|---|---|---|---|---|
+| 24 | Derived value (`derived_value`, `fact_value` for cells) | Every figure in a fact-cited sentence is the value of a cited fact in that fact's unit: money and per-share figures within the displayed-precision tolerance of rule 15; a ratio as a percent or a multiple at its displayed precision; a margin move in percentage points (or basis points); a streak as a count. "down 8.4%" reads as negative from the words before the figure. A figure no cited fact states fails; a passage citation in the same sentence is a second chance through rule 5 | Sentence withheld | Positive definition over the fact's unit; the tolerance is the sentence's own precision |
+| 25 | Derived period (`derived_period`, `fact_period` for cells) | The sentence names the fact's period as its label (Q3 2026, FY2025), a spelled form (third quarter of fiscal 2026), its end date, or a year-ago or prior-quarter reference to a later period the sentence names | Sentence withheld | Positive definition from the label; the relative forms are enumerated (debt: a longer list of paraphrases would be needed for "the June quarter") |
+| 26 | Derived inputs (`derived_inputs`, `fact_metric` for cells) | The sentence names what the figure measures: a cell by its line label or alias from the catalog; a ratio by its own label; a growth, change, streak, inflection, or seasonality fact by the base line's alias plus a word of that kind. A D fact must also recompute from its input values (`analytics.recompute`) | Sentence withheld | Catalog aliases are a curated list per line (debt, like `_METRIC_TERMS`); the recomputation is exact |
+| 27 | Advice language (`advice_language`) | Recommendation, valuation opinion, price target, or stock prediction phrasing (should buy / sell / hold, buy rating, we recommend, undervalued, attractive entry point, price target, investors should, bullish, the stock is likely to outperform) | Sentence withheld; the descriptive content of the report stands; one pass event per clean report | Brittle by nature (language is open) but the cost of a miss is a removed sentence, and every decision is graded |
+| 28 | Citation-only sentence (`citation_only_sentence`) | A sentence whose markers remain after its words were stripped ("[7][2]") | Sentence removed | Positive definition |
+
+A data-notes sentence copied verbatim from the payload (derived quarters,
+untagged lines, restatements) needs no marker. A heading whose sentences were
+all withheld is dropped with them. The report is refused only when no cited
+sentence survives.
+
 ## Web background rules
 
 | # | Rule (event name) | Decides by | Audit |
@@ -59,12 +81,14 @@ must not destroy correct content silently; it must be recorded and graded.
 
 | # | Rule (event name) | Decides by | Audit |
 |---|---|---|---|
-| 21 | Route guard (`route_guard`) | Explanation intent (why, driver, how did X describe, what does X say about) forces the narrative route whatever metric the question names; "last year" without a year means the latest annual filing; a company named by its distinctive first word is an explicit mention, and a model scope refusal that missed such a company is revived unless the question is advice, a prediction, or about a future period; the analyzer model's route stands otherwise | Positive definition over intent words; measured by the event. Residual: the model's numeric/narrative choice is still nondeterministic on value questions |
+| 21 | Route guard (`route_guard`) | Explanation intent (why, driver, how did X describe, what does X say about) forces the narrative route whatever metric the question names; analysis intent (analyze, analyst report, trend, over time, cost structure, cash generation, balance sheet strength, the last N quarters or years) routes to statement analysis unless the question is advice, a prediction, a future period, or a transcript request; "last year" without a year means the latest annual filing; a company named by its distinctive first word is an explicit mention, and a model scope refusal that missed such a company is revived unless the question is advice, a prediction, or about a future period; the analyzer model's route stands otherwise | Positive definition over intent words; measured by the event. Residual: the model's numeric/narrative choice is still nondeterministic on value questions |
 | 22 | Numeric fallback (`route_fallback`) | A numeric answer with facts but nothing verifiable, and no passages retrieved, restarts once with passages added while keeping the facts (so a figure still cites its XBRL fact); a numeric question without a known metric is relabelled narrative when it falls back to retrieval | Replaces a refusal with a second attempt; the narrative verifier still guards the result |
 | 23 | Filing resolution (`filing_resolution`) | An explicit period end chooses filings by date before any year label; fiscal-year labels matching the filer's calendar are read as fiscal; otherwise latest-per-form with ingested filings preferred and skipped ones reported | Was the largest source of "not indexed" refusals on questions that named a date |
 
 Section scoping and widening, the enumerate fast path, and the entity
-guarantee are decision rules too and are not yet recorded as events.
+guarantee are decision rules too and are not yet recorded as events. The
+analysis intent guard records a `route_guard` event with path `analysis`; the
+statement node records `route_fallback` when a filer tags nothing.
 
 ## Measurement
 
