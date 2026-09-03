@@ -133,7 +133,7 @@ def test_the_report_rules_and_derived_markers_reach_the_model(staged, monkeypatc
             return type("R", (), {"content": "Headline:\nRevenue was $109.4 billion in Q3 2026. [F1]"})()
 
     caps = []
-    monkeypatch.setattr(graph, "_model", lambda fast=False, output_tokens=None: caps.append(output_tokens) or Model())
+    monkeypatch.setattr(graph, "_model", lambda fast=False, output_tokens=None, timeout=None: caps.append(output_tokens) or Model())
     graph.generate({**_state(staged, ""), "standalone_question": "analyze apple's income statement"})
     assert "REPORT FORMAT (statement analysis)" in captured["system"]
     assert "Data notes:" in captured["system"] and '["D3"]' in captured["system"]

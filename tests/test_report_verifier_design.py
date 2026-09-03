@@ -368,3 +368,70 @@ def test_no_claim_sentence_carries_more_than_two_figures(staged):
         for match in graph._sentence_matches(finding["claim"]):
             figures = len(graph._analysis_claims(match.group(0)))
             assert figures <= 2, (finding["key"], match.group(0))
+
+
+# ------------------------------------------------------- transport retry --
+
+class _FlakyModel:
+    def __init__(self, failures):
+        self.failures = list(failures)
+        self.calls = 0
+
+    def bind(self, **kwargs):
+        return self
+
+    def invoke(self, messages):
+        self.calls += 1
+        if self.failures:
+            raise self.failures.pop(0)
+        return type("R", (), {"content": "Headline:\nRevenue rose. [F1]"})()
+
+
+def _connection_error():
+    import openai
+    return openai.APIConnectionError(request=None)  # type: ignore[arg-type]
+
+
+def test_a_wire_failure_is_retried_once_and_recorded(staged, monkeypatch):
+    model = _FlakyModel([_connection_error()])
+    monkeypatch.setattr(graph, "_model", lambda fast=False, output_tokens=None, timeout=None: model)
+    token = rule_events.start()
+    try:
+        out = graph.generate({**_state(staged, ""), "standalone_question": "analyze apple"})
+    finally:
+        events = rule_events.drain(token)
+    assert model.calls == 2 and out["draft"].startswith("Headline:")
+    decisions = [(e["rule"], e["decision"]) for e in events if e["rule"] == "model_transport_retry"]
+    assert decisions == [("model_transport_retry", "fail"), ("model_transport_retry", "pass")]
+
+
+def test_a_second_wire_failure_and_a_non_transport_error_still_fail(staged, monkeypatch):
+    twice = _FlakyModel([_connection_error(), _connection_error()])
+    monkeypatch.setattr(graph, "_model", lambda fast=False, output_tokens=None, timeout=None: twice)
+    with pytest.raises(Exception):
+        graph.generate({**_state(staged, ""), "standalone_question": "analyze apple"})
+    assert twice.calls == 2
+    broken = _FlakyModel([ValueError("bad request body")])
+    monkeypatch.setattr(graph, "_model", lambda fast=False, output_tokens=None, timeout=None: broken)
+    with pytest.raises(ValueError):
+        graph.generate({**_state(staged, ""), "standalone_question": "analyze apple"})
+    assert broken.calls == 1
+
+
+def test_transient_transport_errors_are_recognised_by_type_or_message():
+    assert graph._transient_transport_error(_connection_error())
+    assert graph._transient_transport_error(TimeoutError("Request timed out."))
+    assert graph._transient_transport_error(RuntimeError("ssl/tls alert bad record mac"))
+    assert not graph._transient_transport_error(ValueError("bad request body"))
+
+
+def test_a_report_gets_the_long_request_timeout(staged, monkeypatch):
+    seen = {}
+
+    def fake_model(fast=False, output_tokens=None, timeout=None):
+        seen["timeout"] = timeout
+        return _FlakyModel([])
+
+    monkeypatch.setattr(graph, "_model", fake_model)
+    graph.generate({**_state(staged, ""), "standalone_question": "analyze apple"})
+    assert seen["timeout"] == graph.ANALYSIS_REQUEST_TIMEOUT_SECONDS

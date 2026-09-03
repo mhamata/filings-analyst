@@ -22,6 +22,7 @@ The pipeline sets BYOK_KEY around each invocation and resets it in finally.
 from __future__ import annotations
 
 import operator
+import os
 import logging
 import re
 from contextvars import ContextVar
@@ -584,13 +585,36 @@ ANALYSIS_MAX_OUTPUT_TOKENS = 8000
 ANALYSIS_REPAIR_DRAFT_CHARS = 14000
 
 
-def _model(fast: bool = False, output_tokens: int | None = None) -> ChatOpenAI:
+# A statement report is several thousand output tokens; the default request
+# timeout sized for a paragraph answer cut long generations off mid-stream.
+ANALYSIS_REQUEST_TIMEOUT_SECONDS = float(os.environ.get("ANALYSIS_REQUEST_TIMEOUT_SECONDS", "180"))
+_TRANSIENT_TRANSPORT_RE = re.compile(
+    r"connection error|timed out|read error|bad record mac|remote protocol|connection reset|"
+    r"server disconnected|temporarily unavailable|rate limit|overloaded|502|503|504",
+    re.IGNORECASE)
+
+
+def _transient_transport_error(error: BaseException) -> bool:
+    """A failure of the wire, not of the request: connection errors, read
+    errors, timeouts, and provider overload. Worth one visible retry; a
+    malformed request or a budget stop is not."""
+    names = {type(e).__name__ for e in (error, getattr(error, "__cause__", None),
+                                         getattr(error, "__context__", None)) if e is not None}
+    if names & {"APIConnectionError", "APITimeoutError", "OpenAITimeoutError", "ReadTimeout",
+                "ReadError", "RemoteProtocolError", "ConnectError", "ConnectTimeout",
+                "InternalServerError", "RateLimitError", "ServiceUnavailableError"}:
+        return True
+    return bool(_TRANSIENT_TRANSPORT_RE.search(str(error) or ""))
+
+
+def _model(fast: bool = False, output_tokens: int | None = None,
+           timeout: float | None = None) -> ChatOpenAI:
     # Usage metadata is required for the operator spend guard and query
     # telemetry. It contains token counts only; credentials are never included.
     kwargs: dict[str, Any] = {
         "model": settings.fast_model if fast else settings.gen_model,
         "stream_usage": True,
-        "timeout": settings.model_request_timeout_seconds,
+        "timeout": timeout or settings.model_request_timeout_seconds,
         "max_retries": provider_max_retries(settings.model_max_retries),
         "max_tokens": output_tokens or settings.model_max_output_tokens,
     }
@@ -2353,6 +2377,25 @@ def _deterministic_vehicle_delivery_draft(state: AnswerState) -> str | None:
     return None
 
 
+def _invoke_with_one_retry(model, messages: list[dict], state: AnswerState):
+    """One provider call, retried once when the wire failed. The SDK's own
+    retries are off inside an answer so every dispatch is visible; this is
+    the visible one. Six of seventy-five benchmark reports were lost to SSL
+    read errors and read timeouts before it existed."""
+    try:
+        return model.invoke(messages)
+    except Exception as error:
+        if not _transient_transport_error(error):
+            raise
+        log.warning("model call failed on the wire (%s); retrying once", type(error).__name__)
+        _event("model_transport_retry", "fail", state.get("standalone_question", "")[:200], None,
+               token=type(error).__name__[:60], reason=str(error)[:200])
+        response = model.invoke(messages)
+        _event("model_transport_retry", "pass", state.get("standalone_question", "")[:200], None,
+               token=type(error).__name__[:60], reason="the retry succeeded")
+        return response
+
+
 def generate(state: AnswerState) -> dict:
     analysis = state["analysis"]
     if not state.get("facts_payload") and not state.get("blocks"):
@@ -2390,7 +2433,8 @@ def generate(state: AnswerState) -> dict:
     if state.get("feedback"):
         parts.append("CORRECTIONS REQUIRED. The previous draft failed "
                      f"verification.\n{state['feedback']}")
-    model = (_model(output_tokens=max(ANALYSIS_MAX_OUTPUT_TOKENS, settings.model_max_output_tokens))
+    model = (_model(output_tokens=max(ANALYSIS_MAX_OUTPUT_TOKENS, settings.model_max_output_tokens),
+                    timeout=max(ANALYSIS_REQUEST_TIMEOUT_SECONDS, settings.model_request_timeout_seconds))
              if is_analysis else _model())
     if is_analysis:
         system = report_system(settings.structured_generation)
@@ -2405,7 +2449,7 @@ def generate(state: AnswerState) -> dict:
         {"role": "user", "content": "\n\n".join(parts)},
     ]
     try:
-        response = model.invoke(messages)
+        response = _invoke_with_one_retry(model, messages, state)
     except Exception as error:
         # A JSON draft that hits the output cap is rejected whole by the
         # provider SDK instead of being truncated. Draft the same answer as

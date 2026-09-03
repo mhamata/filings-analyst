@@ -90,6 +90,8 @@ untagged lines, restatements) needs no marker. A heading whose sentences were
 all withheld is dropped with them. The report is refused only when no cited
 sentence survives.
 
+Model transport retry (`model_transport_retry`): a provider call that fails on the wire (connection error, read error, read timeout, provider overload) is retried once, visibly, with a fail event for the first attempt and a pass event when the retry succeeds; any other error, and a second wire failure, still fail the answer. A statement report's request timeout is 180 seconds (`ANALYSIS_REQUEST_TIMEOUT_SECONDS`) because its draft runs to several thousand tokens.
+
 ## Web background rules
 
 | # | Rule (event name) | Decides by | Audit |
