@@ -158,16 +158,29 @@ OPS: dict[str, Callable[[list[float], dict], float]] = {
     "ccc": lambda v, p: (v[0] + v[1] - v[2]) if p.get("with_inventory") else (v[0] - v[1]),
     # A published constant a report compares against (the Beneish threshold).
     "constant": lambda v, p: p["value"],
+    # ---- returns, credit, allocation
+    # flow ÷ average of two balances: return on equity, return on assets, turnover.
+    "ratio_to_avg": lambda v, p: v[0] / ((v[1] + v[2]) / 2),
+    # after-tax operating income ÷ invested capital: v0 × (1 − v1) ÷ (v2 + v3 − v4).
+    "roic": lambda v, p: v[0] * (1 - v[1]) / (v[2] + v[3] - v[4]),
+    # DuPont: margin × turnover × leverage.
+    "product3": lambda v, p: v[0] * v[1] * v[2],
+    # (a + b) ÷ (c + d): the equity multiplier on average balances.
+    "ratio_sums": lambda v, p: (v[0] + v[1]) / (v[2] + v[3]),
 }
 
 # Lines summed over the trailing four quarters.
-TTM_LINES = ("operating_cash_flow", "capex", "net_income", "share_repurchases", "dividends_paid")
+TTM_LINES = ("operating_cash_flow", "capex", "net_income", "share_repurchases", "dividends_paid",
+             "revenue", "operating_income", "depreciation_amortization", "interest_expense", "income_tax",
+             "pretax_income")
 _TTM_ALIASES = ("trailing four quarters", "last four quarters", "past four quarters",
                 "trailing twelve months", "trailing 12 months", "ttm", "over the past year",
                 "over the last year", "over the last twelve months", "four-quarter",
                 "twelve-month", "12-month", "annualized")
 # Ratios a reader expects as a multiple (1.0x), not a percentage.
-MULTIPLE_KEYS = frozenset({"current_ratio", "cash_to_debt", "ocf_to_debt", "cash_conversion"})
+MULTIPLE_KEYS = frozenset({"current_ratio", "cash_to_debt", "ocf_to_debt", "cash_conversion", "asset_turnover",
+                           "equity_multiplier", "net_debt_to_ebitda", "debt_to_ebitda", "interest_coverage",
+                           "reinvestment_rate", "dividend_coverage"})
 
 
 @dataclass
@@ -739,6 +752,158 @@ def _dependent_ratio_facts(grid: _Grid, index: dict[tuple[str, str], DerivedFact
     return out
 
 
+def returns_and_credit_facts(grid: _Grid, index: dict[tuple[str, str], DerivedFact]) -> list[DerivedFact]:
+    """Returns on capital, the credit view of the debt, and how cash is
+    allocated between reinvestment and shareholders. Flows are the fiscal
+    year's at a year end and the trailing four quarters' at a quarter end;
+    balances are averaged with the year-ago balance."""
+    out: list[DerivedFact] = []
+
+    def flow(key: str, label: str):
+        if label in grid.quarters:
+            fact = index.get((f"{key}_ttm", label))
+            return (fact.evidence_id, fact.value, "trailing four quarters") if fact is not None else (None, None, "")
+        cell = grid.cell(key, label)
+        return (cell["evidence_id"], float(cell["value"]), "fiscal year") if cell is not None else (None, None, "")
+
+    for label in grid.quarters + grid.years:
+        base = year_ago_label(label)
+        if not base or base not in grid.periods:
+            continue
+        ni_id, ni, basis = flow("net_income", label)
+        rev_id, rev, _b = flow("revenue", label)
+        oi_id, oi, _b = flow("operating_income", label)
+        eq_now, eq_then = grid.cell("stockholders_equity", label), grid.cell("stockholders_equity", base)
+        as_now, as_then = grid.cell("total_assets", label), grid.cell("total_assets", base)
+        if ni_id and eq_now is not None and eq_then is not None and (float(eq_now["value"]) + float(eq_then["value"])):
+            out.append(_fact(grid, "roe", "return on equity", "returns",
+                             ni / ((float(eq_now["value"]) + float(eq_then["value"])) / 2), "ratio",
+                             f"net income ({basis}) ÷ average shareholders' equity", "ratio_to_avg",
+                             [ni_id, eq_now["evidence_id"], eq_then["evidence_id"]], label,
+                             aliases=("return on equity", "roe", "return on shareholders' equity", "earned on equity")))
+        if ni_id and as_now is not None and as_then is not None:
+            out.append(_fact(grid, "roa", "return on assets", "returns",
+                             ni / ((float(as_now["value"]) + float(as_then["value"])) / 2), "ratio",
+                             f"net income ({basis}) ÷ average total assets", "ratio_to_avg",
+                             [ni_id, as_now["evidence_id"], as_then["evidence_id"]], label,
+                             aliases=("return on assets", "roa", "earned on assets")))
+        if rev_id and as_now is not None and as_then is not None:
+            turnover = _fact(grid, "asset_turnover", "asset turnover", "returns",
+                             rev / ((float(as_now["value"]) + float(as_then["value"])) / 2), "ratio",
+                             f"revenue ({basis}) ÷ average total assets", "ratio_to_avg",
+                             [rev_id, as_now["evidence_id"], as_then["evidence_id"]], label,
+                             aliases=("asset turnover", "turnover", "revenue per dollar of assets",
+                                      "sales to assets"))
+            out.append(turnover)
+            if eq_now is not None and eq_then is not None and ni_id:
+                multiplier = _fact(grid, "equity_multiplier", "equity multiplier (average assets ÷ average equity)",
+                                   "returns", (float(as_now["value"]) + float(as_then["value"]))
+                                   / (float(eq_now["value"]) + float(eq_then["value"])), "ratio",
+                                   "average total assets ÷ average shareholders' equity", "ratio",
+                                   [as_now["evidence_id"], eq_now["evidence_id"]], label,
+                                   aliases=("equity multiplier", "financial leverage", "assets to equity",
+                                            "balance sheet leverage"))
+                # The multiplier's exact value is (A_now + A_then) ÷ (E_now + E_then); the
+                # marker binds that value, computed here with four inputs.
+                multiplier.op = "ratio_sums"
+                multiplier.inputs = [as_now["evidence_id"], as_then["evidence_id"], eq_now["evidence_id"], eq_then["evidence_id"]]
+                out.append(multiplier)
+                margin = ni / rev if rev else None
+                if margin is not None:
+                    net_margin = _fact(grid, "net_margin_period", f"net margin ({basis})", "returns", margin, "ratio",
+                                       f"net income ({basis}) ÷ revenue ({basis})", "ratio", [ni_id, rev_id], label,
+                                       aliases=("net margin", "profit margin", "margin on sales"))
+                    out.append(net_margin)
+                    out.append(_fact(grid, "dupont_roe", "return on equity by DuPont (margin × turnover × leverage)",
+                                     "returns", margin * turnover.value * multiplier.value, "ratio",
+                                     "net margin × asset turnover × equity multiplier", "product3",
+                                     [net_margin.evidence_id, turnover.evidence_id, multiplier.evidence_id], label,
+                                     aliases=("dupont", "du pont", "margin times turnover times leverage",
+                                              "decomposition of return on equity")))
+        tax = index.get(("effective_tax_rate", label))
+        debt = index.get(("total_debt", label))
+        liquid = index.get(("cash_and_securities", label))
+        if oi_id and tax is not None and eq_now is not None and debt is not None and liquid is not None:
+            invested = float(eq_now["value"]) + debt.value - liquid.value
+            if invested > 0 and 0 <= tax.value < 1:
+                out.append(_fact(grid, "roic", "return on invested capital", "returns",
+                                 oi * (1 - tax.value) / invested, "ratio",
+                                 f"operating income ({basis}) × (1 − effective tax rate) ÷ (equity + total debt − cash "
+                                 "and investments)", "roic",
+                                 [oi_id, tax.evidence_id, eq_now["evidence_id"], debt.evidence_id, liquid.evidence_id],
+                                 label, aliases=("return on invested capital", "roic", "return on capital",
+                                                 "after-tax return on capital")))
+        da_id, da, _b = flow("depreciation_amortization", label)
+        if oi_id and da_id:
+            ebitda = _fact(grid, "ebitda", "EBITDA (operating income plus depreciation and amortization)", "amount",
+                           oi + da, "USD", f"operating income + depreciation and amortization ({basis})", "sum",
+                           [oi_id, da_id], label, aliases=("ebitda", "operating income plus depreciation",
+                                                           "earnings before interest, tax, depreciation and amortization"))
+            out.append(ebitda)
+            index[("ebitda", label)] = ebitda
+            if debt is not None and ebitda.value > 0:
+                out.append(_fact(grid, "debt_to_ebitda", "total debt to EBITDA", "credit", debt.value / ebitda.value,
+                                 "ratio", "total debt ÷ EBITDA", "ratio", [debt.evidence_id, ebitda.evidence_id], label,
+                                 aliases=("debt to ebitda", "debt/ebitda", "gross leverage", "times ebitda",
+                                          "turns of ebitda", "years of ebitda")))
+                net_debt = index.get(("net_debt", label))
+                if net_debt is not None:
+                    out.append(_fact(grid, "net_debt_to_ebitda", "net debt to EBITDA", "credit",
+                                     net_debt.value / ebitda.value, "ratio", "net debt ÷ EBITDA", "ratio",
+                                     [net_debt.evidence_id, ebitda.evidence_id], label,
+                                     aliases=("net debt to ebitda", "net debt/ebitda", "net leverage",
+                                              "times ebitda", "turns of ebitda")))
+        int_id, interest, _b = flow("interest_expense", label)
+        if oi_id and int_id and interest and interest > 0:
+            out.append(_fact(grid, "interest_coverage", "interest coverage (operating income ÷ interest expense)",
+                             "credit", oi / interest, "ratio", f"operating income ({basis}) ÷ interest expense ({basis})",
+                             "ratio", [oi_id, int_id], label,
+                             aliases=("interest coverage", "times interest earned", "covers interest",
+                                      "interest cover", "times its interest expense", "times interest expense")))
+        capex_id, capex, _b = flow("capex", label)
+        if capex_id and da_id and da:
+            out.append(_fact(grid, "reinvestment_rate", "reinvestment rate (capital expenditures ÷ depreciation)",
+                             "allocation", capex / da, "ratio",
+                             f"capital expenditures ÷ depreciation and amortization ({basis})", "ratio",
+                             [capex_id, da_id], label,
+                             aliases=("reinvestment rate", "capex to depreciation", "capex relative to depreciation",
+                                      "times depreciation", "replacing its assets", "reinvesting")))
+        ocf_id, ocf, _b = flow("operating_cash_flow", label)
+        if capex_id and ocf_id and ocf:
+            out.append(_fact(grid, "capex_to_ocf", "capital expenditures as a share of operating cash flow",
+                             "allocation", capex / ocf, "ratio",
+                             f"capital expenditures ÷ operating cash flow ({basis})", "ratio", [capex_id, ocf_id],
+                             label, aliases=("capex as a share of operating cash flow", "capex to operating cash flow",
+                                             "of operating cash flow went to capex", "reinvested share",
+                                             "share of operating cash flow reinvested")))
+        fcf = index.get(("free_cash_flow_ttm" if label in grid.quarters else "free_cash_flow", label))
+        div_id, dividends, _b = flow("dividends_paid", label)
+        if fcf is not None and div_id and dividends and dividends > 0:
+            out.append(_fact(grid, "dividend_coverage", "dividend coverage (free cash flow ÷ dividends paid)",
+                             "allocation", fcf.value / dividends, "ratio",
+                             f"free cash flow ÷ dividends paid ({basis})", "ratio", [fcf.evidence_id, div_id], label,
+                             aliases=("dividend coverage", "covers the dividend", "covers its dividend",
+                                      "times the dividend", "times dividends", "dividend cover")))
+        # Banks and brokers: the efficiency ratio and the credit-loss burden.
+        nie_id, nie = None, None
+        cell = grid.cell("noninterest_expense", label)
+        if cell is not None:
+            nie_id, nie = cell["evidence_id"], float(cell["value"])
+        if nie_id and rev_id and rev:
+            out.append(_fact(grid, "efficiency_ratio", "efficiency ratio (non-interest expense ÷ net revenues)",
+                             "expense_ratio", nie / rev, "ratio", f"non-interest expense ÷ revenue ({basis})", "ratio",
+                             [nie_id, rev_id], label, aliases=("efficiency ratio", "cost to income", "cost-to-income",
+                                                              "expense ratio", "non-interest expense as a share of revenue")))
+        prov = grid.cell("provision_for_credit_losses", label) or grid.cell("provision_credit_losses", label)
+        if prov is not None and rev_id and rev:
+            out.append(_fact(grid, "provision_to_revenue", "provision for credit losses as a share of revenue",
+                             "expense_ratio", float(prov["value"]) / rev, "ratio",
+                             f"provision for credit losses ÷ revenue ({basis})", "ratio", [prov["evidence_id"], rev_id],
+                             label, aliases=("provision for credit losses as a share of revenue", "credit-loss provision",
+                                             "provision relative to revenue", "provision ratio")))
+    return out
+
+
 def conversion_and_liquidity_facts(grid: _Grid) -> list[DerivedFact]:
     out = _ratio_facts(grid, "cash_conversion", "cash conversion", "conversion",
                        "operating_cash_flow", "net_income",
@@ -1095,6 +1260,8 @@ def analyze(tables: dict[str, dict], start: int = 1,
     facts += ttm
     index.update(ttm_index)
     facts += _dependent_ratio_facts(grid, index)
+    index.update(_by_key(facts))
+    facts += returns_and_credit_facts(grid, index)
     facts += conversion_and_liquidity_facts(grid)
     facts += change_facts(grid, facts)
     facts += streak_and_inflection_facts(grid, facts)

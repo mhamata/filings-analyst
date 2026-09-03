@@ -88,7 +88,9 @@ class Frame:
 # --------------------------------------------------------------- frames --
 
 _BALANCE_SECTIONS = (
-    ("Can it cover its debt?", ("net_position", "debt_coverage")),
+    # Coverage by cash, by a year of operating cash flow, and by earnings
+    # answer one question.
+    ("Can it cover its debt?", ("net_position", "debt_coverage", "credit")),
     ("How leveraged is it, and why did that change?", ("leverage",)),
     ("Can it meet near-term obligations?", ("liquidity",)),
     ("Is the business generating the cash behind this?", ("cash_generation", "capital_return")),
@@ -96,34 +98,36 @@ _BALANCE_SECTIONS = (
 _INCOME_SECTIONS = (
     ("Is it growing?", ("growth", "seasonality")),
     ("Is growth turning into profit?", ("operating_leverage", "profitability")),
-    ("Where does the money go?", ("cost_structure",)),
+    ("Where does the money go?", ("cost_structure", "bank_efficiency")),
+    ("What returns does it earn on its capital?", ("returns",)),
     ("What is behind earnings per share?", ("earnings_quality",)),
 )
 _CASH_SECTIONS = (
     ("How much cash does the business generate?", ("cash_generation",)),
     ("Where does the cash go?", ("capital_return", "investment")),
-    ("What does that do to the balance sheet?", ("net_position", "leverage")),
+    ("Is it reinvesting or returning?", ("capital_allocation",)),
+    ("What does that do to the balance sheet?", ("net_position", "leverage", "credit")),
 )
 
 FRAMES: dict[str, Frame] = {
     "balance_sheet": Frame(
         "balance_sheet", "Balance sheet strength", "How strong is the balance sheet?",
         _BALANCE_SECTIONS,
-        {"solvency": 1.0, "leverage": 0.9, "liquidity": 0.8, "cash": 0.6, "capital_return": 0.5,
+        {"solvency": 1.0, "leverage": 0.9, "credit": 0.9, "liquidity": 0.8, "cash": 0.6, "capital_return": 0.5,
          "growth": 0.2, "profitability": 0.2, "cost": 0.1, "quality": 0.1, "seasonality": 0.05,
-         "investment": 0.3}),
+         "investment": 0.3, "returns": 0.3, "allocation": 0.3}),
     "income_statement": Frame(
         "income_statement", "Income statement", "What do the income statement's numbers say?",
         _INCOME_SECTIONS,
-        {"growth": 1.0, "profitability": 0.9, "cost": 0.7, "quality": 0.7, "seasonality": 0.5,
+        {"growth": 1.0, "profitability": 0.9, "cost": 0.7, "quality": 0.7, "returns": 0.7, "seasonality": 0.5,
          "cash": 0.3, "capital_return": 0.2, "solvency": 0.1, "leverage": 0.1, "liquidity": 0.05,
-         "investment": 0.2}),
+         "investment": 0.2, "credit": 0.1, "allocation": 0.1}),
     "cash_flow": Frame(
         "cash_flow", "Cash flow", "How much cash does the business generate, and where does it go?",
         _CASH_SECTIONS,
-        {"cash": 1.0, "capital_return": 0.9, "investment": 0.8, "solvency": 0.6, "leverage": 0.5,
-         "growth": 0.3, "profitability": 0.3, "cost": 0.1, "quality": 0.2, "seasonality": 0.05,
-         "liquidity": 0.3}),
+        {"cash": 1.0, "capital_return": 0.9, "allocation": 0.9, "investment": 0.8, "solvency": 0.6,
+         "leverage": 0.5, "credit": 0.5, "growth": 0.3, "profitability": 0.3, "cost": 0.1, "quality": 0.2,
+         "seasonality": 0.05, "liquidity": 0.3, "returns": 0.2}),
     "margins": Frame(
         "margins", "Margins", "Where are margins, and what moved them?",
         (("Where are margins now?", ("profitability",)),
@@ -175,10 +179,11 @@ FRAMES: dict[str, Frame] = {
          ("Where does the money go?", ("cost_structure", "earnings_quality")),
          ("How much cash does it generate, and where does it go?",
           ("cash_generation", "capital_return", "investment")),
-         ("How strong is the balance sheet?", ("net_position", "debt_coverage", "leverage", "liquidity"))),
-        {"growth": 1.0, "profitability": 0.9, "cash": 0.8, "solvency": 0.8, "leverage": 0.7,
-         "capital_return": 0.6, "cost": 0.6, "quality": 0.5, "liquidity": 0.5, "seasonality": 0.3,
-         "investment": 0.4}),
+         ("What returns does it earn on its capital?", ("returns",)),
+         ("How strong is the balance sheet?", ("net_position", "debt_coverage", "leverage", "credit", "liquidity"))),
+        {"growth": 1.0, "profitability": 0.9, "cash": 0.8, "solvency": 0.8, "leverage": 0.7, "returns": 0.7,
+         "capital_return": 0.6, "cost": 0.6, "credit": 0.6, "quality": 0.5, "liquidity": 0.5, "seasonality": 0.3,
+         "investment": 0.4, "allocation": 0.4}),
 }
 
 _FRAME_STATEMENT_RE = (
@@ -1002,6 +1007,131 @@ def _manipulation_screen(f: _Facts, L: str) -> Finding | None:
                    history=history, reading=reviews.PLAYBOOK["manipulation_screen"])
 
 
+def _returns(f: _Facts, L: str) -> Finding | None:
+    roe = f.fact("roe", L)
+    if roe is None:
+        return None
+    parts = [f"Return on equity was {pct(float(roe['value']))} over the four quarters to {L} {_cite(roe)}."]
+    evidence = [roe["evidence_id"]]
+    roa, roic = f.fact("roa", L), f.fact("roic", L)
+    if roa is not None and roic is not None:
+        parts.append(f"Return on assets was {pct(float(roa['value']))} {_cite(roa)} and return on invested capital "
+                     f"{pct(float(roic['value']))} in {L} {_cite(roic)}.")
+        evidence += [roa["evidence_id"], roic["evidence_id"]]
+    elif roa is not None:
+        parts.append(f"Return on assets was {pct(float(roa['value']))} in {L} {_cite(roa)}.")
+        evidence.append(roa["evidence_id"])
+    margin, turnover, multiplier = f.fact("net_margin_period", L), f.fact("asset_turnover", L), f.fact("equity_multiplier", L)
+    if margin is not None and turnover is not None and multiplier is not None:
+        parts.append(f"Taken apart, the net margin was {pct(float(margin['value']))} {_cite(margin)} and asset "
+                     f"turnover {times(float(turnover['value']))} revenue per dollar of assets in {L} {_cite(turnover)}.")
+        parts.append(f"The equity multiplier of {times(float(multiplier['value']))} in {L} {_cite(multiplier)} is the "
+                     f"balance-sheet leverage that lifts the return on equity above the return on assets.")
+        evidence += [margin["evidence_id"], turnover["evidence_id"], multiplier["evidence_id"]]
+    history = [float(x["value"]) for x in f.series("roe", f.years)]
+    return Finding(key="returns", family="returns", title="Returns on capital",
+                   claim=" ".join(parts), evidence=evidence, salience=0.0,
+                   topics=("return on", "capital", "equity", "repurchase", "margin", "efficiency"),
+                   ask="what management says about margins, capital returns, and the balance sheet",
+                   period_label=L, magnitude=_magnitude(None, history, default=0.7),
+                   history=_history(f, "roe", pct, f.years) + _history(f, "roic", pct, f.years[-2:]))
+
+
+def _credit(f: _Facts, L: str) -> Finding | None:
+    ebitda = f.fact("ebitda", L)
+    if ebitda is None:
+        return None
+    parts = [f"EBITDA over the four quarters to {L} was {money(float(ebitda['value']))} {_cite(ebitda)}."]
+    evidence = [ebitda["evidence_id"]]
+    gross, net = f.fact("debt_to_ebitda", L), f.fact("net_debt_to_ebitda", L)
+    if gross is not None:
+        piece = f"Total debt stood at {times(float(gross['value']))} EBITDA in {L} {_cite(gross)}"
+        evidence.append(gross["evidence_id"])
+        if net is not None:
+            piece += f", net debt at {times(float(net['value']))} EBITDA {_cite(net)}"
+            evidence.append(net["evidence_id"])
+        parts.append(piece + ".")
+    elif f.fact("net_cash", L) is not None:
+        net_cash = f.fact("net_cash", L)
+        parts.append(f"With net cash of {money(float(net_cash['value']))} in {L} {_cite(net_cash)}, there is no net "
+                     f"debt to measure against earnings.")
+        evidence.append(net_cash["evidence_id"])
+    coverage = f.fact("interest_coverage", L)
+    if coverage is not None:
+        parts.append(f"Operating income covered interest expense {times(float(coverage['value']))} over in {L} "
+                     f"{_cite(coverage)}.")
+        evidence.append(coverage["evidence_id"])
+    history = [float(x["value"]) for x in f.series("debt_to_ebitda", f.years)]
+    move = None
+    if gross is not None and history:
+        move = float(gross["value"]) - history[-1]
+    return Finding(key="credit", family="credit", title="Debt against earnings",
+                   claim=" ".join(parts), evidence=evidence, salience=0.0,
+                   topics=("notes", "term debt", "interest expense", "credit rating", "covenant", "maturities",
+                           "commercial paper"),
+                   ask="what management says about debt capacity, ratings, maturities, and interest costs",
+                   period_label=L, magnitude=_magnitude(move, history, default=0.6),
+                   history=_history(f, "debt_to_ebitda", mult, f.years) + _history(f, "interest_coverage", mult, f.years[-2:]))
+
+
+def _capital_allocation(f: _Facts, L: str) -> Finding | None:
+    reinvest = f.fact("reinvestment_rate", L)
+    share = f.fact("capex_to_ocf", L)
+    if reinvest is None and share is None:
+        return None
+    parts, evidence = [], []
+    if reinvest is not None:
+        parts.append(f"Capital expenditures ran at {times(float(reinvest['value']))} depreciation over the four "
+                     f"quarters to {L} {_cite(reinvest)}, so the company is "
+                     f"{'growing' if float(reinvest['value']) > 1.1 else 'roughly maintaining' if float(reinvest['value']) >= 0.9 else 'running down'} "
+                     f"its asset base.")
+        evidence.append(reinvest["evidence_id"])
+    if share is not None:
+        parts.append(f"Capital expenditures took {pct(float(share['value']))} of operating cash flow in {L} {_cite(share)}.")
+        evidence.append(share["evidence_id"])
+    cover = f.fact("dividend_coverage", L)
+    if cover is not None:
+        parts.append(f"Free cash flow covered the dividend {times(float(cover['value']))} over in {L} {_cite(cover)}.")
+        evidence.append(cover["evidence_id"])
+    returned = f.fact("capital_returned_to_fcf", L)
+    if returned is not None:
+        parts.append(f"Buybacks and dividends together took {pct(float(returned['value']))} of free cash flow in {L} "
+                     f"{_cite(returned)}.")
+        evidence.append(returned["evidence_id"])
+    history = [float(x["value"]) for x in f.series("reinvestment_rate", f.years)]
+    move = (float(reinvest["value"]) - history[-1]) if reinvest is not None and history else None
+    return Finding(key="capital_allocation", family="allocation", title="Reinvestment against returns to shareholders",
+                   claim=" ".join(parts), evidence=evidence, salience=0.0,
+                   topics=("capital expenditures", "repurchase", "dividend", "investment", "data center",
+                           "capacity", "capital return"),
+                   ask="what management says it is investing in and how it sets buybacks and dividends",
+                   period_label=L, magnitude=_magnitude(move, history, default=0.6),
+                   history=_history(f, "reinvestment_rate", mult, f.years) + _history(f, "capex_to_ocf", pct, f.years[-2:]))
+
+
+def _bank_efficiency(f: _Facts, L: str) -> Finding | None:
+    ratio = f.fact("efficiency_ratio", L)
+    if ratio is None:
+        return None
+    parts = [f"The efficiency ratio was {pct(float(ratio['value']))} in {L} {_cite(ratio)}: that share of revenue went "
+             f"to non-interest expense."]
+    evidence = [ratio["evidence_id"]]
+    provision = f.fact("provision_to_revenue", L)
+    if provision is not None:
+        parts.append(f"The provision for credit losses took {pct(float(provision['value']))} of revenue in {L} "
+                     f"{_cite(provision)}.")
+        evidence.append(provision["evidence_id"])
+    history = [float(x["value"]) for x in f.series("efficiency_ratio", f.years)]
+    move = (float(ratio["value"]) - history[-1]) if history else None
+    return Finding(key="bank_efficiency", family="cost", title="Efficiency and credit costs",
+                   claim=" ".join(parts), evidence=evidence, salience=0.0,
+                   topics=("non-interest expense", "compensation", "provision for credit losses", "efficiency ratio",
+                           "headcount"),
+                   ask="what management says about expenses and credit costs",
+                   period_label=L, magnitude=_magnitude(move, history, default=0.6),
+                   history=_history(f, "efficiency_ratio", pct, f.years))
+
+
 def _ordinal(count: int) -> str:
     words = {2: "second", 3: "third", 4: "fourth", 5: "fifth", 6: "sixth", 7: "seventh", 8: "eighth",
              9: "ninth", 10: "tenth", 11: "eleventh", 12: "twelfth"}
@@ -1013,6 +1143,8 @@ from fa.statements import LINE_ITEMS_BY_KEY as _LINE_ITEMS_BY_KEY
 _LINE_KEYS_ALL = set(_LINE_ITEMS_BY_KEY)
 
 BUILDERS = {
+    "returns": _returns, "credit": _credit, "capital_allocation": _capital_allocation,
+    "bank_efficiency": _bank_efficiency,
     "articulation": _articulation, "cash_quality": _cash_quality,
     "working_capital_cycle": _working_capital_cycle, "unusual_fluctuations": _unusual_fluctuations,
     "manipulation_screen": _manipulation_screen,
@@ -1093,9 +1225,19 @@ def build(tables: dict[str, dict], derived: list[dict], frame: Frame,
     if notable:
         sections.append({"heading": "Also worth noting", "findings": [finding.key for finding in notable]})
         chosen.extend(notable)
-    if len(chosen) > MAX_FINDINGS:
-        # Trim the least salient, then drop sections left empty.
-        keep = {finding.key for finding in sorted(chosen, key=lambda f: f.salience, reverse=True)[:MAX_FINDINGS]}
+    cap = max(MAX_FINDINGS, sum(1 for section in sections if section["findings"]))
+    if len(chosen) > cap:
+        # The frame's questions come first: keep each section's leading
+        # finding, then fill the remaining places by salience, and drop any
+        # section left empty.
+        keep: set[str] = set()
+        for section in sections:
+            if section["findings"] and len(keep) < cap:
+                keep.add(section["findings"][0])
+        for finding in sorted(chosen, key=lambda f: f.salience, reverse=True):
+            if len(keep) >= cap:
+                break
+            keep.add(finding.key)
         chosen = [finding for finding in chosen if finding.key in keep]
         sections = [{"heading": section["heading"],
                      "findings": [key for key in section["findings"] if key in keep]}
