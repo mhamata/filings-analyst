@@ -332,3 +332,24 @@ def test_removing_the_first_sentence_of_a_line_leaves_no_leading_space():
     text = "Heading:\nFirst sentence here. Second sentence stays. [F1]"
     edited = graph._apply_edits(text, [(9, 29)], [])
     assert edited == "Heading:\nSecond sentence stays. [F1]"
+
+
+def test_a_focus_series_is_summarised_as_a_path_not_listed(staged):
+    payload = dict(staged["facts_payload"], focus_metrics=["operating_cash_flow"])
+    text = graph._analysis_facts_for_prompt(payload, [])
+    line = next(l for l in text.splitlines() if "first, low, high, last" in l)
+    assert "8 quarters" in line
+    # At most four points are shown for eight quarters.
+    assert line.count("[F") <= 4
+    assert "never list every period" in text
+
+
+def test_an_outflow_reads_as_a_negative_amount(staged):
+    fcf = _derived(staged, "free_cash_flow")
+    # capex minus operating cash flow: the same two inputs, so the synthetic
+    # fact recomputes, with the opposite sign.
+    negative = {**fcf, "evidence_id": "D9998", "value": -fcf["value"], "inputs": list(reversed(fcf["inputs"]))}
+    payload = {**staged["facts_payload"], "derived": staged["facts_payload"]["derived"] + [negative]}
+    draft = f"Headline:\nFree cash flow was an outflow of {_billions(fcf)} in Q3 2026. [D9998]"
+    result = graph._verify_analysis({**_state(staged, draft), "facts_payload": payload})
+    assert result["omitted_sentences"] == 0, _reasons(result)

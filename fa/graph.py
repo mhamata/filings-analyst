@@ -299,7 +299,12 @@ Writing:
   percentage points; coverage, liquidity, and conversion as multiples (1.7x
   or "1.7 times"); money in billions or millions with one decimal; per-share
   figures with two decimals. Give the as-filed exact value in parentheses at
-  most once in the whole report, for the headline figure, or not at all.
+  most once in the whole report, for the headline figure, or not at all. A
+  negative amount reads "negative $8.8 billion" or "an outflow of $8.8
+  billion", never "$(8.8) billion".
+- A finding is a paragraph of 60 to 120 words with at most three sentences
+  that carry figures. A series is described by its path (where it started,
+  where it ended, where it turned), never period by period.
 - Name the company in the first sentence, then "the company" or "it". Do not
   begin consecutive sentences with the company's name or with "Management
   says"; attribute once per paragraph.
@@ -2683,17 +2688,30 @@ def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) 
             lines.append(text)
     focus = payload.get("focus_metrics") or []
     if focus:
-        lines.append("FOCUS (the user singled these out; the report must cover them, latest first):")
+        lines.append("FOCUS (the user singled these out; the report must cover them). Each series is "
+                     "summarised as its path: describe the shape in one or two sentences, citing the "
+                     "endpoints and the turning point; never list every period.")
         for key in focus:
             series = [fact for fact in derived if fact.get("key") == key] or [
                 result for result in results if result.get("metric") == key]
-            if not series:
-                continue
-            values = "; ".join(
-                f"{fact.get('period_label')} "
-                f"{_format_evidence_value(float(fact.get('value')), str(fact.get('unit')), fact.get('display'))}"
-                f" [{fact.get('evidence_id')}]" for fact in series[-12:])
-            lines.append(f"  {series[-1].get('label') or key}: {values}")
+            quarterly = [fact for fact in series if analytics.parse_label(str(fact.get("period_label")))
+                         and analytics.parse_label(str(fact.get("period_label")))[1]]
+            annual = [fact for fact in series if fact not in quarterly]
+            for name, run in (("quarters", quarterly), ("fiscal years", annual)):
+                if not run:
+                    continue
+                shown = {run[0]["evidence_id"]: run[0], run[-1]["evidence_id"]: run[-1]}
+                low = min(run, key=lambda fact: float(fact.get("value")))
+                high = max(run, key=lambda fact: float(fact.get("value")))
+                shown.setdefault(low["evidence_id"], low)
+                shown.setdefault(high["evidence_id"], high)
+                path = "; ".join(
+                    f"{fact.get('period_label')} "
+                    f"{_format_evidence_value(float(fact.get('value')), str(fact.get('unit')), fact.get('display'))}"
+                    f" [{fact.get('evidence_id')}]"
+                    for fact in sorted(shown.values(), key=lambda f: run.index(f)))
+                lines.append(f"  {series[-1].get('label') or key}, {len(run)} {name}: first, low, high, "
+                             f"last -> {path}")
     movers = payload.get("movers") or []
     if movers and not ranked:
         lines.append("LARGEST MOVERS (latest quarter, year over year): " + ", ".join(movers))
@@ -3094,7 +3112,8 @@ _COUNT_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, 
 _DECLINE_WORDS_RE = re.compile(
     r"\b(?:down|fell|falls|falling|declin\w*|decreas\w*|dropp?\w*|lower|negative|contract\w*|"
     r"shrank|shrink\w*|narrow\w*|slipp?\w*|reduc\w*|weaken\w*|erod\w*|compress\w*|"
-    r"deteriorat\w*|loss|lost|worse|below|decelerat\w*|slow\w*|cool\w*|soften\w*|eas\w*)\b",
+    r"deteriorat\w*|loss|lost|worse|below|decelerat\w*|slow\w*|cool\w*|soften\w*|eas\w*|"
+    r"outflow\w*|deficit|burn\w*)\b",
     re.IGNORECASE)
 _GROWTH_WORDS_RE = re.compile(
     r"\b(?:grew|grow\w*|rose|rise|rising|increas\w*|climb\w*|jump\w*|gain\w*|expand\w*|"
