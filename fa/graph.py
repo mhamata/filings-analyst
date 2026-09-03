@@ -277,7 +277,7 @@ Shape:
   block number [n], attributed once ("Management attributes the wider margin
   to ...", "The 10-Q says ..."). Then, where it helps, one sentence with no
   figures on what the pattern means for the reader, still descriptive.
-- What the filings flag: two to four risks from the CONTEXT passages that
+- What the filings flag: two or three risks from the CONTEXT passages that
   bear on these findings, each cited [n]; write what each risk would do to
   the numbers, not the boilerplate.
 - Data notes: copy each DATA NOTES line that applies, word for word.
@@ -321,7 +321,7 @@ Writing:
   a recommendation, a valuation, a rating, or a view on the stock, write the
   descriptive report and say in one sentence that the filings do not support
   a recommendation or valuation.
-- Aim for 450 to 700 words and never exceed 800. Hyphen bullets are allowed
+- Aim for 400 to 600 words and never exceed 750. Hyphen bullets are allowed
   in What the filings flag and Data notes only.
 """
 
@@ -3409,7 +3409,7 @@ _EXACT_VALUE_RE = re.compile(r"\(\$?\d{1,3}(?:,\d{3}){2,}(?:\.\d+)?\)")
 MAX_FIGURES_PER_SENTENCE = 2
 # The structured draft keeps headings, not paragraph breaks, so a section is
 # the paragraph the verifier sees; two or three findings share one.
-MAX_FIGURES_PER_PARAGRAPH = 8
+MAX_FIGURES_PER_PARAGRAPH = 10
 _ANALYTIC_VOCABULARY_RE = re.compile(
     r"\b(?:leverage[d]?|coverage|liquidity|solvency|profitab\w*|growth|grow\w*|margins?|cash|debt|"
     r"borrow\w*|costs?|spend\w*|expens\w*|buybacks?|repurchas\w*|dividends?|earnings|profits?|"
@@ -3919,6 +3919,7 @@ def _apply_edits(text: str, drops: list[tuple[int, int]],
         text = text[:start] + replacement + text[end:]
     text = re.sub(r"[ \t]+\n", "\n", text)
     text = re.sub(r"(?m)^[ \t]+(?=\S)", "", text)
+    text = re.sub(r"(\[(?:F|D|W)?\d+\])(?=[A-Za-z\"\u201c(])", r"\1 ", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 

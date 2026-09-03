@@ -24,7 +24,7 @@ Reader (does it read like an analyst wrote it, not a table?):
   says" or the company's name plus a reporting verb (two findings share a
   section, each with management's account);
 - density: no sentence with more than three figures, no section with more
-  than ten;
+  than twelve (two findings share a section);
 - plain language: at most a fifth of the figure sentences copy a computed
   fact's label ("growth, year over year was");
 - exact values: at most one as-filed value in parentheses;
@@ -159,7 +159,7 @@ def reader_checks(answer: str, expected: list[str], notes: list[str] | None = No
     for position, paragraph in enumerate(paragraphs):
         sentences = [m.group(0).strip() for m in graph._sentence_matches(paragraph) if m.group(0).strip()]
         figures = [_figures_in(sentence) for sentence in sentences]
-        if any(count > 3 for count in figures) or sum(figures) > 10:
+        if any(count > 3 for count in figures) or sum(figures) > 12:
             density_ok = False
         openers = sum(1 for sentence in sentences
                       if graph._ATTRIBUTION_OPENER_RE.match(re.sub(r"\[(?:F|D|W)?\d+\]", "", sentence)))

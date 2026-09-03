@@ -67,7 +67,8 @@ def test_a_balance_sheet_report_leads_with_coverage_and_explains_leverage(apple)
     net = next(finding for finding in report.findings if finding.key == "net_position")
     assert "net debt of $21.9 billion" in net.claim and "times total debt" in net.claim
     leverage = next(finding for finding in report.findings if finding.key == "leverage")
-    assert "share repurchases of" in leverage.claim and "other movements in equity" in leverage.claim
+    assert "Share repurchases over the four quarters" in leverage.claim
+    assert "Other movements in equity" in leverage.claim
     assert len(report.findings) <= findings.MAX_FINDINGS
 
 

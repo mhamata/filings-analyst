@@ -353,3 +353,18 @@ def test_an_outflow_reads_as_a_negative_amount(staged):
     draft = f"Headline:\nFree cash flow was an outflow of {_billions(fcf)} in Q3 2026. [D9998]"
     result = graph._verify_analysis({**_state(staged, draft), "facts_payload": payload})
     assert result["omitted_sentences"] == 0, _reasons(result)
+
+
+def test_edits_keep_a_space_after_a_marker_that_meets_the_next_sentence():
+    text = "Dividends climbed to $15.4 billion in FY2025. [F520] [F524]Management says the program continues. [2]"
+    edited = graph._apply_edits(text, [], [])
+    assert "[F524] Management" in edited
+    sentences = [m.group(0).strip() for m in graph._sentence_matches(edited)]
+    assert sentences[0].endswith("[F520] [F524]")
+
+
+def test_no_claim_sentence_carries_more_than_two_figures(staged):
+    for finding in staged["facts_payload"]["findings"]:
+        for match in graph._sentence_matches(finding["claim"]):
+            figures = len(graph._analysis_claims(match.group(0)))
+            assert figures <= 2, (finding["key"], match.group(0))

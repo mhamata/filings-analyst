@@ -34,7 +34,7 @@ from fa import analytics
 from fa.analytics import _Grid, parse_label, year_ago_label
 from fa.statements import STATEMENTS, line_item
 
-MAX_FINDINGS = 6
+MAX_FINDINGS = 5
 # A leftover finding (outside the frame's sections) is worth a closing
 # section only when its move is large by the company's own standards.
 _NOTABLE_MAGNITUDE = 1.5
@@ -285,8 +285,10 @@ class _Facts:
 
 
 def _history(facts: _Facts, key: str, formatter, labels: list[str]) -> list[str]:
+    """The last three points of a series: enough to show the trend, few
+    enough that a report describes it instead of reciting it."""
     return [f"{fact['period_label']} {formatter(float(fact['value']))} {_cite(fact)}"
-            for fact in facts.series(key, labels)]
+            for fact in facts.series(key, labels)][-3:]
 
 
 def _typical_move(values: list[float]) -> float:
@@ -321,10 +323,10 @@ def _net_position(f: _Facts, L: str) -> Finding | None:
     if net is None or coverage is None:
         return None
     is_net_cash = net["key"] == "net_cash"
-    claim = (f"Cash and investments of {money(liquid['value'])} {_cite(liquid)} against total debt of "
-             f"{money(debt['value'])} {_cite(debt)} leave {'net cash' if is_net_cash else 'net debt'} of "
-             f"{money(net['value'])} {_cite(net)} at the end of {L}; cash and investments equal "
-             f"{times(coverage['value'])} total debt {_cite(coverage)}.")
+    claim = (f"Cash and investments of {money(liquid['value'])} {_cite(liquid)} stood against total debt of "
+             f"{money(debt['value'])} {_cite(debt)} at the end of {L}. That leaves "
+             f"{'net cash' if is_net_cash else 'net debt'} of {money(net['value'])} {_cite(net)} in {L}, with "
+             f"cash and investments equal to {times(coverage['value'])} total debt {_cite(coverage)}.")
     evidence = [liquid["evidence_id"], debt["evidence_id"], net["evidence_id"], coverage["evidence_id"]]
     history_facts = f.series("cash_to_debt", f.years)
     values = [float(x["value"]) for x in history_facts] + [float(coverage["value"])]
@@ -379,24 +381,26 @@ def _leverage(f: _Facts, L: str) -> Finding | None:
     else:
         parts.append(f"Debt to equity was {pct(now['value'])} in {L} {_cite(now)}")
     debt_growth, equity_growth = f.fact("total_debt_yoy", L), f.fact("stockholders_equity_yoy", L)
-    if debt_growth is not None and equity_growth is not None:
-        parts[0] += (f": total debt {_grew(debt_growth['value'], 'rose', 'fell')} "
-                     f"{pct(debt_growth['value'])} year over year {_cite(debt_growth)} while shareholders' "
-                     f"equity {_grew(equity_growth['value'], 'rose', 'fell')} {pct(equity_growth['value'])} "
-                     f"{_cite(equity_growth)}")
-        evidence += [debt_growth["evidence_id"], equity_growth["evidence_id"]]
     parts[0] += "."
+    if debt_growth is not None and equity_growth is not None:
+        parts.append(f"Total debt {_grew(debt_growth['value'], 'rose', 'fell')} "
+                     f"{pct(debt_growth['value'])} year over year in {L} {_cite(debt_growth)} while shareholders' "
+                     f"equity {_grew(equity_growth['value'], 'rose', 'fell')} {pct(equity_growth['value'])} "
+                     f"{_cite(equity_growth)}.")
+        evidence += [debt_growth["evidence_id"], equity_growth["evidence_id"]]
     change = f.fact("equity_change", L)
     income, buybacks = f.fact("net_income_ttm", L), f.fact("share_repurchases_ttm", L)
     dividends, other = f.fact("dividends_paid_ttm", L), f.fact("equity_other_movements", L)
     if change is not None and income is not None and buybacks is not None and dividends is not None:
         parts.append(f"Shareholders' equity {_grew(change['value'], 'rose', 'fell')} "
-                     f"{money(change['value'])} over the four quarters to {L} {_cite(change)}: net income of "
-                     f"{money(income['value'])} {_cite(income)} against share repurchases of "
-                     f"{money(buybacks['value'])} {_cite(buybacks)} and dividends paid of "
-                     f"{money(dividends['value'])} {_cite(dividends)}"
-                     + (f", with other movements in equity of {money(other['value'])} {_cite(other)}"
-                        if other is not None else "") + ".")
+                     f"{money(change['value'])} over the four quarters to {L} {_cite(change)}, as net income of "
+                     f"{money(income['value'])} {_cite(income)} outweighed what went back to shareholders.")
+        parts.append(f"Share repurchases over the four quarters to {L} were {money(buybacks['value'])} "
+                     f"{_cite(buybacks)} and dividends paid {money(dividends['value'])} {_cite(dividends)}.")
+        if other is not None:
+            verb = "added" if float(other["value"]) >= 0 else "took"
+            parts.append(f"Other movements in equity {verb} {money(other['value'])} {_cite(other)} over the "
+                         f"four quarters to {L}.")
         evidence += [change["evidence_id"], income["evidence_id"], buybacks["evidence_id"],
                      dividends["evidence_id"]] + ([other["evidence_id"]] if other is not None else [])
     history = f.series("debt_to_equity", f.years)
@@ -447,10 +451,11 @@ def _cash_generation(f: _Facts, L: str) -> Finding | None:
     if fcf is not None:
         parts[0] += f" and free cash flow {money(fcf['value'])} {_cite(fcf)}"
         evidence.append(fcf["evidence_id"])
-    if conversion is not None:
-        parts[0] += f", {times(conversion['value'])} net income {_cite(conversion)}"
-        evidence.append(conversion["evidence_id"])
     parts[0] += "."
+    if conversion is not None:
+        parts.append(f"Operating cash flow ran at {times(conversion['value'])} net income in {L} "
+                     f"{_cite(conversion)}.")
+        evidence.append(conversion["evidence_id"])
     if ocf_ttm is not None and fcf_ttm is not None:
         parts.append(f"Over the four quarters to {L}, operating cash flow was {money(ocf_ttm['value'])} "
                      f"{_cite(ocf_ttm)} and free cash flow {money(fcf_ttm['value'])} {_cite(fcf_ttm)}.")
@@ -479,10 +484,10 @@ def _capital_return(f: _Facts, L: str) -> Finding | None:
         return None
     share = f.fact("capital_returned_to_fcf", L)
     claim = (f"In the four quarters to {L} the company returned {money(returned['value'])} to "
-             f"shareholders {_cite(returned)}, {money(buybacks['value'])} of share repurchases "
-             f"{_cite(buybacks)} and {money(dividends['value'])} of dividends paid {_cite(dividends)}"
+             f"shareholders {_cite(returned)}"
              + (f", {pct(share['value'])} of free cash flow {_cite(share)}" if share is not None else "")
-             + ".")
+             + f". Share repurchases over the four quarters to {L} were {money(buybacks['value'])} "
+             f"{_cite(buybacks)} and dividends paid {money(dividends['value'])} {_cite(dividends)}.")
     evidence = [returned["evidence_id"], buybacks["evidence_id"], dividends["evidence_id"]] + (
         [share["evidence_id"]] if share is not None else [])
     history = f.series("capital_returned_to_fcf", f.years)
@@ -508,11 +513,11 @@ def _investment(f: _Facts, L: str) -> Finding | None:
     if intensity is not None:
         claim += f", a capex intensity of {pct(intensity['value'])} of revenue {_cite(intensity)}"
         evidence.append(intensity["evidence_id"])
-    if growth is not None:
-        claim += (f", {_grew(growth['value'], 'up', 'down')} {pct(growth['value'])} from a year earlier "
-                  f"{_cite(growth)}")
-        evidence.append(growth["evidence_id"])
     claim += "."
+    if growth is not None:
+        claim += (f" Capital expenditures were {_grew(growth['value'], 'up', 'down')} {pct(growth['value'])} "
+                  f"from a year earlier in {L} {_cite(growth)}.")
+        evidence.append(growth["evidence_id"])
     history = f.series("capex_to_revenue", f.years)
     values = [float(x["value"]) for x in history] + ([float(intensity["value"])] if intensity else [])
     move = float(growth["value"]) if growth is not None else None
@@ -538,20 +543,21 @@ def _growth(f: _Facts, L: str) -> Finding | None:
         word = "growth" if float(yoy["value"]) >= 0 else "decline"
         parts[0] += f", the {_ordinal(count)} consecutive quarter of year-over-year revenue {word} {_cite(streak)}"
         evidence.append(streak["evidence_id"])
+    parts[0] += "."
     acceleration = f.fact("revenue_acceleration", L)
     if acceleration is not None:
-        parts[0] += (f"; growth {'accelerated' if float(acceleration['value']) >= 0 else 'decelerated'} by "
-                     f"{points(acceleration['value'])} versus the prior quarter {_cite(acceleration)}")
+        parts.append(f"Revenue growth {'accelerated' if float(acceleration['value']) >= 0 else 'decelerated'} by "
+                     f"{points(acceleration['value'])} versus the prior quarter in {L} {_cite(acceleration)}.")
         evidence.append(acceleration["evidence_id"])
-    parts[0] += "."
     cagr = f.fact("revenue_cagr", f.years[-1]) if f.years else None
     if cagr is not None:
         first, last = str(cagr.get("params", {}).get("from") or f.years[0]), f.years[-1]
         start, end = f.cell("revenue", first), f.cell("revenue", last)
         if start is not None and end is not None:
             parts.append(f"Revenue went from {money(start['value'])} in {first} {_cite(start)} to "
-                         f"{money(end['value'])} in {last} {_cite(end)}, a compound annual growth rate of "
-                         f"{pct(cagr['value'])} {_cite(cagr)}.")
+                         f"{money(end['value'])} in {last} {_cite(end)}.")
+            parts.append(f"That is a compound annual growth rate of {pct(cagr['value'])} for revenue over "
+                         f"{first} to {last} {_cite(cagr)}.")
             evidence += [start["evidence_id"], end["evidence_id"], cagr["evidence_id"]]
     inflection = f.fact("revenue_inflection", L)
     history = [float(x["value"]) for x in f.series("revenue_yoy", f.quarters)]
@@ -620,8 +626,8 @@ def _profitability(f: _Facts, L: str) -> Finding | None:
             piece += (f", {'up' if float(change['value']) >= 0 else 'down'} {points(change['value'])} "
                       f"from a year earlier {_cite(change)}")
             evidence.append(change["evidence_id"])
-        parts.append(piece)
-    claim = "; ".join(parts) + "."
+        parts.append(piece + ".")
+    claim = " ".join(parts)
     first_last = []
     if len(f.years) >= 2:
         for key, name in (("gross_margin", "gross margin"), ("operating_margin", "operating margin")):
@@ -663,8 +669,8 @@ def _cost_structure(f: _Facts, L: str) -> Finding | None:
             piece += (f", {'up' if float(change['value']) >= 0 else 'down'} {points(change['value'])} "
                       f"from a year earlier {_cite(change)}")
             evidence.append(change["evidence_id"])
-        parts.append(piece)
-    claim = "; ".join(parts) + "."
+        parts.append(piece + ".")
+    claim = " ".join(parts)
     rnd_growth = f.fact("rnd_yoy", L)
     if rnd_growth is not None:
         claim += (f" Research and development spending {_grew(rnd_growth['value'])} "
@@ -695,12 +701,12 @@ def _earnings_quality(f: _Facts, L: str) -> Finding | None:
         piece = (f"Diluted EPS {_grew(eps['value'])} {pct(eps['value'])} year over year in {L} {_cite(eps)} "
                  f"against net income growth of {signed_pct(income['value'])} {_cite(income)}")
         evidence += [eps["evidence_id"], income["evidence_id"]]
-        if gap is not None and shares is not None:
-            piece += (f"; per-share growth ran {'ahead of' if float(gap['value']) >= 0 else 'slower than'} "
-                      f"net income by {points(gap['value'])} {_cite(gap)}, reflecting a diluted share count "
-                      f"{'up' if float(shares['value']) >= 0 else 'down'} {pct(shares['value'])} {_cite(shares)}")
-            evidence += [gap["evidence_id"], shares["evidence_id"]]
         parts.append(piece + ".")
+        if gap is not None and shares is not None:
+            parts.append(f"Per-share growth ran {'ahead of' if float(gap['value']) >= 0 else 'slower than'} "
+                         f"net income by {points(gap['value'])} in {L} {_cite(gap)}, reflecting a diluted share "
+                         f"count {'up' if float(shares['value']) >= 0 else 'down'} {pct(shares['value'])} {_cite(shares)}.")
+            evidence += [gap["evidence_id"], shares["evidence_id"]]
     if tax is not None:
         piece = f"The effective tax rate was {pct(tax['value'])} in {L} {_cite(tax)}"
         evidence.append(tax["evidence_id"])
@@ -804,8 +810,8 @@ def build(tables: dict[str, dict], derived: list[dict], frame: Frame,
         chosen.extend(members)
     leftovers = sorted((finding for key, finding in found.items() if finding not in chosen),
                        key=lambda finding: finding.salience, reverse=True)
-    notable = [finding for finding in leftovers if finding.magnitude >= _NOTABLE_MAGNITUDE
-               or (focus_metrics and _touches_focus(finding, focus_metrics, facts))][:2]
+    notable = [finding for finding in leftovers
+               if focus_metrics and _touches_focus(finding, focus_metrics, facts)][:1]
     if notable:
         sections.append({"heading": "Also worth noting", "findings": [finding.key for finding in notable]})
         chosen.extend(notable)
