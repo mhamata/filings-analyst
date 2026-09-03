@@ -254,12 +254,27 @@ def parse_tables(text: str, block_n: int, year_end_month: int | None = None,
         header_rows: list[list[str]] = []
         rows: list[dict] = []
         group = ""
+
+        def finish_table() -> None:
+            if not rows:
+                return
+            width = max(len(r["values"]) for r in rows)
+            columns, year_hint = _columns_from(header_rows, width)
+            table_hint = hint if not year_hint else f"{hint} {year_hint}".strip()
+            periods = [_period_label_for(col, table_hint, year_end_month) for col in columns]
+            tables.append(Table(block_n, scale_word, scale, columns, periods, list(rows), table_hint))
+
         for raw in run:
             if raw.startswith("## "):
                 group = raw[3:]
                 continue
             cells = _split(raw)
-            if not rows and _is_header(cells):
+            if _is_header(cells):
+                if rows:
+                    # A segment note repeats its header for each year's block:
+                    # a header after data rows starts the next table.
+                    finish_table()
+                    header_rows, rows, group = [], [], ""
                 header_rows.append(cells)
                 continue
             values = [parse_number(c) for c in cells[1:]]
@@ -267,13 +282,7 @@ def parse_tables(text: str, block_n: int, year_end_month: int | None = None,
                 continue
             label = f"{group}: {cells[0]}" if group else cells[0]
             rows.append({"label": label, "cells": cells[1:], "values": values, "block_n": block_n})
-        if not rows:
-            continue
-        width = max(len(r["values"]) for r in rows)
-        columns, year_hint = _columns_from(header_rows, width)
-        table_hint = hint if not year_hint else f"{hint} {year_hint}".strip()
-        periods = [_period_label_for(col, table_hint, year_end_month) for col in columns]
-        tables.append(Table(block_n, scale_word, scale, columns, periods, rows, table_hint))
+        finish_table()
     return tables
 
 
@@ -331,12 +340,16 @@ def facts_from(table: Table, block: dict, company: dict, start: int) -> list[dic
     """One statement-shaped fact per numeric cell, verbatim text kept."""
     out: list[dict] = []
     counter = start
+    seen_cells: set[tuple[str, str]] = set()
     for row in table.rows:
         for column, period, cell, value in zip(table.columns, table.column_periods, row["cells"], row["values"]):
             if value is None:
                 continue
             if period is None and column.strip().lower() in ("yoy", "qoq", "ttm", "change", "% change"):
                 continue     # a change column is not a period; the growth facts cover it
+            if (row["label"], column) in seen_cells:
+                continue     # the same row twice: the prompt's marker and the fact must agree
+            seen_cells.add((row["label"], column))
             is_percent = "%" in (cell or "")
             unit = "ratio" if is_percent else "USD"
             scaled = value / 100 if is_percent else value * table.scale

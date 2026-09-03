@@ -214,3 +214,31 @@ def test_the_scale_phrase_forms_filers_use_are_all_read():
             text = f"{phrase} Q2-2025 Q3-2025 Q4-2025 Americas 178,353 167,045 160,000 Europe 111,032 101,328 100,000"
         (table,) = tables.parse_tables(text, 1, year_end_month=9)
         assert table.scale_word in ("millions", "thousands", "billions"), phrase
+
+
+def test_a_note_that_repeats_its_header_per_year_yields_one_table_per_year():
+    text = ("(in millions)\n"
+            "2025 | 2025 | 2025\nAmericas | Europe | Total\n"
+            "Net sales | 178,353 | 111,032 | 416,161\nOperating income/(loss) | 72,480 | 47,739 | 133,050\n\n"
+            "2024 | 2024 | 2024\nAmericas | Europe | Total\n"
+            "Net sales | 167,045 | 101,328 | 391,035\nOperating income/(loss) | 67,656 | 41,790 | 123,216\n\n"
+            "2023 | 2023 | 2023\nAmericas | Europe | Total\n"
+            "Net sales | 162,560 | 94,294 | 383,285\nOperating income/(loss) | 60,508 | 36,098 | 114,301\n")
+    parsed = tables.parse_tables(text, 1, year_end_month=9)
+    assert [t.column_periods[0] for t in parsed] == ["FY2025", "FY2024", "FY2023"]
+    assert all(len(t.rows) == 2 for t in parsed)
+    block = {"n": 1, "accession": "0000320193-25-000079", "form": "10-K", "cik": 320193}
+    out = tables.extract([{**block, "text": text}], {"company": "Apple Inc.", "ticker": "AAPL", "cik": 320193}, 9, "segments")
+    latest_total = next(f for f in out["facts"] if f["label"].startswith("Operating income") and f["column"] == "Total" and f["period_label"] == "FY2025")
+    assert latest_total["value"] == 133050e6
+    americas = [f for f in out["facts"] if f["label"].startswith("Operating income") and f["column"] == "Americas"]
+    assert sorted(f["period_label"] for f in americas) == ["FY2023", "FY2024", "FY2025"]
+    assert {f["value"] for f in americas} == {72480e6, 67656e6, 60508e6}
+
+
+def test_a_row_repeated_inside_one_table_yields_one_fact_per_cell():
+    table = tables.Table(1, "millions", 1e6, ["2025", "2024"], ["FY2025", "FY2024"],
+                         [{"label": "Americas", "cells": ["178,353", "167,045"], "values": [178353.0, 167045.0], "block_n": 1},
+                          {"label": "Americas", "cells": ["178,353", "167,045"], "values": [178353.0, 167045.0], "block_n": 1}])
+    facts = tables.facts_from(table, {"n": 1, "accession": "a", "form": "10-K", "cik": 1}, {"company": "Apple Inc.", "ticker": "AAPL", "cik": 1}, 1)
+    assert len(facts) == 2 and {f["column"] for f in facts} == {"2025", "2024"}
