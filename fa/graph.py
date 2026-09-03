@@ -2693,6 +2693,10 @@ def _format_evidence_value(value: float, unit: str, display: str | None = None) 
         return f"{value:+.1f} pp"
     if unit == "periods":
         return f"{int(round(value))}"
+    if unit == "days":
+        return f"{value:.0f} days"
+    if unit in ("index", "score"):
+        return f"{value:.2f}"
     if unit == "USD/shares":
         return f"{value:.2f}"
     if unit in ("USD", "shares"):
@@ -3287,6 +3291,10 @@ _PP_CLAIM_RE = re.compile(
     r"points?\b|basis\s+points?|bps\b)", re.IGNORECASE)
 _MULTIPLE_CLAIM_RE = re.compile(
     r"(?<![\d.$,])(-?\d+(?:\.\d+)?)\s*(?:x\b|times\b)", re.IGNORECASE)
+_DAYS_CLAIM_RE = re.compile(r"(?<![\d.$,])(\d{1,3}(?:\.\d+)?)\s*days?\b", re.IGNORECASE)
+_SCORE_CLAIM_RE = re.compile(
+    r"\b(?:m-?score|score|index|ratio|reading)\s+(?:of|was|is|at|came\s+to|stood\s+at|reached)?\s*"
+    r"(-?\d+\.\d{1,3})(?![\d%])", re.IGNORECASE)
 _COUNT_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
                 "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12}
 _DECLINE_WORDS_RE = re.compile(
@@ -3469,6 +3477,19 @@ def _analysis_claims(sentence: str) -> list[dict]:
             continue
         claims.append({"text": match.group(0), "kind": "multiple", "value": float(match.group(1)),
                        "start": match.start(), "end": match.end()})
+        seen.add((match.start(), match.end()))
+    for match in _DAYS_CLAIM_RE.finditer(sentence):
+        if any(start <= match.start() < end for start, end in seen):
+            continue
+        claims.append({"text": match.group(0), "kind": "days", "value": float(match.group(1)),
+                       "start": match.start(), "end": match.end()})
+        seen.add((match.start(), match.end()))
+    for match in _SCORE_CLAIM_RE.finditer(sentence):
+        span = (match.start(1), match.end(1))
+        if any(start <= span[0] < end for start, end in seen):
+            continue
+        claims.append({"text": match.group(1), "kind": "score", "value": float(match.group(1)),
+                       "start": span[0], "end": span[1]})
     return sorted(claims, key=lambda claim: claim["start"])
 
 
@@ -3502,6 +3523,15 @@ def _analysis_claim_supported(claim: dict, fact: dict, sentence: str) -> bool:
         return abs(value - fact_value) <= max(_display_half_unit(claim["text"]) * 1.0000001, 0.06)
     if unit == "periods":
         return False   # counts are checked by _count_claim_supported
+    if unit == "days":
+        if kind not in ("days", "scaled"):
+            return False
+        return abs(claim["value"] - fact_value) <= max(_display_half_unit(claim["text"]) * 1.0000001, 0.6)
+    if unit in ("index", "score"):
+        if kind not in ("score", "scaled", "multiple"):
+            return False
+        value = _signed_ratio(claim["value"], fact_value, preceding)
+        return abs(value - fact_value) <= max(_display_half_unit(claim["text"]) * 1.0000001, 0.006)
     if unit == "USD":
         if kind not in ("USD", "scaled"):
             return False

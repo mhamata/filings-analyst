@@ -136,6 +136,26 @@ OPS: dict[str, Callable[[list[float], dict], float]] = {
     "signed_diff": lambda v, p: p["sign"] * (v[0] - v[1]),
     # What the components leave unexplained: the change minus their sum.
     "residual_sum": lambda v, p: v[0] - sum(v[1:]),
+    # ---- analytical review
+    "product": lambda v, p: v[0] * v[1],
+    # (end − begin) − (added − removed): a balance roll-forward's residual.
+    "rollforward": lambda v, p: (v[0] - v[1]) - (v[2] - v[3]),
+    # balance ÷ flow × days in the period: days of sales, inventory, payables.
+    "days": lambda v, p: v[0] / v[1] * p["days"],
+    # (a ÷ b) ÷ (c ÷ d): a ratio's move against its year-ago value.
+    "ratio_of_ratios": lambda v, p: (v[0] / v[1]) / (v[2] / v[3]),
+    # asset quality index: (1 − (current assets + PP&E) ÷ total assets) now over then.
+    "aqi": lambda v, p: (1 - (v[0] + v[1]) / v[2]) / (1 - (v[3] + v[4]) / v[5]),
+    # depreciation index: (dep ÷ (dep + PP&E)) then over now.
+    "depi": lambda v, p: (v[0] / (v[0] + v[1])) / (v[2] / (v[2] + v[3])),
+    # leverage index: ((long-term debt + current liabilities) ÷ assets) now over then.
+    "lvgi": lambda v, p: ((v[0] + v[1]) / v[2]) / ((v[3] + v[4]) / v[5]),
+    # the Beneish M-score: intercept + Σ weight × index, weights in params.
+    "beneish": lambda v, p: p["intercept"] + sum(w * x for w, x in zip(p["weights"], v)),
+    # (a − b) ÷ c: the accruals ratio, (net income − operating cash flow) ÷ assets.
+    "diff_over": lambda v, p: (v[0] - v[1]) / v[2],
+    # days sales + (days inventory) − days payables.
+    "ccc": lambda v, p: (v[0] + v[1] - v[2]) if p.get("with_inventory") else (v[0] - v[1]),
 }
 
 # Lines summed over the trailing four quarters.
@@ -1056,10 +1076,11 @@ def bridge_facts(grid: _Grid, index: dict[tuple[str, str], DerivedFact], line: s
 
 
 def analyze(tables: dict[str, dict], start: int = 1,
-            change: tuple[str, str, str] | None = None) -> Analysis:
+            change: tuple[str, str, str] | None = None, review: bool = False) -> Analysis:
     """Every derived fact for the built statements, numbered D{start}...,
     plus notes, movers, headline rows, and chart series. `change` names a
-    line and two period labels whose bridge facts are added last."""
+    line and two period labels whose bridge facts are added last; `review`
+    adds the analytical review's tie-outs, indicators, and screens."""
     grid = _Grid(tables, start)
     facts: list[DerivedFact] = []
     facts += growth_facts(grid)
@@ -1081,6 +1102,11 @@ def analyze(tables: dict[str, dict], start: int = 1,
         full_index = dict(index)
         full_index.update(_by_key(facts))
         facts += bridge_facts(grid, full_index, line, earlier, later)
+    if review:
+        from fa import review as reviews
+        full_index = dict(index)
+        full_index.update(_by_key(facts))
+        facts += reviews.review_facts(grid, full_index)
     # Ids are assigned at creation, so a derived fact built on another
     # derived fact always references an id that already exists.
     return Analysis(
