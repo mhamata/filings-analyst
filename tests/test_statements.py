@@ -229,3 +229,18 @@ def test_two_alias_concepts_with_different_values_on_one_day_are_not_a_restateme
 def test_bank_only_lines_are_optional():
     assert statements.line_item("net_interest_income").optional
     assert not statements.line_item("revenue").optional
+
+
+def test_reconciliation_lines_carry_a_bridge_role_and_stay_optional():
+    from fa import statements
+    roles = {item.key: item.bridge for item in statements.items_for("cash_flow") if item.bridge}
+    assert roles["depreciation_amortization"] == "addback" and roles["share_based_compensation"] == "addback"
+    assert roles["change_receivables"] == "asset_change" and roles["change_payables"] == "liability_change"
+    assert roles["change_securities_borrowed"] == "asset_change"
+    assert roles["change_securities_loaned"] == "liability_change"
+    # Every reconciliation change line is optional: no filer tags them all,
+    # and an untagged one is never reported as a gap.
+    for item in statements.items_for("cash_flow"):
+        if item.bridge in ("asset_change", "liability_change"):
+            assert item.optional, item.key
+    assert statements.line_item("revenue").bridge == ""

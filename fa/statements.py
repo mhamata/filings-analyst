@@ -86,18 +86,25 @@ class LineItem:
     # Optional lines (bank and broker items) are not expected of every
     # filer; their absence is flagged but never reported as a gap.
     optional: bool = False
+    # How the line enters a change bridge for operating cash flow: an
+    # "addback" is a non-cash charge added to net income; an "asset_change"
+    # is filed as the increase in the asset (cash effect is its negative);
+    # a "liability_change" is filed as the increase in the liability (cash
+    # effect is itself). Empty for lines outside the reconciliation.
+    bridge: str = ""
+
+
+def _item(key, statement, label, concepts, *, kind="duration", unit="USD",
+          flow="neutral", aliases=(), spine=False, optional=False, bridge="") -> LineItem:
+    return LineItem(key, statement, label, tuple(concepts), kind, unit, flow,
+                    tuple(aliases), spine, optional, bridge)
+
 
 
 @dataclass(frozen=True)
 class Horizon:
     quarters: int = 8
     years: int = 5
-
-
-def _item(key, statement, label, concepts, *, kind="duration", unit="USD",
-          flow="neutral", aliases=(), spine=False, optional=False) -> LineItem:
-    return LineItem(key, statement, label, tuple(concepts), kind, unit, flow,
-                    tuple(aliases), spine, optional)
 
 
 LINE_ITEMS: tuple[LineItem, ...] = (
@@ -263,12 +270,86 @@ LINE_ITEMS: tuple[LineItem, ...] = (
                    "cash from operating activities", "operating cash flows")),
     _item("depreciation_amortization", "cash_flow", "Depreciation and amortization",
           ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization"],
-          aliases=("depreciation and amortization", "d&a", "depreciation")),
+          aliases=("depreciation and amortization", "d&a", "depreciation"), bridge="addback"),
     _item("share_based_compensation", "cash_flow", "Share-based compensation",
           ["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"],
-          flow="expense",
+          flow="expense", bridge="addback",
           aliases=("share-based compensation", "stock-based compensation",
                    "share based compensation", "stock based compensation", "sbc")),
+    # ---- operating cash flow reconciliation: the lines that explain why cash
+    # from operations differs from net income and why it moved. Filed as the
+    # change in the asset or liability; the bridge turns them into cash
+    # effects. Optional: no filer tags every one.
+    _item("deferred_taxes", "cash_flow", "Deferred income taxes",
+          ["DeferredIncomeTaxExpenseBenefit", "DeferredIncomeTaxesAndTaxCredits"],
+          optional=True, bridge="addback",
+          aliases=("deferred income taxes", "deferred taxes", "deferred tax")),
+    _item("other_noncash", "cash_flow", "Other non-cash items",
+          ["OtherNoncashIncomeExpense", "OtherNoncashExpense", "OtherNoncashIncome"],
+          optional=True, bridge="addback",
+          aliases=("other non-cash items", "other noncash items", "other non-cash")),
+    _item("provision_credit_losses", "cash_flow", "Provision for credit losses",
+          ["ProvisionForDoubtfulAccounts", "ProvisionForLoanLossesExpensed",
+           "ProvisionForLoanLeaseAndOtherLosses"], optional=True, bridge="addback",
+          aliases=("provision for credit losses", "provision for doubtful accounts",
+                   "credit loss provision", "loan loss provision")),
+    _item("change_receivables", "cash_flow", "Change in receivables",
+          ["IncreaseDecreaseInAccountsReceivable",
+           "IncreaseDecreaseInAccountsReceivableAndOtherOperatingAssets",
+           "IncreaseDecreaseInReceivables", "IncreaseDecreaseInOtherReceivables"],
+          optional=True, bridge="asset_change",
+          aliases=("change in receivables", "receivables", "accounts receivable",
+                   "receivables timing", "collections")),
+    _item("change_brokerage_receivables", "cash_flow", "Change in brokerage receivables",
+          ["IncreaseDecreaseInBrokerageReceivables", "IncreaseDecreaseInReceivablesFromBrokersDealersAndClearingOrganizations"],
+          optional=True, bridge="asset_change",
+          aliases=("brokerage receivables", "receivables from users", "receivables from brokers",
+                   "receivables from brokers, dealers and clearing organizations")),
+    _item("change_inventories", "cash_flow", "Change in inventories",
+          ["IncreaseDecreaseInInventories"], optional=True, bridge="asset_change",
+          aliases=("change in inventories", "inventories", "inventory build", "inventory")),
+    _item("change_securities_borrowed", "cash_flow", "Change in securities borrowed",
+          ["IncreaseDecreaseInSecuritiesBorrowed"], optional=True, bridge="asset_change",
+          aliases=("securities borrowed", "change in securities borrowed")),
+    _item("change_other_operating_assets", "cash_flow", "Change in other operating assets",
+          ["IncreaseDecreaseInOtherOperatingAssets", "IncreaseDecreaseInOtherCurrentAssets",
+           "IncreaseDecreaseInPrepaidExpense", "IncreaseDecreaseInDepositOtherAssets",
+           "IncreaseDecreaseInOtherNoncurrentAssets", "IncreaseDecreaseInPrepaidDeferredExpenseAndOtherAssets"],
+          optional=True, bridge="asset_change",
+          aliases=("other operating assets", "other current assets", "prepaid expenses",
+                   "other assets")),
+    _item("change_payables", "cash_flow", "Change in accounts payable",
+          ["IncreaseDecreaseInAccountsPayable", "IncreaseDecreaseInAccountsPayableAndAccruedLiabilities"],
+          optional=True, bridge="liability_change",
+          aliases=("accounts payable", "change in accounts payable", "payables")),
+    _item("change_payables_to_customers", "cash_flow", "Change in payables to customers",
+          ["IncreaseDecreaseInPayablesToCustomers", "IncreaseDecreaseInPayablesToBrokerDealersAndClearingOrganizations"],
+          optional=True, bridge="liability_change",
+          aliases=("payables to customers", "payables to users", "customer payables",
+                   "payables to brokers")),
+    _item("change_securities_loaned", "cash_flow", "Change in securities loaned",
+          ["IncreaseDecreaseInSecuritiesLoanedTransactions", "IncreaseDecreaseInSecuritiesLoaned"],
+          optional=True, bridge="liability_change",
+          aliases=("securities loaned", "change in securities loaned", "securities lending")),
+    _item("change_accrued_liabilities", "cash_flow", "Change in accrued liabilities",
+          ["IncreaseDecreaseInAccruedLiabilities",
+           "IncreaseDecreaseInAccruedLiabilitiesAndOtherOperatingLiabilities",
+           "IncreaseDecreaseInAccruedIncomeTaxesPayable"],
+          optional=True, bridge="liability_change",
+          aliases=("accrued liabilities", "accrued expenses", "accrued income taxes")),
+    _item("change_other_operating_liabilities", "cash_flow", "Change in other operating liabilities",
+          ["IncreaseDecreaseInOtherOperatingLiabilities", "IncreaseDecreaseInOtherCurrentLiabilities",
+           "IncreaseDecreaseInOtherNoncurrentLiabilities"],
+          optional=True, bridge="liability_change",
+          aliases=("other operating liabilities", "other current liabilities", "other liabilities")),
+    _item("change_deferred_revenue", "cash_flow", "Change in deferred revenue",
+          ["IncreaseDecreaseInDeferredRevenue", "IncreaseDecreaseInContractWithCustomerLiability"],
+          optional=True, bridge="liability_change",
+          aliases=("deferred revenue", "contract liabilities", "unearned revenue")),
+    _item("change_securities_lending_collateral", "cash_flow", "Change in securities lending collateral",
+          ["IncreaseDecreaseInCollateralHeldUnderSecuritiesLending"], optional=True,
+          bridge="liability_change",
+          aliases=("securities lending collateral", "collateral held under securities lending")),
     _item("capex", "cash_flow", "Capital expenditures",
           ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"],
           flow="outflow",
