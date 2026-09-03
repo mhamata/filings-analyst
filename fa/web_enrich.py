@@ -863,11 +863,13 @@ def enrich(question: str, grounded_answer: str, company: str,
 
     text, annotations = "", []
     got_response = False
+    final_response = None
     for tool_type in ("web_search", "web_search_preview"):
-        tool: dict = {"type": tool_type, "search_context_size": "medium"}
+        tool: dict = {"type": tool_type,
+                      "search_context_size": settings.enrich_search_context_size or "medium"}
         if tool_type == "web_search" and allowed_domains:
             tool["filters"] = {"allowed_domains": allowed_domains}
-        kwargs = dict(model=settings.gen_model, tools=[tool], input=prompt,
+        kwargs = dict(model=settings.enrich_model or settings.gen_model, tools=[tool], input=prompt,
                       # Not the general chat cap: a reasoning model spends this
                       # budget on hidden reasoning plus its own web searches
                       # before writing anything.
@@ -876,9 +878,10 @@ def enrich(question: str, grounded_answer: str, company: str,
             consume_provider_request([prompt])
             if on_partial is not None:
                 events = client.responses.create(stream=True, **kwargs)
-                text, annotations, _final = consume_stream(events, on_lines=partial)
+                text, annotations, final_response = consume_stream(events, on_lines=partial)
             else:
-                text, annotations = _collect_output(client.responses.create(**kwargs))
+                final_response = client.responses.create(**kwargs)
+                text, annotations = _collect_output(final_response)
             got_response = True
             break
         except Exception:
@@ -890,4 +893,26 @@ def enrich(question: str, grounded_answer: str, company: str,
                                       company_names=company_names, tickers=tickers), exclude_urls)
     if result:
         _cache_store(cache_key, result)
+        usage = usage_of(final_response, str(kwargs.get("model") or ""))
+        if usage:
+            # A fresh call's usage travels with the card so the answer's cost
+            # includes it; a cached card costs nothing and carries none.
+            result = {**result, "usage": usage}
     return result
+
+
+def usage_of(response, model: str) -> dict | None:
+    """Tokens and web searches of one Responses API call, or None."""
+    usage = getattr(response, "usage", None)
+    if usage is None:
+        return None
+    try:
+        details = getattr(usage, "input_tokens_details", None)
+        return {"model": model,
+                "input_tokens": int(getattr(usage, "input_tokens", 0) or 0),
+                "output_tokens": int(getattr(usage, "output_tokens", 0) or 0),
+                "cached_tokens": int(getattr(details, "cached_tokens", 0) or 0) if details is not None else 0,
+                "web_search_calls": sum(1 for item in (getattr(response, "output", None) or [])
+                                        if getattr(item, "type", "") == "web_search_call")}
+    except Exception:
+        return None

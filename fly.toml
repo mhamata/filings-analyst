@@ -18,6 +18,18 @@ primary_region = "iad"
   ALLOW_PUBLIC_INGEST = "1"
   WATCHER_ENABLED = "1"
   WEB_ENRICH = "1"
+  # OpenAI list prices per million tokens, standard tier, as published on
+  # 2026-09-03 (developers.openai.com/api/docs/pricing): the answer's cost
+  # telemetry and the operator spend guard are only as real as these.
+  GEN_INPUT_COST_PER_MILLION_TOKENS = "2.50"
+  GEN_CACHED_INPUT_COST_PER_MILLION_TOKENS = "0.25"
+  GEN_OUTPUT_COST_PER_MILLION_TOKENS = "15.00"
+  FAST_INPUT_COST_PER_MILLION_TOKENS = "0.75"
+  FAST_CACHED_INPUT_COST_PER_MILLION_TOKENS = "0.075"
+  FAST_OUTPUT_COST_PER_MILLION_TOKENS = "4.50"
+  EMBED_INPUT_COST_PER_MILLION_TOKENS = "0.02"
+  # The built-in web search tool: $10 per 1,000 calls for reasoning models.
+  WEB_SEARCH_COST_PER_CALL_USD = "0.01"
 
 [http_service]
   internal_port = 8501

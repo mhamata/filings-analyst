@@ -124,6 +124,16 @@ class Settings:
     fast_input_cost_per_million_tokens: float
     fast_output_cost_per_million_tokens: float
     embed_input_cost_per_million_tokens: float
+    # Cached input tokens are billed at a fraction of the input price; zero
+    # means "price them as ordinary input", never a guess.
+    gen_cached_input_cost_per_million_tokens: float
+    fast_cached_input_cost_per_million_tokens: float
+    # The built-in web search tool bills per call on top of the tokens.
+    web_search_cost_per_call_usd: float
+    # The web background card's model and search depth; the card is optional
+    # context, so it may run on the fast model.
+    enrich_model: str
+    enrich_search_context_size: str
     ingest_max_attempts: int
     ingest_retry_base_seconds: int
 
@@ -194,6 +204,13 @@ settings = Settings(
         os.environ.get("FAST_OUTPUT_COST_PER_MILLION_TOKENS", "0")),
     embed_input_cost_per_million_tokens=float(
         os.environ.get("EMBED_INPUT_COST_PER_MILLION_TOKENS", "0")),
+    gen_cached_input_cost_per_million_tokens=float(
+        os.environ.get("GEN_CACHED_INPUT_COST_PER_MILLION_TOKENS", "0")),
+    fast_cached_input_cost_per_million_tokens=float(
+        os.environ.get("FAST_CACHED_INPUT_COST_PER_MILLION_TOKENS", "0")),
+    web_search_cost_per_call_usd=float(os.environ.get("WEB_SEARCH_COST_PER_CALL_USD", "0")),
+    enrich_model=(os.environ.get("ENRICH_MODEL") or os.environ.get("GEN_MODEL", "gpt-5.4")).strip(),
+    enrich_search_context_size=os.environ.get("ENRICH_SEARCH_CONTEXT_SIZE", "medium").strip().lower(),
     ingest_max_attempts=int(os.environ.get("INGEST_MAX_ATTEMPTS", "3")),
     ingest_retry_base_seconds=int(
         os.environ.get("INGEST_RETRY_BASE_SECONDS", "60")),

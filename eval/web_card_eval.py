@@ -55,6 +55,19 @@ def _company_names() -> dict[str, str]:
         return {}
 
 
+def _card_cost(usage: dict | None) -> float | None:
+    """Dollars for one card at the configured prices, or None."""
+    if not usage or not usage.get("model"):
+        return None
+    from fa import pipeline
+    bucket: dict = {"models": {}}
+    pipeline.add_model_usage(bucket, str(usage["model"]), input_tokens=usage.get("input_tokens", 0),
+                             output_tokens=usage.get("output_tokens", 0), cached_tokens=usage.get("cached_tokens", 0),
+                             web_search_calls=usage.get("web_search_calls", 0))
+    cost, complete = pipeline._usage_cost(bucket)
+    return round(cost, 4) if complete and cost is not None else None
+
+
 def _judge(question: str, card_text: str) -> dict:
     model = ChatOpenAI(model=settings.fast_model).with_structured_output(CardJudgment)
     try:
@@ -102,6 +115,8 @@ def run(limit: int | None, tiers_choice: str, fresh: bool = False) -> Path:
                 "judge": _judge(row["question"], card["text"]),
                 "text": card["text"],
                 "sources": card["sources"],
+                "usage": card.get("usage"),
+                "cost_usd": _card_cost(card.get("usage")),
             })
         results.append(entry)
         print(f"{row['id']}: {'empty' if card is None else str(entry['bullets']) + ' bullets'} "
@@ -130,7 +145,13 @@ def run(limit: int | None, tiers_choice: str, fresh: bool = False) -> Path:
     }
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     path = RESULTS_DIR / f"webcard-{stamp}-{tiers_choice}.json"
-    path.write_text(json.dumps({"tiers": tiers_choice, "model": settings.gen_model,
+    costs = [r["cost_usd"] for r in results if r.get("cost_usd") is not None]
+    searches = [r["usage"]["web_search_calls"] for r in results if r.get("usage")]
+    print(f"cost per card: mean ${sum(costs) / len(costs):.4f} over {len(costs)} cards | "
+          f"web searches per card: {sum(searches) / len(searches):.1f}" if costs else "cost per card: unknown")
+    path.write_text(json.dumps({"tiers": tiers_choice, "model": settings.enrich_model or settings.gen_model,
+                                "search_context_size": settings.enrich_search_context_size,
+                                "mean_cost_usd": round(sum(costs) / len(costs), 4) if costs else None,
                                 "summary": summary, "results": results}, indent=1))
     print("\nsummary:", json.dumps(summary, indent=1))
     print("written:", path)

@@ -507,6 +507,8 @@ def _merge_usage(target: dict, message: Any, metadata: dict | None = None) -> No
     input_tokens = int(usage.get("input_tokens", usage.get("prompt_tokens", 0)) or 0)
     output_tokens = int(usage.get("output_tokens", usage.get("completion_tokens", 0)) or 0)
     total_tokens = int(usage.get("total_tokens", input_tokens + output_tokens) or 0)
+    details = usage.get("input_token_details") or usage.get("prompt_tokens_details") or {}
+    cached_tokens = int(details.get("cache_read", details.get("cached_tokens", 0)) or 0)
     response = getattr(message, "response_metadata", None) or {}
     model = str(
         response.get("model_name")
@@ -518,39 +520,70 @@ def _merge_usage(target: dict, message: Any, metadata: dict | None = None) -> No
         node = (metadata or {}).get("langgraph_node")
         model = settings.fast_model if node in {"rewrite", "analyze", "verify"} else settings.gen_model
     model_usage = target.setdefault("models", {}).setdefault(
-        model, {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0})
+        model, {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0, "cached_tokens": 0})
     for bucket, value in (("input_tokens", input_tokens),
                           ("output_tokens", output_tokens),
                           ("total_tokens", total_tokens)):
         target[bucket] = int(target.get(bucket, 0)) + value
         model_usage[bucket] += value
+    model_usage["cached_tokens"] = int(model_usage.get("cached_tokens", 0)) + cached_tokens
+    target["cached_tokens"] = int(target.get("cached_tokens", 0)) + cached_tokens
 
 
-def _model_prices(model: str) -> tuple[float, float] | None:
+def add_model_usage(target: dict, model: str, *, input_tokens: int = 0, output_tokens: int = 0,
+                    cached_tokens: int = 0, web_search_calls: int = 0) -> None:
+    """Usage from a call outside the graph (the web background card's
+    Responses API call) joins the answer's usage and cost."""
+    model_usage = target.setdefault("models", {}).setdefault(
+        model, {"input_tokens": 0, "output_tokens": 0, "total_tokens": 0, "cached_tokens": 0})
+    for bucket, value in (("input_tokens", int(input_tokens)), ("output_tokens", int(output_tokens)),
+                          ("total_tokens", int(input_tokens) + int(output_tokens))):
+        target[bucket] = int(target.get(bucket, 0)) + value
+        model_usage[bucket] = int(model_usage.get(bucket, 0)) + value
+    model_usage["cached_tokens"] = int(model_usage.get("cached_tokens", 0)) + int(cached_tokens)
+    target["cached_tokens"] = int(target.get("cached_tokens", 0)) + int(cached_tokens)
+    target["web_search_calls"] = int(target.get("web_search_calls", 0)) + int(web_search_calls)
+
+
+def _model_prices(model: str) -> tuple[float, float, float] | None:
+    """(input, output, cached input) prices per million tokens for a model
+    name as the provider reports it ("gpt-5.4-2026-03-05" is gpt-5.4); a
+    cached price of zero means cached tokens cost the input price."""
     candidates = sorted((
         (settings.gen_model, settings.gen_input_cost_per_million_tokens,
-         settings.gen_output_cost_per_million_tokens),
+         settings.gen_output_cost_per_million_tokens, settings.gen_cached_input_cost_per_million_tokens),
         (settings.fast_model, settings.fast_input_cost_per_million_tokens,
-         settings.fast_output_cost_per_million_tokens),
+         settings.fast_output_cost_per_million_tokens, settings.fast_cached_input_cost_per_million_tokens),
     ), key=lambda candidate: len(candidate[0]), reverse=True)
-    for configured_model, input_price, output_price in candidates:
+    for configured_model, input_price, output_price, cached_price in candidates:
         if model == configured_model or model.startswith(configured_model + "-"):
-            return input_price, output_price
+            return input_price, output_price, (cached_price or input_price)
     return None
 
 
 def _usage_cost(usage: dict) -> tuple[float | None, bool]:
+    """Dollars for an answer's usage: uncached input at the input price,
+    cached input at the cached price, output at the output price, plus the
+    web search tool's per-call price; None when a price is not configured."""
     total = 0.0
     for model, values in usage.get("models", {}).items():
         prices = _model_prices(model)
-        if prices is None or min(prices) <= 0:
+        if prices is None or prices[0] <= 0 or prices[1] <= 0:
             return None, False
+        input_tokens = int(values.get("input_tokens", 0))
+        cached = min(int(values.get("cached_tokens", 0) or 0), input_tokens)
         total += (
-            int(values.get("input_tokens", 0)) * prices[0]
+            (input_tokens - cached) * prices[0]
+            + cached * prices[2]
             + int(values.get("output_tokens", 0)) * prices[1]
         ) / 1_000_000
     if usage.get("total_tokens", 0) and not usage.get("models"):
         return None, False
+    calls = int(usage.get("web_search_calls", 0) or 0)
+    if calls:
+        if settings.web_search_cost_per_call_usd <= 0:
+            return None, False
+        total += calls * settings.web_search_cost_per_call_usd
     return total, True
 
 
@@ -1174,6 +1207,11 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         # A scope or advice refusal is a redirect, not an answer; it must not
         # cost the user one of the session's questions.
         _refund_question(usage_identity)
+    card_usage = (merged.get("enrichment") or {}).get("usage") if isinstance(merged.get("enrichment"), dict) else None
+    if isinstance(card_usage, dict) and card_usage.get("model"):
+        add_model_usage(usage, str(card_usage["model"]),
+                        input_tokens=card_usage.get("input_tokens", 0), output_tokens=card_usage.get("output_tokens", 0),
+                        cached_tokens=card_usage.get("cached_tokens", 0), web_search_calls=card_usage.get("web_search_calls", 0))
     result = _public_result(
         merged, context_ticker=context_ticker, started=started,
         node_timings=node_timings, first_token_ms=first_token_ms, usage=usage,

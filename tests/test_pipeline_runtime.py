@@ -915,7 +915,7 @@ def test_more_specific_fast_model_prefix_uses_fast_price(monkeypatch):
 
     prices = pipeline._model_prices("gpt-5.4-mini-2026-08-30")
 
-    assert prices == (1, 2)
+    assert prices[:2] == (1, 2)
 
 
 def test_internal_execution_failure_refunds_the_reserved_question(monkeypatch):
@@ -1027,7 +1027,7 @@ def test_usage_metadata_is_grouped_by_reported_model():
     pipeline._merge_usage(usage, message)
 
     assert usage == {
-        "input_tokens": 10, "output_tokens": 4, "total_tokens": 14,
+        "input_tokens": 10, "output_tokens": 4, "total_tokens": 14, "cached_tokens": 0,
         "models": {"gpt-test": {
-            "input_tokens": 10, "output_tokens": 4, "total_tokens": 14}},
+            "input_tokens": 10, "output_tokens": 4, "total_tokens": 14, "cached_tokens": 0}},
     }
