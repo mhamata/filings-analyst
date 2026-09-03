@@ -340,7 +340,7 @@ def ttm_facts(grid: _Grid) -> tuple[list[DerivedFact], dict[tuple[str, str], Der
                          label, aliases=("capital returned", "capital returned to shareholders",
                                          "shareholder returns", "buybacks and dividends",
                                          "repurchases and dividends", "returned to shareholders",
-                                         "capital return") + _TTM_ALIASES)
+                                         "to shareholders", "capital return") + _TTM_ALIASES)
             out.append(fact)
             index[("capital_returned_ttm", label)] = fact
     return out, index
@@ -466,7 +466,7 @@ def _amount_facts(grid: _Grid) -> tuple[list[DerivedFact], dict[tuple[str, str],
                          aliases=("capital returned", "capital returned to shareholders",
                                   "shareholder returns", "buybacks and dividends",
                                   "repurchases and dividends", "capital return",
-                                  "returned to shareholders"))
+                                  "returned to shareholders", "to shareholders"))
             out.append(fact)
             index[("capital_returned", period_label)] = fact
         cash, securities = grid.cell("cash", period_label), grid.cell("marketable_securities", period_label)

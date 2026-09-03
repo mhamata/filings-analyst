@@ -2891,7 +2891,8 @@ _COUNT_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, 
 _DECLINE_WORDS_RE = re.compile(
     r"\b(?:down|fell|falls|falling|declin\w*|decreas\w*|dropp?\w*|lower|negative|contract\w*|"
     r"shrank|shrink\w*|narrow\w*|slipp?\w*|reduc\w*|weaken\w*|erod\w*|compress\w*|"
-    r"deteriorat\w*|loss|lost|worse|below)\b", re.IGNORECASE)
+    r"deteriorat\w*|loss|lost|worse|below|decelerat\w*|slow\w*|cool\w*|soften\w*|eas\w*)\b",
+    re.IGNORECASE)
 _GROWTH_WORDS_RE = re.compile(
     r"\b(?:grew|grow\w*|rose|rise|rising|increas\w*|climb\w*|jump\w*|gain\w*|expand\w*|"
     r"fell|fall\w*|declin\w*|decreas\w*|dropp?\w*|slipp?\w*|shrank|shrink\w*|contract\w*|"
