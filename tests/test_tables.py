@@ -288,3 +288,37 @@ def test_a_pipe_table_cut_by_a_passage_boundary_continues_in_the_next_passage():
     assert abs(share["value"] - 2628 / 4459) < 1e-9
     largest = next(f for f in out["findings"] if f["title"] == "The largest lines")
     assert "58.9% of total net revenues in FY2025" in largest["claim"]
+
+
+def test_the_revenue_note_as_ingested_reads_as_one_table_with_shares_of_the_filing_total():
+    head = ("2029 | 18\n2030 | 12\nThereafter | 33\nTotal | 130\n\nNOTE 5: REVENUES\n\nDisaggregation of Revenues\n\n"
+            "The following table presents our revenues disaggregated by revenue source:\n\n"
+            "Year Ended December 31, | Year Ended December 31, | Year Ended December 31, | Year Ended December 31, | Year Ended December 31, | Year Ended December 31,\n"
+            "(in millions) | 2023 | 2023 | 2023 | 2024 | 2024 | 2024 | 2025 | 2025 | 2025\n\n"
+            "Transaction-based revenues\n\nOptions | 505 | 760 | 1,123\nCryptocurrencies | 135 | 626 | 901\nEquities | 104 | 177 | 302\n"
+            "Other | 41 | 84 | 302\nTotal transaction-based revenues | 785 | 1,647 | 2,628\n\nNet interest revenues:\n\n"
+            "Margin interest | 243 | 319 | 573\nCash Sweep | 123 | 179 | 229\nInterest expenses related to credit facilities | ( 23 ) | ( 24 ) | ( 32 )\n"
+            "Other | — | — | 4\nTotal net interest revenues | 929 | 1,109 | 1,514\n\nOther revenues:\n")
+    tail = ("expenses related to credit facilities | ( 23 ) | ( 24 ) | ( 32 )\nOther | — | — | 4\nTotal net interest revenues | 929 | 1,109 | 1,514\n\n"
+            "Other revenues:\n\nGold subscription revenues | 75 | 109 | 179\nProxy revenues | 61 | 60 | 63\nOther | 15 | 26 | 89\n"
+            "Total other revenues | 151 | 195 | 331\nTotal net revenues | 1,865 | 2,951 | 4,473\n\n\n\n"
+            "Year Ended December 31, | Year Ended December 31, | Year Ended December 31, | Year Ended December 31, | Year Ended December 31, | Year Ended December 31,\n"
+            "(in millions) | 2023 | 2023 | 2023 | 2024 | 2024 | 2024 | 2025 | 2025 | 2025\n"
+            "Interest revenue | 184 | 321 | 604\nInterest expense | ( 105 ) | ( 227 ) | ( 414 )\nSecurities lending, net | 79 | 94 | 190\n")
+    blocks = [{"n": 1, "ordinal": 478, "text": head, "accession": "a", "form": "10-K", "cik": 1},
+              {"n": 2, "ordinal": 479, "text": tail, "accession": "a", "form": "10-K", "cik": 1}]
+    out = tables.extract(blocks, {"company": "Robinhood Markets, Inc.", "ticker": "HOOD", "cik": 1}, 12, "revenue_mix")
+    kinds = [(t["block"], t["columns"][0][:14], len(t["rows"])) for t in out["tables"]]
+    assert all(t["column_periods"] == ["FY2023", "FY2024", "FY2025"] for t in out["tables"]), kinds
+    revenue = out["tables"][0]
+    labels = [r["label"] for r in revenue["rows"]]
+    assert "Transaction-based revenues: Options" in labels and "Net interest revenues: Margin interest" in labels
+    assert "Other revenues: Gold subscription revenues" in labels and "Total net revenues" in labels
+    assert not any(l.startswith("expenses related") for l in labels) and labels.count("Total net interest revenues") <= 2
+    assert not any(r["label"] in ("Thereafter", "2029") for t in out["tables"] for r in t["rows"])
+    total = next(f for f in out["facts"] if f["label"] == "Total net revenues" and f["period_label"] == "FY2025")
+    assert total["value"] == 4473e6 and total["block_n"] == 2 and total["scale"] == "millions"
+    share = next(d for d in out["derived"] if d["key"].startswith("total_transaction_based_revenues_share_of_total_net_revenues") and d["period_label"] == "FY2025")
+    assert abs(share["value"] - 2628 / 4473) < 1e-9
+    largest = next(f for f in out["findings"] if f["title"] == "The largest lines")
+    assert "Total transaction-based revenues was $2.6 billion in FY2025" in largest["claim"] and "58.8% of total net revenues" in largest["claim"]

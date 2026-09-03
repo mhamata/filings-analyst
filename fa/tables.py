@@ -261,14 +261,18 @@ def parse_tables(text: str, block_n: int, year_end_month: int | None = None,
         while j < len(lines):
             current = lines[j]
             if "|" in current:
+                found_inside = _scale_in(current)
+                if found_inside:
+                    scale_word, scale = found_inside     # "(in millions) | 2023 | 2024 | 2025"
                 run.append(current); blanks = 0
             elif not current.strip():
                 blanks += 1
                 if blanks > 2:
                     break
-            elif run and len(current.strip()) <= 80 and not current.strip().endswith((".", ":")):
-                # a group label such as "Intelligent Cloud" between row blocks
-                run.append(f"## {current.strip()}"); blanks = 0
+            elif run and len(current.strip()) <= 80 and not current.strip().endswith("."):
+                # a group label such as "Intelligent Cloud" or "Net interest
+                # revenues:" between row blocks
+                run.append(f"## {current.strip().rstrip(':')}"); blanks = 0
             else:
                 break
             j += 1
@@ -281,12 +285,21 @@ def parse_tables(text: str, block_n: int, year_end_month: int | None = None,
             if not rows:
                 return
             width = max(len(r["values"]) for r in rows)
-            if not header_rows and carry is not None and width == len(carry.columns):
-                # Rows with no header of their own in the passage after a
-                # table of the same width continue that table.
-                tables.append(Table(block_n, carry.scale_word if scale_word == "units" else scale_word,
-                                    carry.scale if scale_word == "units" else scale, list(carry.columns),
-                                    list(carry.column_periods), list(rows), carry.context, continuation=True))
+            base = tables[-1] if tables and any(tables[-1].column_periods) else carry
+            if not header_rows and base is not None and width == len(base.columns):
+                # Rows with no header of their own after a table of the same
+                # width continue that table, in this passage or the one before.
+                body = list(rows)
+                if body and body[0]["label"][:1].islower() and base is carry:
+                    body = body[1:]              # a label cut by the passage boundary
+                if not body:
+                    return
+                if base is carry:
+                    tables.append(Table(block_n, base.scale_word if scale_word == "units" else scale_word,
+                                        base.scale if scale_word == "units" else scale, list(base.columns),
+                                        list(base.column_periods), body, base.context, continuation=True))
+                else:
+                    base.rows.extend(body)
                 return
             columns, year_hint = _columns_from(header_rows, width)
             table_hint = hint if not year_hint else f"{hint} {year_hint}".strip()
@@ -783,8 +796,8 @@ def extract(blocks: list[dict], company: dict, year_end_month: int | None, kind:
     kept: list[tuple[Table, list[dict], list[dict]]] = []
     fact_start = derived_start = 1
     for index, table in enumerate(parsed):
-        if len(table.rows) < 2:
-            continue
+        if len(table.rows) < 2 or not any(table.column_periods):
+            continue                      # a fragment with no period is not a table to read
         table.key = f"t{index}"
         facts = facts_from(table, table.block, company, fact_start)
         if len(facts) < 3:
