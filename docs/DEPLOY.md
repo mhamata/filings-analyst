@@ -242,6 +242,35 @@ changed-row counts are zero. Free-text negative-feedback comments follow query
 content retention; their bounded categorical reason can remain for aggregate
 quality analysis. Full policy details are in [PRIVACY.md](PRIVACY.md).
 
+## Speed and restarts
+
+Measured on 2026-09-02 from the production machine: a new connection to the
+hosted database costs about 230 ms (TLS plus pooler authentication) while a
+query costs 4 to 7 ms, and a page render opened about twelve connections.
+Fixes in place:
+
+- **Connection pool.** `fa.db.connect()` hands out pooled connections
+  (`psycopg_pool`); `close()` returns them. `DB_POOL=0` restores direct
+  connections; `DB_POOL_MIN`, `DB_POOL_MAX` (default 8, keep below the
+  Supabase pooler's per-client limit), and `DB_POOL_MAX_IDLE_SECONDS` tune it.
+- **Cached console reads.** Overview facts, metric series, coverage, filings,
+  and the recent-filings feed are cached for one to five minutes per process.
+- **Lazy pipeline import.** LangChain, LangGraph, and the OpenAI client load
+  on the first question, not at process start.
+- **Snapshot on demand.** The company snapshot renders only while open; a
+  collapsed Streamlit expander still executes its content on every rerun.
+- **No file watching in production** (`fileWatcherType = "none"`).
+- **Blue-green deploys** (`[deploy] strategy = "bluegreen"`): the new machine
+  must pass its health check before the old one stops, so a release no longer
+  takes the UI down. Open sessions still reconnect at cutover.
+- **2 GB for the UI machine.** The process idles near 450 MB with the pipeline
+  loaded and grows per session; 1 GB left little room before the OOM killer.
+
+Remaining structural limits of the Streamlit process: one Python process per
+machine, the whole script reruns on every interaction, and the first visitor
+after a release pays the import cost. Horizontal scale means more machines
+(`fly scale count 2 --process-group app`), not threads.
+
 ## Production checklist
 
 ### v1.2 privacy migration window
