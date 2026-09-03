@@ -197,3 +197,17 @@ explained 2, attribution 2, density 1, transcription rate 0.118).
 | advice_language | 42 / 7 | echoes of the bait ("looks attractive", "a buy") | none |
 | citation_only_sentence | 0 / 2 | two bare marker lines removed | none |
 | sentence_removed (all drafts) | - / 86 | quote and passage-figure rejections on management sentences, the two naming conflicts, the two period misses | the passage binder's quote rejections |
+
+## Measured 2026-09-03: conversations (round three, `a8effd7`)
+
+Conversation benchmark (`eval/golden_conversations.jsonl`, six three-turn
+conversations asked under one session id): 5/6 pass; per turn, type 18/18
+(the second turn of every conversation is a why-did-it-change question and
+every one reached the `explain_change` bridge), compact 18/18, focused
+18/18, novelty 17/18 (one turn restated four sentences of the earlier
+answer), web-card novelty 18/18, answered 18/18; mean repeat share 1.9%,
+p50 latency 40 s. Round one at `e9a6b05` was 2/6 with type 14/18: three
+follow-ups reached the statement node as rewritten questions without the
+user's cues and fell back to the full report, and one was refused as a
+future period because "Q3 2026" was read on the calendar rather than
+Apple's fiscal calendar; both fixed at the source.
