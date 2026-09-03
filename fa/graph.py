@@ -62,6 +62,7 @@ class AnswerState(TypedDict, total=False):
     draft: str
     draft_quotes: dict             # sentence key -> verbatim quotes from CONTEXT
     draft_figures: dict            # sentence key -> declared figures (text, subject, period)
+    draft_sentences: list          # the structured sentence objects the draft was rendered from
     omitted_details: list[dict]    # removed sentences with reasons and quote coverage
     feedback: str
     retries: int
@@ -2855,9 +2856,15 @@ def generate(state: AnswerState) -> dict:
         parts.append(f"NOTE: the retrieved passages never mention {names}. If the "
                      "question is about that, say so plainly in one sentence and do "
                      "not answer a broader question instead.")
+    edits_requested = False
     if state.get("feedback"):
         parts.append("CORRECTIONS REQUIRED. The previous draft failed "
                      f"verification.\n{state['feedback']}")
+        if settings.structured_generation and state.get("draft_sentences"):
+            # A repair returns only the sentences it changes; the unchanged
+            # ones are kept verbatim, and the prompt's cached prefix holds.
+            parts.append(_REPAIR_EDITS_RULE)
+            edits_requested = True
     model = (_model(output_tokens=max(ANALYSIS_MAX_OUTPUT_TOKENS, settings.model_max_output_tokens),
                     timeout=max(ANALYSIS_REQUEST_TIMEOUT_SECONDS, settings.model_request_timeout_seconds))
              if is_analysis else _model())
@@ -2889,14 +2896,39 @@ def generate(state: AnswerState) -> dict:
         return {"draft": (response.content or "").strip(), "draft_quotes": {}}
     content = (response.content or "").strip()
     carried = dict(extracted or {})
+    if edits_requested:
+        data = _load_structured(content)
+        edits = data.get("edits") if isinstance(data, dict) else None
+        merged = (_apply_sentence_edits(state.get("draft_sentences") or [], edits)
+                  if isinstance(edits, list) else None)
+        if merged is not None:
+            figures: dict = {}
+            prose, quotes = _render_sentences(merged, figures)
+            if is_analysis:
+                prose = _normalize_report_headings(prose, (state.get("facts_payload") or {}).get("headings"))
+            _event("repair_edits", "pass", prose[:200], None, token=str(len(edits)),
+                   reason="the repair returned only the sentences it changed")
+            return {**carried, "draft": prose, "draft_quotes": quotes, "draft_figures": figures,
+                    "draft_sentences": merged}
+        if isinstance(data, dict) and isinstance(data.get("sentences"), list):
+            pass    # the model redrafted in full anyway; read it as a draft below
+        else:
+            # The edits named no sentence of the draft: one full redraft, as before.
+            _event("repair_edits", "fail", content[:200], None, token=str(len(edits) if isinstance(edits, list) else 0),
+                   reason="edits did not apply; redrafting in full")
+            messages[1] = {"role": "user", "content": "\n\n".join(part for part in parts if part != _REPAIR_EDITS_RULE)}
+            response = _invoke_with_one_retry(model, messages, state)
+            content = (response.content or "").strip()
     if settings.structured_generation:
-        figures: dict = {}
+        figures = {}
         parsed = _parse_structured_draft(content, figures)
         if parsed is not None:
             prose, quotes = parsed
             if is_analysis:
                 prose = _normalize_report_headings(prose, (state.get("facts_payload") or {}).get("headings"))
-            return {**carried, "draft": prose, "draft_quotes": quotes, "draft_figures": figures}
+            loaded = _load_structured(content) or {}
+            return {**carried, "draft": prose, "draft_quotes": quotes, "draft_figures": figures,
+                    "draft_sentences": list(loaded.get("sentences") or [])}
     if is_analysis:
         content = _normalize_report_headings(content, (state.get("facts_payload") or {}).get("headings"))
     return {**carried, "draft": content, "draft_quotes": {}, "draft_figures": {}}
@@ -3232,6 +3264,67 @@ def _sentence_key(text: str) -> str:
     return " ".join(plain.casefold().split())
 
 
+def _apply_sentence_edits(previous: list, edits: list) -> list | None:
+    """The previous draft's sentence objects with the model's edits applied:
+    each edit names one sentence by its exact text (markers aside) and gives
+    the corrected sentence object, or null to remove it. None when an edit
+    names no sentence, so the caller can fall back to a full redraft."""
+    def key_of(item) -> str:
+        text = item.get("text") if isinstance(item, dict) else item
+        return _sentence_key(str(text or ""))
+    current = [dict(item) if isinstance(item, dict) else {"text": str(item)} for item in previous]
+    keys = [key_of(item) for item in current]
+    for edit in edits:
+        if not isinstance(edit, dict):
+            return None
+        target = _sentence_key(str(edit.get("replace") or edit.get("old") or ""))
+        if not target:
+            return None
+        matches = [i for i, key in enumerate(keys) if key == target]
+        if not matches:
+            head = target[:40]
+            matches = [i for i, key in enumerate(keys) if key.startswith(head)]
+        if len(matches) != 1:
+            return None
+        index = matches[0]
+        replacement = edit.get("sentence", edit.get("with"))
+        if replacement in (None, "", {}):
+            current[index] = None
+            keys[index] = ""
+            continue
+        if isinstance(replacement, str):
+            replacement = {"text": replacement}
+        if not isinstance(replacement, dict) or not str(replacement.get("text") or "").strip():
+            return None
+        current[index] = replacement
+        keys[index] = key_of(replacement)
+    kept = [item for item in current if item is not None]
+    return kept or None
+
+
+_REPAIR_EDITS_RULE = (
+    "RESPONSE FORMAT FOR THIS CORRECTION: return a JSON object {\"edits\": [...]} and nothing else. "
+    "Each edit is {\"replace\": \"<the exact text of one sentence of PREVIOUS DRAFT, without its [markers]>\", "
+    "\"sentence\": <the corrected sentence object in the shape of rule 10>} or, to remove the sentence, "
+    "{\"replace\": \"<its exact text>\", \"sentence\": null}. List only the sentences you change or remove; "
+    "every other sentence is kept exactly as it is, so never return the whole draft. To fix a citation, "
+    "return the same words with the right markers.")
+
+
+def _load_structured(content: str) -> dict | None:
+    """The model's JSON object, fenced or bare, or None when it is not JSON."""
+    import json
+    text = (content or "").strip()
+    fence = re.match(r"^```(?:json)?\s*(.*?)\s*```$", text, re.DOTALL)
+    if fence:
+        text = fence.group(1)
+    try:
+        data = json.loads(text)
+    except (TypeError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def _parse_structured_draft(content: str, figures_out: dict | None = None
                             ) -> tuple[str, dict[str, list[dict]]] | None:
     """Render the model's JSON sentences to cited prose.
@@ -3241,18 +3334,17 @@ def _parse_structured_draft(content: str, figures_out: dict | None = None
     become an empty answer. figures_out, when given, receives the declared
     figures per sentence key.
     """
-    import json
-    text = content.strip()
-    fence = re.match(r"^```(?:json)?\s*(.*?)\s*```$", text, re.DOTALL)
-    if fence:
-        text = fence.group(1)
-    try:
-        data = json.loads(text)
-    except (TypeError, ValueError):
-        return None
+    data = _load_structured(content)
     sentences = data.get("sentences") if isinstance(data, dict) else None
     if not isinstance(sentences, list) or not sentences:
         return None
+    return _render_sentences(sentences, figures_out)
+
+
+def _render_sentences(sentences: list, figures_out: dict | None = None
+                      ) -> tuple[str, dict[str, list[dict]]]:
+    """Cited prose, quotes by sentence key, and (into figures_out) declared
+    figures by sentence key, from a list of sentence objects."""
     prose = ""
     last_was_heading = False
     quotes_by_key: dict[str, list[dict]] = {}
