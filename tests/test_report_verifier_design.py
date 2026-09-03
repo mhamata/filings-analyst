@@ -266,3 +266,53 @@ def test_the_repair_brief_explains_each_style_note(staged):
                  "2 exact as-filed values", 'but the sentence calls it "revenue"',
                  "and the paragraph names none", "interpretation with no verified"):
         assert graph._repair_hint(note) != "correct or remove this statement", note
+
+
+# ------------------------------------------------------------- prompt --
+
+def test_the_report_system_prompt_names_the_company_once_and_lets_interpretation_go_uncited():
+    assert graph._SENTENCE_LEVEL_NAMING in graph.GENERATE_SYSTEM
+    assert graph._EVERY_SENTENCE_CITED in graph.STRUCTURED_OUTPUT_RULE
+    system = graph.report_system(structured=True)
+    assert "In every sentence containing a structured figure" not in system
+    assert "name the company in the first sentence" in system
+    assert "interprets the figures before it carry none" in system
+    assert "REPORT FORMAT (statement analysis)" in system
+    prose = graph.report_system(structured=False)
+    assert '"citations"' not in prose and "REPORT FORMAT" in prose
+
+
+def test_fact_descriptions_read_value_first_with_nothing_to_transcribe(staged):
+    text = graph._analysis_facts_for_prompt(staged["facts_payload"], [])
+    ttm = _derived(staged, "operating_cash_flow_ttm")
+    assert (f"[{ttm['evidence_id']}] = net cash from operating activities summed over the four "
+            f"quarters to Q3 2026") in text
+    growth = _derived(staged, "total_debt_yoy")
+    assert f"[{growth['evidence_id']}] = year-over-year growth in total debt for Q3 2026" in text
+    # No line in the block starts with a label followed by its period and a colon.
+    assert not any(graph._LABEL_TRANSCRIPTION_RE.search(line) for line in text.splitlines()
+                   if line.strip().startswith("-"))
+
+
+def test_transcribed_labels_are_recognised_with_or_without_their_period():
+    for text in ("Apple's Net income, trailing four quarters, Q3 2026 was $128.9 billion",
+                 "total debt growth, year over year, Q3 2026 was -17.1%",
+                 "Revenue growth, year over year was 16.4%",
+                 "operating cash flow to total debt, Q3 2026 was 1.74 times"):
+        assert graph._LABEL_TRANSCRIPTION_RE.search(text), text
+    for text in ("Revenue grew 16.4% year over year in Q3 2026",
+                 "A year of operating cash flow covers the debt 1.7 times",
+                 "R&D as a share of revenue was 10.7%"):
+        assert not graph._LABEL_TRANSCRIPTION_RE.search(text), text
+
+
+def test_a_long_report_comes_back_for_shortening_once(staged):
+    revenue = _cell(staged, "revenue")
+    filler = " ".join(["The pattern holds across the horizon and the reader should weigh it."] * 60)
+    draft = (f"Headline:\nApple's revenue came to {_billions(revenue)} in Q3 2026. [{revenue['evidence_id']}] "
+             f"{filler}")
+    first, events = _verify(staged, draft, retries=0)
+    assert "the report runs to" in (first.get("feedback") or "")
+    assert any(e["rule"] == "report_length" and e["decision"] == "fail" for e in events)
+    second, _events = _verify(staged, draft, retries=1)
+    assert second.get("verification_failed") is False and "came to" in second["answer"]

@@ -30,7 +30,7 @@ GRADABLE = ("figure_bound", "count_bound", "name_in_passage", "quote_verbatim",
             "sentence_removed", "web_figure_rule", "web_source_tier",
             "derived_value", "derived_period", "derived_inputs", "advice_language",
             "citation_only_sentence", "figure_named", "interpretation", "figure_density",
-            "attribution_repeat", "label_transcription", "exact_values")
+            "attribution_repeat", "label_transcription", "exact_values", "report_length")
 
 JUDGE_SYSTEM = """You audit an automatic verifier for SEC filing answers. You are shown one
 sentence from a draft answer, one token the verifier examined, the rule that
@@ -85,6 +85,8 @@ RULE_QUESTIONS = {
                           "opener of more than one sentence where one attribution would do?",
     "label_transcription": "Does the sentence copy a computed fact's label (\"growth, year over year "
                            "was\") instead of saying in plain words what the figure measures?",
+    "report_length": "Is the report longer than a reader needs to get the answer and its reasons? "
+                     "Answer yes if a section repeats what another already said.",
     "exact_values": "Does the report show more than one exact as-filed value in parentheses "
                     "where rounded figures would read better?",
     "citation_only_sentence": "Is the sentence nothing but citation markers with no words? Answer "

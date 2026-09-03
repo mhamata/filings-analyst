@@ -232,6 +232,30 @@ shortest span that supports the sentence (one clause or table row, under
 200 characters). A list item's text starts with "- "; a heading's text ends
 with ":"."""
 
+_SENTENCE_LEVEL_NAMING = ("In every sentence containing a structured figure,\n"
+                          "   name the company, metric, and exact period end (or SEC frame) so the verifier\n"
+                          "   can bind company, metric, period, value, and filing source without guessing.")
+_REPORT_NAMING = ("In a statement report, name the company in the first sentence\n"
+                  "   only; a figure keeps its marker and names its period unless the paragraph\n"
+                  "   already did, and what it measures may be said in plain words.")
+_EVERY_SENTENCE_CITED = "Every sentence carries at least one citation."
+_REPORT_SENTENCES_CITED = ("Every sentence that states a figure or draws on a passage carries a "
+                           "citation; a heading, a copied data note, and a sentence that only "
+                           "interprets the figures before it carry none (\"citations\": []).")
+
+
+def report_system(structured: bool) -> str:
+    """The system prompt for a statement report: the base rules with the
+    per-sentence company naming replaced by the report's own, the report
+    format, and (for JSON drafts) the output rule that lets interpretation
+    go uncited."""
+    base = GENERATE_SYSTEM.replace(_SENTENCE_LEVEL_NAMING, _REPORT_NAMING)
+    system = f"{base}\n{ANALYSIS_REPORT_RULES}"
+    if structured:
+        system = f"{system}\n{STRUCTURED_OUTPUT_RULE.replace(_EVERY_SENTENCE_CITED, _REPORT_SENTENCES_CITED)}"
+    return system
+
+
 ANALYSIS_REPORT_RULES = """REPORT FORMAT (statement analysis). You are writing for a reader who
 wants to know what the numbers mean, not a transcript of them. The FINDINGS
 block lists, in ranked order, what the statements show, each with the facts
@@ -265,7 +289,12 @@ Writing:
   of the form "X was A in P, up from B in P2" without saying why it matters.
 - A level is never a reason. Reasons are changes and their drivers ("debt to
   equity fell because equity rebuilt while debt was repaid"), or what
-  management attributes them to.
+  management attributes them to. Never write "strong because X in Q3 2026 was
+  $Y": state the relationship instead ("cash of $146.5 billion against debt of
+  $84.3 billion leaves $62.2 billion of net cash").
+- Do not copy the fact descriptions from FINDINGS into sentences; say the same
+  thing the way you would to a colleague ("a year of operating cash flow
+  covers the debt 1.7 times"), and write the company's name once.
 - Growth and margins as percentages with one decimal (16.4%); margin moves in
   percentage points; coverage, liquidity, and conversion as multiples (1.7x
   or "1.7 times"); money in billions or millions with one decimal; per-share
@@ -2358,10 +2387,14 @@ def generate(state: AnswerState) -> dict:
                      f"verification.\n{state['feedback']}")
     model = (_model(output_tokens=max(ANALYSIS_MAX_OUTPUT_TOKENS, settings.model_max_output_tokens))
              if is_analysis else _model())
-    system = GENERATE_SYSTEM + (f"\n{ANALYSIS_REPORT_RULES}" if is_analysis else "")
+    if is_analysis:
+        system = report_system(settings.structured_generation)
+    else:
+        system = GENERATE_SYSTEM
     if settings.structured_generation:
         model = model.bind(response_format={"type": "json_object"})
-        system = f"{system}\n{STRUCTURED_OUTPUT_RULE}"
+        if not is_analysis:
+            system = f"{system}\n{STRUCTURED_OUTPUT_RULE}"
     messages = [
         {"role": "system", "content": system},
         {"role": "user", "content": "\n\n".join(parts)},
@@ -2377,8 +2410,8 @@ def generate(state: AnswerState) -> dict:
         prose_model = (_model(output_tokens=max(ANALYSIS_MAX_OUTPUT_TOKENS, settings.model_max_output_tokens))
                        if is_analysis else _model())
         response = prose_model.invoke([
-            {"role": "system", "content": GENERATE_SYSTEM + (
-                f"\n{ANALYSIS_REPORT_RULES}" if is_analysis else "")}, messages[1]])
+            {"role": "system", "content": report_system(False) if is_analysis else GENERATE_SYSTEM},
+            messages[1]])
         return {"draft": (response.content or "").strip(), "draft_quotes": {}}
     content = (response.content or "").strip()
     if settings.structured_generation:
@@ -2486,6 +2519,45 @@ def _format_evidence_value(value: float, unit: str, display: str | None = None) 
     return f"{value:g}"
 
 
+def _describe_fact(fact: dict) -> str:
+    """A fact's label as a person would say it, with its period: "net income
+    summed over the four quarters to Q3 2026", "year-over-year growth in
+    revenue for Q3 2026", "total assets at the end of Q3 2026". The label
+    itself never appears label-first, so there is nothing to transcribe."""
+    label = str(fact.get("label") or fact.get("metric") or "").strip()
+    period = str(fact.get("period_label") or fact.get("end") or "")
+    lowered = label[:1].lower() + label[1:] if label[:2] != "R&" and label[:3] not in ("EPS", "SG&") else label
+    if ", trailing four quarters" in lowered:
+        base = lowered.replace(", trailing four quarters", "")
+        return f"{base} summed over the four quarters to {period}"
+    if " growth, year over year" in lowered:
+        base = lowered.replace(" growth, year over year", "")
+        return f"year-over-year growth in {base} for {period}"
+    if " growth, quarter over quarter" in lowered:
+        base = lowered.replace(" growth, quarter over quarter", "")
+        return f"growth in {base} from the prior quarter, {period}"
+    if " growth minus " in lowered:
+        return f"{lowered} for {period} (positive: the first grew faster)"
+    if " change, year over year" in lowered:
+        base = lowered.replace(" change, year over year", "")
+        return f"move in {base} from a year earlier, {period}, in percentage points"
+    if "compound annual growth rate" in lowered:
+        return lowered
+    if " growth acceleration versus the prior quarter" in lowered:
+        base = lowered.replace(" growth acceleration versus the prior quarter", "")
+        return f"change in the {base} growth rate versus the prior quarter, {period}, in points"
+    if lowered.startswith("share of fiscal"):
+        return lowered
+    if lowered.startswith("consecutive quarters"):
+        return f"{lowered}, counted through {period}"
+    if str(fact.get("kind")) in ("margin", "expense_ratio", "rate", "conversion", "leverage",
+                                 "liquidity", "coverage"):
+        return f"{lowered} in {period}"
+    if str(fact.get("statement")) == "balance" or fact.get("period_kind") == "quarter" and not fact.get("start"):
+        return f"{lowered} at the end of {period}"
+    return f"{lowered} in {period}"
+
+
 def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) -> str:
     """The evidence block for a statement report: the frame's question and
     section headings, the ranked findings with their facts, history, and
@@ -2532,9 +2604,8 @@ def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) 
             return None
         value = _format_evidence_value(float(fact.get("value")), str(fact.get("unit")),
                                        fact.get("display"))
-        name = fact.get("label") or fact.get("metric")
-        formula = f"; formula: {fact['formula']}" if fact.get("formula") else ""
-        return f"{name}, {fact.get('period_label')}: {value} [{fact_id.upper()}]{formula}"
+        formula = f" (formula: {fact['formula']})" if fact.get("formula") else ""
+        return f"{value} [{fact_id.upper()}] = {_describe_fact(fact)}{formula}"
 
     ranked = payload.get("findings") or []
     matched = findings.match_passages(ranked, blocks or []) if ranked else {}
@@ -3296,11 +3367,14 @@ _ATTRIBUTION_RE = re.compile(
 # A sentence that copies a derived fact's label instead of saying what the
 # figure measures: the signature of a transcribed table.
 _LABEL_TRANSCRIPTION_RE = re.compile(
-    r"growth,\s+(?:year\s+over\s+year|quarter\s+over\s+quarter)\s+(?:was|of|in)\b|"
+    r"(?:growth|change),\s+(?:year\s+over\s+year|quarter\s+over\s+quarter)(?:,\s*(?:q[1-4]\s*\d{4}|fy\d{4}))?"
+    r"\s+(?:was|were|of|in|at|came|stood)\b|"
     r"compound\s+annual\s+growth\s+rate,\s+fy\d{4}\s+to\s+fy\d{4}|"
-    r"change,\s+year\s+over\s+year\s+(?:was|of)\b|\btrailing\s+four\s+quarters\s+was\b|"
-    r"\bgrowth\s+acceleration\s+versus\s+the\s+prior\s+quarter\b",
+    r"\btrailing\s+four\s+quarters(?:,\s*(?:q[1-4]\s*\d{4}|fy\d{4}))?\s+(?:was|were|at|of|came|stood)\b|"
+    r"\bgrowth\s+acceleration\s+versus\s+the\s+prior\s+quarter\b|"
+    r"\b(?:as\s+a\s+share\s+of\s+revenue|to\s+total\s+debt|to\s+equity|to\s+assets),\s*(?:q[1-4]\s*\d{4}|fy\d{4})\s+(?:was|were)\b",
     re.IGNORECASE)
+MAX_REPORT_WORDS = 700
 _ATTRIBUTION_OPENER_RE = re.compile(
     r"^\s*(?:[-*\u2022]\s*)?(?:management|the\s+company|the\s+filing|the\s+10-[qk]|it|"
     r"[A-Z][A-Za-z&'.]+(?:\s+[A-Z][A-Za-z&'.]+){0,2})\s+(?:says?|said|notes?|noted|attributes?|"
@@ -3712,6 +3786,14 @@ def _verify_analysis(state: AnswerState) -> dict:
         unsupported.append(reason)
         _event("interpretation", "fail", sentence, None, token=plain[:40], reason=reason)
         withhold(match, sentence, [reason], plain)
+    words = len(re.sub(r"\[(?:F|D|W)?\d+\]", "", draft).split())
+    if words > MAX_REPORT_WORDS:
+        style.append(f"the report runs to {words} words; cut it below {MAX_REPORT_WORDS - 100} by dropping "
+                     f"the least telling figures, not the explanations")
+        _event("report_length", "fail", draft[:200], None, token=str(words),
+               reason=f"{words} words, cap {MAX_REPORT_WORDS}")
+    else:
+        _event("report_length", "pass", draft[:200], None, token=str(words))
     exact_values = len(_EXACT_VALUE_RE.findall(draft))
     if exact_values > 1:
         style.append(f"{exact_values} exact as-filed values in parentheses; keep one, in the headline")
@@ -4277,6 +4359,7 @@ _REPAIR_HINTS = (
     ("opens more than one", "attribute once, then continue without \"Management says\""),
     ("copied a label", "say what the figure measures in plain words; the marker does the binding"),
     ("exact as-filed values", "keep one exact value, in the headline, and round the rest"),
+    ("the report runs to", "shorten every section; keep the point, the two best figures, and management's account"),
     ("but the sentence calls it", "name the figure by what its marker measures, or cite the fact for what you named"),
     ("the paragraph names none", "name the period (Q3 2026, FY2025, the four quarters to Q3 2026)"),
     ("interpretation with no verified", "put the sentence after the evidence it interprets, or cite a passage"),

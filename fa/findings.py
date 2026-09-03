@@ -34,10 +34,10 @@ from fa import analytics
 from fa.analytics import _Grid, parse_label, year_ago_label
 from fa.statements import STATEMENTS, line_item
 
-MAX_FINDINGS = 7
+MAX_FINDINGS = 6
 # A leftover finding (outside the frame's sections) is worth a closing
 # section only when its move is large by the company's own standards.
-_NOTABLE_MAGNITUDE = 1.0
+_NOTABLE_MAGNITUDE = 1.5
 
 
 @dataclass
