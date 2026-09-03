@@ -1,5 +1,14 @@
 # Handoff: statement analysis ("analyst report") build
 
+**Outcome (2026-09-03):** built as designed, commits `7199135` through the
+statement-analysis series ending in `1c157a5`, deployed as Fly release v37.
+Modules: `fa/statements.py`, `fa/analytics.py`, `ui/report.py`,
+`eval/analysis_grader.py`, `eval/golden_analysis.jsonl`; graph node
+`statement_analysis`; verifier `_verify_analysis` with rules 24 to 28 in
+`docs/VERIFIER-RULES.md`. Results and residuals are recorded in
+`docs/SHIPPED.md` and section 9 of `docs/DECISIONS-v1.2.md`. The rest of
+this file is the original brief, kept as the design record.
+
 Written 2026-09-02 at the end of a long session. The next chat builds this
 feature start to finish. Read this file, then `CLAUDE.md`, then the memory file
 at `~/.claude/projects/-Users-zazu-Desktop-Projects-Stock-Filing-app/memory/filings-analyst-project.md`.

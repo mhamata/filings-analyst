@@ -117,3 +117,26 @@ statement node records `route_fallback` when a filer tags nothing.
 | citation_required | 127 / 0 | 1 correct rejection | none |
 | attribution_person | - | 2 correct rejections (Satya Nadella) | none |
 
+## Measured 2026-09-03: statement analysis (round two, `1c157a5`)
+
+Analysis benchmark (`eval/golden_analysis.jsonl`, 25 reports, one run):
+24/25 on the strict composite, 25/25 answered on the analysis route, figures
+bound 1007/1007, cited values recomputed 971/971, citations present 25/25,
+advice-baited questions descriptive 5/5, 67 sentences withheld from the final
+reports (median report 596 words, p50 latency 49 s). Round one at `868c6f4`
+was 11/25 (headings written mid-line, a 40-citation cap, model refusals of
+advice-baited questions, and a three-statement report over the output cap);
+every fix is in `1c157a5`. Decision counts below include the repair drafts
+the verifier sent back, so a fail here is often a sentence the redraft fixed.
+
+| Rule | Pass / fail decisions in 25 reports | What the fails were | Next target |
+|---|---|---|---|
+| derived_value | 670 / 10 | figures the model computed itself (a sum of two cells, the low end of a range) or thresholds ("above 1.0x") | a derived fact for a range's low and high; accept round thresholds as comparisons, not figures |
+| fact_value | 400 / 2 | as above for cells | same |
+| derived_inputs | fails 32 (passes under derived_value) | the line named two sentences earlier, or "R&D intensity" for a ratio alias not in the list | widen the carry to a paragraph when every fact in it shares one line; add aliases as they appear |
+| fact_metric | fails 86 (passes under fact_value) | as above for cells (a table-like run of periods with the line named once) | same |
+| derived_period / fact_period | fails 15 / 9 (passes are recorded under the value rules) | a period stated as the quarter's end month only, or a run of periods with one label | add "the June 2026 quarter" forms |
+| advice_language | 58 / 8 | echoes of the bait ("looks attractive", "bullish sign", "buy or sell recommendation"); one negated mention ("the filings do not mention a bullish sign") | exempt a negated mention |
+| citation_only_sentence | 0 / 0 | none in this run | none |
+| sentence_removed (all drafts) | - / 321 | quote 137, line not named 98, passage figure 42, no citation 22, period not named 8, recommendation 8, figure not a cited fact 6 | the passage binder's quote and figure rejections in "What management says" are the largest correct-content loss |
+
