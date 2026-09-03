@@ -143,3 +143,28 @@ def test_the_balance_sheet_ties_against_the_filers_own_total_when_liabilities_ar
                    for k, v in rebuilt.items()}
     note = review.screen_note(without_sga)
     assert note and "selling, general and administrative" in note
+
+
+
+def test_the_auditor_guarantee_fetches_only_when_no_block_describes_a_matter(monkeypatch):
+    from fa import graph, review
+    calls = []
+
+    class FakeRetriever:
+        def __init__(self, **kwargs):
+            calls.append(kwargs)
+
+        def invoke(self, query):
+            return []
+
+    monkeypatch.setattr(graph, "LexicalFilingRetriever", FakeRetriever)
+    described = [{"text": "Loss Contingencies Description of the Matter The Company is subject to claims ..."}]
+    assert graph._auditor_guarantee({"question_type": "analytical_review"}, [1652044], None, described, 3) == []
+    assert calls == []
+    boilerplate = [{"text": "we are not, by communicating the critical audit matter below, providing a separate opinion"}]
+    assert graph._auditor_guarantee({"question_type": "analytical_review"}, [1652044], ["0001652044-26-000012"], boilerplate, 3) == []
+    assert [c["accessions"] for c in calls] == [["0001652044-26-000012"], None]
+    assert graph._auditor_guarantee({"question_type": "explain_change"}, [1652044], None, boilerplate, 3) == []
+    assert review.CAM_DESCRIPTION_RE.search("How the Critical Audit Matter Was Addressed in the Audit")
+    assert review.CAM_DESCRIPTION_RE.search("The following are the primary procedures we performed to address this critical audit matter")
+    assert review.SEARCH_QUERIES[0].startswith("{company} critical audit matters: description of the matter")

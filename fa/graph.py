@@ -2257,6 +2257,36 @@ def _entity_guarantee(question: str, analysis: dict, ciks: list[int] | None,
     return added, absent, _entity_hints(terms, list(blocks) + added)
 
 
+def _auditor_guarantee(analysis: dict, ciks: list[int] | None, accessions: list[str] | None,
+                       blocks: list[dict], next_n: int) -> list[dict]:
+    """An analytical review reads the auditor's critical audit matters, and
+    the passage that describes a matter ranks below the report's boilerplate
+    (which says "critical audit matter" more often). When no retrieved block
+    carries a description, the describing passages are fetched lexically."""
+    if analysis.get("question_type") != "analytical_review" or not ciks:
+        return []
+    if any(review.CAM_DESCRIPTION_RE.search(str(block.get("text") or "")) for block in blocks):
+        return []
+    documents: list = []
+    for scope in ((accessions,) if accessions else ()) + (None,):
+        try:
+            documents = [d for d in LexicalFilingRetriever(k=20, ciks=ciks, accessions=scope).invoke("critical audit matter")
+                         if review.CAM_DESCRIPTION_RE.search(d.page_content or "")]
+        except Exception:
+            documents = []
+        if documents:
+            break
+    if not documents:
+        return []
+    added: list[dict] = []
+    for block in _block_dicts(expand_parents(documents[:2], budget_tokens=1500)):
+        block["n"] = next_n
+        next_n += 1
+        block["header"] = f"{block['header']} | auditor's report"
+        added.append(block)
+    return added
+
+
 def _closest_to_question(question: str, documents: list, question_words: set[str]) -> list:
     if len(documents) < 2:
         return list(documents)
@@ -2365,6 +2395,7 @@ def retrieve(state: AnswerState) -> dict:
         state["standalone_question"], analysis, ciks, accessions, block_dicts,
         next_n=len(block_dicts) + 1)
     block_dicts.extend(entity_blocks)
+    block_dicts.extend(_auditor_guarantee(analysis, ciks, accessions, block_dicts, next_n=len(block_dicts) + 1))
     background = _business_background(
         embeddings, ciks, state["standalone_question"],
         next_n=len(block_dicts) + 1,

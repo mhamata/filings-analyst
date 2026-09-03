@@ -387,11 +387,23 @@ def is_review_question(question: str) -> bool:
 DISCLAIMER = ("Analytical review of filed statements, not an audit: it gives no assurance, and a screen "
               "indicator is a statistical flag, not evidence.")
 SEARCH_QUERIES = (
-    "{company} critical audit matters report of independent registered public accounting firm",
+    # The auditor's boilerplate mentions "critical audit matter" more often
+    # than the matter's own description does; the query names the
+    # description's headings (EY, PwC, Deloitte, KPMG wordings).
+    "{company} critical audit matters: description of the matter, how we addressed the matter in our audit, "
+    "procedures performed",
     "{company} material weakness internal control over financial reporting changes in accounting "
     "policies and estimates",
     "{company} restatement related party transactions commitments and contingencies",
 )
+
+
+# The passage that describes a critical audit matter, as the four large
+# firms head it; the boilerplate before it only says one exists.
+CAM_DESCRIPTION_RE = re.compile(
+    r"description of the matter|how we addressed the matter|how our audit addressed|"
+    r"how the critical audit matter was addressed|procedures we performed to address|"
+    r"primary procedures we performed|addressing the matter", re.IGNORECASE)
 
 
 SCREEN_LINES = ("receivables", "revenue", "gross_profit", "total_current_assets", "ppe_net", "total_assets",
