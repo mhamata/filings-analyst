@@ -809,12 +809,33 @@ def _question_requests_call_transcript(question: str) -> bool:
     )
 
 
-def _question_person_attribution(question: str):
+def _question_person_attribution_raw(question: str):
     for pattern in _QUESTION_PERSON_ATTRIBUTION_PATTERNS:
         match = pattern.search(question)
         if match and not _COLLECTIVE_SUBJECT_RE.search(match.group("speaker")):
             return match
     return None
+
+
+_FILING_SPEAKER_RE = re.compile(
+    r"\b(?:auditors?|independent (?:registered )?public accounting firm|management|the board|directors|"
+    r"the company|the filing|the 10-k|the 10-q)\b|"
+    r"\b(?:ernst\s*&\s*young|ey|pricewaterhousecoopers|pwc|deloitte|kpmg|grant thornton|bdo)\b",
+    re.IGNORECASE)
+
+
+def _question_person_attribution(question: str):
+    """A question about what a named person said asks for a transcript the
+    corpus lacks; a question about what the auditor, management, or the
+    board flagged asks about the filing itself and is no such request."""
+    match = _question_person_attribution_raw(question)
+    if match is None:
+        return None
+    speaker = match.group("speaker") if "speaker" in match.re.groupindex else match.group(0)
+    if _FILING_SPEAKER_RE.search(speaker or ""):
+        return None
+    return match
+
 
 
 def _question_requests_person_attribution(question: str) -> bool:
@@ -4273,6 +4294,18 @@ def _verify_analysis(state: AnswerState) -> dict:
             removed = {str(detail.get("sentence") or ""): detail
                        for detail in sub.get("omitted_details") or []}
             failed_whole = bool(sub.get("verification_failed") or sub.get("evidence_unavailable"))
+            if os.environ.get("FA_DEBUG_SUBVERIFY"):
+                # Diagnostics only: what the narrative verifier made of the
+                # report's passage sentences, for a failing question.
+                try:
+                    import json as _json
+                    with open(os.environ["FA_DEBUG_SUBVERIFY"], "a", encoding="utf-8") as handle:
+                        handle.write(_json.dumps({"subset": subset_text, "sub_answer": sub.get("answer"),
+                                                  "failed_whole": failed_whole, "sub_keys": list(sub.keys()),
+                                                  "error_code": sub.get("error_code"), "omitted": sub.get("omitted_details"),
+                                                  "removed_keys": list(removed)[:20]}, default=str) + "\n")
+                except Exception:
+                    pass
             # What survived is read from the salvaged text itself, so a
             # sentence the narrative verifier merged with its neighbour and
             # removed as one span is removed here too.
