@@ -1069,6 +1069,10 @@ def analyze(state: AnswerState) -> dict:
             analysis["target_sections"] = ["8", "7", "PI-2"]
             analysis["search_queries"] = [f"{question} segment information net sales operating income by reportable segment",
                                           "segment revenue and operating income table"]
+        elif table_kind == "revenue_mix":
+            analysis["target_sections"] = ["8", "7", "PI-2"]
+            analysis["search_queries"] = [f"{question} disaggregation of revenues by revenue source total net revenues",
+                                          "revenues by category percentage of total net revenues table"]
         else:
             analysis["forms"] = ["8-K"]
             analysis["search_queries"] = [f"{question} reconciliation of GAAP to non-GAAP measures",

@@ -36,6 +36,7 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
 from fa import db, facts, model_budget, operations, privacy, rule_events
+from fa import clarify
 from fa.config import settings
 from fa.edgar_client import EdgarClient
 from fa.feedback import RATING_COMMENT_MAX_CHARS, RATING_REASONS
@@ -895,12 +896,20 @@ def _next_actions(merged: dict, error_code: str | None) -> list[dict]:
                if isinstance(action, dict)]
     if actions:
         return actions
-    if error_code == "verification_failed":
-        return [{"kind": "retry"}]
-    status = merged.get("latest_filing_status")
-    if error_code == "evidence_unavailable" and isinstance(status, dict):
-        return [{"kind": "pending_filing", "accession": status.get("accession"),
-                 "status": status.get("status")}]
+    if error_code in ("verification_failed", "evidence_unavailable"):
+        analysis = merged.get("analysis") or {}
+        asked = merged.get("standalone_question") or merged.get("question") or ""
+        restated = [{"kind": "ask_instead", "question": question}
+                    for question in clarify.clarifications(
+                        asked, (analysis.get("company_names") or [None])[0],
+                        (analysis.get("tickers") or [None])[0])]
+        if error_code == "verification_failed":
+            return [{"kind": "retry"}] + restated
+        status = merged.get("latest_filing_status")
+        if isinstance(status, dict):
+            return [{"kind": "pending_filing", "accession": status.get("accession"),
+                     "status": status.get("status")}] + restated
+        return restated
     return []
 
 

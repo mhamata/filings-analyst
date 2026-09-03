@@ -69,12 +69,32 @@ class Table:
                 "rows": [{"label": r["label"], "cells": r["cells"], "values": r["values"]} for r in self.rows]}
 
 
+REVENUE_MIX_RE = re.compile(
+    r"\bmakes?\s+(?:its\s+)?money\b|\bmake\s+money\b|\bearns?\s+(?:its\s+)?(?:revenue|money)\b|"
+    r"\bgenerates?\s+(?:its\s+)?(?:revenue|money)\b|\bsources?\s+of\s+(?:revenue|income)\b|"
+    r"\brevenue\s+(?:mix|sources?|streams?|lines?|categories|composition|breakdown)\b|"
+    r"\brevenues?\s+by\s+(?:source|category|type|line|business|product|stream)\b|"
+    r"\bdisaggregat\w*\s+(?:of\s+)?revenue|"
+    r"\b(?:percentage|percent|share|%)\s+of\s+(?:its\s+|total\s+|net\s+)*revenues?\b.*\b(?:business|group|line|unit|segment|source|category|each)\b|"
+    r"\bbusiness\s+(?:groups?|lines?|units?)\b.*\brevenue|\brevenue\b.*\bbusiness\s+(?:groups?|lines?|units?)\b",
+    re.IGNORECASE)
+
+TABLE_KINDS = {
+    "segments": ("What the segments show", "Segments", "How is the business split across segments?"),
+    "non_gaap": ("What the reconciliation shows", "Non-GAAP reconciliation", "How do the adjusted figures reconcile to GAAP?"),
+    "revenue_mix": ("Where the revenue comes from", "Revenue mix",
+                    "How does the company make money, and which line matters most?"),
+}
+
+
 def table_kind(question: str) -> str | None:
     text = question or ""
     if NON_GAAP_RE.search(text):
         return "non_gaap"
     if SEGMENT_RE.search(text):
         return "segments"
+    if REVENUE_MIX_RE.search(text):
+        return "revenue_mix"
     return None
 
 
@@ -717,13 +737,11 @@ def extract(blocks: list[dict], company: dict, year_end_month: int | None, kind:
     findings_all = _distinct_findings(findings_all)[:MAX_TABLE_FINDINGS]
     if not facts_all:
         return None
-    heading = "What the segments show" if kind == "segments" else "What the reconciliation shows"
+    heading, title, question = TABLE_KINDS.get(kind, TABLE_KINDS["segments"])
     sections = [{"heading": heading, "findings": [f["key"] for f in findings_all]}]
     return {"facts": facts_all, "derived": derived_all, "findings": findings_all, "tables": tables_out,
             "sections": sections, "headings": ["Headline", heading, "What the filing says", "Data notes"],
-            "frame": {"key": "extracted_table", "title": "Segments" if kind == "segments" else "Non-GAAP reconciliation",
-                      "question": ("How is the business split across segments?" if kind == "segments"
-                                   else "How do the adjusted figures reconcile to GAAP?"),
+            "frame": {"key": "extracted_table", "title": title, "question": question,
                       "words": [250, 450], "flags": False,
                       "passage_notes": {"What the filing says": "From the CONTEXT passages only: how the filing describes "
                                         "the rows in the table; cite [n]."}},

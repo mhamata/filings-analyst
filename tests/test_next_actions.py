@@ -81,16 +81,20 @@ def test_finish_prefers_refusal_specific_suggestions():
 # -------------------------------------------------------------------- pipeline
 
 def test_busy_and_failed_services_offer_a_retry():
-    assert pipeline._error_result("busy", "service_busy", "concurrency_limit")["next_actions"] == [{"kind": "retry"}]
+    actions = pipeline._error_result("busy", "service_busy", "concurrency_limit")["next_actions"]
+    assert actions[0] == {"kind": "retry"} and all(a["kind"] == "ask_instead" for a in actions[1:])
     assert pipeline._error_result("bad", "invalid_request", "question_too_long")["next_actions"] == []
 
 
 def test_derived_next_actions_for_verification_and_pending_filings():
-    assert pipeline._next_actions({}, "verification_failed") == [{"kind": "retry"}]
-    assert pipeline._next_actions(
+    actions = pipeline._next_actions({}, "verification_failed")
+    assert actions[0] == {"kind": "retry"} and all(a["kind"] == "ask_instead" for a in actions[1:])
+    actions = pipeline._next_actions(
         {"latest_filing_status": {"accession": "0000320193-26-000030", "status": "pending"}},
         "evidence_unavailable",
-    ) == [{"kind": "pending_filing", "accession": "0000320193-26-000030", "status": "pending"}]
+    )
+    assert actions[0] == {"kind": "pending_filing", "accession": "0000320193-26-000030", "status": "pending"}
+    assert all(a["kind"] == "ask_instead" for a in actions[1:])
     assert pipeline._next_actions({"next_actions": [{"kind": "ingest", "ticker": "NVDA"}]},
                                   None) == [{"kind": "ingest", "ticker": "NVDA"}]
 

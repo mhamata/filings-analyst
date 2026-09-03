@@ -832,6 +832,10 @@ def next_action_row(result: dict, index: int) -> None:
     if 0 < index <= len(messages) and messages[index - 1].get("role") == "user":
         original = str(messages[index - 1].get("content") or "")
     with st.container(key=f"actions-{index}"):
+        if any(action.get("kind") == "ask_instead" for action in actions) and (
+                result.get("verification_failed") or result.get("evidence_unavailable")):
+            st.caption("If you meant one of these, click it to ask; or restate the question with the "
+                       "line, the period, and the filing you have in mind.")
         for position, action in enumerate(actions[:4]):
             kind = action.get("kind")
             key = f"act_{index}_{position}"
