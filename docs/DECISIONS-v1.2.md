@@ -376,6 +376,54 @@ by `eval/golden_conversations.jsonl` (six three-turn conversations asked
 under one session id) and `eval/conversation_grader.py`: type, compact
 follow-up, focus, novelty against earlier answers, web-card novelty.
 
+### 9c. Expertise is encoded as procedures the verifier can check (2026-09-03)
+
+The model knows accounting and finance the way a well-read generalist does;
+that knowledge is never allowed to produce a number. Expertise the product
+can stand behind is encoded as procedures over the filed statements, each
+producing recomputable facts, with a playbook note the narrator receives
+and a frame whose sections are the questions a practitioner asks.
+
+- **Analytical review** (`fa/review.py`): what an auditor's analytical
+  procedures do with filed statements, never an audit. Tie-outs (the
+  balance sheet against the filer's own total, EPS times shares against net
+  income, the retained earnings roll-forward, the cash flow statement
+  against the reported change in cash), the accruals ratio and share-based
+  compensation's share of revenue, days sales, inventory, and payables
+  outstanding and the cash conversion cycle, balances against revenue
+  growth, and the Beneish screen under the published weights, with the
+  cut-off as a cited fact. Retrieval reads the auditor's report and the
+  controls item for critical audit matters, material weaknesses, policy
+  changes, and restatements. The first data note states the boundary: a
+  review, not an audit; a screen indicator is a statistical flag, not
+  evidence. Where a filer does not tag the lines a screen needs, the report
+  says so instead of skipping silently.
+- **Returns, credit, and allocation** (`fa/analytics.py`): return on
+  equity, assets, and invested capital on averaged balances; the DuPont
+  decomposition as facts whose product is the return on equity exactly;
+  EBITDA, debt and net debt to EBITDA, interest coverage; the reinvestment
+  rate, capital expenditures against operating cash flow, dividend
+  coverage; the efficiency ratio and credit-loss provision for banks and
+  brokers. Each frame gained the question these answer, and a report keeps
+  each of its frame's questions before trimming by salience.
+- **Peer comparison** (`fa/peers.py`): two or more ingested companies'
+  statements on disjoint id ranges, one finding per peer question, every
+  sentence naming its company and its own period label.
+- **Filing changes** (`fa/deltas.py`): the two latest 10-Ks' risk factors
+  (or MD&A) read whole, split into the headings that lead each risk, and
+  set against each other by word overlap; new, removed, and reworded
+  headings go to the generator with the blocks that carry them, so every
+  sentence about a change quotes and cites the text it rests on.
+- **Tables in filing text** (`fa/tables.py`): segment notes and non-GAAP
+  reconciliations read deterministically from the pipe-delimited text the
+  store holds, one verbatim fact per cell, shares and growth computed from
+  them, the answer on the report path with its verifier.
+
+What was deliberately left out: valuation and any use of market prices in
+the answer path (the product boundary stands), assurance language of any
+kind, and model-extracted numbers; where a model reads a table it does so
+only after the deterministic reader has produced the facts.
+
 ## Explicit departures from v1.1
 
 1. “Any filer, lazy ingestion” no longer means a public selection can trigger

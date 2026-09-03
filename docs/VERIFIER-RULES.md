@@ -95,6 +95,14 @@ Model transport retry (`model_transport_retry`): a provider call that fails on t
 
 Filing resolution fallback (`filing_resolution`): an explicit period end resolves the filing that reports it; when the analyzer's form guess ("10-K" carried from an earlier turn) finds none, the resolution retries without the form filter, because the period is the stronger signal. A change question (`explain_change`) always reads either periodic report covering its later period.
 
+Analytical review boundary: a review report's first data note states that it is not an audit and that a screen indicator is a statistical flag; the trust line repeats it; the Beneish cut-off is a cited constant fact; where the filer does not tag the screen's lines, a data note names them.
+
+Peer comparison (`peer_comparison`): two or more companies named with comparison language and a statement topic (not a single metric's value) build each company's statements on disjoint id ranges; the multi-company rule that every fact sentence names its company applies to sentences that state figures.
+
+Filing changes (`compare_filings`): a what-changed question about risk factors or the MD&A reads the two latest 10-Ks whole, diffs their headings by word overlap, and hands the generator the changed passages with a CHANGES DETECTED block; the counts in that block are for orientation and never stated, since no passage carries them.
+
+Tables read from text (`extract_table`): a segment or non-GAAP question retrieves the note or press release, reads its pipe-delimited tables deterministically (scale line, header rows, parentheses, dashes), and moves the answer onto the report path with one verbatim fact per cell and shares and growth as derived facts; a passage with no usable table leaves the prose path alone.
+
 ## Web background rules
 
 | # | Rule (event name) | Decides by | Audit |

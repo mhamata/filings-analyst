@@ -43,7 +43,15 @@ The current operating decisions are in
   decomposed into the statement's own lines as checked facts, plus what the
   filing covering that period says. Within a conversation, later answers
   hear what earlier ones said: they refer back instead of restating, the web
-  card brings new items, and a follow-up report skips the headline table. The verifier recomputes each computed figure from its inputs and
+  card brings new items, and a follow-up report skips the headline table.
+- Analyst expertise as checked procedures: an analytical review (tie-outs,
+  earnings against cash, the working-capital cycle, balances against
+  revenue, the Beneish screen, and what the auditor and management flagged,
+  stated as a review and never an audit); returns on capital with the DuPont
+  decomposition, debt against EBITDA and interest, reinvestment against
+  returns to shareholders; two companies side by side on the same measures;
+  what changed in the risk factors between two 10-Ks, quoted and cited; and
+  segment or non-GAAP tables read verbatim from the filing's own text. The verifier recomputes each computed figure from its inputs and
   withholds any recommendation, valuation, or stock-prediction sentence; the
   report is descriptive only.
 - Tier 2 press-release facts with exact, clause-bound source spans, extraction
