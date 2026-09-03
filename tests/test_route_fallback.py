@@ -64,3 +64,23 @@ def test_grounded_absence_recognises_honest_missing_statements():
         assert grounded_absence({"answer": answer, "route": "narrative", "citations": [{"n": 1}]}), answer
     assert not grounded_absence({"answer": "Revenue was $94.0 billion. [1]", "route": "narrative", "citations": [{"n": 1}]})
     assert not grounded_absence({"answer": "The filing does not state it.", "route": "narrative", "citations": []})
+
+
+def test_a_company_named_by_its_first_word_is_an_explicit_mention():
+    assert graph._question_names_leading_token("What damages did the Netlist verdict assign to Micron?", "Micron Technology Inc")
+    assert graph._question_names_leading_token("Tell me about Robinhood's risk with Virtu", "Robinhood Markets, Inc.")
+    assert not graph._question_names_leading_token("General questions about the market", "General Motors Company")
+    assert not graph._question_names_leading_token("What is a micron?", "Microsoft Corporation")
+
+
+def test_numeric_route_decisions_are_recorded(monkeypatch):
+    monkeypatch.setattr(graph, "fact_answer_discrepancies",
+                        lambda draft, evidence, analysis=None, blocks=None: ["$1.0 billion does not match [F1]"])
+    token = rule_events.start()
+    try:
+        graph.verify({"facts_payload": {"per_company": [{"company": "Apple", "ticker": "AAPL", "cik": 1,
+                                                          "results": [{"evidence_id": "F1"}]}]},
+                      "draft": "Revenue was $1.0 billion. [F1]", "retries": 3, "failure_count": None, "analysis": {}})
+    finally:
+        events = rule_events.drain(token)
+    assert [(e["rule"], e["decision"]) for e in events] == [("fact_value", "fail")]

@@ -656,6 +656,17 @@ def _speaker_is_company(speaker: str, state: dict) -> bool:
                _question_names_company(name, speaker) for name in names if name)
 
 
+def _question_names_leading_token(question: str, company_name: str) -> bool:
+    """"Micron" names Micron Technology, Inc.; "Robinhood" names Robinhood
+    Markets, Inc. The distinctive first word of a company name, as a whole
+    word, is an explicit mention (generic first words are excluded)."""
+    short = re.sub(r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|"
+                   r"limited|ltd\.?|llc|plc)$", "", company_name.strip(), flags=re.IGNORECASE)
+    token = _leading_name_token(short)
+    return bool(token) and bool(re.search(rf"(?<![A-Za-z]){re.escape(token)}(?:'s)?(?![A-Za-z])",
+                                          question, re.IGNORECASE))
+
+
 def _question_names_company(question: str, company_name: str) -> bool:
     lowered = question.lower()
     short_name = re.sub(
@@ -757,6 +768,7 @@ def analyze(state: AnswerState) -> dict:
     named = {
         ticker for ticker, (_, name) in companies.items()
         if _question_names_company(question, name)
+        or _question_names_leading_token(question, name)
     }
     model_tickers = [
         ticker for ticker in analysis.get("tickers", []) if ticker in known
@@ -2331,6 +2343,12 @@ def verify(state: AnswerState) -> dict:
         analysis=state.get("analysis", {}),
         blocks=state.get("blocks", []),
     )
+    for problem in unsupported:
+        rule_events.record(_fact_rule_for(problem), "fail", state["draft"][:400],
+                           token=problem.split(" ")[0][:40], reason=problem[:300])
+    if not unsupported:
+        for marker in _FACT_MARKER_RE.finditer(state["draft"]):
+            rule_events.record("fact_value", "pass", state["draft"][:400], token=marker.group(0))
 
     if unsupported and _should_retry(state, len(unsupported)):
         return {"feedback": _repair_feedback(unsupported, state["draft"]),
@@ -2399,6 +2417,21 @@ def _apply_edits(text: str, drops: list[tuple[int, int]],
     text = re.sub(r"[ \t]+\n", "\n", text)
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
+
+
+def _fact_rule_for(problem: str) -> str:
+    """Map a numeric-route discrepancy to the rule that produced it."""
+    if "does not name period" in problem or "requested period" in problem:
+        return "fact_period"
+    if "does not name" in problem:
+        return "fact_company" if problem.rstrip().split()[-1].isupper() else "fact_metric"
+    if "does not match [" in problem:
+        return "fact_value"
+    if "wrong unit" in problem:
+        return "fact_unit"
+    if "incomplete filing identity" in problem or "unknown evidence marker" in problem:
+        return "fact_identity"
+    return "fact_marker"
 
 
 def _without_spans(text: str, spans: list[tuple[int, int]]) -> str:
