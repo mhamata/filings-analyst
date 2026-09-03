@@ -3567,7 +3567,8 @@ _DECLINE_WORDS_RE = re.compile(
     r"\b(?:down|fell|falls|falling|declin\w*|decreas\w*|dropp?\w*|lower|negative|contract\w*|"
     r"shrank|shrink\w*|narrow\w*|slipp?\w*|reduc\w*|weaken\w*|erod\w*|compress\w*|"
     r"deteriorat\w*|loss|lost|worse|below|decelerat\w*|slow\w*|cool\w*|soften\w*|eas\w*|"
-    r"outflow\w*|deficit|burn\w*|took|subtract\w*|drag\w*|weigh\w*)\b",
+    r"outflow\w*|deficit|burn\w*|took|subtract\w*|drag\w*|weigh\w*|lagg?\w*|trail\w*|behind|"
+    r"underperform\w*|less than|under)\b",
     re.IGNORECASE)
 _GROWTH_WORDS_RE = re.compile(
     r"\b(?:grew|grow\w*|rose|rise|rising|increas\w*|climb\w*|jump\w*|gain\w*|expand\w*|"
@@ -4119,7 +4120,38 @@ def _trim_report(text: str, cap: int) -> tuple[str, int]:
             break
         max(candidates, key=lambda s: words_of("\n\n".join(s[1:]))).pop()
         dropped += 1
+    # One paragraph per section, as the reports are written: the longest
+    # section loses its last sentence, keeping at least three, never the
+    # headline or the data notes.
+    while words_of("\n\n".join(b for s in sections for b in s)) > cap:
+        candidates = [s for s in sections
+                      if not s[0].lower().startswith(("headline", "data notes"))
+                      and len(_sentence_starts(s[-1])) >= 4]
+        if not candidates:
+            break
+        section = max(candidates, key=lambda s: words_of(s[-1]))
+        section[-1] = section[-1][:_sentence_starts(section[-1])[-1]].rstrip()
+        dropped += 1
     return "\n\n".join(b for s in sections for b in s), dropped
+
+
+_SENTENCE_END_RE = re.compile(r"[.!?](?:\s*\[[A-Za-z]?\d+\])*(?=\s+[A-Z\u201c\"(]|\s*$)")
+
+
+def _sentence_starts(block: str) -> list[int]:
+    """Where each sentence of a block's body begins (after its heading line,
+    if it has one): the offsets a trailing sentence can be cut at."""
+    body_start = 0
+    first_line, _, _rest = block.partition("\n")
+    if re.match(r"^[^\n]{2,80}:[ \t]*$", first_line):
+        body_start = len(first_line) + 1
+    starts = [body_start]
+    for end in _SENTENCE_END_RE.finditer(block, body_start):
+        following = re.match(r"\s+", block[end.end():])
+        nxt = end.end() + (following.end() if following else 0)
+        if nxt < len(block):
+            starts.append(nxt)
+    return starts
 
 
 def _verify_analysis(state: AnswerState) -> dict:

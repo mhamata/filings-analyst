@@ -8,6 +8,7 @@ come back as repair notes, never as removed sentences."""
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -467,3 +468,25 @@ def test_a_missing_question_entity_does_not_void_a_reports_passage_sentences(sta
         rule_events.drain(token)
     assert result["omitted_sentences"] == 0, _reasons(result)
     assert "Management says liquidity is sufficient. [3]" in result["answer"]
+
+
+def test_a_report_of_single_paragraph_sections_is_trimmed_sentence_by_sentence():
+    sentence = "Word " + " ".join(["word"] * 29) + ". [F2]"
+    draft = ("Headline:\nThe verdict in one line. [F1]\n\n"
+             f"Is it growing?:\n{sentence} {sentence} {sentence} {sentence} {sentence}\n\n"
+             f"Can it cover its debt?:\n{sentence} {sentence} {sentence}\n\n"
+             "Data notes:\n- Figures are as filed.")
+    trimmed, dropped = graph._trim_report(draft, 235)
+    assert dropped >= 1
+    words = len(re.sub(r"\[(?:F|D|W)?\d+\]", "", trimmed).split())
+    assert words <= 235
+    growth = trimmed.split("Is it growing?:")[1].split("\n\n")[0]
+    assert growth.count("[F2]") >= 3            # never below three sentences
+    debt = trimmed.split("Can it cover its debt?:")[1].split("\n\n")[0]
+    assert debt.count("[F2]") == 3              # a three-sentence section is left alone
+    assert trimmed.startswith("Headline:\nThe verdict in one line. [F1]") and "Data notes" in trimmed
+
+
+def test_lagged_and_trailed_sign_a_ratio_as_a_decline():
+    assert graph._DECLINE_WORDS_RE.search("expenses growth lagged revenue growth by 2.9 percentage points")
+    assert graph._DECLINE_WORDS_RE.search("operating income trailed revenue")
