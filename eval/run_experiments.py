@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from eval.analysis_grader import BINDING_CHECKS, READER_CHECKS, grade_analysis, recomputed_report
+from eval.conversation_grader import grade_conversation
 from eval.datasets import GOLDEN_DIR, SEED, GoldenSets, load_golden_sets
 from eval.metrics import mrr, ndcg_at_k, numeric_evidence_details, recall_at_k
 from eval.provenance import (
@@ -540,6 +541,64 @@ def analysis_row(
     }
 
 
+CONVERSATION_CHECKS = ("type", "compact", "focused", "novelty", "web_novelty", "answered")
+
+
+def conversation_row(name: str, answer_fn: Callable[..., dict], conversations: list[dict], *,
+                     run_tag: str = "run-1", enrich: bool = True) -> dict:
+    """Ask every conversation turn by turn under one session id, so the
+    checkpointed memory is exercised, and grade each turn on type, compact
+    follow-up, focus, novelty against earlier answers, web-card novelty,
+    and being answered (eval/conversation_grader.py)."""
+    latencies: list[int] = []
+    costs: list[float] = []
+    errors = 0
+    passed = 0
+    turn_checks: Counter = Counter()
+    turns_total = 0
+    repeat_shares: list[float] = []
+    failures: list[dict[str, Any]] = []
+    for golden in conversations:
+        session_id = f"bench-{run_tag}-{name}-{golden['id']}"
+        results: list[dict] = []
+        for turn in golden.get("turns") or []:
+            try:
+                result = answer_fn(turn["question"], enrich=enrich, session_id=session_id)
+            except Exception as error:  # one bad turn must not erase the run
+                errors += 1
+                print(f"  [{name}] error on {golden['id']}: {error}")
+                result = {"answer": "", "route": "error", "citations": [], "latency_ms": 0,
+                          "error_code": "exception"}
+            results.append(result)
+            latencies.append(int(result.get("latency_ms") or 0))
+            cost = result.get("cost_usd")
+            costs.append(float(cost) if isinstance(cost, (int, float)) else 0.0)
+        grade = grade_conversation(results, golden)
+        passed += bool(grade["passed"])
+        for turn in grade["turns"]:
+            turns_total += 1
+            repeat_shares.append(float(turn["repeat_share"]))
+            for check in CONVERSATION_CHECKS:
+                turn_checks[check] += bool(turn[check])
+        if not grade["passed"]:
+            failures.append({"id": golden["id"], "failed_turns": grade["failed_turns"]})
+    count = len(conversations)
+    return {
+        "config": name,
+        "kind": "conversations",
+        "errors": errors,
+        "n": count,
+        "turns": turns_total,
+        "conversation_acc": f"{passed}/{count}",
+        **{f"{check}_ok": f"{turn_checks[check]}/{turns_total}" for check in CONVERSATION_CHECKS},
+        "mean_repeat_share": round(statistics.mean(repeat_shares), 3) if repeat_shares else 0.0,
+        "conversation_failures": failures,
+        "p50_latency_ms": int(statistics.median(latencies)) if latencies else 0,
+        "p95_latency_ms": _percentile(latencies, 0.95),
+        "total_cost_usd": round(sum(costs), 4),
+    }
+
+
 def _percentile(values: list[int], percentile: float) -> int:
     if not values:
         return 0
@@ -564,7 +623,7 @@ def summarize_runs(runs: list[dict]) -> list[dict]:
         for key in sorted(keys - {"config", "kind", "numeric_failures",
                                   "accession_drift", "unanswerable_outcomes",
                                   "omission_reasons", "false_rejection_examples",
-                                  "rule_hits", "analysis_failures"}):
+                                  "rule_hits", "analysis_failures", "conversation_failures"}):
             values = [row[key] for row in rows]
             if all(isinstance(value, (int, float)) and not isinstance(value, bool)
                    for value in values):
@@ -619,6 +678,7 @@ def _corpus_version() -> int | str:
 def _run_once(golden: GoldenSets, *, index: int, run_id: str,
               engines: tuple[str, ...] = ("pipeline", "agent"),
               sets: tuple[str, ...] = ("numeric", "narrative", "unanswerable", "analysis")) -> dict:
+    conversations = golden.conversations if "conversations" in sets else []
     from fa import pipeline
 
     run_tag = f"{run_id[:12]}-trial-{index}"
@@ -659,6 +719,9 @@ def _run_once(golden: GoldenSets, *, index: int, run_id: str,
     if "pipeline" in engines and analysis:
         rows.append(analysis_row("pipeline_graph", pipeline.answer, analysis, run_tag=run_tag))
         print("  done: pipeline_graph analysis")
+    if "pipeline" in engines and conversations:
+        rows.append(conversation_row("pipeline_graph", pipeline.answer, conversations, run_tag=run_tag))
+        print("  done: pipeline_graph conversations")
     if "agent" in engines:
         rows.append(orchestration_row(
             "agent_graph", pipeline.answer_agent, numeric, unanswerable, narrative,
@@ -668,13 +731,13 @@ def _run_once(golden: GoldenSets, *, index: int, run_id: str,
 
 
 def _print_tables(rows: list[dict]) -> None:
-    for kind in ("retrieval", "retrieval_production", "orchestration", "analysis"):
+    for kind in ("retrieval", "retrieval_production", "orchestration", "analysis", "conversations"):
         subset = [row for row in rows if row["kind"] == kind]
         if not subset:
             continue
         columns = [column for column in subset[0]
                    if column not in {"kind", "numeric_failures", "accession_drift",
-                                     "unanswerable_outcomes", "analysis_failures",
+                                     "unanswerable_outcomes", "analysis_failures", "conversation_failures",
                                      "omission_reasons", "false_rejection_examples",
                                      "rule_hits"}]
         print("\n| " + " | ".join(columns) + " |")
@@ -730,6 +793,7 @@ def main(argv: list[str] | None = None) -> Path:
             "narrative": len(golden.narrative),
             "unanswerable": len(golden.unanswerable),
             "analysis": len(golden.analysis),
+            "conversations": len(golden.conversations),
         },
         "runs": [],
         "summary": [],

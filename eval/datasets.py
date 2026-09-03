@@ -29,6 +29,8 @@ class GoldenSets:
     hashes: dict[str, str]
     # Statement analysis reports; graded deterministically (eval/analysis_grader.py).
     analysis: list[dict] = field(default_factory=list)
+    # Multi-turn conversations; graded deterministically (eval/conversation_grader.py).
+    conversations: list[dict] = field(default_factory=list)
 
 
 _FILES = {
@@ -36,7 +38,9 @@ _FILES = {
     "narrative": "golden_narrative.jsonl",
     "unanswerable": "golden_unanswerable.jsonl",
     "analysis": "golden_analysis.jsonl",
+    "conversations": "golden_conversations.jsonl",
 }
+_TURN_TYPES = {"narrative", "analysis", "explain_change", "numeric", "recent"}
 _STATEMENTS = {"income", "balance", "cash_flow"}
 _REQUIRED = {
     "numeric": {
@@ -55,8 +59,9 @@ _REQUIRED = {
         "id", "kind", "tickers", "question", "statements", "sections", "tags",
         "difficulty",
     },
+    "conversations": {"id", "kind", "tickers", "turns", "tags", "difficulty"},
 }
-_QUICK_COUNTS = {"numeric": 6, "narrative": 6, "unanswerable": 6, "analysis": 6}
+_QUICK_COUNTS = {"numeric": 6, "narrative": 6, "unanswerable": 6, "analysis": 6, "conversations": 3}
 _WHITESPACE = re.compile(r"\s+")
 _ACCESSION = re.compile(r"^\d{10}-\d{2}-\d{6}$")
 _DIFFICULTIES = {"easy", "medium", "hard"}
@@ -110,6 +115,10 @@ def load_jsonl(path: Path, *, kind: str) -> list[dict]:
                     f"{path.name}:{line_number}: expected kind {kind!r}, "
                     f"found {row['kind']!r}")
             _validate_record_shape(path.name, line_number, row, kind)
+            if kind == "conversations":
+                # A conversation carries its questions per turn; the duplicate
+                # check reads the opening question.
+                row["question"] = str((row.get("turns") or [{}])[0].get("question") or "")
             normalized_question = _WHITESPACE.sub(
                 " ", row["question"].strip().casefold())
             if normalized_question in seen_questions:
@@ -164,6 +173,21 @@ def _validate_record_shape(
 
     if "pinned" in row and not isinstance(row["pinned"], bool):
         raise DatasetValidationError(f"{prefix}: pinned must be true or false")
+
+    if kind == "conversations":
+        turns = row.get("turns")
+        if not isinstance(turns, list) or len(turns) < 2:
+            raise DatasetValidationError(f"{prefix}: turns must list at least two turns")
+        for position, turn in enumerate(turns, 1):
+            if not isinstance(turn, dict) or not str(turn.get("question") or "").strip():
+                raise DatasetValidationError(f"{prefix}: turn {position} needs a question")
+            if turn.get("expected_type") not in _TURN_TYPES:
+                raise DatasetValidationError(
+                    f"{prefix}: turn {position} expected_type must be one of {sorted(_TURN_TYPES)}")
+        if len(tickers) != 1:
+            raise DatasetValidationError(f"{prefix}: a conversation names exactly one ticker")
+        if row["difficulty"] not in _DIFFICULTIES:
+            raise DatasetValidationError(f"{prefix}: difficulty must be easy, medium, or hard")
 
     if kind == "analysis":
         if len(tickers) != 1:
@@ -235,4 +259,5 @@ def load_golden_sets(
         unanswerable=loaded["unanswerable"],
         hashes=hashes,
         analysis=loaded["analysis"],
+        conversations=loaded["conversations"],
     )

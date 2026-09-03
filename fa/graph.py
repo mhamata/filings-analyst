@@ -2692,6 +2692,10 @@ def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) 
     ]
     if frame:
         lines.append(f"QUESTION FRAME: {frame.get('title')} - {frame.get('question')}")
+        low, high = (frame.get("words") or [400, 600])[:2]
+        lines.append(f"LENGTH: {low} to {high} words for this kind of question"
+                     + ("; one answer, not a report: the change, what moved it, and what the filing "
+                        "covering the later period says about it" if frame.get("key") == "explain_change" else "") + ".")
         lines.append(f"HEADLINE: answer \"{frame.get('question')}\" for {company.get('company')} in one or "
                      "two sentences the way an analyst opens a note: the verdict and the reason, at most "
                      "two figures, never opening with a figure or with \"<line> for <period> was\".")

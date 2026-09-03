@@ -86,8 +86,8 @@ def test_the_explain_change_frame_yields_one_bridge_finding_that_binds(tables):
     analysis = analytics.analyze(tables, change=change)
     report = findings.build(tables, analysis.derived, findings.FRAMES["explain_change"], change=change)
     assert [f.key for f in report.findings] == ["bridge"]
-    assert report.headings() == ["Headline", "What moved it", "What the filing says",
-                                 "What the filings flag", "Data notes"]
+    # A change question answers one thing; the risk flags belong to the report.
+    assert report.headings() == ["Headline", "What moved it", "What the filing says", "Data notes"]
     finding = report.findings[0]
     assert "from Q3 2025 to Q3 2026" in finding.claim and "Other items" in finding.claim
     numbered = statements.number_cells(tables)

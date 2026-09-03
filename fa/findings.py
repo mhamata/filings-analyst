@@ -70,6 +70,11 @@ class Frame:
     question: str
     sections: tuple[tuple[str, tuple[str, ...]], ...]
     weights: dict[str, float]
+    # A change question answers one thing; the risk-factor flags belong to
+    # the full report, not to it.
+    flags: bool = True
+    # The word budget the prompt asks for.
+    words: tuple[int, int] = (400, 600)
 
     def headings(self) -> list[str]:
         return [heading for heading, _keys in self.sections]
@@ -135,7 +140,7 @@ FRAMES: dict[str, Frame] = {
         (("What moved it", ("bridge",)), ("What the filing says", ())),
         {"bridge": 2.0, "growth": 0.2, "profitability": 0.2, "cash": 0.2, "solvency": 0.1,
          "leverage": 0.1, "liquidity": 0.1, "capital_return": 0.1, "cost": 0.1, "quality": 0.1,
-         "seasonality": 0.05, "investment": 0.1}),
+         "seasonality": 0.05, "investment": 0.1}, flags=False, words=(200, 350)),
     "full": Frame(
         "full", "Financial statements", "What do the financial statements say about the business?",
         (("Is it growing?", ("growth", "seasonality")),
@@ -827,12 +832,13 @@ class Report:
     sections: list[dict]          # [{"heading": ..., "findings": [keys]}]
 
     def headings(self) -> list[str]:
-        return ["Headline"] + [section["heading"] for section in self.sections] + [
-            "What the filings flag", "Data notes"]
+        tail = ["What the filings flag", "Data notes"] if self.frame.flags else ["Data notes"]
+        return ["Headline"] + [section["heading"] for section in self.sections] + tail
 
     def to_dict(self) -> dict:
         return {
-            "frame": {"key": self.frame.key, "title": self.frame.title, "question": self.frame.question},
+            "frame": {"key": self.frame.key, "title": self.frame.title, "question": self.frame.question,
+                      "words": list(self.frame.words), "flags": self.frame.flags},
             "findings": [finding.to_dict() for finding in self.findings],
             "sections": self.sections,
             "headings": self.headings(),
