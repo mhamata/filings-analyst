@@ -10,6 +10,7 @@ from __future__ import annotations
 import atexit
 import hashlib
 import os
+import sys
 import threading
 from pathlib import Path
 
@@ -65,11 +66,27 @@ def _direct_connect() -> psycopg.Connection:
 _pool = None
 _pool_lock = threading.Lock()
 
+# The pool lives on the interpreter, not on this module: Streamlit reloads
+# an edited module, and a reloaded module would start a fresh pool while the
+# old one kept its connections open. A dev server that had been edited a
+# dozen times held every connection the local database allowed.
+_POOL_REGISTRY = "_filings_analyst_db_pools"
+
+
+def _registry() -> dict:
+    pools = getattr(sys, _POOL_REGISTRY, None)
+    if pools is None:
+        pools = {}
+        setattr(sys, _POOL_REGISTRY, pools)
+    return pools
+
 
 def _get_pool():
     global _pool
     if _pool is None:
         with _pool_lock:
+            if _pool is None:
+                _pool = _registry().get(settings.database_url)
             if _pool is None:
                 from psycopg_pool import ConnectionPool
                 pool = ConnectionPool(
@@ -83,6 +100,7 @@ def _get_pool():
                     open=True,
                 )
                 atexit.register(pool.close)
+                _registry()[settings.database_url] = pool
                 _pool = pool
     return _pool
 
