@@ -103,6 +103,10 @@ Filing changes (`compare_filings`): a what-changed question about risk factors o
 
 Tables read from text (`extract_table`), revised 2026-09-03: header cells expanded across column spans ("2025 | 2025 | 2025 | Change | Change | Change | 2024 ...") collapse to one per column; a press-release table flattened to one line by a PDF conversion is read from its run of period labels (Q2-2026, 3Q-2025, FY25), one token per column, with basis-point and change columns yielding no period fact; a passage with rows but no header continues the previous passage's table, its rows cited to the passage that carries them; a table whose passage lost its "(in millions)" line takes the scale its filing's other tables state. The findings a table yields are a story in two-figure sentences (the largest lines and how they moved, the movers, the total with each line's share of it; for a non-GAAP table the adjusted figure against its GAAP counterpart and the recomputable gap between them, `signed_diff`), at most three per table and five per answer, and two tables that carry the same figure tell it once. Every cell fact carries its verbatim source text and cites the passage; a table fact has no XBRL concept, so its citation names the row.
 
+Tables read from text, second revision (2026-09-03, `698d174` to `6f56e1f`): a table question reads its table whatever field the analyzer filled; a row read at the wrong width (its label swallowed figures) or repeated by overlapping passages is dropped; shares and per-share lines are not money lines; the adjusted row prefers adjusted EBITDA; a reconciliation table's story is the adjusted figure against GAAP, the gap, and the largest reconciling items; "(dollars in millions)", "(amounts in thousands)", and "In millions of USD" are scale lines; a note that repeats its header per year (Apple's segment note) is read as one table per year, so the prompt's marker beside a cell and the fact behind it agree; a row repeated inside one table yields one fact per cell.
+
+Passage sentences of a report (`_verify_analysis` → `_verify_narrative`), revised 2026-09-03: the narrative verification of a report's passage sentences runs without the missing-entity verdict (a question's metric words such as "earnings-quality screen" are not names the corpus lacks), and the person-attribution guard, which exists for what a named executive said on a call the corpus lacks, never treats the auditor, the accounting firm by name, management, the board, the filing, a metric, a statement, or "the numbers" as a speaker. When the narrative verifier removes a passage sentence and its exact text is not found again, the sentence's opening words find the verifier's own reason (`_closest_removed`) instead of a generic one. An analytical review always reads the passage that describes the critical audit matter: the first review query names the description's headings, and when no retrieved block carries a description the describing passages are fetched lexically (`_auditor_guarantee`).
+
 Tables read from text (`extract_table`), first version: a segment or non-GAAP question retrieves the note or press release, reads its pipe-delimited tables deterministically (scale line, header rows, parentheses, dashes), and moves the answer onto the report path with one verbatim fact per cell and shares and growth as derived facts; a passage with no usable table leaves the prose path alone.
 
 ## Web background rules
@@ -229,7 +233,25 @@ density is judged per section as the reader judges it, a still-dense report
 gets a second rewrite, an over-long report is trimmed deterministically
 after its rewrites, the headline answers the question as asked, a
 share-of-revenue question takes the margins frame, and the review names its
-screen the way people ask for it. Re-run pending.
+screen the way people ask for it.
+
+## Measured 2026-09-03: expertise phases (round five, `219c914`)
+
+The same 31 questions on `219c914` (every fix above in, including the
+per-year table split, the auditor's-matter guarantee, and the speaker
+exemptions): 21/31 pass all checks, up from 18/31. Answered 31/31, binding
+30/31, figures bound 670/672, recomputed ids 721/721, citations 31/31,
+descriptive 31/31, thesis 31/31, explained 31/31, sections 30/31,
+attribution 29/31, density 27/31, length 26/31, plain language 31/31, label
+transcription 0.0%, mean 764 words, p50 latency 47 s, p95 73 s, one
+transport retry, no errors. The Alphabet review now answers with the
+auditor's loss-contingencies matter and the reason the screen was not
+computed. The ten misses are style: five reports over 850 words (each
+written as one paragraph per section, which the paragraph trim could not
+shorten; a sentence-level trim follows in the next commit), four sections
+over twelve figures after two rewrites, two sections with a third
+"management says" opener, and one report whose headings did not follow the
+frame.
 
 Live smokes on `62754e4`'s predecessors: Amazon analytical review (days
 sales outstanding 40 against 31 a year earlier, the auditor's uncertain tax
