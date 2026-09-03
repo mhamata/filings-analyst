@@ -61,3 +61,19 @@ def test_an_edit_matches_despite_quote_style_trailing_punctuation_or_one_changed
     assert [s["text"] for s in graph._apply_sentence_edits(PREVIOUS, near)][1] == "Management says liquidity is sufficient."
     far = [{"replace": "Management says nothing about liquidity or anything else at all.", "sentence": None}]
     assert graph._apply_sentence_edits(PREVIOUS, far) is None
+
+
+def test_an_edit_that_joins_two_sentences_or_paraphrases_around_the_figures_still_finds_its_sentence():
+    previous = [
+        {"text": "NVIDIA's net cash from operating activities for Q2 2027 was $24.1 billion.", "citations": ["F1"]},
+        {"text": "Free cash flow in Q2 2027 was $21.4 billion.", "citations": ["D2"]},
+        {"text": "Capital expenditures rose from $1.1 billion in FY2024 to $3.2 billion in FY2025.", "citations": ["F3", "F4"]},
+    ]
+    joined = [{"replace": "NVIDIA's net cash from operating activities for Q2 2027 was $24.1 billion, and free cash flow in Q2 2027 was $21.4 billion.",
+               "sentence": {"text": "Operating cash flow reached $24.1 billion in Q2 2027.", "citations": ["F1"]}}]
+    merged = graph._apply_sentence_edits(previous, joined)
+    assert merged[0]["text"] == "Operating cash flow reached $24.1 billion in Q2 2027." and merged[1]["text"].startswith("Free cash flow")
+    paraphrased = [{"replace": "Capital expenditures grew 41.3% in Q2 2027 from a year earlier, after rising from $1.1 billion in FY2024 to $3.2 billion",
+                    "sentence": None}]
+    merged = graph._apply_sentence_edits(previous, paraphrased)
+    assert [s["text"][:20] for s in merged] == ["NVIDIA's net cash fr", "Free cash flow in Q2"]

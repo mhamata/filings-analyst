@@ -3285,18 +3285,39 @@ def _apply_sentence_edits(previous: list, edits: list) -> list | None:
             head = target[:40]
             matches = [i for i, key in enumerate(keys) if key and key.startswith(head)]
         if len(matches) != 1:
-            # The model's quotation of the sentence may differ by a word: the
-            # single sentence it resembles closely enough is the one.
+            # The model joined two sentences: the sentence the quotation
+            # begins with is the one.
+            starts = [i for i, key in enumerate(keys) if key and len(key) >= 30 and target.startswith(key)]
+            if len(starts) == 1:
+                matches = starts
+        if len(matches) != 1:
+            # The model's quotation may differ by a word, or paraphrase around
+            # the same figures: the single sentence it resembles closely
+            # enough, by characters or by shared words, is the one.
             import difflib
             scored = sorted(((difflib.SequenceMatcher(None, key, target).ratio(), i)
                              for i, key in enumerate(keys) if key), reverse=True)
             if scored and scored[0][0] >= 0.9 and (len(scored) == 1 or scored[1][0] < scored[0][0] - 0.05):
                 matches = [scored[0][1]]
             else:
-                nearest = scored[0] if scored else None
-                log.info("repair edit named no sentence: %r (nearest %.2f: %r)", target[:120],
-                         nearest[0] if nearest else 0.0, keys[nearest[1]][:120] if nearest else "")
-                return None
+                # A paraphrase keeps most of the sentence's words and its
+                # figures: the sentence three quarters of whose words, and
+                # half of whose figures, appear in the quotation is the one.
+                target_words = set(re.findall(r"[a-z0-9$%.']+", target))
+                def containment(key: str) -> float:
+                    words = set(re.findall(r"[a-z0-9$%.']+", key))
+                    figures = {w for w in words if re.search(r"\d", w)}
+                    if not words or (figures and len(figures & target_words) / len(figures) < 0.5):
+                        return 0.0
+                    return len(words & target_words) / len(words)
+                overlaps = sorted(((containment(key), i) for i, key in enumerate(keys) if key), reverse=True)
+                if overlaps and overlaps[0][0] >= 0.75 and (len(overlaps) == 1 or overlaps[1][0] < overlaps[0][0] - 0.15):
+                    matches = [overlaps[0][1]]
+                else:
+                    nearest = scored[0] if scored else None
+                    log.info("repair edit named no sentence: %r (nearest %.2f: %r)", target[:120],
+                             nearest[0] if nearest else 0.0, keys[nearest[1]][:120] if nearest else "")
+                    return None
         index = matches[0]
         replacement = edit.get("sentence", edit.get("with"))
         if replacement in (None, "", {}):
@@ -3328,8 +3349,9 @@ _REPAIR_EDITS_RULE = (
     "Each edit is {\"replace\": \"<the exact text of one sentence of PREVIOUS DRAFT, without its [markers]>\", "
     "\"sentence\": <the corrected sentence object in the shape of rule 10>} or, to remove the sentence, "
     "{\"replace\": \"<its exact text>\", \"sentence\": null}. List only the sentences you change or remove; "
-    "every other sentence is kept exactly as it is, so never return the whole draft. To fix a citation, "
-    "return the same words with the right markers.")
+    "every other sentence is kept exactly as it is, so never return the whole draft. Copy one sentence "
+    "exactly as it appears in PREVIOUS DRAFT in \"replace\"; never paraphrase it or join two sentences. "
+    "To fix a citation, return the same words with the right markers.")
 
 
 def _load_structured(content: str) -> dict | None:
