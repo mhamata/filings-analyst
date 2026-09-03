@@ -4057,6 +4057,21 @@ def _analysis_evidence(payload: dict) -> tuple[dict[str, dict], dict[str, float]
     return evidence, values, len(payload.get("per_company", [])) > 1
 
 
+def _closest_removed(plain: str, removed: dict[str, dict]) -> dict | None:
+    """The narrative verifier's own reasons for a sentence it removed, found
+    by the sentence's opening words when its exact text differs (quotes
+    normalised, a marker's space, a trailing clause it merged)."""
+    def key(text: str) -> str:
+        return re.sub(r"[^a-z0-9]+", " ", text.casefold()).strip()[:60]
+    wanted = key(plain)
+    if len(wanted) < 20:
+        return None
+    for sentence, detail in removed.items():
+        if key(sentence) == wanted or key(sentence).startswith(wanted[:40]):
+            return detail
+    return None
+
+
 def _trim_report(text: str, cap: int) -> tuple[str, int]:
     """A report still over the word cap after its rewrites loses whole
     trailing paragraphs from its longest sections, never a heading, a
@@ -4273,7 +4288,7 @@ def _verify_analysis(state: AnswerState) -> dict:
                     continue
                 if is_heading:
                     continue
-                detail = removed.get(plain[:240]) or {
+                detail = removed.get(plain[:240]) or _closest_removed(plain, removed) or {
                     "sentence": plain[:240],
                     "reasons": ["the sentence could not be verified against its cited passage"],
                     "quote_covered": False, "figures_present": False}

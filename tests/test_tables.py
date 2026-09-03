@@ -204,3 +204,13 @@ def test_rows_read_at_the_wrong_width_and_overlapping_rows_are_dropped():
     assert labels.count("Stock-based compensation expense, net of tax") == 1
     assert "Adjusted EBITDA margin (non-GAAP)" in labels
     assert not any(l.startswith(("Q-2026", "Interest expense 33", "TTM")) for l in labels)
+
+
+def test_the_scale_phrase_forms_filers_use_are_all_read():
+    for phrase in ("(dollars in millions):", "(In millions, except number of shares)", "($ in millions)",
+                   "(amounts in thousands)", "In millions of USD", "(in billions)"):
+        text = f"{phrase}\n2025 | 2024\nAmericas | 178,353 | 167,045\nEurope | 111,032 | 101,328\n"
+        if "|" not in phrase and "USD" in phrase:
+            text = f"{phrase} Q2-2025 Q3-2025 Q4-2025 Americas 178,353 167,045 160,000 Europe 111,032 101,328 100,000"
+        (table,) = tables.parse_tables(text, 1, year_end_month=9)
+        assert table.scale_word in ("millions", "thousands", "billions"), phrase

@@ -17,7 +17,7 @@ from dataclasses import dataclass, field, field
 
 from fa import fiscal
 
-_SCALE_RE = re.compile(r"\(\s*\$?\s*in\s+(millions|thousands|billions)\b[^)]*\)|"
+_SCALE_RE = re.compile(r"\(\s*(?:\$|us\$|usd|dollars|amounts|figures)?\s*in\s+(millions|thousands|billions)\b[^)]*\)|"
                        r"\bin\s+(millions|thousands|billions)\s+of\s+(?:usd|u\.s\.|dollars)", re.IGNORECASE)
 _FLAT_PERIOD = r"Q[1-4][- ]?20\d{2}|[1-4]Q[- ]?20\d{2}|FY[- ]?\d{2,4}|20\d{2}|YoY|QoQ|TTM"
 _FLAT_HEADER_RE = re.compile(r"((?:(?:" + _FLAT_PERIOD + r")\s+){2,}(?:" + _FLAT_PERIOD + r"))")
