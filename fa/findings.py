@@ -130,6 +130,12 @@ FRAMES: dict[str, Frame] = {
         {"growth": 1.0, "profitability": 0.8, "seasonality": 0.6, "cost": 0.4, "quality": 0.3,
          "cash": 0.3, "capital_return": 0.1, "solvency": 0.1, "leverage": 0.1, "liquidity": 0.05,
          "investment": 0.2}),
+    "explain_change": Frame(
+        "explain_change", "What moved it", "Why did it change?",
+        (("What moved it", ("bridge",)), ("What the filing says", ())),
+        {"bridge": 2.0, "growth": 0.2, "profitability": 0.2, "cash": 0.2, "solvency": 0.1,
+         "leverage": 0.1, "liquidity": 0.1, "capital_return": 0.1, "cost": 0.1, "quality": 0.1,
+         "seasonality": 0.05, "investment": 0.1}),
     "full": Frame(
         "full", "Financial statements", "What do the financial statements say about the business?",
         (("Is it growing?", ("growth", "seasonality")),
@@ -246,7 +252,9 @@ def _fy_of(label: str) -> str:
 class _Facts:
     """Cells and derived facts addressed by (key, period label)."""
 
-    def __init__(self, tables: dict[str, dict], derived: list[dict]):
+    def __init__(self, tables: dict[str, dict], derived: list[dict],
+                 change: tuple[str, str, str] | None = None):
+        self.change = change
         self.grid = _Grid(tables, start=1)
         self.derived: dict[tuple[str, str], dict] = {}
         for fact in derived:
@@ -744,13 +752,64 @@ def _seasonality(f: _Facts, L: str) -> Finding | None:
         period_label=shares[-1]["period_label"], magnitude=min(2.0, spread * 10))
 
 
+def _bridge(f: _Facts, L: str) -> Finding | None:
+    """Why a line moved between two periods: the change, the largest
+    component swings, and what the components leave unexplained."""
+    if not f.change:
+        return None
+    from fa import bridge as bridges
+    line, earlier, later = f.change
+    change = f.fact(f"{line}_change", later)
+    if change is None:
+        return None
+    label = bridges.component_label(line).lower() if line in _LINE_KEYS_ALL else line.replace("_", " ")
+    spec = bridges.BRIDGES.get(line) or {}
+    components = [fact for (key, period), fact in f.derived.items()
+                  if period == later and key.endswith("_bridge") and key != f"{line}_bridge_other"
+                  and key[:-7] in {c for c, _s in spec.get("components", [])}]
+    components.sort(key=lambda fact: abs(float(fact["value"])), reverse=True)
+    other = f.fact(f"{line}_bridge_other", later)
+    verb = "fell" if float(change["value"]) < 0 else "rose"
+    parts = [f"{label[0].upper()}{label[1:]} {verb} {money(abs(float(change['value'])))} from {earlier} to "
+             f"{later} {_cite(change)}."]
+    evidence = [change["evidence_id"]]
+    for fact in components[:4]:
+        name = bridges.component_label(str(fact.get("line") or fact["key"][:-7])).lower()
+        delta = float(fact["value"])
+        parts.append(f"{name[0].upper()}{name[1:]} {'added' if delta >= 0 else 'took'} "
+                     f"{money(abs(delta))} {'to' if delta >= 0 else 'from'} the change between {earlier} and {later} "
+                     f"{_cite(fact)}.")
+        evidence.append(fact["evidence_id"])
+    if other is not None:
+        residual = float(other["value"])
+        parts.append(f"Other items {'added' if residual >= 0 else 'took'} {money(abs(residual))} "
+                     f"{'to' if residual >= 0 else 'from'} the change between {earlier} and {later} "
+                     f"{_cite(other)}.")
+        evidence.append(other["evidence_id"])
+    return Finding(
+        key="bridge", family="bridge", title=f"What moved {label}",
+        claim=" ".join(parts), evidence=evidence, salience=0.0,
+        topics=tuple(spec.get("topics", ())) or (label,),
+        ask=f"what management says drove the change in {label} between {earlier} and {later}",
+        period_label=later, magnitude=2.0,
+        history=[f"{later} value {money(float(f.any(line, later)['value']))} {_cite(f.any(line, later))}"
+                 if f.any(line, later) else "",
+                 f"{earlier} value {money(float(f.any(line, earlier)['value']))} {_cite(f.any(line, earlier))}"
+                 if f.any(line, earlier) else ""])
+
+
 def _ordinal(count: int) -> str:
     words = {2: "second", 3: "third", 4: "fourth", 5: "fifth", 6: "sixth", 7: "seventh", 8: "eighth",
              9: "ninth", 10: "tenth", 11: "eleventh", 12: "twelfth"}
     return words.get(count, f"{count}th")
 
 
+from fa.statements import LINE_ITEMS_BY_KEY as _LINE_ITEMS_BY_KEY
+
+_LINE_KEYS_ALL = set(_LINE_ITEMS_BY_KEY)
+
 BUILDERS = {
+    "bridge": _bridge,
     "net_position": _net_position, "debt_coverage": _debt_coverage, "leverage": _leverage,
     "liquidity": _liquidity, "cash_generation": _cash_generation, "capital_return": _capital_return,
     "investment": _investment, "growth": _growth, "operating_leverage": _operating_leverage,
@@ -781,12 +840,13 @@ class Report:
 
 
 def build(tables: dict[str, dict], derived: list[dict], frame: Frame,
-          focus_metrics: list[str] | None = None, demote: set[str] | None = None) -> Report:
+          focus_metrics: list[str] | None = None, demote: set[str] | None = None,
+          change: tuple[str, str, str] | None = None) -> Report:
     """Every finding the statements support, scored against the frame,
     arranged under the frame's questions; at most MAX_FINDINGS in total.
     Findings the conversation already reported (`demote`) lose most of
     their salience, so a follow-up leads with what is new."""
-    facts = _Facts(tables, derived)
+    facts = _Facts(tables, derived, change)
     latest = facts.latest
     if not latest:
         return Report(frame, [], [])
@@ -806,6 +866,10 @@ def build(tables: dict[str, dict], derived: list[dict], frame: Frame,
     sections: list[dict] = []
     chosen: list[Finding] = []
     for heading, keys in frame.sections:
+        if not keys:
+            # A passage-only section: management's account, no findings.
+            sections.append({"heading": heading, "findings": []})
+            continue
         members = [found[key] for key in keys if key in found]
         if not members:
             continue
@@ -814,8 +878,9 @@ def build(tables: dict[str, dict], derived: list[dict], frame: Frame,
         chosen.extend(members)
     leftovers = sorted((finding for key, finding in found.items() if finding not in chosen),
                        key=lambda finding: finding.salience, reverse=True)
-    notable = [finding for finding in leftovers
-               if focus_metrics and _touches_focus(finding, focus_metrics, facts)][:1]
+    notable = [] if change is not None else [
+        finding for finding in leftovers
+        if focus_metrics and _touches_focus(finding, focus_metrics, facts)][:1]
     if notable:
         sections.append({"heading": "Also worth noting", "findings": [finding.key for finding in notable]})
         chosen.extend(notable)

@@ -1058,7 +1058,9 @@ def analyst_report(report: dict, head_html: str, body_html: str, *, color: str,
         f'<div class="fa-answer fa-report-head" style="border-left-color:{color}">{head_html}'
         f'{"" if compact else report_card.headline_table_html(report, anchor_prefix)}</div>',
         unsafe_allow_html=True)
-    charts = [] if compact else report_card.report_charts(report, p)
+    focus = report.get("focus_chart")
+    charts = (report_card.report_charts(report, p, only_line=focus) if focus
+              else [] if compact else report_card.report_charts(report, p))
     if charts:
         columns = st.columns(min(2, len(charts)), gap="medium")
         for position, (title, chart) in enumerate(charts):

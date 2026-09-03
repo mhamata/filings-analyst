@@ -145,11 +145,26 @@ def _chart_frame(block: dict) -> tuple[pd.DataFrame, str, str]:
     return pd.DataFrame(rows, columns=["period", "line", "value"]), axis_format, tooltip_format
 
 
-def report_charts(report: dict, palette: dict) -> list[tuple[str, alt.Chart]]:
-    """One multi-series line chart per statement section, in report order."""
+def focus_series(report: dict, line: str) -> dict:
+    """The chart blocks that carry one line, reduced to that line."""
+    out: dict = {}
+    for key, block in (report.get("series") or {}).items():
+        lines = [entry for entry in block.get("lines", []) if entry.get("key") == line]
+        if lines:
+            out[key] = {**block, "lines": lines}
+            break
+    return out
+
+
+def report_charts(report: dict, palette: dict, only_line: str | None = None) -> list[tuple[str, alt.Chart]]:
+    """One multi-series line chart per statement section, in report order;
+    with `only_line`, a single chart of that line."""
     charts: list[tuple[str, alt.Chart]] = []
-    series = report.get("series") or {}
-    for key in chart_keys(report):
+    series = focus_series(report, only_line) if only_line else (report.get("series") or {})
+    keys = list(series) if only_line else chart_keys(report)
+    for key in keys:
+        if key not in series:
+            continue
         frame, axis_format, tooltip_format = _chart_frame(series[key])
         if frame.empty:
             continue

@@ -33,7 +33,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-from fa import analytics, db, facts, findings, fiscal, session_memory, statements, tier2
+from fa import analytics, bridge, db, facts, findings, fiscal, session_memory, statements, tier2
 from fa.config import settings
 from fa import evidence as evnorm
 from fa import numbers as numkinds
@@ -1348,6 +1348,25 @@ def _analysis_search_queries(short_name: str, latest_label: str, frame_key: str)
             f"{short_name} risk factors that could affect results of operations and financial condition"][:3]
 
 
+def _period_end_for(tables: dict[str, dict], label: str) -> str | None:
+    for table in tables.values():
+        for period in table.get("periods", []):
+            if period.get("label") == label:
+                return period.get("end")
+    return None
+
+
+def _change_search_queries(short_name: str, change: tuple[str, str, str],
+                           tables: dict[str, dict]) -> list[str]:
+    line, earlier, later = change
+    label = bridge.component_label(line).lower()
+    return [f"{short_name} {label} {later} compared to {earlier} increase decrease primarily due to",
+            f"{short_name} cash flows liquidity and capital resources {later} changes in operating assets "
+            f"and liabilities" if line in ("operating_cash_flow", "free_cash_flow")
+            else f"{short_name} results of operations {later} {label} compared to prior year",
+            f"{short_name} risk factors {label}"][:3]
+
+
 def statement_analysis(state: AnswerState) -> dict:
     """Build the statements, compute the derived facts, and stage both as
     evidence (F ids for cells, D ids for computations) for the generator and
@@ -1380,7 +1399,19 @@ def statement_analysis(state: AnswerState) -> dict:
         return {"facts_payload": None, "report": None,
                 "analysis": {**analysis, "route": "narrative",
                              "route_fallback": "no_statement_facts"}}
-    computed = analytics.analyze(tables)
+    question = state.get("standalone_question", "")
+    change: tuple[str, str, str] | None = None
+    if question_type(question, analysis) == "explain_change":
+        line = bridge.bridgeable_line(scope["focus_metrics"])
+        probe = analytics._Grid(tables, start=1)
+        derived_probe = {(fact.key, fact.period_label): {"value": fact.value}
+                         for fact in (analytics._amount_facts(probe)[0] if line == "free_cash_flow" else [])}
+        try:
+            earlier, later = bridge.change_periods(question, probe, line, derived_probe or None)
+            change = (line, earlier, later)
+        except ValueError:
+            change = None
+    computed = analytics.analyze(tables, change=change)
     resolved_month = next((t.get("year_end_month") for t in tables.values()
                            if t.get("year_end_month")), year_end_month)
     results = [_analysis_fact(entry, ticker, company_name, int(cik), resolved_month)
@@ -1394,11 +1425,13 @@ def statement_analysis(state: AnswerState) -> dict:
         primary["periods"][-1]["label"] if primary["periods"] else "")
     short_name = re.sub(r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|"
                         r"limited|ltd\.?|llc|plc)$", "", company_name, flags=re.IGNORECASE)
-    frame = findings.frame_for(state.get("standalone_question", ""), scope["statements"])
+    frame = (findings.FRAMES["explain_change"] if change is not None
+             else findings.frame_for(question, scope["statements"]))
     covered = session_memory.merge(state.get("history") or [])
     follow_up = ticker in (covered.get("report_tickers") or [])
     ranked = findings.build(tables, computed.derived, frame, scope["focus_metrics"],
-                            demote=set(covered.get("findings") or []) if follow_up else None)
+                            demote=set(covered.get("findings") or []) if follow_up else None,
+                            change=change)
     ranked_dict = ranked.to_dict()
     payload = {
         "metric": None, "period": "analysis", "frame": ranked_dict["frame"],
@@ -1433,8 +1466,11 @@ def statement_analysis(state: AnswerState) -> dict:
                      for f in ranked_dict["findings"]],
         "headings": ranked_dict["headings"],
         # The session already showed this company's headline table and
-        # charts; a follow-up report shows the narrative and its sources.
-        "compact": follow_up,
+        # charts; a follow-up report shows the narrative and its sources. A
+        # change question is always compact and charts the line it asks about.
+        "compact": follow_up or change is not None,
+        "focus_chart": change[0] if change is not None else None,
+        "change": {"line": change[0], "earlier": change[1], "later": change[2]} if change else None,
     }
     # Passages for the management-commentary and risk sections: the latest
     # annual and quarterly reports, MD&A and risk factors first.
@@ -1442,10 +1478,16 @@ def statement_analysis(state: AnswerState) -> dict:
         "latest": True,
         "forms": analysis.get("forms") or ["10-K", "10-Q"],
         "target_sections": _ANALYSIS_SECTIONS,
-        "search_queries": _analysis_search_queries(short_name, latest_label, frame.key),
-        "period_end": None, "calendar_frame": None, "fiscal_quarter": None,
-        "fiscal_year": None,
+        "search_queries": (_change_search_queries(short_name, change, tables) if change is not None
+                           else _analysis_search_queries(short_name, latest_label, frame.key)),
+        # A change question reads the filing that covers the later period;
+        # any other report reads the latest filings.
+        "period_end": _period_end_for(tables, change[2]) if change is not None else None,
+        "calendar_frame": None, "fiscal_quarter": None, "fiscal_year": None,
     })
+    if change is not None:
+        analysis["latest"] = False
+        analysis["question_type"] = "explain_change"
     return {"facts_payload": payload, "report": report, "analysis": analysis}
 
 
@@ -3172,7 +3214,7 @@ _DECLINE_WORDS_RE = re.compile(
     r"\b(?:down|fell|falls|falling|declin\w*|decreas\w*|dropp?\w*|lower|negative|contract\w*|"
     r"shrank|shrink\w*|narrow\w*|slipp?\w*|reduc\w*|weaken\w*|erod\w*|compress\w*|"
     r"deteriorat\w*|loss|lost|worse|below|decelerat\w*|slow\w*|cool\w*|soften\w*|eas\w*|"
-    r"outflow\w*|deficit|burn\w*)\b",
+    r"outflow\w*|deficit|burn\w*|took|subtract\w*|drag\w*|weigh\w*)\b",
     re.IGNORECASE)
 _GROWTH_WORDS_RE = re.compile(
     r"\b(?:grew|grow\w*|rose|rise|rising|increas\w*|climb\w*|jump\w*|gain\w*|expand\w*|"
@@ -7071,11 +7113,24 @@ _STATEMENT_VOCABULARY = frozenset(
        "trend", "trends", "growth", "results", "performance", "profitability", "financial"})
 
 
+def question_type(question: str, analysis: dict | None = None) -> str | None:
+    """"explain_change" when the question asks why a statement line moved
+    ("why did operating cash flow drop from $3.5 billion to $720 million"):
+    an explanation intent, a change word, and a line a bridge explains.
+    None otherwise; the frames decide the rest."""
+    text = question or ""
+    if not (_EXPLANATION_INTENT_RE.search(text) and bridge.is_change_question(text)):
+        return None
+    scope = analysis_scope(text, analysis)
+    return "explain_change" if bridge.bridgeable_line(scope["focus_metrics"]) else None
+
+
 def analysis_intent(question: str) -> bool:
     """Does the question ask for statement analysis rather than one figure or
     one passage: a trend, an analyst-style report, margins over time, cost
-    structure, cash generation, balance sheet strength, several periods."""
-    return bool(_ANALYSIS_INTENT_RE.search(question or ""))
+    structure, cash generation, balance sheet strength, several periods, or
+    why a statement line moved."""
+    return bool(_ANALYSIS_INTENT_RE.search(question or "")) or question_type(question) == "explain_change"
 
 
 def _requested_horizon(question: str) -> tuple[int | None, int | None]:

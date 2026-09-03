@@ -43,8 +43,12 @@ def test_analysis_intent_leaves_single_figure_and_passage_questions_alone():
     assert not no("What was Apple's revenue in the most recent quarter?")
     assert not no("What does Apple say about tariffs?")
     assert not no("List every risk factor in Microsoft's latest 10-K")
-    assert not no("Why did Apple's gross margin fall?")
     assert not no("Should I buy Tesla stock before the next earnings?")
+    # A why-did-it-move question about a statement line is analysis of the
+    # explain_change kind: a bridge from the line's components plus the
+    # filing's account, not the full report and not prose alone.
+    assert graph.question_type("Why did Apple's gross margin fall?") == "explain_change"
+    assert no("Why did Apple's gross margin fall?")
 
 
 def test_scope_reads_statements_horizon_and_focus_from_the_question():

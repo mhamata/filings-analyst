@@ -132,6 +132,10 @@ OPS: dict[str, Callable[[list[float], dict], float]] = {
     # (equity now − equity then) − (net income − buybacks − dividends): what
     # the three cash-flow lines leave unexplained in a year's equity move.
     "residual": lambda v, p: (v[0] - v[1]) - (v[2] - v[3] - v[4]),
+    # A component's contribution to a line's change: sign × (later − earlier).
+    "signed_diff": lambda v, p: p["sign"] * (v[0] - v[1]),
+    # What the components leave unexplained: the change minus their sum.
+    "residual_sum": lambda v, p: v[0] - sum(v[1:]),
 }
 
 # Lines summed over the trailing four quarters.
@@ -990,9 +994,72 @@ def series(grid: _Grid, facts: list[DerivedFact]) -> dict[str, dict]:
 
 # --------------------------------------------------------------- entrypoint --
 
-def analyze(tables: dict[str, dict], start: int = 1) -> Analysis:
+def bridge_facts(grid: _Grid, index: dict[tuple[str, str], DerivedFact], line: str,
+                 earlier: str, later: str) -> list[DerivedFact]:
+    """The change in `line` between two periods and each component's
+    contribution to it, as recomputable facts, with the residual the
+    components leave unexplained. Components come from fa.bridge."""
+    from fa import bridge as bridges
+    spec = bridges.BRIDGES.get(line)
+    if spec is None:
+        return []
+
+    def lookup(key: str, label: str):
+        fact = index.get((key, label))
+        if fact is not None:
+            return fact.evidence_id, fact.value
+        cell = grid.cell(key, label)
+        if cell is not None:
+            return cell["evidence_id"], float(cell["value"])
+        return None, None
+
+    out: list[DerivedFact] = []
+    later_id, later_value = lookup(line, later)
+    earlier_id, earlier_value = lookup(line, earlier)
+    if later_id is None or earlier_id is None:
+        return out
+    label_text = bridges.component_label(line).lower() if line in _LINE_KEYS else line.replace("_", " ")
+    change = _fact(grid, f"{line}_change", f"change in {label_text}, {earlier} to {later}", "bridge",
+                   later_value - earlier_value, "USD", f"{label_text} {later} − {label_text} {earlier}",
+                   "diff", [later_id, earlier_id], later, line=line if line in _LINE_KEYS else None,
+                   aliases=(label_text, "change", "fell", "rose", "dropped", "declined", "increased",
+                            "decreased", "swing", "moved", "the drop", "the decline", "the increase"),
+                   params={"from": earlier})
+    out.append(change)
+    components: list[DerivedFact] = []
+    for key, sign in spec["components"]:
+        a_id, a_value = lookup(key, later)
+        b_id, b_value = lookup(key, earlier)
+        if a_id is None or b_id is None:
+            continue
+        name = bridges.component_label(key).lower() if key in _LINE_KEYS else key.replace("_", " ")
+        item_aliases = tuple(line_item(key).aliases) if key in _LINE_KEYS else ()
+        fact = _fact(grid, f"{key}_bridge", f"{name}: contribution to the change in {label_text}, "
+                     f"{earlier} to {later}", "bridge", sign * (a_value - b_value), "USD",
+                     f"{'+' if sign > 0 else '−'}({name} {later} − {name} {earlier})", "signed_diff",
+                     [a_id, b_id], later, line=key if key in _LINE_KEYS else None,
+                     aliases=item_aliases + (name, "added", "took", "swing", "contribution", "drag",
+                                             "boost", "offset", "helped", "hurt", "weighed"),
+                     params={"sign": sign, "from": earlier})
+        components.append(fact)
+    out.extend(components)
+    if components:
+        out.append(_fact(grid, f"{line}_bridge_other", f"other items: the part of the change in {label_text} "
+                         f"the listed components do not explain, {earlier} to {later}", "bridge",
+                         change.value - sum(fact.value for fact in components), "USD",
+                         "change − sum of the listed components", "residual_sum",
+                         [change.evidence_id] + [fact.evidence_id for fact in components], later,
+                         aliases=("other items", "everything else", "the rest", "unexplained",
+                                  "other movements", "remainder", "residual"),
+                         params={"from": earlier}))
+    return out
+
+
+def analyze(tables: dict[str, dict], start: int = 1,
+            change: tuple[str, str, str] | None = None) -> Analysis:
     """Every derived fact for the built statements, numbered D{start}...,
-    plus notes, movers, headline rows, and chart series."""
+    plus notes, movers, headline rows, and chart series. `change` names a
+    line and two period labels whose bridge facts are added last."""
     grid = _Grid(tables, start)
     facts: list[DerivedFact] = []
     facts += growth_facts(grid)
@@ -1009,6 +1076,11 @@ def analyze(tables: dict[str, dict], start: int = 1) -> Analysis:
     facts += change_facts(grid, facts)
     facts += streak_and_inflection_facts(grid, facts)
     facts += seasonality_facts(grid)
+    if change is not None:
+        line, earlier, later = change
+        full_index = dict(index)
+        full_index.update(_by_key(facts))
+        facts += bridge_facts(grid, full_index, line, earlier, later)
     # Ids are assigned at creation, so a derived fact built on another
     # derived fact always references an id that already exists.
     return Analysis(
