@@ -467,7 +467,12 @@ def _cell(row: dict, unit: str) -> dict:
         "primary_doc": row.get("primary_doc"),
         "derived": bool(row.get("derived")),
         "derived_from": (row.get("derived_from") or "annual") if row.get("derived") else None,
-        "derivation_sources": row.get("derivation_sources", []),
+        # Source rows keep dates as ISO strings so a cell survives JSON
+        # serialization into graph state and the query log unchanged.
+        "derivation_sources": [
+            {key: (value.isoformat() if hasattr(value, "isoformat") else value)
+             for key, value in source.items()}
+            for source in row.get("derivation_sources", [])],
     }
 
 

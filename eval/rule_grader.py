@@ -27,7 +27,9 @@ from fa.config import settings
 RESULTS_DIR = Path(__file__).resolve().parent / "results"
 GRADABLE = ("figure_bound", "count_bound", "name_in_passage", "quote_verbatim",
             "attribution_person", "attribution_question", "citation_required",
-            "sentence_removed", "web_figure_rule", "web_source_tier")
+            "sentence_removed", "web_figure_rule", "web_source_tier",
+            "derived_value", "derived_period", "derived_inputs", "advice_language",
+            "citation_only_sentence")
 
 JUDGE_SYSTEM = """You audit an automatic verifier for SEC filing answers. You are shown one
 sentence from a draft answer, one token the verifier examined, the rule that
@@ -60,6 +62,20 @@ RULE_QUESTIONS = {
                        "supported if the removal was right, unsupported if the unit carried no such figure.",
     "web_source_tier": "Was the unit's only source outside the allowed tiers? Answer supported if the "
                        "removal was right.",
+    "derived_value": "Does the sentence state the computed figure the marker names (value in that "
+                     "fact's unit, rounded to the sentence's precision)? The evidence shows the "
+                     "fact's label, period, value, and formula.",
+    "derived_period": "Does the sentence name the period the computed figure belongs to (its "
+                      "quarter or fiscal-year label, its end date, or a year-ago reference to a "
+                      "named later period)?",
+    "derived_inputs": "Does the sentence name what the computed figure measures (the ratio or the "
+                      "line and the kind of change), and could the figure be recomputed from its "
+                      "inputs? Answer supported if the verifier's decision was right.",
+    "advice_language": "Is the sentence a recommendation, a valuation opinion, a price target, or "
+                       "a prediction about the stock (as opposed to a description of what the "
+                       "figures or the filing say)? Answer supported if removing it was right.",
+    "citation_only_sentence": "Is the sentence nothing but citation markers with no words? Answer "
+                              "supported if removing it was right.",
 }
 
 

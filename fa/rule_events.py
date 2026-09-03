@@ -21,6 +21,9 @@ RULES = (
     "fact_marker", "fact_identity", "fact_period", "fact_company", "fact_metric",
     "fact_value", "fact_unit", "sentence_removed", "answer_refused",
     "web_source_tier", "web_no_citation", "web_figure_rule",
+    # statement analysis: computed figures and the descriptive-only boundary
+    "derived_value", "derived_period", "derived_inputs", "advice_language",
+    "citation_only_sentence",
 )
 
 

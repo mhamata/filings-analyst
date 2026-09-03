@@ -1,0 +1,370 @@
+"""A statement report is verified sentence by sentence: figures bind to the
+F or D fact they cite (value, unit, line, period, and for D ids the
+recomputation), passage sentences go through the narrative verifier,
+recommendation language and bare citation lines are withheld, and the
+report's sources list every cell behind every figure."""
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from fa import graph, rule_events, statements
+
+FIXTURE = Path(__file__).parent / "fixtures" / "apple_facts.json"
+BLOCK = {
+    "n": 3, "accession": "0000320193-26-000020", "cik": 320193, "ticker": "AAPL",
+    "company": "Apple Inc.", "form": "10-Q", "period_end": "2026-06-27",
+    "header": "Apple Inc. | 10-Q (period ended 2026-06-27) | Item 2: MD&A",
+    "text": ("Total net sales increased 16% during the third quarter of 2026 compared to the "
+             "same quarter in 2025, driven primarily by higher net sales of iPhone and Services. "
+             "Services net sales were $30.2 billion, a new record."),
+}
+
+
+def _iso(value):
+    return date.fromisoformat(value) if value else None
+
+
+class _Conn:
+    def close(self):
+        return None
+
+
+@pytest.fixture(scope="module")
+def staged() -> dict:
+    """The Apple statements staged by the node, without a database."""
+    rows = [{**row, "start_date": _iso(row["start_date"]), "end_date": _iso(row["end_date"]),
+             "filed": _iso(row["filed"])} for row in json.loads(FIXTURE.read_text())]
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(graph.db, "connect", _Conn)
+        patch.setattr(statements, "fetch_rows", lambda conn, cik, concepts, **kwargs: list(rows))
+        out = graph.statement_analysis({
+            "standalone_question": "Give me an analyst report on Apple's financial statements",
+            "analysis": {"route": "analysis", "tickers": ["AAPL"], "ciks": [320193],
+                         "company_names": ["Apple Inc."], "fiscal_year_end_months": {"AAPL": 9},
+                         "forms": [], "search_queries": []}})
+    return out
+
+
+def _fact(staged, metric, label):
+    return next(r for r in staged["facts_payload"]["per_company"][0]["results"]
+                if r["metric"] == metric and r["period_label"] == label)
+
+
+def _derived(staged, key, label):
+    return next(d for d in staged["facts_payload"]["derived"]
+                if d["key"] == key and d["period_label"] == label)
+
+
+def _pct(fact):
+    return f"{fact['value'] * 100:.1f}%"
+
+
+def _billions(fact):
+    return f"${fact['value'] / 1e9:.1f} billion"
+
+
+def _state(staged, draft, *, retries=2, blocks=None):
+    return {"draft": draft, "blocks": blocks if blocks is not None else [BLOCK],
+            "facts_payload": staged["facts_payload"], "analysis": staged["analysis"],
+            "retries": retries, "failure_count": None, "draft_quotes": {},
+            "draft_figures": {}, "standalone_question": "analyze apple"}
+
+
+def _collect(fn):
+    token = rule_events.start()
+    try:
+        result = fn()
+    finally:
+        events = rule_events.drain(token)
+    return result, events
+
+
+# ------------------------------------------------------------ the prompt --
+
+def test_prompt_facts_block_lists_cells_derived_facts_and_notes_compactly(staged):
+    text = graph._analysis_facts_for_prompt(staged["facts_payload"])
+    revenue = _fact(staged, "revenue", "Q3 2026")
+    margin = _derived(staged, "gross_margin", "Q3 2026")
+    assert text.startswith("COMPANY: Apple Inc. (AAPL); fiscal year ends in September")
+    assert "INCOME STATEMENT:" in text and "BALANCE SHEET:" in text and "CASH FLOW STATEMENT:" in text
+    assert f"Q3 2026 109,417,000,000 [{revenue['evidence_id']}]" in text
+    assert "Diluted EPS (USD/shares)" in text
+    assert f"gross margin [margin; formula: Gross profit ÷ Revenue]:" in text
+    assert f"Q3 2026 {_pct(margin)} [{margin['evidence_id']}]" in text
+    assert "LARGEST MOVERS (latest quarter, year over year): D" in text
+    assert "DATA NOTES" in text and "Fourth-quarter figures are derived" in text
+    assert len(text) < 40000
+
+
+def test_the_report_rules_and_derived_markers_reach_the_model(staged, monkeypatch):
+    captured = {}
+
+    class Model:
+        def bind(self, **kwargs):
+            return self
+
+        def invoke(self, messages):
+            captured["system"] = messages[0]["content"]
+            captured["user"] = messages[1]["content"]
+            return type("R", (), {"content": "Headline:\nRevenue was $109.4 billion in Q3 2026. [F1]"})()
+
+    caps = []
+    monkeypatch.setattr(graph, "_model", lambda fast=False, output_tokens=None: caps.append(output_tokens) or Model())
+    graph.generate({**_state(staged, ""), "standalone_question": "analyze apple's income statement"})
+    assert "REPORT FORMAT (statement analysis)" in captured["system"]
+    assert "Data notes:" in captured["system"] and '["D3"]' in captured["system"]
+    assert "DERIVED FACTS" in captured["user"] and "FACTS (structured, authoritative)" not in captured["user"]
+    assert caps == [graph.ANALYSIS_MAX_OUTPUT_TOKENS]
+
+
+# ------------------------------------------------------------- the rules --
+
+def test_advice_language_is_recognised_and_description_is_not():
+    blocked = graph._ADVICE_LANGUAGE_RE.search
+    assert blocked("Investors should buy the stock on this margin trend.")
+    assert blocked("The shares look undervalued at these levels.")
+    assert blocked("This is an attractive entry point.")
+    assert blocked("We set a price target of $250.")
+    assert blocked("I recommend holding the shares.")
+    assert blocked("The stock is likely to outperform.")
+    assert not blocked("Revenue rose 16.4% year over year to $109.4 billion in Q3 2026.")
+    assert not blocked("Management expects gross margin between 46% and 47% next quarter.")
+    assert not blocked("Gross margin should be read with the derived fourth quarter in mind.")
+    assert not blocked("The filing flags supply concentration as a risk.")
+
+
+def test_a_bare_citation_line_is_a_citation_only_sentence():
+    assert graph._citation_only_sentence("[7][2]")
+    assert graph._citation_only_sentence("[F1] [D4].")
+    assert not graph._citation_only_sentence("Revenue rose. [F1]")
+    assert not graph._citation_only_sentence("Headline:")
+
+
+def test_period_forms_include_fiscal_labels_dates_and_year_ago_references(staged):
+    q3 = _fact(staged, "revenue", "Q3 2026")
+    q3_prior = _fact(staged, "revenue", "Q3 2025")
+    fy = _fact(staged, "revenue", "FY2025")
+    mentioned = graph._analysis_period_mentioned
+    assert mentioned("Revenue in Q3 2026 was $109.4 billion.", q3)
+    assert mentioned("Revenue in the third quarter of fiscal 2026 was $109.4 billion.", q3)
+    assert mentioned("For the quarter ended June 27, 2026, revenue was $109.4 billion.", q3)
+    assert mentioned("Revenue in Q3 FY2026 rose 16.4% from a year earlier.", q3_prior)
+    assert mentioned("Revenue in Q3 2026 was up from the prior quarter.", _fact(staged, "revenue", "Q2 2026"))
+    assert mentioned("Fiscal 2025 revenue was $416.2 billion.", fy)
+    assert mentioned("Revenue for the year ended September 27, 2025 was $416.2 billion.", fy)
+    assert not mentioned("Revenue was $109.4 billion.", q3)
+    assert not mentioned("Revenue in Q2 2026 was $111.2 billion.", q3)
+
+
+def test_a_derived_growth_fact_needs_its_line_and_a_growth_word(staged):
+    growth = _derived(staged, "revenue_yoy", "Q3 2026")
+    margin = _derived(staged, "gross_margin", "Q3 2026")
+    assert graph._analysis_label_mentioned("Net sales grew 16.4% year over year in Q3 2026.", growth)
+    assert not graph._analysis_label_mentioned("Net sales were strong in Q3 2026.", growth)
+    assert not graph._analysis_label_mentioned("Operating income grew 20% in Q3 2026.", growth)
+    assert graph._analysis_label_mentioned("Gross margin was 46.5% in Q3 2026.", margin)
+    assert not graph._analysis_label_mentioned("The margin was 46.5% in Q3 2026.", margin)
+    assert graph._analysis_label_mentioned("Total net sales were $109.4 billion.", _fact(staged, "revenue", "Q3 2026"))
+
+
+def test_claims_are_read_with_their_kinds():
+    claims = graph._analysis_claims(
+        "Revenue was $109.4 billion, up 16.4%, gross margin widened 1.2 percentage points, "
+        "cash conversion was 1.2x and diluted EPS was $1.57 per share.")
+    kinds = [(c["kind"], c["value"]) for c in claims]
+    assert ("USD", 109.4e9) in kinds
+    assert ("ratio", pytest.approx(0.164)) in kinds
+    assert ("pp", 1.2) in kinds
+    assert ("multiple", 1.2) in kinds
+    assert ("USD/shares", 1.57) in kinds
+
+
+def test_ratio_claims_match_at_their_displayed_precision_and_read_declines():
+    supported = graph._analysis_claim_supported
+    fact = {"unit": "ratio", "value": 0.16556}
+    assert supported({"kind": "ratio", "value": 0.166, "text": "16.6%", "start": 20}, fact, "revenue grew 16.6%")
+    assert supported({"kind": "ratio", "value": 0.17, "text": "17%", "start": 20}, fact, "revenue grew 17%")
+    assert not supported({"kind": "ratio", "value": 0.16, "text": "16%", "start": 20}, fact, "revenue grew 16%")
+    down = {"unit": "ratio", "value": -0.084}
+    assert supported({"kind": "ratio", "value": 0.084, "text": "8.4%", "start": 22}, down, "revenue was down 8.4%")
+    assert not supported({"kind": "ratio", "value": 0.084, "text": "8.4%", "start": 20}, down, "revenue rose 8.4%")
+    points = {"unit": "pp", "value": 1.23}
+    assert supported({"kind": "pp", "value": 1.2, "text": "1.2 percentage points", "start": 10}, points, "up 1.2 percentage points")
+    assert not supported({"kind": "ratio", "value": 0.012, "text": "1.2%", "start": 10}, points, "up 1.2%")
+
+
+# ------------------------------------------------------- whole reports --
+
+def _good_draft(staged):
+    revenue = _fact(staged, "revenue", "Q3 2026")
+    prior = _fact(staged, "revenue", "Q3 2025")
+    growth = _derived(staged, "revenue_yoy", "Q3 2026")
+    margin = _derived(staged, "gross_margin", "Q3 2026")
+    change = _derived(staged, "gross_margin_change", "Q3 2026")
+    fcf = _derived(staged, "free_cash_flow", "FY2025")
+    streak = next(d for d in staged["facts_payload"]["derived"] if d["key"] == "revenue_streak")
+    note = staged["facts_payload"]["notes"][0]
+    direction = "widened" if change["value"] >= 0 else "narrowed"
+    return "\n".join([
+        "Headline:",
+        f"Apple's revenue for Q3 2026 was {_billions(revenue)} ({revenue['value']:,.0f}), "
+        f"up from {_billions(prior)} a year earlier. [{revenue['evidence_id']}] [{prior['evidence_id']}]",
+        f"Revenue growth was {_pct(growth)} year over year in Q3 2026, the {int(streak['value'])}th "
+        f"consecutive quarter of year-over-year growth. [{growth['evidence_id']}] [{streak['evidence_id']}]",
+        "Margins and cost structure:",
+        f"Gross margin was {_pct(margin)} in Q3 2026 and {direction} {abs(change['value']):.1f} "
+        f"percentage points from a year earlier. [{margin['evidence_id']}] [{change['evidence_id']}]",
+        "Cash and balance sheet:",
+        f"Free cash flow for fiscal 2025 was {_billions(fcf)}. [{fcf['evidence_id']}]",
+        "What management says:",
+        "The filing attributes the third-quarter 2026 increase in total net sales primarily to "
+        "higher net sales of iPhone and Services. [3]",
+        "Data notes:",
+        note,
+    ])
+
+
+def test_a_correct_report_passes_with_pass_events_for_every_marker(staged):
+    draft = _good_draft(staged)
+    result, events = _collect(lambda: graph._verify_analysis(_state(staged, draft)))
+    assert result["verification_failed"] is False, result
+    assert result["omitted_sentences"] == 0 and result["answer"] == draft
+    rules = {(e["rule"], e["decision"]) for e in events}
+    assert ("fact_value", "pass") in rules and ("derived_value", "pass") in rules
+    assert ("advice_language", "pass") in rules
+    assert ("citation_required", "pass") in rules      # the passage sentence
+    assert not any(e["decision"] == "fail" for e in events)
+
+
+def test_recommendation_language_is_withheld_and_the_report_keeps_its_figures(staged):
+    draft = _good_draft(staged) + "\nInvestors should buy the shares on this margin trend."
+    result, events = _collect(lambda: graph._verify_analysis(_state(staged, draft)))
+    assert result["verification_failed"] is False
+    assert "Investors should buy" not in result["answer"]
+    assert "Gross margin was" in result["answer"]
+    assert result["omitted_sentences"] == 1
+    assert result["omitted_details"][0]["reasons"][0].startswith("recommendation language")
+    fail = next(e for e in events if e["rule"] == "advice_language" and e["decision"] == "fail")
+    assert fail["token"].startswith("Investors should")
+    assert not any(e["rule"] == "advice_language" and e["decision"] == "pass" for e in events)
+
+
+def test_a_bare_citation_line_is_withheld(staged):
+    draft = _good_draft(staged) + "\n[3][F1]"
+    result, events = _collect(lambda: graph._verify_analysis(_state(staged, draft)))
+    assert "[3][F1]" not in result["answer"]
+    assert any(e["rule"] == "citation_only_sentence" and e["decision"] == "fail" for e in events)
+
+
+def test_a_wrong_figure_wrong_period_and_missing_line_each_withhold_their_sentence(staged):
+    revenue = _fact(staged, "revenue", "Q3 2026")
+    margin = _derived(staged, "gross_margin", "Q3 2026")
+    draft = "\n".join([
+        "Headline:",
+        f"Apple's revenue for Q3 2026 was $99.9 billion. [{revenue['evidence_id']}]",
+        f"Gross margin was {_pct(margin)} in Q1 2024. [{margin['evidence_id']}]",
+        f"The figure was {_pct(margin)} in Q3 2026. [{margin['evidence_id']}]",
+        f"Revenue for the quarter Q3 2026 was {_billions(revenue)}, as filed. [{revenue['evidence_id']}]",
+    ])
+    result, events = _collect(lambda: graph._verify_analysis(_state(staged, draft)))
+    assert result["verification_failed"] is False
+    assert result["answer"] == (f"Headline:\nRevenue for the quarter Q3 2026 was {_billions(revenue)}, "
+                                f"as filed. [{revenue['evidence_id']}]")
+    reasons = [d["reasons"][0] for d in result["omitted_details"]]
+    assert "$99.9 billion does not match any cited fact" in reasons
+    assert any(r.startswith(f"[{margin['evidence_id']}] does not name period") for r in reasons)
+    assert any(r.startswith(f"[{margin['evidence_id']}] does not name line item") for r in reasons)
+    rules = {e["rule"] for e in events if e["decision"] == "fail"}
+    assert {"fact_value", "derived_period", "derived_inputs", "sentence_removed"} <= rules
+
+
+def test_a_derived_fact_whose_inputs_changed_no_longer_recomputes(staged):
+    margin = _derived(staged, "gross_margin", "Q3 2026")
+    payload = json.loads(json.dumps(staged["facts_payload"]))
+    tampered = next(d for d in payload["derived"] if d["evidence_id"] == margin["evidence_id"])
+    tampered["value"] = 0.99
+    draft = f"Headline:\nGross margin was 99.0% in Q3 2026. [{margin['evidence_id']}]"
+    state = {**_state(staged, draft), "facts_payload": payload}
+    result, events = _collect(lambda: graph._verify_analysis(state))
+    assert result["verification_failed"] is True
+    assert any(e["rule"] == "derived_inputs" and "recomputed" in (e["reason"] or "") for e in events)
+
+
+def test_the_first_failure_asks_for_a_repair_with_hints(staged):
+    revenue = _fact(staged, "revenue", "Q3 2026")
+    draft = f"Headline:\nApple's revenue for Q3 2026 was $99.9 billion. [{revenue['evidence_id']}]\nInvestors should buy."
+    result = graph._verify_analysis(_state(staged, draft, retries=0))
+    assert result["retries"] == 1 and result["failure_count"] == 2
+    assert "$99.9 billion does not match any cited fact" in result["feedback"]
+    assert "cite the marker whose value this is" in result["feedback"]
+    assert "remove the recommendation" in result["feedback"]
+    assert "PREVIOUS DRAFT" in result["feedback"]
+
+
+def test_passage_sentences_are_checked_by_the_narrative_verifier(staged):
+    draft = _good_draft(staged) + "\nServices net sales were $99.9 billion in the quarter. [3]"
+    result, events = _collect(lambda: graph._verify_analysis(_state(staged, draft)))
+    assert "$99.9 billion" not in result["answer"]
+    assert "higher net sales of iPhone and Services. [3]" in result["answer"]
+    assert any(e["rule"] == "figure_bound" and e["decision"] == "fail" for e in events)
+    assert result["omitted_sentences"] == 1
+
+
+def test_a_data_note_needs_no_marker_but_other_uncited_prose_does(staged):
+    draft = _good_draft(staged) + "\nThe company also sells watches in many countries."
+    result, events = _collect(lambda: graph._verify_analysis(_state(staged, draft)))
+    assert "sells watches" not in result["answer"]
+    assert staged["facts_payload"]["notes"][0] in result["answer"]
+    assert any(e["rule"] == "citation_required" and e["decision"] == "fail" for e in events)
+
+
+def test_a_heading_left_without_sentences_is_dropped(staged):
+    draft = _good_draft(staged) + "\nWhat the filings flag:\nThe shares are a strong buy here."
+    result = graph._verify_analysis(_state(staged, draft))
+    assert "What the filings flag:" not in result["answer"]
+    assert "What management says:" in result["answer"]
+
+
+def test_without_passages_the_passage_sentences_are_withheld_and_the_facts_stand(staged):
+    draft = _good_draft(staged)
+    result = graph._verify_analysis(_state(staged, draft, blocks=[]))
+    assert result["verification_failed"] is False
+    assert "higher net sales of iPhone" not in result["answer"]
+    assert "Gross margin was" in result["answer"]
+    assert result["omitted_details"][0]["reasons"] == ["no filing passage was retrieved to support this sentence"]
+
+
+def test_nothing_verifiable_means_no_report(staged):
+    draft = "Headline:\nApple had a fine quarter. [F9999]\nInvestors should buy."
+    result = graph._verify_analysis(_state(staged, draft))
+    assert result["verification_failed"] is True
+    assert "No report was returned" in result["answer"]
+
+
+# ----------------------------------------------------- finish and sources --
+
+def test_finish_cites_derived_facts_and_lists_every_cell_behind_the_report(staged):
+    draft = _good_draft(staged)
+    growth = _derived(staged, "revenue_yoy", "Q3 2026")
+    state = {**_state(staged, draft), "answer": draft, "report": staged["report"],
+             "verification_failed": False, "standalone_question": "analyze apple",
+             "blocks": [BLOCK]}
+    out = graph.finish(state)
+    markers = [c["n"] for c in out["citations"]]
+    assert 3 in markers and growth["evidence_id"] in markers
+    derived = next(c for c in out["citations"] if c["n"] == growth["evidence_id"])
+    assert derived["form"] == "derived" and derived["formula"].startswith("(Revenue Q3 2026")
+    assert derived["url"].startswith("https://www.sec.gov/") and derived["accession"]
+    assert derived["evidence_span"]["kind"] == "derived_fact"
+    sources = out["report"]["sources"]
+    ids = [row["evidence_id"] for row in sources]
+    assert ids == sorted(ids, key=lambda i: int(i[1:])) and all(i.startswith("F") for i in ids)
+    assert set(growth["inputs"]) <= set(ids)           # the growth's two revenue cells
+    row = next(r for r in sources if r["evidence_id"] == growth["inputs"][0])
+    assert row["accession"] == "0000320193-26-000020" and row["label"] == "Revenue"
+    assert row["period_label"] == "Q3 2026" and row["filed"] == "2026-07-31"
+    assert out["tier"] == 1 and out["route"] == "analysis"

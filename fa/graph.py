@@ -217,7 +217,7 @@ Rules:
 
 STRUCTURED_OUTPUT_RULE = """10. Respond with a JSON object and nothing else, in this shape:
 {"sentences": [{"text": "one sentence ending with its citation marker(s)",
-                "citations": ["F1"] or [2],
+                "citations": ["F1"] or ["D3"] or [2],
                 "quotes": [{"block": 2, "span": "words copied exactly from
                 that CONTEXT block that support the sentence"}],
                 "figures": [{"text": "$45 million", "subject": "civil penalty",
@@ -231,6 +231,46 @@ copied verbatim from the cited block, never paraphrased, and kept to the
 shortest span that supports the sentence (one clause or table row, under
 200 characters). A list item's text starts with "- "; a heading's text ends
 with ":"."""
+
+ANALYSIS_REPORT_RULES = """REPORT FORMAT (statement analysis). The FACTS block lists every
+statement cell as [F#] and every computed figure as [D#] with its formula.
+Write an analyst-style report that describes what the numbers show. Use these
+section headings, each on its own line ending with a colon, in this order,
+and skip a section only when nothing in FACTS or CONTEXT belongs in it:
+Headline:  what the latest period shows (two to four sentences).
+Trend:  how the key lines moved across the horizon: growth year over year and
+  quarter over quarter, the compound annual rate, streaks, inflections,
+  seasonality, the largest movers.
+Margins and cost structure:  gross, operating, and net margin levels and their
+  moves in percentage points; expense ratios; the effective tax rate.
+Cash and balance sheet:  operating cash flow, capital expenditures, free cash
+  flow, cash conversion, capital returned, cash, debt, leverage, liquidity.
+What management says:  three to five sentences from the CONTEXT passages
+  (MD&A) that explain the figures, each cited with its block number.
+What the filings flag:  risks from the CONTEXT passages that bear on these
+  figures, each cited with its block number.
+Data notes:  copy each DATA NOTES line that applies, word for word.
+Rules for this report:
+- Every figure cites the marker whose value it is, placed right after the
+  figure: a statement cell as [F#], a computed figure as [D#]. A sentence may
+  cite several markers. Never put a [F#] or [D#] marker and a passage [n]
+  marker in the same sentence.
+- In every sentence with a figure, name the line or ratio with the label used
+  in FACTS (or one of its aliases) and name the period as its label (Q3 2026,
+  FY2025) or its end date. A year-ago comparison may say "a year earlier"
+  when the sentence names the later period.
+- Write growth and margins as percentages with one decimal (16.4%), margin
+  moves in percentage points (1.2 percentage points), cash conversion and
+  leverage as percentages or multiples (1.2x), money as billions or millions
+  with one decimal, per-share figures with two decimals.
+- Describe; never recommend. No buy, sell, or hold language, no valuation
+  opinion (undervalued, attractive, cheap, expensive), no price target, no
+  prediction of results or of the stock. What management expects may be
+  reported only as what the cited passage says.
+- Use the company's short name in the first sentence; afterwards "the
+  company" or "it". Hyphen bullets are allowed inside a section. Aim for
+  350 to 650 words.
+"""
 
 REWRITE_SYSTEM = """Rewrite the user's follow-up as one standalone question about
 SEC filings, resolving pronouns and references from the conversation. Keep every
@@ -255,6 +295,8 @@ _CLAIM_RE = re.compile(
     r")",
     re.IGNORECASE)
 _FACT_MARKER_RE = re.compile(r"\[F(\d+)\]", re.IGNORECASE)
+# Statement analysis cites computed figures as [D#] beside the [F#] cells.
+_EVIDENCE_MARKER_RE = re.compile(r"\[([FD]\d+)\]", re.IGNORECASE)
 _PLAIN_COUNT_RE = re.compile(
     r"(?<![A-Za-z0-9$])(?:\d{1,3}(?:,\d{3})+|\d+)(?![A-Za-z0-9])"
 )
@@ -348,12 +390,12 @@ _DIRECT_ATTRIBUTION_RE = re.compile(
     rf"\b(?P<speaker>{_PERSON_NAME_PATTERN})\s+"
     r"(?:said|stated|told|explained|noted|announced|indicated|commented|"
     r"confirmed|added|wrote|expects?|believes?|predicts?|forecasts?)\b"
-    r"(?P<topic>.*?)(?=\[(?:F|W)?\d+\]|$)",
+    r"(?P<topic>.*?)(?=\[(?:F|D|W)?\d+\]|$)",
     re.DOTALL,
 )
 _ACCORDING_TO_ATTRIBUTION_RE = re.compile(
     rf"\b(?i:according\s+to)\s+(?P<speaker>{_PERSON_NAME_PATTERN})\s*,?\s*"
-    r"(?P<topic>.*?)(?=\[(?:F|W)?\d+\]|$)",
+    r"(?P<topic>.*?)(?=\[(?:F|D|W)?\d+\]|$)",
     re.DOTALL,
 )
 _QUESTION_PERSON_PATTERN = (
@@ -482,7 +524,12 @@ ENRICH_TIERS: ContextVar[tuple[str, ...] | None] = ContextVar("enrich_tiers", de
 ENRICH_ON_PARTIAL: ContextVar = ContextVar("enrich_on_partial", default=None)
 
 
-def _model(fast: bool = False) -> ChatOpenAI:
+# A seven-section report with per-sentence quotes and figures needs more
+# room than a one-figure answer; the cap is lifted for the analysis route only.
+ANALYSIS_MAX_OUTPUT_TOKENS = 4500
+
+
+def _model(fast: bool = False, output_tokens: int | None = None) -> ChatOpenAI:
     # Usage metadata is required for the operator spend guard and query
     # telemetry. It contains token counts only; credentials are never included.
     kwargs: dict[str, Any] = {
@@ -490,7 +537,7 @@ def _model(fast: bool = False) -> ChatOpenAI:
         "stream_usage": True,
         "timeout": settings.model_request_timeout_seconds,
         "max_retries": provider_max_retries(settings.model_max_retries),
-        "max_tokens": settings.model_max_output_tokens,
+        "max_tokens": output_tokens or settings.model_max_output_tokens,
     }
     api_key = BYOK_KEY.get()
     if api_key:
@@ -2127,7 +2174,10 @@ def generate(state: AnswerState) -> dict:
     if deterministic_delivery is not None:
         return {"draft": deterministic_delivery}
     parts = [f"QUESTION: {state['standalone_question']}"]
-    if state.get("facts_payload"):
+    is_analysis = analysis.get("route") == "analysis" and bool(state.get("facts_payload"))
+    if is_analysis:
+        parts.append(_analysis_facts_for_prompt(state["facts_payload"]))
+    elif state.get("facts_payload"):
         import json
         parts.append("FACTS (structured, authoritative):\n"
                      + json.dumps(_facts_for_prompt(state["facts_payload"]),
@@ -2150,11 +2200,12 @@ def generate(state: AnswerState) -> dict:
     if state.get("feedback"):
         parts.append("CORRECTIONS REQUIRED. The previous draft failed "
                      f"verification.\n{state['feedback']}")
-    model = _model()
-    system = GENERATE_SYSTEM
+    model = (_model(output_tokens=max(ANALYSIS_MAX_OUTPUT_TOKENS, settings.model_max_output_tokens))
+             if is_analysis else _model())
+    system = GENERATE_SYSTEM + (f"\n{ANALYSIS_REPORT_RULES}" if is_analysis else "")
     if settings.structured_generation:
         model = model.bind(response_format={"type": "json_object"})
-        system = f"{GENERATE_SYSTEM}\n{STRUCTURED_OUTPUT_RULE}"
+        system = f"{system}\n{STRUCTURED_OUTPUT_RULE}"
     messages = [
         {"role": "system", "content": system},
         {"role": "user", "content": "\n\n".join(parts)},
@@ -2167,8 +2218,11 @@ def generate(state: AnswerState) -> dict:
         # plain prose, which truncates gracefully and is verified as before.
         if not settings.structured_generation or "length" not in type(error).__name__.lower():
             raise
-        response = _model().invoke([
-            {"role": "system", "content": GENERATE_SYSTEM}, messages[1]])
+        prose_model = (_model(output_tokens=max(ANALYSIS_MAX_OUTPUT_TOKENS, settings.model_max_output_tokens))
+                       if is_analysis else _model())
+        response = prose_model.invoke([
+            {"role": "system", "content": GENERATE_SYSTEM + (
+                f"\n{ANALYSIS_REPORT_RULES}" if is_analysis else "")}, messages[1]])
         return {"draft": (response.content or "").strip(), "draft_quotes": {}}
     content = (response.content or "").strip()
     if settings.structured_generation:
@@ -2209,9 +2263,101 @@ def _facts_for_prompt(payload: dict) -> dict:
     return slim
 
 
+def _format_evidence_value(value: float, unit: str) -> str:
+    """The way a value reads in the FACTS block: exact, never scaled, so the
+    model rounds and the verifier compares against the exact figure."""
+    if unit == "ratio":
+        return f"{value * 100:.1f}%"
+    if unit == "pp":
+        return f"{value:+.1f} pp"
+    if unit == "periods":
+        return f"{int(round(value))}"
+    if unit == "USD/shares":
+        return f"{value:.2f}"
+    if unit in ("USD", "shares"):
+        return f"{value:,.0f}"
+    return f"{value:g}"
+
+
+def _analysis_facts_for_prompt(payload: dict) -> str:
+    """The FACTS block for a statement report: one line per statement line
+    with every period's value and marker, then the derived facts grouped by
+    kind with their formula, the largest movers, and the data notes."""
+    company = (payload.get("per_company") or [{}])[0]
+    results = company.get("results", [])
+    derived = payload.get("derived") or []
+    month_names = ["", "January", "February", "March", "April", "May", "June", "July",
+                   "August", "September", "October", "November", "December"]
+    year_end = next((r.get("fiscal_year_end_month") for r in results
+                     if r.get("fiscal_year_end_month")), None)
+    horizon = payload.get("horizon") or {}
+    lines = [
+        f"COMPANY: {company.get('company')} ({company.get('ticker')})"
+        + (f"; fiscal year ends in {month_names[int(year_end)]}" if year_end else "")
+        + f". Statements: {', '.join(payload.get('statements') or [])}. Horizon: "
+        f"{horizon.get('quarters', 0)} quarters and {horizon.get('years', 0)} fiscal years. "
+        f"Latest quarter: {payload.get('latest_label') or 'n/a'}."
+    ]
+    periods: dict[str, dict] = {}
+    for result in results:
+        label = result.get("period_label")
+        if label and label not in periods:
+            periods[label] = result
+    lines.append("PERIODS (label = period end; filing):")
+    for label, result in periods.items():
+        span = (f"{result.get('start')} to {result.get('end')}" if result.get("start")
+                else f"as of {result.get('end')}")
+        lines.append(f"  {label} = {span}; {result.get('form') or 'filing'} filed "
+                     f"{result.get('filed') or 'n/a'}")
+    lines.append("FACTS (statement cells; value [marker]; USD unless the line says otherwise):")
+    by_statement: dict[str, dict[str, list]] = {}
+    for result in results:
+        by_statement.setdefault(str(result.get("statement")), {}).setdefault(
+            str(result.get("label") or result.get("metric")), []).append(result)
+    for statement, lines_in in by_statement.items():
+        lines.append(statements.STATEMENT_LABELS.get(statement, statement).upper() + ":")
+        for label, cells in lines_in.items():
+            unit = cells[0].get("unit")
+            unit_note = f" ({unit})" if unit not in (None, "USD") else ""
+            aliases = cells[0].get("aliases") or []
+            alias_note = f" [aliases: {', '.join(aliases[:3])}]" if aliases else ""
+            cells_text = "; ".join(
+                f"{cell.get('period_label')} {_format_evidence_value(float(cell.get('value')), str(unit))}"
+                f" [{cell.get('evidence_id')}]"
+                + (" (derived)" if cell.get("derived") else "")
+                for cell in cells)
+            lines.append(f"  {label}{unit_note}{alias_note}: {cells_text}")
+    if derived:
+        lines.append("DERIVED FACTS (computed from the cells above; value [marker]; cite the marker "
+                     "when you state the figure):")
+        grouped: dict[str, list[dict]] = {}
+        for fact in derived:
+            grouped.setdefault(str(fact.get("key")), []).append(fact)
+        for key, facts in grouped.items():
+            first = facts[0]
+            values = "; ".join(
+                f"{fact.get('period_label')} {_format_evidence_value(float(fact.get('value')), str(fact.get('unit')))}"
+                f" [{fact.get('evidence_id')}]" for fact in facts)
+            lines.append(f"  {first.get('label')} [{first.get('kind')}; formula: "
+                         f"{first.get('formula')}]: {values}")
+    movers = payload.get("movers") or []
+    if movers:
+        lines.append("LARGEST MOVERS (latest quarter, year over year): " + ", ".join(movers))
+    focus = payload.get("focus_metrics") or []
+    if focus:
+        lines.append("FOCUS (the user singled these out; cover them first): "
+                     + ", ".join(str(f).replace("_", " ") for f in focus))
+    notes = payload.get("notes") or []
+    if notes:
+        lines.append("DATA NOTES (copy the ones that apply, word for word, into the Data notes "
+                     "section; they need no marker):")
+        lines.extend(f"  - {note}" for note in notes)
+    return "\n".join(lines)
+
+
 def _sentence_key(text: str) -> str:
     """Match a drafted sentence to its quotes regardless of markers or case."""
-    plain = re.sub(r"\[(?:F|W)?\d+\]", " ", text, flags=re.IGNORECASE)
+    plain = re.sub(r"\[(?:F|D|W)?\d+\]", " ", text, flags=re.IGNORECASE)
     plain = re.sub(r"^\s*(?:[-*•]|\d+[.)])\s+", "", plain)
     return " ".join(plain.casefold().split())
 
@@ -2249,7 +2395,7 @@ def _parse_structured_draft(content: str, figures_out: dict | None = None
             continue
         for citation in item.get("citations") or []:
             marker = str(citation).strip().strip("[]").upper()
-            if re.fullmatch(r"F\d+|\d+", marker) and f"[{marker}]" not in text.upper():
+            if re.fullmatch(r"[FD]\d+|\d+", marker) and f"[{marker}]" not in text.upper():
                 text = f"{text} [{marker}]"
         quotes = [
             {"block": quote.get("block"), "span": " ".join(str(quote.get("span")).split())}
@@ -2503,6 +2649,8 @@ def verify(state: AnswerState) -> dict:
     payload = state.get("facts_payload")
     if not payload:
         return _verify_narrative(state)
+    if (state.get("analysis") or {}).get("route") == "analysis" and payload.get("derived") is not None:
+        return _verify_analysis(state)
     evidence = {
         result.get("evidence_id", "").upper(): {
             **{
@@ -2549,6 +2697,514 @@ def verify(state: AnswerState) -> dict:
 
 _BINDING_PROBLEM_RE = re.compile(
     r"is not present|is not in the cited passage|quoted span not found")
+
+
+# ------------------------------------------------ statement analysis verifier --
+
+_ADVICE_LANGUAGE_RE = re.compile(
+    r"\b(?:should|ought\s+to|need\s+to|needs\s+to|would\s+want\s+to)\s+"
+    r"(?:buy|sell|hold|short|accumulate|avoid|own|add|trim)\b"
+    r"|\b(?:strong\s+)?(?:buy|sell|hold|outperform|underperform|overweight|underweight|"
+    r"accumulate)\s+(?:rating|recommendation|call|thesis)\b"
+    r"|\b(?:we|i)\s+(?:recommend|advise|rate|would\s+(?:buy|sell|hold|avoid|add|trim))\b"
+    r"|\brecommend(?:ation|ed|s)?\s+(?:buying|selling|holding|shorting|avoiding|"
+    r"to\s+(?:buy|sell|hold|short|avoid)|(?:the|this|its)\s+(?:stock|shares?))\b"
+    r"|\b(?:under|over)valued\b|\bundervaluation\b|\bovervaluation\b"
+    r"|\b(?:attractive|compelling|good|great|poor|bad|ideal)\s+"
+    r"(?:entry\s+point|entry\s+price|investment|buy|buying\s+opportunity|opportunity\s+to\s+buy|"
+    r"valuation|risk[/-]reward|time\s+to\s+(?:buy|sell|invest))\b"
+    r"|\bprice\s+target\b|\btarget\s+price\b|\bfair\s+value\s+(?:of|estimate|is|at)\b"
+    r"|\b(?:investors|shareholders|you)\s+should\b"
+    r"|\bworth\s+(?:buying|owning|holding|selling|investing\s+in)\b"
+    r"|\b(?:bullish|bearish)\b|\bupside\s+(?:potential|of|to\s+the\s+(?:stock|shares))\b"
+    r"|\b(?:the\s+)?(?:stock|shares?|equity)\s+(?:is|are|looks?|appears?|seems?|remains?)\s+"
+    r"(?:cheap|expensive|a\s+(?:buy|sell|hold)|attractive|overvalued|undervalued|"
+    r"fairly\s+valued|a\s+bargain|worth\s+buying)\b"
+    r"|\b(?:stock|share)\s+price\s+(?:will|should|could|may|might|is\s+likely\s+to)\b"
+    r"|\b(?:will|should|is\s+likely\s+to|is\s+poised\s+to|is\s+set\s+to)\s+"
+    r"(?:outperform|rally|re-?rate|beat\s+the\s+market)\b",
+    re.IGNORECASE)
+_PP_CLAIM_RE = re.compile(
+    r"(?<![\d.$])(\(?-?\d{1,3}(?:,\d{3})*(?:\.\d+)?\)?)\s*(?:percentage\s+points?|pp\b|pts?\b|"
+    r"points?\b|basis\s+points?|bps\b)", re.IGNORECASE)
+_MULTIPLE_CLAIM_RE = re.compile(
+    r"(?<![\d.$,])(-?\d+(?:\.\d+)?)\s*(?:x\b|times\b)", re.IGNORECASE)
+_COUNT_WORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+                "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12}
+_DECLINE_WORDS_RE = re.compile(
+    r"\b(?:down|fell|falls|falling|declin\w*|decreas\w*|dropp?\w*|lower|negative|contract\w*|"
+    r"shrank|shrink\w*|narrow\w*|slipp?\w*|reduc\w*|weaken\w*|erod\w*|compress\w*|"
+    r"deteriorat\w*|loss|lost|worse|below)\b", re.IGNORECASE)
+_GROWTH_WORDS_RE = re.compile(
+    r"\b(?:grew|grow\w*|rose|rise|rising|increas\w*|climb\w*|jump\w*|gain\w*|expand\w*|"
+    r"fell|fall\w*|declin\w*|decreas\w*|dropp?\w*|slipp?\w*|shrank|shrink\w*|contract\w*|"
+    r"up|down|higher|lower|change\w*|faster|slower|flat|unchanged|accelerat\w*|decelerat\w*|"
+    r"growth|cagr|compound\w*|annuali[sz]ed|rate|%|percent|year[- ]over[- ]year|yoy|"
+    r"quarter[- ]over[- ]quarter|sequential\w*|from)\b", re.IGNORECASE)
+_CHANGE_WORDS_RE = re.compile(
+    r"\b(?:points?|pp|pts?|bps|basis|expand\w*|contract\w*|widen\w*|narrow\w*|improv\w*|"
+    r"deteriorat\w*|rose|fell|up|down|higher|lower|change\w*|increas\w*|decreas\w*|"
+    r"accelerat\w*|decelerat\w*|faster|slower|swing|swung|moved|move)\b", re.IGNORECASE)
+_STREAK_WORDS_RE = re.compile(r"\b(?:consecutive|straight|streak|in\s+a\s+row|running)\b", re.IGNORECASE)
+_SEASONALITY_WORDS_RE = re.compile(
+    r"\b(?:share\s+of|seasonal\w*|%\s+of|percent\s+of|of\s+(?:fiscal|the\s+year|full[- ]year|"
+    r"annual|total|the\s+fiscal\s+year)|contribut\w*|account\w*\s+for|heaviest|largest|"
+    r"strongest|weakest|smallest|peak\w*|concentrat\w*)\b", re.IGNORECASE)
+_INFLECTION_WORDS_RE = re.compile(
+    r"\b(?:turned|swung|flipped|returned\s+to|inflect\w*|went\s+from|moved\s+from|reversed|"
+    r"first\s+\w+\s+since|back\s+to|resumed|snapped|ended)\b", re.IGNORECASE)
+_RELATIVE_YEAR_RE = re.compile(
+    r"\b(?:a\s+)?year[- ](?:earlier|ago|before)\b|\bprior[- ]year\b|\bprevious[- ]year\b|"
+    r"\byear[- ]over[- ]year\b|\byoy\b|\bsame\s+(?:quarter|period)\s+(?:a\s+year\s+)?"
+    r"(?:earlier|ago|last\s+year|of\s+the\s+prior\s+year)\b|\bfrom\s+the\s+prior[- ]year\b",
+    re.IGNORECASE)
+_RELATIVE_QUARTER_RE = re.compile(
+    r"\b(?:prior|previous|preceding)\s+quarter\b|\bsequential\w*\b|\bquarter[- ]over[- ]quarter\b|"
+    r"\bqoq\b|\bthe\s+quarter\s+before\b", re.IGNORECASE)
+_ORDINALS = {1: "first", 2: "second", 3: "third", 4: "fourth"}
+
+
+def _citation_only_sentence(sentence: str) -> bool:
+    """A leftover like "[7][2]" whose words were stripped: markers, no text."""
+    plain = re.sub(r"\[(?:F|D|W)?\d+\]", "", sentence)
+    return bool(re.search(r"\[(?:F|D|W)?\d+\]", sentence)) and not re.search(r"[A-Za-z]", plain)
+
+
+def _period_label_forms(fact: dict) -> list[str]:
+    """Every way a sentence may name this fact's period, lowercase."""
+    label = str(fact.get("period_label") or "")
+    forms: list[str] = []
+    parsed = analytics.parse_label(label)
+    end = str(fact.get("end") or "")
+    if end:
+        forms.append(end)
+        try:
+            pretty = datetime.strptime(end, "%Y-%m-%d")
+            forms.append(pretty.strftime("%B %-d, %Y").lower())
+            forms.append(pretty.strftime("%B %Y").lower())
+        except ValueError:
+            pass
+    if not parsed:
+        return forms + ([label.lower()] if label else [])
+    year, quarter = parsed
+    short_year = str(year)[-2:]
+    if quarter is None:
+        forms += [f"fy{year}", f"fy {year}", f"fy{short_year}", f"fy '{short_year}",
+                  f"fiscal {year}", f"fiscal year {year}", f"fiscal {short_year}",
+                  f"full year {year}", f"full-year {year}", f"year {year}", f"{year} fiscal year",
+                  f"fiscal-year {year}", f"annual {year}", f"in {year}", f"for {year}",
+                  f"during {year}", f"of {year}", f"{year} results", f"{year} revenue"]
+    else:
+        ordinal = _ORDINALS[quarter]
+        forms += [f"q{quarter} {year}", f"q{quarter} fy{year}", f"q{quarter} fy {year}",
+                  f"q{quarter}fy{year}", f"q{quarter} fiscal {year}", f"fiscal q{quarter} {year}",
+                  f"q{quarter}'{short_year}", f"q{quarter} '{short_year}", f"q{quarter}{short_year}",
+                  f"{ordinal} quarter of fiscal {year}", f"{ordinal} quarter of {year}",
+                  f"{ordinal} fiscal quarter of {year}", f"{ordinal} quarter of fiscal year {year}",
+                  f"{ordinal} quarter fiscal {year}", f"{ordinal} quarter {year}",
+                  f"fiscal {year} {ordinal} quarter", f"{year} {ordinal} quarter",
+                  f"{ordinal}-quarter {year}", f"fiscal {ordinal} quarter of {year}"]
+    return forms
+
+
+def _analysis_period_mentioned(sentence: str, fact: dict) -> bool:
+    lowered = " ".join(sentence.casefold().replace("\u2019", "'").split())
+    if any(form in lowered for form in _period_label_forms(fact)):
+        return True
+    label = str(fact.get("period_label") or "")
+    parsed = analytics.parse_label(label)
+    if not parsed:
+        return False
+    year, quarter = parsed
+    # "Revenue in Q3 2026 rose 16% from a year earlier [F8]" names the
+    # year-ago fact through the later period it is compared with.
+    if _RELATIVE_YEAR_RE.search(lowered):
+        later = f"FY{year + 1}" if quarter is None else f"Q{quarter} {year + 1}"
+        if any(form in lowered for form in _period_label_forms({**fact, "period_label": later, "end": ""})):
+            return True
+    if quarter is not None and _RELATIVE_QUARTER_RE.search(lowered):
+        next_label = f"Q{quarter + 1} {year}" if quarter < 4 else f"Q1 {year + 1}"
+        if any(form in lowered for form in _period_label_forms({**fact, "period_label": next_label, "end": ""})):
+            return True
+    return False
+
+
+def _alias_in(text: str, aliases: list) -> bool:
+    lowered = " ".join(text.casefold().replace("\u2019", "'").split())
+    for alias in aliases:
+        alias = str(alias or "").casefold().strip()
+        if alias and re.search(rf"(?<![a-z&]){re.escape(alias)}(?![a-z])", lowered):
+            return True
+    return False
+
+
+def _analysis_label_mentioned(sentence: str, fact: dict) -> bool:
+    """The sentence names what the figure measures: a statement line by its
+    label or alias; a derived fact by its own label (gross margin) or, for a
+    growth, change, streak, inflection, or seasonality fact, by the base
+    line's alias together with a word of that kind."""
+    aliases = list(fact.get("aliases") or [])
+    label = str(fact.get("label") or "")
+    if label:
+        aliases.append(label)
+    if not fact.get("derived") or not fact.get("kind"):
+        return _alias_in(sentence, aliases)
+    kind = str(fact.get("kind"))
+    if kind in ("margin", "expense_ratio", "rate", "conversion", "leverage", "liquidity", "amount"):
+        return _alias_in(sentence, aliases)
+    base = statements.LINE_ITEMS_BY_KEY.get(str(fact.get("line") or ""))
+    base_aliases = list(base.aliases) if base else []
+    if not _alias_in(sentence, base_aliases + aliases):
+        return False
+    words = {"growth": _GROWTH_WORDS_RE, "change": _CHANGE_WORDS_RE, "streak": _STREAK_WORDS_RE,
+             "inflection": _INFLECTION_WORDS_RE, "seasonality": _SEASONALITY_WORDS_RE}.get(kind)
+    return words is None or bool(words.search(sentence))
+
+
+def _signed_ratio(value: float, fact_value: float, preceding: str) -> float:
+    """"down 8.4%" and "contracted 1.2 points" state a negative move without
+    a sign; read the sign from the words before the figure."""
+    if value > 0 and fact_value < 0 and _DECLINE_WORDS_RE.search(preceding[-60:]):
+        return -value
+    return value
+
+
+def _analysis_claims(sentence: str) -> list[dict]:
+    """Every figure in the sentence with its kind and value, in order."""
+    claims: list[dict] = []
+    seen: set[tuple[int, int]] = set()
+    for match in _PP_CLAIM_RE.finditer(sentence):
+        raw = match.group(1)
+        negative = raw.startswith("(") or raw.startswith("-")
+        number = float(raw.strip("()-").replace(",", ""))
+        value = -number if negative else number
+        if re.search(r"basis\s+points?|bps", match.group(0), re.IGNORECASE):
+            value /= 100.0
+        claims.append({"text": match.group(0), "kind": "pp", "value": value,
+                       "start": match.start(), "end": match.end()})
+        seen.add((match.start(), match.end()))
+    for match in _CLAIM_RE.finditer(sentence):
+        if any(start <= match.start() < end for start, end in seen):
+            continue
+        text = match.group(0)
+        value = _signed_claim_value(text, sentence[:match.start()])
+        if value is None:
+            continue
+        lowered = text.casefold()
+        if "%" in text:
+            kind = "ratio"
+        elif re.search(r"per\s+(?:basic\s+|diluted\s+)?share|per share", lowered):
+            kind = "USD/shares"
+        elif re.search(r"\bshares?\b", lowered):
+            kind = "shares"
+        elif re.search(r"[$\u20ac\u00a3\u00a5]", text):
+            kind = "USD"
+        else:
+            kind = "scaled"
+        claims.append({"text": text, "kind": kind, "value": value,
+                       "start": match.start(), "end": match.end()})
+        seen.add((match.start(), match.end()))
+    for match in _MULTIPLE_CLAIM_RE.finditer(sentence):
+        if any(start <= match.start() < end for start, end in seen):
+            continue
+        claims.append({"text": match.group(0), "kind": "multiple", "value": float(match.group(1)),
+                       "start": match.start(), "end": match.end()})
+    return sorted(claims, key=lambda claim: claim["start"])
+
+
+def _display_half_unit(text: str, scale: float = 1.0) -> float:
+    digits = re.search(r"\d+(?:\.(\d+))?", text)
+    decimals = len(digits.group(1)) if digits and digits.group(1) else 0
+    return 0.5 * (10 ** -decimals) * scale
+
+
+def _analysis_claim_supported(claim: dict, fact: dict, sentence: str) -> bool:
+    """Does this fact's value and unit state this figure?"""
+    unit = str(fact.get("unit") or "")
+    try:
+        fact_value = float(fact.get("value"))
+    except (TypeError, ValueError):
+        return False
+    preceding = sentence[:claim["start"]]
+    kind = claim["kind"]
+    if unit == "ratio":
+        if kind == "ratio":
+            value = _signed_ratio(claim["value"], fact_value, preceding)
+            return abs(value - fact_value) <= max(_display_half_unit(claim["text"], 0.01) * 1.0000001, 0.0006)
+        if kind == "multiple":
+            value = _signed_ratio(claim["value"], fact_value, preceding)
+            return abs(value - fact_value) <= _display_half_unit(claim["text"]) * 1.0000001 + 1e-9
+        return False
+    if unit == "pp":
+        if kind != "pp":
+            return False
+        value = _signed_ratio(claim["value"], fact_value, preceding)
+        return abs(value - fact_value) <= max(_display_half_unit(claim["text"]) * 1.0000001, 0.06)
+    if unit == "periods":
+        return False   # counts are checked by _count_claim_supported
+    if unit == "USD":
+        if kind not in ("USD", "scaled"):
+            return False
+        return _value_matches(claim["value"], fact_value, claim["text"])
+    if unit == "USD/shares":
+        if kind not in ("USD/shares", "USD"):
+            return False
+        return _value_matches(claim["value"], fact_value, claim["text"])
+    if unit == "shares":
+        if kind not in ("shares", "scaled"):
+            return False
+        return _value_matches(claim["value"], fact_value, claim["text"])
+    return False
+
+
+def _count_claim_supported(sentence: str, fact: dict) -> bool:
+    """A streak fact ("four consecutive quarters") is stated as a count."""
+    try:
+        expected = int(round(float(fact.get("value"))))
+    except (TypeError, ValueError):
+        return False
+    for match in re.finditer(r"\b(\d{1,2}|[a-z]+)\s+(?:consecutive|straight)\b", sentence, re.IGNORECASE):
+        raw = match.group(1).lower()
+        number = int(raw) if raw.isdigit() else _COUNT_WORDS.get(raw)
+        if number == expected:
+            return True
+    return bool(re.search(rf"\b{expected}\b", sentence)) or any(
+        re.search(rf"\b{word}\b", sentence, re.IGNORECASE)
+        for word, number in _COUNT_WORDS.items() if number == expected)
+
+
+def _analysis_sentence_problems(sentence: str, evidence: dict[str, dict],
+                                values: dict[str, float], blocks: list[dict],
+                                require_company: bool) -> list[tuple[str, str, str]]:
+    """(rule, problem, token) for every check a fact- or derived-cited
+    sentence fails. Every figure must be a cited fact's value in that fact's
+    unit; every cited fact must be named (line or ratio) and dated (period)
+    in the sentence; a derived fact must recompute from its inputs."""
+    problems: list[tuple[str, str, str]] = []
+    markers = [m.group(1).upper() for m in _EVIDENCE_MARKER_RE.finditer(sentence)]
+    facts = []
+    for fact_id in markers:
+        fact = evidence.get(fact_id)
+        derived = fact_id.startswith("D")
+        if fact is None:
+            problems.append(("derived_inputs" if derived else "fact_identity",
+                             f"unknown evidence marker [{fact_id}]", fact_id))
+            continue
+        facts.append((fact_id, fact, derived))
+        if not derived and (not fact.get("cik") or not fact.get("accession") or not fact.get("form")):
+            problems.append(("fact_identity", f"[{fact_id}] has incomplete filing identity", fact_id))
+        if require_company and not _company_mentioned(sentence, fact):
+            problems.append(("fact_company", f"[{fact_id}] does not name {fact.get('ticker')}", fact_id))
+        if not _analysis_label_mentioned(sentence, fact):
+            problems.append(("derived_inputs" if derived else "fact_metric",
+                             f"[{fact_id}] does not name line item {fact.get('label') or fact.get('metric')}",
+                             fact_id))
+        if not _analysis_period_mentioned(sentence, fact):
+            problems.append(("derived_period" if derived else "fact_period",
+                             f"[{fact_id}] does not name period {fact.get('period_label') or fact.get('end')}",
+                             fact_id))
+        if derived:
+            again = analytics.recompute(fact, values)
+            try:
+                stated = float(fact.get("value"))
+            except (TypeError, ValueError):
+                stated = None
+            if again is None or stated is None or abs(again - stated) > 1e-6 * max(1.0, abs(stated)):
+                problems.append(("derived_inputs",
+                                 f"[{fact_id}] could not be recomputed from its inputs", fact_id))
+            elif str(fact.get("unit")) == "periods" and not _count_claim_supported(sentence, fact):
+                problems.append(("derived_value",
+                                 f"[{fact_id}] count {int(round(stated))} is not stated", fact_id))
+    for claim in _analysis_claims(sentence):
+        if any(_analysis_claim_supported(claim, fact, sentence) for _id, fact, _d in facts):
+            continue
+        if re.search(r"\[\d+\]", sentence) and _context_supports_claim(claim["text"], sentence, blocks):
+            continue
+        rule = "derived_value" if any(d for _i, _f, d in facts) and not any(
+            not d for _i, _f, d in facts) else "fact_value"
+        problems.append((rule, f"{claim['text'].strip()} does not match any cited fact", claim["text"].strip()))
+    return problems
+
+
+def _drop_empty_headings(text: str) -> str:
+    """A section heading whose sentences were all removed is removed too,
+    and a heading stays attached to the sentence that follows it."""
+    lines = text.split("\n")
+    kept: list[str] = []
+    for index, line in enumerate(lines):
+        stripped = line.strip()
+        is_heading = stripped.endswith(":") and not re.search(r"\[(?:F|D|W)?\d+\]", stripped)
+        if is_heading:
+            following = next((l.strip() for l in lines[index + 1:] if l.strip()), "")
+            if not following or (following.endswith(":") and not re.search(r"\[(?:F|D|W)?\d+\]", following)):
+                continue
+        if not stripped and kept and kept[-1].strip().endswith(":"):
+            continue
+        kept.append(line)
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(kept)).strip()
+
+
+def _analysis_evidence(payload: dict) -> tuple[dict[str, dict], dict[str, float], bool]:
+    evidence: dict[str, dict] = {}
+    for company in payload.get("per_company", []):
+        for result in company.get("results", []):
+            if result.get("evidence_id"):
+                evidence[str(result["evidence_id"]).upper()] = {
+                    "company": company.get("company"), "ticker": company.get("ticker"),
+                    "cik": company.get("cik"), **result}
+    for fact in payload.get("derived") or []:
+        if fact.get("evidence_id"):
+            evidence[str(fact["evidence_id"]).upper()] = dict(fact)
+    values: dict[str, float] = {}
+    for fact_id, fact in evidence.items():
+        try:
+            values[fact_id] = float(fact.get("value"))
+        except (TypeError, ValueError):
+            continue
+    return evidence, values, len(payload.get("per_company", [])) > 1
+
+
+def _verify_analysis(state: AnswerState) -> dict:
+    """Verify a statement report sentence by sentence. Sentences citing
+    facts or derived facts bind value, unit, line, period, and (for D ids)
+    the recomputation; sentences citing passages go through the narrative
+    verifier as one block; recommendation language and citation-only lines
+    are removed; everything that fails is withheld with its reason."""
+    draft = state.get("draft", "")
+    blocks = state.get("blocks", []) or []
+    payload = state.get("facts_payload") or {}
+    evidence, values, require_company = _analysis_evidence(payload)
+    notes = {" ".join(str(note).casefold().split()).rstrip(".") for note in payload.get("notes") or []}
+    valid_numbers = {int(block["n"]) for block in blocks if block.get("n") is not None}
+    unsupported: list[str] = []
+    dropped_spans: list[tuple[int, int]] = []
+    repairs: list[tuple[tuple[int, int], str]] = []
+    omitted_details: list[dict] = []
+    narrative_subset: list = []
+    advice_hit = False
+    evidence_sentences = 0
+
+    def withhold(match, sentence: str, reasons: list[str], plain: str) -> None:
+        dropped_spans.append(match.span())
+        detail = {"sentence": plain[:240], "reasons": reasons[:4],
+                  "quote_covered": False, "figures_present": False}
+        omitted_details.append(detail)
+        _event("sentence_removed", "fail", sentence, blocks, reason="; ".join(reasons)[:300],
+               quote_covered=False, figures_present=False)
+
+    for sentence_match in _sentence_matches(draft):
+        sentence = sentence_match.group(0).strip()
+        if not sentence:
+            continue
+        plain = re.sub(r"\[(?:F|D|W)?\d+\]", "", sentence).strip(" -\t")
+        if _citation_only_sentence(sentence):
+            reason = "a citation line carried no sentence"
+            unsupported.append(reason)
+            _event("citation_only_sentence", "fail", sentence, blocks, token=sentence[:40],
+                   reason="markers without any words")
+            withhold(sentence_match, sentence, [reason], sentence)
+            continue
+        if plain.endswith(":") and not _EVIDENCE_MARKER_RE.search(sentence):
+            narrative_subset.append(sentence_match)
+            continue
+        advice = _ADVICE_LANGUAGE_RE.search(plain)
+        if advice:
+            advice_hit = True
+            reason = f"recommendation language: \"{advice.group(0)}\""
+            unsupported.append(reason)
+            _event("advice_language", "fail", sentence, blocks, token=advice.group(0)[:60],
+                   reason="recommendation, valuation opinion, or stock prediction")
+            withhold(sentence_match, sentence, [reason], plain)
+            continue
+        if _EVIDENCE_MARKER_RE.search(sentence):
+            evidence_sentences += 1
+            block_markers = [int(n) for n in re.findall(r"\[(\d+)\]", sentence)]
+            reasons: list[str] = []
+            invalid = [n for n in block_markers if n not in valid_numbers]
+            if invalid:
+                reasons.append("unknown filing citation " + ", ".join(f"[{n}]" for n in invalid))
+                _event("citation_known", "fail", sentence, None,
+                       token=", ".join(f"[{n}]" for n in invalid),
+                       reason="citation marker names no context block")
+            problems = _analysis_sentence_problems(sentence, evidence, values, blocks, require_company)
+            for rule, problem, token in problems:
+                _event(rule, "fail", sentence, None, token=str(token)[:60], reason=problem[:300])
+                reasons.append(problem)
+            if not problems:
+                for marker in _EVIDENCE_MARKER_RE.finditer(sentence):
+                    rule = "derived_value" if marker.group(1).upper().startswith("D") else "fact_value"
+                    _event(rule, "pass", sentence, None, token=marker.group(0))
+            if reasons:
+                unsupported.extend(reasons)
+                withhold(sentence_match, sentence, reasons, plain)
+            continue
+        if not re.search(r"\[\d+\]", sentence) and " ".join(plain.casefold().split()).rstrip(".") in notes:
+            continue   # a data note copied from the payload needs no marker
+        narrative_subset.append(sentence_match)
+
+    if narrative_subset:
+        subset_text = "\n".join(m.group(0).strip() for m in narrative_subset)
+        if blocks:
+            sub = _verify_narrative({**state, "draft": subset_text, "retries": 99,
+                                     "failure_count": None, "facts_payload": None})
+            removed = {str(detail.get("sentence") or ""): detail
+                       for detail in sub.get("omitted_details") or []}
+            salvaged_by_key = {_sentence_key(m.group(0)): m.group(0).strip()
+                               for m in _sentence_matches(sub.get("answer") or "")
+                               if m.group(0).strip()}
+            for match in narrative_subset:
+                sentence = match.group(0).strip()
+                plain = re.sub(r"\[(?:F|D|W)?\d+\]", "", sentence).strip(" -\t")
+                detail = removed.get(plain[:240])
+                if detail is not None:
+                    dropped_spans.append(match.span())
+                    omitted_details.append(detail)
+                    unsupported.extend(detail.get("reasons") or [])
+                    continue
+                key = _sentence_key(sentence)
+                if not sub.get("verification_failed") and key in salvaged_by_key \
+                        and salvaged_by_key[key] != sentence and re.search(r"\[\d+\]", sentence):
+                    repairs.append((match.span(), salvaged_by_key[key]))
+        else:
+            for match in narrative_subset:
+                sentence = match.group(0).strip()
+                plain = re.sub(r"\[(?:F|D|W)?\d+\]", "", sentence).strip(" -\t")
+                if plain.endswith(":") or len(re.sub(r"[^A-Za-z]", "", plain)) < 12:
+                    continue
+                reason = "no filing passage was retrieved to support this sentence"
+                unsupported.append(reason)
+                _event("citation_required", "fail", sentence, None,
+                       reason="passage-cited sentence with no retrieved passages")
+                withhold(match, sentence, [reason], plain)
+
+    if not advice_hit:
+        _event("advice_language", "pass", draft[:400], None)
+    unique = list(dict.fromkeys(unsupported))
+    if unique and _should_retry(state, len(unique)):
+        return {"feedback": _repair_feedback(unique, draft),
+                "retries": state.get("retries", 0) + 1,
+                "failure_count": len(unique)}
+    salvaged = _drop_empty_headings(_apply_edits(draft, dropped_spans, repairs))
+    survivors = [m.group(0) for m in _sentence_matches(salvaged)
+                 if re.search(r"\[(?:F|D)?\d+\]", m.group(0))]
+    substantive = sum(len(re.sub(r"[^A-Za-z]", "", s)) for s in survivors) >= 25
+    if unique:
+        log.info("analysis verifier withheld %d sentence(s): %s",
+                 len(dropped_spans), unique[:6])
+    if not substantive:
+        return {
+            "answer": ("I could not produce a statement analysis whose figures, periods, and "
+                       "passages all passed verification. No report was returned."),
+            "feedback": "", "verification_failed": True,
+            "omitted_details": omitted_details, "evidence_unavailable": False,
+            "outside_corpus_transcript": False,
+        }
+    return {
+        "answer": salvaged, "feedback": "", "verification_failed": False,
+        "evidence_unavailable": False, "outside_corpus_transcript": False,
+        "omitted_sentences": len(dropped_spans), "omitted_details": omitted_details,
+        "citations_repaired": len(repairs),
+    }
 
 
 def _binding_holds(sentence: str, quotes: list[dict], declared: list[dict], blocks: list[dict],
@@ -2627,7 +3283,7 @@ def _substantive_cited_answer(text: str, valid_numbers: set[int]) -> bool:
     markers = {int(number) for number in re.findall(r"\[(\d+)\]", text)}
     if not markers or not markers <= valid_numbers:
         return False
-    plain = re.sub(r"\[(?:F)?\d+\]", "", text)
+    plain = re.sub(r"\[(?:F|D)?\d+\]", "", text)
     # One real sentence clears this; leftover fragments and headings do not.
     return len(re.sub(r"[^A-Za-z]", "", plain)) >= 25
 
@@ -2670,7 +3326,7 @@ def _covered_by_cited_blocks(sentence: str, cited_blocks: list[dict]) -> bool:
     benchmark tracks; a fabricated figure cannot satisfy it."""
     if not cited_blocks:
         return False
-    plain = _normalized_text(re.sub(r"\[(?:F|W)?\d+\]", "", sentence))
+    plain = _normalized_text(re.sub(r"\[(?:F|D|W)?\d+\]", "", sentence))
     if plain and any(plain in _normalized_text(block.get("text", "")) for block in cited_blocks):
         return True
     spans = [span for span in numkinds.classify_numbers(sentence)
@@ -2788,7 +3444,7 @@ def _verify_narrative(state: AnswerState) -> dict:
             _event("citation_known", "fail", sentence, None,
                    token=", ".join(f"[{number}]" for number in invalid),
                    reason="citation marker names no context block")
-        plain = re.sub(r"\[(?:F)?\d+\]", "", sentence).strip(" -\t")
+        plain = re.sub(r"\[(?:F|D)?\d+\]", "", sentence).strip(" -\t")
         if not is_list_item:
             list_heading = plain if plain.endswith(":") else ""
             list_heading_markers = list(markers) if plain.endswith(":") else []
@@ -3106,6 +3762,21 @@ _REPAIR_HINTS = (
      "attribute a statement to a person only when the cited passage itself "
      "quotes that person; otherwise present it as the filing's statement"),
     ("did not cite a filing block", "cite the numbered CONTEXT blocks"),
+    ("recommendation language",
+     "remove the recommendation, valuation opinion, or stock prediction and keep "
+     "the descriptive figures"),
+    ("citation line carried no sentence",
+     "remove the bare citation line or attach the markers to the sentence they support"),
+    ("does not name line item",
+     "name the line or ratio with its FACTS label or alias in the same sentence as the figure"),
+    ("does not match any cited fact",
+     "state the cited fact's exact value rounded as the format rules say, or cite the marker "
+     "whose value this is; a percentage must cite a derived [D#] fact"),
+    ("could not be recomputed",
+     "cite a different derived fact or remove the figure"),
+    ("count", "state the streak count exactly as the derived fact gives it"),
+    ("no filing passage was retrieved",
+     "remove sentences that need a passage; the report can rest on the FACTS alone"),
 )
 
 
@@ -3171,7 +3842,7 @@ def _sentence_matches(text: str):
         "No", "Nos", "U.S", "U.K", "vs", "Mr", "Ms", "Mrs", "Dr", "Jr", "Sr",
         "St", "approx", "e.g", "i.e", "et al",
     )
-    trailing_citations = r"(?:[ \t]*\[(?:[Ff])?\d+\])*"
+    trailing_citations = r"(?:[ \t]*\[(?:[FfDd])?\d+\])*"
     non_suffix_period = "".join(
         rf"(?<!\b(?i:{re.escape(suffix)}))"
         for suffix in company_suffixes + abbreviations
@@ -3234,7 +3905,7 @@ def _merge_broken_sentences(text: str, matches: list) -> list:
 
 
 def _continues(current: str, following: str) -> bool:
-    body = re.sub(r"(?:\s*\[(?:F|W)?\d+\])+\s*$", "", current.rstrip())
+    body = re.sub(r"(?:\s*\[(?:F|D|W)?\d+\])+\s*$", "", current.rstrip())
     if re.search(r"(?:\.\.\.|\u2026)[\"\u201d\u2019']?$", body):
         return True
     following = following.lstrip()
@@ -3631,7 +4302,7 @@ _FINANCIAL_SUBJECT_WORDS = {
 
 
 def _subject_terms(text: str) -> set[str]:
-    without_citations = re.sub(r"\[(?:F|W)?\d+\]", " ", text, flags=re.I)
+    without_citations = re.sub(r"\[(?:F|D|W)?\d+\]", " ", text, flags=re.I)
     without_numbers = re.sub(r"\$?\(?-?[\d,]+(?:\.\d+)?\)?%?", " ", without_citations)
     return {
         token
@@ -3758,7 +4429,7 @@ def _plain_count_matches(text: str):
     excluded_spans.extend(
         match.span()
         for pattern, flags in (
-            (r"\[(?:F|W)?\d+\]", re.IGNORECASE),
+            (r"\[(?:F|D|W)?\d+\]", re.IGNORECASE),
             (r"\b20\d{2}-\d{2}-\d{2}\b", 0),
             (r"\b\d{1,2}/\d{1,2}/(?:\d{2}|\d{4})\b", 0),
             (r"\b(?:No|Nos)\.\s*[\d,]+|\bNumber\s+[\d,]+|#\s*[\d,]+", re.IGNORECASE),
@@ -3993,7 +4664,7 @@ _COUNT_MONTH_TOKENS = {
 
 def _count_subject_terms(text: str, count: str, block: dict) -> set[str]:
     cleaned = _without_block_identity(text, block)
-    cleaned = re.sub(r"\[(?:F|W)?\d+\]", " ", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\[(?:F|D|W)?\d+\]", " ", cleaned, flags=re.IGNORECASE)
     cleaned = cleaned.replace(count, " ", 1)
     terms: set[str] = set()
     after_month = False
@@ -4351,7 +5022,7 @@ def _without_attribution_speaker(text: str, speaker: str) -> str:
 
 
 def _attribution_proposition_terms(text: str, speaker: str) -> set[str]:
-    cleaned = re.sub(r"\[(?:F|W)?\d+\]", " ", text, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\[(?:F|D|W)?\d+\]", " ", text, flags=re.IGNORECASE)
     return _attribution_topic_terms(_without_attribution_speaker(cleaned, speaker))
 
 
@@ -5006,7 +5677,7 @@ def _label_words(text: str) -> set[str]:
 def _capitalized_terms(sentence: str, block: dict) -> set[str]:
     """Casefolded words with a capital letter, excluding the sentence opener."""
     cleaned = _without_block_identity(
-        re.sub(r"\[(?:F|W)?\d+\]", " ", sentence), block).strip()
+        re.sub(r"\[(?:F|D|W)?\d+\]", " ", sentence), block).strip()
     tokens = re.findall(r"[A-Za-z][A-Za-z&-]*", cleaned)
     return {
         token.casefold() for token in tokens[1:]
@@ -6010,11 +6681,14 @@ def fact_citation(company: dict, result: dict) -> dict | None:
     )
     period_end = result.get("end")
     period = result.get("period_label") or period_end
+    derived_note = ""
+    if result.get("derived"):
+        derived_note = (" [derived from year-to-date amounts]"
+                        if result.get("derived_from") == "year_to_date" else " [derived Q4]")
     snippet = (
         result.get("source_quote", "") if is_tier2 else
-        f"{result['metric']} = {result['value']:,} {result['unit']} "
-        f"(period ended {period_end}; accession {accession})"
-        + (" [derived Q4]" if result.get("derived") else "")
+        f"{result.get('label') or result['metric']} = {result['value']:,} {result['unit']} "
+        f"(period ended {period_end}; accession {accession})" + derived_note
     )
     return {
         "n": evidence_id,
@@ -6054,6 +6728,78 @@ def fact_citation(company: dict, result: dict) -> dict | None:
     }
 
 
+def _resolve_fact_inputs(fact_id: str, evidence: dict[str, dict], seen: set[str]) -> list[str]:
+    """Every statement cell a derived fact rests on, transitively."""
+    if fact_id in seen:
+        return []
+    seen.add(fact_id)
+    fact = evidence.get(fact_id)
+    if fact is None:
+        return []
+    if not fact_id.startswith("D"):
+        return [fact_id]
+    cells: list[str] = []
+    for input_id in fact.get("inputs") or []:
+        cells.extend(_resolve_fact_inputs(str(input_id).upper(), evidence, seen))
+    return cells
+
+
+def derived_citation(fact: dict, evidence: dict[str, dict]) -> dict | None:
+    """The public citation for a computed figure: its formula, its inputs,
+    and a link to the filing behind its first input cell."""
+    evidence_id = fact.get("evidence_id")
+    if not evidence_id:
+        return None
+    cells = _resolve_fact_inputs(str(evidence_id).upper(), evidence, set())
+    first = evidence.get(cells[0]) if cells else None
+    url = (_sec_source_url(first["cik"], first["accession"], first.get("primary_doc"))
+           if first and first.get("cik") and first.get("accession") else None)
+    value = _format_evidence_value(float(fact.get("value") or 0.0), str(fact.get("unit") or ""))
+    return {
+        "n": evidence_id, "evidence_id": evidence_id,
+        "header": f"{fact.get('company')} | derived | {fact.get('label')}",
+        "snippet": (f"{fact.get('label')} for {fact.get('period_label')} = {value}; "
+                    f"{fact.get('formula')}; computed from {', '.join(fact.get('inputs') or [])}"),
+        "url": url, "source_url": url, "chunk_ids": [],
+        "cik": fact.get("cik"), "ticker": fact.get("ticker"), "company": fact.get("company"),
+        "metric": fact.get("key"), "period": fact.get("period_label"),
+        "period_end": fact.get("end"), "filed_date": first.get("filed") if first else None,
+        "frame": None, "form": "derived", "accession": first.get("accession") if first else None,
+        "section": None, "value": fact.get("value"), "unit": fact.get("unit"), "tier": 1,
+        "confidence": None, "period_label": fact.get("period_label"),
+        "derivation_sources": [], "source": None, "derived": True,
+        "formula": fact.get("formula"), "inputs": list(fact.get("inputs") or []),
+        "evidence_span": {"kind": "derived_fact", "formula": fact.get("formula"),
+                          "inputs": list(fact.get("inputs") or []), "value": fact.get("value"),
+                          "unit": fact.get("unit")},
+    }
+
+
+def report_sources(used_ids: set[str], evidence: dict[str, dict]) -> list[dict]:
+    """Every fact the report used, directly or through a derived figure:
+    one row per cell with its concept, period, accession, and filed date,
+    for the report's Sources panel."""
+    cell_ids: list[str] = []
+    for fact_id in sorted(used_ids, key=lambda i: (i[0], int(i[1:]) if i[1:].isdigit() else 0)):
+        for cell_id in _resolve_fact_inputs(fact_id, evidence, set()):
+            if cell_id not in cell_ids:
+                cell_ids.append(cell_id)
+    rows = []
+    for cell_id in sorted(cell_ids, key=lambda i: int(i[1:]) if i[1:].isdigit() else 0):
+        fact = evidence.get(cell_id) or {}
+        rows.append({
+            "evidence_id": cell_id, "label": fact.get("label") or fact.get("metric"),
+            "statement": fact.get("statement"), "period_label": fact.get("period_label"),
+            "end": fact.get("end"), "value": fact.get("value"), "unit": fact.get("unit"),
+            "concept": fact.get("concept"), "accession": fact.get("accession"),
+            "form": fact.get("form"), "filed": fact.get("filed"),
+            "derived": bool(fact.get("derived")), "derived_from": fact.get("derived_from"),
+            "url": (_sec_source_url(fact["cik"], fact["accession"], fact.get("primary_doc"))
+                    if fact.get("cik") and fact.get("accession") else None),
+        })
+    return rows
+
+
 def finish(state: AnswerState) -> dict:
     """Assemble citations and append the turn to checkpointed history."""
     answer_text = state.get("answer", "")
@@ -6061,7 +6807,7 @@ def finish(state: AnswerState) -> dict:
                  for block in state.get("blocks", [])
                  if f"[{block['n']}]" in answer_text]
     payload = state.get("facts_payload")
-    used_fact_ids = {f"F{number}" for number in _FACT_MARKER_RE.findall(answer_text)}
+    used_fact_ids = {m.group(1).upper() for m in _EVIDENCE_MARKER_RE.finditer(answer_text)}
     used_facts = bool(payload) and bool(used_fact_ids) and not state.get(
         "verification_failed", False)
     used = [(company, result)
@@ -6071,12 +6817,27 @@ def finish(state: AnswerState) -> dict:
     used_tiers = {result.get("tier") for _, result in used}
     tier = (1 if 1 in used_tiers else 2 if 2 in used_tiers else None) \
         if used_facts else None
+    is_analysis = bool(payload) and (state.get("analysis") or {}).get("route") == "analysis"
+    fact_cap = 40 if is_analysis else 8
     if used_facts:
-        for company, r in used[:8]:
+        for company, r in used[:fact_cap]:
             citation = fact_citation(company, r)
             if citation is not None:
                 citations.append(citation)
-    return {"citations": citations, "tier": tier,
+    report_update: dict = {}
+    if is_analysis and used_facts:
+        evidence, _values, _multi = _analysis_evidence(payload)
+        derived_used = [evidence[fact_id] for fact_id in sorted(
+            used_fact_ids, key=lambda i: (i[0], int(i[1:])))
+            if fact_id.startswith("D") and fact_id in evidence]
+        for fact in derived_used[:fact_cap]:
+            citation = derived_citation(fact, evidence)
+            if citation is not None:
+                citations.append(citation)
+        if state.get("report"):
+            report_update["report"] = {**state["report"],
+                                       "sources": report_sources(used_fact_ids, evidence)}
+    return {"citations": citations, "tier": tier, **report_update,
             "route": state["analysis"]["route"],
             "suggestions": (state.get("suggestions_override")
                             or suggested_followups(state["analysis"],
