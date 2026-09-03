@@ -454,3 +454,16 @@ def test_a_long_report_loses_trailing_paragraphs_from_its_longest_section_only()
     assert trimmed.startswith("Headline:") and trimmed.rstrip().endswith("- Figures are as filed.")
     untouched, none = graph._trim_report(draft, 5000)
     assert none == 0 and untouched == draft
+
+
+def test_a_missing_question_entity_does_not_void_a_reports_passage_sentences(staged):
+    revenue = _cell(staged, "revenue")
+    draft = (f"Headline:\nRevenue was {_billions(revenue)} in Q3 2026. [{revenue['evidence_id']}]\n\n"
+             "Can it cover its debt?:\nManagement says liquidity is sufficient. [3]")
+    token = rule_events.start()
+    try:
+        result = graph._verify_analysis({**_state(staged, draft), "missing_entities": ["earnings-quality screen"]})
+    finally:
+        rule_events.drain(token)
+    assert result["omitted_sentences"] == 0, _reasons(result)
+    assert "Management says liquidity is sufficient. [3]" in result["answer"]

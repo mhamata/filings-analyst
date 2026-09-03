@@ -4264,8 +4264,12 @@ def _verify_analysis(state: AnswerState) -> dict:
     if narrative_subset:
         subset_text = "\n".join(m.group(0).strip() for m in narrative_subset)
         if blocks:
+            # A name the corpus never mentions voids a narrative answer, but a
+            # report's passage sentences are supplementary: the question's
+            # metric words ("earnings-quality screen") are not missing entities.
             sub = _verify_narrative({**state, "draft": subset_text, "retries": 99,
-                                     "failure_count": None, "facts_payload": None})
+                                     "failure_count": None, "facts_payload": None,
+                                     "missing_entities": []})
             removed = {str(detail.get("sentence") or ""): detail
                        for detail in sub.get("omitted_details") or []}
             failed_whole = bool(sub.get("verification_failed") or sub.get("evidence_unavailable"))
