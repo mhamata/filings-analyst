@@ -57,6 +57,8 @@ _SCALES = {"trillion": 1e12, "tn": 1e12, "billion": 1e9, "bn": 1e9, "b": 1e9, "m
 _CHANGE_WORDS_RE = re.compile(
     r"\b(?:drop(?:ped|s)?|fell|fall(?:en|s)?|declin\w*|decreas\w*|down|lower|rose|rise|risen|"
     r"increas\w*|jump\w*|surg\w*|grew|grow\w*|shrank|shrink\w*|swing\w*|swung|chang\w*|mov\w*|"
+    r"widen\w*|narrow\w*|expand\w*|contract\w*|compress\w*|improv\w*|deteriorat\w*|erod\w*|"
+    r"climb\w*|slipp?\w*|soften\w*|strengthen\w*|weaken\w*|recover\w*|rebound\w*|collaps\w*|"
     r"went\s+from|from\s+\S+\s+to)\b", re.IGNORECASE)
 
 

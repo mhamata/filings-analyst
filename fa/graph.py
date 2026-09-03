@@ -987,8 +987,15 @@ def analyze(state: AnswerState) -> dict:
     # also fishes for a recommendation; the deterministic advice and
     # future-period checks remain the refusal boundary, and the verifier
     # withholds any recommendation sentence.
-    wants_analysis = (analysis_intent(question) or analysis.get("route") == "analysis")
-    if wants_analysis and question_type(question, analysis) == "explain_move":
+    raw_question = state.get("question") or ""
+    # The cues ("why", "dropped") may sit in the user's words and the line in
+    # the rewrite, so the two texts are read together.
+    qtype = question_type(question, analysis) or question_type(f"{question} {raw_question}", analysis)
+    if qtype == "explain_change":
+        analysis["question_type"] = "explain_change"
+    wants_analysis = (analysis_intent(question) or qtype == "explain_change"
+                      or analysis.get("route") == "analysis")
+    if wants_analysis and qtype == "explain_move":
         # "Why did revenue fall": the statements hold no components for it,
         # so the model's report route would recite a table around a question
         # that management's own account answers.
@@ -1410,14 +1417,25 @@ def statement_analysis(state: AnswerState) -> dict:
                 "analysis": {**analysis, "route": "narrative",
                              "route_fallback": "no_statement_facts"}}
     question = state.get("standalone_question", "")
+    raw_question = state.get("question") or ""
     change: tuple[str, str, str] | None = None
-    if question_type(question, analysis) == "explain_change":
-        line = bridge.bridgeable_line(scope["focus_metrics"])
+    # The rewrite can drop the user's cues ("why", "dropped", "3.5B"); the
+    # raw question keeps them, so both texts are read.
+    combined = f"{question} {raw_question}"
+    typed = (question_type(question, analysis) == "explain_change"
+             or question_type(combined, analysis) == "explain_change"
+             or analysis.get("question_type") == "explain_change")
+    line = None
+    if typed:
+        line = (bridge.bridgeable_line(scope["focus_metrics"])
+                or bridge.bridgeable_line(analysis_scope(combined, analysis)["focus_metrics"]))
+    if typed and line:
         probe = analytics._Grid(tables, start=1)
         derived_probe = {(fact.key, fact.period_label): {"value": fact.value}
                          for fact in (analytics._amount_facts(probe)[0] if line == "free_cash_flow" else [])}
         try:
-            earlier, later = bridge.change_periods(question, probe, line, derived_probe or None)
+            earlier, later = bridge.change_periods(f"{question} {raw_question}", probe, line,
+                                                   derived_probe or None)
             change = (line, earlier, later)
         except ValueError:
             change = None

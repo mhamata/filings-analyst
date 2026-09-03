@@ -194,3 +194,27 @@ def test_why_a_line_without_components_moved_is_prose_not_a_report():
     assert graph.question_type("Why did Apple's revenue fall last quarter?") == "explain_move"
     assert not graph.analysis_intent("Why did Apple's revenue fall last quarter?")
     assert graph.question_type("Why did Apple's net income fall last quarter?") == "explain_change"
+
+
+def test_margin_moves_read_as_change_questions():
+    assert graph.question_type("Why did Apple's gross margin widen in Q3 2026 compared with a year earlier?") == "explain_change"
+    assert graph.question_type("What explains the compression in Microsoft's operating margin?") == "explain_change"
+
+
+def test_the_users_own_words_decide_the_change_type_when_the_rewrite_drops_them(monkeypatch, rows):
+    monkeypatch.setattr(graph.db, "connect", _Conn)
+    monkeypatch.setattr(statements, "fetch_rows", lambda conn, cik, concepts, **kwargs: list(rows))
+    tables = {statement: statements.build_from_rows(rows, statement, Horizon(8, 5))
+              for statement in statements.STATEMENTS}
+    statements.number_cells(tables)
+    grid = analytics._Grid(tables)
+    now, then = grid.value("operating_cash_flow", "Q3 2026"), grid.value("operating_cash_flow", "Q3 2025")
+    raw = f"why did it drop from {then / 1e9:.1f}B to {now / 1e9:.1f}B?"
+    # The rewrite kept the company and the line but lost the cues and figures.
+    standalone = "How did Apple's operating cash flow compare in the latest quarter?"
+    out = graph.statement_analysis({"standalone_question": standalone, "question": raw, "history": [],
+                                    "analysis": {"route": "analysis", "tickers": ["AAPL"], "ciks": [320193],
+                                                 "company_names": ["Apple Inc."], "forms": [],
+                                                 "fiscal_year_end_months": {"AAPL": 9}, "search_queries": []}})
+    assert out["report"]["frame"]["key"] == "explain_change"
+    assert out["report"]["change"] == {"line": "operating_cash_flow", "earlier": "Q3 2025", "later": "Q3 2026"}
