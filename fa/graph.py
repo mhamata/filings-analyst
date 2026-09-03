@@ -3271,21 +3271,32 @@ def _apply_sentence_edits(previous: list, edits: list) -> list | None:
     names no sentence, so the caller can fall back to a full redraft."""
     def key_of(item) -> str:
         text = item.get("text") if isinstance(item, dict) else item
-        return _sentence_key(str(text or ""))
+        return _edit_key(str(text or ""))
     current = [dict(item) if isinstance(item, dict) else {"text": str(item)} for item in previous]
     keys = [key_of(item) for item in current]
     for edit in edits:
         if not isinstance(edit, dict):
             return None
-        target = _sentence_key(str(edit.get("replace") or edit.get("old") or ""))
+        target = _edit_key(str(edit.get("replace") or edit.get("old") or ""))
         if not target:
             return None
-        matches = [i for i, key in enumerate(keys) if key == target]
+        matches = [i for i, key in enumerate(keys) if key and key == target]
         if not matches:
             head = target[:40]
-            matches = [i for i, key in enumerate(keys) if key.startswith(head)]
+            matches = [i for i, key in enumerate(keys) if key and key.startswith(head)]
         if len(matches) != 1:
-            return None
+            # The model's quotation of the sentence may differ by a word: the
+            # single sentence it resembles closely enough is the one.
+            import difflib
+            scored = sorted(((difflib.SequenceMatcher(None, key, target).ratio(), i)
+                             for i, key in enumerate(keys) if key), reverse=True)
+            if scored and scored[0][0] >= 0.9 and (len(scored) == 1 or scored[1][0] < scored[0][0] - 0.05):
+                matches = [scored[0][1]]
+            else:
+                nearest = scored[0] if scored else None
+                log.info("repair edit named no sentence: %r (nearest %.2f: %r)", target[:120],
+                         nearest[0] if nearest else 0.0, keys[nearest[1]][:120] if nearest else "")
+                return None
         index = matches[0]
         replacement = edit.get("sentence", edit.get("with"))
         if replacement in (None, "", {}):
@@ -3300,6 +3311,16 @@ def _apply_sentence_edits(previous: list, edits: list) -> list | None:
         keys[index] = key_of(replacement)
     kept = [item for item in current if item is not None]
     return kept or None
+
+
+def _edit_key(text: str) -> str:
+    """A sentence's identity for matching an edit: markers, quotes, dashes,
+    list bullets, trailing punctuation, and case set aside."""
+    plain = _sentence_key(text)
+    plain = plain.replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
+    plain = re.sub(r"[\u2013\u2014]", "-", plain)
+    plain = re.sub(r"\s+([.,;:!?])", r"\1", plain)
+    return plain.strip().rstrip(".:;,!?").strip()
 
 
 _REPAIR_EDITS_RULE = (

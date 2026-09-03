@@ -52,3 +52,12 @@ def test_rendering_a_sentence_list_matches_parsing_the_same_json():
     assert figures_a == figures_b
     assert graph._load_structured("```json\n{\"edits\": []}\n```") == {"edits": []}
     assert graph._load_structured("not json") is None
+
+
+def test_an_edit_matches_despite_quote_style_trailing_punctuation_or_one_changed_word():
+    curly = [{"replace": "Apple\u2019s cash pile shrank to $65.2 billion in Q3 2026", "sentence": None}]
+    assert [s["text"] for s in graph._apply_sentence_edits(PREVIOUS, curly)][1] == "Management says liquidity is sufficient."
+    near = [{"replace": "Apple's cash pile fell to $65.2 billion in Q3 2026.", "sentence": None}]
+    assert [s["text"] for s in graph._apply_sentence_edits(PREVIOUS, near)][1] == "Management says liquidity is sufficient."
+    far = [{"replace": "Management says nothing about liquidity or anything else at all.", "sentence": None}]
+    assert graph._apply_sentence_edits(PREVIOUS, far) is None
