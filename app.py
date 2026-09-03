@@ -42,11 +42,21 @@ if state.get("_console_viewed") != selected_ticker:
 readiness = data.query_readiness(api_key.current_key())
 
 
-def company_snapshot(expanded: bool) -> None:
+state.setdefault("snapshot_open", True)
+
+
+def company_snapshot() -> None:
     """Market and filing context for the active company. The conversation is
-    the product; the snapshot is context, so it opens when there is nothing
-    else to read and folds away once an answer is on screen."""
-    with st.expander(f"Company snapshot · {selected_ticker}", expanded=expanded):
+    the product; the snapshot is context, so it is open on an empty page and
+    closes when the first answer arrives. A collapsed Streamlit expander still
+    runs everything inside it (quotes, facts, charts) on every interaction, so
+    the section is rendered only while it is open."""
+    label = "Hide company snapshot" if state.snapshot_open else f"Show company snapshot · {selected_ticker}"
+    with st.container(key="snapshot-toggle"):
+        if st.button(label, key="snapshot_toggle"):
+            state.snapshot_open = not state.snapshot_open
+            st.rerun()
+    if state.snapshot_open:
         components.company_strip(selected_ticker)
 
 # Suggestion clicks and typed questions share the same prerequisite and quota
@@ -71,7 +81,7 @@ if not state.messages:
         st.caption(example_note)
     components.suggestion_chips(
         data.example_questions(selected_ticker), disabled=not readiness.ready)
-    company_snapshot(expanded=True)
+    company_snapshot()
 else:
     with st.container(key="newchat"):
         if st.button("New conversation", key="clear_chat"):
@@ -183,12 +193,14 @@ if state.awaiting_answer and state.messages:
             status.update(label="Done", state="complete", expanded=False)
     state.messages.append({"role": "assistant", **result})
     state.awaiting_answer = False
+    if len(state.messages) == 2:
+        state.snapshot_open = False   # the first answer is on screen; make room for it
     if chat_state.should_refund(result):
         chat_state.refund_question(state)
     st.rerun()
 
 if state.messages:
-    company_snapshot(expanded=False)
+    company_snapshot()
 
 # Global keyboard focus is intentionally not advertised: browser iframe
 # isolation makes a parent-page shortcut unreliable across Streamlit hosts.

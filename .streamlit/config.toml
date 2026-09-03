@@ -7,6 +7,16 @@ textColor = "#E6EDF7"
 
 [server]
 headless = true
+# Production never edits source on the machine; polling the filesystem for
+# changes only spends CPU on a shared core.
+fileWatcherType = "none"
+runOnSave = false
+
+[runner]
+magicEnabled = false
+
+[client]
+toolbarMode = "minimal"
 
 [browser]
 gatherUsageStats = false

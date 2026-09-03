@@ -34,6 +34,21 @@ primary_region = "iad"
     method = "GET"
     path = "/_stcore/health"
 
+# Zero-downtime releases: the new machine must pass its health check before
+# traffic moves and the old one stops. Without this every deploy took the
+# single app machine down for its restart and dropped every open session.
+[deploy]
+  strategy = "bluegreen"
+
+# The UI process idles near 450 MB with LangChain, pandas, and Altair loaded
+# and grows with each open session; 1 GB left too little headroom before the
+# out-of-memory killer restarted it. The watcher stays at 1 GB.
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "2gb"
+  processes = ["app"]
+
 [[vm]]
   size = "shared-cpu-1x"
   memory = "1gb"
+  processes = ["watcher"]

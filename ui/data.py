@@ -21,10 +21,24 @@ import streamlit as st
 from fa.runtime_flags import public_ingestion_enabled
 from ui import demo_data, edgar_live
 
-try:
-    from fa import pipeline as _backend  # type: ignore
-except Exception:
-    _backend = None
+# The answer pipeline (LangChain, LangGraph, the OpenAI client) is a second
+# or more of imports and a few hundred megabytes; it loads on first use, not
+# when the process starts, so the health check passes sooner and a page that
+# only shows the console does not pay for it. Tests may set _backend directly.
+_backend = None
+_backend_loaded = False
+
+
+def _get_backend():
+    global _backend, _backend_loaded
+    if _backend is None and not _backend_loaded:
+        _backend_loaded = True
+        try:
+            from fa import pipeline as backend  # type: ignore
+            _backend = backend
+        except Exception:
+            _backend = None
+    return _backend
 
 
 class AppMode(str, Enum):
@@ -134,16 +148,17 @@ def resolve_runtime_status(requested: AppMode, backend: Any) -> RuntimeStatus:
 
 @st.cache_data(ttl=20, show_spinner=False)
 def runtime_status() -> RuntimeStatus:
-    return resolve_runtime_status(configured_mode(), _backend)
+    return resolve_runtime_status(configured_mode(), _get_backend())
 
 
 def _require_live_backend(service: str = "filing data") -> Any:
     status = runtime_status()
-    if not status.live_ready or _backend is None:
+    backend = _get_backend()
+    if not status.live_ready or backend is None:
         raise DataUnavailable(
             service, "Live filing data is unavailable. Check the database connection "
             "and migrations, then retry.")
-    return _backend
+    return backend
 
 
 def query_readiness(api_key: str | None) -> QueryReadiness:
@@ -221,6 +236,7 @@ def ensure_symbol_file(path: Path, max_age_seconds: int = 86400) -> None:
     write_symbol_file(path, directory())
 
 
+@st.cache_data(ttl=3600, show_spinner=False)
 def company_name(ticker: str) -> str:
     entry = directory().get(ticker)
     if entry:
@@ -230,6 +246,7 @@ def company_name(ticker: str) -> str:
     return ticker
 
 
+@st.cache_data(ttl=3600, show_spinner=False)
 def company_cik(ticker: str) -> int | None:
     entry = directory().get(ticker)
     if entry:
@@ -239,6 +256,7 @@ def company_cik(ticker: str) -> int | None:
     return None
 
 
+@st.cache_data(ttl=60, show_spinner=False)
 def ingested_tickers() -> set[str]:
     status = runtime_status()
     if status.effective_mode is AppMode.DEMO:
@@ -251,6 +269,7 @@ def ingested_tickers() -> set[str]:
         return set()
 
 
+@st.cache_data(ttl=60, show_spinner=False)
 def is_ingested(ticker: str) -> bool:
     status = runtime_status()
     if status.effective_mode is AppMode.DEMO:
@@ -263,6 +282,7 @@ def is_ingested(ticker: str) -> bool:
         raise DataUnavailable("filing database", "Company ingestion status is unavailable.") from error
 
 
+@st.cache_data(ttl=300, show_spinner=False)
 def overview(ticker: str) -> dict:
     status = runtime_status()
     if status.effective_mode is AppMode.DEMO:
@@ -280,6 +300,7 @@ def overview(ticker: str) -> dict:
     return result
 
 
+@st.cache_data(ttl=300, show_spinner=False)
 def metric_series(ticker: str, metric: str) -> list[tuple[str, float]]:
     status = runtime_status()
     if status.effective_mode is AppMode.DEMO:
@@ -292,6 +313,7 @@ def metric_series(ticker: str, metric: str) -> list[tuple[str, float]]:
         raise DataUnavailable("XBRL facts", "Metric history is unavailable.") from error
 
 
+@st.cache_data(ttl=300, show_spinner=False)
 def ingested_coverage(ticker: str) -> dict | None:
     """Real ingested-history span; None in demo mode or when unavailable."""
     if runtime_status().effective_mode is AppMode.DEMO:
@@ -302,6 +324,7 @@ def ingested_coverage(ticker: str) -> dict | None:
         return None
 
 
+@st.cache_data(ttl=120, show_spinner=False)
 def filings_for(ticker: str) -> FilingsResult:
     """Recent filing metadata with explicit provenance and availability."""
     status = runtime_status()
@@ -323,6 +346,7 @@ def filings_for(ticker: str) -> FilingsResult:
     return FilingsResult(live, "SEC EDGAR · LIVE", Availability.HEALTHY, False)
 
 
+@st.cache_data(ttl=60, show_spinner=False)
 def recent_filings(ticker: str | None = None) -> FilingsResult:
     status = runtime_status()
     if status.effective_mode is AppMode.DEMO:
