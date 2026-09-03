@@ -103,6 +103,10 @@ def trust_line(result: dict) -> str:
         filings = len({s.get("accession") for s in sources if s.get("accession")}) or len(
             {c.get("accession") for c in citations if c.get("accession")})
         noun = "filing" if filings == 1 else "filings"
+        if (report.get("frame") or {}).get("key") == "extracted_table":
+            shown_cells = cells or int(report.get("fact_count") or 0)
+            return (f"Read from {report.get('company') or company}'s own filing tables · {shown_cells} cells, "
+                    f"every figure checked")
         if (report.get("frame") or {}).get("key") == "peer_comparison":
             shown_cells = cells or int(report.get("fact_count") or 0)
             shown_filings = filings or int(report.get("filing_count") or 0)

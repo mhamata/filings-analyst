@@ -259,3 +259,18 @@ def peer_table_html(report: dict, anchor_prefix: str = "source") -> str:
     title = "Side by side · latest quarter of each company"
     return (f'<div class="fa-report-title">{title}</div><table class="fa-headline fa-peer">'
             f'<thead><tr><th>Measure</th>{head}</tr></thead><tbody>{"".join(body)}</tbody></table>')
+
+
+def extracted_tables_html(report: dict, anchor_prefix: str = "source") -> str:
+    """The filing's own tables as read: columns, rows, verbatim cells."""
+    out = []
+    for table in (report.get("tables") or [])[:3]:
+        columns = table.get("columns") or []
+        head = "".join(f"<th>{safety.escape(str(c))}</th>" for c in columns)
+        body = "".join(
+            f"<tr><td class=\"fa-peer-label\">{safety.escape(str(row.get('label')))}</td>"
+            + "".join(f"<td>{safety.escape(str(cell if cell is not None else '—'))}</td>" for cell in (row.get("cells") or []))
+            + "</tr>" for row in (table.get("rows") or [])[:14])
+        out.append(f'<div class="fa-report-title">Table read from the filing (figures in {safety.escape(str(table.get("scale")))})'
+                   f'</div><table class="fa-headline fa-peer"><thead><tr><th>Row</th>{head}</tr></thead><tbody>{body}</tbody></table>')
+    return "".join(out)

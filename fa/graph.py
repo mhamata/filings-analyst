@@ -33,7 +33,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-from fa import analytics, bridge, db, deltas, facts, findings, fiscal, peers, review, session_memory, statements, tier2
+from fa import analytics, bridge, db, deltas, facts, findings, fiscal, peers, review, session_memory, statements, tables, tier2
 from fa.config import settings
 from fa import evidence as evnorm
 from fa import numbers as numkinds
@@ -1032,6 +1032,23 @@ def analyze(state: AnswerState) -> dict:
     qtype = question_type(question, analysis) or question_type(f"{question} {raw_question}", analysis)
     if qtype in ("explain_change", "analytical_review", "peer_comparison"):
         analysis["question_type"] = qtype
+    table_kind = tables.table_kind(question) if len(analysis.get("tickers") or []) == 1 else None
+    if table_kind and qtype not in ("filing_changes", "analytical_review", "explain_change") and not analysis.get("metric"):
+        # Segment notes and non-GAAP reconciliations live in tables the facts
+        # feed does not carry: retrieve the passages, then read the tables.
+        analysis["extract_table"] = table_kind
+        analysis["question_type"] = table_kind
+        if analysis.get("route") in ("analysis", "numeric", "comparison", "recent"):
+            analysis["route"] = "narrative"
+        if table_kind == "segments":
+            analysis["target_sections"] = ["8", "7", "PI-2"]
+            analysis["search_queries"] = [f"{question} segment information net sales operating income by reportable segment",
+                                          "segment revenue and operating income table"]
+        else:
+            analysis["forms"] = ["8-K"]
+            analysis["search_queries"] = [f"{question} reconciliation of GAAP to non-GAAP measures",
+                                          "reconciliation of net income to adjusted EBITDA adjusted net income"]
+        analysis["latest"] = True
     if qtype == "filing_changes" and analysis.get("tickers"):
         # Two filings set against each other: prose over the changed
         # passages, never the statement route and never a single filing.
@@ -2649,7 +2666,44 @@ def _invoke_with_one_retry(model, messages: list[dict], state: AnswerState):
         return response
 
 
+def _extract_tables_step(state: AnswerState) -> dict | None:
+    """Read the tables in the retrieved passages into facts, derived facts,
+    and findings, and hand the report path a payload; None when no table."""
+    analysis = state.get("analysis") or {}
+    kind = analysis.get("extract_table")
+    if not kind or not state.get("blocks"):
+        return None
+    ticker = (analysis.get("tickers") or [None])[0]
+    cik = (analysis.get("ciks") or [None])[0]
+    name = (analysis.get("company_names") or [ticker])[0]
+    company = {"company": name, "ticker": ticker, "cik": cik}
+    year_end = (analysis.get("fiscal_year_end_months") or {}).get(ticker)
+    found = tables.extract(state["blocks"], company, int(year_end) if year_end else None, kind)
+    if found is None:
+        return None
+    payload = {"metric": None, "period": "analysis", "frame": found["frame"],
+               "per_company": [{"company": name, "ticker": ticker, "cik": cik, "results": found["facts"]}],
+               "derived": found["derived"], "notes": [found["note"]], "movers": [], "headline": [],
+               "findings": found["findings"], "sections": found["sections"], "headings": found["headings"],
+               "statements": [], "horizon": {"quarters": 0, "years": 0}, "focus_metrics": [],
+               "latest_label": found["facts"][0]["period_label"] if found["facts"] else "",
+               "tables": found["tables"]}
+    report = {"company": name, "ticker": ticker, "cik": cik, "statements": [], "horizon": {"quarters": 0, "years": 0},
+              "periods": [], "latest_label": payload["latest_label"], "headline": [], "series": {},
+              "notes": [found["note"]], "flags": {}, "fact_count": len(found["facts"]),
+              "filing_count": len({f.get("accession") for f in found["facts"] if f.get("accession")}),
+              "frame": found["frame"], "findings": [{"key": f["key"], "title": f["title"], "family": f["family"]}
+                                                    for f in found["findings"]],
+              "headings": found["headings"], "compact": True, "focus_chart": None, "change": None, "review": False,
+              "tables": found["tables"]}
+    return {"facts_payload": payload, "report": report,
+            "analysis": {**analysis, "route": "analysis", "extracted": kind}}
+
+
 def generate(state: AnswerState) -> dict:
+    extracted = _extract_tables_step(state)
+    if extracted is not None:
+        state = {**state, **extracted}
     analysis = state["analysis"]
     if not state.get("facts_payload") and not state.get("blocks"):
         return {
@@ -2726,6 +2780,7 @@ def generate(state: AnswerState) -> dict:
             messages[1]])
         return {"draft": (response.content or "").strip(), "draft_quotes": {}}
     content = (response.content or "").strip()
+    carried = dict(extracted or {})
     if settings.structured_generation:
         figures: dict = {}
         parsed = _parse_structured_draft(content, figures)
@@ -2733,10 +2788,10 @@ def generate(state: AnswerState) -> dict:
             prose, quotes = parsed
             if is_analysis:
                 prose = _normalize_report_headings(prose, (state.get("facts_payload") or {}).get("headings"))
-            return {"draft": prose, "draft_quotes": quotes, "draft_figures": figures}
+            return {**carried, "draft": prose, "draft_quotes": quotes, "draft_figures": figures}
     if is_analysis:
         content = _normalize_report_headings(content, (state.get("facts_payload") or {}).get("headings"))
-    return {"draft": content, "draft_quotes": {}, "draft_figures": {}}
+    return {**carried, "draft": content, "draft_quotes": {}, "draft_figures": {}}
 
 
 _PROMPT_FACT_FIELDS = (
@@ -3032,6 +3087,12 @@ def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) 
                     for fact in sorted(shown.values(), key=lambda f: run.index(f)))
                 lines.append(f"  {series[-1].get('label') or key}, {len(run)} {name}: first, low, high, "
                              f"last -> {path}")
+    for table in (payload.get("tables") or [])[:3]:
+        lines.append(f"TABLE read verbatim from CONTEXT [{table.get('block')}] (figures in {table.get('scale')}; "
+                     f"each cell is a fact with its marker under FINDINGS):")
+        lines.append("  columns: " + " | ".join(str(c) for c in table.get("columns") or []))
+        for row in (table.get("rows") or [])[:12]:
+            lines.append(f"  {row.get('label')}: " + " | ".join(str(c) for c in row.get("cells") or []))
     movers = payload.get("movers") or []
     if movers and not ranked:
         lines.append("LARGEST MOVERS (latest quarter, year over year): " + ", ".join(movers))

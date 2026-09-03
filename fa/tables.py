@@ -252,3 +252,152 @@ def facts_from(table: Table, block: dict, company: dict, start: int) -> list[dic
             })
             counter += 1
     return out
+
+
+# ------------------------------------------------------------ findings --
+
+def _money(value: float) -> str:
+    """"negative $221.0 billion": the sign as a word the verifier reads."""
+    from fa.findings import money
+    return f"negative {money(abs(value))}" if value < 0 else money(value)
+
+
+def derived_from(table: Table, facts: list[dict], start: int) -> list[dict]:
+    """Shares of the total column or row, and growth between two period
+    columns, as recomputable derived facts over the extracted cells."""
+    from fa.analytics import OPS  # noqa: F401  (the ops used here exist there)
+    out: list[dict] = []
+    counter = start
+    by_cell = {(f["label"], f["column"]): f for f in facts if f.get("block_n") == table.block_n}
+    total_column = next((c for c in table.columns if c.strip().casefold() == "total"), None)
+    total_row = next((r["label"] for r in table.rows if r["label"].split(":")[-1].strip().casefold() in ("total", "total net sales", "total revenue", "total revenues")), None)
+    for row in table.rows:
+        # share of the total column (segment tables)
+        if total_column and (row["label"], total_column) in by_cell:
+            total = by_cell[(row["label"], total_column)]
+            if total["value"]:
+                for column in table.columns:
+                    if column == total_column or (row["label"], column) not in by_cell:
+                        continue
+                    part = by_cell[(row["label"], column)]
+                    out.append({"evidence_id": f"D{counter}", "key": f"{_slug(row['label'])}_share_{_slug(column)}",
+                                "label": f"{column} share of {row['label'].lower()}", "kind": "share",
+                                "value": part["value"] / total["value"], "unit": "ratio",
+                                "formula": f"{row['label']} for {column} ÷ {row['label']} total", "op": "ratio",
+                                "inputs": [part["evidence_id"], total["evidence_id"]],
+                                "period_key": part["period_label"], "end": part.get("end") or "", "start": None,
+                                "period_label": part["period_label"], "line": None, "note": None,
+                                "aliases": [f"{column} share", f"share of {row['label'].lower()}", column, "share of the total",
+                                            "of total", "of the total", f"{column}'s share"],
+                                "params": {}, "derived": True, "display": "percent"})
+                    counter += 1
+        # growth between the first two period columns (period tables)
+        periods = [(c, p) for c, p in zip(table.columns, table.column_periods) if p]
+        if len(periods) >= 2 and not total_column:
+            (later_col, later_p), (earlier_col, earlier_p) = periods[0], periods[1]
+            later, earlier = by_cell.get((row["label"], later_col)), by_cell.get((row["label"], earlier_col))
+            if later and earlier and earlier["value"]:
+                out.append({"evidence_id": f"D{counter}", "key": f"{_slug(row['label'])}_growth",
+                            "label": f"{row['label']} growth, {earlier_p} to {later_p}", "kind": "growth",
+                            "value": (later["value"] - earlier["value"]) / abs(earlier["value"]), "unit": "ratio",
+                            "formula": f"({row['label']} {later_p} − {row['label']} {earlier_p}) ÷ |{row['label']} {earlier_p}|",
+                            "op": "growth", "inputs": [later["evidence_id"], earlier["evidence_id"]],
+                            "period_key": later_p, "end": later.get("end") or "", "start": None,
+                            "period_label": later_p, "line": None, "note": None,
+                            "aliases": [row["label"], row["label"].casefold(), row["label"].split(":")[-1].strip().casefold(),
+                                        "grew", "rose", "fell", "growth"],
+                            "params": {}, "derived": True, "display": "percent"})
+                counter += 1
+    return out
+
+
+def table_findings(table: Table, facts: list[dict], derived: list[dict]) -> list[dict]:
+    """One finding per table: the largest rows by the first column, shares
+    of the total, or growth between the two periods; at most two figures a
+    sentence, each naming its row, column, and period."""
+    from fa.findings import pct
+    by_cell = {(f["label"], f["column"]): f for f in facts if f.get("block_n") == table.block_n}
+    total_column = next((c for c in table.columns if c.strip().casefold() == "total"), None)
+    sentences: list[str] = []
+    evidence: list[str] = []
+    if total_column:
+        shares = [d for d in derived if d["kind"] == "share"]
+        for row in table.rows[:3]:
+            row_shares = [d for d in shares if d["label"].endswith(row["label"].lower())]
+            row_shares.sort(key=lambda d: d["value"], reverse=True)
+            total = by_cell.get((row["label"], total_column))
+            if total:
+                sentences.append(f"{row['label']} in total came to {_money(total['value'])} in {total['period_label']} [{total['evidence_id']}].")
+                evidence.append(total["evidence_id"])
+            for d in row_shares[:3]:
+                cell = by_cell.get((row["label"], d["label"].split(" share of ")[0]))
+                if cell:
+                    sentences.append(f"{cell['column']} contributed {_money(cell['value'])} of {row['label'].lower()} in "
+                                     f"{cell['period_label']} [{cell['evidence_id']}], a {pct(d['value'])} share [{d['evidence_id']}].")
+                    evidence += [cell["evidence_id"], d["evidence_id"]]
+    else:
+        growth = {d["label"].split(" growth, ")[0]: d for d in derived if d["kind"] == "growth"}
+        for row in table.rows[:6]:
+            first = by_cell.get((row["label"], table.columns[0]))
+            if not first:
+                continue
+            piece = f"{row['label']} was {_money(first['value'])} in {first['period_label']} [{first['evidence_id']}]"
+            evidence.append(first["evidence_id"])
+            g = growth.get(row["label"])
+            if g:
+                piece += f", {'up' if g['value'] >= 0 else 'down'} {pct(g['value'])} from {g['label'].split(', ')[-1].split(' to ')[0]} [{g['evidence_id']}]"
+                evidence.append(g["evidence_id"])
+            sentences.append(piece + ".")
+    if not sentences:
+        return []
+    return [{"key": f"table_{table.block_n}", "family": "table",
+             "title": f"What the table shows ({table.context[:60] or 'the filing table'})".strip(),
+             "claim": " ".join(sentences), "evidence": evidence, "salience": 1.0, "magnitude": 1.0,
+             "topics": ("segment", "reconciliation", "adjusted", "non-gaap", "net sales", "operating income"),
+             "ask": "the filing's own description of what drives the differences between these rows",
+             "period_label": facts[0]["period_label"] if facts else "", "history": [],
+             "reading": ("Figures read from the filing's own table, verbatim; totals, shares, and growth are "
+                         "computed from those cells. Rows the table does not carry cannot be inferred.")}]
+
+
+def extract(blocks: list[dict], company: dict, year_end_month: int | None, kind: str) -> dict | None:
+    """Every table in the retrieved passages as facts, derived facts, and
+    findings, or None when the passages carry no usable table."""
+    facts_all: list[dict] = []
+    derived_all: list[dict] = []
+    findings_all: list[dict] = []
+    tables_out: list[dict] = []
+    fact_start = derived_start = 1
+    for block in blocks:
+        for table in parse_tables(str(block.get("text") or ""), int(block.get("n") or 0), year_end_month):
+            if len(table.rows) < 2:
+                continue
+            facts = facts_from(table, block, company, fact_start)
+            if len(facts) < 3:
+                continue
+            fact_start += len(facts)
+            derived = derived_from(table, facts, derived_start)
+            derived_start += len(derived)
+            found = table_findings(table, facts, derived)
+            facts_all.extend(facts)
+            derived_all.extend(derived)
+            findings_all.extend(found)
+            tables_out.append(table.to_dict())
+            if len(tables_out) >= 3:
+                break
+        if len(tables_out) >= 3:
+            break
+    if not facts_all:
+        return None
+    heading = "What the segments show" if kind == "segments" else "What the reconciliation shows"
+    sections = [{"heading": heading, "findings": [f["key"] for f in findings_all]}]
+    return {"facts": facts_all, "derived": derived_all, "findings": findings_all, "tables": tables_out,
+            "sections": sections, "headings": ["Headline", heading, "What the filing says", "Data notes"],
+            "frame": {"key": "extracted_table", "title": "Segments" if kind == "segments" else "Non-GAAP reconciliation",
+                      "question": ("How is the business split across segments?" if kind == "segments"
+                                   else "How do the adjusted figures reconcile to GAAP?"),
+                      "words": [250, 450], "flags": False,
+                      "passage_notes": {"What the filing says": "From the CONTEXT passages only: how the filing describes "
+                                        "the rows in the table; cite [n]."}},
+            "note": ("Figures in this answer are read from the filing's own tables, verbatim; shares and growth are "
+                     "computed from those cells.")}
