@@ -3406,7 +3406,7 @@ def _anchored_interpretation(plain: str, alias_index: dict[str, set[str]]) -> bo
     if _ANALYTIC_VOCABULARY_RE.search(plain):
         return True
     lowered = _normalized_alias(plain)
-    return any(re.search(rf"(?<![a-z&]){re.escape(alias)}(?![a-z])", lowered)
+    return any(alias in lowered and re.search(rf"(?<![a-z&]){re.escape(alias)}(?![a-z])", lowered)
                for alias in alias_index if len(alias) >= 5)
 
 
@@ -3452,6 +3452,10 @@ def _conflicting_name(window: str, cited: list[dict], alias_index: dict[str, set
     cited_aliases = {_normalized_alias(alias) for fact in cited
                      for alias in list(fact.get("aliases") or []) + [fact.get("label")]}
     for alias, keys in alias_index.items():
+        # A substring test first: the index holds thousands of names and a
+        # regex per name per marker made a long report's verification crawl.
+        if alias not in lowered:
+            continue
         if keys <= cited_keys or any(alias in own for own in cited_aliases if own):
             continue
         if re.search(rf"(?<![a-z&]){re.escape(alias)}(?![a-z])", lowered):
