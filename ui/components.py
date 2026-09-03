@@ -20,9 +20,10 @@ from fa.feedback import (
     RATING_COMMENT_MAX_CHARS,
 )
 from ui import answer_notes, api_key, data, market_data, safety, theme, webcard
+from ui import report as report_card
 
 _NUMBER_RE = re.compile(r"(\$[\d,]+(?:\.\d+)?[BMK]?|[+\-]?\d+(?:\.\d+)?%)")
-_CREF_RE = re.compile(r"\[(W?\d+|F\d*)\]")
+_CREF_RE = re.compile(r"\[(W?\d+|F\d*|D\d+)\]")
 
 def _form_color(form: str) -> str:
     p = theme.palette()
@@ -42,6 +43,7 @@ def _route_badge(route: str, error_code: str | None = None) -> tuple[str, str]:
         "numeric": ("NUMERIC · XBRL FACTS", p["route_numeric"]),
         "narrative": ("NARRATIVE · RETRIEVAL", p["route_narrative"]),
         "comparison": ("COMPARISON · FRAMES", p["route_comparison"]),
+        "analysis": ("STATEMENT ANALYSIS", p["route_analysis"]),
         "recent": ("LATEST FILING", p["route_recent"]),
         "refusal": ("DECLINED · NOT ADVICE", p["route_refusal"]),
         "out_of_scope": ("OUT OF SCOPE", p["route_out_of_scope"]),
@@ -1043,6 +1045,31 @@ def _source_card(citation: dict, *, anchor_prefix: str,
     )
 
 
+def analyst_report(report: dict, head_html: str, body_html: str, *, color: str,
+                   anchor_prefix: str) -> None:
+    """The statement-analysis layout inside the assistant message: trust
+    line, headline table, one small chart per statement section, then the
+    narrative. The console's company strip is never rendered here."""
+    p = theme.palette()
+    st.markdown(
+        f'<div class="fa-answer fa-report-head" style="border-left-color:{color}">{head_html}'
+        f'{report_card.headline_table_html(report, anchor_prefix)}</div>',
+        unsafe_allow_html=True)
+    charts = report_card.report_charts(report, p)
+    if charts:
+        columns = st.columns(min(2, len(charts)), gap="medium")
+        for position, (title, chart) in enumerate(charts):
+            with columns[position % len(columns)]:
+                st.caption(title)
+                st.altair_chart(chart, width="stretch")
+    # The data notes are part of the narrative when the model wrote its
+    # Data notes section; otherwise they are listed under the report.
+    notes = report_card.notes_html(report) if "Data notes:" not in body_html else ""
+    st.markdown(
+        f'<div class="fa-answer fa-report-body" style="border-left-color:{color}">{body_html}'
+        f'{notes}</div>', unsafe_allow_html=True)
+
+
 def answer_card(result: dict, index: int) -> None:
     p = theme.palette()
     citations = result.get("citations") or []
@@ -1071,12 +1098,16 @@ def answer_card(result: dict, index: int) -> None:
         chips = "".join(f'<span class="fa-chip">{safety.escape(ticker)}</span>' for ticker in tickers[:4])
     if result.get("tier") == 2 and not result.get("is_synthetic"):
         chips += '<span class="fa-chip subtle">press release · pre-XBRL</span>'
-    st.markdown(
-        f'<div class="fa-answer" style="border-left-color:{color}">'
-        f'<div class="head"><span class="fa-trust"><span class="tick" style="color:{color}">●</span>'
-        f'{safety.escape(trust)}</span>{chips}</div>'
-        f'<div class="body">{_decorate(str(result.get("answer") or ""), source_prefix, citation_markers)}</div></div>',
-        unsafe_allow_html=True)
+    head = (f'<div class="head"><span class="fa-trust"><span class="tick" style="color:{color}">●</span>'
+            f'{safety.escape(trust)}</span>{chips}</div>')
+    body = f'<div class="body">{_decorate(str(result.get("answer") or ""), source_prefix, citation_markers)}</div>'
+    report = (result.get("report") if not result.get("error_code")
+              and not result.get("verification_failed") else None)
+    if report:
+        analyst_report(report, head, body, color=color, anchor_prefix=source_prefix)
+    else:
+        st.markdown(f'<div class="fa-answer" style="border-left-color:{color}">{head}{body}</div>',
+                    unsafe_allow_html=True)
     summary = answer_notes.withheld_summary(result)
     if summary:
         items = "".join(
@@ -1122,6 +1153,10 @@ def answer_card(result: dict, index: int) -> None:
                 same_as=same_filing.get(position)) for position, citation in enumerate(citations))
             + "</div>",
             unsafe_allow_html=True)
+    if report and not result.get("is_synthetic"):
+        facts_table = report_card.sources_table_html(report)
+        if facts_table:
+            st.markdown(facts_table, unsafe_allow_html=True)
 
     if (result.get("can_rate", True) is False
             or result.get("route") == "service_error"

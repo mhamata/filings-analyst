@@ -12,6 +12,13 @@ _REASON_COPY = (
     ("unknown filing citation", "the sentence cited a passage that was not retrieved"),
     ("attribution is not supported", "a statement was attributed to a person the passage does not quote"),
     ("delivery counts must use", "a count was scaled instead of stated as filed"),
+    ("recommendation language", "a recommendation or valuation opinion was removed; the report stays descriptive"),
+    ("citation line carried no sentence", "a bare citation line was removed"),
+    ("does not match any cited fact", "a figure did not match the fact it cited"),
+    ("does not name period", "the sentence did not name the figure's period"),
+    ("does not name line item", "the sentence did not name what the figure measures"),
+    ("could not be recomputed", "a computed figure could not be rebuilt from its inputs"),
+    ("no filing passage was retrieved", "no passage was available to support the sentence"),
 )
 
 _ROUTE_COPY = {
@@ -88,6 +95,16 @@ def trust_line(result: dict) -> str:
     facts = sum(1 for c in citations if str(c.get("n") or "").upper().startswith("F"))
     passages = len(citations) - facts
     company = _company_label(result)
+    if route == "analysis":
+        report = result.get("report") or {}
+        sources = report.get("sources") or []
+        cells = len(sources) or sum(
+            1 for c in citations if str(c.get("n") or "").upper()[:1] in ("F", "D"))
+        filings = len({s.get("accession") for s in sources if s.get("accession")}) or len(
+            {c.get("accession") for c in citations if c.get("accession")})
+        noun = "filing" if filings == 1 else "filings"
+        return (f"Statement analysis of {company} · {cells} facts from {filings} {noun}, "
+                "every figure checked")
     if route == "numeric":
         noun = "fact" if facts == 1 else "facts"
         return f"From {company}'s reported figures · {facts} filing {noun} verified"

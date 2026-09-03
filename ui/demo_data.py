@@ -230,6 +230,86 @@ def _latency(question: str) -> int:
     return 700 + (sum(ord(ch) for ch in question) % 900)
 
 
+_ANALYSIS_RE = re.compile(
+    r"\banaly[sz]|\banalyst\b|\btrends?\b|\bover time\b|\bbalance sheet strength\b|"
+    r"\bcash generation\b|\bcost structure\b|\bhow has\b|\bprofitability\b",
+    re.IGNORECASE)
+
+
+def _analysis_report(company: Company) -> tuple[str, dict, list[dict]]:
+    """A synthetic statement report: the same shape the live pipeline
+    returns (headline rows, chart series, notes, sources, F and D markers)
+    so the report card can be designed and checked without a database."""
+    ticker = company.ticker
+    revenue = [value * 1e9 for value in series(ticker, "revenue")]
+    net_income = [value * 1e9 for value in series(ticker, "net_income")]
+    eps = series(ticker, "eps")
+    margin = series(ticker, "gross_margin")
+    latest, prior = QUARTERS[-1], QUARTERS[-5]
+
+    def cell(evidence_id, value, unit, label):
+        return {"value": value, "unit": unit, "period_label": label, "evidence_id": evidence_id}
+
+    growth = revenue[-1] / revenue[-5] - 1
+    margin_move = (margin[-1] - margin[-5]) * 100
+    headline = [
+        {"key": "revenue", "label": "Revenue", "latest": cell("F1", revenue[-1], "USD", latest),
+         "prior": cell("F2", revenue[-5], "USD", prior), "change": {"value": growth, "unit": "ratio"}},
+        {"key": "gross_margin", "label": "Gross margin", "latest": cell("D1", margin[-1], "ratio", latest),
+         "prior": cell("D2", margin[-5], "ratio", prior), "change": {"value": margin_move, "unit": "pp"}},
+        {"key": "net_income", "label": "Net income", "latest": cell("F3", net_income[-1], "USD", latest),
+         "prior": cell("F4", net_income[-5], "USD", prior),
+         "change": {"value": net_income[-1] / net_income[-5] - 1, "unit": "ratio"}},
+        {"key": "eps_diluted", "label": "Diluted EPS", "latest": cell("F5", eps[-1], "USD/shares", latest),
+         "prior": cell("F6", eps[-5], "USD/shares", prior),
+         "change": {"value": eps[-1] / eps[-5] - 1, "unit": "ratio"}},
+    ]
+    chart_series = {
+        "income": {"periods": list(QUARTERS), "lines": [
+            {"key": "revenue", "label": "Revenue", "unit": "USD", "values": revenue},
+            {"key": "net_income", "label": "Net income", "unit": "USD", "values": net_income}]},
+        "margins": {"periods": list(QUARTERS), "lines": [
+            {"key": "gross_margin", "label": "gross margin", "unit": "ratio", "values": margin}]},
+    }
+    sources = [
+        {"evidence_id": "F1", "label": "Revenue", "period_label": latest, "value": revenue[-1],
+         "unit": "USD", "form": "SYNTHETIC", "filed": "", "accession": "", "url": edgar_url(company.cik)},
+        {"evidence_id": "F2", "label": "Revenue", "period_label": prior, "value": revenue[-5],
+         "unit": "USD", "form": "SYNTHETIC", "filed": "", "accession": "", "url": edgar_url(company.cik)},
+        {"evidence_id": "F3", "label": "Net income", "period_label": latest, "value": net_income[-1],
+         "unit": "USD", "form": "SYNTHETIC", "filed": "", "accession": "", "url": edgar_url(company.cik)},
+    ]
+    direction = "widened" if margin_move >= 0 else "narrowed"
+    text = "\n".join([
+        "Headline:",
+        f"{company.name}'s revenue for {latest} was {_fmt_b(revenue[-1] / 1e9)} [F1], up "
+        f"{growth * 100:.1f}% from {_fmt_b(revenue[-5] / 1e9)} a year earlier [F2] [D3].",
+        f"Net income for {latest} was {_fmt_b(net_income[-1] / 1e9)} [F3] and diluted EPS was "
+        f"${eps[-1]:.2f} [F5].",
+        "Margins and cost structure:",
+        f"Gross margin was {margin[-1] * 100:.1f}% in {latest} [D1] and {direction} "
+        f"{abs(margin_move):.1f} percentage points from a year earlier [D2].",
+        "Data notes:",
+        "Synthetic demo fixture: every figure is generated for design work, not taken from a filing.",
+    ])
+    report = {"company": company.name, "ticker": ticker, "statements": ["income"],
+              "horizon": {"quarters": 8, "years": 0}, "periods": list(QUARTERS),
+              "latest_label": latest, "headline": headline, "series": chart_series,
+              "notes": ["Synthetic demo fixture: every figure is generated for design work, "
+                        "not taken from a filing."],
+              "sources": sources, "fact_count": len(sources), "filing_count": 1}
+    citations = [
+        _cite(marker, company, "10-Q", "Income statement (XBRL fact)", note)
+        for marker, note in (("F1", f"revenue {latest}"), ("F2", f"revenue {prior}"),
+                             ("F3", f"net income {latest}"), ("F5", f"diluted EPS {latest}"))
+    ] + [
+        _cite(marker, company, "derived", "computed from the cells above", note)
+        for marker, note in (("D1", f"gross margin {latest}"), ("D2", f"gross margin {prior}"),
+                             ("D3", "revenue growth, year over year"))
+    ]
+    return text, report, citations
+
+
 def answer(question: str) -> dict:
     """Route a question the way the real analyzer will, on canned + synthetic data."""
     lowered = question.lower()
@@ -240,6 +320,12 @@ def answer(question: str) -> dict:
 
     if _ADVICE_RE.search(lowered):
         return {**result, "route": "refusal", "answer": REFUSAL}
+
+    if tickers and _ANALYSIS_RE.search(lowered):
+        company = COMPANIES[tickers[0]]
+        text, report, citations = _analysis_report(company)
+        return {**result, "route": "analysis", "tier": 1, "citations": citations,
+                "answer": text, "report": report}
 
     if not tickers:
         return {**result, "route": "out_of_scope", "answer": (
