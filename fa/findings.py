@@ -53,13 +53,16 @@ class Finding:
     period_label: str
     magnitude: float = 0.5
     history: list[str] = field(default_factory=list)
+    # The playbook note the narrator receives: what the indicator measures,
+    # how to read it, the benign causes, the thresholds.
+    reading: str = ""
 
     def to_dict(self) -> dict:
         return {
             "key": self.key, "family": self.family, "title": self.title, "claim": self.claim,
             "evidence": list(self.evidence), "salience": round(self.salience, 4),
             "magnitude": round(self.magnitude, 4), "topics": list(self.topics), "ask": self.ask,
-            "period_label": self.period_label, "history": list(self.history),
+            "period_label": self.period_label, "history": list(self.history), "reading": self.reading,
         }
 
 
@@ -75,6 +78,8 @@ class Frame:
     flags: bool = True
     # The word budget the prompt asks for.
     words: tuple[int, int] = (400, 600)
+    # Notes for passage-only sections: what to look for in the CONTEXT.
+    passage_notes: dict[str, str] = field(default_factory=dict)
 
     def headings(self) -> list[str]:
         return [heading for heading, _keys in self.sections]
@@ -140,7 +145,29 @@ FRAMES: dict[str, Frame] = {
         (("What moved it", ("bridge",)), ("What the filing says", ())),
         {"bridge": 2.0, "growth": 0.2, "profitability": 0.2, "cash": 0.2, "solvency": 0.1,
          "leverage": 0.1, "liquidity": 0.1, "capital_return": 0.1, "cost": 0.1, "quality": 0.1,
-         "seasonality": 0.05, "investment": 0.1}, flags=False, words=(200, 350)),
+         "seasonality": 0.05, "investment": 0.1}, flags=False, words=(200, 350),
+        passage_notes={"What the filing says": (
+            "Management's own account of the move, from the CONTEXT passages of the filing that covers "
+            "the later period; cite [n]. If the passages do not discuss it, say so in one sentence.")}),
+    "analytical_review": Frame(
+        "analytical_review", "Analytical review",
+        "What would an analytical review of the statements flag?",
+        (("Do the statements tie?", ("articulation",)),
+         ("Is profit turning into cash?", ("cash_quality",)),
+         ("Is working capital moving normally?", ("working_capital_cycle",)),
+         ("What moved unusually?", ("unusual_fluctuations",)),
+         ("What does the screen say?", ("manipulation_screen",)),
+         ("What did the auditor and management flag?", ())),
+        {"tie": 1.2, "quality": 1.1, "cycle": 1.0, "fluctuation": 1.0, "screen": 0.9, "growth": 0.1,
+         "profitability": 0.1, "cash": 0.2, "solvency": 0.1, "leverage": 0.1, "liquidity": 0.1,
+         "capital_return": 0.05, "cost": 0.05, "seasonality": 0.05, "investment": 0.05, "bridge": 0.1},
+        flags=False, words=(450, 700),
+        passage_notes={"What did the auditor and management flag?": (
+            "From the CONTEXT passages only: the critical audit matters in the auditor's report, any "
+            "material weakness or change in internal control, changes in accounting policies or "
+            "estimates, restatements, related-party transactions, and contingencies. Name the filing "
+            "and cite [n]; if the passages carry none of these, say that the retrieved passages do not "
+            "and stop.")}),
     "full": Frame(
         "full", "Financial statements", "What do the financial statements say about the business?",
         (("Is it growing?", ("growth", "seasonality")),
@@ -179,6 +206,9 @@ def frame_for(question: str, statements_in_scope: list[str] | None = None) -> Fr
     topic words (margins, growth); then the statements the scope resolved
     to; a mixed or unspecified request gets the full frame."""
     text = question or ""
+    from fa import review as reviews
+    if reviews.is_review_question(text):
+        return FRAMES["analytical_review"]
     if _ALL_RE.search(text):
         return FRAMES["full"]
     for key, pattern in _FRAME_STATEMENT_RE:
@@ -803,6 +833,174 @@ def _bridge(f: _Facts, L: str) -> Finding | None:
                  if f.any(line, earlier) else ""])
 
 
+def _signed_money(value: float) -> str:
+    """"negative $4.6 billion" reads its sign from the word before the figure."""
+    return f"negative {money(abs(value))}" if value < 0 else money(value)
+
+
+def _signed_pct_words(value: float) -> str:
+    return f"negative {pct(value)}" if value < 0 else pct(value)
+
+
+def _articulation(f: _Facts, L: str) -> Finding | None:
+    from fa import review as reviews
+    gap = f.fact("balance_sheet_gap", L)
+    if gap is None:
+        return None
+    assets = f.cell("total_assets", L) if f.grid.cell("total_assets", L) else None
+    parts, evidence, gaps = [], [], 0
+    tolerance = reviews.TIE_TOLERANCE * (float(assets["value"]) if assets else 1.0)
+    ties = abs(float(gap["value"])) <= tolerance
+    parts.append(f"The balance sheet {'ties' if ties else 'does not tie'} at the end of {L}: total assets less "
+                 f"liabilities and equity leave a gap of {_signed_money(float(gap['value']))} {_cite(gap)}.")
+    evidence.append(gap["evidence_id"])
+    gaps += 0 if ties else 1
+    eps_gap, implied = f.fact("eps_gap", L), f.fact("eps_implied_income", L)
+    if eps_gap is not None and implied is not None:
+        delta = float(eps_gap["value"])
+        within = abs(delta) <= reviews.EPS_TOLERANCE * abs(float(implied["value"]))
+        parts.append(f"Diluted EPS times diluted shares implies net income of {money(float(implied['value']))} "
+                     f"in {L} {_cite(implied)}; reported net income is {'higher' if delta >= 0 else 'lower'} than "
+                     f"that by {money(abs(delta))} {_cite(eps_gap)}, {'within' if within else 'beyond'} rounding.")
+        evidence += [implied["evidence_id"], eps_gap["evidence_id"]]
+        gaps += 0 if within else 1
+    other = f.fact("retained_earnings_other", L)
+    if other is not None:
+        parts.append(f"Retained earnings moved by {_signed_money(float(other['value']))} more than net income less "
+                     f"dividends over the four quarters to {L} {_cite(other)}, the part repurchases charged to "
+                     f"retained earnings and other items explain.")
+        evidence.append(other["evidence_id"])
+    cash_gap = f.fact("cash_flow_gap", L)
+    if cash_gap is not None:
+        cash_ties = abs(float(cash_gap["value"])) <= tolerance
+        parts.append(f"The cash flow statement {'ties' if cash_ties else 'does not tie'}: the reported change in "
+                     f"cash differs from the sum of its sections by {_signed_money(float(cash_gap['value']))} in {L} "
+                     f"{_cite(cash_gap)}.")
+        evidence.append(cash_gap["evidence_id"])
+        gaps += 0 if cash_ties else 1
+    return Finding(key="articulation", family="tie", title="Tie-outs across the statements",
+                   claim=" ".join(parts), evidence=evidence, salience=0.0,
+                   topics=("noncontrolling", "restricted cash", "repurchase", "retained earnings", "rounding"),
+                   ask="any note that explains a gap: non-controlling interests, restricted cash, repurchases",
+                   period_label=L, magnitude=1.0 + gaps, reading=reviews.PLAYBOOK["articulation"])
+
+
+def _cash_quality(f: _Facts, L: str) -> Finding | None:
+    from fa import review as reviews
+    ratio = f.fact("accruals_ratio", L)
+    if ratio is None:
+        return None
+    parts = [f"The accruals ratio was {_signed_pct_words(float(ratio['value']))} of assets over the four quarters "
+             f"to {L} {_cite(ratio)}, so {'cash ran ahead of earnings' if float(ratio['value']) <= 0 else 'earnings ran ahead of cash'}."]
+    evidence = [ratio["evidence_id"]]
+    prior = f.series("accruals_ratio", f.years[-2:])
+    if prior:
+        parts.append("On the fiscal years it was " + " and ".join(
+            f"{_signed_pct_words(float(x['value']))} in {x['period_label']} {_cite(x)}" for x in prior) + ".")
+        evidence += [x["evidence_id"] for x in prior]
+    sbc = f.fact("sbc_to_revenue", L)
+    if sbc is not None:
+        parts.append(f"Share-based compensation took {pct(float(sbc['value']))} of revenue in {L} {_cite(sbc)}.")
+        evidence.append(sbc["evidence_id"])
+    history = [float(x["value"]) for x in f.series("accruals_ratio", f.years)]
+    return Finding(key="cash_quality", family="quality", title="Earnings against cash",
+                   claim=" ".join(parts), evidence=evidence, salience=0.0,
+                   topics=("cash provided by operating", "accrued", "deferred", "stock-based compensation",
+                           "receivables", "capitalized"),
+                   ask="what management says about the gap between earnings and operating cash flow",
+                   period_label=L, magnitude=_magnitude(float(ratio["value"]), history, default=0.8),
+                   reading=reviews.PLAYBOOK["cash_quality"])
+
+
+def _working_capital_cycle(f: _Facts, L: str) -> Finding | None:
+    from fa import review as reviews
+    dso = f.fact("dso", L)
+    dpo = f.fact("dpo", L)
+    if dso is None and dpo is None:
+        return None
+    base = year_ago_label(L) or ""
+    parts, evidence = [], []
+    for key, name in (("dso", "Receivables"), ("dio", "Inventory"), ("dpo", "Payables")):
+        now, then = f.fact(key, L), f.fact(key, base)
+        if now is None:
+            continue
+        noun = {"dso": "days of sales", "dio": "days of cost of revenue", "dpo": "days of cost of revenue"}[key]
+        piece = f"{name} stood at {float(now['value']):.0f} {noun} in {L} {_cite(now)}"
+        evidence.append(now["evidence_id"])
+        if then is not None:
+            piece += f", against {float(then['value']):.0f} days a year earlier {_cite(then)}"
+            evidence.append(then["evidence_id"])
+        parts.append(piece + ".")
+    ccc = f.fact("cash_conversion_cycle", L)
+    if ccc is not None:
+        value = float(ccc["value"])
+        parts.append(f"The cash conversion cycle was {'negative ' if value < 0 else ''}{abs(value):.0f} days in {L} "
+                     f"{_cite(ccc)}.")
+        evidence.append(ccc["evidence_id"])
+    then_dso = f.fact("dso", base)
+    move = (float(dso["value"]) - float(then_dso["value"])) / 30 if dso is not None and then_dso is not None else None
+    history = [float(x["value"]) / 30 for x in f.series("dso", f.quarters)]
+    return Finding(key="working_capital_cycle", family="cycle", title="The working-capital cycle",
+                   claim=" ".join(parts), evidence=evidence, salience=0.0,
+                   topics=("receivables", "inventory", "payables", "collection", "days", "working capital",
+                           "vendor", "customer"),
+                   ask="what management says about receivables, inventory, and payables",
+                   period_label=L, magnitude=_magnitude(move, history, default=0.6),
+                   reading=reviews.PLAYBOOK["working_capital_cycle"])
+
+
+def _unusual_fluctuations(f: _Facts, L: str) -> Finding | None:
+    from fa import review as reviews
+    gaps = [f.fact(key, L) for key in ("receivables_vs_revenue_growth", "inventory_vs_revenue_growth",
+                                       "deferred_revenue_vs_revenue_growth", "opex_vs_revenue_growth")]
+    gaps = [g for g in gaps if g is not None]
+    if not gaps:
+        return None
+    gaps.sort(key=lambda g: abs(float(g["value"])), reverse=True)
+    parts, evidence = [], []
+    for gap in gaps[:3]:
+        name = (line_item(str(gap["line"])).label if gap.get("line") in _LINE_KEYS_ALL else "The line")
+        value = float(gap["value"])
+        parts.append(f"{name} grew {'faster' if value >= 0 else 'more slowly'} than revenue in {L}, by "
+                     f"{points(value)} {_cite(gap)}.")
+        evidence.append(gap["evidence_id"])
+    largest = abs(float(gaps[0]["value"])) / 100
+    return Finding(key="unusual_fluctuations", family="fluctuation", title="Balances against revenue",
+                   claim=" ".join(parts), evidence=evidence, salience=0.0,
+                   topics=("receivables", "inventory", "deferred revenue", "increased", "decreased",
+                           "primarily due to", "timing"),
+                   ask="the filing's explanation of the balance that moved out of step with revenue",
+                   period_label=L, magnitude=min(2.0, largest * 5), reading=reviews.PLAYBOOK["unusual_fluctuations"])
+
+
+def _manipulation_screen(f: _Facts, L: str) -> Finding | None:
+    from fa import review as reviews
+    year = f.years[-1] if f.years else None
+    score = f.fact("m_score", year) if year else None
+    if score is None:
+        return None
+    threshold = f.fact("m_score_threshold", year)
+    value = float(score["value"])
+    parts = [f"The Beneish M-score for {year} was {'negative ' if value < 0 else ''}{abs(value):.2f} {_cite(score)}"
+             + (f", {'below' if value < float(threshold['value']) else 'above'} the screen's threshold of "
+                f"negative {abs(float(threshold['value'])):.2f} {_cite(threshold)}." if threshold is not None else ".")]
+    evidence = [score["evidence_id"]] + ([threshold["evidence_id"]] if threshold is not None else [])
+    indices = [f.fact(key, year) for key in ("dsri", "gmi", "aqi", "sgi", "depi", "sgai", "tata", "lvgi")]
+    indices = [x for x in indices if x is not None]
+    indices.sort(key=lambda x: abs(float(x["value"]) - (0.0 if x["key"] == "tata" else 1.0)), reverse=True)
+    for index in indices[:2]:
+        parts.append(f"The {index['label']} was {float(index['value']):.2f} for {year} {_cite(index)}.")
+        evidence.append(index["evidence_id"])
+    prior = f.series("m_score", f.years[:-1])
+    history = [f"{x['period_label']} {float(x['value']):.2f} {_cite(x)}" for x in prior]
+    return Finding(key="manipulation_screen", family="screen", title="The Beneish screen",
+                   claim=" ".join(parts), evidence=evidence, salience=0.0,
+                   topics=("critical audit matter", "estimate", "revenue recognition", "allowance", "reserve"),
+                   ask="the estimates the auditor or management single out",
+                   period_label=year, magnitude=2.0 if (threshold is not None and value > float(threshold["value"])) else 0.6,
+                   history=history, reading=reviews.PLAYBOOK["manipulation_screen"])
+
+
 def _ordinal(count: int) -> str:
     words = {2: "second", 3: "third", 4: "fourth", 5: "fifth", 6: "sixth", 7: "seventh", 8: "eighth",
              9: "ninth", 10: "tenth", 11: "eleventh", 12: "twelfth"}
@@ -814,6 +1012,9 @@ from fa.statements import LINE_ITEMS_BY_KEY as _LINE_ITEMS_BY_KEY
 _LINE_KEYS_ALL = set(_LINE_ITEMS_BY_KEY)
 
 BUILDERS = {
+    "articulation": _articulation, "cash_quality": _cash_quality,
+    "working_capital_cycle": _working_capital_cycle, "unusual_fluctuations": _unusual_fluctuations,
+    "manipulation_screen": _manipulation_screen,
     "bridge": _bridge,
     "net_position": _net_position, "debt_coverage": _debt_coverage, "leverage": _leverage,
     "liquidity": _liquidity, "cash_generation": _cash_generation, "capital_return": _capital_return,
@@ -838,7 +1039,8 @@ class Report:
     def to_dict(self) -> dict:
         return {
             "frame": {"key": self.frame.key, "title": self.frame.title, "question": self.frame.question,
-                      "words": list(self.frame.words), "flags": self.frame.flags},
+                      "words": list(self.frame.words), "flags": self.frame.flags,
+                      "passage_notes": dict(self.frame.passage_notes)},
             "findings": [finding.to_dict() for finding in self.findings],
             "sections": self.sections,
             "headings": self.headings(),

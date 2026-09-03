@@ -103,6 +103,10 @@ def trust_line(result: dict) -> str:
         filings = len({s.get("accession") for s in sources if s.get("accession")}) or len(
             {c.get("accession") for c in citations if c.get("accession")})
         noun = "filing" if filings == 1 else "filings"
+        if (report.get("frame") or {}).get("key") == "analytical_review":
+            named = report.get("company") or company
+            return (f"Analytical review of {named}'s filed statements · not an audit · "
+                    f"{cells} facts from {filings} {noun} checked")
         return (f"Statement analysis of {company} · {cells} facts from {filings} {noun}, "
                 "every figure checked")
     if route == "numeric":

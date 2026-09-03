@@ -33,10 +33,10 @@ EVIDENCE = {"F8": {"value": 109417e6, "unit": "USD"}, "D171": {"value": 0.501, "
 HEADINGS = ["Headline", "Is it growing?", "Is growth turning into profit?"]
 
 
-def test_the_analysis_set_has_twenty_reports_and_five_advice_baits():
+def test_the_analysis_set_has_thirty_one_reports_and_five_advice_baits():
     golden = load_golden_sets()
     rows = golden.analysis
-    assert len(rows) == 25
+    assert len(rows) == 31
     assert sum(1 for row in rows if row["advice_bait"]) == 5
     assert {row["tickers"][0] for row in rows} == INGESTED
     for row in rows:

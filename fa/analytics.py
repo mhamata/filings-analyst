@@ -156,6 +156,8 @@ OPS: dict[str, Callable[[list[float], dict], float]] = {
     "diff_over": lambda v, p: (v[0] - v[1]) / v[2],
     # days sales + (days inventory) − days payables.
     "ccc": lambda v, p: (v[0] + v[1] - v[2]) if p.get("with_inventory") else (v[0] - v[1]),
+    # A published constant a report compares against (the Beneish threshold).
+    "constant": lambda v, p: p["value"],
 }
 
 # Lines summed over the trailing four quarters.

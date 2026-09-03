@@ -32,6 +32,8 @@ and the thresholds, in our own words.
 """
 from __future__ import annotations
 
+import re
+
 from fa import analytics
 from fa.analytics import DerivedFact, _Grid, _fact, year_ago_label
 from fa.statements import line_item
@@ -217,14 +219,16 @@ def working_capital_facts(grid: _Grid, index: dict) -> list[DerivedFact]:
         if inv_id and cogs_id and cogs:
             dio = _fact(grid, "dio", "days inventory outstanding", "days", inv / cogs * days, "days",
                         f"inventories ÷ cost of revenue × {days:g} days", "days", [inv_id, cogs_id], label,
-                        aliases=("days inventory outstanding", "dio", "inventory days", "days of inventory"),
+                        aliases=("days inventory outstanding", "dio", "inventory days", "days of inventory",
+                                 "days of cost of revenue", "days of cost of sales", "cost of revenue"),
                         params={"days": days})
             out.append(dio)
         if pay_id and cogs_id and cogs:
             dpo = _fact(grid, "dpo", "days payables outstanding", "days", pay / cogs * days, "days",
                         f"accounts payable ÷ cost of revenue × {days:g} days", "days", [pay_id, cogs_id], label,
                         aliases=("days payables outstanding", "dpo", "payable days", "days of payables",
-                                 "payment period"), params={"days": days})
+                                 "payment period", "days of cost of revenue", "days of cost of sales",
+                                 "cost of revenue"), params={"days": days})
             out.append(dpo)
         if dso is not None and dpo is not None:
             inputs = [dso.evidence_id] + ([dio.evidence_id] if dio is not None else []) + [dpo.evidence_id]
@@ -329,6 +333,11 @@ def beneish_facts(grid: _Grid, index: dict) -> list[DerivedFact]:
                              f"((long-term debt + current liabilities) ÷ total assets) {label} ÷ the same {base}",
                              "lvgi", [ltd1, cl1, ta1, ltd0, cl0, ta0], label, aliases=("leverage index", "lvgi")))
         out.extend(indices)
+        if not any(f.key == "m_score_threshold" for f in out):
+            out.append(_fact(grid, "m_score_threshold", "Beneish M-score threshold", "screen",
+                             BENEISH_THRESHOLD, "score", "the published cut-off: −1.78", "constant", [],
+                             label, aliases=("threshold", "cut-off", "cutoff", "the screen's threshold",
+                                             "published threshold"), params={"value": BENEISH_THRESHOLD}))
         score = BENEISH_INTERCEPT + sum(w * f.value for w, f in zip(BENEISH_WEIGHTS, indices))
         out.append(_fact(grid, "m_score", "Beneish M-score", "screen", score, "score",
                          "−4.84 + 0.920·DSRI + 0.528·GMI + 0.404·AQI + 0.892·SGI + 0.115·DEPI − 0.172·SGAI "
@@ -348,3 +357,30 @@ def review_facts(grid: _Grid, index: dict) -> list[DerivedFact]:
     facts += fluctuation_facts(grid, index)
     facts += beneish_facts(grid, index)
     return facts
+
+
+REVIEW_RE = re.compile(
+    r"\baudit(?:or|ors|ed|ing)?\b|\banalytical\s+review\b|\bquality\s+of\s+(?:\S+\s+){0,3}?earnings\b|"
+    r"\bearnings\s+quality\b|\bred\s+flags?\b|\baccounting\s+quality\b|\btie[- ]?outs?\b|"
+    r"\btie\s+out\b|\breconcile\s+the\s+(?:statements|numbers|financials)\b|\bnumbers\s+add\s+up\b|"
+    r"\badd\s+up\b|\bmanipulat\w*|\brestatements?\b|\bintegrity\s+of\b|\bsanity[- ]check\b|"
+    r"\bbeneish\b|\baccruals?\b|\bcritical\s+audit\s+matters?\b|\bmaterial\s+weakness\b|"
+    r"\bworking\s+capital\b.{0,40}\b(?:trend|review|normal|unusual)|\breview\s+(?:the\s+)?"
+    r"(?:numbers|statements|financials|accounts)\b|\blike\s+an\s+auditor\b|\bforensic\b",
+    re.IGNORECASE)
+
+
+def is_review_question(question: str) -> bool:
+    """Does the question ask for an analytical review: tie-outs, earnings
+    quality, red flags, what the auditor flagged?"""
+    return bool(REVIEW_RE.search(question or ""))
+
+
+DISCLAIMER = ("Analytical review of filed statements, not an audit: it gives no assurance, and a screen "
+              "indicator is a statistical flag, not evidence.")
+SEARCH_QUERIES = (
+    "{company} critical audit matters report of independent registered public accounting firm",
+    "{company} material weakness internal control over financial reporting changes in accounting "
+    "policies and estimates",
+    "{company} restatement related party transactions commitments and contingencies",
+)

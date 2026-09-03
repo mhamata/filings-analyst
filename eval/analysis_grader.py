@@ -73,11 +73,13 @@ def recomputed_report(ticker: str, question: str) -> tuple[dict[str, dict], list
         cik = int(company[0])
         scope = graph.analysis_scope(question)
         year_end = graph._fiscal_year_end_months().get(ticker.upper())
+        horizon = statements.Horizon(int(scope["horizon_quarters"]), int(scope["horizon_years"]))
+        if graph.question_type(question) in ("explain_change", "analytical_review"):
+            horizon = statements.Horizon(max(horizon.quarters, 8), max(horizon.years, 5))
         # The node builds every statement whatever the question named, so
         # the ids line up only when the grader does the same.
         tables = statements.build_statements(
-            conn, cik, list(statements.STATEMENTS),
-            statements.Horizon(int(scope["horizon_quarters"]), int(scope["horizon_years"])),
+            conn, cik, list(statements.STATEMENTS), horizon,
             year_end_month=int(year_end) if year_end else None)
     finally:
         conn.close()
@@ -89,14 +91,17 @@ def recomputed_report(ticker: str, question: str) -> tuple[dict[str, dict], list
         }
         for entry in numbered
     }
-    computed = analytics.analyze(tables)
+    # The same plan the statement node makes, so a bridge's or a review's
+    # derived-fact ids line up with the answer's.
+    plan = graph.analysis_plan(question, question, {}, tables, scope)
+    computed = analytics.analyze(tables, change=plan["change"], review=plan["review"])
     for fact in computed.derived:
         evidence[fact["evidence_id"]] = {
             "value": fact["value"], "unit": fact["unit"], "label": fact["label"],
             "period_label": fact["period_label"],
         }
-    frame = findings.frame_for(question, scope["statements"])
-    report = findings.build(tables, computed.derived, frame, scope["focus_metrics"])
+    report = findings.build(tables, computed.derived, plan["frame"], scope["focus_metrics"],
+                            change=plan["change"])
     return evidence, report.headings()
 
 

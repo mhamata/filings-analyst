@@ -33,7 +33,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-from fa import analytics, bridge, db, facts, findings, fiscal, session_memory, statements, tier2
+from fa import analytics, bridge, db, facts, findings, fiscal, review, session_memory, statements, tier2
 from fa.config import settings
 from fa import evidence as evnorm
 from fa import numbers as numkinds
@@ -1029,9 +1029,9 @@ def analyze(state: AnswerState) -> dict:
     # The cues ("why", "dropped") may sit in the user's words and the line in
     # the rewrite, so the two texts are read together.
     qtype = question_type(question, analysis) or question_type(f"{question} {raw_question}", analysis)
-    if qtype == "explain_change":
-        analysis["question_type"] = "explain_change"
-    wants_analysis = (analysis_intent(question) or qtype == "explain_change"
+    if qtype in ("explain_change", "analytical_review"):
+        analysis["question_type"] = qtype
+    wants_analysis = (analysis_intent(question) or qtype in ("explain_change", "analytical_review")
                       or analysis.get("route") == "analysis")
     if wants_analysis and qtype == "explain_move":
         # "Why did revenue fall": the statements hold no components for it,
@@ -1403,6 +1403,37 @@ def _analysis_search_queries(short_name: str, latest_label: str, frame_key: str)
             f"{short_name} risk factors that could affect results of operations and financial condition"][:3]
 
 
+def analysis_plan(question: str, raw_question: str, analysis: dict, tables: dict[str, dict],
+                  scope: dict) -> dict:
+    """What kind of report the statements should produce: the frame, the
+    change to bridge (line and two periods) for a why-did-it-change question,
+    and whether the analytical review's facts are needed. Shared by the
+    statement node and the benchmark grader so their derived-fact ids agree."""
+    combined = f"{question} {raw_question}".strip()
+    kinds = {question_type(question, analysis), question_type(combined, analysis),
+             analysis.get("question_type")}
+    plan = {"frame": None, "change": None, "review": "analytical_review" in kinds}
+    if plan["review"]:
+        plan["frame"] = findings.FRAMES["analytical_review"]
+        return plan
+    if "explain_change" in kinds:
+        line = (bridge.bridgeable_line(scope["focus_metrics"])
+                or bridge.bridgeable_line(analysis_scope(combined, analysis)["focus_metrics"]))
+        if line:
+            probe = analytics._Grid(tables, start=1)
+            derived_probe = {(fact.key, fact.period_label): {"value": fact.value}
+                             for fact in (analytics._amount_facts(probe)[0] if line == "free_cash_flow" else [])}
+            try:
+                earlier, later = bridge.change_periods(combined, probe, line, derived_probe or None)
+                plan["change"] = (line, earlier, later)
+                plan["frame"] = findings.FRAMES["explain_change"]
+                return plan
+            except ValueError:
+                pass
+    plan["frame"] = findings.frame_for(question, scope["statements"])
+    return plan
+
+
 def _period_end_for(tables: dict[str, dict], label: str) -> str | None:
     for table in tables.values():
         for period in table.get("periods", []):
@@ -1439,9 +1470,9 @@ def statement_analysis(state: AnswerState) -> dict:
     combined = f"{question} {raw_question}"
     # The rewrite can drop the user's cues ("why", "dropped", "3.5B"); the
     # raw question keeps them, so both texts are read.
-    typed = (question_type(question, analysis) == "explain_change"
-             or question_type(combined, analysis) == "explain_change"
-             or analysis.get("question_type") == "explain_change")
+    typed = (question_type(question, analysis) in ("explain_change", "analytical_review")
+             or question_type(combined, analysis) in ("explain_change", "analytical_review")
+             or analysis.get("question_type") in ("explain_change", "analytical_review"))
     horizon = statements.Horizon(quarters=int(scope["horizon_quarters"]),
                                  years=int(scope["horizon_years"]))
     if typed:
@@ -1466,22 +1497,10 @@ def statement_analysis(state: AnswerState) -> dict:
         return {"facts_payload": None, "report": None,
                 "analysis": {**analysis, "route": "narrative",
                              "route_fallback": "no_statement_facts"}}
-    change: tuple[str, str, str] | None = None
-    line = None
-    if typed:
-        line = (bridge.bridgeable_line(scope["focus_metrics"])
-                or bridge.bridgeable_line(analysis_scope(combined, analysis)["focus_metrics"]))
-    if typed and line:
-        probe = analytics._Grid(tables, start=1)
-        derived_probe = {(fact.key, fact.period_label): {"value": fact.value}
-                         for fact in (analytics._amount_facts(probe)[0] if line == "free_cash_flow" else [])}
-        try:
-            earlier, later = bridge.change_periods(f"{question} {raw_question}", probe, line,
-                                                   derived_probe or None)
-            change = (line, earlier, later)
-        except ValueError:
-            change = None
-    computed = analytics.analyze(tables, change=change)
+    plan = analysis_plan(question, raw_question, analysis, tables, scope)
+    change = plan["change"]
+    review_mode = plan["review"]
+    computed = analytics.analyze(tables, change=change, review=review_mode)
     resolved_month = next((t.get("year_end_month") for t in tables.values()
                            if t.get("year_end_month")), year_end_month)
     results = [_analysis_fact(entry, ticker, company_name, int(cik), resolved_month)
@@ -1495,8 +1514,7 @@ def statement_analysis(state: AnswerState) -> dict:
         primary["periods"][-1]["label"] if primary["periods"] else "")
     short_name = re.sub(r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|"
                         r"limited|ltd\.?|llc|plc)$", "", company_name, flags=re.IGNORECASE)
-    frame = (findings.FRAMES["explain_change"] if change is not None
-             else findings.frame_for(question, scope["statements"]))
+    frame = plan["frame"]
     covered = session_memory.merge(state.get("history") or [])
     follow_up = ticker in (covered.get("report_tickers") or [])
     ranked = findings.build(tables, computed.derived, frame, scope["focus_metrics"],
@@ -1508,7 +1526,9 @@ def statement_analysis(state: AnswerState) -> dict:
         "per_company": [{"company": company_name, "ticker": ticker, "cik": int(cik),
                          "results": results}],
         "derived": computed.derived,
-        "notes": computed.notes,
+        # A review carries its boundary as the first data note, copied into
+        # the report word for word.
+        "notes": ([review.DISCLAIMER] if review_mode else []) + computed.notes,
         "movers": computed.movers,
         "headline": computed.headline,
         "findings": ranked_dict["findings"],
@@ -1541,14 +1561,17 @@ def statement_analysis(state: AnswerState) -> dict:
         "compact": follow_up or change is not None,
         "focus_chart": change[0] if change is not None else None,
         "change": {"line": change[0], "earlier": change[1], "later": change[2]} if change else None,
+        "review": review_mode,
     }
     # Passages for the management-commentary and risk sections: the latest
     # annual and quarterly reports, MD&A and risk factors first.
     analysis.update({
         "latest": True,
         "forms": analysis.get("forms") or ["10-K", "10-Q"],
-        "target_sections": _ANALYSIS_SECTIONS,
+        # A review also reads the auditor's report and the controls item.
+        "target_sections": _ANALYSIS_SECTIONS + (["8", "9A"] if review_mode else []),
         "search_queries": (_change_search_queries(short_name, change, tables) if change is not None
+                           else [q.format(company=short_name) for q in review.SEARCH_QUERIES] if review_mode
                            else _analysis_search_queries(short_name, latest_label, frame.key)),
         # A change question reads the filing that covers the later period;
         # any other report reads the latest filings.
@@ -1559,6 +1582,9 @@ def statement_analysis(state: AnswerState) -> dict:
         analysis["latest"] = False
         analysis["forms"] = ["10-K", "10-Q"]
         analysis["question_type"] = "explain_change"
+    if review_mode:
+        analysis["question_type"] = "analytical_review"
+        analysis["forms"] = ["10-K", "10-Q"]
     return {"facts_payload": payload, "report": report, "analysis": analysis}
 
 
@@ -2781,6 +2807,9 @@ def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) 
     headings = payload.get("headings") or list(_REPORT_HEADINGS)
     lines.append("SECTIONS (use these headings, in this order, each on its own line ending with a colon):")
     lines.extend(f"  {heading}:" for heading in headings)
+    notes_for = (frame.get("passage_notes") or {}) if frame else {}
+    for heading, note in notes_for.items():
+        lines.append(f"SECTION NOTE for \"{heading}:\" - {note}")
     periods: dict[str, dict] = {}
     for result in results:
         label = result.get("period_label")
@@ -2821,6 +2850,8 @@ def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) 
             history = finding.get("history") or []
             if history:
                 lines.append("   history: " + "; ".join(str(h) for h in history))
+            if finding.get("reading"):
+                lines.append(f"   reading (how to take this indicator): {finding['reading']}")
             passages = matched.get(str(finding.get("key"))) or []
             if passages:
                 lines.append("   management's account: CONTEXT " + ", ".join(f"[{n}]" for n in passages)
@@ -3526,7 +3557,8 @@ def _analysis_claim_supported(claim: dict, fact: dict, sentence: str) -> bool:
     if unit == "days":
         if kind not in ("days", "scaled"):
             return False
-        return abs(claim["value"] - fact_value) <= max(_display_half_unit(claim["text"]) * 1.0000001, 0.6)
+        value = _signed_ratio(claim["value"], fact_value, preceding)
+        return abs(value - fact_value) <= max(_display_half_unit(claim["text"]) * 1.0000001, 0.6)
     if unit in ("index", "score"):
         if kind not in ("score", "scaled", "multiple"):
             return False
@@ -7228,6 +7260,8 @@ def question_type(question: str, analysis: dict | None = None) -> str | None:
     an explanation intent, a change word, and a line a bridge explains.
     None otherwise; the frames decide the rest."""
     text = question or ""
+    if review.is_review_question(text):
+        return "analytical_review"
     if not (_EXPLANATION_INTENT_RE.search(text) and bridge.is_change_question(text)):
         return None
     scope = analysis_scope(text, analysis)
@@ -7243,7 +7277,8 @@ def analysis_intent(question: str) -> bool:
     one passage: a trend, an analyst-style report, margins over time, cost
     structure, cash generation, balance sheet strength, several periods, or
     why a statement line moved."""
-    return bool(_ANALYSIS_INTENT_RE.search(question or "")) or question_type(question) == "explain_change"
+    return (bool(_ANALYSIS_INTENT_RE.search(question or ""))
+            or question_type(question) in ("explain_change", "analytical_review"))
 
 
 def _requested_horizon(question: str) -> tuple[int | None, int | None]:
