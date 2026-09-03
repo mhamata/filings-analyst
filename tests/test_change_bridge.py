@@ -218,3 +218,38 @@ def test_the_users_own_words_decide_the_change_type_when_the_rewrite_drops_them(
                                                  "fiscal_year_end_months": {"AAPL": 9}, "search_queries": []}})
     assert out["report"]["frame"]["key"] == "explain_change"
     assert out["report"]["change"] == {"line": "operating_cash_flow", "earlier": "Q3 2025", "later": "Q3 2026"}
+
+
+def test_a_change_question_widens_a_one_quarter_horizon(monkeypatch, rows):
+    monkeypatch.setattr(graph.db, "connect", _Conn)
+    monkeypatch.setattr(statements, "fetch_rows", lambda conn, cik, concepts, **kwargs: list(rows))
+    out = graph.statement_analysis({
+        "standalone_question": "Why did Apple's net income change from a year earlier in the latest quarter?",
+        "question": "why did net income change from a year earlier in the latest quarter?", "history": [],
+        "analysis": {"route": "analysis", "tickers": ["AAPL"], "ciks": [320193], "company_names": ["Apple Inc."],
+                     "forms": [], "fiscal_year_end_months": {"AAPL": 9}, "search_queries": [],
+                     "horizon_quarters": 1, "horizon_years": None}})
+    assert out["report"]["frame"]["key"] == "explain_change"
+    assert out["report"]["change"] == {"line": "net_income", "earlier": "Q3 2025", "later": "Q3 2026"}
+    assert out["report"]["horizon"] == {"quarters": 8, "years": 5}
+
+
+def test_a_reported_fiscal_quarter_is_not_a_future_period(monkeypatch):
+    from datetime import date as real_date
+
+    class _Today(real_date):
+        @classmethod
+        def today(cls):
+            return real_date(2026, 9, 3)
+
+    monkeypatch.setattr(graph, "date", _Today)
+    # Apple's fiscal Q3 2026 ended in June 2026; on the calendar Q3 2026 is the current quarter.
+    assert graph._question_requests_future_period("Why did Apple's gross margin widen in Q3 2026?", {"AAPL": 9}) is False
+    assert graph._question_requests_future_period("Why did gross margin widen in Q3 2026?") is True
+    # NVIDIA's fiscal Q2 2027 ended in July 2026; its Q3 2027 has not.
+    assert graph._question_requests_future_period("NVIDIA net income in Q2 2027", {"NVDA": 1}) is False
+    assert graph._question_requests_future_period("NVIDIA net income in Q3 2027", {"NVDA": 1}) is True
+    # Apple's Q4 2026 ends in September 2026 and is still open.
+    assert graph._question_requests_future_period("Apple revenue in Q4 2026", {"AAPL": 9}) is True
+    assert graph._fiscal_quarter_end(9, 2026, 3) == real_date(2026, 6, 30)
+    assert graph._fiscal_quarter_end(1, 2027, 2) == real_date(2026, 7, 31)

@@ -734,20 +734,53 @@ def _is_generic_delivery_breakdown_question(question: str) -> bool:
     return bool(words) and words <= _GENERIC_DELIVERY_BREAKDOWN_WORDS
 
 
-def _question_requests_future_period(question: str) -> bool:
+def _fiscal_quarter_end(year_end_month: int, fiscal_year: int, quarter: int) -> date:
+    """The calendar date a filer's fiscal quarter ends: Apple's Q3 2026
+    (year end September) ended in June 2026; NVIDIA's Q2 2027 (year end
+    January) ended in July 2026."""
+    import calendar
+    month = year_end_month - 3 * (4 - quarter)
+    year = fiscal_year
+    while month <= 0:
+        month += 12
+        year -= 1
+    return date(year, month, calendar.monthrange(year, month)[1])
+
+
+def _question_requests_future_period(question: str,
+                                     year_end_months: dict[str, int] | None = None) -> bool:
+    """Does the question name a period that has not ended? A quarter label is
+    read on the filer's own calendar when one is known: "Q3 2026" is the
+    current calendar quarter, but Apple's fiscal Q3 2026 ended in June."""
     today = date.today()
     current_quarter = (today.month - 1) // 3 + 1
-    if any(
-        (year, quarter) >= (today.year, current_quarter)
-        for year, quarter in _explicit_quarters(question)
-    ):
-        return True
+    calendars = [month for month in (year_end_months or {}).values() if month]
+    quarter_years: set[int] = set()
+    for year, quarter in _explicit_quarters(question):
+        quarter_years.add(year)
+        if calendars:
+            if all(_fiscal_quarter_end(month, year, quarter) <= today for month in calendars):
+                continue
+            return True
+        if (year, quarter) >= (today.year, current_quarter):
+            return True
     if any(value > today.isoformat() for value in _explicit_dates(question)):
         return True
-    return any(
-        int(year) > today.year
-        for year in re.findall(r"\b20\d{2}\b", question)
-    )
+    import calendar as _calendar
+    for raw in re.findall(r"\b20\d{2}\b", question):
+        year = int(raw)
+        if calendars:
+            # A bare year on a filer's calendar is its fiscal year: NVIDIA's
+            # fiscal 2027 ends in January 2027, but its Q2 2027 has ended.
+            if year in quarter_years:
+                continue
+            ends = [date(year, month, _calendar.monthrange(year, month)[1]) for month in calendars]
+            if all(end > today for end in ends) and year > today.year:
+                return True
+            continue
+        if year > today.year:
+            return True
+    return False
 
 
 def _question_requests_reported_delivery_data(question: str) -> bool:
@@ -960,6 +993,11 @@ def analyze(state: AnswerState) -> dict:
         analysis["tickers"] = explicit_tickers
     else:
         analysis["tickers"] = model_tickers
+    # The filers' own calendars decide whether a quarter label is still in
+    # the future: "Q3 2026" is a reported quarter for Apple in September 2026.
+    known_year_ends = _fiscal_year_end_months()
+    fiscal_months = {ticker: known_year_ends[ticker] for ticker in analysis.get("tickers", [])
+                     if ticker in known_year_ends}
     # The question names an ingested company, so it is in scope whatever the
     # model concluded; only the console-mismatch and not-ingested paths above
     # may refuse by scope.
@@ -968,7 +1006,7 @@ def analyze(state: AnswerState) -> dict:
             and not analysis.get("not_ingested_ticker") and not analysis.get("console_redirect")
             and not _INVESTMENT_ADVICE_RE.search(question) and not _PREDICTION_RE.search(question)
             and not _FUTURE_DELIVERY_RE.search(question)
-            and not _question_requests_future_period(question)):
+            and not _question_requests_future_period(question, fiscal_months)):
         # The model returned no ticker and called the question out of scope,
         # but the question names an ingested company by its distinctive
         # word: the model did not recognise the company, so its scope call
@@ -1008,7 +1046,7 @@ def analyze(state: AnswerState) -> dict:
     if (wants_analysis and analysis.get("tickers") and not call_only
             and not analysis.get("not_ingested_ticker") and not analysis.get("console_redirect")
             and not _INVESTMENT_ADVICE_RE.search(question)
-            and not _question_requests_future_period(question)):
+            and not _question_requests_future_period(question, fiscal_months)):
         if analysis.get("route") != "analysis":
             rule_events.record("route_guard", "pass", question, token=analysis.get("route"),
                                reason="statement analysis intent routed to analysis",
@@ -1019,7 +1057,7 @@ def analyze(state: AnswerState) -> dict:
     elif analysis.get("route") == "analysis":
         analysis["route"] = "out_of_scope" if not analysis.get("tickers") or (
             _INVESTMENT_ADVICE_RE.search(question)
-            or _question_requests_future_period(question)) else "narrative"
+            or _question_requests_future_period(question, fiscal_months)) else "narrative"
     deterministic_delivery_scope = bool(
         vehicle_delivery_breakdown
         and not _INVESTMENT_ADVICE_RE.search(question)
@@ -1396,8 +1434,20 @@ def statement_analysis(state: AnswerState) -> dict:
     if not ticker or not cik:
         return {"facts_payload": None, "report": None}
     year_end_month = (analysis.get("fiscal_year_end_months") or {}).get(ticker)
+    question = state.get("standalone_question", "")
+    raw_question = state.get("question") or ""
+    combined = f"{question} {raw_question}"
+    # The rewrite can drop the user's cues ("why", "dropped", "3.5B"); the
+    # raw question keeps them, so both texts are read.
+    typed = (question_type(question, analysis) == "explain_change"
+             or question_type(combined, analysis) == "explain_change"
+             or analysis.get("question_type") == "explain_change")
     horizon = statements.Horizon(quarters=int(scope["horizon_quarters"]),
                                  years=int(scope["horizon_years"]))
+    if typed:
+        # "In the latest quarter" made the analyzer ask for one quarter; the
+        # change needs the year-ago quarter and the fiscal years too.
+        horizon = statements.Horizon(quarters=max(horizon.quarters, 8), years=max(horizon.years, 5))
     # Every statement is built whatever the question named: a balance-sheet
     # reading needs the cash flow behind the debt and the income behind the
     # equity, and the verifier binds only what was staged. The scope still
@@ -1416,15 +1466,7 @@ def statement_analysis(state: AnswerState) -> dict:
         return {"facts_payload": None, "report": None,
                 "analysis": {**analysis, "route": "narrative",
                              "route_fallback": "no_statement_facts"}}
-    question = state.get("standalone_question", "")
-    raw_question = state.get("question") or ""
     change: tuple[str, str, str] | None = None
-    # The rewrite can drop the user's cues ("why", "dropped", "3.5B"); the
-    # raw question keeps them, so both texts are read.
-    combined = f"{question} {raw_question}"
-    typed = (question_type(question, analysis) == "explain_change"
-             or question_type(combined, analysis) == "explain_change"
-             or analysis.get("question_type") == "explain_change")
     line = None
     if typed:
         line = (bridge.bridgeable_line(scope["focus_metrics"])
