@@ -56,7 +56,8 @@ class Deltas:
                  f"headings now against {self.prior_total} before; {self.kept} unchanged, {len(self.reworded)} "
                  f"reworded, {len(self.new)} new, {len(self.removed)} removed. Quote each heading verbatim and cite "
                  f"the block that carries it; say what the addition or removal implies in one plain sentence; do "
-                 f"not summarise the unchanged risks beyond their count."]
+                 f"not summarise the unchanged risks. These counts are for your orientation only: do not state "
+                 f"them as figures in the answer, because no passage carries them."]
         by_chunk = {chunk_id: block["n"] for block in self.blocks for chunk_id in block.get("chunk_ids", [])}
         for label, items in (("NEW", self.new), ("REMOVED", self.removed)):
             for heading in items:
@@ -91,8 +92,15 @@ def headings_of(chunks: list[dict], accession: str) -> list[Heading]:
     characters, one sentence, no table pipes, no page header, no item line."""
     out: list[Heading] = []
     seen: set[str] = set()
+    previous_tail = "."
     for chunk in chunks:
-        for paragraph in re.split(r"\n\s*\n", chunk["content"] or ""):
+        paragraphs = re.split(r"\n\s*\n", chunk["content"] or "")
+        # A chunk that opens mid-sentence continues the previous chunk's
+        # paragraph; that first paragraph is a fragment, not a heading.
+        if paragraphs and not previous_tail.rstrip().endswith((".", "?", "!", ":")):
+            paragraphs = paragraphs[1:]
+        previous_tail = (chunk["content"] or "").rstrip()[-1:] or "."
+        for paragraph in paragraphs:
             text = " ".join(paragraph.split())
             if not (30 <= len(text) <= 320) or "|" in text or _PAGE_HEADER_RE.search(text) or _ITEM_RE.match(text):
                 continue
