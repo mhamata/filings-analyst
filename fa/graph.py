@@ -7857,7 +7857,7 @@ def fact_citation(company: dict, result: dict) -> dict | None:
             f"{company['company']} | 8-K press release | provisional Tier 2"
             if is_tier2 else
             f"{company['company']} | {result.get('form') or 'SEC filing'} | "
-            f"{result['concept']}"
+            f"{result.get('concept') or result.get('label') or result.get('metric')}"
         ),
         "snippet": snippet,
         "url": source_url,

@@ -17,7 +17,10 @@ from dataclasses import dataclass, field
 
 from fa import fiscal
 
-_SCALE_RE = re.compile(r"\(\s*in\s+(millions|thousands|billions)\b[^)]*\)", re.IGNORECASE)
+_SCALE_RE = re.compile(r"\(\s*\$?\s*in\s+(millions|thousands|billions)\b[^)]*\)", re.IGNORECASE)
+_FLAT_HEADER_RE = re.compile(
+    r"((?:(?:Q[1-4][- ]?20\d{2}|FY[- ]?\d{2,4}|20\d{2}|YoY|QoQ|TTM)\s+){2,}(?:Q[1-4][- ]?20\d{2}|FY[- ]?\d{2,4}|20\d{2}|YoY|QoQ|TTM))")
+_FLAT_TOKEN = r"\(?-?\$?[\d,]+(?:\.\d+)?\)?%?(?:\s*bp)?"
 _NUMBER_RE = re.compile(r"^\(?\s*\$?\s*-?[\d,]+(?:\.\d+)?\s*\)?\s*%?$")
 _YEAR_RE = re.compile(r"^(?:19|20)\d{2}$")
 _PERIOD_PHRASE_RE = re.compile(
@@ -118,7 +121,69 @@ def _period_label_for(header: str, hint: str, year_end_month: int | None) -> str
     return None
 
 
+def _unspace(text: str) -> str:
+    """"F I N A N C I A L S U M M A R Y" from a PDF becomes a title again."""
+    return re.sub(r"\b(?:[A-Za-z]\s){2,}[A-Za-z]\b", lambda m: m.group(0).replace(" ", ""), text)
+
+
+def _period_from_flat(token: str, year_end_month: int | None) -> str | None:
+    match = re.fullmatch(r"Q([1-4])[- ]?(20\d{2})", token.strip(), re.IGNORECASE)
+    if match:
+        return f"Q{match.group(1)} {match.group(2)}"
+    match = re.fullmatch(r"FY[- ]?(\d{2,4})", token.strip(), re.IGNORECASE)
+    if match:
+        year = int(match.group(1))
+        return f"FY{year if year > 99 else 2000 + year}"
+    if re.fullmatch(r"20\d{2}", token.strip()):
+        return f"FY{token.strip()}"
+    return None
+
+
+def parse_flat_tables(text: str, block_n: int, year_end_month: int | None = None) -> list[Table]:
+    """Tables flattened to one line by a PDF conversion: a run of period
+    labels is the header, and each row is a label followed by exactly as
+    many numeric tokens as there are columns."""
+    flat = _unspace(" ".join((text or "").split()))
+    header = _FLAT_HEADER_RE.search(flat)
+    if not header:
+        return []
+    columns = header.group(1).split()
+    width = len(columns)
+    scale_word, scale = "units", 1.0
+    found = _SCALE_RE.search(flat[:header.start()] or "") or _SCALE_RE.search(flat)
+    if found:
+        scale_word = found.group(1).lower()
+        scale = SCALES[scale_word]
+    body = flat[header.end():]
+    row_re = re.compile(r"(?P<label>[A-Za-z][A-Za-z0-9 ,()&'/.%-]*?)\s+(?P<nums>(?:" + _FLAT_TOKEN + r"\s+){"
+                        + str(width - 1) + r"}" + _FLAT_TOKEN + r")(?=\s+[A-Za-z(]|\s*$)")
+    rows: list[dict] = []
+    for match in row_re.finditer(body):
+        label = match.group("label").strip(" .")
+        tokens = match.group("nums").split()
+        # tokens such as "-41 bp" split in two; re-join a trailing bp
+        cells: list[str] = []
+        for token in tokens:
+            if token == "bp" and cells:
+                cells[-1] += " bp"
+            else:
+                cells.append(token)
+        if len(cells) != width or len(label) < 3 or label.lower().startswith(("q1", "q2", "q3", "q4")):
+            continue
+        values = [parse_number(c) if not c.endswith("bp") else None for c in cells]
+        if all(v is None for v in values):
+            continue
+        rows.append({"label": label, "cells": cells, "values": values})
+    if len(rows) < 2:
+        return []
+    periods = [_period_from_flat(c, year_end_month) for c in columns]
+    context = _unspace(flat[:header.start()])[-120:].strip()
+    return [Table(block_n, scale_word, scale, columns, periods, rows, context)]
+
+
 def parse_tables(text: str, block_n: int, year_end_month: int | None = None) -> list[Table]:
+    if "|" not in (text or ""):
+        return parse_flat_tables(text, block_n, year_end_month)
     lines = [line.rstrip() for line in (text or "").split("\n")]
     tables: list[Table] = []
     i = 0
@@ -232,6 +297,8 @@ def facts_from(table: Table, block: dict, company: dict, start: int) -> list[dic
         for column, period, cell, value in zip(table.columns, table.column_periods, row["cells"], row["values"]):
             if value is None:
                 continue
+            if period is None and column.strip().lower() in ("yoy", "qoq", "ttm", "change", "% change"):
+                continue     # a change column is not a period; the growth facts cover it
             is_percent = "%" in (cell or "")
             unit = "ratio" if is_percent else "USD"
             scaled = value / 100 if is_percent else value * table.scale
@@ -291,10 +358,15 @@ def derived_from(table: Table, facts: list[dict], start: int) -> list[dict]:
                                             "of total", "of the total", f"{column}'s share"],
                                 "params": {}, "derived": True, "display": "percent"})
                     counter += 1
-        # growth between the first two period columns (period tables)
+        # growth of the latest period against a year earlier, else the
+        # period before it, whatever order the columns come in
         periods = [(c, p) for c, p in zip(table.columns, table.column_periods) if p]
         if len(periods) >= 2 and not total_column:
-            (later_col, later_p), (earlier_col, earlier_p) = periods[0], periods[1]
+            from fa.analytics import parse_label, year_ago_label
+            ordered = sorted(periods, key=lambda cp: (parse_label(cp[1]) or (0, 0))[0] * 10 + ((parse_label(cp[1]) or (0, None))[1] or 0))
+            later_col, later_p = ordered[-1]
+            base = year_ago_label(later_p)
+            earlier_col, earlier_p = next(((c, p) for c, p in ordered if p == base), ordered[-2])
             later, earlier = by_cell.get((row["label"], later_col)), by_cell.get((row["label"], earlier_col))
             if later and earlier and earlier["value"]:
                 out.append({"evidence_id": f"D{counter}", "key": f"{_slug(row['label'])}_growth",
