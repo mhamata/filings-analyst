@@ -820,7 +820,11 @@ def _question_person_attribution_raw(question: str):
 _FILING_SPEAKER_RE = re.compile(
     r"\b(?:auditors?|independent (?:registered )?public accounting firm|management|the board|directors|"
     r"the company|the filing|the 10-k|the 10-q)\b|"
-    r"\b(?:ernst\s*&\s*young|ey|pricewaterhousecoopers|pwc|deloitte|kpmg|grant thornton|bdo)\b",
+    r"\b(?:ernst\s*&\s*young|ey|pricewaterhousecoopers|pwc|deloitte|kpmg|grant thornton|bdo)\b|"
+    # "what does the earnings-quality screen say": a metric, a statement, or
+    # a filing speaks in the analytical sense, not as a person on a call
+    r"\b(?:screens?|ratios?|metrics?|numbers|figures|data|statements?|balance sheet|income statement|"
+    r"cash flows?|filings?|tables?|reports?|analysis|review|m-score|beneish|tie-?outs?|trend|trends)\b",
     re.IGNORECASE)
 
 
