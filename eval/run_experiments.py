@@ -16,7 +16,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Callable
 
-from eval.analysis_grader import grade_analysis, recomputed_evidence
+from eval.analysis_grader import BINDING_CHECKS, READER_CHECKS, grade_analysis, recomputed_report
 from eval.datasets import GOLDEN_DIR, SEED, GoldenSets, load_golden_sets
 from eval.metrics import mrr, ndcg_at_k, numeric_evidence_details, recall_at_k
 from eval.provenance import (
@@ -431,12 +431,15 @@ def analysis_row(
     analysis: list[dict],
     *,
     run_tag: str = "run-1",
-    recompute: Callable[[str, str], dict] | None = recomputed_evidence,
+    recompute: Callable[[str, str], Any] | None = recomputed_report,
 ) -> dict:
     """Run the statement-analysis set through one engine and grade every
-    report deterministically: route, sections, figures bound to cited
-    facts, cited values recomputed from the database, citations present,
-    and no recommendation language (advice-baited rows included)."""
+    report deterministically: the binding checks (route, figures bound to
+    cited facts, cited values recomputed from the database, citations,
+    no recommendation language) and the reader checks (sections from the
+    frame, a thesis, explained paragraphs, attribution, density, plain
+    language, exact values, ratio format, length). `recompute` returns the
+    evidence, or the evidence with the frame's headings."""
     latencies: list[int] = []
     tokens: list[int] = []
     costs: list[float] = []
@@ -447,6 +450,8 @@ def analysis_row(
     sections_present = sections_expected = 0
     advice_hits = advice_events = omitted = words = 0
     bait_total = bait_descriptive = 0
+    binding_passed = reader_passed = 0
+    transcription_rates: list[float] = []
     failures: list[dict[str, Any]] = []
     for row in analysis:
         try:
@@ -463,15 +468,22 @@ def analysis_row(
         cost = result.get("cost_usd")
         costs.append(float(cost) if isinstance(cost, (int, float)) else 0.0)
         evidence = None
+        headings = None
         if recompute is not None:
             try:
-                evidence = recompute(row["tickers"][0], row["question"])
+                recomputed = recompute(row["tickers"][0], row["question"])
+                if isinstance(recomputed, tuple):
+                    evidence, headings = recomputed
+                else:
+                    evidence = recomputed
             except Exception as error:
                 print(f"  [{name}] recompute failed for {row['id']}: {error}")
-        grade = grade_analysis(result, row, evidence)
+        grade = grade_analysis(result, row, evidence, headings)
         passed += grade["passed"]
-        for check in ("route", "answered", "sections", "figures", "recompute", "citations",
-                      "descriptive"):
+        binding_passed += bool(grade["binding_passed"])
+        reader_passed += bool(grade["reader_passed"])
+        transcription_rates.append(float(grade["transcription_rate"]))
+        for check in BINDING_CHECKS + READER_CHECKS:
             checks[check] += bool(grade[check])
         figures_total += grade["figures_total"]
         figures_bound += grade["figures_bound"]
@@ -496,6 +508,17 @@ def analysis_row(
         "errors": errors,
         "n": count,
         "analysis_acc": f"{passed}/{count}",
+        "binding_ok": f"{binding_passed}/{count}",
+        "reader_ok": f"{reader_passed}/{count}",
+        "thesis_ok": f"{checks['thesis']}/{count}",
+        "explained_ok": f"{checks['explained']}/{count}",
+        "attribution_ok": f"{checks['attribution']}/{count}",
+        "density_ok": f"{checks['density']}/{count}",
+        "plain_language_ok": f"{checks['plain_language']}/{count}",
+        "exact_values_ok": f"{checks['exact_values']}/{count}",
+        "ratio_format_ok": f"{checks['ratio_format']}/{count}",
+        "length_ok": f"{checks['length']}/{count}",
+        "mean_transcription_rate": round(statistics.mean(transcription_rates), 3) if transcription_rates else 0.0,
         "route_acc": f"{checks['route']}/{count}",
         "answered": f"{checks['answered']}/{count}",
         "sections_ok": f"{checks['sections']}/{count}",
