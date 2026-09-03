@@ -1027,16 +1027,19 @@ def analyze(state: AnswerState) -> dict:
     # The question names an ingested company, so it is in scope whatever the
     # model concluded; only the console-mismatch and not-ingested paths above
     # may refuse by scope.
-    if (analysis.get("route") == "out_of_scope" and named and not model_tickers
+    if (analysis.get("route") == "out_of_scope" and named
+            and (not model_tickers or tables.table_kind(question) or analysis_intent(question))
             and analysis.get("tickers")
             and not analysis.get("not_ingested_ticker") and not analysis.get("console_redirect")
             and not _INVESTMENT_ADVICE_RE.search(question) and not _PREDICTION_RE.search(question)
             and not _FUTURE_DELIVERY_RE.search(question)
             and not _question_requests_future_period(question, fiscal_months)):
-        # The model returned no ticker and called the question out of scope,
-        # but the question names an ingested company by its distinctive
-        # word: the model did not recognise the company, so its scope call
-        # is uninformed. Advice, predictions, and future periods stay refused.
+        # The model called the question out of scope, but the question names
+        # an ingested company by its distinctive word and either the model
+        # did not recognise the company or the question is one the
+        # deterministic paths answer (a table it reads, an analysis it
+        # builds): the scope call is uninformed. Advice, predictions, and
+        # future periods stay refused.
         rule_events.record("route_guard", "pass", question, token="known company",
                            reason="model missed an ingested company named in the question",
                            path="narrative")

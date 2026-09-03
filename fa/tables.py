@@ -132,6 +132,8 @@ def _period_label_for(header: str, hint: str, year_end_month: int | None) -> str
     phrase = _PERIOD_PHRASE_RE.search(header) or _PERIOD_PHRASE_RE.search(hint or "")
     annual = _YEAR_ENDED_RE.search(header) or _YEAR_ENDED_RE.search(hint or "")
     year = int(year_match.group(0)) if year_match else None
+    if year is None and annual and annual.group("year") and _YEAR_ENDED_RE.search(header):
+        year = int(annual.group("year"))      # "Year Ended December 31, 2025" names its own year
     if year is None and phrase is None:
         # A segment column under a row of one repeated year: the hint's year.
         hinted = re.findall(r"\b(20\d{2})\b", hint or "")
@@ -289,6 +291,11 @@ def parse_tables(text: str, block_n: int, year_end_month: int | None = None,
                 group = raw[3:]
                 continue
             cells = _split(raw)
+            if cells and cells[0].strip() and all(not c.strip() for c in cells[1:]) and header_rows:
+                # "Net interest revenues: | | |" is a group label between row
+                # blocks, not a header: the rows below it belong to it.
+                group = cells[0].strip().rstrip(":")
+                continue
             if _is_header(cells):
                 if rows:
                     # A segment note repeats its header for each year's block:
@@ -302,6 +309,8 @@ def parse_tables(text: str, block_n: int, year_end_month: int | None = None,
                 continue
             label = f"{group}: {cells[0]}" if group else cells[0]
             rows.append({"label": label, "cells": cells[1:], "values": values, "block_n": block_n})
+            if cells[0].strip().lower().startswith("total"):
+                group = ""            # "Total transaction-based revenues" closes its group
         finish_table()
     return tables
 
@@ -535,6 +544,11 @@ def _adjusted_gap(table: Table, by_cell: dict, counter: int) -> dict | None:
             "params": {"sign": 1}, "derived": True, "display": "money"}
 
 
+def _bare(label: str) -> str:
+    """The row's own words without the group it sits under."""
+    return label.split(": ")[-1].strip()
+
+
 def _value_text(fact: dict) -> str:
     from fa.findings import pct
     return pct(fact["value"]) if fact.get("unit") == "ratio" else _money(fact["value"])
@@ -599,7 +613,7 @@ def table_findings(table: Table, facts: list[dict], derived: list[dict], kind: s
                                 sentences, evidence, total["period_label"]))
         return out
     growth = {d["label"].split(" growth, ")[0]: d for d in derived if d["kind"] == "growth"}
-    shares = {d["label"].split(" share of ")[0]: d for d in derived
+    shares = {_bare(d["label"].split(" share of ")[0]): d for d in derived
               if d["kind"] == "share" and d["period_label"] == latest_period}
     money_rows = [r for r in table.rows if r["label"] != total_row
                   and (r["label"], latest_col) in by_cell and by_cell[(r["label"], latest_col)]["unit"] == "USD"]
@@ -608,7 +622,7 @@ def table_findings(table: Table, facts: list[dict], derived: list[dict], kind: s
     def describe(row: dict) -> tuple[str, list[str]]:
         cell = by_cell[(row["label"], latest_col)]
         clause, ids = _growth_clause(growth.get(row["label"]))
-        return f"{row['label']} was {_value_text(cell)} in {cell['period_label']} [{cell['evidence_id']}]{clause}.", [cell["evidence_id"]] + ids
+        return f"{_bare(row['label'])} was {_value_text(cell)} in {cell['period_label']} [{cell['evidence_id']}]{clause}.", [cell["evidence_id"]] + ids
 
     reconciles = kind == "non_gaap" or bool(_adjusted_row(table, by_cell, latest_col))
     if reconciles:
@@ -647,9 +661,10 @@ def table_findings(table: Table, facts: list[dict], derived: list[dict], kind: s
         for row in top:
             sentence, ids = describe(row)
             sentences.append(sentence); evidence += ids
-        share = shares.get(top[0]["label"])
+        share = shares.get(_bare(top[0]["label"]))
         if share:
-            sentences.append(f"That made {top[0]['label']} {pct(share['value'])} of {total_row.lower()} in {latest_period} [{share['evidence_id']}].")
+            denominator = share["label"].split(" share of ")[-1].split(",")[0]
+            sentences.append(f"That made {_bare(top[0]['label'])} {pct(share['value'])} of {denominator} in {latest_period} [{share['evidence_id']}].")
             evidence.append(share["evidence_id"])
         out.append(_finding(f"table_{table.block_n}_largest", "The largest lines", sentences, evidence, latest_period))
         movers = [r for r in money_rows if r["label"] in growth and r not in top]
@@ -658,10 +673,10 @@ def table_findings(table: Table, facts: list[dict], derived: list[dict], kind: s
             slowest = min(movers, key=lambda r: growth[r["label"]]["value"])
             sentences, evidence = [], []
             clause, ids = _growth_clause(growth[fastest["label"]])
-            sentences.append(f"Among the other lines, {fastest['label']} moved most{clause}."); evidence += ids
+            sentences.append(f"Among the other lines, {_bare(fastest['label'])} moved most{clause}."); evidence += ids
             if slowest is not fastest:
                 clause, ids = _growth_clause(growth[slowest["label"]])
-                sentences.append(f"{slowest['label']} moved least{clause}."); evidence += ids
+                sentences.append(f"{_bare(slowest['label'])} moved least{clause}."); evidence += ids
             out.append(_finding(f"table_{table.block_n}_movers", "The movers", sentences, evidence, latest_period))
     if total_row and (total_row, latest_col) in by_cell:
         cell = by_cell[(total_row, latest_col)]
@@ -670,6 +685,47 @@ def table_findings(table: Table, facts: list[dict], derived: list[dict], kind: s
                             [f"{total_row} came to {_money(cell['value'])} in {cell['period_label']} [{cell['evidence_id']}]{clause}."],
                             [cell["evidence_id"]] + ids, cell["period_label"]))
     return out[:3]
+
+
+_FILING_TOTAL_RE = re.compile(r"^total (?:net )?(?:revenues?|sales)$", re.IGNORECASE)
+
+
+def _shares_of_filing_total(kept: list[tuple[Table, list[dict], list[dict]]], facts_all: list[dict],
+                            start: int) -> list[dict]:
+    """A revenue note lists each revenue line's total in its own block and
+    the filing-wide total once: each line's share of that total, per period,
+    is a recomputable ratio whose inputs may sit in different tables."""
+    totals: dict[str, dict] = {}
+    for fact in facts_all:
+        if _FILING_TOTAL_RE.match(_bare(fact["label"])) and fact["unit"] == "USD" and fact["value"]:
+            totals.setdefault(fact["period_label"], fact)
+    if not totals:
+        return []
+    out: list[dict] = []
+    counter = start
+    seen: set[tuple[str, str]] = set()
+    for table, facts, derived in kept:
+        for fact in facts:
+            label = _bare(fact["label"])
+            if (fact["unit"] != "USD" or not label.lower().startswith("total ") or _FILING_TOTAL_RE.match(label)
+                    or fact["period_label"] not in totals or (label, fact["period_label"]) in seen):
+                continue
+            total = totals[fact["period_label"]]
+            if total["evidence_id"] == fact["evidence_id"]:
+                continue
+            seen.add((label, fact["period_label"]))
+            out.append({"evidence_id": f"D{counter}", "key": f"{_slug(label)}_share_of_{_slug(total['label'])}_{_slug(fact['period_label'])}",
+                        "label": f"{label} share of {total['label'].lower()}, {fact['period_label']}", "kind": "share",
+                        "value": fact["value"] / total["value"], "unit": "ratio",
+                        "formula": f"{label} {fact['period_label']} ÷ {total['label']} {fact['period_label']}", "op": "ratio",
+                        "inputs": [fact["evidence_id"], total["evidence_id"]],
+                        "period_key": fact["period_label"], "end": fact.get("end") or "", "start": None,
+                        "period_label": fact["period_label"], "line": None, "note": None,
+                        "aliases": [f"{label} share", f"share of {total['label'].lower()}", label, "share of the total",
+                                    "of total", "of the total", f"{label}'s share", "of net revenues", "of revenue", "of total revenue"],
+                        "params": {}, "derived": True, "display": "percent"})
+            counter += 1
+    return out
 
 
 def _distinct_findings(findings: list[dict]) -> list[dict]:
@@ -717,6 +773,7 @@ def extract(blocks: list[dict], company: dict, year_end_month: int | None, kind:
     derived_all: list[dict] = []
     findings_all: list[dict] = []
     tables_out: list[dict] = []
+    kept: list[tuple[Table, list[dict], list[dict]]] = []
     fact_start = derived_start = 1
     for index, table in enumerate(parsed):
         if len(table.rows) < 2:
@@ -730,10 +787,14 @@ def extract(blocks: list[dict], company: dict, year_end_month: int | None, kind:
         derived_start += len(derived)
         facts_all.extend(facts)
         derived_all.extend(derived)
-        findings_all.extend(table_findings(table, facts, derived, kind))
+        kept.append((table, facts, derived))
         tables_out.append(table.to_dict())
         if len(tables_out) >= 3:
             break
+    across = _shares_of_filing_total(kept, facts_all, derived_start)
+    derived_all.extend(across)
+    for table, facts, derived in kept:
+        findings_all.extend(table_findings(table, facts, derived + across, kind))
     findings_all = _distinct_findings(findings_all)[:MAX_TABLE_FINDINGS]
     if not facts_all:
         return None

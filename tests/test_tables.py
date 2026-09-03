@@ -242,3 +242,28 @@ def test_a_row_repeated_inside_one_table_yields_one_fact_per_cell():
                           {"label": "Americas", "cells": ["178,353", "167,045"], "values": [178353.0, 167045.0], "block_n": 1}])
     facts = tables.facts_from(table, {"n": 1, "accession": "a", "form": "10-K", "cik": 1}, {"company": "Apple Inc.", "ticker": "AAPL", "cik": 1}, 1)
     assert len(facts) == 2 and {f["column"] for f in facts} == {"2025", "2024"}
+
+
+def test_a_revenue_note_with_group_labels_and_a_filing_total_yields_shares_across_blocks():
+    text = ("(in millions)\n"
+            "Year Ended December 31, | Year Ended December 31, | Year Ended December 31,\n2025 | 2024 | 2023\n"
+            "Transaction-based revenues: | | \n"
+            "Options | 1,100 | 900 | 700\nCryptocurrencies | 901 | 626 | 135\nEquities | 302 | 229 | 156\n"
+            "Total transaction-based revenues | 2,628 | 1,647 | 785\n"
+            "Net interest revenues: | | \n"
+            "Margin interest | 573 | 383 | 287\nCash Sweep | 229 | 172 | 105\n"
+            "Total net interest revenues | 1,500 | 1,109 | 929\n"
+            "Total other revenues | 331 | 194 | 151\n"
+            "Total net revenues | 4,459 | 2,950 | 1,865\n")
+    (table,) = tables.parse_tables(text, 1, year_end_month=12)
+    labels = [r["label"] for r in table.rows]
+    assert "Transaction-based revenues: Options" in labels and "Net interest revenues: Margin interest" in labels
+    assert table.column_periods == ["FY2025", "FY2024", "FY2023"]
+    out = tables.extract([{"n": 1, "text": text, "accession": "a", "form": "10-K", "cik": 1}],
+                         {"company": "Robinhood Markets, Inc.", "ticker": "HOOD", "cik": 1}, 12, "revenue_mix")
+    share = next(d for d in out["derived"] if d["key"].startswith("total_transaction_based_revenues_share_of_total_net_revenues") and d["period_label"] == "FY2025")
+    assert abs(share["value"] - 2628 / 4459) < 1e-9 and share["op"] == "ratio"
+    largest = next(f for f in out["findings"] if f["title"] == "The largest lines")
+    assert "Total transaction-based revenues was $2.6 billion in FY2025" in largest["claim"]
+    assert "58.9% of total net revenues" in largest["claim"]
+    assert out["frame"]["title"] == "Revenue mix" and out["headings"][1] == "Where the revenue comes from"
