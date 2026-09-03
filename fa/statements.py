@@ -21,7 +21,7 @@ Shape of a built statement (JSON-friendly, travels through graph state):
                                             "form": ..., "start": ..., "end": ...,
                                             "derived": False, ...}, ...}}, ...],
      "flags": {"not_tagged": [...], "missing_quarters": [...], "restatements": [...],
-               "unit_changes": [...], "derived_q4": [...]}}
+               "unit_changes": [...], "derived_quarters": [...]}}
 
 Design notes:
 - The columns of a statement come from one "spine" line (revenue, total
@@ -32,6 +32,10 @@ Design notes:
 - Period labels follow the filer's own fiscal calendar (`fa/fiscal.py`), the
   way the verifier reads them: "Q3 2026" for Apple's quarter ended June 27,
   2026, "FY2025" for the year ended September 27, 2025.
+- Cash flow statements in 10-Qs report year-to-date amounts (three, six,
+  nine months). Quarters two and three are derived as differences of the
+  year-to-date rows, then Q4 as the fiscal year minus the three quarters;
+  each derived cell keeps the rows it was computed from.
 - Data-quality flags are computed from the raw rows before canonical
   selection: a later filing that restates a value, a concept tagged in more
   than one unit, and a quarter missing from an otherwise tagged line.
@@ -55,6 +59,8 @@ STATEMENT_LABELS = {
     "cash_flow": "Cash flow statement",
 }
 _QUARTER_DAYS = (80, 100)
+_HALF_DAYS = (170, 195)
+_NINE_MONTH_DAYS = (260, 285)
 _ANNUAL_DAYS = (350, 380)
 # How far back raw rows are read. Five fiscal years of columns need the
 # comparatives that older filings carry; seven years covers every filer here.
@@ -327,15 +333,14 @@ def _days(row: dict) -> int | None:
 
 
 def _bucket(row: dict) -> str | None:
-    """quarter, annual, or instant; None for other durations (six or nine
-    months, which the SEC also tags but a statement column never shows)."""
+    """quarter, half, nine, annual, or instant; None for other durations."""
     days = _days(row)
     if days is None:
         return "instant"
-    if _QUARTER_DAYS[0] <= days <= _QUARTER_DAYS[1]:
-        return "quarter"
-    if _ANNUAL_DAYS[0] <= days <= _ANNUAL_DAYS[1]:
-        return "annual"
+    for name, (low, high) in (("quarter", _QUARTER_DAYS), ("half", _HALF_DAYS),
+                              ("nine", _NINE_MONTH_DAYS), ("annual", _ANNUAL_DAYS)):
+        if low <= days <= high:
+            return name
     return None
 
 
@@ -343,7 +348,8 @@ def _rows_for(item: LineItem, rows: list[dict]) -> dict[str, list[dict]]:
     """Split one line item's raw rows by period bucket, in its unit."""
     mine = [row for row in rows
             if row["concept"] in item.concepts and row["unit"] == item.unit]
-    buckets: dict[str, list[dict]] = {"quarter": [], "annual": [], "instant": []}
+    buckets: dict[str, list[dict]] = {"quarter": [], "half": [], "nine": [],
+                                      "annual": [], "instant": []}
     for row in mine:
         bucket = _bucket(row)
         if bucket:
@@ -351,13 +357,60 @@ def _rows_for(item: LineItem, rows: list[dict]) -> dict[str, list[dict]]:
     return buckets
 
 
+def _difference(longer: dict, shorter: dict) -> dict:
+    """The quarter between two nested year-to-date rows, as a derived row."""
+    return {"concept": longer["concept"], "val": longer["val"] - shorter["val"],
+            "start_date": shorter["end_date"] + timedelta(days=1),
+            "end_date": longer["end_date"], "frame": None,
+            "form": longer.get("form"), "filed": longer.get("filed"),
+            "accession": longer.get("accession"), "primary_doc": longer.get("primary_doc"),
+            "derivation_sources": [
+                {"concept": source.get("concept"), "value": source.get("val"),
+                 "start": str(source.get("start_date") or ""),
+                 "end": str(source.get("end_date") or ""), "form": source.get("form"),
+                 "filed": source.get("filed"), "accession": source.get("accession"),
+                 "primary_doc": source.get("primary_doc")}
+                for source in (longer, shorter)],
+            "derived": True, "derived_from": "year_to_date"}
+
+
+def derive_ytd_quarters(quarters: list[dict], halves: list[dict],
+                        nines: list[dict]) -> list[dict]:
+    """Q2 = six months − Q1 and Q3 = nine months − six months, for rows
+    that start on the same day (the same fiscal year). Cash flow statements
+    in 10-Qs report only year-to-date amounts, so without this a cash flow
+    line has one quarter per year."""
+    out = list(quarters)
+    known_ends = {row["end_date"] for row in out}
+    for half in halves:
+        first = next((q for q in out if q.get("start_date") == half["start_date"]
+                      and q["end_date"] < half["end_date"]), None)
+        if first is None or half["end_date"] in known_ends:
+            continue
+        out.append(_difference(half, first))
+        known_ends.add(half["end_date"])
+    for nine in nines:
+        half = next((h for h in halves if h.get("start_date") == nine["start_date"]
+                     and h["end_date"] < nine["end_date"]), None)
+        if half is None or nine["end_date"] in known_ends:
+            continue
+        out.append(_difference(nine, half))
+        known_ends.add(nine["end_date"])
+    out.sort(key=lambda row: row["end_date"], reverse=True)
+    return out
+
+
 def canonical_series(item: LineItem, rows: list[dict]) -> dict[str, list[dict]]:
-    """Canonical rows per bucket, newest first, with Q4 derived for durations."""
+    """Canonical rows per bucket, newest first, with the quarters a filer
+    never reports as quarters derived from year-to-date and annual rows."""
     buckets = _rows_for(item, rows)
     concepts = list(item.concepts)
     if item.kind == "instant":
         return {"quarter": pick_canonical(buckets["instant"], concepts), "annual": []}
-    quarters = pick_canonical(buckets["quarter"], concepts)
+    quarters = derive_ytd_quarters(
+        pick_canonical(buckets["quarter"], concepts),
+        pick_canonical(buckets["half"], concepts),
+        pick_canonical(buckets["nine"], concepts))
     annuals = pick_canonical(buckets["annual"], concepts)
     known_ends = {row["end_date"] for row in quarters}
     for annual in annuals:
@@ -413,6 +466,7 @@ def _cell(row: dict, unit: str) -> dict:
         "accession": row.get("accession"),
         "primary_doc": row.get("primary_doc"),
         "derived": bool(row.get("derived")),
+        "derived_from": (row.get("derived_from") or "annual") if row.get("derived") else None,
         "derivation_sources": row.get("derivation_sources", []),
     }
 
@@ -478,7 +532,7 @@ def quality_flags(statement: str, lines: list[dict], periods: list[dict],
                   items: list[LineItem], rows: list[dict]) -> dict:
     quarter_keys = [period["key"] for period in periods if period["kind"] == "quarter"]
     flags: dict[str, list] = {"not_tagged": [], "missing_quarters": [],
-                              "restatements": [], "unit_changes": [], "derived_q4": []}
+                              "restatements": [], "unit_changes": [], "derived_quarters": []}
     by_key = {item.key: item for item in items}
     for line in lines:
         item = by_key[line["key"]]
@@ -490,7 +544,8 @@ def quality_flags(statement: str, lines: list[dict], periods: list[dict],
             flags["missing_quarters"].append({"line": line["key"], "periods": missing})
         for key, cell in line["cells"].items():
             if cell and cell.get("derived"):
-                flags["derived_q4"].append({"line": line["key"], "period": key})
+                flags["derived_quarters"].append(
+                    {"line": line["key"], "period": key, "from": cell.get("derived_from")})
         flags["restatements"].extend(restatements(item, rows, periods))
         other_units = unit_changes(item, rows)
         if other_units:

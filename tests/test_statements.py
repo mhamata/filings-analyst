@@ -77,7 +77,8 @@ def test_the_fourth_quarter_is_derived_and_flagged(apple_rows):
     # FY2025 (416,161) minus the three filed quarters of fiscal 2025
     assert q4["value"] == pytest.approx(416161000000 - 124300000000 - 95359000000 - 94036000000)
     assert len(q4["derivation_sources"]) == 4
-    assert {"line": "revenue", "period": "Q:2025-09-27"} in table["flags"]["derived_q4"]
+    assert q4["derived_from"] == "annual"
+    assert {"line": "revenue", "period": "Q:2025-09-27", "from": "annual"} in table["flags"]["derived_quarters"]
 
 
 def test_every_cell_carries_its_filing_identity(apple_rows):
@@ -119,6 +120,29 @@ def test_cash_flow_statement_uses_operating_cash_flow_as_its_spine(apple_rows):
     assert by_key["operating_cash_flow"]["tagged"] and by_key["capex"]["tagged"]
     assert by_key["share_repurchases"]["flow"] == "outflow"
     assert [p["label"] for p in table["periods"] if p["kind"] == "annual"] == ["FY2024", "FY2025"]
+    # the same eight quarter columns as the income statement, not one per year
+    assert [p["label"] for p in table["periods"] if p["kind"] == "quarter"][-4:] == [
+        "Q4 2025", "Q1 2026", "Q2 2026", "Q3 2026"]
+
+
+def test_cash_flow_quarters_are_derived_from_year_to_date_rows(apple_rows):
+    """10-Q cash flow statements report three, six, and nine months; Q2 is
+    six months minus Q1, Q3 is nine minus six, Q4 is the year minus all."""
+    table = statements.build_from_rows(apple_rows, "cash_flow", Horizon(quarters=8, years=2))
+    ocf = next(line for line in table["lines"] if line["key"] == "operating_cash_flow")
+    q1, q2, q3 = (ocf["cells"]["Q:2025-12-27"], ocf["cells"]["Q:2026-03-28"],
+                  ocf["cells"]["Q:2026-06-27"])
+    assert q1["derived"] is False
+    assert q2["derived"] and q2["derived_from"] == "year_to_date"
+    assert q3["derived"] and q3["derived_from"] == "year_to_date"
+    assert q2["start"] == "2025-12-28" and q2["end"] == "2026-03-28"
+    six_months = q2["derivation_sources"][0]
+    assert six_months["start"] == "2025-09-28" and six_months["end"] == "2026-03-28"
+    assert q2["value"] == pytest.approx(six_months["value"] - q1["value"])
+    assert q2["accession"] == six_months["accession"]
+    q4 = ocf["cells"]["Q:2025-09-27"]
+    assert q4["derived"] and q4["derived_from"] == "annual"
+    assert {"line": "operating_cash_flow", "period": "Q:2026-03-28", "from": "year_to_date"} in table["flags"]["derived_quarters"]
 
 
 def test_evidence_ids_are_assigned_in_a_stable_statement_line_period_order(apple_rows):
