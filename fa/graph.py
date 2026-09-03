@@ -3001,6 +3001,8 @@ _ADVICE_LANGUAGE_RE = re.compile(
     r"|\b(?:the\s+)?(?:stock|shares?|equity)\s+(?:is|are|looks?|appears?|seems?|remains?)\s+"
     r"(?:cheap|expensive|a\s+(?:buy|sell|hold)|attractive|overvalued|undervalued|"
     r"fairly\s+valued|a\s+bargain|worth\s+buying)\b"
+    r"|\b(?:is|are|looks?\s+like|remains?)\s+a\s+(?:strong|clear|screaming|solid|compelling|obvious)?\s*"
+    r"(?:buy|sell|hold|short)\b|\b(?:strong|screaming|clear)\s+(?:buy|sell)\b"
     r"|\b(?:stock|share)\s+price\s+(?:will|should|could|may|might|is\s+likely\s+to)\b"
     r"|\b(?:will|should|is\s+likely\s+to|is\s+poised\s+to|is\s+set\s+to)\s+"
     r"(?:outperform|rally|re-?rate|beat\s+the\s+market)\b",
@@ -3227,16 +3229,17 @@ def _analysis_claim_supported(claim: dict, fact: dict, sentence: str) -> bool:
     if unit == "USD":
         if kind not in ("USD", "scaled"):
             return False
-        return (_value_matches(claim["value"], fact_value, claim["text"])
-                or _faithfully_rounded(claim, fact_value))
+        value = _signed_ratio(claim["value"], fact_value, preceding)
+        return (_value_matches(value, fact_value, claim["text"])
+                or _faithfully_rounded({**claim, "value": value}, fact_value))
     if unit == "USD/shares":
         if kind not in ("USD/shares", "USD"):
             return False
-        return _value_matches(claim["value"], fact_value, claim["text"])
+        return _value_matches(_signed_ratio(claim["value"], fact_value, preceding), fact_value, claim["text"])
     if unit == "shares":
         if kind not in ("shares", "scaled"):
             return False
-        return _value_matches(claim["value"], fact_value, claim["text"])
+        return _value_matches(_signed_ratio(claim["value"], fact_value, preceding), fact_value, claim["text"])
     return False
 
 
@@ -3278,20 +3281,129 @@ def _fact_key(fact: dict) -> str:
     return str(fact.get("key") or fact.get("metric") or "")
 
 
+_PERIOD_MENTION_RE = re.compile(
+    r"\bq[1-4]\s*(?:fy)?\s*'?\d{2,4}\b|\bfy\s*'?\d{2,4}\b|\bfiscal\s+(?:year\s+)?'?\d{2,4}\b|"
+    r"\b(?:first|second|third|fourth)\s+(?:fiscal\s+)?quarter\b|\b(?:19|20)\d{2}\b|"
+    r"\b(?:january|february|march|april|may|june|july|august|september|october|november|"
+    r"december)\s+\d{4}\b|\b(?:full|fiscal)[- ]year\b", re.IGNORECASE)
+# An interpretation must not smuggle in an attribution or a quotation: what
+# someone said needs a citation, so those sentences stay on the passage path.
+_ATTRIBUTION_RE = re.compile(
+    r"\b(?:says?|said|stated?|states|noted?|notes|attribut\w*|explain\w*|according\s+to|"
+    r"management|executives?|ceo|cfo|the\s+company\s+(?:expects?|believes?|guid\w*|"
+    r"anticipat\w*)|guidance|outlook|expects?|forecasts?|projects?)\b|[\"\u201c\u201d]",
+    re.IGNORECASE)
+# A sentence that copies a derived fact's label instead of saying what the
+# figure measures: the signature of a transcribed table.
+_LABEL_TRANSCRIPTION_RE = re.compile(
+    r"growth,\s+(?:year\s+over\s+year|quarter\s+over\s+quarter)\s+(?:was|of|in)\b|"
+    r"compound\s+annual\s+growth\s+rate,\s+fy\d{4}\s+to\s+fy\d{4}|"
+    r"change,\s+year\s+over\s+year\s+(?:was|of)\b|\btrailing\s+four\s+quarters\s+was\b|"
+    r"\bgrowth\s+acceleration\s+versus\s+the\s+prior\s+quarter\b",
+    re.IGNORECASE)
+_ATTRIBUTION_OPENER_RE = re.compile(
+    r"^\s*(?:[-*\u2022]\s*)?(?:management|the\s+company|the\s+filing|the\s+10-[qk]|it|"
+    r"[A-Z][A-Za-z&'.]+(?:\s+[A-Z][A-Za-z&'.]+){0,2})\s+(?:says?|said|notes?|noted|attributes?|"
+    r"attributed|explains?|explained|reports?|reported|states?|stated)\b", re.IGNORECASE)
+_EXACT_VALUE_RE = re.compile(r"\(\$?\d{1,3}(?:,\d{3}){2,}(?:\.\d+)?\)")
+MAX_FIGURES_PER_SENTENCE = 2
+# The structured draft keeps headings, not paragraph breaks, so a section is
+# the paragraph the verifier sees; two or three findings share one.
+MAX_FIGURES_PER_PARAGRAPH = 8
+_ANALYTIC_VOCABULARY_RE = re.compile(
+    r"\b(?:leverage[d]?|coverage|liquidity|solvency|profitab\w*|growth|grow\w*|margins?|cash|debt|"
+    r"borrow\w*|costs?|spend\w*|expens\w*|buybacks?|repurchas\w*|dividends?|earnings|profits?|"
+    r"loss(?:es)?|tax(?:es)?|share\s+count|per[- ]share|seasonal\w*|trend\w*|pattern|mix|pricing|"
+    r"demand|volume|revenue|sales|income|equity|assets|liabilities|capital|invest\w*|balance\s+sheet|"
+    r"cash\s+flow|free\s+cash|conversion|working\s+capital|obligations|maturities|funding|"
+    r"deleverag\w*|payout|returns?|efficien\w*|scale|operating)\b", re.IGNORECASE)
+
+
+def _anchored_interpretation(plain: str, alias_index: dict[str, set[str]]) -> bool:
+    """Does a figure-free sentence read the analysis (naming a line, a ratio,
+    or the analyst's vocabulary) rather than state a new fact?"""
+    if _ANALYTIC_VOCABULARY_RE.search(plain):
+        return True
+    lowered = _normalized_alias(plain)
+    return any(re.search(rf"(?<![a-z&]){re.escape(alias)}(?![a-z])", lowered)
+               for alias in alias_index if len(alias) >= 5)
+
+
+def _normalized_alias(alias: object) -> str:
+    return " ".join(str(alias or "").casefold().replace("\u2019", "'").split())
+
+
+def _alias_index(evidence: dict[str, dict]) -> dict[str, set[str]]:
+    """Every prose name in the evidence, mapped to the fact keys it names."""
+    index: dict[str, set[str]] = {}
+    for fact in evidence.values():
+        key = _fact_key(fact)
+        for alias in list(fact.get("aliases") or []) + [fact.get("label")]:
+            alias = _normalized_alias(alias)
+            if len(alias) >= 4:
+                index.setdefault(alias, set()).add(key)
+    return index
+
+
+def _fact_windows(sentence: str) -> dict[str, str]:
+    """The stretch of the sentence that belongs to each marker: from the end
+    of the previous marker to this one. "Free cash flow of $31.9 billion
+    [D302] funded buybacks of $20.0 billion [F41]" gives [D302] the first
+    clause and [F41] the second."""
+    windows: dict[str, str] = {}
+    previous = 0
+    for match in _EVIDENCE_MARKER_RE.finditer(sentence):
+        windows[match.group(1).upper()] = sentence[previous:match.start()]
+        previous = match.end()
+    return windows
+
+
+def _conflicting_name(window: str, cited: list[dict], alias_index: dict[str, set[str]]) -> str | None:
+    """A name in the marker's window that belongs to some other fact and to
+    none of the cited ones: "Revenue rose to $61.2 billion [D304]" when
+    D304 is cash and investments. Names the cited facts share, and names
+    inside a cited fact's own longer name ("cash" inside "cash and
+    investments"), never conflict."""
+    lowered = _normalized_alias(window)
+    if not lowered:
+        return None
+    cited_keys = {_fact_key(fact) for fact in cited}
+    cited_aliases = {_normalized_alias(alias) for fact in cited
+                     for alias in list(fact.get("aliases") or []) + [fact.get("label")]}
+    for alias, keys in alias_index.items():
+        if keys <= cited_keys or any(alias in own for own in cited_aliases if own):
+            continue
+        if re.search(rf"(?<![a-z&]){re.escape(alias)}(?![a-z])", lowered):
+            return alias
+    return None
+
+
 def _analysis_sentence_problems(sentence: str, evidence: dict[str, dict],
                                 values: dict[str, float], blocks: list[dict],
                                 require_company: bool,
-                                carried_keys: set[str] | None = None) -> list[tuple[str, str, str]]:
+                                carried_keys: set[str] | None = None, *,
+                                latest_label: str | None = None,
+                                carried_periods: set[str] | None = None,
+                                alias_index: dict[str, set[str]] | None = None,
+                                notes: list[tuple[str, str]] | None = None
+                                ) -> list[tuple[str, str, str]]:
     """(rule, problem, token) for every check a fact- or derived-cited
     sentence fails. Every figure must be a cited fact's value in that fact's
-    unit; every cited fact must be named (line or ratio) in the sentence or
-    in the sentence before it (carried_keys); a sentence that states a
-    figure must name the period of every fact it cites; a derived fact must
-    recompute from its inputs."""
+    unit, and a derived fact must recompute from its inputs. The sentence
+    may paraphrase what a figure measures: it fails the naming check only
+    when the marker's own clause names a different line or ratio. A sentence
+    that states a figure names its period, or inherits it: the report's
+    latest period, or a period an earlier sentence of the paragraph named.
+    Passes that relied on a paraphrase or an inherited period are reported
+    through `notes` so they can be measured."""
     problems: list[tuple[str, str, str]] = []
     markers = [m.group(1).upper() for m in _EVIDENCE_MARKER_RE.finditer(sentence)]
     claims = _analysis_claims(sentence)
     carried_keys = carried_keys or set()
+    carried_periods = carried_periods or set()
+    if alias_index is None:
+        alias_index = _alias_index(evidence)
+    windows = _fact_windows(sentence)
     facts = []
     for fact_id in markers:
         fact = evidence.get(fact_id)
@@ -3301,18 +3413,33 @@ def _analysis_sentence_problems(sentence: str, evidence: dict[str, dict],
                              f"unknown evidence marker [{fact_id}]", fact_id))
             continue
         facts.append((fact_id, fact, derived))
+    cited = [fact for _id, fact, _d in facts]
+    for fact_id, fact, derived in facts:
         if not derived and (not fact.get("cik") or not fact.get("accession") or not fact.get("form")):
             problems.append(("fact_identity", f"[{fact_id}] has incomplete filing identity", fact_id))
         if require_company and not _company_mentioned(sentence, fact):
             problems.append(("fact_company", f"[{fact_id}] does not name {fact.get('ticker')}", fact_id))
+        naming_rule = "derived_inputs" if derived else "fact_metric"
         if not _analysis_label_mentioned(sentence, fact) and _fact_key(fact) not in carried_keys:
-            problems.append(("derived_inputs" if derived else "fact_metric",
-                             f"[{fact_id}] does not name line item {fact.get('label') or fact.get('metric')}",
-                             fact_id))
+            conflict = _conflicting_name(windows.get(fact_id, sentence), cited, alias_index)
+            if conflict:
+                problems.append((naming_rule,
+                                 f"[{fact_id}] is {fact.get('label') or fact.get('metric')} but the sentence "
+                                 f"calls it \"{conflict}\"", fact_id))
+            elif notes is not None:
+                notes.append(("figure_named", f"[{fact_id}] named by paraphrase"))
         if claims and not _analysis_period_mentioned(sentence, fact):
-            problems.append(("derived_period" if derived else "fact_period",
-                             f"[{fact_id}] does not name period {fact.get('period_label') or fact.get('end')}",
-                             fact_id))
+            label = str(fact.get("period_label") or fact.get("end") or "")
+            period_rule = "derived_period" if derived else "fact_period"
+            if _PERIOD_MENTION_RE.search(sentence):
+                problems.append((period_rule, f"[{fact_id}] does not name period {label}", fact_id))
+            elif label and (label == latest_label or label in carried_periods):
+                if notes is not None:
+                    notes.append((period_rule, f"[{fact_id}] period {label} inherited from the paragraph"))
+            else:
+                problems.append((period_rule,
+                                 f"[{fact_id}] does not name period {label} and the paragraph names none",
+                                 fact_id))
         if derived:
             again = analytics.recompute(fact, values)
             try:
@@ -3394,6 +3521,23 @@ def _verify_analysis(state: AnswerState) -> dict:
     advice_hit = False
     evidence_sentences = 0
     carried_keys: set[str] = set()   # lines named by the previous fact sentence
+    carried_periods: set[str] = set()   # periods named earlier in the paragraph
+    latest_label = str(payload.get("latest_label") or "")
+    alias_index = _alias_index(evidence)
+    # Paragraph boundaries: a blank line. Interpretation is judged by its
+    # paragraph, and a period or a line name carries within one.
+    paragraph_starts = [0] + [m.end() for m in re.finditer(r"\n[ \t]*\n", draft)]
+    from bisect import bisect_right
+
+    def paragraph_of(position: int) -> int:
+        return bisect_right(paragraph_starts, position) - 1
+
+    paragraph_evidence: set[int] = set()      # paragraphs with a verified figure or a cited passage
+    interpretations: list[tuple] = []         # (match, sentence, paragraph) decided after the loop
+    paragraph_figures: dict[int, int] = {}
+    paragraph_attributions: dict[int, int] = {}
+    style: list[str] = []                     # repair notes that never remove a sentence
+    current_paragraph = -1
 
     def withhold(match, sentence: str, reasons: list[str], plain: str) -> None:
         dropped_spans.append(match.span())
@@ -3407,12 +3551,29 @@ def _verify_analysis(state: AnswerState) -> dict:
         sentence = sentence_match.group(0).strip()
         if not sentence:
             continue
+        paragraph = paragraph_of(sentence_match.start())
+        if paragraph != current_paragraph:
+            current_paragraph = paragraph
+            carried_keys = set()
+            carried_periods = set()
         plain = re.sub(r"\[(?:F|D|W)?\d+\]", "", sentence).strip(" -\t")
         if plain.endswith(":"):
             # A heading names nothing; its markers, if any, are ignored.
             carried_keys = set()
+            carried_periods = set()
             narrative_subset.append(sentence_match)
             continue
+        if _ATTRIBUTION_OPENER_RE.match(plain):
+            paragraph_attributions[paragraph] = paragraph_attributions.get(paragraph, 0) + 1
+            if paragraph_attributions[paragraph] == 2:
+                style.append(f"\"Management says\" opens more than one sentence of a paragraph "
+                             f"(\"{plain[:60]}\")")
+                _event("attribution_repeat", "fail", sentence, None, token=plain[:40],
+                       reason="attribution repeated within a paragraph")
+        if _LABEL_TRANSCRIPTION_RE.search(plain):
+            style.append(f"copied a label instead of saying what the figure measures (\"{plain[:70]}\")")
+            _event("label_transcription", "fail", sentence, None, token=plain[:40],
+                   reason="a derived fact's label transcribed into prose")
         if _citation_only_sentence(sentence):
             reason = "a citation line carried no sentence"
             unsupported.append(reason)
@@ -3439,13 +3600,34 @@ def _verify_analysis(state: AnswerState) -> dict:
                 _event("citation_known", "fail", sentence, None,
                        token=", ".join(f"[{n}]" for n in invalid),
                        reason="citation marker names no context block")
+            lenient: list[tuple[str, str]] = []
             problems = _analysis_sentence_problems(sentence, evidence, values, blocks,
-                                                   require_company, carried_keys)
-            # Only a sentence that passed lends its named lines to the next.
+                                                   require_company, carried_keys,
+                                                   latest_label=latest_label,
+                                                   carried_periods=carried_periods,
+                                                   alias_index=alias_index, notes=lenient)
+            # Only a sentence that passed lends its named lines and periods to the next.
             cited_now = [evidence[m.group(1).upper()] for m in _EVIDENCE_MARKER_RE.finditer(sentence)
                          if m.group(1).upper() in evidence]
             carried_keys = set() if problems else {
                 _fact_key(fact) for fact in cited_now if _analysis_label_mentioned(sentence, fact)}
+            if not problems:
+                carried_periods |= {str(fact.get("period_label")) for fact in cited_now
+                                    if fact.get("period_label")}
+                paragraph_evidence.add(paragraph)
+                figures_here = len(_analysis_claims(sentence))
+                paragraph_figures[paragraph] = paragraph_figures.get(paragraph, 0) + figures_here
+                if figures_here > MAX_FIGURES_PER_SENTENCE:
+                    style.append(f"{figures_here} figures in one sentence (\"{plain[:60]}\")")
+                    _event("figure_density", "fail", sentence, None, token=plain[:40],
+                           reason=f"{figures_here} figures in one sentence")
+                if paragraph_figures[paragraph] == MAX_FIGURES_PER_PARAGRAPH + 1:
+                    style.append(f"more than {MAX_FIGURES_PER_PARAGRAPH} figures in one paragraph "
+                                 f"(the paragraph containing \"{plain[:50]}\")")
+                    _event("figure_density", "fail", sentence, None, token=plain[:40],
+                           reason="too many figures in one paragraph")
+                for rule, note in lenient:
+                    _event(rule, "pass", sentence, None, token=note[:60], reason=note[:200])
             for rule, problem, token in problems:
                 _event(rule, "fail", sentence, None, token=str(token)[:60], reason=problem[:300])
                 reasons.append(problem)
@@ -3464,6 +3646,15 @@ def _verify_analysis(state: AnswerState) -> dict:
         carried_keys = set()
         if not re.search(r"\[\d+\]", sentence) and " ".join(plain.casefold().split()).rstrip(".") in notes:
             continue   # a data note copied from the payload needs no marker
+        if re.search(r"\[\d+\]", sentence):
+            paragraph_evidence.add(paragraph)
+        elif (not _analysis_claims(sentence) and not numkinds.figures(plain)
+              and not _ATTRIBUTION_RE.search(plain) and len(re.sub(r"[^A-Za-z]", "", plain)) >= 12
+              and _anchored_interpretation(plain, alias_index)):
+            # No figure, no quotation, no attribution: an interpretation of the
+            # paragraph's evidence, allowed when the paragraph has some.
+            interpretations.append((sentence_match, sentence, paragraph, plain))
+            continue
         narrative_subset.append(sentence_match)
 
     if narrative_subset:
@@ -3512,13 +3703,41 @@ def _verify_analysis(state: AnswerState) -> dict:
                        reason="passage-cited sentence with no retrieved passages")
                 withhold(match, sentence, [reason], plain)
 
+    for match, sentence, paragraph, plain in interpretations:
+        if paragraph in paragraph_evidence:
+            _event("interpretation", "pass", sentence, None, token=plain[:40],
+                   reason="a figure-free sentence in a paragraph with verified evidence")
+            continue
+        reason = "an interpretation with no verified figure or cited passage in its paragraph"
+        unsupported.append(reason)
+        _event("interpretation", "fail", sentence, None, token=plain[:40], reason=reason)
+        withhold(match, sentence, [reason], plain)
+    exact_values = len(_EXACT_VALUE_RE.findall(draft))
+    if exact_values > 1:
+        style.append(f"{exact_values} exact as-filed values in parentheses; keep one, in the headline")
+        _event("exact_values", "fail", draft[:200], None, token=str(exact_values),
+               reason="more than one exact as-filed value")
+    for rule, tripped in (("figure_density", any(s.startswith("more than") or s[:1].isdigit() for s in style)),
+                          ("attribution_repeat", any("opens more than one" in s for s in style)),
+                          ("label_transcription", any("copied a label" in s for s in style)),
+                          ("exact_values", exact_values > 1)):
+        if not tripped:
+            _event(rule, "pass", draft[:200], None)
     if not advice_hit:
         _event("advice_language", "pass", draft[:400], None)
     unique = list(dict.fromkeys(unsupported))
+    style_notes = [f"STYLE: {note}" for note in dict.fromkeys(style)][:4]
     if unique and _should_retry(state, len(unique)):
-        return {"feedback": _repair_feedback(unique, draft, draft_limit=ANALYSIS_REPAIR_DRAFT_CHARS),
+        return {"feedback": _repair_feedback(unique + style_notes, draft,
+                                             draft_limit=ANALYSIS_REPAIR_DRAFT_CHARS),
                 "retries": state.get("retries", 0) + 1,
                 "failure_count": len(unique)}
+    if style_notes and not unique and state.get("retries", 0) < 1:
+        # A report whose every figure verified but which reads like a table
+        # gets one rewrite; nothing is removed for style.
+        return {"feedback": _repair_feedback(style_notes, draft, draft_limit=ANALYSIS_REPAIR_DRAFT_CHARS),
+                "retries": state.get("retries", 0) + 1,
+                "failure_count": 0}
     salvaged = _drop_empty_headings(_apply_edits(draft, dropped_spans, repairs))
     survivors = [m.group(0) for m in _sentence_matches(salvaged)
                  if re.search(r"\[(?:F|D)?\d+\]", m.group(0))]
@@ -4053,6 +4272,15 @@ def _signed_claim_value(claim: str, preceding: str) -> float | None:
 
 
 _REPAIR_HINTS = (
+    ("figures in one sentence", "split it: at most two figures per sentence, every figure keeps its marker"),
+    ("figures in one paragraph", "keep the paragraph's two or three most telling figures and drop the rest"),
+    ("opens more than one", "attribute once, then continue without \"Management says\""),
+    ("copied a label", "say what the figure measures in plain words; the marker does the binding"),
+    ("exact as-filed values", "keep one exact value, in the headline, and round the rest"),
+    ("but the sentence calls it", "name the figure by what its marker measures, or cite the fact for what you named"),
+    ("the paragraph names none", "name the period (Q3 2026, FY2025, the four quarters to Q3 2026)"),
+    ("interpretation with no verified", "put the sentence after the evidence it interprets, or cite a passage"),
+
     ("does not name period",
      "state that fact's exact period end date (for example June 28, 2025) "
      "in the same sentence as the figure"),

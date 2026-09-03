@@ -29,7 +29,8 @@ GRADABLE = ("figure_bound", "count_bound", "name_in_passage", "quote_verbatim",
             "attribution_person", "attribution_question", "citation_required",
             "sentence_removed", "web_figure_rule", "web_source_tier",
             "derived_value", "derived_period", "derived_inputs", "advice_language",
-            "citation_only_sentence")
+            "citation_only_sentence", "figure_named", "interpretation", "figure_density",
+            "attribution_repeat", "label_transcription", "exact_values")
 
 JUDGE_SYSTEM = """You audit an automatic verifier for SEC filing answers. You are shown one
 sentence from a draft answer, one token the verifier examined, the rule that
@@ -74,6 +75,18 @@ RULE_QUESTIONS = {
     "advice_language": "Is the sentence a recommendation, a valuation opinion, a price target, or "
                        "a prediction about the stock (as opposed to a description of what the "
                        "figures or the filing say)? Answer supported if removing it was right.",
+    "figure_named": "Does the sentence make clear, in its own words, what the cited figure measures "
+                    "(the line or ratio the marker stands for), even without the catalog's label?",
+    "interpretation": "Is this figure-free sentence a fair reading of the figures and passages in "
+                      "its paragraph, adding no new fact, attribution, or recommendation?",
+    "figure_density": "Would a reader follow this sentence or paragraph more easily with fewer "
+                      "figures? Answer yes if it reads as a list of numbers.",
+    "attribution_repeat": "Does the paragraph repeat \"Management says\" or the company's name as the "
+                          "opener of more than one sentence where one attribution would do?",
+    "label_transcription": "Does the sentence copy a computed fact's label (\"growth, year over year "
+                           "was\") instead of saying in plain words what the figure measures?",
+    "exact_values": "Does the report show more than one exact as-filed value in parentheses "
+                    "where rounded figures would read better?",
     "citation_only_sentence": "Is the sentence nothing but citation markers with no words? Answer "
                               "supported if removing it was right.",
 }

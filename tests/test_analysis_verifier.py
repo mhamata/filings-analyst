@@ -259,7 +259,8 @@ def test_a_correct_report_passes_with_pass_events_for_every_marker(staged):
     assert passes[0]["token"].startswith("[D") and " " in passes[0]["token"] or len(passes) >= 1
     assert ("advice_language", "pass") in rules
     assert ("citation_required", "pass") in rules      # the passage sentence
-    assert not any(e["decision"] == "fail" for e in events)
+    style_rules = {"figure_density", "attribution_repeat", "label_transcription", "exact_values"}
+    assert not any(e["decision"] == "fail" and e["rule"] not in style_rules for e in events)
 
 
 def test_recommendation_language_is_withheld_and_the_report_keeps_its_figures(staged):
@@ -289,19 +290,25 @@ def test_a_wrong_figure_wrong_period_and_missing_line_each_withhold_their_senten
         "Headline:",
         f"Apple's revenue for Q3 2026 was $99.9 billion. [{revenue['evidence_id']}]",
         f"Gross margin was {_pct(margin)} in Q1 2024. [{margin['evidence_id']}]",
+        f"Revenue was {_pct(margin)} in Q3 2026. [{margin['evidence_id']}]",
         f"The figure was {_pct(margin)} in Q3 2026. [{margin['evidence_id']}]",
         f"Revenue for the quarter Q3 2026 was {_billions(revenue)}, as filed. [{revenue['evidence_id']}]",
     ])
     result, events = _collect(lambda: graph._verify_analysis(_state(staged, draft)))
     assert result["verification_failed"] is False
-    assert result["answer"] == (f"Headline:\nRevenue for the quarter Q3 2026 was {_billions(revenue)}, "
+    # A wrong figure, a wrong period, and a figure called by another line's
+    # name are withheld; a paraphrase that names nothing binds through its
+    # marker and stays (measured as a figure_named pass).
+    assert result["answer"] == (f"Headline:\nThe figure was {_pct(margin)} in Q3 2026. [{margin['evidence_id']}]\n"
+                                f"Revenue for the quarter Q3 2026 was {_billions(revenue)}, "
                                 f"as filed. [{revenue['evidence_id']}]")
     reasons = [d["reasons"][0] for d in result["omitted_details"]]
     assert "$99.9 billion does not match any cited fact" in reasons
     assert any(r.startswith(f"[{margin['evidence_id']}] does not name period") for r in reasons)
-    assert any(r.startswith(f"[{margin['evidence_id']}] does not name line item") for r in reasons)
+    assert any('calls it "revenue"' in r for r in reasons)
     rules = {e["rule"] for e in events if e["decision"] == "fail"}
     assert {"fact_value", "derived_period", "derived_inputs", "sentence_removed"} <= rules
+    assert any(e["rule"] == "figure_named" and e["decision"] == "pass" for e in events)
 
 
 def test_a_derived_fact_whose_inputs_changed_no_longer_recomputes(staged):
