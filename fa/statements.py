@@ -1,0 +1,595 @@
+"""Statement builder: a curated line-item catalog over the XBRL facts table.
+
+`facts.py` answers "what was X in period Y" for fifteen metrics. Statement
+analysis needs the whole statement: every line a reader expects on an income
+statement, balance sheet, or cash flow statement, across a horizon of periods,
+each cell carrying the identity of the filing it came from. This module is
+that table. It reuses the period logic that already works (`pick_canonical`,
+`derive_q4`) and keeps its own period logic in pure functions so the shape of
+a statement is testable from a fixture of raw fact rows.
+
+Shape of a built statement (JSON-friendly, travels through graph state):
+
+    {"statement": "income", "label": "Income statement", "cik": 320193,
+     "year_end_month": 9,
+     "periods": [{"key": "Q:2026-06-27", "kind": "quarter", "end": ..., "start": ...,
+                  "label": "Q3 2026"}, ..., {"key": "FY:2025-09-27", "kind": "annual", ...}],
+     "lines": [{"key": "revenue", "label": "Revenue", "unit": "USD", "kind": "duration",
+                "flow": "inflow", "tagged": True,
+                "cells": {"Q:2026-06-27": {"value": 109417000000.0, "concept": ...,
+                                            "accession": ..., "filed": ..., "frame": ...,
+                                            "form": ..., "start": ..., "end": ...,
+                                            "derived": False, ...}, ...}}, ...],
+     "flags": {"not_tagged": [...], "missing_quarters": [...], "restatements": [...],
+               "unit_changes": [...], "derived_q4": [...]}}
+
+Design notes:
+- The columns of a statement come from one "spine" line (revenue, total
+  assets, operating cash flow): the last N quarter ends and the last M fiscal
+  year ends it reports. Every other line fills by matching period end, so a
+  line the filer does not tag shows as "not tagged" instead of shifting the
+  columns.
+- Period labels follow the filer's own fiscal calendar (`fa/fiscal.py`), the
+  way the verifier reads them: "Q3 2026" for Apple's quarter ended June 27,
+  2026, "FY2025" for the year ended September 27, 2025.
+- Data-quality flags are computed from the raw rows before canonical
+  selection: a later filing that restates a value, a concept tagged in more
+  than one unit, and a quarter missing from an otherwise tagged line.
+"""
+from __future__ import annotations
+
+from collections import Counter
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Any
+
+import psycopg
+
+from fa import fiscal
+from fa.facts import METRICS, derive_q4, pick_canonical
+
+STATEMENTS = ("income", "balance", "cash_flow")
+STATEMENT_LABELS = {
+    "income": "Income statement",
+    "balance": "Balance sheet",
+    "cash_flow": "Cash flow statement",
+}
+_QUARTER_DAYS = (80, 100)
+_ANNUAL_DAYS = (350, 380)
+# How far back raw rows are read. Five fiscal years of columns need the
+# comparatives that older filings carry; seven years covers every filer here.
+_LOOKBACK_DAYS = 7 * 366
+
+
+@dataclass(frozen=True)
+class LineItem:
+    key: str
+    statement: str
+    label: str
+    concepts: tuple[str, ...]
+    kind: str = "duration"       # duration | instant
+    unit: str = "USD"
+    # How a positive value reads: an inflow adds cash or income, an outflow
+    # (capex, buybacks, dividends, repayments) is filed positive but spends,
+    # an expense reduces income. Analytics use it for sign conventions.
+    flow: str = "neutral"
+    # Prose names a sentence may use for this line; the verifier binds a
+    # figure to the line only when one of them precedes it.
+    aliases: tuple[str, ...] = ()
+    spine: bool = False
+
+
+@dataclass(frozen=True)
+class Horizon:
+    quarters: int = 8
+    years: int = 5
+
+
+def _item(key, statement, label, concepts, *, kind="duration", unit="USD",
+          flow="neutral", aliases=(), spine=False) -> LineItem:
+    return LineItem(key, statement, label, tuple(concepts), kind, unit, flow,
+                    tuple(aliases), spine)
+
+
+LINE_ITEMS: tuple[LineItem, ...] = (
+    # ------------------------------------------------------ income statement --
+    _item("revenue", "income", "Revenue", METRICS["revenue"], flow="inflow", spine=True,
+          aliases=("revenue", "revenues", "net sales", "total net sales", "sales",
+                   "net revenues", "total revenue", "total revenues")),
+    _item("cost_of_revenue", "income", "Cost of revenue",
+          ["CostOfRevenue", "CostOfGoodsAndServicesSold"], flow="expense",
+          aliases=("cost of revenue", "cost of revenues", "cost of sales",
+                   "cost of goods sold", "cost of goods and services sold")),
+    _item("gross_profit", "income", "Gross profit", ["GrossProfit"], flow="inflow",
+          aliases=("gross profit", "gross margin dollars")),
+    _item("rnd", "income", "Research and development",
+          ["ResearchAndDevelopmentExpense"], flow="expense",
+          aliases=("research and development", "r&d", "r&d expense", "r&d expenses",
+                   "research and development expense", "research and development expenses")),
+    _item("sga", "income", "Selling, general and administrative",
+          ["SellingGeneralAndAdministrativeExpense"], flow="expense",
+          aliases=("selling, general and administrative", "selling, general, and administrative",
+                   "selling general and administrative", "sg&a", "sg&a expense",
+                   "sg&a expenses")),
+    _item("sales_and_marketing", "income", "Sales and marketing",
+          ["SellingAndMarketingExpense"], flow="expense",
+          aliases=("sales and marketing", "sales and marketing expense",
+                   "selling and marketing")),
+    _item("general_and_administrative", "income", "General and administrative",
+          ["GeneralAndAdministrativeExpense"], flow="expense",
+          aliases=("general and administrative", "g&a", "g&a expense")),
+    _item("total_operating_expenses", "income", "Total operating expenses",
+          ["OperatingExpenses", "CostsAndExpenses"], flow="expense",
+          aliases=("total operating expenses", "operating expenses", "opex",
+                   "total costs and expenses", "costs and expenses")),
+    _item("operating_income", "income", "Operating income", ["OperatingIncomeLoss"],
+          flow="inflow",
+          aliases=("operating income", "operating loss", "income from operations",
+                   "loss from operations", "operating profit")),
+    _item("nonoperating_income", "income", "Other income (expense), net",
+          ["NonoperatingIncomeExpense", "OtherNonoperatingIncomeExpense"],
+          aliases=("other income", "other income (expense)", "other income/(expense)",
+                   "non-operating income", "nonoperating income", "other expense",
+                   "other income, net", "other income (expense), net")),
+    _item("interest_expense", "income", "Interest expense",
+          ["InterestExpense", "InterestExpenseNonoperating"], flow="expense",
+          aliases=("interest expense",)),
+    _item("pretax_income", "income", "Income before taxes",
+          ["IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+           "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"],
+          flow="inflow",
+          aliases=("income before taxes", "pre-tax income", "pretax income",
+                   "income before income taxes", "income before provision for income taxes",
+                   "pre-tax earnings", "loss before taxes", "loss before income taxes")),
+    _item("income_tax", "income", "Income tax expense", ["IncomeTaxExpenseBenefit"],
+          flow="expense",
+          aliases=("income tax expense", "provision for income taxes", "income taxes",
+                   "tax expense", "income tax provision", "tax provision")),
+    _item("net_income", "income", "Net income", ["NetIncomeLoss", "ProfitLoss"],
+          flow="inflow",
+          aliases=("net income", "net loss", "net earnings", "net profit",
+                   "net income (loss)")),
+    _item("eps_basic", "income", "Basic EPS", ["EarningsPerShareBasic"],
+          unit="USD/shares", flow="inflow",
+          aliases=("basic eps", "basic earnings per share", "basic loss per share",
+                   "earnings per basic share", "earnings per share, basic")),
+    _item("eps_diluted", "income", "Diluted EPS", ["EarningsPerShareDiluted"],
+          unit="USD/shares", flow="inflow",
+          aliases=("diluted eps", "diluted earnings per share", "diluted loss per share",
+                   "earnings per diluted share", "earnings per share, diluted",
+                   "diluted net income per share", "eps")),
+    _item("shares_basic", "income", "Weighted average basic shares",
+          ["WeightedAverageNumberOfSharesOutstandingBasic"], unit="shares",
+          aliases=("basic shares", "weighted average basic shares",
+                   "weighted-average basic shares", "basic weighted average shares")),
+    _item("shares_diluted", "income", "Weighted average diluted shares",
+          ["WeightedAverageNumberOfDilutedSharesOutstanding"], unit="shares",
+          aliases=("diluted shares", "weighted average diluted shares",
+                   "weighted-average diluted shares", "diluted weighted average shares",
+                   "diluted share count", "share count")),
+    # Banks and brokers report these instead of gross profit lines.
+    _item("net_interest_income", "income", "Net interest income",
+          ["InterestIncomeExpenseNet"], flow="inflow",
+          aliases=("net interest income", "net interest revenue")),
+    _item("noninterest_expense", "income", "Non-interest expense",
+          ["NoninterestExpense"], flow="expense",
+          aliases=("non-interest expense", "noninterest expense", "operating expenses")),
+    _item("provision_for_credit_losses", "income", "Provision for credit losses",
+          ["ProvisionForLoanLeaseAndOtherLosses", "ProvisionForCreditLosses"],
+          flow="expense",
+          aliases=("provision for credit losses", "credit loss provision",
+                   "provision for loan losses")),
+    # --------------------------------------------------------- balance sheet --
+    _item("cash", "balance", "Cash and cash equivalents",
+          ["CashAndCashEquivalentsAtCarryingValue"], kind="instant", flow="inflow",
+          aliases=("cash and cash equivalents", "cash and equivalents", "cash",
+                   "cash balance")),
+    _item("marketable_securities", "balance", "Marketable securities (current)",
+          ["MarketableSecuritiesCurrent", "ShortTermInvestments",
+           "AvailableForSaleSecuritiesDebtSecuritiesCurrent"], kind="instant",
+          flow="inflow",
+          aliases=("marketable securities", "current marketable securities",
+                   "short-term investments", "short term investments")),
+    _item("receivables", "balance", "Accounts receivable",
+          ["AccountsReceivableNetCurrent"], kind="instant",
+          aliases=("accounts receivable", "receivables", "trade receivables")),
+    _item("inventory", "balance", "Inventories", ["InventoryNet"], kind="instant",
+          aliases=("inventories", "inventory")),
+    _item("total_current_assets", "balance", "Total current assets", ["AssetsCurrent"],
+          kind="instant", flow="inflow",
+          aliases=("total current assets", "current assets")),
+    _item("ppe_net", "balance", "Property, plant and equipment, net",
+          ["PropertyPlantAndEquipmentNet"], kind="instant",
+          aliases=("property, plant and equipment", "property and equipment",
+                   "pp&e", "net pp&e", "property, plant and equipment, net")),
+    _item("goodwill", "balance", "Goodwill", ["Goodwill"], kind="instant",
+          aliases=("goodwill",)),
+    _item("total_assets", "balance", "Total assets", ["Assets"], kind="instant",
+          flow="inflow", spine=True, aliases=("total assets", "assets")),
+    _item("accounts_payable", "balance", "Accounts payable", ["AccountsPayableCurrent"],
+          kind="instant", aliases=("accounts payable", "payables")),
+    _item("total_current_liabilities", "balance", "Total current liabilities",
+          ["LiabilitiesCurrent"], kind="instant",
+          aliases=("total current liabilities", "current liabilities")),
+    _item("debt_current", "balance", "Current portion of debt",
+          ["LongTermDebtCurrent", "DebtCurrent", "ShortTermBorrowings"], kind="instant",
+          aliases=("current portion of debt", "current debt", "short-term debt",
+                   "short-term borrowings", "current portion of long-term debt",
+                   "current portion of term debt")),
+    _item("commercial_paper", "balance", "Commercial paper", ["CommercialPaper"],
+          kind="instant", aliases=("commercial paper",)),
+    _item("long_term_debt", "balance", "Long-term debt",
+          ["LongTermDebtNoncurrent", "LongTermDebt"], kind="instant",
+          aliases=("long-term debt", "long term debt", "noncurrent debt",
+                   "non-current debt", "term debt", "long-term borrowings")),
+    _item("total_liabilities", "balance", "Total liabilities", ["Liabilities"],
+          kind="instant", aliases=("total liabilities", "liabilities")),
+    _item("stockholders_equity", "balance", "Shareholders' equity",
+          ["StockholdersEquity",
+           "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
+          kind="instant", flow="inflow",
+          aliases=("shareholders' equity", "shareholders’ equity", "stockholders' equity",
+                   "stockholders’ equity", "shareholders equity", "stockholders equity",
+                   "total equity", "equity", "book value")),
+    _item("retained_earnings", "balance", "Retained earnings (accumulated deficit)",
+          ["RetainedEarningsAccumulatedDeficit"], kind="instant",
+          aliases=("retained earnings", "accumulated deficit")),
+    # ----------------------------------------------------------- cash flow --
+    _item("operating_cash_flow", "cash_flow", "Net cash from operating activities",
+          ["NetCashProvidedByUsedInOperatingActivities"], flow="inflow", spine=True,
+          aliases=("operating cash flow", "cash from operations",
+                   "cash flow from operations", "net cash from operating activities",
+                   "net cash provided by operating activities",
+                   "cash flows from operating activities", "cash generated by operating activities",
+                   "cash from operating activities", "operating cash flows")),
+    _item("depreciation_amortization", "cash_flow", "Depreciation and amortization",
+          ["DepreciationDepletionAndAmortization", "DepreciationAndAmortization"],
+          aliases=("depreciation and amortization", "d&a", "depreciation")),
+    _item("share_based_compensation", "cash_flow", "Share-based compensation",
+          ["ShareBasedCompensation", "AllocatedShareBasedCompensationExpense"],
+          flow="expense",
+          aliases=("share-based compensation", "stock-based compensation",
+                   "share based compensation", "stock based compensation", "sbc")),
+    _item("capex", "cash_flow", "Capital expenditures",
+          ["PaymentsToAcquirePropertyPlantAndEquipment", "PaymentsToAcquireProductiveAssets"],
+          flow="outflow",
+          aliases=("capital expenditures", "capex", "capital expenditure", "capital spending",
+                   "purchases of property, plant and equipment",
+                   "purchases of property and equipment",
+                   "payments to acquire property, plant and equipment",
+                   "payments for acquisition of property, plant and equipment")),
+    _item("acquisitions", "cash_flow", "Acquisitions, net of cash acquired",
+          ["PaymentsToAcquireBusinessesNetOfCashAcquired"], flow="outflow",
+          aliases=("acquisitions", "payments for acquisitions",
+                   "acquisitions, net of cash acquired", "business acquisitions")),
+    _item("investing_cash_flow", "cash_flow", "Net cash from investing activities",
+          ["NetCashProvidedByUsedInInvestingActivities"],
+          aliases=("investing cash flow", "net cash from investing activities",
+                   "net cash used in investing activities", "cash used in investing activities",
+                   "cash flows from investing activities", "investing activities")),
+    _item("debt_issued", "cash_flow", "Proceeds from debt issuance",
+          ["ProceedsFromIssuanceOfLongTermDebt"], flow="inflow",
+          aliases=("proceeds from debt", "debt issuance", "proceeds from issuance of debt",
+                   "proceeds from issuance of long-term debt", "debt issued")),
+    _item("debt_repaid", "cash_flow", "Repayments of debt", ["RepaymentsOfLongTermDebt"],
+          flow="outflow",
+          aliases=("repayments of debt", "debt repayments", "repayments of long-term debt",
+                   "debt repaid", "repayment of term debt")),
+    _item("dividends_paid", "cash_flow", "Dividends paid",
+          ["PaymentsOfDividends", "PaymentsOfDividendsCommonStock"], flow="outflow",
+          aliases=("dividends paid", "dividends", "payments of dividends",
+                   "dividend payments", "cash dividends")),
+    _item("share_repurchases", "cash_flow", "Share repurchases",
+          ["PaymentsForRepurchaseOfCommonStock"], flow="outflow",
+          aliases=("share repurchases", "buybacks", "repurchases of common stock",
+                   "stock repurchases", "share buybacks", "repurchases", "buyback")),
+    _item("financing_cash_flow", "cash_flow", "Net cash from financing activities",
+          ["NetCashProvidedByUsedInFinancingActivities"],
+          aliases=("financing cash flow", "net cash from financing activities",
+                   "net cash used in financing activities", "cash used in financing activities",
+                   "cash flows from financing activities", "financing activities")),
+)
+LINE_ITEMS_BY_KEY: dict[str, LineItem] = {item.key: item for item in LINE_ITEMS}
+
+
+def line_item(key: str) -> LineItem:
+    return LINE_ITEMS_BY_KEY[key]
+
+
+def items_for(statement: str) -> list[LineItem]:
+    return [item for item in LINE_ITEMS if item.statement == statement]
+
+
+def statements_for(scope: str | list[str] | None) -> list[str]:
+    """Resolve "all", one statement, or a list to the canonical order."""
+    if not scope or scope == "all" or scope == ["all"]:
+        return list(STATEMENTS)
+    wanted = {scope} if isinstance(scope, str) else set(scope)
+    return [statement for statement in STATEMENTS if statement in wanted] or list(STATEMENTS)
+
+
+# --------------------------------------------------------------- pure logic --
+
+def period_key(kind: str, end: date) -> str:
+    return f"{'Q' if kind == 'quarter' else 'FY'}:{end.isoformat()}"
+
+
+def period_label(kind: str, end: date, year_end_month: int) -> str:
+    """The filer's own label: "Q3 2026" for a quarter, "FY2025" for a year."""
+    fiscal_year, quarter = fiscal.fiscal_label(end, year_end_month)
+    return f"FY{fiscal_year}" if kind == "annual" else f"Q{quarter} {fiscal_year}"
+
+
+def _days(row: dict) -> int | None:
+    if row.get("start_date") is None:
+        return None
+    return (row["end_date"] - row["start_date"]).days
+
+
+def _bucket(row: dict) -> str | None:
+    """quarter, annual, or instant; None for other durations (six or nine
+    months, which the SEC also tags but a statement column never shows)."""
+    days = _days(row)
+    if days is None:
+        return "instant"
+    if _QUARTER_DAYS[0] <= days <= _QUARTER_DAYS[1]:
+        return "quarter"
+    if _ANNUAL_DAYS[0] <= days <= _ANNUAL_DAYS[1]:
+        return "annual"
+    return None
+
+
+def _rows_for(item: LineItem, rows: list[dict]) -> dict[str, list[dict]]:
+    """Split one line item's raw rows by period bucket, in its unit."""
+    mine = [row for row in rows
+            if row["concept"] in item.concepts and row["unit"] == item.unit]
+    buckets: dict[str, list[dict]] = {"quarter": [], "annual": [], "instant": []}
+    for row in mine:
+        bucket = _bucket(row)
+        if bucket:
+            buckets[bucket].append(row)
+    return buckets
+
+
+def canonical_series(item: LineItem, rows: list[dict]) -> dict[str, list[dict]]:
+    """Canonical rows per bucket, newest first, with Q4 derived for durations."""
+    buckets = _rows_for(item, rows)
+    concepts = list(item.concepts)
+    if item.kind == "instant":
+        return {"quarter": pick_canonical(buckets["instant"], concepts), "annual": []}
+    quarters = pick_canonical(buckets["quarter"], concepts)
+    annuals = pick_canonical(buckets["annual"], concepts)
+    known_ends = {row["end_date"] for row in quarters}
+    for annual in annuals:
+        q4 = derive_q4(annual, quarters)
+        if q4 and q4["end_date"] not in known_ends:
+            quarters.append(q4)
+            known_ends.add(q4["end_date"])
+    quarters.sort(key=lambda row: row["end_date"], reverse=True)
+    return {"quarter": quarters, "annual": annuals}
+
+
+def infer_year_end_month(annual_rows: list[dict], fallback: int = 12) -> int:
+    """The month a filer's fiscal year ends, read from its annual periods."""
+    months = Counter(fiscal.nominal_year_month(row["end_date"])[1] for row in annual_rows)
+    return months.most_common(1)[0][0] if months else fallback
+
+
+def spine_periods(series: dict[str, list[dict]], kind: str, horizon: Horizon,
+                  year_end_month: int) -> list[dict]:
+    """The statement's columns: last N quarter ends, then last M year ends,
+    each oldest to newest. For instant lines the year ends are the quarter
+    ends that close a fiscal year."""
+    quarter_rows = series["quarter"][:horizon.quarters]
+    if kind == "instant":
+        annual_rows = [row for row in series["quarter"]
+                       if fiscal.fiscal_label(row["end_date"], year_end_month)[1] == 4
+                       ][:horizon.years]
+    else:
+        annual_rows = series["annual"][:horizon.years]
+    periods = []
+    for period_kind, chosen in (("quarter", quarter_rows), ("annual", annual_rows)):
+        for row in sorted(chosen, key=lambda r: r["end_date"]):
+            periods.append({
+                "key": period_key(period_kind, row["end_date"]),
+                "kind": period_kind,
+                "end": row["end_date"].isoformat(),
+                "start": row["start_date"].isoformat() if row.get("start_date") else None,
+                "label": period_label(period_kind, row["end_date"], year_end_month),
+            })
+    return periods
+
+
+def _cell(row: dict, unit: str) -> dict:
+    return {
+        "value": float(row["val"]),
+        "unit": unit,
+        "concept": row.get("concept"),
+        "start": row["start_date"].isoformat() if row.get("start_date") else "",
+        "end": row["end_date"].isoformat(),
+        "frame": row.get("frame"),
+        "form": row.get("form"),
+        "filed": row["filed"].isoformat() if row.get("filed") else "",
+        "accession": row.get("accession"),
+        "primary_doc": row.get("primary_doc"),
+        "derived": bool(row.get("derived")),
+        "derivation_sources": row.get("derivation_sources", []),
+    }
+
+
+def fill_line(item: LineItem, series: dict[str, list[dict]], periods: list[dict]) -> dict:
+    """One statement line: a cell per column, None where nothing is tagged."""
+    by_bucket = {
+        "quarter": {row["end_date"].isoformat(): row for row in series["quarter"]},
+        "annual": {row["end_date"].isoformat(): row for row in series["annual"]},
+    }
+    cells: dict[str, dict | None] = {}
+    for period in periods:
+        if item.kind == "instant":
+            row = by_bucket["quarter"].get(period["end"])
+        else:
+            row = by_bucket[period["kind"]].get(period["end"])
+        cells[period["key"]] = _cell(row, item.unit) if row else None
+    return {"key": item.key, "label": item.label, "unit": item.unit,
+            "kind": item.kind, "flow": item.flow,
+            "tagged": any(cell is not None for cell in cells.values()),
+            "cells": cells}
+
+
+def restatements(item: LineItem, rows: list[dict], periods: list[dict],
+                 tolerance: float = 0.005) -> list[dict]:
+    """Periods where later filings carry a materially different value."""
+    buckets = _rows_for(item, rows)
+    wanted = {period["end"]: period["key"] for period in periods}
+    flags = []
+    pool = buckets["instant"] if item.kind == "instant" else buckets["quarter"] + buckets["annual"]
+    by_end: dict[tuple[str, str | None], list[dict]] = {}
+    for row in pool:
+        key = (row["end_date"].isoformat(), _bucket(row))
+        by_end.setdefault(key, []).append(row)
+    for (end, bucket), group in by_end.items():
+        if end not in wanted:
+            continue
+        if item.kind != "instant" and (
+                (bucket == "quarter") != wanted[end].startswith("Q:")):
+            continue
+        values = sorted({float(row["val"]) for row in group})
+        if len(values) < 2:
+            continue
+        spread = max(abs(values[-1] - values[0]), 0.0)
+        if spread <= tolerance * max(abs(values[-1]), 1.0):
+            continue
+        flags.append({
+            "line": item.key, "period": wanted[end],
+            "values": sorted(({"value": float(row["val"]),
+                               "filed": row["filed"].isoformat() if row.get("filed") else "",
+                               "accession": row.get("accession")} for row in group),
+                             key=lambda entry: entry["filed"]),
+        })
+    return flags
+
+
+def unit_changes(item: LineItem, rows: list[dict]) -> list[str]:
+    units = sorted({row["unit"] for row in rows if row["concept"] in item.concepts})
+    return [unit for unit in units if unit != item.unit]
+
+
+def quality_flags(statement: str, lines: list[dict], periods: list[dict],
+                  items: list[LineItem], rows: list[dict]) -> dict:
+    quarter_keys = [period["key"] for period in periods if period["kind"] == "quarter"]
+    flags: dict[str, list] = {"not_tagged": [], "missing_quarters": [],
+                              "restatements": [], "unit_changes": [], "derived_q4": []}
+    by_key = {item.key: item for item in items}
+    for line in lines:
+        item = by_key[line["key"]]
+        if not line["tagged"]:
+            flags["not_tagged"].append(line["key"])
+            continue
+        missing = [key for key in quarter_keys if line["cells"].get(key) is None]
+        if missing and len(missing) < len(quarter_keys):
+            flags["missing_quarters"].append({"line": line["key"], "periods": missing})
+        for key, cell in line["cells"].items():
+            if cell and cell.get("derived"):
+                flags["derived_q4"].append({"line": line["key"], "period": key})
+        flags["restatements"].extend(restatements(item, rows, periods))
+        other_units = unit_changes(item, rows)
+        if other_units:
+            flags["unit_changes"].append({"line": line["key"], "units": other_units})
+    return flags
+
+
+def build_from_rows(rows: list[dict], statement: str, horizon: Horizon = Horizon(),
+                    *, cik: int | None = None, year_end_month: int | None = None) -> dict:
+    """Build one statement from raw fact rows (pure; the fixture tests use it)."""
+    items = items_for(statement)
+    spine = next(item for item in items if item.spine)
+    spine_series = canonical_series(spine, rows)
+    if year_end_month is None:
+        income_spine = canonical_series(line_item("revenue"), rows)
+        year_end_month = infer_year_end_month(
+            income_spine["annual"] or spine_series["annual"])
+    periods = spine_periods(spine_series, spine.kind, horizon, year_end_month)
+    lines = []
+    for item in items:
+        series = spine_series if item is spine else canonical_series(item, rows)
+        lines.append(fill_line(item, series, periods))
+    return {
+        "statement": statement,
+        "label": STATEMENT_LABELS[statement],
+        "cik": cik,
+        "year_end_month": year_end_month,
+        "periods": periods,
+        "lines": lines,
+        "flags": quality_flags(statement, lines, periods, items, rows),
+    }
+
+
+def number_cells(tables: dict[str, dict], start: int = 1) -> list[dict]:
+    """Assign evidence ids (F1, F2, ...) to every tagged cell in a stable
+    order (statement, line, oldest period first) and return them flat."""
+    numbered = []
+    counter = start
+    for statement in STATEMENTS:
+        table = tables.get(statement)
+        if not table:
+            continue
+        for line in table["lines"]:
+            for period in table["periods"]:
+                cell = line["cells"].get(period["key"])
+                if cell is None:
+                    continue
+                cell["evidence_id"] = f"F{counter}"
+                counter += 1
+                numbered.append({"statement": statement, "line": line["key"],
+                                 "label": line["label"], "unit": line["unit"],
+                                 "period": period, "cell": cell})
+    return numbered
+
+
+# ------------------------------------------------------------------ queries --
+
+def fetch_rows(conn: psycopg.Connection, cik: int, concepts: list[str],
+               *, end_before: date | None = None, since: date | None = None) -> list[dict]:
+    """Every us-gaap row for the concepts, all units and durations, so the
+    builder can pick canonical values and still see restatements."""
+    since = since or (date.today() - timedelta(days=_LOOKBACK_DAYS))
+    params: list[Any] = [cik, concepts, since]
+    clause = ""
+    if end_before:
+        clause = " and f.end_date <= %s"
+        params.append(end_before)
+    with conn.cursor() as cursor:
+        cursor.execute(
+            f"""select f.concept, f.unit, f.val, f.start_date, f.end_date, f.frame,
+                       f.form, f.filed, f.accession, fi.primary_doc
+                from facts f
+                left join filings fi on fi.accession = f.accession
+                where f.cik = %s and f.taxonomy = 'us-gaap'
+                  and f.concept = any(%s) and f.end_date >= %s {clause}
+                order by f.end_date desc, f.filed desc nulls last""", params)
+        columns = [column.name for column in cursor.description]
+        rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+    for row in rows:
+        row["val"] = float(row["val"])
+    return rows
+
+
+def build_statements(conn: psycopg.Connection, cik: int, statements: list[str],
+                     horizon: Horizon = Horizon(), *, year_end_month: int | None = None,
+                     end_before: date | None = None) -> dict[str, dict]:
+    """Build the requested statements with one facts query."""
+    wanted = statements_for(statements)
+    concepts = sorted({concept for item in LINE_ITEMS
+                       if item.statement in wanted or item.key == "revenue"
+                       for concept in item.concepts})
+    rows = fetch_rows(conn, cik, concepts, end_before=end_before)
+    return {statement: build_from_rows(rows, statement, horizon, cik=cik,
+                                       year_end_month=year_end_month)
+            for statement in wanted}
+
+
+def build_statement(conn: psycopg.Connection, cik: int, statement: str,
+                    horizon: Horizon = Horizon(), *, year_end_month: int | None = None,
+                    end_before: date | None = None) -> dict:
+    return build_statements(conn, cik, [statement], horizon,
+                            year_end_month=year_end_month, end_before=end_before)[statement]

@@ -1,0 +1,195 @@
+"""The statement builder: columns from the spine line, cells by period end,
+labels on the filer's fiscal calendar, and quality flags from the raw rows.
+Real Apple fact rows (tests/fixtures/apple_facts.json) give the period shape;
+no database is touched."""
+from __future__ import annotations
+
+import json
+from datetime import date
+from pathlib import Path
+
+import pytest
+
+from fa import statements
+from fa.statements import Horizon, LineItem
+
+FIXTURE = Path(__file__).parent / "fixtures" / "apple_facts.json"
+
+
+def _iso(value):
+    return date.fromisoformat(value) if value else None
+
+
+@pytest.fixture(scope="module")
+def apple_rows() -> list[dict]:
+    rows = json.loads(FIXTURE.read_text())
+    return [{**row, "start_date": _iso(row["start_date"]), "end_date": _iso(row["end_date"]),
+             "filed": _iso(row["filed"])} for row in rows]
+
+
+def _row(concept, end, val, *, start=None, unit="USD", filed=None, accession="acc",
+         frame=None):
+    return {"concept": concept, "unit": unit, "val": val, "start_date": start,
+            "end_date": end, "frame": frame, "form": "10-Q", "filed": filed,
+            "accession": accession, "primary_doc": None}
+
+
+# ------------------------------------------------------------------ catalog --
+
+def test_catalog_keys_are_unique_and_every_statement_has_one_spine():
+    keys = [item.key for item in statements.LINE_ITEMS]
+    assert len(keys) == len(set(keys))
+    for statement in statements.STATEMENTS:
+        spines = [item for item in statements.items_for(statement) if item.spine]
+        assert len(spines) == 1, statement
+    assert all(item.kind in ("duration", "instant") for item in statements.LINE_ITEMS)
+    assert all(item.concepts and item.aliases for item in statements.LINE_ITEMS)
+    assert all(item.kind == "instant" for item in statements.items_for("balance"))
+
+
+def test_statement_scope_resolves_all_one_or_a_list_in_canonical_order():
+    assert statements.statements_for("all") == ["income", "balance", "cash_flow"]
+    assert statements.statements_for("cash_flow") == ["cash_flow"]
+    assert statements.statements_for(["cash_flow", "income"]) == ["income", "cash_flow"]
+    assert statements.statements_for(["nonsense"]) == ["income", "balance", "cash_flow"]
+
+
+# ------------------------------------------------------- Apple period shape --
+
+def test_income_statement_columns_are_eight_quarters_then_fiscal_years(apple_rows):
+    table = statements.build_from_rows(apple_rows, "income", Horizon(quarters=8, years=5))
+    quarters = [p for p in table["periods"] if p["kind"] == "quarter"]
+    annuals = [p for p in table["periods"] if p["kind"] == "annual"]
+    assert table["year_end_month"] == 9
+    assert len(quarters) == 8
+    assert quarters[-1]["end"] == "2026-06-27" and quarters[-1]["label"] == "Q3 2026"
+    assert quarters[0]["end"] == "2024-09-28" and quarters[0]["label"] == "Q4 2024"
+    # the fixture holds four fiscal years of annual rows; the horizon caps, it never pads
+    assert [p["label"] for p in annuals] == ["FY2022", "FY2023", "FY2024", "FY2025"]
+    assert annuals[-1]["end"] == "2025-09-27"
+
+
+def test_the_fourth_quarter_is_derived_and_flagged(apple_rows):
+    table = statements.build_from_rows(apple_rows, "income")
+    revenue = next(line for line in table["lines"] if line["key"] == "revenue")
+    q4 = revenue["cells"]["Q:2025-09-27"]
+    assert q4["derived"] is True
+    # FY2025 (416,161) minus the three filed quarters of fiscal 2025
+    assert q4["value"] == pytest.approx(416161000000 - 124300000000 - 95359000000 - 94036000000)
+    assert len(q4["derivation_sources"]) == 4
+    assert {"line": "revenue", "period": "Q:2025-09-27"} in table["flags"]["derived_q4"]
+
+
+def test_every_cell_carries_its_filing_identity(apple_rows):
+    table = statements.build_from_rows(apple_rows, "income")
+    revenue = next(line for line in table["lines"] if line["key"] == "revenue")
+    latest = revenue["cells"]["Q:2026-06-27"]
+    assert latest["value"] == 109417000000.0
+    assert latest["accession"] == "0000320193-26-000020"
+    assert latest["form"] == "10-Q" and latest["filed"] == "2026-07-31"
+    assert latest["concept"] == "RevenueFromContractWithCustomerExcludingAssessedTax"
+    assert latest["start"] == "2026-03-29" and latest["end"] == "2026-06-27"
+
+
+def test_lines_the_filer_never_tags_are_reported_not_invented(apple_rows):
+    table = statements.build_from_rows(apple_rows, "income")
+    by_key = {line["key"]: line for line in table["lines"]}
+    assert by_key["net_interest_income"]["tagged"] is False
+    assert all(cell is None for cell in by_key["net_interest_income"]["cells"].values())
+    assert "net_interest_income" in table["flags"]["not_tagged"]
+    assert by_key["gross_profit"]["tagged"] is True
+
+
+def test_balance_sheet_year_columns_are_the_fiscal_year_end_instants(apple_rows):
+    table = statements.build_from_rows(apple_rows, "balance", Horizon(quarters=4, years=3))
+    quarters = [p for p in table["periods"] if p["kind"] == "quarter"]
+    annuals = [p for p in table["periods"] if p["kind"] == "annual"]
+    assert [p["label"] for p in quarters] == ["Q4 2025", "Q1 2026", "Q2 2026", "Q3 2026"]
+    assert [p["end"] for p in annuals] == ["2023-09-30", "2024-09-28", "2025-09-27"]
+    assert [p["label"] for p in annuals] == ["FY2023", "FY2024", "FY2025"]
+    assert all(p["start"] is None for p in table["periods"])
+    assets = next(line for line in table["lines"] if line["key"] == "total_assets")
+    assert assets["cells"]["FY:2025-09-27"]["value"] == 359241000000.0
+    assert assets["cells"]["Q:2026-06-27"]["value"] == 383266000000.0
+
+
+def test_cash_flow_statement_uses_operating_cash_flow_as_its_spine(apple_rows):
+    table = statements.build_from_rows(apple_rows, "cash_flow", Horizon(quarters=8, years=2))
+    by_key = {line["key"]: line for line in table["lines"]}
+    assert by_key["operating_cash_flow"]["tagged"] and by_key["capex"]["tagged"]
+    assert by_key["share_repurchases"]["flow"] == "outflow"
+    assert [p["label"] for p in table["periods"] if p["kind"] == "annual"] == ["FY2024", "FY2025"]
+
+
+def test_evidence_ids_are_assigned_in_a_stable_statement_line_period_order(apple_rows):
+    tables = {"income": statements.build_from_rows(apple_rows, "income", Horizon(2, 1)),
+              "balance": statements.build_from_rows(apple_rows, "balance", Horizon(2, 1))}
+    numbered = statements.number_cells(tables)
+    ids = [entry["cell"]["evidence_id"] for entry in numbered]
+    assert ids == [f"F{n}" for n in range(1, len(ids) + 1)]
+    assert numbered[0]["line"] == "revenue" and numbered[0]["statement"] == "income"
+    assert numbered[0]["period"]["kind"] == "quarter"   # oldest quarter first
+    assert numbered[-1]["statement"] == "balance"
+    revenue = next(line for line in tables["income"]["lines"] if line["key"] == "revenue")
+    assert revenue["cells"][tables["income"]["periods"][0]["key"]]["evidence_id"] == "F1"
+
+
+# -------------------------------------------------------- quality flags --
+
+def _quarters(concept, values, unit="USD"):
+    ends = [date(2025, 3, 31), date(2025, 6, 30), date(2025, 9, 30), date(2025, 12, 31)]
+    starts = [date(2025, 1, 1), date(2025, 4, 1), date(2025, 7, 1), date(2025, 10, 1)]
+    return [_row(concept, end, value, start=start, unit=unit, filed=end,
+                 accession=f"acc-{end}")
+            for end, start, value in zip(ends, starts, values) if value is not None]
+
+
+def test_a_later_filing_with_a_different_value_is_a_restatement_flag():
+    rows = _quarters("Revenues", [100.0, 110.0, 120.0, 130.0])
+    rows.append(_row("Revenues", date(2025, 6, 30), 115.0, start=date(2025, 4, 1),
+                     filed=date(2026, 2, 1), accession="acc-later"))
+    table = statements.build_from_rows(rows, "income", Horizon(4, 0), year_end_month=12)
+    flag = table["flags"]["restatements"]
+    assert len(flag) == 1 and flag[0]["line"] == "revenue"
+    assert flag[0]["period"] == "Q:2025-06-30"
+    assert [entry["value"] for entry in flag[0]["values"]] == [110.0, 115.0]
+    revenue = next(line for line in table["lines"] if line["key"] == "revenue")
+    assert revenue["cells"]["Q:2025-06-30"]["value"] == 115.0   # latest filed wins
+
+
+def test_an_identical_comparative_is_not_a_restatement():
+    rows = _quarters("Revenues", [100.0, 110.0, 120.0, 130.0])
+    rows.append(_row("Revenues", date(2025, 6, 30), 110.0, start=date(2025, 4, 1),
+                     filed=date(2026, 2, 1), accession="acc-later"))
+    table = statements.build_from_rows(rows, "income", Horizon(4, 0), year_end_month=12)
+    assert table["flags"]["restatements"] == []
+
+
+def test_a_concept_tagged_in_a_second_unit_is_flagged():
+    rows = _quarters("Revenues", [100.0, 110.0, 120.0, 130.0])
+    rows.append(_row("Revenues", date(2025, 12, 31), 5.0, start=date(2025, 10, 1),
+                     unit="EUR", accession="acc-eur"))
+    table = statements.build_from_rows(rows, "income", Horizon(4, 0), year_end_month=12)
+    assert table["flags"]["unit_changes"] == [{"line": "revenue", "units": ["EUR"]}]
+
+
+def test_a_quarter_missing_from_a_tagged_line_is_flagged():
+    rows = _quarters("Revenues", [100.0, 110.0, 120.0, 130.0])
+    rows += _quarters("GrossProfit", [40.0, None, 48.0, 52.0])
+    table = statements.build_from_rows(rows, "income", Horizon(4, 0), year_end_month=12)
+    assert table["flags"]["missing_quarters"] == [
+        {"line": "gross_profit", "periods": ["Q:2025-06-30"]}]
+
+
+def test_period_labels_follow_the_filers_fiscal_calendar():
+    assert statements.period_label("quarter", date(2026, 6, 27), 9) == "Q3 2026"
+    assert statements.period_label("annual", date(2025, 9, 27), 9) == "FY2025"
+    assert statements.period_label("quarter", date(2026, 1, 25), 1) == "Q4 2026"
+    assert statements.period_label("quarter", date(2025, 12, 31), 12) == "Q4 2025"
+    assert statements.period_key("quarter", date(2026, 6, 27)) == "Q:2026-06-27"
+
+
+def test_a_line_item_can_be_looked_up_with_its_prose_aliases():
+    item: LineItem = statements.line_item("operating_cash_flow")
+    assert item.statement == "cash_flow" and item.spine
+    assert "cash from operations" in item.aliases
