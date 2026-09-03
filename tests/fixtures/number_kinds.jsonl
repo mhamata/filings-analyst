@@ -32,3 +32,4 @@
 {"text": "Robinhood 24 Hour Market and a 24 Hour Desk; the 5 Year Plan.", "expect": {"24": "name", "5": "name"}}
 {"text": "The jury found the '912 patent and the \u2019417 patent infringed and awarded $445 million.", "expect": {"912": "identifier", "417": "identifier", "$445 million": "money"}}
 {"text": "Damages for the 912 patent and the 417 patent were $445 million; 3 patents remain in suit.", "expect": {"912": "identifier", "417": "identifier", "3": "count"}}
+{"text": "Damages of $425.0 million for infringement of the \u2018912 patent and $20.0 million for the \u2018417 patent.", "expect": {"912": "identifier", "417": "identifier", "$425.0 million": "money"}}
