@@ -237,6 +237,21 @@ after its rewrites, the headline answers the question as asked, a
 share-of-revenue question takes the margins frame, and the review names its
 screen the way people ask for it.
 
+## Measured 2026-09-03: edit-based repairs (round six, `cb7f96f`)
+
+The 31 analysis questions on `cb7f96f`, where a repair returns only the
+sentences it changes: 27/31 pass all checks, up from 21/31 on `219c914`
+with no other change to the verifier or the prompt. Binding 31/31, figures
+bound 639/639, recomputed ids 683/683, answered 31/31, thesis 30/31,
+explained 31/31, attribution 31/31, density 30/31, length 30/31, sections
+30/31, label transcription 0.3%, mean 728 words, p50 latency 44 s, total
+cost $5.21 for the run ($0.17 a report, two to three passes each, at the
+configured prices). The gain is the repair itself: a sentence that verified
+stays verbatim instead of being redrafted with new risk. Edits that named no
+sentence fell back to a full redraft in this run; `c86efff` and the commit
+after it widen the matching (quote style, punctuation, a joined pair, a
+paraphrase around the same figures).
+
 ## Measured 2026-09-03: what a question costs (`e86c5b6` to `cb7f96f`)
 
 Every model call of three questions was recorded (model, input, cached
