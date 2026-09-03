@@ -161,8 +161,10 @@ OPS: dict[str, Callable[[list[float], dict], float]] = {
     # ---- returns, credit, allocation
     # flow ÷ average of two balances: return on equity, return on assets, turnover.
     "ratio_to_avg": lambda v, p: v[0] / ((v[1] + v[2]) / 2),
-    # after-tax operating income ÷ invested capital: v0 × (1 − v1) ÷ (v2 + v3 − v4).
-    "roic": lambda v, p: v[0] * (1 - v[1]) / (v[2] + v[3] - v[4]),
+    # after-tax operating income ÷ invested capital (equity + debt): v0 × (1 − v1) ÷ (v2 + v3).
+    # Subtracting cash would leave a cash-rich filer with almost no capital
+    # and a return in the hundreds of percent, which no reader can use.
+    "roic": lambda v, p: v[0] * (1 - v[1]) / (v[2] + v[3]),
     # DuPont: margin × turnover × leverage.
     "product3": lambda v, p: v[0] * v[1] * v[2],
     # (a + b) ÷ (c + d): the equity multiplier on average balances.
@@ -823,16 +825,15 @@ def returns_and_credit_facts(grid: _Grid, index: dict[tuple[str, str], DerivedFa
         tax = index.get(("effective_tax_rate", label))
         debt = index.get(("total_debt", label))
         liquid = index.get(("cash_and_securities", label))
-        if oi_id and tax is not None and eq_now is not None and debt is not None and liquid is not None:
-            invested = float(eq_now["value"]) + debt.value - liquid.value
+        if oi_id and tax is not None and eq_now is not None and debt is not None:
+            invested = float(eq_now["value"]) + debt.value
             if invested > 0 and 0 <= tax.value < 1:
-                out.append(_fact(grid, "roic", "return on invested capital", "returns",
+                out.append(_fact(grid, "roic", "return on invested capital (equity plus debt)", "returns",
                                  oi * (1 - tax.value) / invested, "ratio",
-                                 f"operating income ({basis}) × (1 − effective tax rate) ÷ (equity + total debt − cash "
-                                 "and investments)", "roic",
-                                 [oi_id, tax.evidence_id, eq_now["evidence_id"], debt.evidence_id, liquid.evidence_id],
+                                 f"operating income ({basis}) × (1 − effective tax rate) ÷ (shareholders' equity + total debt)",
+                                 "roic", [oi_id, tax.evidence_id, eq_now["evidence_id"], debt.evidence_id],
                                  label, aliases=("return on invested capital", "roic", "return on capital",
-                                                 "after-tax return on capital")))
+                                                 "after-tax return on capital", "return on capital employed")))
         da_id, da, _b = flow("depreciation_amortization", label)
         if oi_id and da_id:
             ebitda = _fact(grid, "ebitda", "EBITDA (operating income plus depreciation and amortization)", "amount",

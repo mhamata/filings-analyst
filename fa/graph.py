@@ -3845,7 +3845,7 @@ def _analysis_sentence_problems(sentence: str, evidence: dict[str, dict],
     for fact_id, fact, derived in facts:
         if not derived and (not fact.get("cik") or not fact.get("accession") or not fact.get("form")):
             problems.append(("fact_identity", f"[{fact_id}] has incomplete filing identity", fact_id))
-        if require_company and not _company_mentioned(sentence, fact):
+        if require_company and claims and not _company_mentioned(sentence, fact):
             problems.append(("fact_company", f"[{fact_id}] does not name {fact.get('ticker')}", fact_id))
         naming_rule = "derived_inputs" if derived else "fact_metric"
         if claims and not _analysis_label_mentioned(sentence, fact) and _fact_key(fact) not in carried_keys:
