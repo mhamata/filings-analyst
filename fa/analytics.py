@@ -18,6 +18,23 @@ Kinds of derived fact:
   quarter where the sign of growth last changed (unit: periods / ratio)
 - seasonality: each fiscal quarter's share of the latest complete fiscal
   year (unit: ratio)
+- amount, trailing four quarters: operating cash flow, capital expenditures,
+  net income, buybacks, and dividends summed over the quarter and the three
+  before it, so a balance-sheet date can be read against a year of cash
+  generation (unit: USD)
+- amount: net cash (cash and investments minus total debt) or net debt when
+  the debt is larger, and working capital (unit: USD)
+- coverage: cash and investments to total debt, operating cash flow to total
+  debt (unit: ratio, displayed as a multiple)
+- roll-forward: the year's change in shareholders' equity and the part of it
+  that net income, buybacks, and dividends do not explain (unit: USD)
+- change: one line's growth minus another's, in percentage points (gross
+  profit versus revenue, operating expenses versus revenue, EPS versus net
+  income), the arithmetic behind operating leverage and buyback effects
+
+Ratios that read as multiples (current ratio, coverage, cash conversion)
+carry display="multiple"; margins, growth, and expense ratios read as
+percentages. The prompt and the report card format from that flag.
 
 The data-quality flags the builder computed become plain-language notes the
 report must carry. Headline rows and chart series for the report card are
@@ -68,6 +85,23 @@ EXPENSE_RATIOS = (
      ("capex as a share of revenue", "capital expenditures as a share of revenue",
       "capex as a percentage of revenue", "capex intensity", "capex to revenue")),
 )
+GROWTH_GAPS = (
+    ("gross_profit_vs_revenue_growth", "gross_profit", "revenue",
+     ("faster than revenue", "slower than revenue", "outpaced revenue", "outgrew revenue",
+      "lagged revenue", "than revenue", "ahead of revenue", "behind revenue", "operating leverage",
+      "points faster", "points slower", "than sales", "gap")),
+    ("operating_income_vs_revenue_growth", "operating_income", "revenue",
+     ("faster than revenue", "slower than revenue", "outpaced revenue", "outgrew revenue",
+      "lagged revenue", "than revenue", "ahead of revenue", "behind revenue", "operating leverage",
+      "points faster", "points slower", "than sales", "gap")),
+    ("opex_vs_revenue_growth", "total_operating_expenses", "revenue",
+     ("faster than revenue", "slower than revenue", "outpaced revenue", "outgrew revenue",
+      "lagged revenue", "than revenue", "ahead of revenue", "behind revenue", "cost discipline",
+      "points faster", "points slower", "than sales", "gap")),
+    ("eps_vs_net_income_growth", "eps_diluted", "net_income",
+     ("faster than net income", "than net income", "ahead of net income", "buyback effect",
+      "share count", "fewer shares", "points faster", "points slower", "gap", "per-share")),
+)
 HEADLINE_ROWS = (
     ("revenue", "Revenue"), ("gross_margin", "Gross margin"),
     ("operating_income", "Operating income"), ("net_income", "Net income"),
@@ -95,7 +129,19 @@ OPS: dict[str, Callable[[list[float], dict], float]] = {
     "share_of_sum": lambda v, p: v[0] / sum(v[1:]),
     "count": lambda v, p: float(len(v)),
     "first": lambda v, p: v[0],
+    # (equity now − equity then) − (net income − buybacks − dividends): what
+    # the three cash-flow lines leave unexplained in a year's equity move.
+    "residual": lambda v, p: (v[0] - v[1]) - (v[2] - v[3] - v[4]),
 }
+
+# Lines summed over the trailing four quarters.
+TTM_LINES = ("operating_cash_flow", "capex", "net_income", "share_repurchases", "dividends_paid")
+_TTM_ALIASES = ("trailing four quarters", "last four quarters", "past four quarters",
+                "trailing twelve months", "trailing 12 months", "ttm", "over the past year",
+                "over the last year", "over the last twelve months", "four-quarter",
+                "twelve-month", "12-month", "annualized")
+# Ratios a reader expects as a multiple (1.0x), not a percentage.
+MULTIPLE_KEYS = frozenset({"current_ratio", "cash_to_debt", "ocf_to_debt", "cash_conversion"})
 
 
 @dataclass
@@ -117,6 +163,7 @@ class DerivedFact:
     aliases: tuple[str, ...] = ()
     params: dict = field(default_factory=dict)
     evidence_id: str = ""
+    display: str = "percent"     # how a ratio reads: percent | multiple
 
     def to_dict(self) -> dict:
         return {
@@ -126,6 +173,7 @@ class DerivedFact:
             "period_key": self.period_key, "end": self.end, "start": self.start,
             "period_label": self.period_label, "line": self.line, "note": self.note,
             "aliases": list(self.aliases), "params": dict(self.params), "derived": True,
+            "display": self.display,
         }
 
 
@@ -235,7 +283,67 @@ def _fact(grid: _Grid, key: str, label: str, kind: str, value: float, unit: str,
                        formula=formula, op=op, inputs=list(inputs),
                        period_key=period["key"], end=period["end"], start=period.get("start"),
                        period_label=period_label, line=line, note=note,
-                       aliases=aliases, params=params or {}, evidence_id=grid.next_id())
+                       aliases=aliases, params=params or {}, evidence_id=grid.next_id(),
+                       display="multiple" if key in MULTIPLE_KEYS else "percent")
+
+
+def trailing_labels(grid: _Grid, label: str, count: int = 4) -> list[str] | None:
+    """The quarter and the (count − 1) before it, newest first, when every
+    one of them is a column; None otherwise."""
+    labels = [label]
+    while len(labels) < count:
+        prior = prior_quarter_label(labels[-1])
+        if prior is None or prior not in grid.periods:
+            return None
+        labels.append(prior)
+    return labels
+
+
+def ttm_facts(grid: _Grid) -> tuple[list[DerivedFact], dict[tuple[str, str], DerivedFact]]:
+    """Trailing-four-quarter sums for the cash flow and income lines a
+    balance-sheet date is read against; indexed by (key, label)."""
+    out: list[DerivedFact] = []
+    index: dict[tuple[str, str], DerivedFact] = {}
+    for label in grid.quarters:
+        labels = trailing_labels(grid, label)
+        if labels is None:
+            continue
+        for line in TTM_LINES:
+            item = line_item(line)
+            cells = [grid.cell(line, each) for each in labels]
+            if any(cell is None for cell in cells):
+                continue
+            fact = _fact(grid, f"{line}_ttm", f"{item.label}, trailing four quarters", "amount",
+                         sum(float(cell["value"]) for cell in cells), item.unit,
+                         f"{item.label} {labels[3]} + {labels[2]} + {labels[1]} + {labels[0]}",
+                         "sum", [cell["evidence_id"] for cell in cells], label,
+                         line=line, aliases=item.aliases + _TTM_ALIASES)
+            out.append(fact)
+            index[(f"{line}_ttm", label)] = fact
+        ocf, capex = index.get(("operating_cash_flow_ttm", label)), index.get(("capex_ttm", label))
+        if ocf is not None and capex is not None:
+            fact = _fact(grid, "free_cash_flow_ttm", "free cash flow, trailing four quarters",
+                         "amount", ocf.value - capex.value, "USD",
+                         "operating cash flow (trailing four quarters) − capital expenditures "
+                         "(trailing four quarters)", "diff", [ocf.evidence_id, capex.evidence_id],
+                         label, aliases=("free cash flow", "fcf") + _TTM_ALIASES)
+            out.append(fact)
+            index[("free_cash_flow_ttm", label)] = fact
+        buybacks = index.get(("share_repurchases_ttm", label))
+        dividends = index.get(("dividends_paid_ttm", label))
+        if buybacks is not None and dividends is not None:
+            fact = _fact(grid, "capital_returned_ttm",
+                         "capital returned to shareholders, trailing four quarters", "amount",
+                         buybacks.value + dividends.value, "USD",
+                         "share repurchases (trailing four quarters) + dividends paid (trailing "
+                         "four quarters)", "sum", [buybacks.evidence_id, dividends.evidence_id],
+                         label, aliases=("capital returned", "capital returned to shareholders",
+                                         "shareholder returns", "buybacks and dividends",
+                                         "repurchases and dividends", "returned to shareholders",
+                                         "capital return") + _TTM_ALIASES)
+            out.append(fact)
+            index[("capital_returned_ttm", label)] = fact
+    return out, index
 
 
 # ------------------------------------------------------------ computations --
@@ -362,18 +470,37 @@ def _amount_facts(grid: _Grid) -> tuple[list[DerivedFact], dict[tuple[str, str],
             out.append(fact)
             index[("capital_returned", period_label)] = fact
         cash, securities = grid.cell("cash", period_label), grid.cell("marketable_securities", period_label)
+        noncurrent = grid.cell("marketable_securities_noncurrent", period_label)
         if cash is not None and securities is not None:
+            parts = [cash, securities] + ([noncurrent] if noncurrent is not None else [])
             fact = _fact(grid, "cash_and_securities", "cash and marketable securities", "amount",
-                         float(cash["value"]) + float(securities["value"]), "USD",
-                         "cash and cash equivalents + marketable securities (current)", "sum",
-                         [cash["evidence_id"], securities["evidence_id"]], period_label,
+                         sum(float(cell["value"]) for cell in parts), "USD",
+                         "cash and cash equivalents + marketable securities (current)"
+                         + (" + marketable securities (non-current)" if noncurrent is not None else ""),
+                         "sum", [cell["evidence_id"] for cell in parts], period_label,
                          aliases=("cash and marketable securities", "cash and securities",
                                   "cash plus marketable securities", "cash and investments",
+                                  "total cash and investments", "cash and equivalents and securities",
                                   "cash, cash equivalents and marketable securities",
                                   "cash and equivalents plus marketable securities",
-                                  "liquid funds", "liquidity balances", "cash and short-term investments"))
+                                  "liquid funds", "liquidity balances", "cash and short-term investments",
+                                  "cash pile", "cash holdings", "cash reserves", "liquid assets",
+                                  "cash and investment"))
             out.append(fact)
             index[("cash_and_securities", period_label)] = fact
+        current_assets = grid.cell("total_current_assets", period_label)
+        current_liabilities = grid.cell("total_current_liabilities", period_label)
+        if current_assets is not None and current_liabilities is not None:
+            fact = _fact(grid, "working_capital", "working capital", "amount",
+                         float(current_assets["value"]) - float(current_liabilities["value"]), "USD",
+                         "total current assets − total current liabilities", "diff",
+                         [current_assets["evidence_id"], current_liabilities["evidence_id"]],
+                         period_label, aliases=("working capital", "net working capital",
+                                                "current assets minus current liabilities",
+                                                "current assets exceed current liabilities",
+                                                "current liabilities exceed current assets"))
+            out.append(fact)
+            index[("working_capital", period_label)] = fact
         long_term, current = grid.cell("long_term_debt", period_label), grid.cell("debt_current", period_label)
         paper = grid.cell("commercial_paper", period_label)
         parts = [cell for cell in (long_term, current, paper) if cell is not None]
@@ -384,17 +511,167 @@ def _amount_facts(grid: _Grid) -> tuple[list[DerivedFact], dict[tuple[str, str],
                                     (("long_term_debt", long_term), ("debt_current", current),
                                      ("commercial_paper", paper)) if cell is not None),
                          "sum", [cell["evidence_id"] for cell in parts], period_label,
-                         aliases=("total debt", "debt", "total borrowings", "gross debt"))
+                         aliases=("total debt", "debt", "total borrowings", "gross debt",
+                                  "borrowings", "debt load"))
             out.append(fact)
             index[("total_debt", period_label)] = fact
+        liquid = index.get(("cash_and_securities", period_label))
+        debt = index.get(("total_debt", period_label))
+        if liquid is not None and debt is not None:
+            # Two facts, never one with a sign to guess: a sentence says "net
+            # cash of $X" or "net debt of $X" with a positive figure either way.
+            if liquid.value >= debt.value:
+                fact = _fact(grid, "net_cash", "net cash", "amount", liquid.value - debt.value, "USD",
+                             "cash and marketable securities − total debt", "diff",
+                             [liquid.evidence_id, debt.evidence_id], period_label,
+                             aliases=("net cash", "net cash position", "cash net of debt",
+                                      "more cash than debt", "cash exceeds debt", "exceeds its debt",
+                                      "cash in excess of debt", "excess of cash over debt",
+                                      "net of debt"))
+                index[("net_cash", period_label)] = fact
+            else:
+                fact = _fact(grid, "net_debt", "net debt", "amount", debt.value - liquid.value, "USD",
+                             "total debt − cash and marketable securities", "diff",
+                             [debt.evidence_id, liquid.evidence_id], period_label,
+                             aliases=("net debt", "net debt position", "debt net of cash",
+                                      "more debt than cash", "debt exceeds cash",
+                                      "debt in excess of cash", "excess of debt over cash",
+                                      "net of cash"))
+                index[("net_debt", period_label)] = fact
+            out.append(fact)
     return out, index
+
+
+def _value_by_id(grid: _Grid, index: dict[tuple[str, str], DerivedFact], evidence_id: str) -> float:
+    """The value behind an evidence id, whether a cell (F) or a derived fact (D)."""
+    for fact in index.values():
+        if fact.evidence_id == evidence_id:
+            return fact.value
+    for cell in grid.cells.values():
+        if cell.get("evidence_id") == evidence_id:
+            return float(cell["value"])
+    raise KeyError(evidence_id)
 
 
 def _dependent_ratio_facts(grid: _Grid, index: dict[tuple[str, str], DerivedFact]
                            ) -> list[DerivedFact]:
-    """Ratios whose numerator or denominator is itself a derived amount."""
+    """Ratios whose numerator or denominator is itself a derived amount, and
+    the solvency facts a balance-sheet date is read against: coverage of the
+    debt by cash and by a year of operating cash flow, capital returned as a
+    share of free cash flow, and the equity roll-forward."""
     out: list[DerivedFact] = []
     for period_label in grid.quarters + grid.years:
+        is_quarter = period_label in grid.quarters
+        liquid = index.get(("cash_and_securities", period_label))
+        debt = index.get(("total_debt", period_label))
+        if liquid is not None and debt is not None and debt.value:
+            out.append(_fact(grid, "cash_to_debt", "cash and investments to total debt", "coverage",
+                             liquid.value / debt.value, "ratio",
+                             "cash and marketable securities ÷ total debt", "ratio",
+                             [liquid.evidence_id, debt.evidence_id], period_label,
+                             aliases=("cash and investments to total debt", "cash to debt",
+                                      "cash relative to debt", "cash coverage of debt",
+                                      "times its debt", "times total debt", "times the debt",
+                                      "covers its debt", "cover its debt", "covers the debt",
+                                      "cover the debt", "coverage", "cash covers")))
+        # A year of cash generation against the debt: the fiscal year's own
+        # operating cash flow at a year end, the trailing four quarters at a
+        # quarter end.
+        ocf_year = (index.get(("operating_cash_flow_ttm", period_label)) if is_quarter
+                    else grid.cell("operating_cash_flow", period_label))
+        if ocf_year is not None and debt is not None and debt.value:
+            ocf_value = ocf_year.value if isinstance(ocf_year, DerivedFact) else float(ocf_year["value"])
+            ocf_id = ocf_year.evidence_id if isinstance(ocf_year, DerivedFact) else ocf_year["evidence_id"]
+            basis = "trailing four quarters" if is_quarter else "fiscal year"
+            out.append(_fact(grid, "ocf_to_debt", "operating cash flow to total debt", "coverage",
+                             ocf_value / debt.value, "ratio",
+                             f"operating cash flow ({basis}) ÷ total debt", "ratio",
+                             [ocf_id, debt.evidence_id], period_label,
+                             aliases=("operating cash flow to total debt", "operating cash flow to debt",
+                                      "cash flow relative to debt", "cash flow coverage of debt",
+                                      "debt coverage", "covered by operating cash flow",
+                                      "cash from operations relative to debt",
+                                      "operating cash flow covers", "times its debt",
+                                      "times total debt", "of its debt", "cash generation against debt",
+                                      "year of operating cash flow", "years of operating cash flow")))
+        fcf_year = (index.get(("free_cash_flow_ttm", period_label)) if is_quarter
+                    else index.get(("free_cash_flow", period_label)))
+        returned_year = (index.get(("capital_returned_ttm", period_label)) if is_quarter
+                         else index.get(("capital_returned", period_label)))
+        if fcf_year is not None and returned_year is not None and fcf_year.value > 0:
+            basis = "trailing four quarters" if is_quarter else "fiscal year"
+            out.append(_fact(grid, "capital_returned_to_fcf",
+                             "capital returned as a share of free cash flow", "conversion",
+                             returned_year.value / fcf_year.value, "ratio",
+                             f"capital returned ({basis}) ÷ free cash flow ({basis})", "ratio",
+                             [returned_year.evidence_id, fcf_year.evidence_id], period_label,
+                             aliases=("capital returned as a share of free cash flow",
+                                      "of free cash flow", "of its free cash flow",
+                                      "share of free cash flow", "payout of free cash flow",
+                                      "returned to shareholders relative to free cash flow",
+                                      "buybacks and dividends relative to free cash flow")))
+        # Equity roll-forward: the year's change in equity, and what net
+        # income less buybacks and dividends leaves unexplained.
+        equity_now = grid.cell("stockholders_equity", period_label)
+        base = year_ago_label(period_label)
+        equity_then = grid.cell("stockholders_equity", base) if base else None
+        if equity_now is not None and equity_then is not None:
+            change = _fact(grid, "equity_change", "change in shareholders' equity, year over year",
+                           "amount", float(equity_now["value"]) - float(equity_then["value"]), "USD",
+                           f"shareholders' equity {period_label} − shareholders' equity {base}", "diff",
+                           [equity_now["evidence_id"], equity_then["evidence_id"]], period_label,
+                           line="stockholders_equity",
+                           aliases=("change in equity", "equity rose", "equity fell", "equity grew",
+                                    "equity increased", "equity declined", "added to equity",
+                                    "equity was up", "equity was down", "equity moved", "book value rose",
+                                    "book value fell", "equity growth", "rebuilt equity", "equity rebuilt"))
+            out.append(change)
+            index[("equity_change", period_label)] = change
+            if is_quarter:
+                income = index.get(("net_income_ttm", period_label))
+                buybacks = index.get(("share_repurchases_ttm", period_label))
+                dividends = index.get(("dividends_paid_ttm", period_label))
+                parts = [(income, "net income"), (buybacks, "share repurchases"),
+                         (dividends, "dividends paid")]
+                ids = [fact.evidence_id if fact is not None else None for fact, _ in parts]
+                basis = "trailing four quarters"
+            else:
+                cells = [grid.cell("net_income", period_label), grid.cell("share_repurchases", period_label),
+                         grid.cell("dividends_paid", period_label)]
+                ids = [cell["evidence_id"] if cell is not None else None for cell in cells]
+                basis = "fiscal year"
+            if all(ids):
+                out.append(_fact(grid, "equity_other_movements",
+                                 "other movements in equity (share-based compensation, other "
+                                 "comprehensive income and similar)", "amount",
+                                 OPS["residual"]([float(equity_now["value"]), float(equity_then["value"]),
+                                                  *(index_value for index_value in (
+                                                      _value_by_id(grid, index, ids[0]),
+                                                      _value_by_id(grid, index, ids[1]),
+                                                      _value_by_id(grid, index, ids[2])))], {}),
+                                 "USD",
+                                 f"change in equity − (net income − share repurchases − dividends paid), "
+                                 f"{basis}", "residual",
+                                 [equity_now["evidence_id"], equity_then["evidence_id"], *ids],
+                                 period_label, line="stockholders_equity",
+                                 aliases=("other movements", "other items", "unexplained",
+                                          "residual", "share-based compensation and other",
+                                          "other comprehensive income", "other equity movements",
+                                          "the rest of the move", "the remainder", "everything else")))
+        # Growth of the derived balances a report compares: total debt and
+        # the cash pile, year over year.
+        for key, label_text, aliases in (
+                ("total_debt", "total debt", ("total debt", "debt", "borrowings", "debt load")),
+                ("cash_and_securities", "cash and marketable securities",
+                 ("cash and marketable securities", "cash and investments", "cash and securities",
+                  "cash pile", "cash holdings", "liquid assets", "cash reserves"))):
+            now, then = index.get((key, period_label)), index.get((key, base)) if base else None
+            if now is not None and then is not None and then.value:
+                out.append(_fact(grid, f"{key}_yoy", f"{label_text} growth, year over year", "growth",
+                                 (now.value - then.value) / abs(then.value), "ratio",
+                                 f"({label_text} {period_label} − {label_text} {base}) ÷ |{label_text} {base}|",
+                                 "growth", [now.evidence_id, then.evidence_id], period_label,
+                                 aliases=aliases))
         fcf = index.get(("free_cash_flow", period_label))
         revenue = grid.cell("revenue", period_label)
         if fcf is not None and revenue is not None and float(revenue["value"]):
@@ -442,11 +719,15 @@ def conversion_and_liquidity_facts(grid: _Grid) -> list[DerivedFact]:
                        ("cash conversion", "operating cash flow relative to net income",
                         "operating cash flow as a share of net income",
                         "operating cash flow to net income", "cash conversion ratio",
-                        "operating cash flow as a multiple of net income"))
+                        "operating cash flow as a multiple of net income", "times net income",
+                        "times its net income", "of net income", "of reported net income",
+                        "converted into cash", "converts into cash"))
     out += _ratio_facts(grid, "current_ratio", "current ratio", "liquidity",
                         "total_current_assets", "total_current_liabilities",
                         ("current ratio", "current assets relative to current liabilities",
-                         "current assets to current liabilities"))
+                         "current assets to current liabilities", "times current liabilities",
+                         "times its current liabilities", "current assets cover",
+                         "covers current liabilities", "cover current liabilities"))
     return out
 
 
@@ -472,6 +753,24 @@ def change_facts(grid: _Grid, facts: list[DerivedFact]) -> list[DerivedFact]:
                              f"({label} {period_label} − {label} {base}) × 100", "pp_change",
                              [now.evidence_id, then.evidence_id], period_label,
                              line=now.line, aliases=aliases))
+    # Growth gaps: the arithmetic behind operating leverage (gross profit
+    # or operating income outgrowing revenue), cost discipline (operating
+    # expenses versus revenue), and the buyback effect (EPS versus net
+    # income). Positive means the first line grew faster.
+    for key, first, second, aliases in GROWTH_GAPS:
+        first_item, second_item = line_item(first), line_item(second)
+        for period_label in grid.quarters + grid.years:
+            now = index.get((f"{first}_yoy", period_label))
+            base = index.get((f"{second}_yoy", period_label))
+            if now is None or base is None:
+                continue
+            out.append(_fact(grid, key,
+                             f"{first_item.label} growth minus {second_item.label.lower()} growth, "
+                             f"year over year", "change", (now.value - base.value) * 100, "pp",
+                             f"({first_item.label} growth {period_label} − {second_item.label} growth "
+                             f"{period_label}) × 100", "pp_change", [now.evidence_id, base.evidence_id],
+                             period_label, line=first,
+                             aliases=first_item.aliases + aliases))
     for line in ("revenue", "net_income", "operating_income", "eps_diluted"):
         item = line_item(line)
         for period_label in grid.quarters:
@@ -702,6 +1001,9 @@ def analyze(tables: dict[str, dict], start: int = 1) -> Analysis:
     facts += tax_rate_facts(grid)
     amounts, index = _amount_facts(grid)
     facts += amounts
+    ttm, ttm_index = ttm_facts(grid)
+    facts += ttm
+    index.update(ttm_index)
     facts += _dependent_ratio_facts(grid, index)
     facts += conversion_and_liquidity_facts(grid)
     facts += change_facts(grid, facts)

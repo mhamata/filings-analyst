@@ -199,6 +199,16 @@ LINE_ITEMS: tuple[LineItem, ...] = (
           flow="inflow",
           aliases=("marketable securities", "current marketable securities",
                    "short-term investments", "short term investments")),
+    # Apple, Alphabet, and Microsoft hold most of their securities beyond one
+    # year; a cash pile read from the current line alone understates what
+    # covers the debt. The two lines are summed by analytics when both exist.
+    _item("marketable_securities_noncurrent", "balance", "Marketable securities (non-current)",
+          ["MarketableSecuritiesNoncurrent", "LongTermInvestments",
+           "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent"], kind="instant",
+          flow="inflow", optional=True,
+          aliases=("non-current marketable securities", "noncurrent marketable securities",
+                   "long-term marketable securities", "long-term investments",
+                   "marketable securities (non-current)")),
     _item("receivables", "balance", "Accounts receivable",
           ["AccountsReceivableNetCurrent"], kind="instant",
           aliases=("accounts receivable", "receivables", "trade receivables")),

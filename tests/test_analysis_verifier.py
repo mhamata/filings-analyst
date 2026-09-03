@@ -97,7 +97,7 @@ def test_prompt_facts_block_lists_cells_derived_facts_and_notes_compactly(staged
     assert f"Q3 2026 {_pct(margin)} [{margin['evidence_id']}]" in text
     assert "LARGEST MOVERS (latest quarter, year over year): D" in text
     assert "DATA NOTES" in text and "Fourth-quarter figures are derived" in text
-    assert len(text) < 40000
+    assert len(text) < 50000  # grew with the solvency facts; the findings prompt replaces this block
 
 
 def test_the_report_rules_and_derived_markers_reach_the_model(staged, monkeypatch):
