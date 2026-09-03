@@ -250,6 +250,9 @@ What management says:  three to five sentences from the CONTEXT passages
 What the filings flag:  risks from the CONTEXT passages that bear on these
   figures, each cited with its block number.
 Data notes:  copy each DATA NOTES line that applies, word for word.
+Skip a section silently when nothing belongs in it; never write a sentence
+saying that data is missing or was not provided. Put each heading on its own
+line with nothing else on that line.
 Rules for this report:
 - Every figure cites the marker whose value it is, placed right after the
   figure: a statement cell as [F#], a computed figure as [D#]. A sentence may
@@ -267,9 +270,13 @@ Rules for this report:
   opinion (undervalued, attractive, cheap, expensive), no price target, no
   prediction of results or of the stock. What management expects may be
   reported only as what the cited passage says.
-- Use the company's short name in the first sentence; afterwards "the
-  company" or "it". Hyphen bullets are allowed inside a section. Aim for
-  350 to 650 words.
+- Name the company in the first sentence only; the checker does not need the
+  company in every sentence. Write naturally: "Revenue grew 16.4% year over
+  year in Q3 2026 [D4]" and "Gross margin was 46.5% in Q3 2026, 1.2
+  percentage points wider than a year earlier [D171] [D190]" both pass; a
+  label copied verbatim ("revenue growth, year over year for Q3 2026 was")
+  is not required.
+- Hyphen bullets are allowed inside a section. Aim for 350 to 650 words.
 """
 
 REWRITE_SYSTEM = """Rewrite the user's follow-up as one standalone question about
@@ -527,6 +534,8 @@ ENRICH_ON_PARTIAL: ContextVar = ContextVar("enrich_on_partial", default=None)
 # A seven-section report with per-sentence quotes and figures needs more
 # room than a one-figure answer; the cap is lifted for the analysis route only.
 ANALYSIS_MAX_OUTPUT_TOKENS = 4500
+# The repair brief carries the whole report back to the model.
+ANALYSIS_REPAIR_DRAFT_CHARS = 14000
 
 
 def _model(fast: bool = False, output_tokens: int | None = None) -> ChatOpenAI:
@@ -2318,7 +2327,11 @@ def generate(state: AnswerState) -> dict:
         parsed = _parse_structured_draft(content, figures)
         if parsed is not None:
             prose, quotes = parsed
+            if is_analysis:
+                prose = _normalize_report_headings(prose)
             return {"draft": prose, "draft_quotes": quotes, "draft_figures": figures}
+    if is_analysis:
+        content = _normalize_report_headings(content)
     return {"draft": content, "draft_quotes": {}, "draft_figures": {}}
 
 
@@ -2349,6 +2362,29 @@ def _facts_for_prompt(payload: dict) -> dict:
         for company in payload.get("per_company", [])
     ]
     return slim
+
+
+_REPORT_HEADINGS = ("Headline", "Trend", "Margins and cost structure", "Cash and balance sheet",
+                    "What management says", "What the filings flag", "Data notes")
+_REPORT_HEADING_RE = re.compile(
+    r"(?m)^[ \t]*(?:[-*\u2022]\s*)?(?P<heading>" + "|".join(re.escape(h) for h in _REPORT_HEADINGS)
+    + r")[ \t]*:[ \t]*(?P<markers>(?:\[(?:F|D)?\d+\][ \t]*)*)(?P<rest>\S.*)?$")
+
+
+def _normalize_report_headings(draft: str) -> str:
+    """A section heading stands on its own line. The model sometimes writes
+    the heading and the first sentence as one item ("Headline: Revenue
+    rose ..."); the sentence moves to the next line and keeps its markers."""
+    def split(match: re.Match) -> str:
+        heading = match.group("heading")
+        markers = (match.group("markers") or "").strip()
+        rest = (match.group("rest") or "").strip()
+        head = f"{heading}:" + (f" {markers}" if markers and not rest else "")
+        if not rest:
+            return head
+        missing = [m for m in re.findall(r"\[(?:F|D)?\d+\]", markers) if m not in rest]
+        return f"{head}\n{rest}" + (" " + " ".join(missing) if missing else "")
+    return _REPORT_HEADING_RE.sub(split, draft)
 
 
 def _format_evidence_value(value: float, unit: str) -> str:
@@ -3237,22 +3273,33 @@ def _verify_analysis(state: AnswerState) -> dict:
                                      "failure_count": None, "facts_payload": None})
             removed = {str(detail.get("sentence") or ""): detail
                        for detail in sub.get("omitted_details") or []}
-            salvaged_by_key = {_sentence_key(m.group(0)): m.group(0).strip()
-                               for m in _sentence_matches(sub.get("answer") or "")
-                               if m.group(0).strip()}
+            failed_whole = bool(sub.get("verification_failed") or sub.get("evidence_unavailable"))
+            # What survived is read from the salvaged text itself, so a
+            # sentence the narrative verifier merged with its neighbour and
+            # removed as one span is removed here too.
+            salvaged_by_key = {} if failed_whole else {
+                _sentence_key(m.group(0)): m.group(0).strip()
+                for m in _sentence_matches(sub.get("answer") or "") if m.group(0).strip()}
             for match in narrative_subset:
                 sentence = match.group(0).strip()
                 plain = re.sub(r"\[(?:F|D|W)?\d+\]", "", sentence).strip(" -\t")
-                detail = removed.get(plain[:240])
-                if detail is not None:
-                    dropped_spans.append(match.span())
-                    omitted_details.append(detail)
-                    unsupported.extend(detail.get("reasons") or [])
-                    continue
+                is_heading = plain.endswith(":")
                 key = _sentence_key(sentence)
-                if not sub.get("verification_failed") and key in salvaged_by_key \
-                        and salvaged_by_key[key] != sentence and re.search(r"\[\d+\]", sentence):
-                    repairs.append((match.span(), salvaged_by_key[key]))
+                if is_heading and key not in removed and not failed_whole:
+                    continue
+                if key in salvaged_by_key:
+                    if salvaged_by_key[key] != sentence and re.search(r"\[\d+\]", sentence):
+                        repairs.append((match.span(), salvaged_by_key[key]))
+                    continue
+                if is_heading:
+                    continue
+                detail = removed.get(plain[:240]) or {
+                    "sentence": plain[:240],
+                    "reasons": ["the sentence could not be verified against its cited passage"],
+                    "quote_covered": False, "figures_present": False}
+                dropped_spans.append(match.span())
+                omitted_details.append(detail)
+                unsupported.extend(detail.get("reasons") or [])
         else:
             for match in narrative_subset:
                 sentence = match.group(0).strip()
@@ -3269,7 +3316,7 @@ def _verify_analysis(state: AnswerState) -> dict:
         _event("advice_language", "pass", draft[:400], None)
     unique = list(dict.fromkeys(unsupported))
     if unique and _should_retry(state, len(unique)):
-        return {"feedback": _repair_feedback(unique, draft),
+        return {"feedback": _repair_feedback(unique, draft, draft_limit=ANALYSIS_REPAIR_DRAFT_CHARS),
                 "retries": state.get("retries", 0) + 1,
                 "failure_count": len(unique)}
     salvaged = _drop_empty_headings(_apply_edits(draft, dropped_spans, repairs))
@@ -3875,18 +3922,21 @@ def _repair_hint(problem: str) -> str:
     return "correct or remove this statement"
 
 
-def _repair_feedback(unsupported: list[str], draft: str) -> str:
+def _repair_feedback(unsupported: list[str], draft: str, *, draft_limit: int = 1800) -> str:
     """Turn verifier findings into an edit brief: what failed, how to fix
     it, and the draft to edit. A bare list of failures made the model start
-    over and repeat the same shape."""
+    over and repeat the same shape. A statement report is several times
+    longer than a numeric answer, so its brief carries a longer draft window;
+    a window that cut the report at its second section made the redraft
+    lose every section after it."""
     lines = ["Fix only the problems listed and keep every other sentence as it is. Write the corrected "
         "answer only: never mention these corrections, verification, or what the excerpt "
         "cannot verify; if a figure cannot be supported by its cited block, leave it out."]
     for problem in list(dict.fromkeys(unsupported))[:12]:
         lines.append(f"- {problem} -> {_repair_hint(problem)}")
     lines.append("PREVIOUS DRAFT (revise it; do not start over):")
-    lines.append((draft or "").strip()[:1800])
-    return "\n".join(lines)[:3000]
+    lines.append((draft or "").strip()[:draft_limit])
+    return "\n".join(lines)[:draft_limit + 1200]
 
 
 def _should_retry(state: AnswerState, failures: int) -> bool:

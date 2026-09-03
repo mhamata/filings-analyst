@@ -368,3 +368,48 @@ def test_finish_cites_derived_facts_and_lists_every_cell_behind_the_report(stage
     assert row["accession"] == "0000320193-26-000020" and row["label"] == "Revenue"
     assert row["period_label"] == "Q3 2026" and row["filed"] == "2026-07-31"
     assert out["tier"] == 1 and out["route"] == "analysis"
+
+
+# ------------------------------------------------ report shape repairs --
+
+def test_report_headings_stand_on_their_own_line():
+    draft = ("Headline: [5] Apple's income statement shows growth. [5]\n"
+             "Trend: [5]\nRevenue rose. [F1]\n"
+             "- Margins and cost structure: Gross margin was 46.5% in Q3 2026. [D7]\n"
+             "Data notes:\nA note.")
+    fixed = graph._normalize_report_headings(draft)
+    assert fixed.splitlines()[0] == "Headline:"
+    assert fixed.splitlines()[1] == "Apple's income statement shows growth. [5]"
+    assert "Trend: [5]" in fixed.splitlines()          # a bare heading keeps its marker line
+    assert "Margins and cost structure:\nGross margin was 46.5% in Q3 2026. [D7]" in fixed
+    assert fixed.endswith("Data notes:\nA note.")
+
+
+def test_the_analysis_repair_brief_carries_the_whole_report(staged):
+    long_draft = "Headline:\n" + "\n".join(
+        f"Apple's revenue for Q3 2026 was $99.9 billion. [F9999] sentence {n}" for n in range(60))
+    result = graph._verify_analysis(_state(staged, long_draft, retries=0))
+    assert "sentence 59" in result["feedback"]
+    short = graph._repair_feedback(["x does not match"], "d" * 5000)
+    assert len(short) <= 3000                           # other routes keep the old window
+
+
+def test_a_merged_passage_sentence_removed_by_the_narrative_verifier_is_removed_here(staged, monkeypatch):
+    draft = _good_draft(staged) + "\nThe company also sells hats. [3]\nThe hats are red. [3]"
+    real = graph._verify_narrative
+
+    def merged(state):
+        out = real(state)
+        # the narrative verifier reports one merged span for two sentences
+        out["omitted_details"] = [{"sentence": "The company also sells hats. The hats are red.",
+                                   "reasons": ["hats is not in the cited passage"],
+                                   "quote_covered": False, "figures_present": False}]
+        out["answer"] = out["answer"].replace("The company also sells hats. [3]", "").replace(
+            "The hats are red. [3]", "")
+        return out
+
+    monkeypatch.setattr(graph, "_verify_narrative", merged)
+    result = graph._verify_analysis(_state(staged, draft))
+    assert "hats" not in result["answer"]
+    assert result["omitted_sentences"] == 2
+    assert "higher net sales of iPhone and Services. [3]" in result["answer"]
