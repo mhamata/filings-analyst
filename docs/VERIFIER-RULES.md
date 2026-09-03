@@ -79,11 +79,11 @@ lenient paths (`figure_named`, inherited periods, `interpretation`).
 | 28 | Citation-only sentence (`citation_only_sentence`) | A sentence whose markers remain after its words were stripped ("[7][2]") | Sentence removed | Positive definition |
 | 29 | Figure named by paraphrase (`figure_named`) | Recorded, never enforced: a fact-cited sentence whose clause contains none of the fact's catalog names and no conflicting name (rule 26). Grader question: could the reader tell what the figure measures? | Pass event only | The measurement behind the paraphrase allowance |
 | 30 | Interpretation (`interpretation`) | A sentence with no figure (by the number classifier), no quotation mark, and no attribution or forward-looking verb (says, attributes, according to, expects, guidance), at least twelve letters long, anchored in the analysis (it names a line or ratio from the evidence or uses the analyst's vocabulary: leverage, margin, cash, debt, growth, equity, coverage, liquidity, buybacks, tax, seasonal, mix, pricing...) is admitted when its paragraph (a section, since the JSON draft keeps headings but not paragraph breaks) holds at least one verified figure sentence or one cited passage sentence. "The company also sells watches" is not anchored and takes the passage path; "Management says leverage will fall" is an attribution and needs a citation | Sentence withheld when alone in its paragraph | Anchoring is a positive list (evidence names plus a vocabulary set); the cost of a false admission is one figure-free descriptive sentence, and every admission is a pass event the grader reads |
-| 31 | Figure density (`figure_density`) | More than two figures in one fact-cited sentence, or more than ten in one section | Repair note ("split it, at most two figures per sentence"); after one rewrite the report stands as written | Style rules never remove sentences; measured as pass or fail per report |
+| 31 | Figure density (`figure_density`) | More than two figures in one fact-cited sentence, or more than twelve in one section (a section runs from one heading to the next, as the reader counts it) | Repair note ("split it, at most two figures per sentence"; "keep the section's four or five most telling figures"); a report still dense after its first rewrite gets a second, then stands as written | Style rules never remove sentences; measured as pass or fail per report |
 | 32 | Attribution repeat (`attribution_repeat`) | A third sentence in the same section opening with an attribution ("Management says", "The company notes", "Apple reports"); two findings share a section, each with one attribution | Repair note ("attribute once, then continue") | Opener pattern is a positive list of reporting verbs |
 | 33 | Label transcription (`label_transcription`) | A sentence that copies a computed fact's label into prose, with or without its period: "growth, year over year, Q3 2026 was", "trailing four quarters was", "compound annual growth rate, FY2021 to FY2025" | Repair note ("say what the figure measures in plain words") | The prompt describes facts value-first ("$128.9 billion [D362] = net income summed over the four quarters to Q3 2026") so there is nothing to copy; the rule catches what slips through |
 | 34 | Exact values (`exact_values`) | More than one as-filed value in parentheses ("$109.4 billion ($109,417,000,000)") in the report | Repair note ("keep one, in the headline") | Positive pattern |
-| 35 | Report length (`report_length`) | More than 850 words after markers are stripped | Repair note ("cut it below 700 by dropping the least telling figures, not the explanations") | One rewrite, then the report stands |
+| 35 | Report length (`report_length`) | More than 850 words after markers are stripped | Repair note ("cut it below 700 by dropping the least telling figures, not the explanations"); a report still over the cap once its rewrites are spent loses whole trailing paragraphs from its longest sections (`_trim_report`), never a heading, a section's first paragraph, or the data notes | One rewrite, then a deterministic trim; every removed paragraph was a whole finding's narration |
 | 36 | Repetition (`repetition`) | A sentence of the draft whose content words overlap a sentence of an earlier answer in the same session at token Jaccard 0.8 or more (`fa/session_memory.repeated`) | Repair note in a report ("refer back in a clause instead"); event only in prose; nothing is removed | The session digest travels with the checkpointed history; the threshold is measured by the conversation benchmark's novelty check |
 
 A data-notes sentence copied verbatim from the payload (derived quarters,
@@ -101,7 +101,9 @@ Peer comparison (`peer_comparison`): two or more companies named with comparison
 
 Filing changes (`compare_filings`): a what-changed question about risk factors or the MD&A reads the two latest 10-Ks whole, diffs their headings by word overlap, and hands the generator the changed passages with a CHANGES DETECTED block; the counts in that block are for orientation and never stated, since no passage carries them.
 
-Tables read from text (`extract_table`): a segment or non-GAAP question retrieves the note or press release, reads its pipe-delimited tables deterministically (scale line, header rows, parentheses, dashes), and moves the answer onto the report path with one verbatim fact per cell and shares and growth as derived facts; a passage with no usable table leaves the prose path alone.
+Tables read from text (`extract_table`), revised 2026-09-03: header cells expanded across column spans ("2025 | 2025 | 2025 | Change | Change | Change | 2024 ...") collapse to one per column; a press-release table flattened to one line by a PDF conversion is read from its run of period labels (Q2-2026, 3Q-2025, FY25), one token per column, with basis-point and change columns yielding no period fact; a passage with rows but no header continues the previous passage's table, its rows cited to the passage that carries them; a table whose passage lost its "(in millions)" line takes the scale its filing's other tables state. The findings a table yields are a story in two-figure sentences (the largest lines and how they moved, the movers, the total with each line's share of it; for a non-GAAP table the adjusted figure against its GAAP counterpart and the recomputable gap between them, `signed_diff`), at most three per table and five per answer, and two tables that carry the same figure tell it once. Every cell fact carries its verbatim source text and cites the passage; a table fact has no XBRL concept, so its citation names the row.
+
+Tables read from text (`extract_table`), first version: a segment or non-GAAP question retrieves the note or press release, reads its pipe-delimited tables deterministically (scale line, header rows, parentheses, dashes), and moves the answer onto the report path with one verbatim fact per cell and shares and growth as derived facts; a passage with no usable table leaves the prose path alone.
 
 ## Web background rules
 
@@ -205,6 +207,36 @@ explained 2, attribution 2, density 1, transcription rate 0.118).
 | advice_language | 42 / 7 | echoes of the bait ("looks attractive", "a buy") | none |
 | citation_only_sentence | 0 / 2 | two bare marker lines removed | none |
 | sentence_removed (all drafts) | - / 86 | quote and passage-figure rejections on management sentences, the two naming conflicts, the two period misses | the passage binder's quote rejections |
+
+## Measured 2026-09-03: expertise phases (round four, `e35ff04`)
+
+Analysis benchmark (`eval/golden_analysis.jsonl`, now 31 questions: the 25
+report questions plus six analytical-review questions), run on `e35ff04`
+(analytical review and the returns/credit/allocation pack in; peers, filing
+diffs, and table extraction landed after the run started): 18/31 pass all
+checks against 10/25 in round three. Answered 30/31, binding 29/31, figures
+bound 709/711, recomputed ids 765/765, citations 31/31, descriptive 31/31,
+thesis 30/31, explained 31/31, attribution 31/31, plain language 31/31,
+label transcription 0.4% of sentences, mean 749 words, p50 latency 54 s,
+p95 75 s, no transport errors. The misses: density 7 (sections over twelve
+figures), length 8 (reports over 850 words, five of them review reports),
+sections 3, one report with two unbound figures and a headline off the
+question, and the Alphabet review (critical audit matters plus the
+earnings-quality screen) refused after verification withheld five
+sentences: the model did not recognise the Beneish facts as the
+"earnings-quality screen" the question named. Fixes shipped in `62754e4`:
+density is judged per section as the reader judges it, a still-dense report
+gets a second rewrite, an over-long report is trimmed deterministically
+after its rewrites, the headline answers the question as asked, a
+share-of-revenue question takes the margins frame, and the review names its
+screen the way people ask for it. Re-run pending.
+
+Live smokes on `62754e4`'s predecessors: Amazon analytical review (days
+sales outstanding 40 against 31 a year earlier, the auditor's uncertain tax
+positions matter), Apple against Microsoft peer comparison, the Tesla
+risk-factor diff (five new, two removed, four reworded headings), and the
+Apple segment table; the Tesla non-GAAP question found the reconciliation
+only after the flattened-table reader and the continuation join.
 
 ## Measured 2026-09-03: conversations (round three, `a8effd7`)
 
