@@ -64,7 +64,7 @@ class Table:
     block: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
-        return {"block": self.block_n, "scale": self.scale_word, "columns": self.columns,
+        return {"block": self.block_n, "key": self.key, "scale": self.scale_word, "columns": self.columns,
                 "column_periods": self.column_periods,
                 "rows": [{"label": r["label"], "cells": r["cells"], "values": r["values"]} for r in self.rows]}
 
@@ -134,6 +134,16 @@ def _period_label_for(header: str, hint: str, year_end_month: int | None) -> str
     return None
 
 
+def _label_is_words(label: str) -> bool:
+    """A row label is words: it has a lowercase letter and, footnote marks
+    aside, no figure ("Interest expense 33 29 28" is a row read at the wrong
+    width; "TTM (GAAP)" is a fragment)."""
+    bare = re.sub(r"\(\d\)", "", label)
+    if not re.search(r"[a-z]", bare):
+        return False
+    return not re.search(r"\d[\d,]*(?:\.\d+)?%?(?:\s|$)|\d\d", bare)
+
+
 def _unspace(text: str) -> str:
     """"F I N A N C I A L S U M M A R Y" from a PDF becomes a title again."""
     return re.sub(r"\b(?:[A-Za-z]\s){2,}[A-Za-z]\b", lambda m: m.group(0).replace(" ", ""), text)
@@ -190,6 +200,8 @@ def parse_flat_tables(text: str, block_n: int, year_end_month: int | None = None
                 cells.append(token)
         if len(cells) != width or len(label) < 3 or label.lower().startswith(("q1", "q2", "q3", "q4")):
             continue
+        if not _label_is_words(label):
+            continue                  # a label that swallowed figures belongs to a table of another width
         values = [parse_number(c) if not c.endswith("bp") else None for c in cells]
         if all(v is None for v in values):
             continue
@@ -433,7 +445,8 @@ def derived_from(table: Table, facts: list[dict], start: int) -> list[dict]:
 _TOTAL_LABELS = ("total", "total net sales", "total revenue", "total revenues", "total net revenue", "total net revenues")
 _ADJUSTED_RE = re.compile(r"\badjusted\b|\bnon-gaap\b", re.IGNORECASE)
 _GAAP_INCOME_RE = re.compile(r"\bnet (?:income|loss|earnings)\b", re.IGNORECASE)
-_PER_SHARE_RE = re.compile(r"\bmargin\b|\bper share\b|\beps\b|\bdiluted\b|\bbasic\b", re.IGNORECASE)
+_PER_SHARE_RE = re.compile(r"\bmargin\b|\bper share\b|\beps\b|\bdiluted\b|\bbasic\b|\bshares?\b", re.IGNORECASE)
+_ADJUSTED_PREFERENCE = (re.compile(r"\bebitda\b", re.IGNORECASE), re.compile(r"operating income|income from operations", re.IGNORECASE))
 MAX_TABLE_FINDINGS = 5
 _KEY_ROW_RE = re.compile(r"net sales|revenue|operating income|income from operations|operating profit", re.IGNORECASE)
 
@@ -448,11 +461,16 @@ def _latest_column(table: Table) -> tuple[str, str]:
 
 
 def _adjusted_row(table: Table, by_cell: dict, column: str) -> dict | None:
-    for row in table.rows:
-        cell = by_cell.get((row["label"], column))
-        if cell and cell["unit"] == "USD" and _ADJUSTED_RE.search(row["label"]) and not _PER_SHARE_RE.search(row["label"]):
-            return row
-    return None
+    """The adjusted measure the table reconciles: adjusted EBITDA first,
+    then adjusted operating income, then any other non-GAAP money line."""
+    candidates = [row for row in table.rows
+                  if (cell := by_cell.get((row["label"], column))) and cell["unit"] == "USD"
+                  and _ADJUSTED_RE.search(row["label"]) and not _PER_SHARE_RE.search(row["label"])]
+    for preference in _ADJUSTED_PREFERENCE:
+        for row in candidates:
+            if preference.search(row["label"]):
+                return row
+    return candidates[0] if candidates else None
 
 
 def _gaap_income_row(table: Table, by_cell: dict, column: str) -> dict | None:
@@ -559,7 +577,8 @@ def table_findings(table: Table, facts: list[dict], derived: list[dict], kind: s
         clause, ids = _growth_clause(growth.get(row["label"]))
         return f"{row['label']} was {_value_text(cell)} in {cell['period_label']} [{cell['evidence_id']}]{clause}.", [cell["evidence_id"]] + ids
 
-    if kind == "non_gaap" or _adjusted_row(table, by_cell, latest_col):
+    reconciles = kind == "non_gaap" or bool(_adjusted_row(table, by_cell, latest_col))
+    if reconciles:
         adjusted, gaap = _adjusted_row(table, by_cell, latest_col), _gaap_income_row(table, by_cell, latest_col)
         if adjusted and gaap:
             a, g = by_cell[(adjusted["label"], latest_col)], by_cell[(gaap["label"], latest_col)]
@@ -576,6 +595,19 @@ def table_findings(table: Table, facts: list[dict], derived: list[dict], kind: s
                 sentences.append(f"{adjusted['label']} moved{clause}.")
                 evidence += ids
             out.append(_finding(f"table_{table.block_n}_adjusted", "Adjusted against GAAP", sentences, evidence, a["period_label"]))
+            labels = [r["label"] for r in table.rows]
+            first, last = sorted((labels.index(gaap["label"]), labels.index(adjusted["label"])))
+            items = [r for r in table.rows[first + 1:last]
+                     if r["label"] in {m["label"] for m in money_rows} and not _ADJUSTED_RE.search(r["label"])]
+            items.sort(key=lambda r: abs(by_cell[(r["label"], latest_col)]["value"]), reverse=True)
+            if items:
+                cells = [by_cell[(r["label"], latest_col)] for r in items[:2]]
+                text = f"The largest reconciling items in {cells[0]['period_label']} were {items[0]['label']} at {_money(cells[0]['value'])} [{cells[0]['evidence_id']}]"
+                if len(cells) > 1:
+                    text += f" and {items[1]['label']} at {_money(cells[1]['value'])} [{cells[1]['evidence_id']}]"
+                out.append(_finding(f"table_{table.block_n}_items", "The reconciling items", [text + "."],
+                                    [c["evidence_id"] for c in cells], cells[0]["period_label"]))
+            return out[:3]
     if ranked:
         top = ranked[:2]
         sentences, evidence = [], []
@@ -636,7 +668,8 @@ def extract(blocks: list[dict], company: dict, year_end_month: int | None, kind:
             table.accession = str(block.get("accession") or "")
             if table.continuation:
                 if parsed and parsed[-1].accession == table.accession and parsed[-1].columns == table.columns:
-                    parsed[-1].rows.extend(table.rows)
+                    seen = {(r["label"], tuple(r["cells"])) for r in parsed[-1].rows}
+                    parsed[-1].rows.extend(r for r in table.rows if (r["label"], tuple(r["cells"])) not in seen)
                 continue
             table.block = block
             parsed.append(table)

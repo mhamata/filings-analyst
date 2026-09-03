@@ -1033,7 +1033,7 @@ def analyze(state: AnswerState) -> dict:
     if qtype in ("explain_change", "analytical_review", "peer_comparison"):
         analysis["question_type"] = qtype
     table_kind = tables.table_kind(question) if len(analysis.get("tickers") or []) == 1 else None
-    if table_kind and qtype not in ("filing_changes", "analytical_review", "explain_change") and not analysis.get("metric"):
+    if table_kind and qtype not in ("filing_changes", "analytical_review", "explain_change"):
         # Segment notes and non-GAAP reconciliations live in tables the facts
         # feed does not carry: retrieve the passages, then read the tables.
         analysis["extract_table"] = table_kind
@@ -3093,11 +3093,13 @@ def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) 
         lines.append(f"TABLE read verbatim from CONTEXT [{table.get('block')}] (figures in {table.get('scale')}). "
                      "Every cell below carries the marker of the fact it is: cite table figures with these [F#] "
                      "markers (and computed shares with their [D#]), never with the passage number [n], which is "
-                     "for the filing's words only.")
+                     "for the filing's words only. A figure that appears in no TABLE has no marker: leave it out, "
+                     "or quote it word for word from its passage and cite [n]. Never write a marker that is not "
+                     "printed below.")
         lines.append("  columns: " + " | ".join(str(c) for c in table.get("columns") or []))
         marker_by_cell = {(r.get("label"), r.get("column")): r.get("evidence_id")
                           for company in payload.get("per_company") or [] for r in company.get("results") or []
-                          if r.get("block_n") == table.get("block")}
+                          if (r.get("table_key") == table.get("key") if table.get("key") else r.get("block_n") == table.get("block"))}
         for row in (table.get("rows") or [])[:12]:
             cells = []
             for column, cell in zip(table.get("columns") or [], row.get("cells") or []):

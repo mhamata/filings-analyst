@@ -165,3 +165,42 @@ def test_a_quarter_first_header_and_dash_cells_parse():
     assert table.column_periods == ["Q3 2025", "Q4 2025", "Q1 2026", "Q2 2026"] and table.scale_word == "millions"
     spacex = next(r for r in table.rows if r["label"].startswith("SpaceX"))
     assert spacex["values"] == [None, None, None, -1005.0]
+
+
+def test_a_reconciliation_table_names_the_adjusted_measure_the_gap_and_the_largest_items():
+    text = ("In millions of USD Q2-2025 Q3-2025 Q4-2025 Q1-2026 Q2-2026 "
+            "Net income attributable to common stockholders (GAAP) 1,172 1,373 840 477 1,114 "
+            "Interest expense 86 76 85 92 81 Provision for income taxes 359 570 325 240 201 "
+            "Depreciation, amortization and impairment 1,433 1,625 1,643 1,700 1,612 "
+            "Stock-based compensation expense 635 663 954 1,010 1,230 "
+            "Digital assets unrealized (gain) loss (284) (80) 307 149 112 "
+            "SpaceX equity investment unrealized gain - - - - (1,005) "
+            "Adjusted EBITDA (non-GAAP) 3,401 4,227 4,154 3,668 3,273 "
+            "Shares used in EPS calculation, diluted (GAAP and non-GAAP) 3,519 3,526 3,539 3,540 3,541")
+    blocks = [{"n": 1, "ordinal": 35, "text": text, "accession": "0001318605-26-000100", "form": "8-K", "cik": 1318605}]
+    out = tables.extract(blocks, {"company": "Tesla, Inc.", "ticker": "TSLA", "cik": 1318605}, 12, "non_gaap")
+    titles = [f["title"] for f in out["findings"]]
+    assert titles[:2] == ["Adjusted against GAAP", "The reconciling items"]
+    assert "Adjusted EBITDA (non-GAAP) was $3.3 billion in Q2 2026" in out["findings"][0]["claim"]
+    assert "$2.2 billion" in out["findings"][0]["claim"]
+    items = out["findings"][1]["claim"]
+    assert "Depreciation, amortization and impairment at $1.6 billion" in items and "Stock-based compensation expense at $1.2 billion" in items
+    assert not any("Shares used" in f["claim"] for f in out["findings"])
+
+
+def test_rows_read_at_the_wrong_width_and_overlapping_rows_are_dropped():
+    header = ("In millions of USD Q2-2025 Q3-2025 Q4-2025 Q1-2026 Q2-2026 "
+              "Net income attributable to common stockholders (GAAP) 1,172 1,373 840 477 1,114 "
+              "Stock-based compensation expense, net of tax 443 459 682 700 989")
+    overlap = ("Stock-based compensation expense, net of tax 443 459 682 700 989 "
+               "Adjusted EBITDA margin (non-GAAP) 15.1% 15.0% 16.7% 16.4% 11.6%")
+    wrong_width = ("Q-2026 2Q-2026 Net income attributable to common stockholders (GAAP) (2) 3,687 2,513 2,703 1,853 7,928 "
+                   "Interest expense 33 29 28 38 61 TTM (GAAP) 12,164 13,256 10,985 9,000 8,000")
+    blocks = [{"n": 1, "ordinal": 35, "text": header, "accession": "a", "form": "8-K", "cik": 1},
+              {"n": 2, "ordinal": 36, "text": overlap, "accession": "a", "form": "8-K", "cik": 1},
+              {"n": 3, "ordinal": 42, "text": wrong_width, "accession": "a", "form": "8-K", "cik": 1}]
+    out = tables.extract(blocks, {"company": "Tesla, Inc.", "ticker": "TSLA", "cik": 1}, 12, "non_gaap")
+    labels = [r["label"] for r in out["tables"][0]["rows"]]
+    assert labels.count("Stock-based compensation expense, net of tax") == 1
+    assert "Adjusted EBITDA margin (non-GAAP)" in labels
+    assert not any(l.startswith(("Q-2026", "Interest expense 33", "TTM")) for l in labels)
