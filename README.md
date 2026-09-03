@@ -37,7 +37,13 @@ The current operating decisions are in
   under the questions the request is answered by (can it cover its debt, is
   growth turning into profit, where does the cash go), and the report
   narrates those findings with management's own account woven in, citing
-  every figure to a statement cell or a computed fact with its formula. The verifier recomputes each computed figure from its inputs and
+  every figure to a statement cell or a computed fact with its formula. A
+  why-did-it-change question ("why did operating cash flow drop from $3.5
+  billion to $720 million") gets a bridge instead of a report: the change
+  decomposed into the statement's own lines as checked facts, plus what the
+  filing covering that period says. Within a conversation, later answers
+  hear what earlier ones said: they refer back instead of restating, the web
+  card brings new items, and a follow-up report skips the headline table. The verifier recomputes each computed figure from its inputs and
   withholds any recommendation, valuation, or stock-prediction sentence; the
   report is descriptive only.
 - Tier 2 press-release facts with exact, clause-bound source spans, extraction

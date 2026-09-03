@@ -84,6 +84,7 @@ lenient paths (`figure_named`, inherited periods, `interpretation`).
 | 33 | Label transcription (`label_transcription`) | A sentence that copies a computed fact's label into prose, with or without its period: "growth, year over year, Q3 2026 was", "trailing four quarters was", "compound annual growth rate, FY2021 to FY2025" | Repair note ("say what the figure measures in plain words") | The prompt describes facts value-first ("$128.9 billion [D362] = net income summed over the four quarters to Q3 2026") so there is nothing to copy; the rule catches what slips through |
 | 34 | Exact values (`exact_values`) | More than one as-filed value in parentheses ("$109.4 billion ($109,417,000,000)") in the report | Repair note ("keep one, in the headline") | Positive pattern |
 | 35 | Report length (`report_length`) | More than 850 words after markers are stripped | Repair note ("cut it below 700 by dropping the least telling figures, not the explanations") | One rewrite, then the report stands |
+| 36 | Repetition (`repetition`) | A sentence of the draft whose content words overlap a sentence of an earlier answer in the same session at token Jaccard 0.8 or more (`fa/session_memory.repeated`) | Repair note in a report ("refer back in a clause instead"); event only in prose; nothing is removed | The session digest travels with the checkpointed history; the threshold is measured by the conversation benchmark's novelty check |
 
 A data-notes sentence copied verbatim from the payload (derived quarters,
 untagged lines, restatements) needs no marker. A heading whose sentences were
@@ -91,6 +92,8 @@ all withheld is dropped with them. The report is refused only when no cited
 sentence survives.
 
 Model transport retry (`model_transport_retry`): a provider call that fails on the wire (connection error, read error, read timeout, provider overload) is retried once, visibly, with a fail event for the first attempt and a pass event when the retry succeeds; any other error, and a second wire failure, still fail the answer. A statement report's request timeout is 180 seconds (`ANALYSIS_REQUEST_TIMEOUT_SECONDS`) because its draft runs to several thousand tokens.
+
+Filing resolution fallback (`filing_resolution`): an explicit period end resolves the filing that reports it; when the analyzer's form guess ("10-K" carried from an earlier turn) finds none, the resolution retries without the form filter, because the period is the stronger signal. A change question (`explain_change`) always reads either periodic report covering its later period.
 
 ## Web background rules
 

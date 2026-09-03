@@ -163,3 +163,34 @@ def test_a_focus_chart_draws_the_one_line_the_question_asks_about():
     charts = report_card.report_charts(report, theme.palette(), only_line="operating_cash_flow")
     assert len(charts) == 1 and charts[0][0].startswith("Cash flow")
     assert report_card.focus_series(report, "operating_cash_flow")["cash_flow"]["lines"][0]["key"] == "operating_cash_flow"
+
+
+def test_a_period_end_outranks_the_analyzers_form_guess(monkeypatch):
+    calls = []
+
+    def fake_resolve(ciks, forms, period_end):
+        calls.append(list(forms))
+        return None if forms else graph._ResolvedAccessions(["0001783879-26-000114"])
+
+    monkeypatch.setattr(graph, "_resolve_by_period_end", fake_resolve)
+    resolved = graph._resolve_filing_accessions({"ciks": [1783879], "tickers": ["HOOD"], "forms": ["10-K"],
+                                                 "period_end": "2026-06-30", "latest": False})
+    assert list(resolved) == ["0001783879-26-000114"]
+    assert calls == [["10-K"], []]
+
+
+def test_a_change_question_reads_either_periodic_report(monkeypatch, rows):
+    monkeypatch.setattr(graph.db, "connect", _Conn)
+    monkeypatch.setattr(statements, "fetch_rows", lambda conn, cik, concepts, **kwargs: list(rows))
+    out = graph.statement_analysis({"standalone_question": "why did net income fall from Q1 2026 to Q2 2026?",
+                                    "history": [],
+                                    "analysis": {"route": "analysis", "tickers": ["AAPL"], "ciks": [320193],
+                                                 "company_names": ["Apple Inc."], "forms": ["10-K"],
+                                                 "fiscal_year_end_months": {"AAPL": 9}, "search_queries": []}})
+    assert out["analysis"]["forms"] == ["10-K", "10-Q"] and out["analysis"]["period_end"] == "2026-03-28"
+
+
+def test_why_a_line_without_components_moved_is_prose_not_a_report():
+    assert graph.question_type("Why did Apple's revenue fall last quarter?") == "explain_move"
+    assert not graph.analysis_intent("Why did Apple's revenue fall last quarter?")
+    assert graph.question_type("Why did Apple's net income fall last quarter?") == "explain_change"

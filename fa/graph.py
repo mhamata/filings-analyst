@@ -988,6 +988,16 @@ def analyze(state: AnswerState) -> dict:
     # future-period checks remain the refusal boundary, and the verifier
     # withholds any recommendation sentence.
     wants_analysis = (analysis_intent(question) or analysis.get("route") == "analysis")
+    if wants_analysis and question_type(question, analysis) == "explain_move":
+        # "Why did revenue fall": the statements hold no components for it,
+        # so the model's report route would recite a table around a question
+        # that management's own account answers.
+        if analysis.get("route") == "analysis":
+            rule_events.record("route_guard", "pass", question, token="analysis",
+                               reason="why a line without components moved: management's account in prose",
+                               path="narrative")
+            analysis["route"] = "narrative"
+        wants_analysis = False
     if (wants_analysis and analysis.get("tickers") and not call_only
             and not analysis.get("not_ingested_ticker") and not analysis.get("console_redirect")
             and not _INVESTMENT_ADVICE_RE.search(question)
@@ -1487,6 +1497,7 @@ def statement_analysis(state: AnswerState) -> dict:
     })
     if change is not None:
         analysis["latest"] = False
+        analysis["forms"] = ["10-K", "10-Q"]
         analysis["question_type"] = "explain_change"
     return {"facts_payload": payload, "report": report, "analysis": analysis}
 
@@ -1779,6 +1790,10 @@ def _resolve_filing_accessions(analysis: dict) -> list[str] | None:
         # quarter ended July 26, 2026) must not exclude the filing that
         # reports that very quarter.
         resolved = _resolve_by_period_end(ciks, forms, str(analysis["period_end"]))
+        if resolved is None and forms:
+            # The analyzer's form guess ("10-K" carried from an earlier turn)
+            # must not hide the 10-Q that reports this very period.
+            resolved = _resolve_by_period_end(ciks, [], str(analysis["period_end"]))
         if resolved is not None:
             rule_events.record("filing_resolution", "pass", str(analysis.get("period_end")),
                                reason="filings chosen by the explicit period end", path="period_end")
@@ -7126,7 +7141,11 @@ def question_type(question: str, analysis: dict | None = None) -> str | None:
     if not (_EXPLANATION_INTENT_RE.search(text) and bridge.is_change_question(text)):
         return None
     scope = analysis_scope(text, analysis)
-    return "explain_change" if bridge.bridgeable_line(scope["focus_metrics"]) else None
+    if bridge.bridgeable_line(scope["focus_metrics"]):
+        return "explain_change"
+    # Why did revenue move: no components in the statements, so the answer
+    # is management's account in prose, never the full report.
+    return "explain_move" if scope["focus_metrics"] else None
 
 
 def analysis_intent(question: str) -> bool:

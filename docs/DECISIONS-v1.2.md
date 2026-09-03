@@ -341,6 +341,41 @@ previous benchmark's 25 reports scored 0 of 25 on those checks (thesis 3,
 explained 2, attribution 2, density 1); the measured result after it is in
 `docs/SHIPPED.md` and `docs/VERIFIER-RULES.md`.
 
+### 9b. The conversation reaches the writer, and a question has a type (2026-09-03)
+
+Two failures a single-question benchmark cannot see: the third answer of a
+session restating the second (the same management explanation, the same
+regulatory penalties on the web card, the same headline table), and a
+narrow follow-up ("why did operating cash flow drop from $3.5 billion to
+$720 million") answered with the full cash-flow report. The session was
+checkpointed all along; only the rewrite step read it.
+
+`fa/session_memory.py` digests every turn (the facts, passages, and flags
+cited, the findings and headings, the sentences, the web items shown) and
+the digest travels with the checkpointed history. The generator receives
+what the reader already has and is told to refer back rather than restate;
+passages the session already cited are marked; a follow-up report for the
+same company is compact (no headline table or charts) and demotes findings
+already reported; the web card excludes items already shown and asks for
+new ones; a restated sentence is a repair note in a report and a
+`repetition` event in prose.
+
+Questions now have a type above the frames. A why-did-it-move question
+about a statement line (an explanation intent, a change word, a line a
+bridge explains) becomes `explain_change`: `fa/bridge.py` reads the two
+periods from the figures the user quotes, matched against the line's own
+cells, so "3.5B" and "720 Mill" name Q2 2025 and Q2 2026 without a date;
+analytics adds the change and each component's contribution as
+recomputable facts (the cash flow reconciliation lines with their bridge
+signs, the income statement lines for net income and operating income)
+plus the residual the components leave unexplained; the frame is one
+section for the bridge and one for management's account, compact, with a
+single chart of the line; retrieval reads the filing that covers the later
+period, and a period end now outranks the analyzer's form guess. Measured
+by `eval/golden_conversations.jsonl` (six three-turn conversations asked
+under one session id) and `eval/conversation_grader.py`: type, compact
+follow-up, focus, novelty against earlier answers, web-card novelty.
+
 ## Explicit departures from v1.1
 
 1. “Any filer, lazy ingestion” no longer means a public selection can trigger
