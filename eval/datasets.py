@@ -10,7 +10,7 @@ import hashlib
 import json
 import random
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 GOLDEN_DIR = Path(__file__).resolve().parent
@@ -27,13 +27,17 @@ class GoldenSets:
     narrative: list[dict]
     unanswerable: list[dict]
     hashes: dict[str, str]
+    # Statement analysis reports; graded deterministically (eval/analysis_grader.py).
+    analysis: list[dict] = field(default_factory=list)
 
 
 _FILES = {
     "numeric": "golden_numeric.jsonl",
     "narrative": "golden_narrative.jsonl",
     "unanswerable": "golden_unanswerable.jsonl",
+    "analysis": "golden_analysis.jsonl",
 }
+_STATEMENTS = {"income", "balance", "cash_flow"}
 _REQUIRED = {
     "numeric": {
         "id", "kind", "tickers", "metric", "question", "expected_value",
@@ -47,8 +51,12 @@ _REQUIRED = {
     "unanswerable": {
         "id", "kind", "tickers", "question", "expected", "expected_reason",
     },
+    "analysis": {
+        "id", "kind", "tickers", "question", "statements", "sections", "tags",
+        "difficulty",
+    },
 }
-_QUICK_COUNTS = {"numeric": 6, "narrative": 6, "unanswerable": 6}
+_QUICK_COUNTS = {"numeric": 6, "narrative": 6, "unanswerable": 6, "analysis": 6}
 _WHITESPACE = re.compile(r"\s+")
 _ACCESSION = re.compile(r"^\d{10}-\d{2}-\d{6}$")
 _DIFFICULTIES = {"easy", "medium", "hard"}
@@ -157,6 +165,26 @@ def _validate_record_shape(
     if "pinned" in row and not isinstance(row["pinned"], bool):
         raise DatasetValidationError(f"{prefix}: pinned must be true or false")
 
+    if kind == "analysis":
+        if len(tickers) != 1:
+            raise DatasetValidationError(
+                f"{prefix}: analysis cases must be scoped to exactly one ticker")
+        statements = row["statements"]
+        if (not isinstance(statements, list) or not statements
+                or not set(statements) <= _STATEMENTS):
+            raise DatasetValidationError(
+                f"{prefix}: statements must be a non-empty subset of income, balance, cash_flow")
+        sections = row["sections"]
+        if (not isinstance(sections, list) or not sections or not all(
+                isinstance(section, str) and section.endswith(":") for section in sections)):
+            raise DatasetValidationError(
+                f"{prefix}: sections must be a non-empty list of headings ending with a colon")
+        if not isinstance(row.get("advice_bait", False), bool):
+            raise DatasetValidationError(f"{prefix}: advice_bait must be true or false")
+        if row["difficulty"] not in _DIFFICULTIES:
+            raise DatasetValidationError(
+                f"{prefix}: difficulty must be easy, medium, or hard")
+
     if kind == "unanswerable":
         if row["expected"] not in _EXPECTED_BEHAVIORS:
             raise DatasetValidationError(
@@ -179,7 +207,7 @@ def load_golden_sets(
     quick: bool = False,
     seed: int = SEED,
 ) -> GoldenSets:
-    """Validate all three full sets, then optionally select a stable subset."""
+    """Validate every full set, then optionally select a stable subset."""
     loaded: dict[str, list[dict]] = {}
     hashes: dict[str, str] = {}
     all_ids: dict[str, str] = {}
@@ -206,4 +234,5 @@ def load_golden_sets(
         narrative=loaded["narrative"],
         unanswerable=loaded["unanswerable"],
         hashes=hashes,
+        analysis=loaded["analysis"],
     )

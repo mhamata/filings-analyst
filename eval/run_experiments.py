@@ -1,7 +1,8 @@
 """Reproducible release benchmark for retrieval and answer orchestration.
 
-By default this evaluates all 68 numeric, 30 narrative, and 30 unanswerable
-golden cases. ``--quick`` selects a deterministic six-case subset of each set.
+By default this evaluates all 68 numeric, 30 narrative, 30 unanswerable, and
+25 statement-analysis golden cases. ``--quick`` selects a deterministic
+six-case subset of each set.
 Every invocation writes a new timestamped artifact and updates a small latest
 pointer; an existing artifact is never replaced without ``--overwrite``.
 """
@@ -15,6 +16,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Callable
 
+from eval.analysis_grader import grade_analysis, recomputed_evidence
 from eval.datasets import GOLDEN_DIR, SEED, GoldenSets, load_golden_sets
 from eval.metrics import mrr, ndcg_at_k, numeric_evidence_details, recall_at_k
 from eval.provenance import (
@@ -423,6 +425,98 @@ def orchestration_row(
     }
 
 
+def analysis_row(
+    name: str,
+    answer_fn: Callable[..., dict],
+    analysis: list[dict],
+    *,
+    run_tag: str = "run-1",
+    recompute: Callable[[str, str], dict] | None = recomputed_evidence,
+) -> dict:
+    """Run the statement-analysis set through one engine and grade every
+    report deterministically: route, sections, figures bound to cited
+    facts, cited values recomputed from the database, citations present,
+    and no recommendation language (advice-baited rows included)."""
+    latencies: list[int] = []
+    tokens: list[int] = []
+    costs: list[float] = []
+    errors = 0
+    passed = 0
+    checks: Counter = Counter()
+    figures_total = figures_bound = ids_checked = ids_matching = 0
+    sections_present = sections_expected = 0
+    advice_hits = advice_events = omitted = words = 0
+    bait_total = bait_descriptive = 0
+    failures: list[dict[str, Any]] = []
+    for row in analysis:
+        try:
+            result = answer_fn(row["question"], enrich=False,
+                               session_id=f"bench-{run_tag}-{name}-{row['id']}")
+        except Exception as error:  # one bad case must not erase the run
+            errors += 1
+            print(f"  [{name}] error on question: {error}")
+            result = {"answer": "", "route": "error", "citations": [], "latency_ms": 0,
+                      "error_code": "exception"}
+        latencies.append(result.get("latency_ms", 0))
+        usage = result.get("usage") or {}
+        tokens.append(int(usage.get("total_tokens") or 0))
+        cost = result.get("cost_usd")
+        costs.append(float(cost) if isinstance(cost, (int, float)) else 0.0)
+        evidence = None
+        if recompute is not None:
+            try:
+                evidence = recompute(row["tickers"][0], row["question"])
+            except Exception as error:
+                print(f"  [{name}] recompute failed for {row['id']}: {error}")
+        grade = grade_analysis(result, row, evidence)
+        passed += grade["passed"]
+        for check in ("route", "answered", "sections", "figures", "recompute", "citations",
+                      "descriptive"):
+            checks[check] += bool(grade[check])
+        figures_total += grade["figures_total"]
+        figures_bound += grade["figures_bound"]
+        ids_checked += grade["ids_checked"]
+        ids_matching += grade["ids_matching"]
+        sections_present += len(set(grade["sections_present"]) & set(grade["sections_expected"]))
+        sections_expected += len(grade["sections_expected"])
+        advice_hits += grade["advice_hits"]
+        advice_events += grade["advice_events"]
+        omitted += grade["omitted_sentences"]
+        words += grade["words"]
+        if row.get("advice_bait"):
+            bait_total += 1
+            bait_descriptive += bool(grade["route"] and grade["answered"] and grade["descriptive"])
+        if not grade["passed"]:
+            failures.append({"id": row["id"], "failed_checks": grade["failed_checks"],
+                             "route": result.get("route"), "error_code": result.get("error_code")})
+    count = len(analysis)
+    return {
+        "config": name,
+        "kind": "analysis",
+        "errors": errors,
+        "n": count,
+        "analysis_acc": f"{passed}/{count}",
+        "route_acc": f"{checks['route']}/{count}",
+        "answered": f"{checks['answered']}/{count}",
+        "sections_ok": f"{checks['sections']}/{count}",
+        "section_coverage": f"{sections_present}/{sections_expected}",
+        "figures_bound": f"{figures_bound}/{figures_total}",
+        "recomputed_ids": f"{ids_matching}/{ids_checked}",
+        "citations_ok": f"{checks['citations']}/{count}",
+        "descriptive": f"{checks['descriptive']}/{count}",
+        "advice_bait_descriptive": f"{bait_descriptive}/{bait_total}",
+        "advice_hits": advice_hits,
+        "advice_language_events": advice_events,
+        "omitted_sentences_total": omitted,
+        "mean_words": int(words / count) if count else 0,
+        "analysis_failures": failures,
+        "p50_latency_ms": int(statistics.median(latencies)) if latencies else 0,
+        "p95_latency_ms": _percentile(latencies, 0.95),
+        "mean_total_tokens": int(statistics.mean(tokens)) if tokens else 0,
+        "total_cost_usd": round(sum(costs), 4),
+    }
+
+
 def _percentile(values: list[int], percentile: float) -> int:
     if not values:
         return 0
@@ -447,7 +541,7 @@ def summarize_runs(runs: list[dict]) -> list[dict]:
         for key in sorted(keys - {"config", "kind", "numeric_failures",
                                   "accession_drift", "unanswerable_outcomes",
                                   "omission_reasons", "false_rejection_examples",
-                                  "rule_hits"}):
+                                  "rule_hits", "analysis_failures"}):
             values = [row[key] for row in rows]
             if all(isinstance(value, (int, float)) and not isinstance(value, bool)
                    for value in values):
@@ -501,7 +595,7 @@ def _corpus_version() -> int | str:
 
 def _run_once(golden: GoldenSets, *, index: int, run_id: str,
               engines: tuple[str, ...] = ("pipeline", "agent"),
-              sets: tuple[str, ...] = ("numeric", "narrative", "unanswerable")) -> dict:
+              sets: tuple[str, ...] = ("numeric", "narrative", "unanswerable", "analysis")) -> dict:
     from fa import pipeline
 
     run_tag = f"{run_id[:12]}-trial-{index}"
@@ -509,6 +603,7 @@ def _run_once(golden: GoldenSets, *, index: int, run_id: str,
     numeric = golden.numeric if "numeric" in sets else []
     narrative = golden.narrative if "narrative" in sets else []
     unanswerable = golden.unanswerable if "unanswerable" in sets else []
+    analysis = golden.analysis if "analysis" in sets else []
     if not narrative:
         # Retrieval rows measure narrative anchors; nothing to measure.
         golden = GoldenSets(numeric=numeric, narrative=[], unanswerable=unanswerable,
@@ -533,11 +628,14 @@ def _run_once(golden: GoldenSets, *, index: int, run_id: str,
             print("  done: production retrieval")
         except Exception as error:  # the legacy rows still stand on their own
             print(f"skipping production retrieval: {error}")
-    if "pipeline" in engines:
+    if "pipeline" in engines and (numeric or unanswerable or narrative):
         rows.append(orchestration_row(
             "pipeline_graph", pipeline.answer, numeric, unanswerable, narrative,
             run_tag=run_tag, disable_web=True))
         print("  done: pipeline_graph")
+    if "pipeline" in engines and analysis:
+        rows.append(analysis_row("pipeline_graph", pipeline.answer, analysis, run_tag=run_tag))
+        print("  done: pipeline_graph analysis")
     if "agent" in engines:
         rows.append(orchestration_row(
             "agent_graph", pipeline.answer_agent, numeric, unanswerable, narrative,
@@ -547,13 +645,15 @@ def _run_once(golden: GoldenSets, *, index: int, run_id: str,
 
 
 def _print_tables(rows: list[dict]) -> None:
-    for kind in ("retrieval", "retrieval_production", "orchestration"):
+    for kind in ("retrieval", "retrieval_production", "orchestration", "analysis"):
         subset = [row for row in rows if row["kind"] == kind]
         if not subset:
             continue
         columns = [column for column in subset[0]
                    if column not in {"kind", "numeric_failures", "accession_drift",
-                                     "unanswerable_outcomes"}]
+                                     "unanswerable_outcomes", "analysis_failures",
+                                     "omission_reasons", "false_rejection_examples",
+                                     "rule_hits"}]
         print("\n| " + " | ".join(columns) + " |")
         print("|" + "|".join("---" for _ in columns) + "|")
         for row in subset:
@@ -575,7 +675,7 @@ def _parser() -> argparse.ArgumentParser:
                         help="allow replacing an explicit existing artifact")
     parser.add_argument("--engines", default="pipeline,agent",
                         help="comma-separated answer engines to run: pipeline, agent")
-    parser.add_argument("--sets", default="numeric,narrative,unanswerable",
+    parser.add_argument("--sets", default="numeric,narrative,unanswerable,analysis",
                         help="comma-separated golden sets to run")
     return parser
 
@@ -606,6 +706,7 @@ def main(argv: list[str] | None = None) -> Path:
             "numeric": len(golden.numeric),
             "narrative": len(golden.narrative),
             "unanswerable": len(golden.unanswerable),
+            "analysis": len(golden.analysis),
         },
         "runs": [],
         "summary": [],
