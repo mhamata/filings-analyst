@@ -270,3 +270,10 @@ def test_notes_summarise_derived_quarters_and_skip_optional_lines(apple):
         "(every income statement line for Q4 2024, Q4 2025")
     assert not any("net interest income" in note for note in analysis.notes)
     assert not any("provision for credit losses" in note for note in analysis.notes)
+
+
+def test_cash_plus_marketable_securities_is_a_derived_amount(apple):
+    _tables, analysis = apple
+    fact = _find(analysis, "cash_and_securities", "Q3 2026")
+    assert fact["unit"] == "USD" and fact["op"] == "sum" and len(fact["inputs"]) == 2
+    assert "cash and marketable securities" in fact["aliases"]

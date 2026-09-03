@@ -166,3 +166,34 @@ def test_demo_mode_answers_an_analysis_question_with_a_report():
     assert any(c["n"] == "D3" for c in result["citations"])
     assert "Synthetic demo fixture" in result["answer"]
     assert demo_data.answer("What was Apple's revenue last quarter?")["route"] != "analysis"
+
+
+def test_facts_table_rows_carry_the_anchors_the_chips_link_to():
+    html = report.sources_table_html(REPORT, "answer-1-source")
+    assert '<tr id="answer-1-source-f5">' in html and '<tr id="answer-1-source-f8">' in html
+
+
+def test_report_source_cards_show_passages_and_computed_figures_not_cells(monkeypatch):
+    rendered = []
+
+    class _Column:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    monkeypatch.setattr(components.st, "markdown", lambda body, **_kwargs: rendered.append(body))
+    monkeypatch.setattr(components.st, "columns", lambda n, **_kwargs: [_Column() for _ in range(n)])
+    monkeypatch.setattr(components.st, "caption", lambda text, **_kwargs: None)
+    monkeypatch.setattr(components.st, "altair_chart", lambda chart, **_kwargs: None)
+    components.answer_card({
+        "answer": "Headline:\nRevenue for Q3 2026 was $109.4 billion. [F8] Gross margin was 50.1%. [D171]",
+        "route": "analysis", "tickers": ["AAPL"], "can_rate": False, "report": REPORT,
+        "citations": [{"n": "F8", "company": "Apple Inc.", "url": "https://www.sec.gov/x", "snippet": "revenue"},
+                      {"n": "D171", "company": "Apple Inc.", "url": "https://www.sec.gov/x", "snippet": "margin"}],
+    }, index=1)
+    sources = next(body for body in rendered if "fa-sources" in body)
+    assert "[D171]" in sources and "[F8]" not in sources
+    assert "1 passage from" in sources
+    assert any('<tr id="answer-1-source-f8">' in body for body in rendered)

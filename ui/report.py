@@ -174,8 +174,9 @@ def report_charts(report: dict, palette: dict) -> list[tuple[str, alt.Chart]]:
     return charts
 
 
-def sources_table_html(report: dict) -> str:
-    """Every statement cell behind the report, with its filing identity."""
+def sources_table_html(report: dict, anchor_prefix: str = "source") -> str:
+    """Every statement cell behind the report, with its filing identity.
+    Each row carries the anchor a [F#] chip in the narrative links to."""
     sources = report.get("sources") or []
     if not sources:
         return ""
@@ -190,8 +191,9 @@ def sources_table_html(report: dict) -> str:
         if row.get("derived"):
             derived = (" · derived from year-to-date" if row.get("derived_from") == "year_to_date"
                        else " · derived Q4")
+        marker_slug = str(row.get("evidence_id") or "").lower()
         body.append(
-            "<tr>"
+            f'<tr id="{safety.escape(anchor_prefix)}-{safety.escape(marker_slug)}">'
             f'<td class="id">{safety.escape(str(row.get("evidence_id")))}</td>'
             f'<td>{safety.escape(str(row.get("label") or ""))}</td>'
             f'<td>{safety.escape(str(row.get("period_label") or row.get("end") or ""))}</td>'

@@ -380,11 +380,13 @@ def test_report_headings_stand_on_their_own_line():
              "- Margins and cost structure: Gross margin was 46.5% in Q3 2026. [D7]\n"
              "Data notes:\nA note.")
     fixed = graph._normalize_report_headings(draft)
-    assert fixed.splitlines()[0] == "Headline:"
-    assert fixed.splitlines()[1] == "Apple's income statement shows growth. [5]"
-    assert "Trend: [5]" in fixed.splitlines()          # a bare heading keeps its marker line
-    assert "Margins and cost structure:\nGross margin was 46.5% in Q3 2026. [D7]" in fixed
-    assert fixed.endswith("Data notes:\nA note.")
+    lines = [line for line in fixed.splitlines() if line.strip()]
+    assert lines[0] == "Headline:"
+    assert lines[1] == "Apple's income statement shows growth. [5]"
+    assert lines[2] == "Trend:"                        # a heading carries no markers
+    assert lines[3] == "Revenue rose. [F1]"
+    assert lines[4:6] == ["Margins and cost structure:", "Gross margin was 46.5% in Q3 2026. [D7]"]
+    assert lines[-2:] == ["Data notes:", "A note."]
 
 
 def test_the_analysis_repair_brief_carries_the_whole_report(staged):
@@ -415,3 +417,73 @@ def test_a_merged_passage_sentence_removed_by_the_narrative_verifier_is_removed_
     assert "hats" not in result["answer"]
     assert result["omitted_sentences"] == 2
     assert "higher net sales of iPhone and Services. [3]" in result["answer"]
+
+
+# ------------------------------------------------ benchmark round-one fixes --
+
+def test_headings_written_mid_line_move_to_their_own_line_without_markers():
+    draft = ("Gross margin was 67.2% in Q4 2026. [D68] Trend: [D65] [D64] The pattern was mostly "
+             "downward. [D65] What management says: [1] Management said margins fell. [1] Data notes: [F66]")
+    fixed = graph._normalize_report_headings(draft)
+    assert fixed == ("Gross margin was 67.2% in Q4 2026. [D68]\n\nTrend:\nThe pattern was mostly "
+                     "downward. [D65]\n\nWhat management says:\nManagement said margins fell. [1]\n\nData notes:")
+
+
+def test_the_parser_never_attaches_a_fact_marker_to_a_heading():
+    content = json.dumps({"sentences": [
+        {"text": "Trend:", "citations": ["D65", "D64"]},
+        {"text": "Revenue rose 16% in Q3 2026.", "citations": ["D4"]},
+        {"text": "What management says:", "citations": [1]},
+        {"text": "Management said margins fell.", "citations": [1]}]})
+    prose, _quotes = graph._parse_structured_draft(content)
+    assert prose == ("Trend:\n\nRevenue rose 16% in Q3 2026. [D4]\n\nWhat management says: [1]\n\n"
+                     "Management said margins fell. [1]")
+
+
+def test_a_summary_sentence_without_a_figure_needs_its_lines_but_not_every_period(staged):
+    ocf_now = _fact(staged, "operating_cash_flow", "Q3 2026")
+    ocf_then = _fact(staged, "operating_cash_flow", "Q4 2024")
+    fcf = _derived(staged, "free_cash_flow", "Q3 2026")
+    draft = ("Headline:\nAcross the eight-quarter span, net cash from operating activities stayed positive "
+             f"every quarter and free cash flow stayed positive through Q3 2026. [{ocf_now['evidence_id']}] "
+             f"[{ocf_then['evidence_id']}] [{fcf['evidence_id']}]")
+    result = graph._verify_analysis(_state(staged, draft))
+    assert result["verification_failed"] is False and result["omitted_sentences"] == 0
+
+
+def test_a_line_named_in_the_previous_sentence_carries_to_the_next(staged):
+    now = _derived(staged, "gross_margin", "Q3 2026")
+    then = _derived(staged, "gross_margin", "Q3 2025")
+    draft = (f"Headline:\nGross margin was {_pct(now)} in Q3 2026. [{now['evidence_id']}]\n"
+             f"It was {_pct(then)} in Q3 2025. [{then['evidence_id']}]\n"
+             f"Revenue was {_pct(then)} in Q3 2025. [{then['evidence_id']}]")
+    result = graph._verify_analysis(_state(staged, draft))
+    assert f"It was {_pct(then)} in Q3 2025." in result["answer"]
+    assert "Revenue was" not in result["answer"]       # a different line breaks the carry
+
+
+def test_an_amount_rounded_faithfully_at_its_shown_precision_binds():
+    fact = {"unit": "USD", "value": 430_000_000.0}
+    claim = {"kind": "USD", "value": 0.4e9, "text": "$0.4 billion", "start": 0}
+    assert graph._analysis_claim_supported(claim, fact, "$0.4 billion in FY2021")
+    assert not graph._analysis_claim_supported(
+        {"kind": "USD", "value": 0.5e9, "text": "$0.5 billion", "start": 0}, fact, "$0.5 billion")
+    assert graph._analysis_claim_supported(
+        {"kind": "USD", "value": 1.0e9, "text": "$1.0 billion", "start": 0}, {"unit": "USD", "value": 1_040_000_000.0}, "x")
+
+
+def test_a_heading_with_stray_markers_is_kept_not_withheld(staged):
+    draft = _good_draft(staged).replace("Data notes:", "Data notes: [F66] [D64]")
+    result = graph._verify_analysis(_state(staged, draft))
+    assert result["omitted_sentences"] == 0
+    assert "Data notes:" in result["answer"]
+
+
+def test_finish_keeps_every_cited_cell_of_a_long_report(staged):
+    results = staged["facts_payload"]["per_company"][0]["results"]
+    ids = [r["evidence_id"] for r in results[:60]]
+    draft = "Headline:\n" + " ".join(f"Revenue for {r['period_label']} was stated. [{r['evidence_id']}]"
+                                     for r in results[:60])
+    out = graph.finish({**_state(staged, draft), "answer": draft, "report": staged["report"],
+                        "verification_failed": False, "blocks": []})
+    assert {c["n"] for c in out["citations"]} >= set(ids)

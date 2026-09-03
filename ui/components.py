@@ -1137,6 +1137,10 @@ def answer_card(result: dict, index: int) -> None:
         st.markdown(f'<div class="fa-web-empty">{safety.escape(note)}</div>',
                     unsafe_allow_html=True)
 
+    if report and not result.get("is_synthetic"):
+        # Statement cells are listed in the facts table below; the cards
+        # show the passages and the computed figures.
+        citations = [c for c in citations if not str(c.get("n") or "").upper().startswith("F")]
     if citations:
         source_label = "Illustrative demo fixtures" if result.get("is_synthetic") else "Sources"
         same_filing = _same_filing_markers(citations)
@@ -1154,7 +1158,7 @@ def answer_card(result: dict, index: int) -> None:
             + "</div>",
             unsafe_allow_html=True)
     if report and not result.get("is_synthetic"):
-        facts_table = report_card.sources_table_html(report)
+        facts_table = report_card.sources_table_html(report, source_prefix)
         if facts_table:
             st.markdown(facts_table, unsafe_allow_html=True)
 

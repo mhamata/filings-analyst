@@ -170,7 +170,10 @@ settings = Settings(
     enrich_cache_ttl_seconds=float(os.environ.get("ENRICH_CACHE_TTL_SECONDS", "21600")),
     watcher_active_days=int(os.environ.get("WATCHER_ACTIVE_DAYS", "7")),
     public_ingest_filing_limit=int(os.environ.get("PUBLIC_INGEST_FILING_LIMIT", "0")),
-    answer_max_input_tokens=int(os.environ.get("ANSWER_MAX_INPUT_TOKENS", "150000")),
+    # A three-statement report sends about 16k to 28k prompt tokens per
+    # generation and may draft, fall back to prose, and repair once; the
+    # budget still stops a runaway loop.
+    answer_max_input_tokens=int(os.environ.get("ANSWER_MAX_INPUT_TOKENS", "250000")),
     answer_max_model_calls=int(os.environ.get("ANSWER_MAX_MODEL_CALLS", "16")),
     response_cache_enabled=_boolean("RESPONSE_CACHE_ENABLED", True),
     response_cache_ttl_seconds=int(

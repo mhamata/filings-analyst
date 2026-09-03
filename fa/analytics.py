@@ -361,6 +361,19 @@ def _amount_facts(grid: _Grid) -> tuple[list[DerivedFact], dict[tuple[str, str],
                                   "returned to shareholders"))
             out.append(fact)
             index[("capital_returned", period_label)] = fact
+        cash, securities = grid.cell("cash", period_label), grid.cell("marketable_securities", period_label)
+        if cash is not None and securities is not None:
+            fact = _fact(grid, "cash_and_securities", "cash and marketable securities", "amount",
+                         float(cash["value"]) + float(securities["value"]), "USD",
+                         "cash and cash equivalents + marketable securities (current)", "sum",
+                         [cash["evidence_id"], securities["evidence_id"]], period_label,
+                         aliases=("cash and marketable securities", "cash and securities",
+                                  "cash plus marketable securities", "cash and investments",
+                                  "cash, cash equivalents and marketable securities",
+                                  "cash and equivalents plus marketable securities",
+                                  "liquid funds", "liquidity balances", "cash and short-term investments"))
+            out.append(fact)
+            index[("cash_and_securities", period_label)] = fact
         long_term, current = grid.cell("long_term_debt", period_label), grid.cell("debt_current", period_label)
         paper = grid.cell("commercial_paper", period_label)
         parts = [cell for cell in (long_term, current, paper) if cell is not None]

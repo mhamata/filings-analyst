@@ -276,7 +276,13 @@ Rules for this report:
   percentage points wider than a year earlier [D171] [D190]" both pass; a
   label copied verbatim ("revenue growth, year over year for Q3 2026 was")
   is not required.
-- Hyphen bullets are allowed inside a section. Aim for 350 to 650 words.
+- Hyphen bullets are allowed inside a section. Aim for 350 to 700 words
+  and never exceed 800. Always use the section headings, even for a narrow
+  question. Write amounts below one billion in millions ($430.0 million),
+  never as a fraction of a billion.
+- If the question also asks for a recommendation, a valuation, a rating, or
+  a view on the stock, write the descriptive report and say in one sentence
+  that the filings do not support a recommendation or valuation.
 """
 
 REWRITE_SYSTEM = """Rewrite the user's follow-up as one standalone question about
@@ -533,7 +539,7 @@ ENRICH_ON_PARTIAL: ContextVar = ContextVar("enrich_on_partial", default=None)
 
 # A seven-section report with per-sentence quotes and figures needs more
 # room than a one-figure answer; the cap is lifted for the analysis route only.
-ANALYSIS_MAX_OUTPUT_TOKENS = 4500
+ANALYSIS_MAX_OUTPUT_TOKENS = 8000
 # The repair brief carries the whole report back to the model.
 ANALYSIS_REPAIR_DRAFT_CHARS = 14000
 
@@ -911,11 +917,16 @@ def analyze(state: AnswerState) -> dict:
     # the question's words as much as by the model; advice, predictions, and
     # future periods stay refused; a transcript request stays a transcript
     # refusal.
+    # The model's own scope call does not decide this: an analysis request
+    # that names an ingested company is answered descriptively even when it
+    # also fishes for a recommendation; the deterministic advice and
+    # future-period checks remain the refusal boundary, and the verifier
+    # withholds any recommendation sentence.
     wants_analysis = (analysis_intent(question) or analysis.get("route") == "analysis")
     if (wants_analysis and analysis.get("tickers") and not call_only
+            and not analysis.get("not_ingested_ticker") and not analysis.get("console_redirect")
             and not _INVESTMENT_ADVICE_RE.search(question)
-            and not _question_requests_future_period(question)
-            and analysis.get("route") not in ("out_of_scope",)):
+            and not _question_requests_future_period(question)):
         if analysis.get("route") != "analysis":
             rule_events.record("route_guard", "pass", question, token=analysis.get("route"),
                                reason="statement analysis intent routed to analysis",
@@ -2372,25 +2383,33 @@ def _facts_for_prompt(payload: dict) -> dict:
 
 _REPORT_HEADINGS = ("Headline", "Trend", "Margins and cost structure", "Cash and balance sheet",
                     "What management says", "What the filings flag", "Data notes")
+_HEADING_ALTERNATION = "|".join(re.escape(h) for h in _REPORT_HEADINGS)
 _REPORT_HEADING_RE = re.compile(
-    r"(?m)^[ \t]*(?:[-*\u2022]\s*)?(?P<heading>" + "|".join(re.escape(h) for h in _REPORT_HEADINGS)
-    + r")[ \t]*:[ \t]*(?P<markers>(?:\[(?:F|D)?\d+\][ \t]*)*)(?P<rest>\S.*)?$")
+    r"(?m)(?:^[ \t]*|(?<=[.!?\]])[ \t]+)(?:[-*\u2022][ \t]*)?(?P<heading>"
+    + _HEADING_ALTERNATION
+    + r")[ \t]*:[ \t]*(?P<markers>(?:\[(?:F|D|W)?\d+\][ \t]*)*)"
+    # the sentence that followed, up to the next heading on the same line
+    + r"(?P<rest>(?:(?![ \t]*\b(?:" + _HEADING_ALTERNATION + r")[ \t]*:)[^\n])*)")
 
 
 def _normalize_report_headings(draft: str) -> str:
-    """A section heading stands on its own line. The model sometimes writes
-    the heading and the first sentence as one item ("Headline: Revenue
-    rose ..."); the sentence moves to the next line and keeps its markers."""
+    """A section heading stands on its own line with no markers. The model
+    writes headings mid-line ("... [D68] Trend: [D65] The pattern ...") or
+    as one item with the first sentence ("Headline: Revenue rose ..."); the
+    heading moves to its own line, its markers are dropped (a heading names
+    nothing), and the sentence that followed keeps its own markers."""
     def split(match: re.Match) -> str:
         heading = match.group("heading")
         markers = (match.group("markers") or "").strip()
         rest = (match.group("rest") or "").strip()
-        head = f"{heading}:" + (f" {markers}" if markers and not rest else "")
+        head = f"\n\n{heading}:\n"
         if not rest:
             return head
-        missing = [m for m in re.findall(r"\[(?:F|D)?\d+\]", markers) if m not in rest]
-        return f"{head}\n{rest}" + (" " + " ".join(missing) if missing else "")
-    return _REPORT_HEADING_RE.sub(split, draft)
+        block_markers = [m for m in re.findall(r"\[\d+\]", markers) if m not in rest]
+        return head + rest + (" " + " ".join(block_markers) if block_markers else "")
+    text = _REPORT_HEADING_RE.sub(split, draft)
+    text = re.sub(r"[ \t]+\n", "\n", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
 def _format_evidence_value(value: float, unit: str) -> str:
@@ -2514,6 +2533,7 @@ def _parse_structured_draft(content: str, figures_out: dict | None = None
     if not isinstance(sentences, list) or not sentences:
         return None
     prose = ""
+    last_was_heading = False
     quotes_by_key: dict[str, list[dict]] = {}
     for item in sentences:
         if isinstance(item, str):
@@ -2523,8 +2543,14 @@ def _parse_structured_draft(content: str, figures_out: dict | None = None
         text = " ".join(str(item.get("text") or "").split())
         if not text:
             continue
+        # A heading is recognised before its markers are attached; a fact
+        # marker on a heading names nothing and is dropped (a block marker
+        # stays, since it scopes the list items under a cited heading).
+        is_heading = text.endswith(":")
         for citation in item.get("citations") or []:
             marker = str(citation).strip().strip("[]").upper()
+            if is_heading and marker[:1] in ("F", "D"):
+                continue
             if re.fullmatch(r"[FD]\d+|\d+", marker) and f"[{marker}]" not in text.upper():
                 text = f"{text} [{marker}]"
         quotes = [
@@ -2547,10 +2573,11 @@ def _parse_structured_draft(content: str, figures_out: dict | None = None
                 figures_out[_sentence_key(text)] = figures
         if text.startswith("- "):
             prose += ("\n" if prose else "") + text
-        elif text.endswith(":"):
+        elif is_heading:
             prose += ("\n\n" if prose else "") + text
         else:
-            prose += ("\n\n" if prose.endswith(":") else " " if prose else "") + text
+            prose += ("\n\n" if last_was_heading else " " if prose else "") + text
+        last_was_heading = is_heading
     prose = prose.strip()
     return (prose, quotes_by_key) if prose else None
 
@@ -3075,7 +3102,8 @@ def _analysis_claim_supported(claim: dict, fact: dict, sentence: str) -> bool:
     if unit == "USD":
         if kind not in ("USD", "scaled"):
             return False
-        return _value_matches(claim["value"], fact_value, claim["text"])
+        return (_value_matches(claim["value"], fact_value, claim["text"])
+                or _faithfully_rounded(claim, fact_value))
     if unit == "USD/shares":
         if kind not in ("USD/shares", "USD"):
             return False
@@ -3085,6 +3113,24 @@ def _analysis_claim_supported(claim: dict, fact: dict, sentence: str) -> bool:
             return False
         return _value_matches(claim["value"], fact_value, claim["text"])
     return False
+
+
+def _faithfully_rounded(claim: dict, fact_value: float) -> bool:
+    """"$0.4 billion" for 430,000,000: the claim is exactly the fact rounded
+    at the precision and scale it shows. The reader sees the precision, so
+    the rounding is not hidden, unlike a tolerance stretched by scale."""
+    text = str(claim.get("text") or "")
+    scale_word = re.search(r"(trillion|billion|million|thousand|tn|bn|mm|b|m|k)\b", text, re.IGNORECASE)
+    if not scale_word:
+        return False
+    scale = _SCALE[scale_word.group(1).lower()]
+    digits = re.search(r"\d+(?:\.(\d+))?", text)
+    decimals = len(digits.group(1)) if digits and digits.group(1) else 0
+    try:
+        shown = float(claim["value"]) / scale
+    except (TypeError, ValueError, ZeroDivisionError):
+        return False
+    return round(fact_value / scale, decimals) == round(shown, decimals)
 
 
 def _count_claim_supported(sentence: str, fact: dict) -> bool:
@@ -3103,15 +3149,24 @@ def _count_claim_supported(sentence: str, fact: dict) -> bool:
         for word, number in _COUNT_WORDS.items() if number == expected)
 
 
+def _fact_key(fact: dict) -> str:
+    return str(fact.get("key") or fact.get("metric") or "")
+
+
 def _analysis_sentence_problems(sentence: str, evidence: dict[str, dict],
                                 values: dict[str, float], blocks: list[dict],
-                                require_company: bool) -> list[tuple[str, str, str]]:
+                                require_company: bool,
+                                carried_keys: set[str] | None = None) -> list[tuple[str, str, str]]:
     """(rule, problem, token) for every check a fact- or derived-cited
     sentence fails. Every figure must be a cited fact's value in that fact's
-    unit; every cited fact must be named (line or ratio) and dated (period)
-    in the sentence; a derived fact must recompute from its inputs."""
+    unit; every cited fact must be named (line or ratio) in the sentence or
+    in the sentence before it (carried_keys); a sentence that states a
+    figure must name the period of every fact it cites; a derived fact must
+    recompute from its inputs."""
     problems: list[tuple[str, str, str]] = []
     markers = [m.group(1).upper() for m in _EVIDENCE_MARKER_RE.finditer(sentence)]
+    claims = _analysis_claims(sentence)
+    carried_keys = carried_keys or set()
     facts = []
     for fact_id in markers:
         fact = evidence.get(fact_id)
@@ -3125,11 +3180,11 @@ def _analysis_sentence_problems(sentence: str, evidence: dict[str, dict],
             problems.append(("fact_identity", f"[{fact_id}] has incomplete filing identity", fact_id))
         if require_company and not _company_mentioned(sentence, fact):
             problems.append(("fact_company", f"[{fact_id}] does not name {fact.get('ticker')}", fact_id))
-        if not _analysis_label_mentioned(sentence, fact):
+        if not _analysis_label_mentioned(sentence, fact) and _fact_key(fact) not in carried_keys:
             problems.append(("derived_inputs" if derived else "fact_metric",
                              f"[{fact_id}] does not name line item {fact.get('label') or fact.get('metric')}",
                              fact_id))
-        if not _analysis_period_mentioned(sentence, fact):
+        if claims and not _analysis_period_mentioned(sentence, fact):
             problems.append(("derived_period" if derived else "fact_period",
                              f"[{fact_id}] does not name period {fact.get('period_label') or fact.get('end')}",
                              fact_id))
@@ -3145,7 +3200,7 @@ def _analysis_sentence_problems(sentence: str, evidence: dict[str, dict],
             elif str(fact.get("unit")) == "periods" and not _count_claim_supported(sentence, fact):
                 problems.append(("derived_value",
                                  f"[{fact_id}] count {int(round(stated))} is not stated", fact_id))
-    for claim in _analysis_claims(sentence):
+    for claim in claims:
         if any(_analysis_claim_supported(claim, fact, sentence) for _id, fact, _d in facts):
             continue
         if re.search(r"\[\d+\]", sentence) and _context_supports_claim(claim["text"], sentence, blocks):
@@ -3213,6 +3268,7 @@ def _verify_analysis(state: AnswerState) -> dict:
     narrative_subset: list = []
     advice_hit = False
     evidence_sentences = 0
+    carried_keys: set[str] = set()   # lines named by the previous fact sentence
 
     def withhold(match, sentence: str, reasons: list[str], plain: str) -> None:
         dropped_spans.append(match.span())
@@ -3227,15 +3283,17 @@ def _verify_analysis(state: AnswerState) -> dict:
         if not sentence:
             continue
         plain = re.sub(r"\[(?:F|D|W)?\d+\]", "", sentence).strip(" -\t")
+        if plain.endswith(":"):
+            # A heading names nothing; its markers, if any, are ignored.
+            carried_keys = set()
+            narrative_subset.append(sentence_match)
+            continue
         if _citation_only_sentence(sentence):
             reason = "a citation line carried no sentence"
             unsupported.append(reason)
             _event("citation_only_sentence", "fail", sentence, blocks, token=sentence[:40],
                    reason="markers without any words")
             withhold(sentence_match, sentence, [reason], sentence)
-            continue
-        if plain.endswith(":") and not _EVIDENCE_MARKER_RE.search(sentence):
-            narrative_subset.append(sentence_match)
             continue
         advice = _ADVICE_LANGUAGE_RE.search(plain)
         if advice:
@@ -3256,7 +3314,13 @@ def _verify_analysis(state: AnswerState) -> dict:
                 _event("citation_known", "fail", sentence, None,
                        token=", ".join(f"[{n}]" for n in invalid),
                        reason="citation marker names no context block")
-            problems = _analysis_sentence_problems(sentence, evidence, values, blocks, require_company)
+            problems = _analysis_sentence_problems(sentence, evidence, values, blocks,
+                                                   require_company, carried_keys)
+            # Only a sentence that passed lends its named lines to the next.
+            cited_now = [evidence[m.group(1).upper()] for m in _EVIDENCE_MARKER_RE.finditer(sentence)
+                         if m.group(1).upper() in evidence]
+            carried_keys = set() if problems else {
+                _fact_key(fact) for fact in cited_now if _analysis_label_mentioned(sentence, fact)}
             for rule, problem, token in problems:
                 _event(rule, "fail", sentence, None, token=str(token)[:60], reason=problem[:300])
                 reasons.append(problem)
@@ -3272,6 +3336,7 @@ def _verify_analysis(state: AnswerState) -> dict:
                 unsupported.extend(reasons)
                 withhold(sentence_match, sentence, reasons, plain)
             continue
+        carried_keys = set()
         if not re.search(r"\[\d+\]", sentence) and " ".join(plain.casefold().split()).rstrip(".") in notes:
             continue   # a data note copied from the payload needs no marker
         narrative_subset.append(sentence_match)
@@ -6974,7 +7039,9 @@ def finish(state: AnswerState) -> dict:
     tier = (1 if 1 in used_tiers else 2 if 2 in used_tiers else None) \
         if used_facts else None
     is_analysis = bool(payload) and (state.get("analysis") or {}).get("route") == "analysis"
-    fact_cap = 40 if is_analysis else 8
+    # A report cites every cell and computed figure it states; the UI lists
+    # cells in a table, so the count is bounded only by the report itself.
+    fact_cap = 200 if is_analysis else 8
     if used_facts:
         for company, r in used[:fact_cap]:
             citation = fact_citation(company, r)

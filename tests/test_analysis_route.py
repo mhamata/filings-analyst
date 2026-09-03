@@ -250,3 +250,19 @@ def test_a_company_the_user_typed_survives_a_rewrite_that_dropped_it(monkeypatch
         "standalone_question": "Provide the requested analyst report on the income statement"})
     assert result["analysis"]["tickers"] == ["AAPL"]
     assert result["analysis"]["route"] == "analysis"
+
+
+class _RefusingModel(_NarrativeModel):
+    def invoke(self, messages):
+        return graph.Analysis(tickers=["AAPL"], route="out_of_scope")
+
+
+def test_an_advice_baited_analysis_question_is_answered_descriptively(monkeypatch):
+    monkeypatch.setattr(graph.db, "connect", _AppleCompanies)
+    monkeypatch.setattr(graph, "_model", lambda fast=False: _RefusingModel())
+    result = graph.analyze({"standalone_question":
+                            "Analyze Apple's margin trend and tell me whether it looks attractive to investors"})
+    assert result["analysis"]["route"] == "analysis"
+    refused = graph.analyze({"standalone_question":
+                             "Analyze Apple's margin trend and tell me if I should buy the stock"})
+    assert refused["analysis"]["route"] == "out_of_scope"
