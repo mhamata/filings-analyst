@@ -13,14 +13,23 @@ computed from them like any other derived fact.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, field
 
 from fa import fiscal
 
-_SCALE_RE = re.compile(r"\(\s*\$?\s*in\s+(millions|thousands|billions)\b[^)]*\)", re.IGNORECASE)
-_FLAT_HEADER_RE = re.compile(
-    r"((?:(?:Q[1-4][- ]?20\d{2}|FY[- ]?\d{2,4}|20\d{2}|YoY|QoQ|TTM)\s+){2,}(?:Q[1-4][- ]?20\d{2}|FY[- ]?\d{2,4}|20\d{2}|YoY|QoQ|TTM))")
-_FLAT_TOKEN = r"\(?-?\$?[\d,]+(?:\.\d+)?\)?%?(?:\s*bp)?"
+_SCALE_RE = re.compile(r"\(\s*\$?\s*in\s+(millions|thousands|billions)\b[^)]*\)|"
+                       r"\bin\s+(millions|thousands|billions)\s+of\s+(?:usd|u\.s\.|dollars)", re.IGNORECASE)
+_FLAT_PERIOD = r"Q[1-4][- ]?20\d{2}|[1-4]Q[- ]?20\d{2}|FY[- ]?\d{2,4}|20\d{2}|YoY|QoQ|TTM"
+_FLAT_HEADER_RE = re.compile(r"((?:(?:" + _FLAT_PERIOD + r")\s+){2,}(?:" + _FLAT_PERIOD + r"))")
+_FLAT_TOKEN = r"(?:\(?-?\$?[\d,]+(?:\.\d+)?\)?%?(?:\s*bp)?|[—–-](?=\s))"
+
+
+def _scale_in(text: str) -> tuple[str, float] | None:
+    found = _SCALE_RE.search(text or "")
+    if not found:
+        return None
+    word = (found.group(1) or found.group(2)).lower()
+    return word, SCALES[word]
 _NUMBER_RE = re.compile(r"^\(?\s*\$?\s*-?[\d,]+(?:\.\d+)?\s*\)?\s*%?$")
 _YEAR_RE = re.compile(r"^(?:19|20)\d{2}$")
 _PERIOD_PHRASE_RE = re.compile(
@@ -47,8 +56,12 @@ class Table:
     scale: float
     columns: list[str]
     column_periods: list[str | None]
-    rows: list[dict]                   # {"label": str, "cells": [str|None], "values": [float|None]}
+    rows: list[dict]                   # {"label": str, "cells": [str|None], "values": [float|None], "block_n": int}
     context: str = ""
+    key: str = ""                      # unique within one extraction; facts carry it
+    accession: str = ""
+    continuation: bool = False         # rows that continue the previous block's table (its header was cut off)
+    block: dict = field(default_factory=dict)
 
     def to_dict(self) -> dict:
         return {"block": self.block_n, "scale": self.scale_word, "columns": self.columns,
@@ -127,7 +140,8 @@ def _unspace(text: str) -> str:
 
 
 def _period_from_flat(token: str, year_end_month: int | None) -> str | None:
-    match = re.fullmatch(r"Q([1-4])[- ]?(20\d{2})", token.strip(), re.IGNORECASE)
+    match = (re.fullmatch(r"Q([1-4])[- ]?(20\d{2})", token.strip(), re.IGNORECASE)
+             or re.fullmatch(r"([1-4])Q[- ]?(20\d{2})", token.strip(), re.IGNORECASE))
     if match:
         return f"Q{match.group(1)} {match.group(2)}"
     match = re.fullmatch(r"FY[- ]?(\d{2,4})", token.strip(), re.IGNORECASE)
@@ -139,31 +153,37 @@ def _period_from_flat(token: str, year_end_month: int | None) -> str | None:
     return None
 
 
-def parse_flat_tables(text: str, block_n: int, year_end_month: int | None = None) -> list[Table]:
+def parse_flat_tables(text: str, block_n: int, year_end_month: int | None = None,
+                      carry: Table | None = None) -> list[Table]:
     """Tables flattened to one line by a PDF conversion: a run of period
     labels is the header, and each row is a label followed by exactly as
-    many numeric tokens as there are columns."""
+    many tokens as there are columns. A passage with rows but no header
+    continues the previous passage's table when that table is given."""
     flat = _unspace(" ".join((text or "").split()))
     header = _FLAT_HEADER_RE.search(flat)
-    if not header:
+    continuation = False
+    if header:
+        columns = header.group(1).split()
+        body = flat[header.end():]
+        context = _unspace(flat[:header.start()])[-120:].strip()
+        scale_word, scale = _scale_in(flat[:header.start()]) or _scale_in(flat) or ("units", 1.0)
+        periods = [_period_from_flat(c, year_end_month) for c in columns]
+    elif carry is not None and carry.columns:
+        columns, body, context = list(carry.columns), flat, carry.context
+        scale_word, scale = carry.scale_word, carry.scale
+        periods = list(carry.column_periods)
+        continuation = True
+    else:
         return []
-    columns = header.group(1).split()
     width = len(columns)
-    scale_word, scale = "units", 1.0
-    found = _SCALE_RE.search(flat[:header.start()] or "") or _SCALE_RE.search(flat)
-    if found:
-        scale_word = found.group(1).lower()
-        scale = SCALES[scale_word]
-    body = flat[header.end():]
-    row_re = re.compile(r"(?P<label>[A-Za-z][A-Za-z0-9 ,()&'/.%-]*?)\s+(?P<nums>(?:" + _FLAT_TOKEN + r"\s+){"
+    row_re = re.compile(r"(?P<label>[A-Za-z][A-Za-z0-9 ,()&'/.%:-]*?)\s+(?P<nums>(?:" + _FLAT_TOKEN + r"\s+){"
                         + str(width - 1) + r"}" + _FLAT_TOKEN + r")(?=\s+[A-Za-z(]|\s*$)")
     rows: list[dict] = []
     for match in row_re.finditer(body):
-        label = match.group("label").strip(" .")
+        label = match.group("label").strip(" .:")
         tokens = match.group("nums").split()
-        # tokens such as "-41 bp" split in two; re-join a trailing bp
         cells: list[str] = []
-        for token in tokens:
+        for token in tokens:          # "-41 bp" split in two; re-join a trailing bp
             if token == "bp" and cells:
                 cells[-1] += " bp"
             else:
@@ -173,17 +193,18 @@ def parse_flat_tables(text: str, block_n: int, year_end_month: int | None = None
         values = [parse_number(c) if not c.endswith("bp") else None for c in cells]
         if all(v is None for v in values):
             continue
-        rows.append({"label": label, "cells": cells, "values": values})
-    if len(rows) < 2:
+        rows.append({"label": label, "cells": cells, "values": values, "block_n": block_n})
+    if continuation and rows and flat[:1].islower():
+        rows = rows[1:]               # the first row's label was cut by the passage boundary
+    if len(rows) < (1 if continuation else 2):
         return []
-    periods = [_period_from_flat(c, year_end_month) for c in columns]
-    context = _unspace(flat[:header.start()])[-120:].strip()
-    return [Table(block_n, scale_word, scale, columns, periods, rows, context)]
+    return [Table(block_n, scale_word, scale, columns, periods, rows, context, continuation=continuation)]
 
 
-def parse_tables(text: str, block_n: int, year_end_month: int | None = None) -> list[Table]:
+def parse_tables(text: str, block_n: int, year_end_month: int | None = None,
+                 carry: Table | None = None) -> list[Table]:
     if "|" not in (text or ""):
-        return parse_flat_tables(text, block_n, year_end_month)
+        return parse_flat_tables(text, block_n, year_end_month, carry)
     lines = [line.rstrip() for line in (text or "").split("\n")]
     tables: list[Table] = []
     i = 0
@@ -191,10 +212,9 @@ def parse_tables(text: str, block_n: int, year_end_month: int | None = None) -> 
     hint = ""
     while i < len(lines):
         line = lines[i]
-        found = _SCALE_RE.search(line)
+        found = _scale_in(line)
         if found:
-            scale_word = found.group(1).lower()
-            scale = SCALES[scale_word]
+            scale_word, scale = found
         if _PERIOD_PHRASE_RE.search(line) or _YEAR_ENDED_RE.search(line):
             hint = line.strip()
         if "|" not in line:
@@ -234,7 +254,7 @@ def parse_tables(text: str, block_n: int, year_end_month: int | None = None) -> 
             if not cells[0] or all(v is None for v in values):
                 continue
             label = f"{group}: {cells[0]}" if group else cells[0]
-            rows.append({"label": label, "cells": cells[1:], "values": values})
+            rows.append({"label": label, "cells": cells[1:], "values": values, "block_n": block_n})
         if not rows:
             continue
         width = max(len(r["values"]) for r in rows)
@@ -258,6 +278,12 @@ def _columns_from(header_rows: list[list[str]], width: int) -> tuple[list[str], 
     for cells in header_rows:
         body = cells[1:] if len(cells) - 1 >= width else cells
         body = [c for c in body if c is not None]
+        if len([c for c in body if c.strip()]) > width:
+            # "2025 | 2025 | 2025 | Change | Change | Change | 2024 ..." is a
+            # header whose cells were expanded across their column spans
+            collapsed = [c for k, c in enumerate(body) if k == 0 or c.strip() != body[k - 1].strip()]
+            if len([c for c in collapsed if c.strip()]) == width:
+                body = collapsed
         if body and all(_YEAR_RE.match(c.strip() or "") for c in body if c.strip()):
             distinct = list(dict.fromkeys(c.strip() for c in body if c.strip()))
             if len(distinct) == 1 and width > 1:
@@ -309,7 +335,8 @@ def facts_from(table: Table, block: dict, company: dict, start: int) -> list[dic
                 "value": scaled, "unit": unit, "period_label": period_label, "column": column,
                 "aliases": [label, label.casefold(), f"{label} in {column}", column, f"{column} {label}".casefold(),
                             label.split(":")[-1].strip().casefold()],
-                "source_quote": cell, "block_n": block.get("n"), "accession": block.get("accession"),
+                "source_quote": cell, "block_n": row.get("block_n") or block.get("n"), "table_key": table.key,
+                "accession": block.get("accession"),
                 "form": block.get("form"), "cik": block.get("cik") or company.get("cik"),
                 "ticker": company.get("ticker"), "company": company.get("company"),
                 "end": block.get("period_end") or "", "start": "", "filed": block.get("filing_date") or "",
@@ -335,10 +362,27 @@ def derived_from(table: Table, facts: list[dict], start: int) -> list[dict]:
     from fa.analytics import OPS  # noqa: F401  (the ops used here exist there)
     out: list[dict] = []
     counter = start
-    by_cell = {(f["label"], f["column"]): f for f in facts if f.get("block_n") == table.block_n}
+    by_cell = {(f["label"], f["column"]): f for f in facts if f.get("table_key", "") == table.key}
     total_column = next((c for c in table.columns if c.strip().casefold() == "total"), None)
-    total_row = next((r["label"] for r in table.rows if r["label"].split(":")[-1].strip().casefold() in ("total", "total net sales", "total revenue", "total revenues")), None)
+    total_row = next((r["label"] for r in table.rows if r["label"].split(":")[-1].strip().casefold() in _TOTAL_LABELS), None)
     for row in table.rows:
+        # share of the total row (a table whose rows are the segments)
+        if total_row and row["label"] != total_row:
+            for column, period in zip(table.columns, table.column_periods):
+                part, total = by_cell.get((row["label"], column)), by_cell.get((total_row, column))
+                if not period or not part or not total or part["unit"] != "USD" or total["unit"] != "USD" or not total["value"]:
+                    continue
+                out.append({"evidence_id": f"D{counter}", "key": f"{_slug(row['label'])}_share_of_total_{_slug(column)}",
+                            "label": f"{row['label']} share of {total_row.lower()}, {period}", "kind": "share",
+                            "value": part["value"] / total["value"], "unit": "ratio",
+                            "formula": f"{row['label']} {period} ÷ {total_row} {period}", "op": "ratio",
+                            "inputs": [part["evidence_id"], total["evidence_id"]],
+                            "period_key": period, "end": part.get("end") or "", "start": None,
+                            "period_label": period, "line": None, "note": None,
+                            "aliases": [f"{row['label']} share", f"share of {total_row.lower()}", row["label"], "share of the total",
+                                        "of total", "of the total", f"{row['label']}'s share", "of net sales", "of revenue"],
+                            "params": {}, "derived": True, "display": "percent"})
+                counter += 1
         # share of the total column (segment tables)
         if total_column and (row["label"], total_column) in by_cell:
             total = by_cell[(row["label"], total_column)]
@@ -380,85 +424,251 @@ def derived_from(table: Table, facts: list[dict], start: int) -> list[dict]:
                                         "grew", "rose", "fell", "growth"],
                             "params": {}, "derived": True, "display": "percent"})
                 counter += 1
+    gap = _adjusted_gap(table, by_cell, counter)
+    if gap:
+        out.append(gap)
     return out
 
 
-def table_findings(table: Table, facts: list[dict], derived: list[dict]) -> list[dict]:
-    """One finding per table: the largest rows by the first column, shares
-    of the total, or growth between the two periods; at most two figures a
-    sentence, each naming its row, column, and period."""
+_TOTAL_LABELS = ("total", "total net sales", "total revenue", "total revenues", "total net revenue", "total net revenues")
+_ADJUSTED_RE = re.compile(r"\badjusted\b|\bnon-gaap\b", re.IGNORECASE)
+_GAAP_INCOME_RE = re.compile(r"\bnet (?:income|loss|earnings)\b", re.IGNORECASE)
+_PER_SHARE_RE = re.compile(r"\bmargin\b|\bper share\b|\beps\b|\bdiluted\b|\bbasic\b", re.IGNORECASE)
+MAX_TABLE_FINDINGS = 5
+_KEY_ROW_RE = re.compile(r"net sales|revenue|operating income|income from operations|operating profit", re.IGNORECASE)
+
+
+def _latest_column(table: Table) -> tuple[str, str]:
+    """The column of the latest period, else the first column."""
+    from fa.analytics import parse_label
+    periods = [(c, p) for c, p in zip(table.columns, table.column_periods) if p]
+    if not periods:
+        return table.columns[0], table.columns[0]
+    return max(periods, key=lambda cp: (parse_label(cp[1]) or (0, 0))[0] * 10 + ((parse_label(cp[1]) or (0, None))[1] or 0))
+
+
+def _adjusted_row(table: Table, by_cell: dict, column: str) -> dict | None:
+    for row in table.rows:
+        cell = by_cell.get((row["label"], column))
+        if cell and cell["unit"] == "USD" and _ADJUSTED_RE.search(row["label"]) and not _PER_SHARE_RE.search(row["label"]):
+            return row
+    return None
+
+
+def _gaap_income_row(table: Table, by_cell: dict, column: str) -> dict | None:
+    for row in table.rows:
+        cell = by_cell.get((row["label"], column))
+        if (cell and cell["unit"] == "USD" and _GAAP_INCOME_RE.search(row["label"])
+                and not _ADJUSTED_RE.search(row["label"]) and not _PER_SHARE_RE.search(row["label"])):
+            return row
+    return None
+
+
+def _adjusted_gap(table: Table, by_cell: dict, counter: int) -> dict | None:
+    """Adjusted EBITDA less GAAP net income for the latest period: the sum
+    of the add-backs a non-GAAP reconciliation itemizes."""
+    column, period = _latest_column(table)
+    adjusted, gaap = _adjusted_row(table, by_cell, column), _gaap_income_row(table, by_cell, column)
+    if not adjusted or not gaap:
+        return None
+    a, g = by_cell[(adjusted["label"], column)], by_cell[(gaap["label"], column)]
+    return {"evidence_id": f"D{counter}", "key": f"{_slug(adjusted['label'])}_gap_to_{_slug(gaap['label'])}",
+            "label": f"{adjusted['label']} less {gaap['label']}, {period}", "kind": "gap",
+            "value": a["value"] - g["value"], "unit": "USD",
+            "formula": f"{adjusted['label']} {period} − {gaap['label']} {period}", "op": "signed_diff",
+            "inputs": [a["evidence_id"], g["evidence_id"]],
+            "period_key": period, "end": a.get("end") or "", "start": None, "period_label": period,
+            "line": None, "note": None,
+            "aliases": ["gap", "the gap", "difference", "the difference", "add-backs", "adjustments",
+                        f"{adjusted['label']} less {gaap['label']}".casefold()],
+            "params": {"sign": 1}, "derived": True, "display": "money"}
+
+
+def _value_text(fact: dict) -> str:
     from fa.findings import pct
-    by_cell = {(f["label"], f["column"]): f for f in facts if f.get("block_n") == table.block_n}
+    return pct(fact["value"]) if fact.get("unit") == "ratio" else _money(fact["value"])
+
+
+def _growth_clause(growth: dict | None) -> tuple[str, list[str]]:
+    from fa.findings import pct
+    if not growth:
+        return "", []
+    earlier = growth["label"].split(", ")[-1].split(" to ")[0]
+    word = "up" if growth["value"] >= 0 else "down"
+    return f", {word} {pct(abs(growth['value']))} from {earlier} [{growth['evidence_id']}]", [growth["evidence_id"]]
+
+
+def _finding(key: str, title: str, sentences: list[str], evidence: list[str], period_label: str) -> dict:
+    return {"key": key, "family": "table", "title": title, "claim": " ".join(sentences), "evidence": evidence,
+            "salience": 1.0, "magnitude": 1.0,
+            "topics": ("segment", "reconciliation", "adjusted", "non-gaap", "net sales", "operating income"),
+            "ask": "the filing's own description of what drives the differences between these rows",
+            "period_label": period_label, "history": [],
+            "reading": ("Figures read from the filing's own table, verbatim; totals, shares, and growth are "
+                        "computed from those cells. Rows the table does not carry cannot be inferred.")}
+
+
+def table_findings(table: Table, facts: list[dict], derived: list[dict], kind: str = "") -> list[dict]:
+    """The table's story in at most three findings of two-figure sentences:
+    the largest lines in the latest period and how they moved, the fastest
+    and slowest movers, the total, or the segments' shares when the segments
+    are the columns; for a non-GAAP table, the adjusted figure against its
+    GAAP counterpart and the gap between them."""
+    from fa.findings import pct
+    by_cell = {(f["label"], f["column"]): f for f in facts if f.get("table_key", "") == table.key}
     total_column = next((c for c in table.columns if c.strip().casefold() == "total"), None)
-    sentences: list[str] = []
-    evidence: list[str] = []
+    total_row = next((r["label"] for r in table.rows if r["label"].split(":")[-1].strip().casefold() in _TOTAL_LABELS), None)
+    latest_col, latest_period = _latest_column(table)
+    out: list[dict] = []
     if total_column:
         shares = [d for d in derived if d["kind"] == "share"]
-        for row in table.rows[:3]:
-            row_shares = [d for d in shares if d["label"].endswith(row["label"].lower())]
-            row_shares.sort(key=lambda d: d["value"], reverse=True)
+        preferred = sorted(table.rows, key=lambda r: (0 if _KEY_ROW_RE.search(r["label"]) else 1,
+                                                       0 if (by_cell.get((r["label"], total_column)) or {}).get("value", 0) > 0 else 1))
+        for row in preferred:
+            if len(out) >= 2:
+                break
             total = by_cell.get((row["label"], total_column))
-            if total:
-                sentences.append(f"{row['label']} in total came to {_money(total['value'])} in {total['period_label']} [{total['evidence_id']}].")
-                evidence.append(total["evidence_id"])
-            for d in row_shares[:3]:
-                cell = by_cell.get((row["label"], d["label"].split(" share of ")[0]))
-                if cell:
-                    sentences.append(f"{cell['column']} contributed {_money(cell['value'])} of {row['label'].lower()} in "
-                                     f"{cell['period_label']} [{cell['evidence_id']}], a {pct(d['value'])} share [{d['evidence_id']}].")
-                    evidence += [cell["evidence_id"], d["evidence_id"]]
-    else:
-        growth = {d["label"].split(" growth, ")[0]: d for d in derived if d["kind"] == "growth"}
-        for row in table.rows[:6]:
-            first = by_cell.get((row["label"], table.columns[0]))
-            if not first:
+            row_shares = sorted([d for d in shares if d["label"].endswith(row["label"].lower())],
+                                key=lambda d: d["value"], reverse=True)
+            if not total or total["unit"] != "USD" or not row_shares:
                 continue
-            piece = f"{row['label']} was {_money(first['value'])} in {first['period_label']} [{first['evidence_id']}]"
-            evidence.append(first["evidence_id"])
-            g = growth.get(row["label"])
-            if g:
-                piece += f", {'up' if g['value'] >= 0 else 'down'} {pct(g['value'])} from {g['label'].split(', ')[-1].split(' to ')[0]} [{g['evidence_id']}]"
-                evidence.append(g["evidence_id"])
-            sentences.append(piece + ".")
-    if not sentences:
-        return []
-    return [{"key": f"table_{table.block_n}", "family": "table",
-             "title": f"What the table shows ({table.context[:60] or 'the filing table'})".strip(),
-             "claim": " ".join(sentences), "evidence": evidence, "salience": 1.0, "magnitude": 1.0,
-             "topics": ("segment", "reconciliation", "adjusted", "non-gaap", "net sales", "operating income"),
-             "ask": "the filing's own description of what drives the differences between these rows",
-             "period_label": facts[0]["period_label"] if facts else "", "history": [],
-             "reading": ("Figures read from the filing's own table, verbatim; totals, shares, and growth are "
-                         "computed from those cells. Rows the table does not carry cannot be inferred.")}]
+            sentences = [f"{row['label']} across the segments came to {_money(total['value'])} in "
+                         f"{total['period_label']} [{total['evidence_id']}]."]
+            evidence = [total["evidence_id"]]
+            lead_cell = by_cell.get((row["label"], row_shares[0]["label"].split(" share of ")[0]))
+            if lead_cell:
+                sentences.append(f"The largest piece was {lead_cell['column']}, {_money(lead_cell['value'])} "
+                                 f"[{lead_cell['evidence_id']}] or {pct(row_shares[0]['value'])} of the total [{row_shares[0]['evidence_id']}].")
+                evidence += [lead_cell["evidence_id"], row_shares[0]["evidence_id"]]
+            if len(row_shares) > 1:
+                second = row_shares[1]
+                sentences.append(f"{second['label'].split(' share of ')[0]} followed at {pct(second['value'])} of the total [{second['evidence_id']}].")
+                evidence.append(second["evidence_id"])
+            out.append(_finding(f"table_{table.block_n}_{_slug(row['label'])}", f"{row['label']} by segment",
+                                sentences, evidence, total["period_label"]))
+        return out
+    growth = {d["label"].split(" growth, ")[0]: d for d in derived if d["kind"] == "growth"}
+    shares = {d["label"].split(" share of ")[0]: d for d in derived
+              if d["kind"] == "share" and d["period_label"] == latest_period}
+    money_rows = [r for r in table.rows if r["label"] != total_row
+                  and (r["label"], latest_col) in by_cell and by_cell[(r["label"], latest_col)]["unit"] == "USD"]
+    ranked = sorted(money_rows, key=lambda r: by_cell[(r["label"], latest_col)]["value"], reverse=True)
+
+    def describe(row: dict) -> tuple[str, list[str]]:
+        cell = by_cell[(row["label"], latest_col)]
+        clause, ids = _growth_clause(growth.get(row["label"]))
+        return f"{row['label']} was {_value_text(cell)} in {cell['period_label']} [{cell['evidence_id']}]{clause}.", [cell["evidence_id"]] + ids
+
+    if kind == "non_gaap" or _adjusted_row(table, by_cell, latest_col):
+        adjusted, gaap = _adjusted_row(table, by_cell, latest_col), _gaap_income_row(table, by_cell, latest_col)
+        if adjusted and gaap:
+            a, g = by_cell[(adjusted["label"], latest_col)], by_cell[(gaap["label"], latest_col)]
+            sentences = [f"{adjusted['label']} was {_money(a['value'])} in {a['period_label']} [{a['evidence_id']}], "
+                         f"against {gaap['label']} of {_money(g['value'])} [{g['evidence_id']}]."]
+            evidence = [a["evidence_id"], g["evidence_id"]]
+            gap = next((d for d in derived if d["kind"] == "gap" and d["inputs"] == [a["evidence_id"], g["evidence_id"]]), None)
+            if gap:
+                sentences.append(f"The gap between the two, {_money(gap['value'])} in {gap['period_label']} [{gap['evidence_id']}], "
+                                 f"is the sum of the items the reconciliation adds back or removes.")
+                evidence.append(gap["evidence_id"])
+            clause, ids = _growth_clause(growth.get(adjusted["label"]))
+            if clause:
+                sentences.append(f"{adjusted['label']} moved{clause}.")
+                evidence += ids
+            out.append(_finding(f"table_{table.block_n}_adjusted", "Adjusted against GAAP", sentences, evidence, a["period_label"]))
+    if ranked:
+        top = ranked[:2]
+        sentences, evidence = [], []
+        for row in top:
+            sentence, ids = describe(row)
+            sentences.append(sentence); evidence += ids
+        share = shares.get(top[0]["label"])
+        if share:
+            sentences.append(f"That made {top[0]['label']} {pct(share['value'])} of {total_row.lower()} in {latest_period} [{share['evidence_id']}].")
+            evidence.append(share["evidence_id"])
+        out.append(_finding(f"table_{table.block_n}_largest", "The largest lines", sentences, evidence, latest_period))
+        movers = [r for r in money_rows if r["label"] in growth and r not in top]
+        if len(movers) >= 1:
+            fastest = max(movers, key=lambda r: growth[r["label"]]["value"])
+            slowest = min(movers, key=lambda r: growth[r["label"]]["value"])
+            sentences, evidence = [], []
+            clause, ids = _growth_clause(growth[fastest["label"]])
+            sentences.append(f"Among the other lines, {fastest['label']} moved most{clause}."); evidence += ids
+            if slowest is not fastest:
+                clause, ids = _growth_clause(growth[slowest["label"]])
+                sentences.append(f"{slowest['label']} moved least{clause}."); evidence += ids
+            out.append(_finding(f"table_{table.block_n}_movers", "The movers", sentences, evidence, latest_period))
+    if total_row and (total_row, latest_col) in by_cell:
+        cell = by_cell[(total_row, latest_col)]
+        clause, ids = _growth_clause(growth.get(total_row))
+        out.append(_finding(f"table_{table.block_n}_total", "The total",
+                            [f"{total_row} came to {_money(cell['value'])} in {cell['period_label']} [{cell['evidence_id']}]{clause}."],
+                            [cell["evidence_id"]] + ids, cell["period_label"]))
+    return out[:3]
+
+
+def _distinct_findings(findings: list[dict]) -> list[dict]:
+    """Two tables that carry the same figure tell it once: a finding whose
+    first figure an earlier finding already carried is dropped."""
+    seen: set[str] = set()
+    kept: list[dict] = []
+    for finding in findings:
+        first = re.search(r"(?:negative )?\$[\d.,]+ (?:billion|million|thousand)|\$[\d.,]+|\d+(?:\.\d+)?%", finding["claim"])
+        token = first.group(0) if first else finding["key"]
+        if token in seen:
+            continue
+        seen.add(token)
+        kept.append(finding)
+    return kept
 
 
 def extract(blocks: list[dict], company: dict, year_end_month: int | None, kind: str) -> dict | None:
     """Every table in the retrieved passages as facts, derived facts, and
-    findings, or None when the passages carry no usable table."""
+    findings, or None when the passages carry no usable table. Passages are
+    read in filing order so a table cut by a passage boundary is rejoined,
+    and a table whose passage lost its "(in millions)" line takes the scale
+    its filing's other tables state."""
+    ordered = sorted(blocks, key=lambda b: (str(b.get("accession") or ""), int(b.get("ordinal") or b.get("n") or 0)))
+    parsed: list[Table] = []
+    carry: Table | None = None
+    for block in ordered:
+        for table in parse_tables(str(block.get("text") or ""), int(block.get("n") or 0), year_end_month, carry):
+            table.accession = str(block.get("accession") or "")
+            if table.continuation:
+                if parsed and parsed[-1].accession == table.accession and parsed[-1].columns == table.columns:
+                    parsed[-1].rows.extend(table.rows)
+                continue
+            table.block = block
+            parsed.append(table)
+            carry = table
+    stated = {t.accession: (t.scale_word, t.scale) for t in parsed if t.scale_word != "units"}
+    for table in parsed:
+        if table.scale_word == "units" and table.accession in stated:
+            values = [abs(v) for r in table.rows for v in r["values"] if v is not None]
+            if values and max(values) >= 1000:
+                table.scale_word, table.scale = stated[table.accession]
     facts_all: list[dict] = []
     derived_all: list[dict] = []
     findings_all: list[dict] = []
     tables_out: list[dict] = []
     fact_start = derived_start = 1
-    for block in blocks:
-        for table in parse_tables(str(block.get("text") or ""), int(block.get("n") or 0), year_end_month):
-            if len(table.rows) < 2:
-                continue
-            facts = facts_from(table, block, company, fact_start)
-            if len(facts) < 3:
-                continue
-            fact_start += len(facts)
-            derived = derived_from(table, facts, derived_start)
-            derived_start += len(derived)
-            found = table_findings(table, facts, derived)
-            facts_all.extend(facts)
-            derived_all.extend(derived)
-            findings_all.extend(found)
-            tables_out.append(table.to_dict())
-            if len(tables_out) >= 3:
-                break
+    for index, table in enumerate(parsed):
+        if len(table.rows) < 2:
+            continue
+        table.key = f"t{index}"
+        facts = facts_from(table, table.block, company, fact_start)
+        if len(facts) < 3:
+            continue
+        fact_start += len(facts)
+        derived = derived_from(table, facts, derived_start)
+        derived_start += len(derived)
+        facts_all.extend(facts)
+        derived_all.extend(derived)
+        findings_all.extend(table_findings(table, facts, derived, kind))
+        tables_out.append(table.to_dict())
         if len(tables_out) >= 3:
             break
+    findings_all = _distinct_findings(findings_all)[:MAX_TABLE_FINDINGS]
     if not facts_all:
         return None
     heading = "What the segments show" if kind == "segments" else "What the reconciliation shows"

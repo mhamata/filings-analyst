@@ -36,7 +36,8 @@ def test_extract_builds_facts_shares_and_a_finding_from_a_segment_table():
     values.update({d["evidence_id"]: d["value"] for d in found["derived"]})
     for d in found["derived"]:
         assert analytics.recompute(d, values) is not None and abs(analytics.recompute(d, values) - d["value"]) < 1e-9
-    assert found["findings"][0]["key"] == "table_2" and "Americas contributed" in found["findings"][0]["claim"]
+    assert found["findings"][0]["key"].startswith("table_2") and "Americas" in found["findings"][0]["claim"]
+    assert "of the total" in found["findings"][0]["claim"]
     assert found["headings"] == ["Headline", "What the segments show", "What the filing says", "Data notes"]
 
 

@@ -74,7 +74,7 @@ PLAYBOOK: dict[str, str] = {
         "revenue is a fluctuation the filing should explain; behind it, the reverse. Neither is "
         "wrong on its own."),
     "manipulation_screen": (
-        "The Beneish M-score combines eight indices (receivables, gross margin, asset quality, sales "
+        "The earnings-quality screen is the Beneish M-score. It combines eight indices (receivables, gross margin, asset quality, sales "
         "growth, depreciation, SG&A, accruals, leverage) with published weights; scores above -1.78 "
         "were associated with a higher incidence of earnings manipulation in the original sample. It "
         "is a statistical screen calibrated on 1980s manufacturers, blind to business models such as "
@@ -349,7 +349,8 @@ def beneish_facts(grid: _Grid, index: dict) -> list[DerivedFact]:
         out.append(_fact(grid, "m_score", "Beneish M-score", "screen", score, "score",
                          "−4.84 + 0.920·DSRI + 0.528·GMI + 0.404·AQI + 0.892·SGI + 0.115·DEPI − 0.172·SGAI "
                          "+ 4.679·TATA − 0.327·LVGI", "beneish", [f.evidence_id for f in indices], label,
-                         aliases=("m-score", "m score", "beneish", "manipulation score", "the screen", "screen score"),
+                         aliases=("m-score", "m score", "beneish", "manipulation score", "the screen", "screen score",
+                                  "earnings-quality screen", "earnings quality screen", "the earnings-quality screen"),
                          params={"intercept": BENEISH_INTERCEPT, "weights": list(BENEISH_WEIGHTS)}))
     return out
 
@@ -405,5 +406,5 @@ def screen_note(tables: dict[str, dict]) -> str | None:
     missing = [line_item(key).label.lower() for key in SCREEN_LINES if key not in tagged]
     if not missing:
         return None
-    return ("The Beneish screen was not computed: it needs " + ", ".join(missing)
+    return ("The earnings-quality screen (Beneish M-score) was not computed: it needs " + ", ".join(missing)
             + ", which the filer does not tag under the standard concepts.")

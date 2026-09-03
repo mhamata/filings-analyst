@@ -160,7 +160,7 @@ FRAMES: dict[str, Frame] = {
          ("Is profit turning into cash?", ("cash_quality",)),
          ("Is working capital moving normally?", ("working_capital_cycle",)),
          ("What moved unusually?", ("unusual_fluctuations",)),
-         ("What does the screen say?", ("manipulation_screen",)),
+         ("What does the earnings-quality screen say?", ("manipulation_screen",)),
          ("What did the auditor and management flag?", ())),
         {"tie": 1.2, "quality": 1.1, "cycle": 1.0, "fluctuation": 1.0, "screen": 0.9, "growth": 0.1,
          "profitability": 0.1, "cash": 0.2, "solvency": 0.1, "leverage": 0.1, "liquidity": 0.1,
@@ -199,7 +199,9 @@ _FRAME_STATEMENT_RE = (
         r"\bnet\s+cash\b|\bcash\s+position\b|\bworking\s+capital\b|"
         r"\bfinancial\s+(?:strength|health|position|condition)\b", re.IGNORECASE)),
 )
-_MARGIN_RE = re.compile(r"\bmargins?\b|\bprofitability\b|\bcost\s+structure\b", re.IGNORECASE)
+_MARGIN_RE = re.compile(r"\bmargins?\b|\bprofitability\b|\bcost\s+structure\b|"
+                        r"\b(?:share|percentage|percent|%)\s+of\s+(?:net\s+)?(?:revenue|sales)\b|\bintensity\b",
+                        re.IGNORECASE)
 _GROWTH_RE = re.compile(r"\b(?:revenue|sales|top[- ]line)\s+(?:growth|trend|trajectory)|\bgrowth\b|"
                         r"\bgrow(?:ing|n)?\b|\bhow\s+fast\b", re.IGNORECASE)
 _ALL_RE = re.compile(r"\bfinancial\s+statements?\b|\bfinancials\b|\bfundamentals\b|\ball\s+three\b|"

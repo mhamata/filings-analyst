@@ -2961,9 +2961,11 @@ def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) 
         lines.append(f"LENGTH: {low} to {high} words for this kind of question"
                      + ("; one answer, not a report: the change, what moved it, and what the filing "
                         "covering the later period says about it" if frame.get("key") == "explain_change" else "") + ".")
-        lines.append(f"HEADLINE: answer \"{frame.get('question')}\" for {company.get('company')} in one or "
+        lines.append(f"HEADLINE: answer the user's question as asked for {company.get('company')} in one or "
                      "two sentences the way an analyst opens a note: the verdict and the reason, at most "
-                     "two figures, never opening with a figure or with \"<line> for <period> was\".")
+                     "two figures, never opening with a figure or with \"<line> for <period> was\". When the "
+                     f"question names a line or metric, the verdict is about that line; otherwise answer "
+                     f"\"{frame.get('question')}\".")
     headings = payload.get("headings") or list(_REPORT_HEADINGS)
     lines.append("SECTIONS (use these headings, in this order, each on its own line ending with a colon):")
     lines.extend(f"  {heading}:" for heading in headings)
@@ -3826,7 +3828,7 @@ _EXACT_VALUE_RE = re.compile(r"\(\$?\d{1,3}(?:,\d{3}){2,}(?:\.\d+)?\)")
 MAX_FIGURES_PER_SENTENCE = 2
 # The structured draft keeps headings, not paragraph breaks, so a section is
 # the paragraph the verifier sees; two or three findings share one.
-MAX_FIGURES_PER_PARAGRAPH = 10
+MAX_FIGURES_PER_SECTION = 12
 _ANALYTIC_VOCABULARY_RE = re.compile(
     r"\b(?:leverage[d]?|coverage|liquidity|solvency|profitab\w*|growth|grow\w*|margins?|cash|debt|"
     r"borrow\w*|costs?|spend\w*|expens\w*|buybacks?|repurchas\w*|dividends?|earnings|profits?|"
@@ -4022,6 +4024,31 @@ def _analysis_evidence(payload: dict) -> tuple[dict[str, dict], dict[str, float]
     return evidence, values, len(payload.get("per_company", [])) > 1
 
 
+def _trim_report(text: str, cap: int) -> tuple[str, int]:
+    """A report still over the word cap after its rewrites loses whole
+    trailing paragraphs from its longest sections, never a heading, a
+    section's first paragraph, or the data notes, until it fits."""
+    def words_of(value: str) -> int:
+        return len(re.sub(r"\[(?:F|D|W)?\d+\]", "", value).split())
+    if words_of(text) <= cap:
+        return text, 0
+    heading_re = re.compile(r"^[^\n]{2,80}:[ \t]*$")
+    sections: list[list[str]] = []
+    for block in re.split(r"\n[ \t]*\n", text.strip()):
+        if not sections or heading_re.match(block.split("\n")[0]):
+            sections.append([block])
+        else:
+            sections[-1].append(block)
+    dropped = 0
+    while words_of("\n\n".join(b for s in sections for b in s)) > cap:
+        candidates = [s for s in sections if len(s) > 1 and not s[0].lower().startswith("data notes")]
+        if not candidates:
+            break
+        max(candidates, key=lambda s: words_of("\n\n".join(s[1:]))).pop()
+        dropped += 1
+    return "\n\n".join(b for s in sections for b in s), dropped
+
+
 def _verify_analysis(state: AnswerState) -> dict:
     """Verify a statement report sentence by sentence. Sentences citing
     facts or derived facts bind value, unit, line, period, and (for D ids)
@@ -4055,7 +4082,12 @@ def _verify_analysis(state: AnswerState) -> dict:
 
     paragraph_evidence: set[int] = set()      # paragraphs with a verified figure or a cited passage
     interpretations: list[tuple] = []         # (match, sentence, paragraph) decided after the loop
-    paragraph_figures: dict[int, int] = {}
+    section_starts = [0] + [m.start() for m in re.finditer(r"(?m)^[^\n]{2,80}:[ \t]*$", draft)]
+
+    def section_of(position: int) -> int:
+        return bisect_right(section_starts, position) - 1
+
+    section_figures: dict[int, int] = {}
     paragraph_attributions: dict[int, int] = {}
     style: list[str] = []                     # repair notes that never remove a sentence
     current_paragraph = -1
@@ -4139,16 +4171,17 @@ def _verify_analysis(state: AnswerState) -> dict:
                                     if fact.get("period_label")}
                 paragraph_evidence.add(paragraph)
                 figures_here = len(_analysis_claims(sentence))
-                paragraph_figures[paragraph] = paragraph_figures.get(paragraph, 0) + figures_here
+                section = section_of(sentence_match.start())
+                section_figures[section] = section_figures.get(section, 0) + figures_here
                 if figures_here > MAX_FIGURES_PER_SENTENCE:
                     style.append(f"{figures_here} figures in one sentence (\"{plain[:60]}\")")
                     _event("figure_density", "fail", sentence, None, token=plain[:40],
                            reason=f"{figures_here} figures in one sentence")
-                if paragraph_figures[paragraph] == MAX_FIGURES_PER_PARAGRAPH + 1:
-                    style.append(f"more than {MAX_FIGURES_PER_PARAGRAPH} figures in one paragraph "
-                                 f"(the paragraph containing \"{plain[:50]}\")")
+                if section_figures[section] == MAX_FIGURES_PER_SECTION + 1:
+                    style.append(f"more than {MAX_FIGURES_PER_SECTION} figures in one section "
+                                 f"(the section containing \"{plain[:50]}\")")
                     _event("figure_density", "fail", sentence, None, token=plain[:40],
-                           reason="too many figures in one paragraph")
+                           reason="too many figures in one section")
                 for rule, note in lenient:
                     _event(rule, "pass", sentence, None, token=note[:60], reason=note[:200])
             for rule, problem, token in problems:
@@ -4271,13 +4304,18 @@ def _verify_analysis(state: AnswerState) -> dict:
                                              draft_limit=ANALYSIS_REPAIR_DRAFT_CHARS),
                 "retries": state.get("retries", 0) + 1,
                 "failure_count": len(unique)}
-    if style_notes and not unique and state.get("retries", 0) < 1:
+    style_budget = 2 if any("figures in one" in note for note in style_notes) else 1
+    if style_notes and not unique and state.get("retries", 0) < style_budget:
         # A report whose every figure verified but which reads like a table
-        # gets one rewrite; nothing is removed for style.
+        # gets one rewrite, two when it is still dense; nothing is removed for style.
         return {"feedback": _repair_feedback(style_notes, draft, draft_limit=ANALYSIS_REPAIR_DRAFT_CHARS),
                 "retries": state.get("retries", 0) + 1,
                 "failure_count": 0}
     salvaged = _drop_empty_headings(_apply_edits(draft, dropped_spans, repairs))
+    if words > MAX_REPORT_WORDS:
+        salvaged, trimmed = _trim_report(salvaged, MAX_REPORT_WORDS)
+        if trimmed:
+            log.info("analysis verifier trimmed %d paragraph(s) to fit %d words", trimmed, MAX_REPORT_WORDS)
     survivors = [m.group(0) for m in _sentence_matches(salvaged)
                  if re.search(r"\[(?:F|D)?\d+\]", m.group(0))]
     substantive = sum(len(re.sub(r"[^A-Za-z]", "", s)) for s in survivors) >= 25
@@ -4825,7 +4863,7 @@ def _signed_claim_value(claim: str, preceding: str) -> float | None:
 
 _REPAIR_HINTS = (
     ("figures in one sentence", "split it: at most two figures per sentence, every figure keeps its marker"),
-    ("figures in one paragraph", "keep the paragraph's two or three most telling figures and drop the rest"),
+    ("figures in one section", "keep the section's four or five most telling figures and drop the rest"),
     ("opens more than one", "attribute once, then continue without \"Management says\""),
     ("copied a label", "say what the figure measures in plain words; the marker does the binding"),
     ("exact as-filed values", "keep one exact value, in the headline, and round the rest"),

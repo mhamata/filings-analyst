@@ -108,3 +108,60 @@ def test_a_flattened_press_release_table_reads_periods_rows_and_negatives():
     derived = tables.derived_from(table, facts, 1)
     growth = next(d for d in derived if d["key"].startswith("adjusted_ebitda") and d["kind"] == "growth")
     assert "Q2 2025 to Q2 2026" in growth["label"] and abs(growth["value"] - (3273 - 3401) / 3401) < 1e-9
+
+
+def test_a_flattened_table_cut_by_a_passage_boundary_is_rejoined_and_reconciled():
+    head = TESLA_FLAT.split(" Net income attributable")[0]           # ends inside the summary
+    tail = ("ed EBITDA 3,401 4,227 4,154 3,668 3,273 -4% Adjusted EBITDA margin 15.1% 15.0% 16.7% 16.4% 11.6% -353 bp "
+            "Net income attributable to common stockholders (GAAP) 1,172 1,373 840 477 1,114 -5% "
+            "Free cash flow 146 3,990 1,420 1,444 (1,092) -848%")
+    blocks = [{"n": 1, "ordinal": 3, "text": head, "accession": "0001318605-26-000100", "form": "8-K", "cik": 1318605},
+              {"n": 2, "ordinal": 4, "text": tail, "accession": "0001318605-26-000100", "form": "8-K", "cik": 1318605}]
+    out = tables.extract(blocks, {"company": "Tesla, Inc.", "ticker": "TSLA", "cik": 1318605}, 12, "non_gaap")
+    assert len(out["tables"]) == 1
+    labels = [r["label"] for r in out["tables"][0]["rows"]]
+    assert "Net income attributable to common stockholders (GAAP)" in labels and "ed EBITDA" not in labels
+    assert labels.count("Adjusted EBITDA") == 1
+    net_income = next(f for f in out["facts"] if f["label"].startswith("Net income") and f["period_label"] == "Q2 2026")
+    assert net_income["block_n"] == 2 and net_income["value"] == 1114e6      # cited to the passage that carries it
+    gap = next(d for d in out["derived"] if d["kind"] == "gap")
+    assert gap["value"] == (3273 - 1114) * 1e6 and gap["op"] == "signed_diff"
+    from fa import analytics
+    values = {f["evidence_id"]: f["value"] for f in out["facts"]}
+    values.update({d["evidence_id"]: d["value"] for d in out["derived"]})
+    assert abs(analytics.recompute(gap, values) - gap["value"]) < 1e-6
+    adjusted = next(f for f in out["findings"] if f["title"] == "Adjusted against GAAP")
+    assert "$3.3 billion in Q2 2026" in adjusted["claim"] and "$1.1 billion" in adjusted["claim"] and "$2.2 billion" in adjusted["claim"]
+    for sentence in adjusted["claim"].split(". "):
+        assert len(tables.re.findall(r"\[(?:F|D)\d+\]", sentence)) <= 2
+
+
+def test_a_table_without_a_scale_line_takes_the_scale_its_filing_states():
+    stated = "(in millions)\n2025 | 2025 | 2025\nAmericas | Europe | Total\nNet sales | 178,353 | 111,032 | 416,161\nCost of sales | 95,000 | 60,000 | 221,003\n"
+    unstated = "2025 | 2025 | 2025 | Change | Change | Change | 2024 | 2024 | 2024\nAmericas | 178,353 | 7% | 167,045\nEurope | 111,032 | 10% | 101,328\nTotal net sales | 416,161 | 6% | 391,035\n"
+    blocks = [{"n": 1, "ordinal": 9, "text": unstated, "accession": "0000320193-25-000079", "form": "10-K", "cik": 320193},
+              {"n": 2, "ordinal": 40, "text": stated, "accession": "0000320193-25-000079", "form": "10-K", "cik": 320193}]
+    out = tables.extract(blocks, {"company": "Apple Inc.", "ticker": "AAPL", "cik": 320193}, 9, "segments")
+    first = next(t for t in out["tables"] if t["block"] == 1)
+    assert first["columns"] == ["2025", "Change", "2024"] and first["column_periods"] == ["FY2025", None, "FY2024"]
+    americas = next(f for f in out["facts"] if f["label"] == "Americas" and f["period_label"] == "FY2025")
+    assert americas["value"] == 178353e6 and americas["scale"] == "millions"
+    growth = next(d for d in out["derived"] if d["key"] == "americas_growth")
+    assert "FY2024 to FY2025" in growth["label"]
+    share = next(d for d in out["derived"] if d["key"].startswith("americas_share_of_total"))
+    assert abs(share["value"] - 178353 / 416161) < 1e-9
+    largest = next(f for f in out["findings"] if f["title"] == "The largest lines")
+    assert "$178.4 billion in FY2025" in largest["claim"] and "42.9% of total net sales" in largest["claim"]
+    # the segment-note table's net sales finding repeats the total the first table told; it is dropped
+    assert not any(f["claim"].startswith("Net sales across") for f in out["findings"])
+
+
+def test_a_quarter_first_header_and_dash_cells_parse():
+    text = ("R E C O N C I L I A T I O N (Unaudited) In millions of USD 3Q-2025 4Q-2025 1Q-2026 2Q-2026 "
+            "Net income attributable to common stockholders (GAAP) 1,373 840 477 1,114 "
+            "SpaceX equity investment unrealized gain — — — (1,005) "
+            "Adjusted EBITDA (non-GAAP) 4,227 4,154 3,668 3,273")
+    (table,) = tables.parse_tables(text, 3, year_end_month=12)
+    assert table.column_periods == ["Q3 2025", "Q4 2025", "Q1 2026", "Q2 2026"] and table.scale_word == "millions"
+    spacex = next(r for r in table.rows if r["label"].startswith("SpaceX"))
+    assert spacex["values"] == [None, None, None, -1005.0]

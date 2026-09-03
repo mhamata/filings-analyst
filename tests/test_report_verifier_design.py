@@ -229,10 +229,13 @@ def test_density_and_repetition_come_back_as_a_rewrite_not_a_removal(staged):
     assert first["failure_count"] == 0
     assert any(e["rule"] == "figure_density" and e["decision"] == "fail" for e in events)
     assert any(e["rule"] == "attribution_repeat" and e["decision"] == "fail" for e in events)
-    # After the one rewrite the report is accepted as it stands.
+    # A report that is still dense after its first rewrite gets a second one;
+    # after that it is accepted as it stands, nothing removed for style.
     second, _events = _verify(staged, dense, retries=1)
-    assert second.get("verification_failed") is False
-    assert f"Revenue was {_billions(revenue)}" in second["answer"]
+    assert second.get("feedback") and "figures in one sentence" in second["feedback"]
+    third, _events = _verify(staged, dense, retries=2)
+    assert third.get("verification_failed") is False
+    assert f"Revenue was {_billions(revenue)}" in third["answer"]
 
 
 def test_a_transcribed_label_and_stray_exact_values_are_measured(staged):
@@ -242,7 +245,7 @@ def test_a_transcribed_label_and_stray_exact_values_are_measured(staged):
              f"Is it growing?:\nRevenue was {_billions(revenue)} (${revenue['value']:,.0f}) in Q3 2026 "
              f"[{revenue['evidence_id']}] and net income {_billions(income)} (${income['value']:,.0f}) "
              f"[{income['evidence_id']}].")
-    result, events = _verify(staged, draft, retries=1)
+    result, events = _verify(staged, draft, retries=2)
     assert result["verification_failed"] is False
     assert any(e["rule"] == "label_transcription" and e["decision"] == "fail" for e in events)
     assert any(e["rule"] == "exact_values" and e["decision"] == "fail" for e in events)
@@ -435,3 +438,19 @@ def test_a_report_gets_the_long_request_timeout(staged, monkeypatch):
     monkeypatch.setattr(graph, "_model", fake_model)
     graph.generate({**_state(staged, ""), "standalone_question": "analyze apple"})
     assert seen["timeout"] == graph.ANALYSIS_REQUEST_TIMEOUT_SECONDS
+
+
+def test_a_long_report_loses_trailing_paragraphs_from_its_longest_section_only():
+    filler = " ".join(["word"] * 60)
+    draft = ("Headline:\nThe verdict in one line. [F1]\n\n"
+             f"Is it growing?:\nFirst growth paragraph {filler}. [F2]\n\nSecond growth paragraph {filler}. [F3]\n\n"
+             f"Third growth paragraph {filler}. [F4]\n\n"
+             f"Can it cover its debt?:\nOnly debt paragraph {filler}. [F5]\n\n"
+             "Data notes:\n- Figures are as filed.")
+    trimmed, dropped = graph._trim_report(draft, 200)
+    assert dropped == 2
+    assert "Third growth paragraph" not in trimmed and "Second growth paragraph" not in trimmed
+    assert "First growth paragraph" in trimmed and "Only debt paragraph" in trimmed
+    assert trimmed.startswith("Headline:") and trimmed.rstrip().endswith("- Figures are as filed.")
+    untouched, none = graph._trim_report(draft, 5000)
+    assert none == 0 and untouched == draft
