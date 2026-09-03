@@ -1692,29 +1692,117 @@ through under until upon very want were what when where whether which while whos
 will with within would your""".split())
 
 
-def _distinctive_terms(question: str, analysis: dict | None = None) -> list[str]:
-    """Words in the question that could name a specific thing the passages
-    must mention: not function words, not metric or financial vocabulary,
-    not the company itself. "virtu" in "tell me more about their problem
-    with virtu" is one; whether it is rare is decided against the corpus."""
+# The request frame: how the user asks, not what the question is about. An
+# imperative verb opens a clause ("analyze ...", "and create ..."), modal
+# and pronoun words lead into it, and deliverable nouns name the artifact
+# the user wants back. None of these can be a subject a passage must mention.
+_IMPERATIVE_VERBS = frozenset("""
+analyze analyse assess review evaluate create write draft produce prepare generate
+build make give provide show list summarize summarise explain describe tell compare
+walk break dig look find get pull run put rank outline highlight identify
+""".split())
+_DELIVERABLE_NOUNS = frozenset("""
+report reports analysis analyses analyst analysts summary summaries overview overviews
+table tables chart charts memo memos note notes brief briefs breakdown breakdowns recap
+rundown commentary deck writeup write-up assessment evaluation takeaways takeaway
+""".split())
+_MODAL_WORDS = frozenset("""
+can could would will please kindly you me us i we just also quickly briefly
+""".split())
+_CLAUSE_JOINERS = frozenset({"and", "then", "also", "plus"})
+
+
+def _request_frame_words(question: str) -> set[str]:
+    """Words that belong to the request frame of the question: the modal
+    lead-in and imperative verb of each clause, the words that lead from
+    that verb to its deliverable noun ("a short report"), and every
+    deliverable noun."""
+    frame: set[str] = set()
+    clause_start = True
+    pending: list[str] | None = None   # words after an imperative verb, awaiting a deliverable
+    for word in re.findall(r"[A-Za-z][A-Za-z&'-]*", question.casefold()):
+        base = re.sub(r"'s$", "", word.strip("'-"))
+        if base in _DELIVERABLE_NOUNS:
+            frame.add(base)
+            if pending is not None:
+                frame.update(pending)
+                pending = None
+            continue
+        if pending is not None:
+            pending.append(base)
+            if len(pending) > 3 or word.endswith("'s"):
+                pending = None
+        if clause_start:
+            if base in _MODAL_WORDS:
+                frame.add(base)
+                continue
+            if base in _IMPERATIVE_VERBS:
+                frame.add(base)
+                pending = []
+            clause_start = False
+            continue
+        if base in _CLAUSE_JOINERS:
+            clause_start = True
+            pending = None
+    return frame
+
+
+def _entity_term_excluded(lowered: str, identity: set[str], metric_words: set[str]) -> bool:
+    return (lowered in _ENTITY_STOPWORDS or lowered in identity or lowered in metric_words
+            or lowered in _FINANCIAL_SUBJECT_WORDS or lowered in _SUBJECT_STOPWORDS
+            or lowered in _INCIDENTAL_WORDS or lowered in _STATEMENT_VOCABULARY)
+
+
+def _entity_exclusions(analysis: dict | None) -> tuple[set[str], set[str]]:
     analysis = analysis or {}
-    identity = set()
+    identity: set[str] = set()
     for value in (analysis.get("company_names") or []) + (analysis.get("tickers") or []):
         identity.update(re.findall(r"[a-z][a-z&'-]*", str(value).casefold()))
     metric_words = {
         word for aliases in _METRIC_TERMS.values() for alias in aliases
         for word in re.findall(r"[a-z][a-z&'-]*", alias)
     }
+    return identity, metric_words
+
+
+def _distinctive_terms(question: str, analysis: dict | None = None) -> list[str]:
+    """Words in the question that could name a specific thing the passages
+    must mention: not function words, not metric or financial vocabulary,
+    not the company itself, and not the request frame ("analyze", "create",
+    "report"). "virtu" in "tell me more about their problem with virtu" is
+    one; whether it is rare is decided against the corpus. This is the
+    fallback for when the analyzer names no subject terms."""
+    identity, metric_words = _entity_exclusions(analysis)
+    frame = _request_frame_words(question)
     terms: list[str] = []
     for word in re.findall(r"[A-Za-z][A-Za-z&'-]{3,}", question):
         lowered = re.sub(r"'s$", "", word.casefold().strip("'-"))
-        if (lowered in _ENTITY_STOPWORDS or lowered in identity or lowered in metric_words
-                or lowered in _FINANCIAL_SUBJECT_WORDS or lowered in _SUBJECT_STOPWORDS
-                or lowered in _INCIDENTAL_WORDS):
+        if lowered in frame or _entity_term_excluded(lowered, identity, metric_words):
             continue
         if lowered not in terms:
             terms.append(lowered)
     return terms
+
+
+def _question_subjects(question: str, analysis: dict | None = None) -> list[str]:
+    """What the question is about, for the entity guarantee: the analyzer's
+    subject_terms when it named any (minus the company, metrics, and frame
+    words it should never have included), else the raw-token fallback."""
+    analysis = analysis or {}
+    identity, metric_words = _entity_exclusions(analysis)
+    frame = _request_frame_words(question)
+    subjects: list[str] = []
+    for raw in analysis.get("subject_terms") or []:
+        term = " ".join(str(raw or "").casefold().split()).strip("'\"-")
+        if not term or len(term) < 3:
+            continue
+        words = [re.sub(r"'s$", "", w) for w in re.findall(r"[a-z][a-z&'-]*", term)]
+        if not words or all(w in frame or _entity_term_excluded(w, identity, metric_words)
+                            for w in words):
+            continue
+        if term not in subjects:
+            subjects.append(term)
+    return subjects[:4] if subjects else _distinctive_terms(question, analysis)
 
 
 def _entity_guarantee(question: str, analysis: dict, ciks: list[int] | None,
@@ -1731,7 +1819,7 @@ def _entity_guarantee(question: str, analysis: dict, ciks: list[int] | None,
     lexically; a term with no chunk at all is reported so the generator can
     say so instead of answering a broader question.
     """
-    terms = _distinctive_terms(question, analysis)
+    terms = _question_subjects(question, analysis)
     if not terms or not ciks:
         return [], [], []
     present = " ".join(str(block.get("text") or "") for block in blocks).casefold()
@@ -6304,6 +6392,14 @@ _ALL_STATEMENT_WORDS = ("financial statements", "financials", "all three stateme
                         "financial health", "financial strength", "overall")
 _MAX_HORIZON_QUARTERS = 12
 _MAX_HORIZON_YEARS = 8
+# Words that name statements, figures, and their shape are financial
+# vocabulary, like the metric words: never a thing a passage must mention.
+_STATEMENT_VOCABULARY = frozenset(
+    {word for phrases in _STATEMENT_WORDS.values() for phrase in phrases
+     for word in re.findall(r"[a-z][a-z&-]*", phrase)}
+    | {word for phrase in _ALL_STATEMENT_WORDS for word in re.findall(r"[a-z][a-z&-]*", phrase)}
+    | {"statement", "statements", "sheet", "numbers", "figures", "metrics", "ratios",
+       "trend", "trends", "growth", "results", "performance", "profitability", "financial"})
 
 
 def analysis_intent(question: str) -> bool:
