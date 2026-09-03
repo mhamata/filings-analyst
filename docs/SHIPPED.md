@@ -69,6 +69,8 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 | 2026-09-02 | `e6324e2` | Conversation-first chat surface | The conversation renders first and the market console folds into a Company snapshot expander; the answer card carries a plain-language trust line ("From X's filings · 2 passages verified") instead of route badges and latency; withheld sentences and corrected citations get a disclosure with a plain reason per sentence; source cards show form, period, and section with accession and filed date behind Filing details; progress is one stage label; indexing telemetry is operator-only; `scripts/demo_ui.py` runs the UI on synthetic data |
 | 2026-09-02 | `5f9424f` | Explanation intent routes to prose; dead numeric answers fall back once | Why, driver, how-did-X-describe, what-does-X-say-about questions are answered from passages whatever metric they name (`route_guard` event); a numeric answer that finds facts but nothing verifiable restarts once on the narrative path (`numeric_fallback` node, `route_fallback` event) and is labelled narrative; a numeric question without a known metric is relabelled when it falls back to retrieval |
 | 2026-09-02 | `e87cbd2` | Explicit period end settles filing selection | Filings for an explicit period end are chosen by date (periodic reports on that day, current reports in the following quarter) before any year label; a fiscal-year label that matches the filer's calendar for that date is read as fiscal; `filing_resolution` event. Fixes the NVIDIA "by July 26, 2026" refusal that occurred two runs in three |
+| 2026-09-02 | `d5d7528`, `45712c8` | Decimal counts verbatim; facts kept on fallback; "last year" is the latest 10-K | A bare decimal must appear verbatim in the cited passage and can no longer raise inside the count binders (found by the first full benchmark run); the numeric fallback keeps the XBRL facts beside the added passages so a figure still cites its fact; "last year" without a year resolves to the latest annual filing; the benchmark grades "does not state / include / name" and "is missing from" as honest absences |
+| 2026-09-02 | `2e8498d` | Numeric-route decisions recorded; first-word company mentions | Fact-route discrepancies (period, company, metric, value, unit, identity, marker) are rule events; "Micron" and "Robinhood" name their companies in the analyzer |
 
 ## Not recorded as shipped
 
@@ -147,6 +149,16 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
   a numeric route that finds no fact should fall back to narrative retrieval.
   Rule hits: figure_bound 71 pass / 22 fail, quote_verbatim 168 / 1,
   citation_required 113 / 1, name_in_passage 3 / 0.
+- Full three-set re-run at `45712c8` (round eight): numeric 68/68 (66/68 in
+  the first full run, 64/68 in round seven before the facts were kept on
+  fallback), unanswerable 29/30 with no unanswerable question answered
+  (outcomes: 17 policy refusals, 6 evidence refusals, 7 grounded absences),
+  narrative false abstention 4/30, faithfulness 0.84, citation precision
+  0.81, correctness 1.37/2, omitted sentences 7, false rejections 1, p50 2.6 s.
+  Narrative judge metrics move by several tenths between single-trial runs
+  (round seven: 1/30, 1.57, 0.86); the numeric and unanswerable sets are the
+  stable signal. Round seven's first attempt found a crash (a bare decimal
+  parsed as an integer count) and one network timeout in generation.
 - Rule grader on the decisions recorded during that run (8 per rule and
   decision): figure_bound rejections 0 of 5 correct (euro fine with a
   doubled currency code, and Reality Labs table cells stated as $(8,647)

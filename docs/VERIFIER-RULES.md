@@ -39,7 +39,7 @@ must not destroy correct content silently; it must be recorded and graded.
 
 | # | Rule (event name) | Decides by | Audit |
 |---|---|---|---|
-| 11 | Marker attached (`fact_marker`) | Every figure must sit next to its `[F#]` marker; every marker must be attached to a figure | Sound |
+| 11 | Marker attached (`fact_marker`) | Every figure must sit next to its `[F#]` marker; every marker must be attached to a figure | Sound; all fact-route discrepancies are recorded as events since `2e8498d` |
 | 12 | Fact identity (`fact_identity`) | The fact carries company, accession, form, period | Sound |
 | 13 | Requested period (`fact_period`) | The fact's period satisfies the question's period on the filer's fiscal calendar | Sound since the fiscal-calendar work; explicit dates settle it |
 | 14 | Company, metric, period named (`fact_company`, `fact_metric`) | The clause names the company (ticker, name, or distinctive leading token), exactly one metric, and the period | Brittle: `_STRUCTURED_PREFIX_WORDS` and `_STRUCTURED_CONNECTOR_WORDS` enumerate the words allowed between metric and figure. Proposed: bind the metric by the classifier's subject spans and drop the allowed-word lists |
@@ -59,8 +59,8 @@ must not destroy correct content silently; it must be recorded and graded.
 
 | # | Rule (event name) | Decides by | Audit |
 |---|---|---|---|
-| 21 | Route guard (`route_guard`) | Explanation intent (why, driver, how did X describe, what does X say about) forces the narrative route whatever metric the question names; the analyzer model's route stands otherwise | Positive definition over intent words; measured by the event. Residual: the model's numeric/narrative choice is still nondeterministic on value questions |
-| 22 | Numeric fallback (`route_fallback`) | A numeric answer with facts but nothing verifiable, and no passages retrieved, restarts once on the narrative path; a numeric question without a known metric is relabelled when it falls back | Replaces a refusal with a second attempt; the narrative verifier still guards the result |
+| 21 | Route guard (`route_guard`) | Explanation intent (why, driver, how did X describe, what does X say about) forces the narrative route whatever metric the question names; "last year" without a year means the latest annual filing; a company named by its distinctive first word is an explicit mention; the analyzer model's route stands otherwise | Positive definition over intent words; measured by the event. Residual: the model's numeric/narrative choice is still nondeterministic on value questions |
+| 22 | Numeric fallback (`route_fallback`) | A numeric answer with facts but nothing verifiable, and no passages retrieved, restarts once with passages added while keeping the facts (so a figure still cites its XBRL fact); a numeric question without a known metric is relabelled narrative when it falls back to retrieval | Replaces a refusal with a second attempt; the narrative verifier still guards the result |
 | 23 | Filing resolution (`filing_resolution`) | An explicit period end chooses filings by date before any year label; fiscal-year labels matching the filer's calendar are read as fiscal; otherwise latest-per-form with ingested filings preferred and skipped ones reported | Was the largest source of "not indexed" refusals on questions that named a date |
 
 Section scoping and widening, the enumerate fast path, and the entity
