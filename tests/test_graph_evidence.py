@@ -2166,7 +2166,9 @@ def test_web_background_now_serves_numeric_answers(monkeypatch):
     finally:
         graph.ENRICH_ENABLED.reset(token)
 
-    assert result == {"enrichment": {"text": "context", "sources": []}}
+    assert result["enrichment"] == {"text": "context", "sources": []}
+    # The items shown join the session's memory as a non-spoken history entry.
+    assert result["history"] == [{"role": "web", "content": "", "covered": {"urls": [], "web_titles": []}}]
 
 
 def test_a_closing_offer_does_not_discard_a_verified_answer():

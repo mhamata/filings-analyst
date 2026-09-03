@@ -781,9 +781,11 @@ class Report:
 
 
 def build(tables: dict[str, dict], derived: list[dict], frame: Frame,
-          focus_metrics: list[str] | None = None) -> Report:
+          focus_metrics: list[str] | None = None, demote: set[str] | None = None) -> Report:
     """Every finding the statements support, scored against the frame,
-    arranged under the frame's questions; at most MAX_FINDINGS in total."""
+    arranged under the frame's questions; at most MAX_FINDINGS in total.
+    Findings the conversation already reported (`demote`) lose most of
+    their salience, so a follow-up leads with what is new."""
     facts = _Facts(tables, derived)
     latest = facts.latest
     if not latest:
@@ -798,6 +800,8 @@ def build(tables: dict[str, dict], derived: list[dict], frame: Frame,
             finding.salience = frame.weights.get(finding.family, 0.3) * (1.0 + finding.magnitude)
             if focus_metrics and _touches_focus(finding, focus_metrics, facts):
                 finding.salience += 1.0
+            elif demote and key in demote:
+                finding.salience *= 0.4
             found[key] = finding
     sections: list[dict] = []
     chosen: list[Finding] = []

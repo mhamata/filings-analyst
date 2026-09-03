@@ -772,17 +772,49 @@ def assemble_card(text: str, annotations: list[dict], *, tiers: tuple[str, ...],
     return result
 
 
+def drop_shown(card: dict | None, exclude_urls: list[str] | set[str] | None) -> dict | None:
+    """Remove bullets whose every source the conversation already showed,
+    and the sources no remaining bullet cites. A bullet that also cites a
+    new source stays: it carries something new."""
+    if not card or not exclude_urls:
+        return card
+    excluded = {_clean_url(str(url)) for url in exclude_urls}
+    by_number = {int(source["n"]): source for source in card.get("sources") or []}
+    kept_lines: list[str] = []
+    for line in str(card.get("text") or "").split("\n"):
+        numbers = [int(n) for n in re.findall(r"\[W(\d+)\]", line)]
+        urls = [by_number[n]["url"] for n in numbers if n in by_number]
+        if urls and all(_clean_url(str(url)) in excluded for url in urls):
+            continue
+        kept_lines.append(line)
+    kept_numbers = {int(n) for n in re.findall(r"\[W(\d+)\]", "\n".join(kept_lines))}
+    sources = [source for source in card.get("sources") or [] if int(source["n"]) in kept_numbers]
+    if not kept_lines or not sources:
+        return None
+    rank = {tier: index for index, tier in enumerate(TIERS)}
+    return {**card, "text": "\n".join(kept_lines), "sources": sources,
+            "tiers": sorted({s["tier"] for s in sources}, key=lambda tier: rank.get(tier, 99))}
+
+
 def enrich(question: str, grounded_answer: str, company: str,
            api_key: str | None = None, movements: str = "",
            tickers: list[str] | None = None,
            company_names: list[str] | None = None,
            tiers: tuple[str, ...] | None = None,
-           on_partial=None) -> dict | None:
+           on_partial=None,
+           exclude_urls: list[str] | None = None,
+           shown_titles: list[str] | None = None) -> dict | None:
     """One web-searching model call. Returns {text, sources, tiers, followups}
     or None. tiers is the user's source setting; on_partial, when given,
-    receives a provisional card each time a bullet completes."""
+    receives a provisional card each time a bullet completes. exclude_urls
+    and shown_titles are what this conversation already showed: the model
+    is asked for new items and any bullet resting only on shown sources is
+    dropped."""
     tiers = tuple(tiers) if tiers else TIERS
-    cache_key = _cache_key(question, company, f"{movements}|{','.join(tiers)}")
+    exclude_urls = list(exclude_urls or [])
+    shown_titles = [title for title in (shown_titles or []) if title]
+    shown_key = hashlib.sha256("|".join(sorted(exclude_urls)).encode("utf-8")).hexdigest()[:12] if exclude_urls else ""
+    cache_key = _cache_key(question, company, f"{movements}|{','.join(tiers)}|{shown_key}")
     cached = _cache_lookup(cache_key)
     if cached is not None:
         return cached
@@ -801,6 +833,12 @@ def enrich(question: str, grounded_answer: str, company: str,
         movements=movements or "(none provided)",
         tier_instruction=_tier_instruction(tiers),
     )
+    if shown_titles or exclude_urls:
+        prompt += ("\n\nALREADY SHOWN TO THIS READER EARLIER IN THE CONVERSATION (do not repeat these "
+                   "items or their sources; find what is new for this question):\n"
+                   + "\n".join(f"- {title[:100]}" for title in shown_titles[-10:])
+                   + ("\n" if shown_titles else "")
+                   + "\n".join(f"- {url}" for url in exclude_urls[-10:]))
     company_domains = _company_domains(tickers)
     # Filter at search time only when the user narrowed the tiers: the API
     # takes an allowlist of at most 20 domains, which cannot express "the
@@ -817,9 +855,9 @@ def enrich(question: str, grounded_answer: str, company: str,
     def partial(text_so_far: str, annotations_so_far: list[dict]) -> None:
         if on_partial is None or _FOLLOWUPS_RE.search(text_so_far):
             return
-        card = assemble_card(text_so_far, annotations_so_far, tiers=tiers,
-                             extra_domains=company_domains,
-                             company_names=company_names, tickers=tickers)
+        card = drop_shown(assemble_card(text_so_far, annotations_so_far, tiers=tiers,
+                                        extra_domains=company_domains,
+                                        company_names=company_names, tickers=tickers), exclude_urls)
         if card:
             on_partial({**card, "streaming": True})
 
@@ -848,8 +886,8 @@ def enrich(question: str, grounded_answer: str, company: str,
     if not got_response:
         return None
 
-    result = assemble_card(text, annotations, tiers=tiers, extra_domains=company_domains,
-                           company_names=company_names, tickers=tickers)
+    result = drop_shown(assemble_card(text, annotations, tiers=tiers, extra_domains=company_domains,
+                                      company_names=company_names, tickers=tickers), exclude_urls)
     if result:
         _cache_store(cache_key, result)
     return result

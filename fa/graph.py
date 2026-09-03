@@ -33,7 +33,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-from fa import analytics, db, facts, findings, fiscal, statements, tier2
+from fa import analytics, db, facts, findings, fiscal, session_memory, statements, tier2
 from fa.config import settings
 from fa import evidence as evnorm
 from fa import numbers as numkinds
@@ -835,7 +835,8 @@ def _question_names_company(question: str, company_name: str) -> bool:
 def rewrite(state: AnswerState) -> dict:
     """Fold a follow-up into a standalone question using checkpointed history."""
     history = state.get("history", [])
-    prior = history[:-1][-6:]  # the new user turn is already appended
+    spoken = [m for m in history if m.get("role") in ("user", "assistant")]
+    prior = spoken[:-1][-6:]  # the new user turn is already appended
     if not prior:
         return {"standalone_question": state["question"]}
     transcript = "\n".join(f"{m['role']}: {m['content'][:400]}" for m in prior)
@@ -1394,7 +1395,10 @@ def statement_analysis(state: AnswerState) -> dict:
     short_name = re.sub(r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|"
                         r"limited|ltd\.?|llc|plc)$", "", company_name, flags=re.IGNORECASE)
     frame = findings.frame_for(state.get("standalone_question", ""), scope["statements"])
-    ranked = findings.build(tables, computed.derived, frame, scope["focus_metrics"])
+    covered = session_memory.merge(state.get("history") or [])
+    follow_up = ticker in (covered.get("report_tickers") or [])
+    ranked = findings.build(tables, computed.derived, frame, scope["focus_metrics"],
+                            demote=set(covered.get("findings") or []) if follow_up else None)
     ranked_dict = ranked.to_dict()
     payload = {
         "metric": None, "period": "analysis", "frame": ranked_dict["frame"],
@@ -1428,6 +1432,9 @@ def statement_analysis(state: AnswerState) -> dict:
         "findings": [{"key": f["key"], "title": f["title"], "family": f["family"]}
                      for f in ranked_dict["findings"]],
         "headings": ranked_dict["headings"],
+        # The session already showed this company's headline table and
+        # charts; a follow-up report shows the narrative and its sources.
+        "compact": follow_up,
     }
     # Passages for the management-commentary and risk sections: the latest
     # annual and quarterly reports, MD&A and risk factors first.
@@ -2408,6 +2415,10 @@ def generate(state: AnswerState) -> dict:
         return {"draft": deterministic_delivery}
     parts = [f"QUESTION: {state['standalone_question']}"]
     is_analysis = analysis.get("route") == "analysis" and bool(state.get("facts_payload"))
+    covered = session_memory.merge(state.get("history") or [])
+    already_said = session_memory.already_said_block(covered)
+    if already_said:
+        parts.append(already_said)
     if is_analysis:
         parts.append(_analysis_facts_for_prompt(state["facts_payload"], state.get("blocks") or []))
     elif state.get("facts_payload"):
@@ -2415,10 +2426,14 @@ def generate(state: AnswerState) -> dict:
         parts.append("FACTS (structured, authoritative):\n"
                      + json.dumps(_facts_for_prompt(state["facts_payload"]),
                                   indent=1, default=str))
+    shown_passages = set(covered.get("passages") or [])
     for block in state.get("blocks", []):
         suffix = ("\n[section truncated at the token budget; note any "
                   "incompleteness in the answer]" if block.get("truncated") else "")
-        parts.append(f"CONTEXT [{block['n']}] {block['header']}\n{block['text']}{suffix}")
+        seen = (" (already shown to the reader earlier in this conversation; cite it only "
+                "for what is new to this question)"
+                if shown_passages and session_memory._passage_identity(block) in shown_passages else "")
+        parts.append(f"CONTEXT [{block['n']}] {block['header']}{seen}\n{block['text']}{suffix}")
     hints = [hint for hint in (state.get("entity_hints") or []) if hint]
     if hints:
         parts.append("FOCUS: the question names something specific. " + "; ".join(hints)
@@ -3862,6 +3877,13 @@ def _verify_analysis(state: AnswerState) -> dict:
         unsupported.append(reason)
         _event("interpretation", "fail", sentence, None, token=plain[:40], reason=reason)
         withhold(match, sentence, [reason], plain)
+    covered_earlier = session_memory.merge(state.get("history") or [])
+    restated = session_memory.repeated(draft, covered_earlier)
+    for sentence, score in restated[:6]:
+        style.append(f"restates the earlier answer (\"{sentence[:70]}\"); refer back in a clause instead")
+        _event("repetition", "fail", sentence, None, token=str(score), reason="restates an earlier turn")
+    if covered_earlier.get("turns") and not restated:
+        _event("repetition", "pass", draft[:200], None)
     words = len(re.sub(r"\[(?:F|D|W)?\d+\]", "", draft).split())
     if words > MAX_REPORT_WORDS:
         style.append(f"the report runs to {words} words; cut it below {MAX_REPORT_WORDS - 150} by dropping "
@@ -3876,6 +3898,7 @@ def _verify_analysis(state: AnswerState) -> dict:
         _event("exact_values", "fail", draft[:200], None, token=str(exact_values),
                reason="more than one exact as-filed value")
     for rule, tripped in (("figure_density", any(s.startswith("more than") or s[:1].isdigit() for s in style)),
+                          ("repetition_style", any(s.startswith("restates") for s in style)),
                           ("attribution_repeat", any("opens more than one" in s for s in style)),
                           ("label_transcription", any("copied a label" in s for s in style)),
                           ("exact_values", exact_values > 1)):
@@ -4087,6 +4110,12 @@ def _verify_narrative(state: AnswerState) -> dict:
             "outside_corpus_transcript": outside_corpus,
         }
 
+    covered_earlier = session_memory.merge(state.get("history") or [])
+    restated = session_memory.repeated(draft, covered_earlier)
+    for sentence, score in restated[:6]:
+        _event("repetition", "fail", sentence, None, token=str(score), reason="restates an earlier turn")
+    if covered_earlier.get("turns") and not restated:
+        _event("repetition", "pass", draft[:200], None)
     valid_numbers = {int(block["n"]) for block in blocks if block.get("n") is not None}
     unsupported: list[str] = []
     unsupported_attribution = False
@@ -4438,6 +4467,7 @@ _REPAIR_HINTS = (
     ("copied a label", "say what the figure measures in plain words; the marker does the binding"),
     ("exact as-filed values", "keep one exact value, in the headline, and round the rest"),
     ("the report runs to", "shorten every section; keep the point, the two best figures, and management's account"),
+    ("restates the earlier answer", "drop the sentence or replace it with a clause that refers back (\"as covered above\")"),
     ("but the sentence calls it", "name the figure by what its marker measures, or cite the fact for what you named"),
     ("the paragraph names none", "name the period (Q3 2026, FY2025, the four quarters to Q3 2026)"),
     ("interpretation with no verified", "put the sentence after the evidence it interprets, or cite a passage"),
@@ -7248,6 +7278,7 @@ def enrich_node(state: AnswerState) -> dict:
             f"{name} (ticker {ticker})"
             for name, ticker in zip(company_names, tickers)
         ) or ", ".join(tickers) or "the company"
+        covered = session_memory.merge(state.get("history") or [])
         result = enrich(state["standalone_question"], state["answer"],
                         company=display,
                         api_key=BYOK_KEY.get(),
@@ -7255,11 +7286,17 @@ def enrich_node(state: AnswerState) -> dict:
                         tickers=tickers,
                         company_names=company_names,
                         tiers=ENRICH_TIERS.get(),
-                        on_partial=ENRICH_ON_PARTIAL.get())
+                        on_partial=ENRICH_ON_PARTIAL.get(),
+                        exclude_urls=covered.get("urls") or [],
+                        shown_titles=covered.get("web_titles") or [])
     except Exception:
         result = None
     if result:
-        return {"enrichment": result}
+        # The web items shown join the session's memory so the next card
+        # brings new ones; the entry is not a spoken turn.
+        return {"enrichment": result,
+                "history": [{"role": "web", "content": "",
+                             "covered": session_memory.web_digest(result)}]}
     # The toggle was on and enrichment ran but nothing credible survived (or
     # the search failed): say so, or the user cannot tell empty from off.
     return {"enrichment": {"text": "", "sources": [], "empty": True}}
@@ -7580,7 +7617,11 @@ def finish(state: AnswerState) -> dict:
                             or suggested_followups(state["analysis"],
                                                    state["analysis"]["route"],
                                                    state["standalone_question"])),
-            "history": [{"role": "assistant", "content": answer_text[:600]}]}
+            "history": [{"role": "assistant", "content": answer_text[:600],
+                         "covered": session_memory.digest(
+                             answer_text, state.get("blocks") or [], payload,
+                             report_update.get("report") or state.get("report"),
+                             state.get("analysis") or {})}]}
 
 
 def build_graph(checkpointer=None):

@@ -1051,11 +1051,14 @@ def analyst_report(report: dict, head_html: str, body_html: str, *, color: str,
     line, headline table, one small chart per statement section, then the
     narrative. The console's company strip is never rendered here."""
     p = theme.palette()
+    # A follow-up in the same conversation already showed this company's
+    # headline table and charts; it gets the narrative and its sources.
+    compact = bool(report.get("compact"))
     st.markdown(
         f'<div class="fa-answer fa-report-head" style="border-left-color:{color}">{head_html}'
-        f'{report_card.headline_table_html(report, anchor_prefix)}</div>',
+        f'{"" if compact else report_card.headline_table_html(report, anchor_prefix)}</div>',
         unsafe_allow_html=True)
-    charts = report_card.report_charts(report, p)
+    charts = [] if compact else report_card.report_charts(report, p)
     if charts:
         columns = st.columns(min(2, len(charts)), gap="medium")
         for position, (title, chart) in enumerate(charts):
