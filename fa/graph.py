@@ -32,7 +32,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-from fa import analytics, db, facts, fiscal, statements, tier2
+from fa import analytics, db, facts, findings, fiscal, statements, tier2
 from fa.config import settings
 from fa import evidence as evnorm
 from fa import numbers as numkinds
@@ -232,57 +232,63 @@ shortest span that supports the sentence (one clause or table row, under
 200 characters). A list item's text starts with "- "; a heading's text ends
 with ":"."""
 
-ANALYSIS_REPORT_RULES = """REPORT FORMAT (statement analysis). The FACTS block lists every
-statement cell as [F#] and every computed figure as [D#] with its formula.
-Write an analyst-style report that describes what the numbers show. Use these
-section headings, each on its own line ending with a colon, in this order,
-and skip a section only when nothing in FACTS or CONTEXT belongs in it:
-Headline:  what the latest period shows (two to four sentences).
-Trend:  how the key lines moved across the horizon: growth year over year and
-  quarter over quarter, the compound annual rate, streaks, inflections,
-  seasonality, the largest movers.
-Margins and cost structure:  gross, operating, and net margin levels and their
-  moves in percentage points; expense ratios; the effective tax rate.
-Cash and balance sheet:  operating cash flow, capital expenditures, free cash
-  flow, cash conversion, capital returned, cash, debt, leverage, liquidity.
-What management says:  three to five sentences from the CONTEXT passages
-  (MD&A) that explain the figures, each cited with its block number.
-What the filings flag:  risks from the CONTEXT passages that bear on these
-  figures, each cited with its block number.
-Data notes:  copy each DATA NOTES line that applies, word for word.
-Skip a section silently when nothing belongs in it; never write a sentence
-saying that data is missing or was not provided. Put each heading on its own
-line with nothing else on that line.
-Rules for this report:
+ANALYSIS_REPORT_RULES = """REPORT FORMAT (statement analysis). You are writing for a reader who
+wants to know what the numbers mean, not a transcript of them. The FINDINGS
+block lists, in ranked order, what the statements show, each with the facts
+behind it (value [marker]), the history that gives it context, and the
+CONTEXT passages where management explains it. Narrate the findings; do not
+recite the table.
+
+Shape:
+- Use exactly the section headings listed under SECTIONS, each on its own
+  line ending with a colon, in that order. Skip a section only when none of
+  its findings has anything to say; never write that data is missing.
+- Headline: one or two sentences that answer the question directly, the way
+  an analyst would open a note, with at most two figures. Say what the
+  numbers add up to, not which numbers exist.
+- Each other section: one paragraph per finding. First sentence: the point,
+  in plain words. Then one to three sentences of evidence, each figure
+  followed by its marker, at most two figures per sentence and five per
+  paragraph. Then what management says about it, woven in and cited with the
+  block number [n], attributed once ("Management attributes the wider margin
+  to ...", "The 10-Q says ..."). Then, where it helps, one sentence with no
+  figures on what the pattern means for the reader, still descriptive.
+- What the filings flag: two to four risks from the CONTEXT passages that
+  bear on these findings, each cited [n]; write what each risk would do to
+  the numbers, not the boilerplate.
+- Data notes: copy each DATA NOTES line that applies, word for word.
+
+Writing:
+- Paraphrase. The labels in FINDINGS are for binding, not for copying: say
+  "leverage" for debt to equity, "the cash pile" for cash and investments,
+  "operating cash flow covered the debt 1.7 times". Never write a sentence
+  of the form "X was A in P, up from B in P2" without saying why it matters.
+- A level is never a reason. Reasons are changes and their drivers ("debt to
+  equity fell because equity rebuilt while debt was repaid"), or what
+  management attributes them to.
+- Growth and margins as percentages with one decimal (16.4%); margin moves in
+  percentage points; coverage, liquidity, and conversion as multiples (1.7x
+  or "1.7 times"); money in billions or millions with one decimal; per-share
+  figures with two decimals. Give the as-filed exact value in parentheses at
+  most once in the whole report, for the headline figure, or not at all.
+- Name the company in the first sentence, then "the company" or "it". Do not
+  begin consecutive sentences with the company's name or with "Management
+  says"; attribute once per paragraph.
 - Every figure cites the marker whose value it is, placed right after the
   figure: a statement cell as [F#], a computed figure as [D#]. A sentence may
   cite several markers. Never put a [F#] or [D#] marker and a passage [n]
-  marker in the same sentence.
-- In every sentence with a figure, name the line or ratio with the label used
-  in FACTS (or one of its aliases) and name the period as its label (Q3 2026,
-  FY2025) or its end date. A year-ago comparison may say "a year earlier"
-  when the sentence names the later period.
-- Write growth and margins as percentages with one decimal (16.4%), margin
-  moves in percentage points (1.2 percentage points), cash conversion and
-  leverage as percentages or multiples (1.2x), money as billions or millions
-  with one decimal, per-share figures with two decimals.
+  marker in the same sentence. A sentence with a figure names its period
+  (Q3 2026, FY2025, "the four quarters to Q3 2026") unless the paragraph
+  already named it; a year-ago comparison may say "a year earlier".
 - Describe; never recommend. No buy, sell, or hold language, no valuation
   opinion (undervalued, attractive, cheap, expensive), no price target, no
   prediction of results or of the stock. What management expects may be
-  reported only as what the cited passage says.
-- Name the company in the first sentence only; the checker does not need the
-  company in every sentence. Write naturally: "Revenue grew 16.4% year over
-  year in Q3 2026 [D4]" and "Gross margin was 46.5% in Q3 2026, 1.2
-  percentage points wider than a year earlier [D171] [D190]" both pass; a
-  label copied verbatim ("revenue growth, year over year for Q3 2026 was")
-  is not required.
-- Hyphen bullets are allowed inside a section. Aim for 350 to 700 words
-  and never exceed 800. Always use the section headings, even for a narrow
-  question. Write amounts below one billion in millions ($430.0 million),
-  never as a fraction of a billion.
-- If the question also asks for a recommendation, a valuation, a rating, or
-  a view on the stock, write the descriptive report and say in one sentence
-  that the filings do not support a recommendation or valuation.
+  reported only as what the cited passage says. If the question also asks for
+  a recommendation, a valuation, a rating, or a view on the stock, write the
+  descriptive report and say in one sentence that the filings do not support
+  a recommendation or valuation.
+- Aim for 300 to 550 words and never exceed 650. Hyphen bullets are allowed
+  in What the filings flag and Data notes only.
 """
 
 REWRITE_SYSTEM = """Rewrite the user's follow-up as one standalone question about
@@ -1257,6 +1263,32 @@ def _analysis_fact(entry: dict, ticker: str, company_name: str, cik: int,
     return public
 
 
+_FRAME_QUERIES = {
+    "balance_sheet": ["liquidity and capital resources cash marketable securities term debt "
+                      "commercial paper capital return program",
+                      "share repurchase program dividends debt maturities"],
+    "cash_flow": ["liquidity and capital resources cash generated by operating activities "
+                  "capital expenditures", "share repurchase program dividends capital return"],
+    "margins": ["gross margin percentage products services mix costs",
+                "operating expenses research and development selling general administrative"],
+    "growth": ["net sales increased decreased driven by demand pricing units",
+               "segment operating performance net sales by category"],
+    "income_statement": ["results of operations net sales gross margin operating expenses "
+                         "compared to the prior year",
+                         "provision for income taxes effective tax rate share repurchases"],
+    "full": ["results of operations net sales gross margin operating expenses",
+             "liquidity and capital resources cash debt capital return program"],
+}
+
+
+def _analysis_search_queries(short_name: str, latest_label: str, frame_key: str) -> list[str]:
+    """Passage searches for the management commentary a frame's findings
+    need, plus the risk factors that bear on them."""
+    topical = _FRAME_QUERIES.get(frame_key) or _FRAME_QUERIES["full"]
+    return [f"{short_name} {topical[0]} {latest_label}", f"{short_name} {topical[1]}",
+            f"{short_name} risk factors that could affect results of operations and financial condition"][:3]
+
+
 def statement_analysis(state: AnswerState) -> dict:
     """Build the statements, compute the derived facts, and stage both as
     evidence (F ids for cells, D ids for computations) for the generator and
@@ -1271,10 +1303,14 @@ def statement_analysis(state: AnswerState) -> dict:
     year_end_month = (analysis.get("fiscal_year_end_months") or {}).get(ticker)
     horizon = statements.Horizon(quarters=int(scope["horizon_quarters"]),
                                  years=int(scope["horizon_years"]))
+    # Every statement is built whatever the question named: a balance-sheet
+    # reading needs the cash flow behind the debt and the income behind the
+    # equity, and the verifier binds only what was staged. The scope still
+    # decides which charts the report card draws.
     conn = db.connect()
     try:
         tables = statements.build_statements(
-            conn, int(cik), scope["statements"], horizon,
+            conn, int(cik), list(statements.STATEMENTS), horizon,
             year_end_month=int(year_end_month) if year_end_month else None)
     finally:
         conn.close()
@@ -1293,19 +1329,26 @@ def statement_analysis(state: AnswerState) -> dict:
     for fact in computed.derived:
         fact.update({"ticker": ticker, "company": company_name, "cik": int(cik),
                      "fiscal_year_end_month": resolved_month, "tier": 1})
-    primary = next(iter(tables.values()))
+    primary = tables.get(scope["statements"][0]) or next(iter(tables.values()))
     latest_label = next((p["label"] for p in reversed(primary["periods"])
                          if p["kind"] == "quarter"), None) or (
         primary["periods"][-1]["label"] if primary["periods"] else "")
     short_name = re.sub(r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|"
                         r"limited|ltd\.?|llc|plc)$", "", company_name, flags=re.IGNORECASE)
+    frame = findings.frame_for(state.get("standalone_question", ""), scope["statements"])
+    ranked = findings.build(tables, computed.derived, frame, scope["focus_metrics"])
+    ranked_dict = ranked.to_dict()
     payload = {
-        "metric": None, "period": "analysis", "frame": None,
+        "metric": None, "period": "analysis", "frame": ranked_dict["frame"],
         "per_company": [{"company": company_name, "ticker": ticker, "cik": int(cik),
                          "results": results}],
         "derived": computed.derived,
         "notes": computed.notes,
         "movers": computed.movers,
+        "headline": computed.headline,
+        "findings": ranked_dict["findings"],
+        "sections": ranked_dict["sections"],
+        "headings": ranked_dict["headings"],
         "statements": scope["statements"],
         "horizon": {"quarters": horizon.quarters, "years": horizon.years},
         "focus_metrics": scope["focus_metrics"],
@@ -1323,6 +1366,10 @@ def statement_analysis(state: AnswerState) -> dict:
         "flags": {name: table["flags"] for name, table in tables.items()},
         "fact_count": len(results),
         "filing_count": len({r.get("accession") for r in results if r.get("accession")}),
+        "frame": ranked_dict["frame"],
+        "findings": [{"key": f["key"], "title": f["title"], "family": f["family"]}
+                     for f in ranked_dict["findings"]],
+        "headings": ranked_dict["headings"],
     }
     # Passages for the management-commentary and risk sections: the latest
     # annual and quarterly reports, MD&A and risk factors first.
@@ -1330,12 +1377,7 @@ def statement_analysis(state: AnswerState) -> dict:
         "latest": True,
         "forms": analysis.get("forms") or ["10-K", "10-Q"],
         "target_sections": _ANALYSIS_SECTIONS,
-        "search_queries": [
-            f"{short_name} results of operations {latest_label} revenue gross margin "
-            f"operating expenses compared to the prior year",
-            f"{short_name} risk factors that could affect results of operations "
-            f"and financial condition",
-        ],
+        "search_queries": _analysis_search_queries(short_name, latest_label, frame.key),
         "period_end": None, "calendar_frame": None, "fiscal_quarter": None,
         "fiscal_year": None,
     })
@@ -2290,7 +2332,7 @@ def generate(state: AnswerState) -> dict:
     parts = [f"QUESTION: {state['standalone_question']}"]
     is_analysis = analysis.get("route") == "analysis" and bool(state.get("facts_payload"))
     if is_analysis:
-        parts.append(_analysis_facts_for_prompt(state["facts_payload"]))
+        parts.append(_analysis_facts_for_prompt(state["facts_payload"], state.get("blocks") or []))
     elif state.get("facts_payload"):
         import json
         parts.append("FACTS (structured, authoritative):\n"
@@ -2345,10 +2387,10 @@ def generate(state: AnswerState) -> dict:
         if parsed is not None:
             prose, quotes = parsed
             if is_analysis:
-                prose = _normalize_report_headings(prose)
+                prose = _normalize_report_headings(prose, (state.get("facts_payload") or {}).get("headings"))
             return {"draft": prose, "draft_quotes": quotes, "draft_figures": figures}
     if is_analysis:
-        content = _normalize_report_headings(content)
+        content = _normalize_report_headings(content, (state.get("facts_payload") or {}).get("headings"))
     return {"draft": content, "draft_quotes": {}, "draft_figures": {}}
 
 
@@ -2381,23 +2423,35 @@ def _facts_for_prompt(payload: dict) -> dict:
     return slim
 
 
+# The fixed headings of the first report format; a report now takes its
+# headings from its frame (payload["headings"]), and these remain the
+# fallback when a payload carries none.
 _REPORT_HEADINGS = ("Headline", "Trend", "Margins and cost structure", "Cash and balance sheet",
                     "What management says", "What the filings flag", "Data notes")
-_HEADING_ALTERNATION = "|".join(re.escape(h) for h in _REPORT_HEADINGS)
-_REPORT_HEADING_RE = re.compile(
-    r"(?m)(?:^[ \t]*|(?<=[.!?\]])[ \t]+)(?:[-*\u2022][ \t]*)?(?P<heading>"
-    + _HEADING_ALTERNATION
-    + r")[ \t]*:[ \t]*(?P<markers>(?:\[(?:F|D|W)?\d+\][ \t]*)*)"
-    # the sentence that followed, up to the next heading on the same line
-    + r"(?P<rest>(?:(?![ \t]*\b(?:" + _HEADING_ALTERNATION + r")[ \t]*:)[^\n])*)")
 
 
-def _normalize_report_headings(draft: str) -> str:
+def _report_heading_re(headings: tuple[str, ...] | list[str]) -> re.Pattern:
+    alternation = "|".join(re.escape(h.rstrip(":")) for h in headings)
+    return re.compile(
+        r"(?m)(?:^[ \t]*|(?<=[.!?\]])[ \t]+)(?:[-*\u2022][ \t]*)?(?P<heading>"
+        + alternation
+        + r")[ \t]*:[ \t]*(?P<markers>(?:\[(?:F|D|W)?\d+\][ \t]*)*)"
+        # the sentence that followed, up to the next heading on the same line
+        + r"(?P<rest>(?:(?![ \t]*\b(?:" + alternation + r")[ \t]*:)[^\n])*)")
+
+
+_REPORT_HEADING_RE = _report_heading_re(_REPORT_HEADINGS)
+
+
+def _normalize_report_headings(draft: str, headings: list[str] | tuple[str, ...] | None = None) -> str:
     """A section heading stands on its own line with no markers. The model
     writes headings mid-line ("... [D68] Trend: [D65] The pattern ...") or
     as one item with the first sentence ("Headline: Revenue rose ..."); the
     heading moves to its own line, its markers are dropped (a heading names
-    nothing), and the sentence that followed keeps its own markers."""
+    nothing), and the sentence that followed keeps its own markers. The
+    headings are the report's own (its frame's questions) when given."""
+    pattern = _report_heading_re(headings) if headings else _REPORT_HEADING_RE
+
     def split(match: re.Match) -> str:
         heading = match.group("heading")
         markers = (match.group("markers") or "").strip()
@@ -2407,15 +2461,19 @@ def _normalize_report_headings(draft: str) -> str:
             return head
         block_markers = [m for m in re.findall(r"\[\d+\]", markers) if m not in rest]
         return head + rest + (" " + " ".join(block_markers) if block_markers else "")
-    text = _REPORT_HEADING_RE.sub(split, draft)
+    text = pattern.sub(split, draft)
     text = re.sub(r"[ \t]+\n", "\n", text)
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
-def _format_evidence_value(value: float, unit: str) -> str:
+def _format_evidence_value(value: float, unit: str, display: str | None = None) -> str:
     """The way a value reads in the FACTS block: exact, never scaled, so the
-    model rounds and the verifier compares against the exact figure."""
+    model rounds and the verifier compares against the exact figure. A ratio
+    the reader expects as a multiple (coverage, liquidity, conversion) reads
+    as one."""
     if unit == "ratio":
+        if display == "multiple":
+            return f"{value:.2f}x"
         return f"{value * 100:.1f}%"
     if unit == "pp":
         return f"{value:+.1f} pp"
@@ -2428,25 +2486,34 @@ def _format_evidence_value(value: float, unit: str) -> str:
     return f"{value:g}"
 
 
-def _analysis_facts_for_prompt(payload: dict) -> str:
-    """The FACTS block for a statement report: one line per statement line
-    with every period's value and marker, then the derived facts grouped by
-    kind with their formula, the largest movers, and the data notes."""
+def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) -> str:
+    """The evidence block for a statement report: the frame's question and
+    section headings, the ranked findings with their facts, history, and
+    the passages that explain them, the headline rows, the series for any
+    metric the user singled out, and the data notes. The full table stays
+    in the payload for the verifier; the model sees what the report should
+    say, not everything it could."""
     company = (payload.get("per_company") or [{}])[0]
     results = company.get("results", [])
     derived = payload.get("derived") or []
+    evidence, _values, _multi = _analysis_evidence(payload)
     month_names = ["", "January", "February", "March", "April", "May", "June", "July",
                    "August", "September", "October", "November", "December"]
     year_end = next((r.get("fiscal_year_end_month") for r in results
                      if r.get("fiscal_year_end_month")), None)
     horizon = payload.get("horizon") or {}
+    frame = payload.get("frame") or {}
     lines = [
         f"COMPANY: {company.get('company')} ({company.get('ticker')})"
         + (f"; fiscal year ends in {month_names[int(year_end)]}" if year_end else "")
-        + f". Statements: {', '.join(payload.get('statements') or [])}. Horizon: "
-        f"{horizon.get('quarters', 0)} quarters and {horizon.get('years', 0)} fiscal years. "
+        + f". Horizon: {horizon.get('quarters', 0)} quarters and {horizon.get('years', 0)} fiscal years. "
         f"Latest quarter: {payload.get('latest_label') or 'n/a'}."
     ]
+    if frame:
+        lines.append(f"QUESTION FRAME: {frame.get('title')} - {frame.get('question')}")
+    headings = payload.get("headings") or list(_REPORT_HEADINGS)
+    lines.append("SECTIONS (use these headings, in this order, each on its own line ending with a colon):")
+    lines.extend(f"  {heading}:" for heading in headings)
     periods: dict[str, dict] = {}
     for result in results:
         label = result.get("period_label")
@@ -2458,44 +2525,101 @@ def _analysis_facts_for_prompt(payload: dict) -> str:
                 else f"as of {result.get('end')}")
         lines.append(f"  {label} = {span}; {result.get('form') or 'filing'} filed "
                      f"{result.get('filed') or 'n/a'}")
-    lines.append("FACTS (statement cells; value [marker]; USD unless the line says otherwise):")
-    by_statement: dict[str, dict[str, list]] = {}
-    for result in results:
-        by_statement.setdefault(str(result.get("statement")), {}).setdefault(
-            str(result.get("label") or result.get("metric")), []).append(result)
-    for statement, lines_in in by_statement.items():
-        lines.append(statements.STATEMENT_LABELS.get(statement, statement).upper() + ":")
-        for label, cells in lines_in.items():
-            unit = cells[0].get("unit")
-            unit_note = f" ({unit})" if unit not in (None, "USD") else ""
-            aliases = cells[0].get("aliases") or []
-            alias_note = f" [aliases: {', '.join(aliases[:3])}]" if aliases else ""
-            cells_text = "; ".join(
-                f"{cell.get('period_label')} {_format_evidence_value(float(cell.get('value')), str(unit))}"
-                f" [{cell.get('evidence_id')}]"
-                + (" (derived)" if cell.get("derived") else "")
-                for cell in cells)
-            lines.append(f"  {label}{unit_note}{alias_note}: {cells_text}")
-    if derived:
-        lines.append("DERIVED FACTS (computed from the cells above; value [marker]; cite the marker "
-                     "when you state the figure):")
-        grouped: dict[str, list[dict]] = {}
-        for fact in derived:
-            grouped.setdefault(str(fact.get("key")), []).append(fact)
-        for key, facts in grouped.items():
-            first = facts[0]
-            values = "; ".join(
-                f"{fact.get('period_label')} {_format_evidence_value(float(fact.get('value')), str(fact.get('unit')))}"
-                f" [{fact.get('evidence_id')}]" for fact in facts)
-            lines.append(f"  {first.get('label')} [{first.get('kind')}; formula: "
-                         f"{first.get('formula')}]: {values}")
-    movers = payload.get("movers") or []
-    if movers:
-        lines.append("LARGEST MOVERS (latest quarter, year over year): " + ", ".join(movers))
+
+    def fact_line(fact_id: str) -> str | None:
+        fact = evidence.get(fact_id.upper())
+        if fact is None:
+            return None
+        value = _format_evidence_value(float(fact.get("value")), str(fact.get("unit")),
+                                       fact.get("display"))
+        name = fact.get("label") or fact.get("metric")
+        formula = f"; formula: {fact['formula']}" if fact.get("formula") else ""
+        return f"{name}, {fact.get('period_label')}: {value} [{fact_id.upper()}]{formula}"
+
+    ranked = payload.get("findings") or []
+    matched = findings.match_passages(ranked, blocks or []) if ranked else {}
+    section_of = {key: section["heading"] for section in payload.get("sections") or []
+                  for key in section.get("findings", [])}
+    if ranked:
+        lines.append("FINDINGS (ranked; narrate these under their sections; value [marker]):")
+        for position, finding in enumerate(ranked, 1):
+            heading = section_of.get(finding.get("key"), "")
+            lines.append(f"{position}. {finding.get('title')}"
+                         + (f"  [section: {heading}]" if heading else ""))
+            lines.append(f"   the point, in plain words (paraphrase; every figure keeps its marker): "
+                         f"{finding.get('claim')}")
+            for fact_id in finding.get("evidence") or []:
+                line = fact_line(str(fact_id))
+                if line:
+                    lines.append(f"   - {line}")
+            history = finding.get("history") or []
+            if history:
+                lines.append("   history: " + "; ".join(str(h) for h in history))
+            passages = matched.get(str(finding.get("key"))) or []
+            if passages:
+                lines.append("   management's account: CONTEXT " + ", ".join(f"[{n}]" for n in passages)
+                             + f" ({finding.get('ask')})")
+            elif finding.get("ask"):
+                lines.append(f"   management's account: look in CONTEXT for {finding.get('ask')}")
+    else:
+        lines.append("FACTS (statement cells; value [marker]; USD unless the line says otherwise):")
+        by_statement: dict[str, dict[str, list]] = {}
+        for result in results:
+            by_statement.setdefault(str(result.get("statement")), {}).setdefault(
+                str(result.get("label") or result.get("metric")), []).append(result)
+        for statement, lines_in in by_statement.items():
+            lines.append(statements.STATEMENT_LABELS.get(statement, statement).upper() + ":")
+            for label, cells in lines_in.items():
+                unit = cells[0].get("unit")
+                unit_note = f" ({unit})" if unit not in (None, "USD") else ""
+                cells_text = "; ".join(
+                    f"{cell.get('period_label')} {_format_evidence_value(float(cell.get('value')), str(unit))}"
+                    f" [{cell.get('evidence_id')}]" for cell in cells)
+                lines.append(f"  {label}{unit_note}: {cells_text}")
+        if derived:
+            lines.append("DERIVED FACTS (computed from the cells above; value [marker]):")
+            grouped: dict[str, list[dict]] = {}
+            for fact in derived:
+                grouped.setdefault(str(fact.get("key")), []).append(fact)
+            for key, facts in grouped.items():
+                first = facts[0]
+                values = "; ".join(
+                    f"{fact.get('period_label')} "
+                    f"{_format_evidence_value(float(fact.get('value')), str(fact.get('unit')), fact.get('display'))}"
+                    f" [{fact.get('evidence_id')}]" for fact in facts)
+                lines.append(f"  {first.get('label')} [{first.get('kind')}; formula: "
+                             f"{first.get('formula')}]: {values}")
+    headline_rows = (payload.get("headline") or [])
+    if headline_rows:
+        lines.append("HEADLINE ROWS (latest quarter against a year earlier; for context, value [marker]):")
+        for row in headline_rows:
+            latest, prior = row.get("latest") or {}, row.get("prior") or {}
+            if not latest:
+                continue
+            text = (f"  {row.get('label')}: {latest.get('period_label')} "
+                    f"{_format_evidence_value(float(latest['value']), str(latest.get('unit')), row.get('display'))}"
+                    f" [{latest.get('evidence_id')}]")
+            if prior:
+                text += (f"; {prior.get('period_label')} "
+                         f"{_format_evidence_value(float(prior['value']), str(prior.get('unit')), row.get('display'))}"
+                         f" [{prior.get('evidence_id')}]")
+            lines.append(text)
     focus = payload.get("focus_metrics") or []
     if focus:
-        lines.append("FOCUS (the user singled these out; cover them first): "
-                     + ", ".join(str(f).replace("_", " ") for f in focus))
+        lines.append("FOCUS (the user singled these out; the report must cover them, latest first):")
+        for key in focus:
+            series = [fact for fact in derived if fact.get("key") == key] or [
+                result for result in results if result.get("metric") == key]
+            if not series:
+                continue
+            values = "; ".join(
+                f"{fact.get('period_label')} "
+                f"{_format_evidence_value(float(fact.get('value')), str(fact.get('unit')), fact.get('display'))}"
+                f" [{fact.get('evidence_id')}]" for fact in series[-12:])
+            lines.append(f"  {series[-1].get('label') or key}: {values}")
+    movers = payload.get("movers") or []
+    if movers and not ranked:
+        lines.append("LARGEST MOVERS (latest quarter, year over year): " + ", ".join(movers))
     notes = payload.get("notes") or []
     if notes:
         lines.append("DATA NOTES (copy the ones that apply, word for word, into the Data notes "

@@ -85,19 +85,39 @@ def _collect(fn):
 
 # ------------------------------------------------------------ the prompt --
 
-def test_prompt_facts_block_lists_cells_derived_facts_and_notes_compactly(staged):
-    text = graph._analysis_facts_for_prompt(staged["facts_payload"])
+def test_prompt_narrates_ranked_findings_under_the_frames_headings(staged):
+    payload = staged["facts_payload"]
+    text = graph._analysis_facts_for_prompt(payload, [
+        {"n": 1, "text": "Total net sales increased 16% driven by iPhone demand and pricing."}])
+    assert text.startswith("COMPANY: Apple Inc. (AAPL); fiscal year ends in September")
+    assert "QUESTION FRAME: Financial statements" in text
+    assert "SECTIONS (use these headings" in text and "  Headline:" in text and "  Data notes:" in text
+    assert "FINDINGS (ranked; narrate these" in text
+    first = payload["findings"][0]
+    assert f"1. {first['title']}" in text and first["claim"] in text
+    for marker in first["evidence"]:
+        assert f"[{marker}]" in text
+    # The growth finding is matched to the passage that mentions net sales.
+    assert "management's account: CONTEXT [1]" in text
+    assert "HEADLINE ROWS" in text and "DATA NOTES" in text
+    assert "Fourth-quarter figures are derived" in text
+    # The table itself stays out of the prompt: the model sees what to say.
+    assert "INCOME STATEMENT:" not in text and "DERIVED FACTS" not in text
+    assert len(text) < 16000
+
+
+def test_prompt_falls_back_to_the_table_when_a_payload_carries_no_findings(staged):
+    payload = {key: value for key, value in staged["facts_payload"].items()
+               if key not in ("findings", "sections", "headings", "frame")}
+    text = graph._analysis_facts_for_prompt(payload)
     revenue = _fact(staged, "revenue", "Q3 2026")
     margin = _derived(staged, "gross_margin", "Q3 2026")
-    assert text.startswith("COMPANY: Apple Inc. (AAPL); fiscal year ends in September")
     assert "INCOME STATEMENT:" in text and "BALANCE SHEET:" in text and "CASH FLOW STATEMENT:" in text
     assert f"Q3 2026 109,417,000,000 [{revenue['evidence_id']}]" in text
-    assert "Diluted EPS (USD/shares)" in text
-    assert f"gross margin [margin; formula: Gross profit ÷ Revenue]:" in text
     assert f"Q3 2026 {_pct(margin)} [{margin['evidence_id']}]" in text
     assert "LARGEST MOVERS (latest quarter, year over year): D" in text
-    assert "DATA NOTES" in text and "Fourth-quarter figures are derived" in text
-    assert len(text) < 50000  # grew with the solvency facts; the findings prompt replaces this block
+    current_ratio = _derived(staged, "current_ratio", "Q3 2026")
+    assert f"{current_ratio['value']:.2f}x [{current_ratio['evidence_id']}]" in text
 
 
 def test_the_report_rules_and_derived_markers_reach_the_model(staged, monkeypatch):
@@ -117,7 +137,7 @@ def test_the_report_rules_and_derived_markers_reach_the_model(staged, monkeypatc
     graph.generate({**_state(staged, ""), "standalone_question": "analyze apple's income statement"})
     assert "REPORT FORMAT (statement analysis)" in captured["system"]
     assert "Data notes:" in captured["system"] and '["D3"]' in captured["system"]
-    assert "DERIVED FACTS" in captured["user"] and "FACTS (structured, authoritative)" not in captured["user"]
+    assert "FINDINGS (ranked" in captured["user"] and "FACTS (structured, authoritative)" not in captured["user"]
     assert caps == [graph.ANALYSIS_MAX_OUTPUT_TOKENS]
 
 

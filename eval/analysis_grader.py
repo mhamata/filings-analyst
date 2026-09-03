@@ -42,8 +42,10 @@ def recomputed_evidence(ticker: str, question: str) -> dict[str, dict]:
         cik = int(company[0])
         scope = graph.analysis_scope(question)
         year_end = graph._fiscal_year_end_months().get(ticker.upper())
+        # The node builds every statement whatever the question named, so
+        # the ids line up only when the grader does the same.
         tables = statements.build_statements(
-            conn, cik, scope["statements"],
+            conn, cik, list(statements.STATEMENTS),
             statements.Horizon(int(scope["horizon_quarters"]), int(scope["horizon_years"])),
             year_end_month=int(year_end) if year_end else None)
     finally:

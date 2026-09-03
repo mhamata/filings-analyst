@@ -209,8 +209,14 @@ def test_statement_node_prepares_the_report_card_and_the_passage_search(monkeypa
     analysis = out["analysis"]
     assert analysis["latest"] is True and analysis["forms"] == ["10-K", "10-Q"]
     assert analysis["target_sections"] == ["7", "PI-2", "1A", "PII-1A"]
-    assert analysis["search_queries"][0].startswith("Apple results of operations Q3 2026")
-    assert "risk factors" in analysis["search_queries"][1]
+    # The passage searches follow the frame: the full frame asks for results
+    # of operations first, then liquidity; the risk factors close the list.
+    assert report["frame"]["key"] == "full" and report["headings"][0] == "Headline"
+    assert report["headings"][-2:] == ["What the filings flag", "Data notes"]
+    assert {finding["key"] for finding in report["findings"]} & {"growth", "profitability", "net_position"}
+    assert analysis["search_queries"][0].startswith("Apple results of operations")
+    assert analysis["search_queries"][0].endswith("Q3 2026")
+    assert any("risk factors" in query for query in analysis["search_queries"])
 
 
 def test_statement_node_falls_back_to_prose_when_nothing_is_tagged(monkeypatch):
