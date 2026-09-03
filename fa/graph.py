@@ -806,10 +806,18 @@ def analyze(state: AnswerState) -> dict:
     # The question names an ingested company, so it is in scope whatever the
     # model concluded; only the console-mismatch and not-ingested paths above
     # may refuse by scope.
-    if (analysis.get("route") == "out_of_scope" and analysis.get("tickers")
-            and not analysis.get("not_ingested_ticker") and not analysis.get("console_redirect")):
+    if (analysis.get("route") == "out_of_scope" and named and not model_tickers
+            and analysis.get("tickers")
+            and not analysis.get("not_ingested_ticker") and not analysis.get("console_redirect")
+            and not _INVESTMENT_ADVICE_RE.search(question) and not _PREDICTION_RE.search(question)
+            and not _FUTURE_DELIVERY_RE.search(question)
+            and not _question_requests_future_period(question)):
+        # The model returned no ticker and called the question out of scope,
+        # but the question names an ingested company by its distinctive
+        # word: the model did not recognise the company, so its scope call
+        # is uninformed. Advice, predictions, and future periods stay refused.
         rule_events.record("route_guard", "pass", question, token="known company",
-                           reason="model said out of scope for an ingested company named in the question",
+                           reason="model missed an ingested company named in the question",
                            path="narrative")
         analysis["route"] = "narrative"
         analysis["route_guard"] = "known_company"
@@ -5402,6 +5410,11 @@ def refuse(state: AnswerState) -> dict:
 
 # ------------------------------------------------------------------- wiring --
 
+_PREDICTION_RE = re.compile(
+    r"\b(?:will|would|could|might)\s+\S+(?:\s+\S+){0,3}\s+(?:go\s+up|go\s+down|rise|fall|increase|"
+    r"decrease|be)\b|\b(?:estimate|estimates|project|projection|projections|forecast|forecasts|"
+    r"predict|prediction|outlook|guidance|next\s+(?:quarter|year|month|week)|later\s+this\s+year)\b",
+    re.IGNORECASE)
 _EXPLANATION_INTENT_RE = re.compile(
     r"\b(?:why|what\s+(?:drove|caused|explains?|contributed)|drivers?\b|driven\s+by|"
     r"reasons?\s+(?:for|behind)|because|how\s+(?:did|does|do)\s+\S+(?:\s+\S+){0,3}\s+"
