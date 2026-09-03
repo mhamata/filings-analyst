@@ -237,6 +237,35 @@ after its rewrites, the headline answers the question as asked, a
 share-of-revenue question takes the margins frame, and the review names its
 screen the way people ask for it.
 
+## Measured 2026-09-03: what a question costs (`e86c5b6` to `cb7f96f`)
+
+Every model call of three questions was recorded (model, input, cached
+input, output, reasoning tokens) before and after the edit-based repair,
+and the web background card's Responses API call was measured separately.
+Reasoning tokens were zero throughout; prompt caching already covered about
+ninety percent of a repair call's input. Prices are OpenAI's standard tier
+as published on 2026-09-03 and now configured in the deployment (gpt-5.4
+$2.50 in, $0.25 cached, $15.00 out per million; gpt-5.4-mini $0.75, $0.075,
+$4.50; the web search tool $0.01 a call); until then every answer reported
+a cost of none.
+
+| Question | Before: calls, input (cached), output | After edit-based repairs | Cost after |
+|---|---|---|---|
+| Analysis report (Apple income statement) | 4 calls, 44k (26k), 10.3k out: three full drafts | 3 calls, 30k (26k), 4.4k out: one draft, one edit pass of 1.0k | $0.079 |
+| Revenue-mix answer (Robinhood, table path) | 4 calls, 40k (23k), 5.1k out | 4 calls, 41k (23k), 4.9k out | $0.13 plus $0.10 for the web card |
+| Numeric fact (Apple revenue FY2025) | 2 to 4 calls, 11k, 0.4k out | 2 calls, 2.8k, 0.2k out | $0.0065 |
+
+Output tokens were about seventy percent of a report's cost; the edit pass
+cut a report's output by fifty-eight percent. The web card on gpt-5.4 at
+medium search depth cost $0.102 a card over the 30 narrative questions (3.8
+searches, 21 s at the median), more than the answer under it. On
+gpt-5.4-mini at low depth it cost $0.035 (2.3 searches, 10 s) with the
+judge level or better on relevance (2.0 against 1.8) and readability (1.9
+against 1.77) and slightly lower on framing (1.83 against 1.97) and source
+breadth (3.7 against 4.7 distinct domains); the deployment now runs the card
+there. The card's usage, which the graph's usage callbacks never saw, joins
+the answer's usage and cost.
+
 ## Measured 2026-09-03: expertise phases (round five, `219c914`)
 
 The same 31 questions on `219c914` (every fix above in, including the
