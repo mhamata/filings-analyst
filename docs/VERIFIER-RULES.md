@@ -163,3 +163,32 @@ the verifier sent back, so a fail here is often a sentence the redraft fixed.
 | citation_only_sentence | 0 / 0 | none in this run | none |
 | sentence_removed (all drafts) | - / 321 | quote 137, line not named 98, passage figure 42, no citation 22, period not named 8, recommendation 8, figure not a cited fact 6 | the passage binder's quote and figure rejections in "What management says" are the largest correct-content loss |
 
+## Measured 2026-09-03: findings-layer reports (round three, `61046d1`)
+
+Analysis benchmark (`eval/golden_analysis.jsonl`, 25 reports, one run):
+21/25 answered (4 lost to OpenAI transport errors: SSL read errors and read
+timeouts), figures bound 449/449, cited values recomputed 486/486, citations
+25/25, no advice language, advice baits descriptive 4/5 (the fifth was a
+transport failure). Reader checks: thesis 25/25, explained 25/25, plain
+language 25/25 (transcription rate 0.0), exact values 25/25, ratio format
+25/25, length 23/25, density 19/25, attribution 20/25, sections 20/25; all
+reader checks 10/25 (the 15 misses: 4 transport failures, 6 density, 5
+attribution, 2 length). Median report 605 words, p50 latency 47 s. For the
+same checks the previous design's 25 reports scored 0/25 (thesis 3,
+explained 2, attribution 2, density 1, transcription rate 0.118).
+
+| Rule | Pass / fail decisions in the run | What the fails were | Next target |
+|---|---|---|---|
+| derived_value | 740 / 14 | figures the model computed itself or a rounding past the displayed precision | a derived fact for the arithmetic the model reaches for most (a difference of two amounts) |
+| fact_value | 173 / 0 | none | none |
+| derived_inputs / derived_period | 0 / 3 and 0 / 2 (passes are recorded under derived_value) | a figure called by another line's name; an older period with no context | none |
+| figure_named | 16 / 0 | paraphrases recorded, never enforced | grader question: could the reader tell what the figure measured |
+| interpretation | 60 / 0 | every figure-free sentence sat in a paragraph with verified evidence | none |
+| figure_density | 19 / 95 | sections holding two findings plus management's account run past ten figures; sentences with three | the claims now carry two figures a sentence; if density persists, a per-finding paragraph break in the JSON draft |
+| attribution_repeat | 37 / 12 | a third "Management says" opener in one section | a structured draft field for the attribution so one opener carries a section |
+| label_transcription | 46 / 5 | a gap label copied with its period | none; the rate is 0.0 in the final answers |
+| exact_values | 49 / 0 | none | none |
+| report_length | 39 / 10 | drafts above 850 words; the rewrite brought most under | none |
+| advice_language | 42 / 7 | echoes of the bait ("looks attractive", "a buy") | none |
+| citation_only_sentence | 0 / 2 | two bare marker lines removed | none |
+| sentence_removed (all drafts) | - / 86 | quote and passage-figure rejections on management sentences, the two naming conflicts, the two period misses | the passage binder's quote rejections |

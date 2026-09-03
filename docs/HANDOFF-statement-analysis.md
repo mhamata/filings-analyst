@@ -1,5 +1,14 @@
 # Handoff: statement analysis ("analyst report") build
 
+> Status (2026-09-03): built and shipped. The design below was implemented
+> in two passes: the statement builder, analytics, route, verifier rules
+> 24 to 28, report card, and golden set (`7199135` to `1c157a5`), then the
+> findings layer that turned the reports from transcribed tables into
+> ranked findings under question headings (`00c801e` to `61046d1`). Read
+> `docs/DECISIONS-v1.2.md` sections 9 and 9a, `docs/VERIFIER-RULES.md`
+> rules 24 to 35, and the `docs/SHIPPED.md` rows for what exists now; this
+> file is kept as the record of the brief.
+
 **Outcome (2026-09-03):** built as designed, commits `7199135` through the
 statement-analysis series ending in `1c157a5`, deployed as Fly release v37.
 Modules: `fa/statements.py`, `fa/analytics.py`, `ui/report.py`,
