@@ -94,3 +94,18 @@ def test_table_questions_are_routed_and_rendered():
     assert "Table read from the filing (figures in millions)" in html and "<th>Americas</th>" in html and "178,353" in html
     line = answer_notes.trust_line({"route": "analysis", "tickers": ["AAPL"], "report": report})
     assert line.startswith("Read from Apple Inc.'s own filing tables")
+
+
+def test_the_prompt_puts_each_cells_marker_beside_it(monkeypatch):
+    state = {"analysis": ANALYSIS, "blocks": [APPLE_BLOCK], "standalone_question": "Break down Apple's revenue by segment",
+             "history": []}
+    step = graph._extract_tables_step(state)
+    text = graph._analysis_facts_for_prompt(step["facts_payload"], [APPLE_BLOCK])
+    assert "Net sales: 178,353 [F1] | 111,032 [F2]" in text
+    assert "never with the passage number" in text
+
+
+def test_a_stray_comma_is_not_a_figure():
+    assert graph._claim_value("$ ,") is None
+    assert graph._claim_value("(") is None
+    assert graph._claim_value("$1,234.5 million") == 1234.5e6

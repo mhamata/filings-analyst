@@ -3088,11 +3088,20 @@ def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) 
                 lines.append(f"  {series[-1].get('label') or key}, {len(run)} {name}: first, low, high, "
                              f"last -> {path}")
     for table in (payload.get("tables") or [])[:3]:
-        lines.append(f"TABLE read verbatim from CONTEXT [{table.get('block')}] (figures in {table.get('scale')}; "
-                     f"each cell is a fact with its marker under FINDINGS):")
+        lines.append(f"TABLE read verbatim from CONTEXT [{table.get('block')}] (figures in {table.get('scale')}). "
+                     "Every cell below carries the marker of the fact it is: cite table figures with these [F#] "
+                     "markers (and computed shares with their [D#]), never with the passage number [n], which is "
+                     "for the filing's words only.")
         lines.append("  columns: " + " | ".join(str(c) for c in table.get("columns") or []))
+        marker_by_cell = {(r.get("label"), r.get("column")): r.get("evidence_id")
+                          for company in payload.get("per_company") or [] for r in company.get("results") or []
+                          if r.get("block_n") == table.get("block")}
         for row in (table.get("rows") or [])[:12]:
-            lines.append(f"  {row.get('label')}: " + " | ".join(str(c) for c in row.get("cells") or []))
+            cells = []
+            for column, cell in zip(table.get("columns") or [], row.get("cells") or []):
+                marker = marker_by_cell.get((row.get("label"), column))
+                cells.append(f"{cell} [{marker}]" if marker and cell not in (None, "—", "-", "") else str(cell))
+            lines.append(f"  {row.get('label')}: " + " | ".join(cells))
     movers = payload.get("movers") or []
     if movers and not ranked:
         lines.append("LARGEST MOVERS (latest quarter, year over year): " + ", ".join(movers))
@@ -4774,7 +4783,12 @@ def _claim_value(text: str) -> float | None:
     digits = re.search(r"-?[\d,]+(?:\.\d+)?", text)
     if not digits:
         return None
-    value = float(digits.group(0).replace(",", ""))
+    try:
+        value = float(digits.group(0).replace(",", ""))
+    except ValueError:
+        # A stray comma or minus with no digit ("$ ,") is not a figure; a
+        # press-release table once crashed the verifier here.
+        return None
     if "(" in text and ")" in text and value > 0:
         value = -value
     scale_word = re.search(
