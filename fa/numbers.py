@@ -237,6 +237,9 @@ def _classify_at(text: str, match: re.Match) -> NumberSpan:
         return NumberSpan(lo, end, text[lo:end], "duration", _value(digits))
 
     # ---- identifiers, compounds, ordinals ----------------------------------
+    if before in ("'", "\u2019") and re.fullmatch(r"\d{3}", digits):
+        # the '912 patent: the last three digits of a patent number
+        return NumberSpan(lo, hi, digits, "identifier")
     if _ORDINAL_AFTER_RE.match(right):
         return NumberSpan(lo, hi + 2, text[lo:hi + 2], "ordinal", _value(digits))
     if before.isalpha() or (after.isalpha() and not _next_is_separate_word(right)):

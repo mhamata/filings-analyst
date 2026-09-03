@@ -30,3 +30,4 @@
 {"text": "In Meta's 2025 Form 10-K and its Form 8-K, the fine was \u20ac798 million.", "expect": {"10": "identifier", "8": "identifier", "2025": "year", "\u20ac798 million": "money"}}
 {"text": "Tesla expects to recognize $4.56 billion in the next 12 months and employs 24 people for 3 years.", "expect": {"$4.56 billion": "money", "12 months": "duration", "24": "count", "3 years": "duration"}}
 {"text": "Robinhood 24 Hour Market and a 24 Hour Desk; the 5 Year Plan.", "expect": {"24": "name", "5": "name"}}
+{"text": "The jury found the '912 patent and the \u2019417 patent infringed and awarded $445 million.", "expect": {"912": "identifier", "417": "identifier", "$445 million": "money"}}
