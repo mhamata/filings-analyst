@@ -28,13 +28,16 @@ The current operating decisions are in
   modifiers, period/duration, unit, value, and source; it also binds plain
   counts to the correct table row and named-person attribution to one local
   cited source sentence. Missing, mismatched, or ambiguous claims fail closed.
-- Statement analysis on request ("analyze Apple's income statement", "how has
-  the margin trended over the last eight quarters", "analyst report"): the
-  income statement, balance sheet, and cash flow statement are built from XBRL
-  facts over eight quarters and five fiscal years, growth, margins, cash flow,
-  leverage, streaks, and seasonality are computed deterministically, and the
-  report cites every figure to a statement cell or a computed fact with its
-  formula. The verifier recomputes each computed figure from its inputs and
+- Statement analysis on request ("analyze Apple's income statement", "how
+  strong is the balance sheet", "analyst report"): the income statement,
+  balance sheet, and cash flow statement are built from XBRL facts over eight
+  quarters and five fiscal years; growth, margins, cash flow, net cash, debt
+  coverage, the equity roll-forward, leverage, streaks, and seasonality are
+  computed deterministically; a findings layer ranks what the numbers show
+  under the questions the request is answered by (can it cover its debt, is
+  growth turning into profit, where does the cash go), and the report
+  narrates those findings with management's own account woven in, citing
+  every figure to a statement cell or a computed fact with its formula. The verifier recomputes each computed figure from its inputs and
   withholds any recommendation, valuation, or stock-prediction sentence; the
   report is descriptive only.
 - Tier 2 press-release facts with exact, clause-bound source spans, extraction

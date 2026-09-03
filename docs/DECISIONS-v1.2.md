@@ -290,6 +290,57 @@ five advice-baited ones) and `eval/analysis_grader.py`, which grades a report
 without a judge: route, sections, figures bound to cited facts, cited values
 recomputed from the database, citations present, and no advice language.
 
+### 9a. A report narrates ranked findings, not the table (revised 2026-09-03)
+
+The first reports passed 24 of 25 on binding and read like a transcribed
+table: "X was A in Q3 2026, up from B", sentence after sentence, no thesis,
+no reasons, management's account three sections away from the figure it
+explained. Four design choices produced that output. The engine emitted
+every computable fact (hundreds) with no ranking and the prompt handed the
+model all of them; the binding rules required each figure sentence to carry
+the fact's label and period, so paraphrases were withheld and the model
+learned to copy labels; a sentence that interpreted the figures had no rule
+that admitted it and was removed for lacking a citation; and the grader
+measured figures bound, not whether the question was answered.
+
+The fix sits at each source. `fa/findings.py` asks the analyst's questions
+of the numbers and returns ranked findings under a *frame*: the questions a
+kind of request is answered by (balance sheet strength: can it cover its
+debt, how leveraged is it and why did that change, can it meet near-term
+obligations, is the business generating the cash behind this; income
+statement: is it growing, is growth turning into profit, where does the
+money go, what is behind earnings per share; cash flow, margins, growth,
+and all three statements likewise). Each finding carries a deterministic
+claim whose figures bind, the facts behind it, the history that gives it
+context, the words that locate management's account in the retrieved
+passages, and a salience score (the frame's weight for its family times how
+large the latest move is against the company's own history). New derived
+facts serve the questions: trailing-four-quarter sums, net cash or net
+debt, coverage of the debt by cash and by a year of operating cash flow,
+the equity roll-forward that says why leverage moved, growth gaps behind
+operating leverage and the buyback effect. The model receives the frame,
+its headings, and the ranked findings with facts described value-first
+("$128.9 billion [D362] = net income summed over the four quarters to Q3
+2026"); the table stays in the payload for the verifier. The narration
+contract asks for a thesis headline, one paragraph per finding (point,
+evidence, management's account woven in, what it means), paraphrased
+labels, a level never offered as a reason, the company named once.
+
+The verifier binds by marker and value and fails the naming check only on a
+contradiction (rule 26); a period is inherited from the paragraph or the
+report's latest period (rule 25); an anchored figure-free sentence in a
+paragraph with verified evidence is admitted as interpretation (rule 30);
+density, repeated attribution, transcribed labels, stray exact values, and
+length come back as repair notes that never remove a sentence (rules 31 to
+35); every lenient path is a rule event the grader reads. The analysis
+grader adds reader checks that a transcribed table cannot pass: headings
+from the frame, a thesis with at most two figures, explained paragraphs,
+one attribution per section, density, the transcription rate, one exact
+value, multiples for ratios, a length cap. Before this revision the
+previous benchmark's 25 reports scored 0 of 25 on those checks (thesis 3,
+explained 2, attribution 2, density 1); the measured result after it is in
+`docs/SHIPPED.md` and `docs/VERIFIER-RULES.md`.
+
 ## Explicit departures from v1.1
 
 1. “Any filer, lazy ingestion” no longer means a public selection can trigger

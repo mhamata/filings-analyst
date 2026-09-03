@@ -282,19 +282,30 @@ def _analysis_report(company: Company) -> tuple[str, dict, list[dict]]:
     direction = "widened" if margin_move >= 0 else "narrowed"
     text = "\n".join([
         "Headline:",
-        f"{company.name}'s revenue for {latest} was {_fmt_b(revenue[-1] / 1e9)} [F1], up "
-        f"{growth * 100:.1f}% from {_fmt_b(revenue[-5] / 1e9)} a year earlier [F2] [D3].",
-        f"Net income for {latest} was {_fmt_b(net_income[-1] / 1e9)} [F3] and diluted EPS was "
-        f"${eps[-1]:.2f} [F5].",
-        "Margins and cost structure:",
-        f"Gross margin was {margin[-1] * 100:.1f}% in {latest} [D1] and {direction} "
-        f"{abs(margin_move):.1f} percentage points from a year earlier [D2].",
+        f"{company.name} turned {growth * 100:.1f}% revenue growth in {latest} [D3] into a "
+        f"{direction} gross margin, so more of each dollar of sales reached profit.",
+        "",
+        "Is it growing?:",
+        f"Revenue was {_fmt_b(revenue[-1] / 1e9)} in {latest} [F1], up from "
+        f"{_fmt_b(revenue[-5] / 1e9)} a year earlier [F2]. Net income came to "
+        f"{_fmt_b(net_income[-1] / 1e9)} [F3] and diluted EPS to ${eps[-1]:.2f} [F5]. "
+        "The growth is broad rather than a single quarter's spike.",
+        "",
+        "Is growth turning into profit?:",
+        f"Gross margin was {margin[-1] * 100:.1f}% in {latest} [D1], {direction} by "
+        f"{abs(margin_move):.1f} percentage points from a year earlier [D2]. "
+        "That move, not volume alone, is what carried net income ahead of revenue.",
+        "",
         "Data notes:",
         "Synthetic demo fixture: every figure is generated for design work, not taken from a filing.",
     ])
     report = {"company": company.name, "ticker": ticker, "statements": ["income"],
               "horizon": {"quarters": 8, "years": 0}, "periods": list(QUARTERS),
               "latest_label": latest, "headline": headline, "series": chart_series,
+              "frame": {"key": "income_statement", "title": "Income statement",
+                        "question": "What do the income statement's numbers say?"},
+              "headings": ["Headline", "Is it growing?", "Is growth turning into profit?",
+                           "Data notes"],
               "notes": ["Synthetic demo fixture: every figure is generated for design work, "
                         "not taken from a filing."],
               "sources": sources, "fact_count": len(sources), "filing_count": 1}
