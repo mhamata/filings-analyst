@@ -217,3 +217,15 @@ def test_a_line_item_can_be_looked_up_with_its_prose_aliases():
     item: LineItem = statements.line_item("operating_cash_flow")
     assert item.statement == "cash_flow" and item.spine
     assert "cash from operations" in item.aliases
+
+
+def test_two_alias_concepts_with_different_values_on_one_day_are_not_a_restatement():
+    rows = _quarters("NonoperatingIncomeExpense", [-382.0, -390.0, -400.0, -410.0])
+    rows += _quarters("OtherNonoperatingIncomeExpense", [-565.0, -570.0, -580.0, -590.0])
+    table = statements.build_from_rows(rows, "income", Horizon(4, 0), year_end_month=12)
+    assert table["flags"]["restatements"] == []
+
+
+def test_bank_only_lines_are_optional():
+    assert statements.line_item("net_interest_income").optional
+    assert not statements.line_item("revenue").optional

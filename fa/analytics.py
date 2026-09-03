@@ -570,6 +570,7 @@ def data_notes(tables: dict[str, dict]) -> list[str]:
         if not table:
             continue
         flags = table["flags"]
+        tagged_lines = [line["key"] for line in table["lines"] if line["tagged"]]
         for source, bucket in (("annual", derived_annual), ("year_to_date", derived_ytd)):
             entries = [entry for entry in flags["derived_quarters"] if entry.get("from") == source]
             if not entries:
@@ -577,10 +578,14 @@ def data_notes(tables: dict[str, dict]) -> list[str]:
             lines = sorted({entry["line"] for entry in entries})
             periods = {entry["period"] for entry in entries}
             labels = [p["label"] for p in table["periods"] if p["key"] in periods]
-            bucket.append(f"{table['label'].lower()}: "
-                          + ", ".join(line_item(line).label.lower() for line in lines)
-                          + f" for {', '.join(labels)}")
-        not_tagged.extend(line_item(line).label.lower() for line in flags["not_tagged"])
+            if tagged_lines and len(lines) >= 0.7 * len(tagged_lines):
+                which = f"every {table['label'].lower()} line"
+            else:
+                which = (f"{table['label'].lower()}: "
+                         + ", ".join(line_item(line).label.lower() for line in lines))
+            bucket.append(f"{which} for {', '.join(labels)}")
+        not_tagged.extend(line_item(line).label.lower() for line in flags["not_tagged"]
+                          if not line_item(line).optional)
         for entry in flags["missing_quarters"]:
             labels = [p["label"] for p in table["periods"] if p["key"] in entry["periods"]]
             notes.append(f"{line_item(entry['line']).label} is not tagged for "

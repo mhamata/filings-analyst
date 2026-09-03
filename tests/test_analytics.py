@@ -204,10 +204,10 @@ def test_chart_series_follow_the_quarter_columns(apple):
 def test_data_notes_name_derived_quarters_and_untagged_lines(apple):
     _tables, analysis = apple
     assert analysis.notes[0].startswith("Fourth-quarter figures are derived")
-    assert "revenue" in analysis.notes[0]
+    assert "every income statement line for Q4 2024, Q4 2025" in analysis.notes[0]
     assert analysis.notes[1].startswith("Quarterly figures are derived from the year-to-date")
     assert "cash flow statement" in analysis.notes[1]
-    assert any(note.startswith("Not tagged by the filer") and "net interest income" in note
+    assert any(note.startswith("Not tagged by the filer") and "sales and marketing" in note
                for note in analysis.notes)
 
 
@@ -261,3 +261,12 @@ def test_period_label_helpers_walk_the_fiscal_calendar():
     assert analytics.prior_quarter_label("Q1 2026") == "Q4 2025"
     assert analytics.prior_quarter_label("Q3 2026") == "Q2 2026"
     assert analytics.prior_quarter_label("FY2025") is None
+
+
+def test_notes_summarise_derived_quarters_and_skip_optional_lines(apple):
+    _tables, analysis = apple
+    assert analysis.notes[0].startswith(
+        "Fourth-quarter figures are derived as the fiscal year minus the first three quarters "
+        "(every income statement line for Q4 2024, Q4 2025")
+    assert not any("net interest income" in note for note in analysis.notes)
+    assert not any("provision for credit losses" in note for note in analysis.notes)

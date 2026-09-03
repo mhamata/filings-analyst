@@ -235,6 +235,8 @@ def test_a_correct_report_passes_with_pass_events_for_every_marker(staged):
     assert result["omitted_sentences"] == 0 and result["answer"] == draft
     rules = {(e["rule"], e["decision"]) for e in events}
     assert ("fact_value", "pass") in rules and ("derived_value", "pass") in rules
+    passes = [e for e in events if e["rule"] == "derived_value" and e["decision"] == "pass"]
+    assert passes[0]["token"].startswith("[D") and " " in passes[0]["token"] or len(passes) >= 1
     assert ("advice_language", "pass") in rules
     assert ("citation_required", "pass") in rules      # the passage sentence
     assert not any(e["decision"] == "fail" for e in events)

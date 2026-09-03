@@ -14,7 +14,9 @@ import re
 from contextvars import ContextVar
 
 _COLLECTOR: ContextVar[list | None] = ContextVar("rule_events", default=None)
-MAX_EVENTS = 120
+# A statement report records a decision per cited sentence and per
+# withheld one; the cap leaves room for the narrative rules beside them.
+MAX_EVENTS = 240
 RULES = (
     "citation_required", "citation_known", "quote_verbatim", "attribution_person",
     "attribution_question", "figure_bound", "count_bound", "name_in_passage",

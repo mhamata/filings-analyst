@@ -3261,9 +3261,13 @@ def _verify_analysis(state: AnswerState) -> dict:
                 _event(rule, "fail", sentence, None, token=str(token)[:60], reason=problem[:300])
                 reasons.append(problem)
             if not problems:
-                for marker in _EVIDENCE_MARKER_RE.finditer(sentence):
-                    rule = "derived_value" if marker.group(1).upper().startswith("D") else "fact_value"
-                    _event(rule, "pass", sentence, None, token=marker.group(0))
+                # One pass per sentence and rule (not per marker), so a long
+                # report's passes do not crowd out its failures under the cap.
+                marker_ids = [m.group(1).upper() for m in _EVIDENCE_MARKER_RE.finditer(sentence)]
+                for rule, prefix in (("fact_value", "F"), ("derived_value", "D")):
+                    cited = [f"[{i}]" for i in marker_ids if i.startswith(prefix)]
+                    if cited:
+                        _event(rule, "pass", sentence, None, token=" ".join(cited)[:80])
             if reasons:
                 unsupported.extend(reasons)
                 withhold(sentence_match, sentence, reasons, plain)

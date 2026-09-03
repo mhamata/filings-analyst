@@ -83,6 +83,9 @@ class LineItem:
     # figure to the line only when one of them precedes it.
     aliases: tuple[str, ...] = ()
     spine: bool = False
+    # Optional lines (bank and broker items) are not expected of every
+    # filer; their absence is flagged but never reported as a gap.
+    optional: bool = False
 
 
 @dataclass(frozen=True)
@@ -92,9 +95,9 @@ class Horizon:
 
 
 def _item(key, statement, label, concepts, *, kind="duration", unit="USD",
-          flow="neutral", aliases=(), spine=False) -> LineItem:
+          flow="neutral", aliases=(), spine=False, optional=False) -> LineItem:
     return LineItem(key, statement, label, tuple(concepts), kind, unit, flow,
-                    tuple(aliases), spine)
+                    tuple(aliases), spine, optional)
 
 
 LINE_ITEMS: tuple[LineItem, ...] = (
@@ -175,14 +178,14 @@ LINE_ITEMS: tuple[LineItem, ...] = (
                    "diluted share count", "share count")),
     # Banks and brokers report these instead of gross profit lines.
     _item("net_interest_income", "income", "Net interest income",
-          ["InterestIncomeExpenseNet"], flow="inflow",
+          ["InterestIncomeExpenseNet"], flow="inflow", optional=True,
           aliases=("net interest income", "net interest revenue")),
     _item("noninterest_expense", "income", "Non-interest expense",
-          ["NoninterestExpense"], flow="expense",
+          ["NoninterestExpense"], flow="expense", optional=True,
           aliases=("non-interest expense", "noninterest expense", "operating expenses")),
     _item("provision_for_credit_losses", "income", "Provision for credit losses",
           ["ProvisionForLoanLeaseAndOtherLosses", "ProvisionForCreditLosses"],
-          flow="expense",
+          flow="expense", optional=True,
           aliases=("provision for credit losses", "credit loss provision",
                    "provision for loan losses")),
     # --------------------------------------------------------- balance sheet --
@@ -502,18 +505,23 @@ def restatements(item: LineItem, rows: list[dict], periods: list[dict],
     wanted = {period["end"]: period["key"] for period in periods}
     flags = []
     pool = buckets["instant"] if item.kind == "instant" else buckets["quarter"] + buckets["annual"]
-    by_end: dict[tuple[str, str | None], list[dict]] = {}
+    # A restatement is the same concept carrying a different value in a
+    # later filing. Two alias concepts with different values on the same day
+    # (NonoperatingIncomeExpense beside OtherNonoperatingIncomeExpense) are
+    # two disclosures, not a restatement.
+    by_end: dict[tuple[str, str | None, str], list[dict]] = {}
     for row in pool:
-        key = (row["end_date"].isoformat(), _bucket(row))
+        key = (row["end_date"].isoformat(), _bucket(row), str(row.get("concept")))
         by_end.setdefault(key, []).append(row)
-    for (end, bucket), group in by_end.items():
+    for (end, bucket, _concept), group in by_end.items():
         if end not in wanted:
             continue
         if item.kind != "instant" and (
                 (bucket == "quarter") != wanted[end].startswith("Q:")):
             continue
         values = sorted({float(row["val"]) for row in group})
-        if len(values) < 2:
+        filed_dates = {row.get("filed") for row in group}
+        if len(values) < 2 or len(filed_dates) < 2:
             continue
         spread = max(abs(values[-1] - values[0]), 0.0)
         if spread <= tolerance * max(abs(values[-1]), 1.0):
