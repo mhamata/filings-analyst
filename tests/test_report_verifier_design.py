@@ -221,7 +221,8 @@ def test_density_and_repetition_come_back_as_a_rewrite_not_a_removal(staged):
              f"{_billions(income)} [{income['evidence_id']}] and gross margin {_pct(margin)} "
              f"[{margin['evidence_id']}] in Q3 2026.\n\n"
              f"Can it cover its debt?:\nManagement says liquidity is sufficient. [3] "
-             f"Management says the capital return program continues. [3]")
+             f"Management says the capital return program continues. [3] "
+             f"Management says term debt matures on schedule. [3]")
     first, events = _verify(staged, dense, retries=0)
     assert first.get("feedback") and "STYLE:" in first["feedback"]
     assert "figures in one sentence" in first["feedback"]

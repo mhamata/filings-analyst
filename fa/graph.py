@@ -2537,7 +2537,10 @@ def _describe_fact(fact: dict) -> str:
         base = lowered.replace(" growth, quarter over quarter", "")
         return f"growth in {base} from the prior quarter, {period}"
     if " growth minus " in lowered:
-        return f"{lowered} for {period} (positive: the first grew faster)"
+        first, second = lowered.split(" growth minus ", 1)
+        second = second.replace(" growth, year over year", "").strip()
+        return (f"how many percentage points faster {first} grew than {second} in {period}, "
+                f"year over year (negative: slower)")
     if " change, year over year" in lowered:
         base = lowered.replace(" change, year over year", "")
         return f"move in {base} from a year earlier, {period}, in percentage points"
@@ -2583,6 +2586,9 @@ def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) 
     ]
     if frame:
         lines.append(f"QUESTION FRAME: {frame.get('title')} - {frame.get('question')}")
+        lines.append(f"HEADLINE: answer \"{frame.get('question')}\" for {company.get('company')} in one or "
+                     "two sentences the way an analyst opens a note: the verdict and the reason, at most "
+                     "two figures, never opening with a figure or with \"<line> for <period> was\".")
     headings = payload.get("headings") or list(_REPORT_HEADINGS)
     lines.append("SECTIONS (use these headings, in this order, each on its own line ending with a colon):")
     lines.extend(f"  {heading}:" for heading in headings)
@@ -3372,6 +3378,7 @@ _LABEL_TRANSCRIPTION_RE = re.compile(
     r"compound\s+annual\s+growth\s+rate,\s+fy\d{4}\s+to\s+fy\d{4}|"
     r"\btrailing\s+four\s+quarters(?:,\s*(?:q[1-4]\s*\d{4}|fy\d{4}))?\s+(?:was|were|at|of|came|stood)\b|"
     r"\bgrowth\s+acceleration\s+versus\s+the\s+prior\s+quarter\b|"
+    r"\bgrowth\s+minus\s+[a-z ]{3,40}?\b(?:for|in)\s+(?:q[1-4]\s*\d{4}|fy\d{4})\s+(?:was|were)\b|"
     r"\b(?:as\s+a\s+share\s+of\s+revenue|to\s+total\s+debt|to\s+equity|to\s+assets),\s*(?:q[1-4]\s*\d{4}|fy\d{4})\s+(?:was|were)\b",
     re.IGNORECASE)
 MAX_REPORT_WORDS = 850
@@ -3639,7 +3646,9 @@ def _verify_analysis(state: AnswerState) -> dict:
             continue
         if _ATTRIBUTION_OPENER_RE.match(plain):
             paragraph_attributions[paragraph] = paragraph_attributions.get(paragraph, 0) + 1
-            if paragraph_attributions[paragraph] == 2:
+            # Two findings share a section, each with management's account;
+            # a third attribution opener in one section is repetition.
+            if paragraph_attributions[paragraph] == 3:
                 style.append(f"\"Management says\" opens more than one sentence of a paragraph "
                              f"(\"{plain[:60]}\")")
                 _event("attribution_repeat", "fail", sentence, None, token=plain[:40],

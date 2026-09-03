@@ -20,8 +20,9 @@ Reader (does it read like an analyst wrote it, not a table?):
 - explained: most paragraphs that carry figures also carry management's
   account (a passage citation) or a figure-free sentence saying what the
   figures mean;
-- attribution: no section opens more than one sentence with "Management
-  says" or the company's name plus a reporting verb;
+- attribution: no section opens more than two sentences with "Management
+  says" or the company's name plus a reporting verb (two findings share a
+  section, each with management's account);
 - density: no sentence with more than three figures, no section with more
   than ten;
 - plain language: at most a fifth of the figure sentences copy a computed
@@ -148,7 +149,9 @@ def reader_checks(answer: str, expected: list[str], notes: list[str] | None = No
     first = next((m.group(0).strip() for m in graph._sentence_matches(after)
                   if m.group(0).strip() and not m.group(0).strip().endswith(":")), "")
     first_plain = re.sub(r"\[(?:F|D|W)?\d+\]", "", first).strip()
-    thesis_ok = _figures_in(first) <= 2 and not _RECITATION_RE.match(first_plain)
+    # The one allowed exact value in parentheses is the same figure, not a third.
+    thesis_ok = (_figures_in(graph._EXACT_VALUE_RE.sub("", first)) <= 2
+                 and not _RECITATION_RE.match(first_plain))
     explained_total = explained_ok_count = 0
     attribution_ok = density_ok = True
     figure_sentences = transcribed = 0
@@ -160,7 +163,7 @@ def reader_checks(answer: str, expected: list[str], notes: list[str] | None = No
             density_ok = False
         openers = sum(1 for sentence in sentences
                       if graph._ATTRIBUTION_OPENER_RE.match(re.sub(r"\[(?:F|D|W)?\d+\]", "", sentence)))
-        if openers > 1:
+        if openers > 2:      # two findings per section, one attribution each
             attribution_ok = False
         for sentence, count in zip(sentences, figures):
             if count:

@@ -84,7 +84,8 @@ def test_a_transcribed_report_fails_the_reader_checks_but_not_the_binding_ones()
         "Headline:\nRevenue for Q3 2026 was $109.4 billion. [F8]\n\n"
         "Is growth turning into profit?:\nGross margin was 50.1% in Q3 2026. [D171] "
         "Revenue growth, year over year was 16.4% in Q3 2026. [F8] "
-        "Management says iPhone drove it. [3] Management says Services grew too. [3]"))
+        "Management says iPhone drove it. [3] Management says Services grew too. [3] "
+        "Management says Mac rose as well. [3]"))
     grade = grade_analysis(table_like, GOLDEN, EVIDENCE, HEADINGS)
     assert grade["binding_passed"] is False or grade["figures_bound"] < grade["figures_total"]
     assert grade["reader_passed"] is False
