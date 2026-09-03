@@ -732,6 +732,16 @@ def analyze(state: AnswerState) -> dict:
     if analysis["metric"] is None and requested_metrics:
         analysis["metric"] = requested_metrics[0]
     analysis["metrics"] = requested_metrics
+    # The question names an ingested company, so it is in scope whatever the
+    # model concluded; only the console-mismatch and not-ingested paths above
+    # may refuse by scope.
+    if (analysis.get("route") == "out_of_scope" and analysis.get("tickers")
+            and not analysis.get("not_ingested_ticker") and not analysis.get("console_redirect")):
+        rule_events.record("route_guard", "pass", question, token="known company",
+                           reason="model said out of scope for an ingested company named in the question",
+                           path="narrative")
+        analysis["route"] = "narrative"
+        analysis["route_guard"] = "known_company"
     # "By July 26, 2026" for NVIDIA is fiscal 2027: when the model's year
     # label matches the filer's fiscal year for the explicit date, treat it
     # as fiscal rather than calendar so no filing is excluded by mistake.
