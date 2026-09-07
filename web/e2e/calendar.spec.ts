@@ -55,6 +55,25 @@ test("the calendar stays usable on a phone without overflowing the page", async 
   expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
 
+test("source details open with the keyboard on a phone while demo status stays visible", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Calendar", exact: true }).click();
+  const status = page.getByRole("region", { name: "Calendar source status", exact: true });
+  const disclosure = status.locator("details");
+  await expect(status.getByText("DEMO · SYNTHETIC SCHEDULE", { exact: true })).toBeVisible();
+  await expect(status.getByText(/Illustrative dates and figures/)).toBeVisible();
+  await expect(disclosure).not.toHaveAttribute("open");
+  await status.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(disclosure).toHaveAttribute("open", "");
+  await expect(status.getByText(/These are not verified release dates or financial figures/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.keyboard.press("Space");
+  await expect(disclosure).not.toHaveAttribute("open");
+  await expect(page.locator("footer.status")).toContainText("Questions 0 / 40");
+});
+
 test("published claims remains reachable on a phone and demo values stay unavailable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

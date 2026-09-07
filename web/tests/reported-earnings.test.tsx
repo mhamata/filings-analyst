@@ -93,8 +93,14 @@ it("offers retry for an unavailable source returned in a successful HTTP respons
 });
 
 it("discloses that questions cover the filing while the reader targets the exhibit", () => {
+  query.mockReturnValue(ready({ ...data, events: [event, { ...event, id: "earlier", date: "2026-04-29", release_date: "2026-04-29" }] }));
   render(<ReportedEarningsHistory tickers={["EX"]} />);
-  expect(screen.getByText("Questions use indexed passages in the full selected filing, including its indexed exhibits.")).toBeVisible();
+  const scope = "Questions use indexed passages in the full selected filing, including its indexed exhibits.";
+  expect(screen.getAllByText(scope)).toHaveLength(1);
+  expect(screen.getByText(scope)).toBeVisible();
+  const actions = screen.getAllByRole("group", { name: "EX exhibit actions" });
+  expect(actions).toHaveLength(2);
+  for (const action of actions) expect(action).toHaveAccessibleDescription(scope);
 });
 
 it("keeps the source count separate from unavailable company coverage", () => {

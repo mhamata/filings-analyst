@@ -88,6 +88,24 @@ afterEach(() => {
 });
 
 describe("calendar filters and weeks", () => {
+  it("keeps a partial source warning visible while the full policy and evidence can be opened", () => {
+    calendarQuery.value.data = { ...calendar(), is_synthetic: false, availability: "degraded", source: "Official schedules",
+      message: "Some dates come from issuer announcements; other dates remain estimates.", coverage_start: "2026-09-01", coverage_end: "2026-09-30",
+      feeds: [
+        { id: "available", name: "Official release calendar", availability: "healthy", event_count: 2, checked_at: "2026-09-07T12:00:00Z", source_url: "https://example.com/calendar", message: "Two published release dates." },
+        { id: "missing", name: "Issuer schedule", availability: "unavailable", event_count: 0, checked_at: "invalid", source_url: "javascript:alert(1)", message: "Issuer dates could not be verified." },
+      ] };
+    render(<CalendarTab />);
+    expect(screen.getByText("Some sources are unavailable; available events are shown.")).toBeVisible();
+    expect(screen.getByText(calendarQuery.value.data.message)).not.toBeVisible();
+    fireEvent.click(screen.getByText("Sources and coverage · 1 of 2 available"));
+    expect(screen.getByText(calendarQuery.value.data.message)).toBeVisible();
+    expect(screen.getByText(/Schedule window: Sep 1, 2026–Sep 30, 2026/)).toBeVisible();
+    expect(screen.getByRole("link", { name: "Original source ↗" })).toHaveAttribute("href", "https://example.com/calendar");
+    expect(screen.getByText(/Issuer dates could not be verified/)).toBeVisible();
+    expect(screen.getByText(/Time unavailable/)).toBeVisible();
+  });
+
   it("keeps a published date when its release clock is unverified", () => {
     calendarQuery.value.data!.economic = [
       { ...economic("unknown", "2026-09-09", "Unknown-clock release", "high"), time: null },

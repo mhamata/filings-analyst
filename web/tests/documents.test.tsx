@@ -42,6 +42,29 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("source browsing", () => {
+  it("keeps indexed coverage visible before the reader details are opened", () => {
+    render(<DocumentTab />);
+    expect(screen.getByText("Indexed passages only · this is not the whole Item or filing.")).toBeVisible();
+    expect(screen.getByText(documentData.coverage.detail)).not.toBeVisible();
+    fireEvent.click(screen.getByText("Coverage and reading details"));
+    expect(screen.getByText(documentData.coverage.detail)).toBeVisible();
+  });
+
+  it("shows an identical source explanation once and retains a distinct warning on refresh", () => {
+    const detail = "Integrity-checked cached SEC document, normalized to text.";
+    const response = { ...documentData, availability: "healthy" as const, coverage: { kind: "full_source" as const, source_verified: true, detail }, message: ` ${detail} ` };
+    mocks.document.mockReturnValue(ready(response));
+    const view = render(<DocumentTab />);
+    expect(screen.getByText("Full normalized document · source integrity verified.")).toBeVisible();
+    fireEvent.click(screen.getByText("Coverage and reading details"));
+    expect(screen.getAllByText(detail)).toHaveLength(1);
+    mocks.document.mockReturnValue(ready({ ...response, availability: "degraded", message: "Some source blocks could not be normalized." }));
+    view.rerender(<DocumentTab />);
+    expect(screen.getByText("Some source coverage is unavailable.")).toBeVisible();
+    expect(screen.getByText("Some source blocks could not be normalized.")).toBeVisible();
+    expect(screen.getByText(detail)).toBeVisible();
+  });
+
   it("retains a verified original paragraph position even when it has no indexed chunk", () => {
     const source = readerCitation({ ...documentData, offset: 200 }, { ...documentData.blocks[0], id: "p-245", chunk_ids: [] });
     expect(documentTargetForCitation(source)).toMatchObject({ ticker: "AAPL", accession: filing.accession, documentId: 7, item: "1A", blockId: "p-245", offset: 200 });
@@ -93,7 +116,7 @@ describe("source browsing", () => {
   it("renders filing markup as text and labels incomplete coverage", () => {
     const { container } = render(<DocumentTab />);
     expect(container.querySelector("script")).toBeNull();
-    expect(screen.getByText(/Indexed passages only/)).toBeInTheDocument();
+    expect(screen.getByText("Indexed passages only · this is not the whole Item or filing.")).toBeVisible();
     expect(container.textContent).toContain("<script>unsafe</script>");
   });
   it("suppresses cached source text after a failed refresh", () => {

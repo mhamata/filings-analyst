@@ -3,6 +3,7 @@
 .reported-earnings-heading { justify-content: space-between; margin-bottom: 10px; }
 .reported-earnings h2, .reported-earnings h3, .reported-earnings p { margin: 0 0 8px; }
 .reported-earnings-heading p, .reported-earnings-source, .reported-earnings-event p, .reported-earnings-coverage, .reported-earnings-missing { color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+.reported-question-scope { color:var(--text-muted); font-size:12px; line-height:1.5; }
 .reported-earnings-list { display: grid; gap: 10px; }
 .reported-earnings-event { border: 1px solid var(--border); border-radius: 8px; padding: 12px; min-width: 0; }
 .reported-earnings-event header { margin-bottom: 7px; font-size: 12px; }

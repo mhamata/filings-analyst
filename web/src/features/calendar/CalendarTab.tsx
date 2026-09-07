@@ -13,6 +13,7 @@ import { ReportedEarningsHistory } from "../reported-earnings/ReportedEarningsHi
 import type { CalendarCompanyPage } from "./trackedCompanies";
 import { useCalendarCompanyPage } from "./companySelection";
 import { CalendarCompanyPager } from "./CalendarCompanyPager";
+import { CalendarSourceStatus } from "./CalendarSourceStatus";
 import { CalendarContextDetails } from "./CalendarContextDetails";
 import { CalendarRiskContext } from "./CalendarRiskContext";
 import { AnnouncementDetails } from "./AnnouncementDetails";
@@ -258,8 +259,8 @@ export function CalendarTab() {
       </div>}
       {kind === "earnings" && <CalendarCompanyPager page={companyPage} />}
       {showReportedHistory ? <><ReportedEarningsHistory tickers={companyPage.symbols} /><p className="calendar-footnote">History covers the selected companies. Research actions use the normal question allowance.</p></> : kind === "economic" && economicView === "published" ? <EconomicReleaseHistory /> : query.isLoading ? <p className="calendar-empty" role="status">Loading the calendar…</p> : query.isError ? <div className="calendar-empty" role="alert"><h2>Calendar unavailable</h2><p>{query.error instanceof Error ? query.error.message : "The calendar could not be loaded."}</p><button type="button" onClick={() => void query.refetch()}>Retry calendar</button></div> : !data ? <p className="calendar-empty" role="status">Waiting for the workspace data mode.</p> : <>
-        <div className="calendar-notice" role="note"><strong>{data.is_synthetic ? "DEMO · SYNTHETIC SCHEDULE" : data.source}</strong><span>{data.message}</span>{data.is_synthetic && <span>Demo reference date: {dateLabel(data.as_of)}. These are not verified release dates or financial figures.</span>}</div>
-        {Boolean(data.feeds?.length) && <details className="calendar-feed-status"><summary>Sources and coverage · {data.feeds?.filter((feed) => feed.availability === "healthy").length} of {data.feeds?.length} available</summary>{data.coverage_start && data.coverage_end && <p>Schedule window: {dateLabel(data.coverage_start)}–{dateLabel(data.coverage_end)}</p>}{data.feeds?.map((feed) => <p key={feed.id}><strong>{feed.name} · {feed.availability}</strong><br />{feed.message} · {feed.event_count} events · Checked {checkedAt(feed.checked_at)}<br /><SourceLink url={feed.source_url} /></p>)}</details>}
+        {/* Source policy and per-feed details now share one compact disclosure. */}
+        <CalendarSourceStatus data={data} />
         {data.availability === "unavailable" ? <div className="calendar-empty" role="status"><h2>Live calendar sources are unavailable</h2><p>Release dates could not be loaded from the connected sources. Retry to check their availability.</p><button onClick={() => void query.refetch()}>Retry sources</button></div> : <CalendarSchedule key={`${data.source}-${data.is_synthetic}`} data={data} companyPage={companyPage} />}
       </>}
     </section>

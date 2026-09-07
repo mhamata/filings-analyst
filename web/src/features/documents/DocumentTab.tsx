@@ -9,6 +9,7 @@ import { FilingQuestions } from "./FilingQuestions";
 import { ReaderComparison } from "./ReaderComparison";
 import { documentFindKey, ReaderFind } from "./ReaderFind";
 import { SentenceParagraph } from "./SentenceParagraph";
+import { DocumentCoverageNote } from "./DocumentCoverageNote";
 import { selectedRange, selectionSourceKey, sentenceCitation } from "./textSelection";
 import "./documents.css";
 
@@ -63,7 +64,7 @@ function Reader({ data, target, reloadSource }: { data: DocumentOut; target: Doc
   return <>
     <div className="workspace-heading"><div><span className="eyebrow">{data.filing.ticker} · {data.filing.form}</span><h2>{data.filing.company}</h2></div><SourceLink url={data.filing.source_url} /></div>
     <div className="document-meta"><span>Filed {data.filing.filing_date}</span>{data.filing.report_date && <span>Period ended {data.filing.report_date}</span>}<span className="mono">{data.filing.accession}</span></div>
-    <p className="source-note">{data.is_synthetic ? "Synthetic demo document. " : ""}{data.coverage.detail}{data.message ? ` ${data.message}` : ""}</p>
+    <DocumentCoverageNote data={data} />
     <FilingQuestions ticker={data.filing.ticker} accessions={[data.filing.accession]} />
     {data.filing.form === "10-K" && data.selected_section === "1A" && <ReaderComparison key={data.filing.accession} ticker={data.filing.ticker} accession={data.filing.accession} />}
     <div className="document-controls">
