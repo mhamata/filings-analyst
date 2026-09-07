@@ -1,0 +1,71 @@
+// One answer card in the contract's fixed order: trust line, body, report,
+// withheld note, next actions, web background, sources, feedback, follow-ups.
+// The words are the presentation's; a result without one still renders.
+import { GROUNDED_ROUTES, type Tone } from "../../api/answers";
+import { useChatStore, type AssistantMessage } from "../../state/chat";
+import { ReportCard } from "../report/ReportCard";
+import { WebCard } from "../webcard/WebCard";
+import { AnswerBody } from "./AnswerBody";
+import { Feedback } from "./Feedback";
+import { NextActions } from "./NextActions";
+import { SourcesList } from "./SourcesList";
+import { SuggestionChips } from "./SuggestionChips";
+import { WithheldNote } from "./WithheldNote";
+import { presentationOf } from "./fallbacks";
+
+/** The token behind a route tone; the trust dot and the card edge share it. */
+export function routeColor(tone: Tone): string {
+  if (tone === "muted") return "var(--muted)";
+  const token = tone === "service_error" ? "refusal" : tone.replace(/_/g, "-");
+  return `var(--route-${token})`;
+}
+
+export function AnswerCard({ message, isLast }: { message: AssistantMessage; isLast: boolean }) {
+  const ask = useChatStore((state) => state.ask);
+  const streaming = useChatStore((state) => state.streaming);
+  const result = message.result;
+  if (!result) return null;
+  const presentation = presentationOf(result);
+  const pending = message.pending;
+  const citations = result.citations ?? [];
+  const queryId = typeof result.query_id === "number" ? result.query_id : null;
+  // A report is only shown for a verified answer; an error result keeps its
+  // words and drops the tables, as answer_card does.
+  const showReport = Boolean(result.report) && !result.error_code && !result.verification_failed;
+  // Thumbs need a persisted query and a rateable route; never while pending.
+  const canRate = !pending && result.can_rate !== false && queryId !== null && result.route !== "service_error";
+  // The background card streams under a grounded answer while the search runs;
+  // once done, the final enrichment (or its empty note) takes its place.
+  const showStreamingWeb = pending && message.enrich && !result.is_synthetic && GROUNDED_ROUTES.has(result.route);
+  const showFinalWeb = !pending && (result.enrichment !== null || presentation.web !== null);
+  const suggestions = result.suggestions ?? [];
+  return (
+    <article className={`answer route-${presentation.route_tone}`} data-answer={message.id}>
+      <div className="trust">
+        <span className="dot" style={{ background: routeColor(presentation.route_tone) }} aria-hidden="true" />
+        {presentation.trust_line}
+        <span className="badge">{presentation.badge.label}</span>
+        {presentation.ticker_chips.map((ticker) => <span className="chip" key={ticker}>{ticker}</span>)}
+        {presentation.tier_chip && <span className="chip subtle">{presentation.tier_chip}</span>}
+      </div>
+      <AnswerBody text={result.answer} answerId={message.id} markers={citations.map((citation) => String(citation.n))} />
+      {showReport && result.report && <ReportCard report={result.report} presentation={presentation} answerId={message.id} />}
+      <WithheldNote presentation={presentation} />
+      <NextActions message={message} presentation={presentation} />
+      {showStreamingWeb && <WebCard enrichment={message.background} presentation={presentation} answerId={message.id} queryId={null} streaming />}
+      {showFinalWeb && <WebCard enrichment={result.enrichment} presentation={presentation} answerId={message.id} queryId={queryId} streaming={false} />}
+      <SourcesList result={result} presentation={presentation} answerId={message.id} />
+      {presentation.citations.length > 0 && (
+        <div className="footnotes">
+          {presentation.citations.map((card) => (
+            <div key={card.n}>[{card.n}] {card.heading} · {card.meta}{card.details ? ` · ${card.details}` : ""}</div>
+          ))}
+        </div>
+      )}
+      {canRate && queryId !== null && <Feedback message={message} queryId={queryId} rating={presentation.rating} />}
+      {!pending && isLast && suggestions.length > 0 && (
+        <SuggestionChips questions={suggestions} disabled={streaming} onPick={(question) => void ask(question)} label="Follow-up questions" />
+      )}
+    </article>
+  );
+}

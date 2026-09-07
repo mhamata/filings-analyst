@@ -1,0 +1,296 @@
+// The evidence pane opens the citation a chip selected: the passage with
+// the cited sentence marked, the cell with its fact line, the formula with
+// its inputs, the binding strip and the facts navigator.
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import answerRendering from "../../tests/fixtures/answer_rendering.json";
+import type { AnswerResult, Presentation, Report } from "../src/api/answers";
+import { fallbackPresentation } from "../src/features/chat/fallbacks";
+import { EvidenceBadge, EvidencePane } from "../src/features/evidence/EvidencePane";
+import { evidenceKind, factLine, highlight, passageBinding } from "../src/features/evidence/copy";
+import { useChatStore, type AssistantMessage } from "../src/state/chat";
+
+interface FixtureCase {
+  name: string;
+  result: AnswerResult;
+  presentation: Presentation;
+}
+
+// The fixture the Python side exports; its literal JSON type is widened to the contract types.
+const fixture = answerRendering as unknown as { cases: FixtureCase[] };
+const fixtureCase = (name: string): FixtureCase => {
+  const found = fixture.cases.find((candidate) => candidate.name === name);
+  if (!found) throw new Error(`fixture case missing: ${name}`);
+  return found;
+};
+
+function message(id: string, result: AnswerResult): AssistantMessage {
+  return {
+    id,
+    role: "assistant",
+    pending: false,
+    label: "Done",
+    node: "finish",
+    step: 4,
+    draft: 1,
+    words: 0,
+    result,
+    background: null,
+    rating: 0,
+    webRating: 0,
+    ratingError: null,
+    showNegativeFeedback: false,
+    question: "q",
+    ticker: "HOOD",
+    charge: true,
+    enrich: false,
+  };
+}
+
+function seed(...answers: [string, AnswerResult][]): void {
+  useChatStore.setState({ messages: answers.map(([id, result]) => message(id, result)), evidence: null });
+}
+
+const passages = (): AnswerResult => {
+  const { result, presentation } = fixtureCase("same filing pair");
+  return { ...result, presentation };
+};
+
+const demoReport = (): AnswerResult => {
+  const { result, presentation } = fixtureCase("demo analysis report");
+  return { ...result, presentation };
+};
+
+/** A numeric answer citing one XBRL cell, sent without its presentation. */
+function factAnswer(): AnswerResult {
+  const base: AnswerResult = {
+    answer: "Revenue was $94.0 billion in the quarter ended 2026-06-27. [F1]",
+    route: "numeric",
+    tier: 1,
+    citations: [
+      {
+        n: "F1",
+        header: "Apple Inc. | 10-Q | Revenues",
+        snippet: "Revenue = 94,000,000,000 USD (period ended 2026-06-27; accession 0000320193-25-000073)",
+        url: "https://www.sec.gov/Archives/edgar/data/320193/000032019325000073/aapl-20250628.htm",
+        cik: 320193,
+        ticker: "AAPL",
+        company: "Apple Inc.",
+        metric: "revenue",
+        period: "Q3 2026",
+        period_end: "2026-06-27",
+        filed_date: "2026-08-01",
+        form: "10-Q",
+        accession: "0000320193-25-000073",
+        section: "Income statement",
+        value: 94.0e9,
+        unit: "USD",
+        tier: 1,
+        period_label: "Q3 2026",
+        evidence_span: { kind: "structured_fact", concept: "Revenues", value: 94.0e9, unit: "USD", period_end: "2026-06-27" },
+      },
+    ],
+    suggestions: [],
+    enrichment: null,
+    tickers: ["AAPL"],
+    latency_ms: 0,
+    can_rate: true,
+    verification_failed: false,
+    evidence_unavailable: false,
+    outside_corpus_transcript: false,
+    error_code: null,
+    source_state: "sec_xbrl",
+    omitted_sentences: 0,
+    omitted_details: [],
+    next_actions: [],
+    report: null,
+    query_id: 5,
+    is_synthetic: false,
+  };
+  return base;
+}
+
+/** A computed figure with its inputs, so the input chips can be exercised. */
+function derivedAnswer(): AnswerResult {
+  const fact = factAnswer();
+  const derived = {
+    n: "D1",
+    header: "Apple Inc. | derived | gross margin",
+    snippet: "gross margin for Q3 2026 = 50.1%; gross_profit / revenue; computed from F2, F1",
+    url: fact.citations[0].url,
+    ticker: "AAPL",
+    company: "Apple Inc.",
+    metric: "gross_margin",
+    period: "Q3 2026",
+    period_end: "2026-06-27",
+    filed_date: "2026-08-01",
+    form: "derived",
+    accession: "0000320193-25-000073",
+    value: 0.501,
+    unit: "ratio",
+    period_label: "Q3 2026",
+    derived: true,
+    formula: "gross_profit / revenue",
+    inputs: ["F2", "F1"],
+    evidence_span: { kind: "derived_fact", formula: "gross_profit / revenue", inputs: ["F2", "F1"], value: 0.501, unit: "ratio" },
+  };
+  const gross = { ...fact.citations[0], n: "F2", metric: "gross_profit", value: 47.1e9, snippet: "Gross profit = 47,100,000,000 USD" };
+  const base = { ...fact, answer: "Gross margin was 50.1% [D1].", route: "analysis", citations: [fact.citations[0], gross, derived] };
+  return { ...base, presentation: fallbackPresentation(base) };
+}
+
+beforeEach(() => {
+  useChatStore.getState().reset();
+});
+
+describe("evidence copy", () => {
+  it("decides the kind from the evidence span before the marker", () => {
+    expect(evidenceKind({ n: "F1", evidence_span: { kind: "filing_text", text: "x" } })).toBe("passage");
+    expect(evidenceKind({ n: "F1", evidence_span: { kind: "structured_fact" } })).toBe("fact");
+    expect(evidenceKind({ n: "D2" })).toBe("derived");
+    expect(evidenceKind({ n: 3 })).toBe("passage");
+  });
+
+  it("writes the fact line and the passage binding the way the source cards do", () => {
+    expect(factLine(factAnswer().citations[0])).toBe("Revenue for the period ended 2026-06-27: $94.0 billion");
+    expect(factLine({ n: "F2", metric: "net_income", value: -1.2e9, unit: "USD", period_end: "2025-12-31", evidence_span: { kind: "structured_fact" } })).toBe("Net income for the period ended 2025-12-31: -$1.2 billion");
+    expect(passageBinding(passages().citations[0])).toBe(
+      "Sentence in 1A: Risk Factors of the 10-Q for 2026-06-30; every figure and name in the answer sentence appears in this passage. Accession 0001783879-26-000041.",
+    );
+    expect(highlight("Before. Overnight trades are routed through one provider. After.", "Overnight trades are routed through one provider.")).toEqual({
+      before: "Before. ",
+      match: "Overnight trades are routed through one provider.",
+      after: " After.",
+    });
+    expect(highlight("Nothing here.", "missing")).toBeNull();
+  });
+});
+
+describe("evidence pane", () => {
+  it("rests on the empty copy until a chip opens a citation", () => {
+    seed(["a1", passages()]);
+    render(<><EvidenceBadge /><EvidencePane /></>);
+    expect(screen.getByText("Click any [F1], [P2] or [D3] chip, a source card, or an Item to open the filing here at the cited span.")).toBeInTheDocument();
+    expect(screen.queryByTestId("evidence-badge")).not.toBeInTheDocument();
+  });
+
+  it("opens [1] with the passage, the marked sentence, the binding and the link", () => {
+    seed(["a1", passages()]);
+    render(<><EvidenceBadge /><EvidencePane /></>);
+    act(() => useChatStore.getState().openEvidence("a1", "1"));
+    const pane = screen.getByTestId("evidence");
+    expect(within(pane).getByText("[1]")).toHaveClass("n");
+    expect(within(pane).getByText("Robinhood Markets, Inc. (HOOD) · 10-Q")).toHaveClass("doc");
+    expect(within(pane).getByText("10-Q")).toHaveClass("fpill", "form-10q");
+    expect(within(pane).getByText("0001783879-26-000041", { selector: ".acc" })).toBeInTheDocument();
+    expect(within(pane).getByText("10-Q · period ended 2026-06-30 · 1A: Risk Factors")).toHaveClass("doctitle");
+    const mark = pane.querySelector(".excerpt mark.hl") as HTMLElement;
+    expect(mark).toHaveTextContent("Overnight trades are routed through one provider.");
+    expect(pane.querySelector(".binding")).toHaveTextContent(
+      "Binding · [1]Sentence in 1A: Risk Factors of the 10-Q for 2026-06-30; every figure and name in the answer sentence appears in this passage. Accession 0001783879-26-000041.",
+    );
+    const link = within(pane).getByRole("link", { name: "Open cited passage in a new tab" });
+    expect(link).toHaveAttribute("href", passages().citations[0].url);
+    expect(screen.getByTestId("evidence-badge")).toHaveTextContent("1");
+  });
+
+  it("opens [F1] with the fact line, the cell and the cell binding", () => {
+    seed(["n1", factAnswer()]);
+    render(<EvidencePane />);
+    act(() => useChatStore.getState().openEvidence("n1", "F1"));
+    const pane = screen.getByTestId("evidence");
+    expect(within(pane).getByText("Revenue for the period ended 2026-06-27: $94.0 billion")).toHaveClass("fact");
+    const cell = pane.querySelector(".excerpt tr.hl") as HTMLElement;
+    expect(within(cell).getByText("$94.0B")).toHaveClass("num");
+    expect(pane.querySelector(".binding")).toHaveTextContent(
+      "Binding · [F1]Cell revenue · USD · period ended 2026-06-27 · 10-Q filed 2026-08-01 · accession 0000320193-25-000073",
+    );
+    expect(within(pane).getByRole("link", { name: "Open filing in a new tab" })).toBeInTheDocument();
+  });
+
+  it("opens [D1] with the formula and input chips that open their cells", () => {
+    seed(["d1", derivedAnswer()]);
+    render(<EvidencePane />);
+    act(() => useChatStore.getState().openEvidence("d1", "D1"));
+    const pane = screen.getByTestId("evidence");
+    expect(within(pane).getByText("gross_profit / revenue = 50.1%")).toBeInTheDocument();
+    const binding = pane.querySelector(".binding") as HTMLElement;
+    expect(binding).toHaveTextContent("gross_profit / revenue = 50.1% · inputs [F2] [F1]");
+    fireEvent.click(within(binding).getByRole("button", { name: "Go to source F1" }));
+    expect(useChatStore.getState().evidence).toEqual({ answerId: "d1", n: "F1" });
+    expect(within(pane).getByText("Revenue for the period ended 2026-06-27: $94.0 billion")).toBeInTheDocument();
+  });
+
+  it("steps through the latest answer's citations with stepEvidence and the bracket keys", () => {
+    seed(["a1", passages()]);
+    render(<EvidencePane />);
+    act(() => useChatStore.getState().openEvidence("a1", "1"));
+    act(() => useChatStore.getState().stepEvidence(1));
+    const pane = screen.getByTestId("evidence");
+    expect(within(pane).getByText("Same filing as [1]")).toHaveClass("doc");
+    expect(pane.querySelector(".excerpt mark.hl")).toHaveTextContent("Transaction-based revenues increased in the quarter.");
+    expect(pane.querySelector(".binding")).toHaveTextContent("Sentence in 7: MD&A of the 10-Q for 2026-06-30");
+    fireEvent.keyDown(pane, { key: "]" });
+    expect(useChatStore.getState().evidence).toEqual({ answerId: "a1", n: "1" });
+    fireEvent.keyDown(pane, { key: "[" });
+    expect(useChatStore.getState().evidence).toEqual({ answerId: "a1", n: "2" });
+  });
+
+  it("uses the facts table as the navigator when the answer carries a report", () => {
+    seed(["demo", demoReport()]);
+    render(<EvidencePane />);
+    act(() => useChatStore.getState().openEvidence("demo", "F1"));
+    const facts = screen.getByTestId("facts");
+    expect(facts).toHaveAttribute("open");
+    expect(within(facts).getByText("Facts used · 3 statement cells")).toBeInTheDocument();
+    const rows = within(facts).getAllByRole("row").slice(1);
+    expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual(["F1", "F2", "F3"]);
+    expect(rows[0]).toHaveClass("hl");
+    expect(rows[0]).toHaveAttribute("aria-current", "true");
+    // The navigator carries no anchors: those belong to the answer card's table.
+    expect(document.getElementById("src-demo-f1")).toBeNull();
+    fireEvent.click(rows[1]);
+    expect(useChatStore.getState().evidence).toEqual({ answerId: "demo", n: "F2" });
+    expect(within(screen.getByTestId("facts")).getAllByRole("row")[2]).toHaveClass("hl");
+  });
+
+  it("copies the excerpt with its citation, or says why it cannot", async () => {
+    seed(["a1", passages()]);
+    render(<EvidencePane />);
+    act(() => useChatStore.getState().openEvidence("a1", "1"));
+    const writeText = vi.fn(async (_text: string) => {});
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    fireEvent.click(screen.getByRole("button", { name: "Copy with citation" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Copied with citation.");
+    expect(writeText).toHaveBeenCalledTimes(1);
+    const copied = writeText.mock.calls[0][0];
+    expect(copied).toContain("“Overnight trades are routed through one provider.” [1] Robinhood Markets, Inc. (HOOD) · 10-Q");
+    expect(copied).toContain("Filed 2026-08-05 · Accession 0001783879-26-000041");
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+    fireEvent.click(screen.getByRole("button", { name: "Copy with citation" }));
+    expect(await screen.findByText("Copying is not available in this browser. Select the excerpt to copy it.")).toBeInTheDocument();
+  });
+
+  it("finds the card of a cell the sources list hides behind the facts table", () => {
+    const report: Report = {
+      company: "Apple Inc.",
+      ticker: "AAPL",
+      statements: ["income"],
+      horizon: { quarters: 8, years: 0 },
+      periods: ["Q3 2026"],
+      latest_label: "Q3 2026",
+      headline: [],
+      series: {},
+      frame: { key: "income_statement", title: "Income statement", question: "q" },
+      sources: [{ evidence_id: "F1", label: "Revenue", period_label: "Q3 2026", value: 94.0e9, unit: "USD", form: "10-Q", filed: "2026-08-01", accession: "0000320193-25-000073", url: null }],
+    };
+    const base = { ...factAnswer(), route: "analysis", report };
+    const presentation = { ...fallbackPresentation(base), sources_hide_facts: true, citations: [] };
+    seed(["r1", { ...base, presentation }]);
+    render(<EvidencePane />);
+    act(() => useChatStore.getState().openEvidence("r1", "F1"));
+    expect(screen.getByText("Apple Inc. (AAPL) · 10-Q")).toHaveClass("doc");
+    expect(screen.getByText("Revenue for the period ended 2026-06-27: $94.0 billion")).toBeInTheDocument();
+  });
+});

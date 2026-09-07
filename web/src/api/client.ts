@@ -39,6 +39,21 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** Every write carries this header; a cross-site form cannot add it without a
+ *  preflight, which together with the SameSite cookie is the CSRF defence. */
+export const CSRF_HEADERS: Record<string, string> = { "X-Requested-With": "filings-analyst" };
+
+/** POST a JSON body and read a JSON reply with the CSRF header and same-origin
+ *  cookies. Extra headers (for example X-OpenAI-Key) are spread last. */
+export async function postJson<T>(path: string, body: unknown, headers: Record<string, string> = {}): Promise<T> {
+  return api<T>(path, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", ...CSRF_HEADERS, ...headers },
+    body: JSON.stringify(body),
+  });
+}
+
 export const paths = {
   runtime: "/api/runtime",
   symbols: "/api/symbols",
@@ -51,4 +66,10 @@ export const paths = {
   quote: (ticker: string) => `/api/market/${encodeURIComponent(ticker)}/quote`,
   history: (ticker: string, range: string) => `/api/market/${encodeURIComponent(ticker)}/history?range=${encodeURIComponent(range)}`,
   stats: (ticker: string) => `/api/market/${encodeURIComponent(ticker)}/stats`,
+  answers: "/api/answers",
+  rating: (queryId: number) => `/api/answers/${encodeURIComponent(String(queryId))}/rating`,
+  backgroundRating: (queryId: number) => `/api/answers/${encodeURIComponent(String(queryId))}/background-rating`,
+  validateKey: "/api/keys/validate",
+  consoleView: "/api/console/view",
+  ingest: (ticker: string) => `/api/companies/${encodeURIComponent(ticker)}/ingest`,
 };

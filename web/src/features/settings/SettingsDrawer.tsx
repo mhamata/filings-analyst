@@ -1,0 +1,66 @@
+// The settings drawer: the key panel, the web background switch and source
+// tiers, theme and density. Opened from the command bar; Esc closes it.
+import type { WebTiers } from "../../api/answers";
+import { useSettingsStore } from "../../state/settings";
+import { useAppStore, type Density, type Theme } from "../../state/store";
+import { KeyPanel } from "./KeyPanel";
+
+const TIERS: { value: WebTiers; label: string }[] = [
+  { value: "all", label: "Everything, including forums" },
+  { value: "press", label: "Official and press" },
+  { value: "official", label: "Official only" },
+];
+const THEMES: { value: Theme; label: string }[] = [
+  { value: "dark", label: "Dark terminal" },
+  { value: "light", label: "Light paper" },
+  { value: "system", label: "Follow system" },
+];
+const DENSITIES: { value: Density; label: string }[] = [
+  { value: "comfortable", label: "Comfortable density" },
+  { value: "compact", label: "Compact density" },
+];
+
+export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { theme, density, setTheme, setDensity } = useAppStore();
+  const { webEnabled, webDefault, setWebEnabled, webTiers, setWebTiers } = useSettingsStore();
+  const web = webEnabled ?? webDefault;
+  if (!open) return null;
+  return (
+    <aside className="drawer" role="dialog" aria-label="Settings">
+      <div className="row head">
+        <h2>Settings</h2>
+        <button type="button" onClick={onClose} aria-label="Close settings">Close</button>
+      </div>
+      <h3>OpenAI API key</h3>
+      <KeyPanel />
+      <h3>Web background</h3>
+      <label>
+        <button type="button" role="switch" aria-checked={web} className={`switch${web ? " on" : ""}`} aria-label="Include web background under answers" onClick={() => setWebEnabled(!web)} />
+        {" "}Include web background under answers
+      </label>
+      <p className="hint">Displayed separately and never treated as filing evidence. Off for faster, filings-only answers.</p>
+      <div role="radiogroup" aria-label="Web sources">
+        {TIERS.map((tier) => (
+          <label key={tier.value}>
+            <input type="radio" name="tiers" value={tier.value} checked={webTiers === tier.value} disabled={!web} onChange={() => setWebTiers(tier.value)} /> {tier.label}
+          </label>
+        ))}
+      </div>
+      <h3>Appearance</h3>
+      <div role="radiogroup" aria-label="Theme">
+        {THEMES.map((option) => (
+          <label key={option.value}>
+            <input type="radio" name="theme" value={option.value} checked={theme === option.value} onChange={() => setTheme(option.value)} /> {option.label}
+          </label>
+        ))}
+      </div>
+      <div role="radiogroup" aria-label="Density">
+        {DENSITIES.map((option) => (
+          <label key={option.value}>
+            <input type="radio" name="density" value={option.value} checked={density === option.value} onChange={() => setDensity(option.value)} /> {option.label}
+          </label>
+        ))}
+      </div>
+    </aside>
+  );
+}

@@ -1,6 +1,6 @@
 // Client state that is the browser's to keep: the console symbol, the
-// watchlist, appearance. Conversation and quota state arrive with the answer
-// stream in Phase 2; nothing here is evidence.
+// watchlist, appearance and which overlays are open. Conversation state lives
+// in state/chat.ts and settings in state/settings.ts; nothing here is evidence.
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
@@ -17,15 +17,23 @@ interface AppState {
   range: RangeKey;
   metric: MetricKey;
   evidenceOpen: boolean;
+  settingsOpen: boolean;
+  helpOpen: boolean;
   setTicker: (ticker: string) => void;
   watch: (ticker: string) => void;
   unwatch: (ticker: string) => void;
   setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
+  setDensity: (density: Density) => void;
   toggleDensity: () => void;
   setRange: (range: RangeKey) => void;
   setMetric: (metric: MetricKey) => void;
   toggleEvidence: () => void;
+  setEvidenceOpen: (open: boolean) => void;
+  setSettingsOpen: (open: boolean) => void;
+  toggleSettings: () => void;
+  setHelpOpen: (open: boolean) => void;
+  toggleHelp: () => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -38,6 +46,8 @@ export const useAppStore = create<AppState>()(
       range: "1M",
       metric: "revenue",
       evidenceOpen: true,
+      settingsOpen: false,
+      helpOpen: false,
       setTicker: (ticker) => set({ ticker: ticker.toUpperCase() }),
       watch: (ticker) => {
         const symbol = ticker.toUpperCase();
@@ -46,10 +56,16 @@ export const useAppStore = create<AppState>()(
       unwatch: (ticker) => set({ watchlist: get().watchlist.filter((symbol) => symbol !== ticker) }),
       setTheme: (theme) => set({ theme }),
       toggleTheme: () => set({ theme: resolvedTheme(get().theme) === "dark" ? "light" : "dark" }),
+      setDensity: (density) => set({ density }),
       toggleDensity: () => set({ density: get().density === "compact" ? "comfortable" : "compact" }),
       setRange: (range) => set({ range }),
       setMetric: (metric) => set({ metric }),
       toggleEvidence: () => set({ evidenceOpen: !get().evidenceOpen }),
+      setEvidenceOpen: (open) => set({ evidenceOpen: open }),
+      setSettingsOpen: (open) => set({ settingsOpen: open }),
+      toggleSettings: () => set({ settingsOpen: !get().settingsOpen }),
+      setHelpOpen: (open) => set({ helpOpen: open }),
+      toggleHelp: () => set({ helpOpen: !get().helpOpen }),
     }),
     {
       name: "fa-web-v1",

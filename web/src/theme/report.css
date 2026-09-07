@@ -1,0 +1,95 @@
+/* Report card, web card and evidence pane rules. Values come from the
+   approved prototype (docs/prototype/filings-analyst-web.html) through the
+   tokens in tokens.css, so both themes follow; global.css keeps the shell
+   and the chat rules. */
+
+/* ---------- shared: figures, accession numbers, the cited span ---------- */
+.num, .acc { font-family: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace; font-variant-numeric: tabular-nums; }
+mark.hl, .hl { background: var(--mark); color: inherit; border-radius: 2px; padding: 0 1px; }
+.evid-badge { font-family: "IBM Plex Mono", monospace; font-size: 10px; letter-spacing: 0.06em; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--chip-border); background: var(--chip-bg); color: var(--accent); margin-left: 6px; }
+
+/* ---------- report card ---------- */
+.report { margin: 8px 0; }
+.report .rt { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); margin: 8px 0 4px; }
+.report .scroll, .facts .scroll, .excerpt .scroll { overflow-x: auto; max-width: 100%; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.tbl th, table.tbl td { padding: 5px 8px; border-bottom: 1px solid var(--border-soft); text-align: left; vertical-align: top; }
+table.tbl th { color: var(--faint); font-weight: 500; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; }
+table.tbl th .period { display: block; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--faint); }
+table.tbl td.num, table.tbl th.num { text-align: right; font-family: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.tbl td.id { font-family: "IBM Plex Mono", monospace; color: var(--accent); }
+table.tbl td.line { color: var(--text); }
+table.tbl td.filing { color: var(--muted); }
+table.tbl td.filing .acc { font-size: 10.5px; color: var(--faint); margin-left: 6px; }
+table.tbl td.filing a { margin-left: 6px; }
+table.tbl td .cref { margin-left: 4px; }
+table.tbl td .tag { font-size: 9.5px; color: var(--faint); margin-left: 4px; padding: 0 5px; border: 1px solid var(--border); border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+table.tbl .flat { color: var(--faint); }
+table.tbl tr.hl td { background: var(--mark); }
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 8px 0; }
+.charts .chartbox { margin: 0; min-width: 0; }
+.chartbox svg { max-width: 100%; }
+.chartbox .recharts-legend-item-text { color: var(--muted); }
+.notes { font-size: 12px; color: var(--muted); border-top: 1px dashed var(--border); padding-top: 6px; margin-top: 6px; }
+.notes b { color: var(--text); font-weight: 500; }
+.notes ul { margin: 4px 0 0; padding-left: 16px; }
+.facts { margin-top: 8px; }
+.facts summary { cursor: pointer; font-size: 12px; color: var(--muted); margin: 8px 0 4px; min-height: 24px; }
+.facts tr.link { cursor: pointer; }
+.facts tr.link:hover td { background: var(--hover); }
+.facts tr.link:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.facts tr.hl td, .facts tr.link.hl:hover td { background: var(--mark); }
+
+/* ---------- web background card ---------- */
+.webcard { margin: 10px 0 4px; border: 1px dashed var(--border); border-radius: var(--radius); padding: 10px 12px; background: var(--panel-soft); }
+.webcard.streaming { border-left: 3px dashed var(--accent); }
+.webcard.empty-note { font-size: 12px; color: var(--muted); }
+.webcard .lab { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+.webcard .legend { display: inline-flex; flex-wrap: wrap; gap: 2px; }
+.webcard .who { font-size: 12.5px; margin-bottom: 6px; }
+.webcard ul { margin: 0; padding-left: 16px; }
+.webcard li { margin-bottom: 5px; font-size: 12.5px; }
+.webcard .date { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--faint); margin-right: 4px; }
+.webcard .num { color: var(--strong); font-weight: 500; }
+.webcard .srcs { margin-top: 8px; font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.webcard .srcs > span { border-radius: 3px; }
+.webcard .srcs > span.flash { outline: 2px solid var(--accent); outline-offset: 2px; animation: web-flash 1.2s ease-out; }
+@keyframes web-flash { from { background: var(--accent-dim); } to { background: transparent; } }
+.webcard .paa { margin-top: 8px; font-size: 11px; color: var(--faint); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.webcard .paa .cref.w { white-space: normal; text-align: left; font-size: 11px; }
+.webcard .paa .beyond a { color: var(--accent); }
+.webcard .rate { display: flex; gap: 6px; align-items: center; margin-top: 8px; flex-wrap: wrap; font-size: 11px; }
+.webcard .rate button { font-size: 11px; padding: 3px 8px; }
+.webcard .rate .ok { color: var(--accent); }
+.tier { font-family: "IBM Plex Mono", monospace; font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.04em; padding: 0 5px; border-radius: 3px; border: 1px solid var(--border); color: var(--muted); margin-left: 4px; white-space: nowrap; }
+.tier.official { color: var(--accent); border-color: var(--chip-border); }
+.tier.press { color: var(--form-10q); border-color: color-mix(in srgb, var(--form-10q) 45%, transparent); }
+.tier.community { color: var(--form-10k); border-color: color-mix(in srgb, var(--form-10k) 45%, transparent); }
+.tier.web { color: var(--muted); }
+
+/* ---------- evidence pane ---------- */
+.ehead { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 8px; }
+.ehead .n { font-family: "IBM Plex Mono", monospace; color: var(--accent); font-weight: 600; }
+.ehead .doc { font-weight: 500; color: var(--strong); }
+.ehead .acc { font-size: 10.5px; color: var(--faint); }
+.excerpt { border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); padding: 10px 12px; font-size: 12.5px; line-height: 1.6; }
+.excerpt .doctitle { font-size: 11px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+.excerpt p { margin: 0 0 8px; }
+.excerpt p:last-child { margin-bottom: 0; }
+.excerpt .hl { background: var(--mark); box-shadow: 0 0 0 2px var(--mark); border-radius: 2px; }
+.excerpt .fact { color: var(--text); }
+.excerpt code, .binding code { font-family: "IBM Plex Mono", monospace; font-size: 11.5px; }
+.excerpt table.tbl { margin-top: 4px; }
+.excerpt .cref { margin-left: 4px; }
+.binding { margin: 8px 0; font-size: 12px; border-left: 3px solid var(--accent); padding: 6px 10px; background: var(--card); border-radius: 0 6px 6px 0; }
+.binding .k { font-family: "IBM Plex Mono", monospace; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.eacts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.eacts button, .eacts a { font-size: 11.5px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 6px; text-decoration: none; color: var(--text); }
+.eacts .status { font-size: 11.5px; color: var(--muted); }
+
+@media (max-width: 960px) {
+  .charts { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .webcard .srcs > span.flash { animation: none; }
+}
