@@ -138,6 +138,7 @@ def try_claim_filing(
     *,
     stale_after_seconds: int = 900,
     max_attempts: int = settings.ingest_max_attempts,
+    allow_automatic_retry: bool = True,
 ) -> bool:
     """Acquire a connection-scoped advisory lock for a retryable filing.
 
@@ -152,9 +153,14 @@ def try_claim_filing(
         return False
 
     try:
+        # A separately approved recovery pilot must stay stopped after a
+        # crash. Set this in the claim transaction, before releasing any row
+        # lock, so ordinary stale-worker recovery cannot spend its allowance.
+        retry_policy = "retryable = false," if not allow_automatic_retry else ""
         row = conn.execute(
-            """update filings
+            f"""update filings
                set status = 'processing',
+                   {retry_policy}
                    attempt_count = attempt_count + 1,
                    last_attempt_at = now(),
                    next_retry_at = null,
