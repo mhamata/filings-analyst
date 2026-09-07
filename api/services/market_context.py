@@ -103,7 +103,7 @@ def demo_statistics(ticker: str) -> dict:
     average = math.fsum(bar.volume for bar in prior) / 20
     return {"exchange": "Synthetic example", "profile": {"summary": None}, "currency": "USD",
             "quote_observed_at": "2026-09-04T20:00:00Z", "retrieved_at": datetime.now(timezone.utc),
-            "ranges": [{"label": label, "low": quote["price"] * low, "high": quote["price"] * high,
+            "ranges": [{"label": label, "low": round(quote["price"] * low, 2), "high": round(quote["price"] * high, 2),
                         "value": quote["price"], "currency": "USD"}
                        for label, low, high in (("Day range", .98, 1.02), ("52-week range", .7, 1.3))],
             "volume_context": {"average": average, "current": current.volume, "relative": current.volume / average,

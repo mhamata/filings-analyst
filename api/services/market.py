@@ -284,7 +284,7 @@ def stats(ticker: str) -> dict | None:
 def demo_quote(ticker: str) -> dict:
     """Deterministic synthetic quote so a card renders offline, labelled demo."""
     seed = sum(ord(ch) for ch in ticker)
-    price = 40 + (seed * 7.3) % 400
+    price = round(40 + (seed * 7.3) % 400, 2)
     change_pct = 2.4 * math.sin(seed * 1.3)
     previous_close = price / (1 + change_pct / 100)
     # Dollar change uses the same prior close as the percentage change.
