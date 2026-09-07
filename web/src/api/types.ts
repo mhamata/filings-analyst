@@ -2068,12 +2068,12 @@ export interface components {
              * @default percent
              * @enum {string}
              */
-            unit: "percent" | "claims" | "jobs" | "USD" | "housing_units";
+            unit: "percent" | "claims" | "jobs" | "USD" | "housing_units" | "index_points";
             /**
              * Change Basis
              * @enum {string}
              */
-            change_basis: "annualized_qoq" | "mom" | "yoy" | "weekly_level" | "four_week_average" | "monthly_level" | "monthly_total" | "target_range" | "annualized_monthly_level";
+            change_basis: "annualized_qoq" | "mom" | "yoy" | "weekly_level" | "four_week_average" | "monthly_level" | "monthly_total" | "target_range" | "annualized_monthly_level" | "index_level";
             /**
              * Seasonal Adjustment
              * @default unspecified
@@ -2085,6 +2085,11 @@ export interface components {
             prior_period_unrevised?: components["schemas"]["EconomicComparison"] | null;
             /** Change From Prior Period */
             change_from_prior_period?: number | null;
+            prior_year?: components["schemas"]["EconomicComparison"] | null;
+            /** Percent Change From Prior Period */
+            percent_change_from_prior_period?: number | null;
+            /** Percent Change From Prior Year */
+            percent_change_from_prior_year?: number | null;
             /** Source Excerpt */
             source_excerpt: string;
             /** Reason */
@@ -2098,20 +2103,25 @@ export interface components {
              * Family
              * @enum {string}
              */
-            family: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods";
+            family: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods" | "michigan_sentiment";
             /** Title */
             title: string;
+            /** Published At */
+            published_at: string | null;
+            /** Published Date */
+            published_date?: string | null;
             /**
-             * Published At
-             * Format: date-time
+             * Publication Precision
+             * @default timestamp
+             * @enum {string}
              */
-            published_at: string;
+            publication_precision: "timestamp" | "date" | "unknown";
             /**
              * Publication Basis
              * @default official_release
              * @enum {string}
              */
-            publication_basis: "official_release" | "feed_entry";
+            publication_basis: "official_release" | "feed_entry" | "official_page_snapshot";
             /** Reference Period Label */
             reference_period_label: string;
             /**
@@ -2132,13 +2142,13 @@ export interface components {
              * Estimate Stage
              * @enum {string}
              */
-            estimate_stage: "advance" | "second" | "third" | "monthly_release" | "weekly_release" | "policy_decision" | "other";
+            estimate_stage: "advance" | "second" | "third" | "monthly_release" | "weekly_release" | "policy_decision" | "preliminary" | "final" | "other";
             /**
              * Vintage
              * @default release_snapshot
              * @enum {string}
              */
-            vintage: "release_snapshot" | "feed_snapshot";
+            vintage: "release_snapshot" | "feed_snapshot" | "page_snapshot";
             /** Vintage Note */
             vintage_note: string;
             /** Is Latest Release */
@@ -2156,6 +2166,8 @@ export interface components {
             retrieved_at: string;
             /** Source Updated At */
             source_updated_at?: string | null;
+            /** Source Sha256 */
+            source_sha256?: string | null;
             /** Notes */
             notes?: string[];
         };
@@ -2165,7 +2177,7 @@ export interface components {
              * Family
              * @enum {string}
              */
-            family: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods";
+            family: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods" | "michigan_sentiment";
             /** Releases */
             releases: components["schemas"]["EconomicRelease"][];
             /** Source */
@@ -4325,7 +4337,7 @@ export interface operations {
     economic_releases_api_calendar_economic_releases_get: {
         parameters: {
             query?: {
-                family?: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods";
+                family?: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods" | "michigan_sentiment";
             };
             header?: never;
             path?: never;

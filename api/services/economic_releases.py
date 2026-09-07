@@ -266,4 +266,7 @@ def economic_releases_view(family: str) -> EconomicReleasesOut:
     if family == "fomc":
         from api.services.economic_fomc import fomc_releases
         return fomc_releases()
+    if family == "michigan_sentiment":
+        from api.services.economic_michigan import michigan_releases
+        return michigan_releases()
     return _live(family)

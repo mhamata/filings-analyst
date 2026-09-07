@@ -7,9 +7,9 @@ from pydantic import BaseModel, Field, FiniteFloat, model_validator
 
 from api.runtime import Availability
 
-ReleaseFamily = Literal["gdp", "personal_income", "cpi", "jobless_claims", "employment", "retail_sales", "fomc", "housing_starts", "durable_goods"]
-EstimateStage = Literal["advance", "second", "third", "monthly_release", "weekly_release", "policy_decision", "other"]
-ChangeBasis = Literal["annualized_qoq", "mom", "yoy", "weekly_level", "four_week_average", "monthly_level", "monthly_total", "target_range", "annualized_monthly_level"]
+ReleaseFamily = Literal["gdp", "personal_income", "cpi", "jobless_claims", "employment", "retail_sales", "fomc", "housing_starts", "durable_goods", "michigan_sentiment"]
+EstimateStage = Literal["advance", "second", "third", "monthly_release", "weekly_release", "policy_decision", "preliminary", "final", "other"]
+ChangeBasis = Literal["annualized_qoq", "mom", "yoy", "weekly_level", "four_week_average", "monthly_level", "monthly_total", "target_range", "annualized_monthly_level", "index_level"]
 
 
 class EconomicComparison(BaseModel):
@@ -37,19 +37,23 @@ class EconomicReading(BaseModel):
     label: str
     value: FiniteFloat | None = None
     upper_value: FiniteFloat | None = None
-    unit: Literal["percent", "claims", "jobs", "USD", "housing_units"] = "percent"
+    unit: Literal["percent", "claims", "jobs", "USD", "housing_units", "index_points"] = "percent"
     change_basis: ChangeBasis
     seasonal_adjustment: Literal["seasonally_adjusted", "not_seasonally_adjusted", "unspecified"] = "unspecified"
     prior_period: EconomicComparison | None = None
     prior_estimate: EconomicComparison | None = None
     prior_period_unrevised: EconomicComparison | None = None
     change_from_prior_period: FiniteFloat | None = None
+    # The printed percent change in an index is distinct from its point level.
+    prior_year: EconomicComparison | None = None
+    percent_change_from_prior_period: FiniteFloat | None = None
+    percent_change_from_prior_year: FiniteFloat | None = None
     source_excerpt: str
     reason: str | None = None
 
     @model_validator(mode="after")
     def preserve_monthly_measure_units(self):
-        comparisons = [value for value in (self.prior_period, self.prior_estimate, self.prior_period_unrevised) if value]
+        comparisons = [value for value in (self.prior_period, self.prior_estimate, self.prior_period_unrevised, self.prior_year) if value]
         if self.change_basis == "target_range":
             if (self.unit != "percent" or self.value is None or self.upper_value is None or self.upper_value < self.value
                     or any(value.upper_value is None for value in comparisons)
@@ -88,6 +92,19 @@ class EconomicReading(BaseModel):
             if (self.seasonal_adjustment != "seasonally_adjusted" or self.change_from_prior_period is not None
                     or any(value is not None and (value < 0 or not float(value).is_integer()) for value in values)):
                 raise ValueError("Annualized housing rates require adjusted nonnegative whole units, separate from monthly changes.")
+        if (self.change_basis == "index_level") != (self.unit == "index_points"):
+            raise ValueError("Index levels require index points, separate from percentage changes.")
+        if self.change_basis == "index_level":
+            if (self.change_from_prior_period is not None or self.prior_estimate is not None
+                    or self.prior_period_unrevised is not None or self.seasonal_adjustment != "unspecified"
+                    or any(value is not None and value < 0 for value in [self.value, *[item.value for item in comparisons]])):
+                raise ValueError("Survey index levels retain their stated comparisons without inferred revisions or adjustment.")
+            for change, prior in ((self.percent_change_from_prior_period, self.prior_period),
+                                  (self.percent_change_from_prior_year, self.prior_year)):
+                if change is not None and (self.value is None or prior is None or prior.value <= 0):
+                    raise ValueError("A printed index percentage change requires its positive prior index value.")
+        elif self.prior_year is not None or self.percent_change_from_prior_period is not None or self.percent_change_from_prior_year is not None:
+            raise ValueError("Index comparison fields cannot relabel other economic series.")
         return self
 
 
@@ -95,8 +112,10 @@ class EconomicRelease(BaseModel):
     id: str
     family: ReleaseFamily
     title: str
-    published_at: datetime
-    publication_basis: Literal["official_release", "feed_entry"] = "official_release"
+    published_at: datetime | None
+    published_date: date | None = None
+    publication_precision: Literal["timestamp", "date", "unknown"] = "timestamp"
+    publication_basis: Literal["official_release", "feed_entry", "official_page_snapshot"] = "official_release"
     reference_period_label: str
     reference_period_basis: Literal["calendar_interval", "week_ending", "reference_month", "policy_decision"] = "calendar_interval"
     # A publisher's feed can state a month without its year. Preserve the
@@ -106,7 +125,7 @@ class EconomicRelease(BaseModel):
     decision_date: date | None = None
     effective_date: date | None = None
     estimate_stage: EstimateStage
-    vintage: Literal["release_snapshot", "feed_snapshot"] = "release_snapshot"
+    vintage: Literal["release_snapshot", "feed_snapshot", "page_snapshot"] = "release_snapshot"
     vintage_note: str
     is_latest_release: bool
     readings: list[EconomicReading]
@@ -114,10 +133,40 @@ class EconomicRelease(BaseModel):
     release_url: str | None = None
     retrieved_at: datetime
     source_updated_at: str | None = None
+    source_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     notes: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def preserve_publication_and_period_basis(self):
+        # Unknown publication is an explicit source limitation. Never invent
+        # midnight or borrow a scheduled future clock to make a timestamp.
+        if self.retrieved_at.utcoffset() is None:
+            raise ValueError("Source retrieval requires a timezone-aware timestamp.")
+        if self.publication_precision == "timestamp":
+            if self.published_at is None or self.published_at.utcoffset() is None or self.published_date is not None:
+                raise ValueError("Timestamp publication requires one timezone-aware clock and no date-only substitute.")
+            if self.published_at > self.retrieved_at:
+                raise ValueError("Publication cannot follow source retrieval.")
+        elif self.publication_precision == "date":
+            if self.published_at is not None or self.published_date is None:
+                raise ValueError("Date-only publication requires a date without an invented time.")
+            if self.published_date > self.retrieved_at.astimezone(ZoneInfo("America/New_York")).date():
+                raise ValueError("The published date cannot follow source retrieval.")
+        elif self.published_at is not None or self.published_date is not None:
+            raise ValueError("Unknown publication cannot contain a claimed date or clock.")
+        page_snapshot = self.publication_basis == "official_page_snapshot"
+        michigan = self.family == "michigan_sentiment"
+        if page_snapshot != (self.vintage == "page_snapshot") or page_snapshot != michigan:
+            raise ValueError("The survey's official page snapshot requires its own family and provenance.")
+        if michigan:
+            if (self.estimate_stage not in {"preliminary", "final"}
+                    or self.reference_period_basis != "reference_month" or self.source_sha256 is None
+                    or self.source_url != "https://www.sca.isr.umich.edu/"
+                    or not self.readings or any(reading.change_basis != "index_level" for reading in self.readings)):
+                raise ValueError("Michigan readings require the official hashed survey page, explicit stage and index levels.")
+        elif (self.publication_precision != "timestamp" or self.estimate_stage in {"preliminary", "final"}
+              or any(reading.change_basis == "index_level" for reading in self.readings)):
+            raise ValueError("Existing release families retain their dated publication and measure contracts.")
         # Feed summaries may omit the measured year. This exception must not
         # weaken the existing exact-period contract for dated release pages.
         policy = self.reference_period_basis == "policy_decision"
@@ -146,7 +195,8 @@ class EconomicRelease(BaseModel):
         if self.family != "housing_starts" and any(value.unit == "housing_units" for value in self.readings):
             raise ValueError("Housing rates cannot relabel another release family.")
         supported_monthly_reference = ((self.family in ("employment", "cpi", "housing_starts") and self.estimate_stage == "monthly_release")
-                                       or (self.family in ("retail_sales", "durable_goods") and self.estimate_stage == "advance"))
+                                       or (self.family in ("retail_sales", "durable_goods") and self.estimate_stage == "advance")
+                                       or michigan)
         if monthly_reference and (not supported_monthly_reference
                                   or self.reference_period_start is not None or self.reference_period_end is not None):
             raise ValueError("Survey reference months do not establish exact observation boundaries.")
