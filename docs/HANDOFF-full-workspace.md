@@ -74,7 +74,7 @@ Paths beginning `features/` are under `web/src/`. Prototype line anchors refer t
 |---|---|---|---|
 | Complete locally | Three-pane shell, command bar, Ask, theme/density, mobile pane switching and demo reset | Shell 338–474; `renderAll`, `setMobile`, `applyTheme` | `web/src/App.tsx`, `features/settings`, `state/`; reset preserves live/shared research, credentials, quota and protected pending conversations. |
 | Partial live | Ask, report cards, evidence, source navigation, refusals and separate web background | `renderAnswer`, `renderEvidence`, `ask`, 1992 onward | `features/chat`, `report`, `webcard`, `evidence`; live generation requires configured access and available indexed evidence. Demo responses are explicitly synthetic. |
-| Complete locally | All six Report blueprints ask through the answer flow | `renderReportTab`, 1209 | `features/report-tab/ReportTab.tsx`, `fa/demo_data.py`; statement-specific reports, analytical review, two-company peer table and exact annual risk-heading comparison now work in demo. Unknown companies/unsupported explicit periods cannot silently substitute another fixture. Live reports use the existing grounded pipeline. |
+| Complete locally | All six Report blueprints ask through the answer flow; latest completed report reopens for its verified company | `renderReportTab`, 1209 | `features/report-tab/ReportTab.tsx`, `fa/demo_data.py`; statement-specific reports, analytical review, two-company peer table and exact annual risk-heading comparison work in demo. Report retains the latest verified result for the selected company in the current conversation, with original request context identified when different. Explicitly saved answers retain full report data after clearing/reloading. Unknown companies/unsupported explicit periods cannot silently substitute another fixture. Live reports use the existing grounded pipeline. |
 | Complete locally | Command palette actions for views, Items, disclosures, chart and export; numbered workbench shortcuts | `COMMANDS`, 2030; keyboard 2186–2198 | `features/symbols/commands.ts`, `lib/hotkeys.ts`; shortcuts cover the current nine workbench tabs. |
 | Complete locally | Navigator Item shortcuts, mixed calendar preview, filing Open/Brief, watchlist overview/feed, pins, alerts and notes | `renderNav`, 1136; `renderAlertsNotes`, 1474 | `features/console/Navigator.tsx` and connected features; source coverage and on-demand Brief behavior are disclosed. |
 | Partial live | Narrow/wide Reader, exact filing/document/Item identity, anchors and cited highlights, Item search, passage ask/pin/copy and comparison navigation | `ITEM_TITLES`, 1556; `fullItem`, 1575; `documentHTML`, 1608; `openDoc`, 1627 | `features/documents`, `api/services/documents.py`; one Reader moves between side pane and workbench, retaining exact source and Find state. Literal Find searches the available whole Item and navigates original blocks across pages; newer page/source intent cancels an older jump. Cached complete documents and partial indexed-passage fallbacks remain distinct. |
@@ -89,10 +89,10 @@ Paths beginning `features/` are under `web/src/`. Prototype line anchors refer t
 | Partial live | Disclosed beneficial-holder summary with literal classes/footnotes and exact-row jump; sourced authorization, dividends, repurchases and share-count change | `ownership`, 1955; extras 1969 | `features/ownership`, ownership services; available proxy tables and direct financial disclosures are supported. A complete ranked 13F census and aggregate institutional/insider percentages are not asserted from partial holdings; remaining authorization needs an explicit source. |
 | Partial live | News/Events/Insiders panels, filters, dated publishers/source tiers, external bookmarks, Check against filings, actual 8-K Items and Form 4 transactions | `newsFor`, 1392; `ITEMS8K`, 1405; `renderCoPanel`, 1423 | `features/activity`; bounded provider metadata and available SEC sources. Article bodies are not scraped; headlines are external context, and awards/exercises are not relabelled purchases or sales. |
 | Partial live | Earnings week/list views, tracked/watchlist selection, estimates/ranges and source-backed confirmations, reported history, fiscal/context periods and source/Brief actions | `EARN`, 1667; `earningsRows`, 1668; `renderCalendar`, 1701 | `features/calendar`, `reported-earnings`; at most twenty selected companies, not whole-market coverage. Reported dates require printed release wording; otherwise SEC filing dates remain separately labelled. Per-metric evidence, strict growth streaks and lazy added-heading wording context are implemented. |
-| Partial live | Economic week/list and importance filters, known ET times, agency/source status, dated published readings and neutral filing mentions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | Official BEA/BLS/Census/Fed schedules, BEA GDP/Income/PCE snapshots, the latest BLS CPI feed summary, DOL initial-claims PDF and BLS Employment Situation PDF readings are connected. Employment binds monthly payroll jobs and unemployment levels to printed month/year, seasonal adjustment and same-release revised priors; only PDF transport outages permit a clearly degraded feed fallback. CPI retains feed provenance, SA/NSA bases and an unstated measured year without inferred dates/priors. DOL readings preserve exact week-ending dates and prior revisions; its schedule covers explicit dated holiday exceptions only, with no inferred regular Thursdays. Michigan's next-notice and ISM annual-table adapters are implemented; ISM fetching currently encounters a publisher verification page. Ambiguous schedule clocks stay unverified with all-day export. Other prior/actual readings and broader schedule coverage remain limited. |
+| Partial live | Economic week/list and importance filters, known ET times, agency/source status, dated published readings and neutral filing mentions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | Official BEA/BLS/Census/Fed schedules, BEA GDP/Income/PCE snapshots, BLS CPI, DOL initial-claims and BLS Employment Situation PDF readings are connected. Employment binds monthly payroll jobs and unemployment levels to printed month/year, seasonal adjustment and same-release revised priors; only PDF transport outages permit a clearly degraded feed fallback. CPI preserves four printed changes with their SA/NSA bases, explicit reference month/year, embargo and same-release prior comparisons; its feed is now a degraded transport-only fallback with missing years/priors kept absent. DOL readings preserve exact week-ending dates and prior revisions; its schedule covers explicit dated holiday exceptions only, with no inferred regular Thursdays. Michigan's next-notice and ISM annual-table adapters are implemented; ISM fetching currently encounters a publisher verification page. Ambiguous schedule clocks stay unverified with all-day export. Other prior/actual readings and broader schedule coverage remain limited. |
 | Complete locally | Prev/Today/Next, next event, selected week, mixed preview, event jump and company switch | `mondayOf`, 1699; `calendarPreview`, 1724; handlers 2099–2103 | `features/calendar/CalendarTab.tsx`, `CalendarPreview.tsx`; published readings and reported earnings remain reachable independently of upcoming schedule outages. |
 | Complete locally | Filing, risk-heading, watchlist-keyword and large insider-sale rule checks; source notices and calendar reminder downloads | `ALERT_DEFS`, 1473; reminder handler 2103 | `features/alerts`, `CalendarDownload.tsx`; checks establish a baseline and run while the app is open. Calendar files must be imported; their dates do not update automatically. |
-| Complete locally | Per-company notes, source-bound pins and external headline bookmarks; reopen/remove/copy, save/conflict state and memo export | `renderAlertsNotes`, 1474; `addPin`, 1990; notes handler 2175 | `features/research`, activity bookmarks; browser-local persistence retains company, exact source and creation time, with cross-tab record protection. Notes and headlines remain distinct from filing evidence. |
+| Complete locally | Per-company notes, source-bound pins, complete saved answers/reports and external headline bookmarks; reopen/remove/copy, save/conflict state and memo export | `renderAlertsNotes`, 1474; `addPin`, 1990; notes handler 2175 | `features/research`, activity bookmarks; browser-local records retain company, source and creation time, with cross-tab record protection. Completed answers copy with citations or save immutable report tables, chart values, notes and source dependencies. Saved sources reopen independently of the old conversation; ambiguous, incomplete or conflicting source graphs stay readable with navigation unavailable. Notes and headlines remain distinct from filing evidence. |
 | Complete locally | Verified Grid with four source-backed columns, watchlist companies, filed/derived/heading cells, explicit withholding, evidence and CSV | `renderGrid`, 1202 | `features/grid`; first five watchlist companies are explicitly identified. Heading wording is not called a proven new risk; exports preserve source/formula context. |
 | Partial live | Exact-accession Brief actions in Navigator and reported-earnings history | `filings`, 695; `briefFor`, 953; handlers `data-brief` | `features/documents/FilingQuestions.tsx`, answer scope validation; on-demand grounded requests preserve the selected filing, including its exhibits. Demo shows explicitly fictional source excerpts, not a generated real-company brief. |
 | Complete locally | Conversation print/PDF with source references; financial/Grid/disclosure CSV and notes/pins memo export | Print CSS; `exportbtn`, 2143; `fincsv`, 2131; `gridcsv`, 2141 | Print/export helpers retain source metadata, formula dependencies, periods, units and missing states; CSV handles formula-like untrusted text. These are working exports rather than prototype toasts. |
@@ -1193,3 +1193,131 @@ the entire program complete. Remaining coverage work includes other prototype
 economic actual/prior readings and broader external-source acceptance, preserving
 the explicit unavailable states when a source does not support the requested data.
 Preserve the pre-existing untracked `docs/handoff-full/` and `tmp/` drafts.
+
+## Fifteenth continuation checkpoint — full CPI releases and reusable answers
+
+`a5065bf` shares bounded official BLS PDF retrieval between Employment and CPI;
+`2fcc00e` adds CPI parsing and the PDF-primary service; `9f965a7` exposes its
+reference month, publication time and sourced prior comparisons in the calendar.
+This stage made no further recovery or paid model calls. The user's `.env`
+credential retry remains the completed single-filing LULU operation recorded
+above: one document and 178 passages.
+
+The official current CPI PDF was retrieved successfully through the ordinary
+backend: 532,325 bytes, 38 pages, 197,487 extracted plain-text characters,
+SHA-256 `6b22335813df900e7c379e8db8d2459463744d6530f28626dfd377a314c0c0ab`.
+Independent visual/source checks verified its July 2026 reference month and
+August 12, 2026, 08:30 EDT / 12:30 UTC embargo. Its feed timestamp is separate.
+The release supplies these current readings and same-release June comparisons:
+
+| CPI reading | July 2026 | June 2026 prior |
+|---|---:|---:|
+| All items, monthly change, seasonally adjusted | 0.1% | −0.4% |
+| All items, annual change, not seasonally adjusted | 3.4% | 3.5% |
+| Core, monthly change, seasonally adjusted | 0.2% | 0.0% |
+| Core, annual change, not seasonally adjusted | 2.5% | 2.6% |
+
+Table 1 corroborates all four current readings and both monthly priors. Table 5
+supplies the CPI-U annual prior; the core annual prior is explicitly sourced to
+the narrative. The parser does not substitute the C-CPI-U series, the separate
+monthly unadjusted change, or a value calculated from rounded indices. Table A
+is graphical in this PDF and is not parsed. Printed indices corroborate printed
+NSA changes through overlapping rounding intervals only. These are same-release
+prior-month comparisons, not earlier estimates of the current month. Reference
+month boundaries stay null; the publisher's mutable current URL is identified
+with its retrieved date, fingerprint and source excerpts.
+
+Only a transport failure permits the visibly degraded Atom fallback. Fetched
+but malformed, contradictory, amended or unsupported PDFs withhold readings.
+Independent adversarial review closed qualified/duplicate rows, late conflicting
+headlines, wrapped adjustment qualifiers, amended headings and competing monthly
+NSA claims. The unchanged actual 38-page source still passes. CPI and Employment
+share a fixed source allowlist and checked worker source identity, the existing
+claims admission slot, isolated process, 18-second wall/8-second CPU bounds,
+2 MB input and 45-page/400,000-character extraction bounds, with 512 MiB memory
+limits where supported. Demo requests and ordinary tests remain offline.
+
+The backend suite passes **3,441 tests**, with the integration directory excluded
+and one opt-in corpus-anchor test skipped. All **165 golden IDs**, generated API
+types, compilation and dependency checks pass. The live :8533 API returned
+healthy full CPI and Employment releases after loading the final backend.
+Evidence: `/tmp/cpi-source-20260907-review.md`,
+`/tmp/cpi-source-20260907-pdf.pdf`, `/tmp/cpi-source-20260907-pages/`,
+`/tmp/cpi-primary-service-saved-20260907.json`,
+`/tmp/cpi-full-release-live-20260907.json`,
+`/tmp/employment-full-release-live-20260907.json`, and
+`/tmp/cpi-complete-tests.log`.
+
+`87373cb` adds **Copy with citations** and **Save answer**. A saved
+answer is a separate immutable browser-local record, with original question,
+request context, verified answer company, result identity, narrative, full report
+and presentation, tables, chart values, data notes and the complete supplied
+source graph. The Notes & pins view and company memo expose readable values,
+units, periods, missing data and references; reopening evidence does not depend
+on the conversation remaining in memory. Formula inputs, uncited report-only
+sources and missing narrative references are preserved. Conflicting source
+records remain visible but cannot navigate to a chosen document or passage.
+
+Report also retains the selected company's latest verified completed report in
+the current conversation without another answer request. Its owner follows the
+report's primary ticker only when it agrees with the returned answer companies.
+A Microsoft answer asked while Apple was selected therefore appears under
+Microsoft, with Apple labelled as original request context. Clearing or reloading
+the conversation removes this in-memory report; an explicitly saved answer
+remains in Notes & pins. Unsupported/conflicting report identities are visibly
+omitted from snapshots, not silently attached to the selected company.
+
+Browser storage uses separate immutable answer records and removal tombstones.
+Failed writes keep the answer in the current tab with retry/export guidance;
+malformed stored records are not overwritten. Concurrent-tab protection, bounded
+records, missing/conflicting/cyclic source graphs, report ownership and exact
+table/chart dimensions have focused tests and independent review. Saved answers
+are browser-local research, not a server backup or a promise that a removed
+corpus source remains available indefinitely.
+
+Demo reset previews the synthetic saved-answer count before confirmation and
+uses the same per-record removal path. Live answers and notes survive reset and
+reload; streaming, held or mixed conversations retain their existing safeguards.
+Failed removals stay visibly retryable. The reset extension passes all 15 focused
+tests, including four new persistence and preservation cases, with independent
+review.
+
+Saved tables show formatted values by default. **Show exact values** reveals
+the original amounts, ratios and percentage-point changes without changing the
+snapshot or copied/exported text. Real browser screenshots verified the narrow
+research pane remains readable with this default.
+
+Final assembled validation: **834 interface tests**, the production web build
+and all **57 browser workflows** pass. The two new workflows verify complete
+copy/save, reuse without another answer request, clearing/reloading conversation
+state and independent saved-source reopening. They use isolated synthetic demo
+contexts with a runtime-mode guard and a page-local clipboard capture; no paid
+answer or user-browser research was generated or changed. The actual live CPI
+screen also visibly matches the source's four current/prior readings, explicit
+reference month and embargo, with zero questions used.
+
+The final local image `filings-analyst:bls-answers-qa-20260907`,
+`sha256:29beb92de343e6aa6a0173a472abf9a11eba9168c86d66a08cedac39e75a72f5`,
+builds and passes offline extraction/parsing of both exact official PDFs under
+Linux Python 3.12.10. The container has network disabled, a read-only filesystem
+and read-only mounted source PDFs. CPI's 38 pages pass in 0.968 seconds and
+Employment's 39 pages in 0.785 seconds. All six measures, dates, reference-month
+precision and supported priors reconcile; all 11 checked backend/source/lock
+hashes and all five built web assets match the final workspace. This supersedes
+the older Employment-only packaged check, and is not a deployment.
+
+Final evidence: `/tmp/bls-answer-web-tests-complete-20260907.log`,
+`/tmp/bls-answer-web-build-complete-20260907.log`,
+`/tmp/bls-answer-browser-complete-20260907.log`,
+`/tmp/answer-reuse-retained-report-20260907.png`,
+`/tmp/answer-reuse-saved-report-20260907.png`, and
+`/tmp/bls-linux-qa-20260907/`. The live :8533, demo :8532 and prototype :8590
+remain available. No broad recovery, reembedding, Tier 2, paid generated answer,
+notification or production deployment occurred. Earlier optional corpus-anchor
+and disposable-database checks were not rerun for this stage.
+
+Continue the existing full-workspace objective; this checkpoint does not declare
+the whole app complete. Remaining limits are recorded in the feature matrix:
+other economic actual/prior series, broader external-source acceptance and live
+features constrained by indexed corpus coverage. Preserve explicit unavailable
+states and the pre-existing untracked `docs/handoff-full/` and `tmp/` drafts.

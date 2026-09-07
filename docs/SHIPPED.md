@@ -8,13 +8,18 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 The September 7 full-workspace continuation is recorded in detail in
 [HANDOFF-full-workspace.md](HANDOFF-full-workspace.md), including earlier source,
 calendar, reader, financials, chart, ownership, research and export increments.
-The latest backend passes 3,305 tests (integration directory excluded and one
+The latest backend passes 3,441 tests (integration directory excluded and one
 opt-in corpus-anchor test skipped), with all 165 golden IDs, compilation and
-dependency checks passing. All 789 interface tests and the current production
-web build pass; generated API types are current. Employment Situation now
-reads the official BLS PDF, reconciles two headlines and revised priors across
-dated summary tables, and exposes the reference month and source provenance.
-The real browser and source endpoint passed independent source/parser review.
+dependency checks passing. All 834 interface tests, all 57 browser workflows
+and the current production web build pass; generated API types are current.
+CPI and Employment Situation read official BLS PDFs, reconcile six headline
+readings and supported priors against the dated narrative/tables, and expose
+reference months, embargo times and source provenance. Transport-only feed
+fallbacks are visibly degraded. The source parsers passed independent review,
+and the real live calendar screens visibly match their source readings.
+Completed answers now copy/save full reports and source dependencies; saved
+research reopens independently of a cleared conversation, and Report retains
+the selected company's latest verified report without another request.
 Source-backed
 fiscal periods are verified against the real corpus/API for LULU, NVIDIA,
 Apple and Microsoft, including the LULU Financials screen and evidence link.
@@ -22,11 +27,12 @@ All 581 LULU statement cells preserve their complete values, dates and source
 fields. Independent source/table/query reviews passed. See the
 [fiscal identity audit](FISCAL-IDENTITY-2026-09-07.md).
 
-The eleventh checkpoint's 55 browser workflows were not rerun for this slice.
-The current local image `filings-analyst:employment-qa-20260907` builds and
-extracts/parses the exact official 39-page Employment PDF under Python 3.12.10
-with network disabled and source mounted read-only. Its six checked source
-hashes match the workspace, including the final source-validation guards.
+The current local image `filings-analyst:bls-answers-qa-20260907` builds and
+extracts/parses the exact official 38-page CPI and 39-page Employment PDFs under
+Python 3.12.10 with network disabled, a read-only filesystem and source mounts.
+Its 11 checked backend/source/lock hashes and all five built web assets match
+the final workspace. The complete browser suite includes the two new saved
+report workflows; clipboard capture and questions use isolated demo contexts.
 The ninth checkpoint separately
 passed 10 disposable-database tests and 30 read-only corpus-anchor checks; those
 checks were not rerun after subsequent changes. The fiscal correction adds no
@@ -40,6 +46,8 @@ was not retrieved. No broader recovery or generation was run.
 
 | Date | Commit | Unit | Evidence |
 |---|---|---|---|
+| 2026-09-07 | `87373cb` | Complete answer snapshots and retained reports | Copy/save retains full report values, tables, notes and source dependencies; company ownership, storage failures, ambiguous evidence and synthetic-only reset are covered; independent review, compact saved tables and both clear/reload browser workflows pass |
+| 2026-09-07 | `a5065bf`, `2fcc00e`, `9f965a7` | Verified full CPI release readings | Official PDF binds four current/prior changes, SA/NSA and month/year/embargo identity; shared bounded BLS reader, transport-only feed fallback, independent adversarial review, real live UI and packaged two-PDF check pass |
 | 2026-09-07 | `d2173a6`, `ee15f45` | Verified Employment Situation readings | Official PDF binds monthly payroll jobs, unemployment-rate level, explicit reference month/year, embargo and prior revisions; isolated reader, transport-only degraded feed fallback, source-shaped adversarial checks and real calendar view passed |
 | 2026-09-07 | `9609acf`, `de1430f`, `df0b9f2` | Verified issuer fiscal identities and source headers | LULU Q2 FY2026 and NVIDIA Q2 FY2027 retain their distinct conventions; explicit query scope, comparative table dates and future DEI headers are source-bound; 581 LULU cells unchanged; real Financials/evidence path and independent review passed |
 | 2026-09-07 | `eb67df9` | Company-scoped filing search before passage ranking | Resolves primary and alternate tickers once, filters through the existing chunk company index and preserves source/rank/page identity; repeated live LULU timeout reduced to a healthy 20-result response in 92 ms; 38 focused checks and independent review passed |

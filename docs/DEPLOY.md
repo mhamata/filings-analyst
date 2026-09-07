@@ -88,6 +88,19 @@ feed substitution. Changed unsupported source wording/layout also withholds
 readings until reviewed; do not weaken source checks just to fill a card.
 There is no consensus feed or complete historical release archive in this view.
 
+CPI now uses the same shared BLS worker with the fixed
+`https://www.bls.gov/news.release/pdf/cpi.pdf` source. Only the literal CPI or
+Employment source key can select a URL; worker results retain that key and
+cross-source responses are rejected. CPI has the same 45-page/400,000-character
+bounds. Four national CPI-U readings retain monthly seasonally adjusted and
+annual unadjusted bases. Table 1 supplies all current rates and prior monthly
+rates; the narrative supplies prior annual rates, with Table 5 corroborating
+the all-items CPI-U annual comparison. Table A is graphical in the audited PDF
+and is not silently treated as extracted text. Printed percentages are retained;
+rounded index levels only corroborate compatible unadjusted changes. CPI also
+uses the explicit reference month and real embargo clock, with the same
+transport-only degraded feed fallback and fetched-source failure rules.
+
 ### How the workspace is served
 
 One process, one origin. `api/main.py` mounts `web/dist/assets` under
