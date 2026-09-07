@@ -169,7 +169,8 @@ def stats(ticker: str) -> dict | None:
         ("Earnings date", earnings),
         ("Fwd dividend & yield", dividend),
         ("Ex-dividend date", _epoch_to_date(info.get("exDividendDate"))),
-        ("1y target est.", fmt_price("targetMeanPrice")),
+        # The full workspace excludes analyst forecasts and price targets.
+        # Keep observed market context and filed research in this panel.
     ]
 
     after_hours = None

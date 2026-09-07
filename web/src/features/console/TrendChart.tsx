@@ -1,4 +1,4 @@
-// Eight quarters of one XBRL metric, with the honest span in the caption.
+// Available quarters of one XBRL metric, with the actual point count.
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
 import { METRIC_LABELS, type MetricKey, type MetricSeriesOut } from "../../api/models";
@@ -12,7 +12,7 @@ function formatValue(metric: MetricKey, value: number): string {
   return `$${value.toFixed(1)}B`;
 }
 
-export function TrendChart({ metric, onMetric, series, coverageYears, synthetic }: {
+export function TrendChart({ metric, onMetric, series, synthetic }: {
   metric: MetricKey;
   onMetric: (metric: MetricKey) => void;
   series: MetricSeriesOut | undefined;
@@ -22,7 +22,8 @@ export function TrendChart({ metric, onMetric, series, coverageYears, synthetic 
   const points = series?.points ?? [];
   const caption = synthetic
     ? `${points.length} quarters · synthetic example`
-    : `${points.length} quarters · SEC XBRL facts${coverageYears ? ` · ${coverageYears} years of ingested history` : ""}`;
+    // Indexed-prose dates do not establish this financial series' coverage.
+    : `${points.length} available quarters · SEC XBRL facts`;
   return (
     <div>
       <div className="mtabs" role="tablist" aria-label="Metric">
@@ -33,7 +34,7 @@ export function TrendChart({ metric, onMetric, series, coverageYears, synthetic 
         ))}
       </div>
       <div className="chartbox">
-        <div className="t"><span>{METRIC_LABELS[metric]} · 8 quarters</span><span className="faint">{caption}</span></div>
+        <div className="t"><span>{METRIC_LABELS[metric]}</span><span className="faint">{caption}</span></div>
         {points.length ? (
           <ResponsiveContainer width="100%" height={180}>
             <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>

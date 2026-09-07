@@ -14,8 +14,10 @@ export function Console() {
   const { ticker, metric, setMetric } = useAppStore();
   const company = useCompany(ticker);
   const ingested = company.data?.ingested ?? false;
-  const overview = useOverview(ticker, ingested);
-  const series = useMetricSeries(ticker, metric, ingested);
+  // Structured facts and indexed prose have independent coverage. A failed
+  // passage backfill must not hide a company's already available XBRL facts.
+  const overview = useOverview(ticker, Boolean(company.data));
+  const series = useMetricSeries(ticker, metric, Boolean(company.data));
   const filings = useFilings(ticker);
   // A console view is recorded on live runtimes only; demo data records nothing.
   const runtime = useRuntime();
@@ -25,7 +27,7 @@ export function Console() {
   if (!company.data) return <div className="empty">Loading {ticker}…</div>;
   const c = company.data;
   const cik = c.cik ? `CIK ${String(c.cik).padStart(10, "0")}` : "CIK unknown";
-  const status = c.error ? { label: "Filing data unavailable", cls: "warn" } : ingested ? { label: c.is_synthetic ? "Synthetic example" : "Ingested", cls: c.is_synthetic ? "demo" : "live" } : { label: "Not ingested yet", cls: "off" };
+  const status = c.error ? { label: "Filing data unavailable", cls: "warn" } : ingested ? { label: c.is_synthetic ? "Synthetic example" : "Filing text indexed", cls: c.is_synthetic ? "demo" : "live" } : { label: "Filing text not indexed", cls: "off" };
 
   return (
     <div className="epane" data-testid="console">
@@ -35,14 +37,14 @@ export function Console() {
         <span className={`pill ${status.cls}`}>{status.label}</span>
         <span className="meta">{cik}</span>
         {c.coverage && (
-          <span className="meta">{c.coverage.filings} filings · {c.coverage.years} years of history since {c.coverage.oldest.slice(0, 7)}</span>
+          <span className="meta">{c.coverage.filings} indexed filings · {c.coverage.oldest.slice(0, 10)}–{c.coverage.newest.slice(0, 10)}. Coverage may contain gaps.</span>
         )}
       </div>
       <MarketOverview ticker={c.ticker} name={c.name} />
       <div className="divider" />
       {c.error ? (
         <div className="error">{c.error}</div>
-      ) : ingested ? (
+      ) : (
         <>
           {overview.data && !overview.isError ? (
             <>
@@ -55,16 +57,9 @@ export function Console() {
             <div className="empty">Loading structured facts…</div>
           )}
           {series.isError && <p className="error">Financial trend data is unavailable.</p>}
-          <TrendChart metric={metric} onMetric={setMetric} series={series.isError ? undefined : series.data} coverageYears={c.coverage?.years ?? null} synthetic={c.is_synthetic} />
+          <TrendChart metric={metric} onMetric={setMetric} series={series.isError ? undefined : series.data} coverageYears={null} synthetic={c.is_synthetic} />
+          {!ingested && <div className="stat"><div className="l">Filing text pending indexing</div><p className="faint">{c.name} has no indexed filing passages yet. Available financial facts are shown separately.{c.can_ingest ? "" : " Filing-text indexing is operator-only on this deployment."}</p>{c.can_ingest && <IngestButton ticker={c.ticker} />}</div>}
         </>
-      ) : (
-        <div className="stat">
-          <div className="l">Financials pending ingestion</div>
-          <div className="faint" style={{ fontSize: 12 }}>
-            {c.name} is not in the facts store yet.{c.can_ingest ? "" : " Ingestion is operator-only on this deployment."}
-          </div>
-          {c.can_ingest && <IngestButton ticker={c.ticker} />}
-        </div>
       )}
       <div className="divider" />
       <FilingsPanel ticker={c.ticker} result={filings.data} />
