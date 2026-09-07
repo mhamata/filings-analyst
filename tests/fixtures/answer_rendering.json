@@ -44,7 +44,7 @@
     "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
     "withheld_none": "Every sentence shown was verified against its cited passage.",
     "sources_title": "Illustrative demo fixtures",
-    "sources_count": "1 passage from 1 filing",
+    "sources_count": "1 passage",
     "sources_hide_facts": false,
     "citations": [
      {
@@ -182,7 +182,7 @@
     "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
     "withheld_none": "Every sentence shown was verified against its cited passage.",
     "sources_title": "Illustrative demo fixtures",
-    "sources_count": "3 passages from 3 filings",
+    "sources_count": "3 passages",
     "sources_hide_facts": false,
     "citations": [
      {
@@ -640,7 +640,7 @@
     "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
     "withheld_none": "Every sentence shown was verified against its cited passage.",
     "sources_title": "Illustrative demo fixtures",
-    "sources_count": "7 passages from 7 filings",
+    "sources_count": "4 facts · 3 calculations",
     "sources_hide_facts": false,
     "citations": [
      {
@@ -1150,7 +1150,7 @@
     "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
     "withheld_none": "Every sentence shown was verified against its cited passage.",
     "sources_title": "Sources",
-    "sources_count": "1 passage from 1 filing",
+    "sources_count": "1 passage · 1 known filing",
     "sources_hide_facts": false,
     "citations": [
      {
@@ -1325,7 +1325,7 @@
     "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
     "withheld_none": "Every sentence shown was verified against its cited passage.",
     "sources_title": "Sources",
-    "sources_count": "2 passages from 1 filing",
+    "sources_count": "2 passages · 1 known filing",
     "sources_hide_facts": false,
     "citations": [
      {
@@ -1505,7 +1505,7 @@
     "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
     "withheld_none": "Every sentence shown was verified against its cited passage.",
     "sources_title": "Sources",
-    "sources_count": "1 passage from 1 filing",
+    "sources_count": "1 fact · 1 known filing",
     "sources_hide_facts": false,
     "citations": [
      {
@@ -1721,7 +1721,7 @@
     "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
     "withheld_none": "Every sentence shown was verified against its cited passage.",
     "sources_title": "Sources",
-    "sources_count": "2 passages from 1 filing",
+    "sources_count": "2 passages · 1 known filing",
     "sources_hide_facts": false,
     "citations": [
      {

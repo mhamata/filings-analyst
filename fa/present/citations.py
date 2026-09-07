@@ -234,15 +234,28 @@ def _present_citation(citation: Mapping, *, synthetic: bool, same_as: str | None
 
 
 def sources_count(citations: Sequence[Mapping] | None) -> str | None:
-    """``"3 passages from 2 filings"`` for the cards shown, or None when
-    there is nothing to list."""
+    """Count the evidence shown, without inventing filing identities.
+
+    Calculations and fact cells previously counted as prose passages, and a
+    missing accession counted as a separate filing. Neither establishes a
+    filed passage, so kinds and known source identities are counted apart.
+    """
     cards = [c for c in (citations or []) if isinstance(c, Mapping)]
     if not cards:
         return None
-    distinct_filings = sum(1 for value in same_filing_markers(cards).values() if value is None)
-    passages = len(cards)
-    return (f"{passages} passage{'s' if passages != 1 else ''} from "
-            f"{distinct_filings} filing{'s' if distinct_filings != 1 else ''}")
+    counts = {kind: 0 for kind in ("passage", "fact", "derived")}
+    for card in cards:
+        counts[citation_kind(card)] += 1
+    parts = [f"{count} {label}{'s' if count != 1 else ''}"
+             for kind, label in (("passage", "passage"), ("fact", "fact"),
+                                 ("derived", "calculation"))
+             if (count := counts[kind])]
+    accessions = {str(card.get("accession") or "").strip() for card in cards}
+    accessions.discard("")
+    if accessions:
+        count = len(accessions)
+        parts.append(f"{count} known filing{'s' if count != 1 else ''}")
+    return " · ".join(parts)
 
 
 def sources_title(synthetic: bool) -> str:

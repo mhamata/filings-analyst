@@ -154,12 +154,35 @@ def test_the_directory_resolves_a_missing_ticker_by_company_name():
 def test_sources_count_and_title():
     assert citations.sources_count([
         {"n": 1, "accession": "A"}, {"n": 2, "accession": "A"}, {"n": 3, "accession": "B"},
-    ]) == "3 passages from 2 filings"
-    assert citations.sources_count([{"n": 1, "accession": "A"}]) == "1 passage from 1 filing"
-    assert citations.sources_count([{"n": 1}, {"n": 2}]) == "2 passages from 2 filings"
+    ]) == "3 passages · 2 known filings"
+    assert citations.sources_count([{"n": 1, "accession": "A"}]) == "1 passage · 1 known filing"
+    assert citations.sources_count([{"n": 1}, {"n": 2}]) == "2 passages"
     assert citations.sources_count([]) is None
     assert citations.sources_title(False) == "Sources"
     assert citations.sources_title(True) == "Illustrative demo fixtures"
+
+
+def test_sources_distinguish_facts_calculations_and_passages():
+    assert citations.sources_count([
+        {"n": "F1", "accession": "A"},
+        {"n": "2", "evidence_span": {"kind": "structured_fact"}, "accession": "A"},
+        {"n": "D1", "accession": "B"},
+        {"n": "3", "evidence_span": {"kind": "filing_text"}, "accession": "B"},
+    ]) == "1 passage · 2 facts · 1 calculation · 2 known filings"
+
+
+def test_a_calculation_without_an_accession_does_not_invent_a_filing():
+    assert citations.sources_count([
+        {"n": "D1", "accession": "  "},
+        {"n": "2", "evidence_span": {"kind": "derived_fact"}},
+    ]) == "2 calculations"
+
+
+def test_missing_source_identity_does_not_inflate_the_known_filing_count():
+    assert citations.sources_count([
+        {"n": "F1", "accession": "A"}, {"n": "F2", "accession": " A "},
+        {"n": "F3"},
+    ]) == "3 facts · 1 known filing"
 
 
 def test_a_report_hides_the_fact_cells_from_the_cards():
