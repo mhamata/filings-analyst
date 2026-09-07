@@ -7,6 +7,8 @@
 .venv/
 .venv-*/
 .cache/
+# Local export/review artifacts are not production build inputs.
+tmp/
 __pycache__/
 *.py[cod]
 .pytest_cache/
