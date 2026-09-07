@@ -13,7 +13,10 @@ integration excluded), 774 interface tests and 54 browser workflows. Separately,
 10 disposable-database tests and 30 read-only corpus-anchor checks pass. The
 production image builds and passes a local demo smoke check; CI contract drift
 verification and dependency checks pass locally.
-Production deployment and paid corpus recovery have not run during this build.
+Production deployment has not run. The separately approved single-filing LULU
+recovery pilot ran once and stopped on provider authentication, with zero
+documents/chunks written; see [its result](INGESTION-RECOVERY-result-LULU-2026-09-07.json).
+Its recovery ledger is applied. No broader recovery or generation was run.
 
 | Date | Commit | Unit | Evidence |
 |---|---|---|---|

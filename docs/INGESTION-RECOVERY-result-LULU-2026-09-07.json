@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "authorization": {
+    "source": "Explicit user approval in this task on 2026-09-07",
+    "scope": "Reviewed single-filing LULU embedding-only recovery pilot and recovery ledger; one attempt, 59717 tokens, USD 0.002 maximum. No backlog expansion or Tier 2."
+  },
+  "ledger_setup": {
+    "migration": "optional/016_ingestion_recovery_runs.sql",
+    "sha256": "f2a8346796800882c3c2341892ff601107272a2dd2e34792681193ac4d7cf752",
+    "applied_at": "2026-09-07 14:51:42.360586+00:00",
+    "status": "applied",
+    "existing_filings_rearmed": 0
+  },
+  "execution": {
+    "recovery_id": "lulu-pilot-20260907-145142",
+    "plan_id": "b03e799701fff59b57c87b8bc43ae36b5cf9f04d0d734a2730a43d5eda36c04a",
+    "accession": "0001397187-26-000127",
+    "status": "failed",
+    "stopped_reason": "AuthenticationError",
+    "embedding_budget": {
+      "model": "text-embedding-3-small",
+      "provider": "openai",
+      "max_input_tokens": 59717,
+      "max_usd": "0.002",
+      "input_usd_per_million": "0.02",
+      "reserved_input_tokens": 59717,
+      "reserved_usd": "0.00119434",
+      "dispatches": 1,
+      "scope": "embedding input only; reservations are not settled provider charges"
+    }
+  },
+  "verification": {
+    "checked_at": "2026-09-07 14:53:06.570440+00:00",
+    "selected": {
+      "accession": "0001397187-26-000127",
+      "status": "failed",
+      "attempt_count": 4,
+      "max_attempts": 4,
+      "retryable": false,
+      "next_retry_at": null,
+      "error_code": "AuthenticationError"
+    },
+    "counts": {
+      "filings": 20175,
+      "documents": 11361,
+      "chunks": 1827338,
+      "facts": 12724432
+    },
+    "selected_counts": {
+      "documents": 0,
+      "chunks": 0
+    },
+    "unrelated_filings_unchanged": true,
+    "all_table_counts_unchanged": true,
+    "lulu_facts_unchanged": true,
+    "ledger": {
+      "recovery_id": "lulu-pilot-20260907-145142",
+      "status": "failed",
+      "reservation": {
+        "model": "text-embedding-3-small",
+        "scope": "embedding input only; reservations are not settled provider charges",
+        "max_usd": "0.002",
+        "provider": "openai",
+        "dispatches": 1,
+        "reserved_usd": "0.00119434",
+        "max_input_tokens": 59717,
+        "input_usd_per_million": "0.02",
+        "reserved_input_tokens": 59717
+      },
+      "chunks_written": 0,
+      "error_code": "AuthenticationError",
+      "created_at": "2026-09-07 14:51:58.482545+00:00",
+      "reserved_at": "2026-09-07 14:52:00.346959+00:00",
+      "finished_at": "2026-09-07 14:52:01.049942+00:00"
+    }
+  },
+  "provider_settled_cost_usd": null,
+  "provider_cost_note": "The durable reservation is not settled billing. The provider returned AuthenticationError; no successful embedding response was received.",
+  "next_action": "Correct the configured OpenAI API credential/access, prepare a new read-only manifest for the changed filing attempt state, and review a fresh plan before any separately approved attempt. Do not replay this recovery ID or audited entry."
+}

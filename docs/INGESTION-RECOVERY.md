@@ -1,5 +1,14 @@
 # Ingestion coverage audit and recovery plan
 
+**Current pilot status — September 7, 2026, 14:53 UTC:** the user approved the
+reviewed single-filing LULU pilot and ledger setup. The ledger was applied and
+one embedding attempt ran, but the provider returned `AuthenticationError`.
+No documents or chunks were written. The selected filing is stopped at 4/4
+attempts with automatic retries disabled; unrelated filings and LULU facts are
+unchanged. See the [recorded result](INGESTION-RECOVERY-result-LULU-2026-09-07.json)
+and execution section below. Earlier statements about unapplied setup and no
+authorization describe the preparation checkpoint, not the current state.
+
 Audit date: **2026-09-07**, finalized at **09:23 UTC**. Scope: the existing local Postgres corpus and local SEC cache. All database queries ran in read-only transactions. No retries, ingestion, model calls, cache repair, database changes, or credential/billing checks were performed.
 
 **The corpus contains financial facts for 501 companies, but searchable filing text for only 331.** The principal recovery blocker is exhausted embedding-provider quota, not missing SEC facts. Existing facts and successful filing text should be preserved. A paid recovery run requires a separately approved, bounded manifest after the controls below exist.
@@ -227,7 +236,39 @@ is still unapplied. Separate approval must cover that setup and this one filing
 before execution. Revalidate the exact plan immediately before any approved run;
 a changed snapshot, source or configuration requires a new reviewable preview.
 
-## Reviewable recovery sequence — not executed
+### Authorized LULU attempt — September 7, 2026; stopped on authentication
+
+The user explicitly approved the reviewed pilot after being shown its one-filing
+scope, $0.002 USD ceiling and recovery-ledger setup. A fresh read-only preparation
+matched the saved preview exactly, including plan ID, source and payload hashes,
+178 chunks and 59,717 input tokens. The optional ledger migration was applied at
+14:51:42 UTC and recorded as `optional/016_ingestion_recovery_runs.sql` in the
+database migration ledger with its original checksum. No other migration was
+applied, and setup did not re-arm any filing.
+
+Recovery ID `lulu-pilot-20260907-145142` durably reserved its one dispatch at
+14:52:00 UTC and finished as `failed` at 14:52:01 UTC with `AuthenticationError`.
+The reserved amount is **$0.00119434 USD**, within the approved $0.002 cap.
+This is a retained reservation, not a claim of actual provider billing; settled
+cost is unavailable. No successful embedding response was received and no retry
+was made or scheduled. The full [sanitized execution and verification record](INGESTION-RECOVERY-result-LULU-2026-09-07.json)
+contains the applied migration checksum, reservation and terminal state.
+
+Read-only post-run verification found zero documents and zero chunks for this
+accession. Total filing/document/chunk/fact counts were unchanged, a fingerprint
+of every unrelated filing row matched the baseline, and the fingerprint of
+LULU's existing fact rows was unchanged. The selected filing alone now records
+attempt 4 of 4, `retryable=false`, no next retry, and the authentication failure.
+The ledger preserves its original row and records zero chunks written.
+
+Next: correct the configured OpenAI API credential/access without putting a key
+in chat or committed files. The current settings load `OPENAI_API_KEY` from the
+process environment or local `.env`. Prepare a new read-only manifest for the
+changed attempt state and review a fresh plan before a separately approved
+attempt. Do not replay the used approval ID or old audited entry, reset the
+backlog, or assume that fixing credentials authorizes more filings.
+
+## Recovery sequence — pilot attempted; later steps remain pending
 
 1. **Prepare controls without spending.** Generate and review the read-only manifest and single-entry preview above, including source gaps and exact token counts. The cap, quota stop, durable pilot executor and atomic retry guard are implemented and tested with fake providers/storage. Its ledger migration remains unapplied.
 2. **Choose a small explicit scope.** Start with one cached latest 10-K or 10-Q for a company with facts but no prose. Then consider the 339 latest failed reports across 172 companies. Review the manifest before any provider dispatch. Separate historical filings, amendments, skipped exhibits, and Tier 2 extraction into later scopes.

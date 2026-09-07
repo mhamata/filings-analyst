@@ -858,3 +858,40 @@ No paid provider/model calls, live corpus writes, recovery execution, recovery
 migration application, external notifications or deployment occurred. Schema
 tests wrote only to the isolated disposable test database. Preserve the original
 untracked handoff section drafts and local PDF QA artifacts.
+
+### Tenth continuation checkpoint — September 7, 2026
+
+The user explicitly approved the reviewed single-filing LULU recovery pilot,
+including the previously stated $0.002 USD ceiling and recovery-ledger setup.
+The exact saved preview was revalidated successfully. The optional ledger was
+applied and recorded in `schema_migrations` at 14:51:42 UTC; the source migration
+remains under `sql/optional/` so ordinary app startup does not enable recovery.
+
+Recovery `lulu-pilot-20260907-145142` made its one authorized embedding attempt
+and stopped with `AuthenticationError` at 14:52:01 UTC. The retained reservation
+is 59,717 input tokens and $0.00119434 USD; settled provider billing is unknown.
+There was no successful embedding response, no stored document/chunk and no
+automatic retry. The filing is now failed at 4/4 attempts, non-retryable, with
+no next retry. The original row and allowance remain in the durable ledger.
+
+Read-only verification proves that all unrelated filing rows, total
+filing/document/chunk/fact counts and LULU's fact rows are unchanged. The
+sanitized execution, migration and verification evidence is saved in
+`INGESTION-RECOVERY-result-LULU-2026-09-07.json`. Existing local test/build results
+remain the ninth checkpoint's results; no application code changed here.
+
+Next required recovery action: correct configured OpenAI API authentication,
+prepare a fresh read-only manifest for the now-changed attempt state, and review
+a new plan before another separately approved attempt. Never replay this
+recovery ID or old audited entry. The broader backlog, generation acceptance
+and deployment are still outside this single-filing approval. See
+`INGESTION-RECOVERY.md` for the current state; ninth-checkpoint statements that
+the ledger is unapplied or the pilot unexecuted are historical.
+
+A bounded independent parity audit found no additional missing local workflow.
+Other economic readings still need verified adapters, and direct company IR
+discovery currently covers Micron while other confirmations rely on indexed
+announcements. A read-only source check reached DOL's published September 3
+claims PDF but did not establish future dated releases; no DOL adapter or
+inferred recurring schedule was added in this checkpoint. The full goal
+remains active. Preserve the original untracked handoff drafts and PDF QA files.
