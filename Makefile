@@ -1,7 +1,7 @@
 PYTHON ?= .venv/bin/python
 STREAMLIT ?= .venv/bin/streamlit
 
-.PHONY: api web demo-api build-web types bootstrap db-up db-wait up migrate health run test test-unit test-integration check golden-check ingest watch-once
+.PHONY: api web demo-api build-web e2e types bootstrap db-up db-wait up migrate health run test test-unit test-integration check golden-check ingest watch-once
 
 api:
 	$(PYTHON) -m uvicorn api.main:app --reload --port 8530
@@ -14,6 +14,10 @@ web:
 
 build-web:
 	cd web && npm ci && npm run build
+
+# Playwright against the demo API serving the built app; needs `npm run e2e:install` once.
+e2e:
+	cd web && npm run build && PYTHON=$(PYTHON) npm run e2e
 
 types:
 	$(PYTHON) -m api.openapi > web/openapi.json && cd web && npm run types

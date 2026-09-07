@@ -373,6 +373,13 @@ plan lands in about a week.
 - End to end: Playwright against the `APP_MODE=demo` API serving the built
   SPA (no keys, no database), in CI on Chromium: ask a question, see the
   answer card, expand sources, rate; symbol search by keyboard; mobile drawer.
+  Lives in `web/e2e/` with `web/playwright.config.ts`, which starts uvicorn on
+  :8531 from the repo root and serves `web/dist`. Locally:
+  `cd web && npm run e2e:install` once, then
+  `cd web && npm run build && PYTHON=.venv/bin/python npm run e2e` (or
+  `make e2e`); `PYTHON` names the interpreter with the locked requirements.
+  The CI `e2e` job runs the same on Chromium and uploads the Playwright report
+  on failure. Demo answers carry no `query_id`, so rating is asserted absent.
 - Manual gates before cutover: a live answer with a bring-your-own key on
   Fly; an Apple statement-analysis report showing headline table and charts;
   a three-turn HOOD conversation; log capture with no `sk-`.

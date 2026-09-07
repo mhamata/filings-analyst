@@ -132,6 +132,7 @@ make migrate                     # apply the immutable migration ledger
 make health                      # readiness and corpus health as JSON
 make test                        # unit and opt-in DB integration tests
 make check                       # tests, golden IDs, compilation, dependency checks
+make e2e                         # Playwright against the demo API (web/e2e; run `cd web && npm run e2e:install` once)
 make ingest TICKER=AAPL LIMIT=4  # explicit bounded operator ingestion
 make watch-once                  # one operator-only watcher pass
 .venv/bin/python -m fa.operations freshness --json
