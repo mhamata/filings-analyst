@@ -5,6 +5,7 @@ import type { CompanyDisclosuresOut, DisclosureCell, DisclosurePeriod, Disclosur
 import { useEvidenceStore } from "../src/state/evidence";
 import { useChatStore } from "../src/state/chat";
 import * as disclosureExport from "../src/features/company-disclosures/export";
+import { useDisclosureNavigation } from "../src/features/company-disclosures/state";
 
 const query = vi.hoisted(() => vi.fn());
 vi.mock("../src/features/company-disclosures/queries", () => ({ useCompanyDisclosures: query }));
@@ -44,7 +45,7 @@ function show(tables: DisclosureTable[]) {
 }
 function choose(index: number) { fireEvent.click(screen.getByRole("checkbox", { name: new RegExp(`^Source table ${index} 10-Q`) })); }
 
-beforeEach(() => { useChatStore.getState().reset(); useEvidenceStore.setState({ bundle: null }); });
+beforeEach(() => { useDisclosureNavigation.setState({ views: {} }); useChatStore.getState().reset(); useEvidenceStore.setState({ bundle: null }); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("observed disclosure periods", () => {

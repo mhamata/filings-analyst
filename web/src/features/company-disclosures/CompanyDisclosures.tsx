@@ -5,6 +5,8 @@ import { calculatedValue, type CompanyDisclosuresOut, type DisclosureCell, type 
 import { useCompanyDisclosures } from "./queries";
 import { downloadDisclosure } from "./export";
 import { DisclosureComparison } from "./DisclosureComparison";
+import { comparisonTableKey } from "./comparison";
+import { disclosureScopeKey, disclosureTableChoice, emptyDisclosureNavigation, reconcileDisclosureNavigation, supportsDisclosureView, useDisclosureNavigation, type DisclosureNavigation } from "./state";
 import "./company-disclosures.css";
 
 function SourceCell({ cell, label, header, table, view }: { cell: DisclosureCell; label: string; header: string; table: DisclosureTable; view: DisclosureView }) {
@@ -17,14 +19,13 @@ function SourceCell({ cell, label, header, table, view }: { cell: DisclosureCell
     {cell.reason ? <details className="disclosure-cell-note"><summary>As printed only</summary><p>{cell.reason}</p></details> : <small>{cell.value !== null ? `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 20 }).format(cell.value)} ${cell.unit}${cell.period_kind === "instant" ? " · at period end" : ""}` : ""}</small>}</>;
 }
 
-function TableView({ table, data }: { table: DisclosureTable; data: CompanyDisclosuresOut }) {
-  const [view, setView] = useState<DisclosureView>("printed");
+function TableView({ table, data, view, setView }: { table: DisclosureTable; data: CompanyDisclosuresOut; view: DisclosureView; setView: (view: DisclosureView) => void }) {
   const [exportNote, setExportNote] = useState<string | null>(null);
   const exportTable = () => {
     try { downloadDisclosure(data, table); setExportNote("CSV downloaded with this filing's printed table, values and source records."); }
     catch { setExportNote("The table CSV could not be downloaded. Please retry."); }
   };
-  const supported = (kind: "share" | "growth") => table.layout_verified && table.rows.some((row) => row.cells.some((cell) => cell[kind].value !== null));
+  const supported = (kind: "share" | "growth") => supportsDisclosureView(table, kind);
   const safeView = view === "printed" || supported(view) ? view : "printed";
   return <article className="disclosure-detail"><header><h3>{table.title}</h3><p>{table.filing.form} · Filed {table.filing.filing_date} · Filing report date {table.filing.report_date ?? "unavailable"}</p>
     <p className="disclosure-accession">Accession {table.filing.accession} · {table.filing.filename}</p>
@@ -46,28 +47,38 @@ function TableView({ table, data }: { table: DisclosureTable; data: CompanyDiscl
 
 function DisclosuresView({ data }: { data: CompanyDisclosuresOut }) {
   const id = useId();
-  const [accession, setAccession] = useState("");
-  const [category, setCategory] = useState("all");
-  const [tableId, setTableId] = useState("");
-  const [mode, setMode] = useState<"original" | "comparison">("original");
-  const [selectedTables, setSelectedTables] = useState<string[]>([]);
+  // This component unmounts when its source opens in the same side pane.
+  // Keep only checked view/source identities in bounded company/mode state.
+  const scope = disclosureScopeKey(data);
+  const stored = useDisclosureNavigation((state) => state.views[scope] ?? emptyDisclosureNavigation);
+  const navigation = reconcileDisclosureNavigation(data, stored);
+  const { accession, category, mode } = navigation;
+  const update = (patch: Partial<DisclosureNavigation>) => useDisclosureNavigation.getState().save(scope,
+    reconcileDisclosureNavigation(data, { ...navigation, notice: null, ...patch }));
+  useEffect(() => { if (navigation !== stored) useDisclosureNavigation.getState().save(scope, navigation); }, [scope, navigation, stored]);
   const [originalFocus, setOriginalFocus] = useState(0);
   const original = useRef<HTMLDivElement>(null);
   useEffect(() => { if (originalFocus > 0 && mode === "original") original.current?.focus(); }, [originalFocus, mode]);
   const openOriginal = (selected: DisclosureTable) => {
-    setAccession(selected.filing.accession); setCategory("all"); setTableId(selected.id);
-    setMode("original"); setOriginalFocus((value) => value + 1);
+    update({ accession: selected.filing.accession, category: "all", table: disclosureTableChoice(selected), mode: "original", needsTableChoice: false, valueView: "printed" });
+    setOriginalFocus((value) => value + 1);
   };
-  const version = data.versions.find((entry) => entry.accession === accession) ?? data.versions.find((entry) => entry.tables > 0) ?? data.versions[0];
+  const version = data.versions.find((entry) => entry.accession === accession);
   const candidates = data.tables.filter((table) => table.filing.accession === version?.accession && (category === "all" || table.category === category));
-  const table = candidates.find((candidate) => candidate.id === tableId) ?? candidates[0];
+  const table = candidates.find((candidate) => comparisonTableKey(candidate) === navigation.table?.key);
   return <><div className="disclosure-notice" role="note"><strong>{data.source}</strong><p>{data.message}</p><small>{data.versions.length} filing versions inspected · {data.tables.length} table candidates · {data.coverage === "synthetic" ? "Synthetic fixtures" : "Partial indexed-passage coverage"}</small></div>
-    <div className="disclosure-controls" role="group" aria-label="Disclosure workspace view"><button type="button" aria-pressed={mode === "original"} onClick={() => setMode("original")}>Original table</button><button type="button" aria-pressed={mode === "comparison"} onClick={() => setMode("comparison")}>Compare filing versions</button></div>
-    {mode === "comparison" ? <DisclosureComparison data={data} selected={selectedTables} onSelection={setSelectedTables} onOpenOriginal={openOriginal} /> : <div ref={original} tabIndex={-1}>
-    {data.versions.length > 0 && <div className="disclosure-selectors"><label htmlFor={`${id}-version`}>Filing version<select id={`${id}-version`} value={version?.accession ?? ""} onChange={(event) => { setAccession(event.target.value); setTableId(""); }}>{data.versions.map((entry) => <option key={entry.accession} value={entry.accession}>{entry.form} · filed {entry.filing_date} · {entry.tables} table{entry.tables === 1 ? "" : "s"} · {entry.accession}</option>)}</select></label>
-      <label htmlFor={`${id}-category`}>Disclosure type<select id={`${id}-category`} value={category} onChange={(event) => { setCategory(event.target.value); setTableId(""); }}><option value="all">All disclosed tables</option><option value="segments">Segments and geography</option><option value="operating_metrics">Operating metrics</option></select></label>
-      {candidates.length > 0 && <label htmlFor={`${id}-table`}>Table<select id={`${id}-table`} value={table?.id ?? ""} onChange={(event) => setTableId(event.target.value)}>{candidates.map((entry, index) => <option key={entry.id} value={entry.id}>{index + 1}. {entry.title} · {entry.rows.length} rows</option>)}</select></label>}</div>}
-    {table ? <TableView key={table.id} table={table} data={data} /> : <p role="status">{version?.tables === 0 ? version.message : "No matching disclosure table was found in these bounded source passages."}</p>}
+    {navigation.notice && <p className="source-note" role="status">{navigation.notice}</p>}
+    <div className="disclosure-controls" role="group" aria-label="Disclosure workspace view"><button type="button" aria-pressed={mode === "original"} onClick={() => update({ mode: "original" })}>Original table</button><button type="button" aria-pressed={mode === "comparison"} onClick={() => update({ mode: "comparison" })}>Compare filing versions</button></div>
+    {mode === "comparison" ? <DisclosureComparison data={data} selected={navigation.selectedTables.map((choice) => choice.key)} onSelection={(keys) => update({ selectedTables: keys.flatMap((key) => {
+      const selected = data.tables.find((candidate) => comparisonTableKey(candidate) === key); return selected ? [disclosureTableChoice(selected)] : [];
+    }) })} onOpenOriginal={openOriginal} /> : <div ref={original} tabIndex={-1}>
+    {data.versions.length > 0 && <div className="disclosure-selectors"><label htmlFor={`${id}-version`}>Filing version<select id={`${id}-version`} value={version?.accession ?? ""} onChange={(event) => update({ accession: event.target.value, table: null, needsTableChoice: false, valueView: "printed" })}>{!version && <option value="" disabled>Choose a filing version</option>}{data.versions.map((entry) => <option key={entry.accession} value={entry.accession}>{entry.form} · filed {entry.filing_date} · {entry.tables} table{entry.tables === 1 ? "" : "s"} · {entry.accession}</option>)}</select></label>
+      <label htmlFor={`${id}-category`}>Disclosure type<select id={`${id}-category`} value={category} onChange={(event) => update({ category: event.target.value as DisclosureNavigation["category"], table: null, needsTableChoice: false, valueView: "printed" })}><option value="all">All disclosed tables</option><option value="segments">Segments and geography</option><option value="operating_metrics">Operating metrics</option></select></label>
+      {candidates.length > 0 && <label htmlFor={`${id}-table`}>Table<select id={`${id}-table`} value={table?.id ?? ""} onChange={(event) => {
+        const selected = candidates.find((candidate) => candidate.id === event.target.value);
+        if (selected) update({ table: disclosureTableChoice(selected), needsTableChoice: false, valueView: "printed" });
+      }}>{!table && <option value="" disabled>Choose a table</option>}{candidates.map((entry, index) => <option key={entry.id} value={entry.id}>{index + 1}. {entry.title} · {entry.rows.length} rows</option>)}</select></label>}</div>}
+    {table ? <TableView key={navigation.table!.key} table={table} data={data} view={navigation.valueView} setView={(valueView) => update({ valueView })} /> : <p role="status">{navigation.needsTableChoice ? "Choose an available filing and table above." : version?.tables === 0 ? version.message : "No matching disclosure table was found in these bounded source passages."}</p>}
     </div>}
     <details className="disclosure-context"><summary>Coverage and methods</summary><ul>{data.notes.map((note) => <li key={note}>{note}</li>)}</ul></details></>;
 }
@@ -76,6 +87,6 @@ export function CompanyDisclosures({ ticker }: { ticker: string }) {
   const query = useCompanyDisclosures(ticker);
   const data = query.data?.ticker === ticker ? query.data : null;
   return <section className="company-disclosures" aria-label={`${ticker} historical segments and operating metrics`}>
-    {query.isLoading ? <p role="status">Loading disclosed filing history…</p> : query.isError ? <div role="alert"><p>{query.error instanceof Error ? query.error.message : "Filing disclosures are unavailable."}</p><button type="button" onClick={() => void query.refetch()}>Retry disclosures</button></div> : data ? <DisclosuresView key={`${ticker}-${data.is_synthetic}`} data={data} /> : <p role="status">Waiting for this company's filing sources.</p>}
+    {query.isLoading ? <p role="status">Loading disclosed filing history…</p> : query.isError || data?.availability === "unavailable" ? <div role="alert"><p>{query.error instanceof Error ? query.error.message : data?.message || "Filing disclosures are unavailable."}</p><button type="button" onClick={() => void query.refetch()}>Retry disclosures</button></div> : data ? <DisclosuresView key={`${ticker}-${data.is_synthetic}`} data={data} /> : <p role="status">Waiting for this company's filing sources.</p>}
   </section>;
 }

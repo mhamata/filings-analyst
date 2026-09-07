@@ -9,6 +9,7 @@ import { calculatedValue } from "../src/features/company-disclosures/models";
 import { useChatStore } from "../src/state/chat";
 import { useEvidenceStore } from "../src/state/evidence";
 import * as disclosureExport from "../src/features/company-disclosures/export";
+import { useDisclosureNavigation } from "../src/features/company-disclosures/state";
 
 const missing: DisclosureCalculation = { value: null, unit: "percent", evidence_id: null, reason: "No matching dated prior-year column." };
 const cell: DisclosureCell = { printed: "0", value: 0, unit: "USD", evidence_id: "C1", reason: null,
@@ -31,7 +32,7 @@ const data: CompanyDisclosuresOut = { ticker: "AAPL", company: "Apple Inc.", sou
     { accession: "empty-version", form: "10-K", filing_date: "2025-02-03", report_date: "2024-12-31", tables: 0, message: "No table found in these passages; the filing may contain more." }], tables: [table, older] };
 const ready = (value: CompanyDisclosuresOut) => ({ data: value, isLoading: false, isError: false, error: null, refetch: vi.fn() });
 
-beforeEach(() => { query.mockReturnValue(ready(data)); useChatStore.getState().reset(); useEvidenceStore.setState({ bundle: null }); });
+beforeEach(() => { query.mockReturnValue(ready(data)); useDisclosureNavigation.setState({ views: {} }); useChatStore.getState().reset(); useEvidenceStore.setState({ bundle: null }); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("historical disclosures", () => {
