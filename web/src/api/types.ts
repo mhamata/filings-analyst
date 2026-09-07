@@ -1997,14 +1997,14 @@ export interface components {
             /**
              * Unit
              * @default percent
-             * @constant
+             * @enum {string}
              */
-            unit: "percent";
+            unit: "percent" | "claims";
             /**
              * Change Basis
              * @enum {string}
              */
-            change_basis: "annualized_qoq" | "mom" | "yoy";
+            change_basis: "annualized_qoq" | "mom" | "yoy" | "weekly_level" | "four_week_average";
             /**
              * Seasonal Adjustment
              * @default unspecified
@@ -2013,6 +2013,9 @@ export interface components {
             seasonal_adjustment: "seasonally_adjusted" | "not_seasonally_adjusted" | "unspecified";
             prior_period?: components["schemas"]["EconomicComparison"] | null;
             prior_estimate?: components["schemas"]["EconomicComparison"] | null;
+            prior_period_unrevised?: components["schemas"]["EconomicComparison"] | null;
+            /** Change From Prior Period */
+            change_from_prior_period?: number | null;
             /** Source Excerpt */
             source_excerpt: string;
             /** Reason */
@@ -2026,7 +2029,7 @@ export interface components {
              * Family
              * @enum {string}
              */
-            family: "gdp" | "personal_income" | "cpi";
+            family: "gdp" | "personal_income" | "cpi" | "jobless_claims";
             /** Title */
             title: string;
             /**
@@ -2042,6 +2045,12 @@ export interface components {
             publication_basis: "official_release" | "feed_entry";
             /** Reference Period Label */
             reference_period_label: string;
+            /**
+             * Reference Period Basis
+             * @default calendar_interval
+             * @enum {string}
+             */
+            reference_period_basis: "calendar_interval" | "week_ending";
             /** Reference Period Start */
             reference_period_start?: string | null;
             /** Reference Period End */
@@ -2050,7 +2059,7 @@ export interface components {
              * Estimate Stage
              * @enum {string}
              */
-            estimate_stage: "advance" | "second" | "third" | "monthly_release" | "other";
+            estimate_stage: "advance" | "second" | "third" | "monthly_release" | "weekly_release" | "other";
             /**
              * Vintage
              * @default release_snapshot
@@ -2083,7 +2092,7 @@ export interface components {
              * Family
              * @enum {string}
              */
-            family: "gdp" | "personal_income" | "cpi";
+            family: "gdp" | "personal_income" | "cpi" | "jobless_claims";
             /** Releases */
             releases: components["schemas"]["EconomicRelease"][];
             /** Source */
@@ -4207,7 +4216,7 @@ export interface operations {
     economic_releases_api_calendar_economic_releases_get: {
         parameters: {
             query?: {
-                family?: "gdp" | "personal_income" | "cpi";
+                family?: "gdp" | "personal_income" | "cpi" | "jobless_claims";
             };
             header?: never;
             path?: never;

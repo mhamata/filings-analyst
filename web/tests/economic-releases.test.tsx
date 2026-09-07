@@ -169,3 +169,66 @@ it("shows readings before the collapsed detailed coverage and revision text", ()
   expect(screen.getByText(current.vintage_note)).not.toBeVisible();
   expect(value.compareDocumentPosition(coverage)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 });
+
+function claimsRelease(): EconomicRelease {
+  return { ...current, id: "claims-september", family: "jobless_claims", title: "Unemployment Insurance Weekly Claims",
+    published_at: "2026-09-03T12:30:00Z", estimate_stage: "weekly_release", reference_period_basis: "week_ending",
+    reference_period_label: "Week ending August 29, 2026", reference_period_start: null, reference_period_end: "2026-08-29",
+    source_url: "https://www.dol.gov/ui/data.pdf", readings: [{ ...current.readings[0],
+      id: "initial_claims", label: "Initial jobless claims", unit: "claims", value: 206000, change_basis: "weekly_level",
+      prior_period: { value: 204000, period_label: "Week ending August 22, 2026", estimate_stage: null, note: "Revised up by 1,000 in this release." },
+      prior_period_unrevised: { value: 203000, period_label: "Week ending August 22, 2026", estimate_stage: null, note: "Previously reported value, before this release's revision." },
+      change_from_prior_period: 2000, prior_estimate: null,
+      source_excerpt: "Initial claims were 206,000, an increase of 2,000 from the previous week's revised level of 204,000." }] };
+}
+
+function showClaims(release = claimsRelease()) {
+  useEconomicReleaseState.setState({ family: "jobless_claims" });
+  query.mockReturnValue(ready({ ...data, family: "jobless_claims", releases: [release], more_available: false }));
+  render(<EconomicReleaseHistory />);
+  return within(screen.getByRole("article", { name: "Selected published release" }));
+}
+
+it("shows claims as counts and keeps the revised comparison separate from its former value", () => {
+  const detail = showClaims();
+  const reading = detail.getByRole("article", { name: "Initial jobless claims Weekly count" });
+  expect(reading).toHaveTextContent("206,000");
+  expect(reading).toHaveTextContent("Change from prior week: +2,000 claims");
+  expect(detail.getByText("Prior period · Week ending August 22, 2026:").parentElement).toHaveTextContent("204,000");
+  expect(detail.getByText("Prior week before revision · Week ending August 22, 2026:").parentElement).toHaveTextContent("203,000");
+  expect(reading).not.toHaveTextContent("%");
+  expect(detail.queryByText(/Earlier estimate/)).not.toBeInTheDocument();
+});
+
+it("preserves the printed week ending without inventing an interval start", () => {
+  const detail = showClaims();
+  expect(detail.getByText("Period measured").nextElementSibling).toHaveTextContent(/^Week ending August 29, 2026$/);
+  expect(detail.getByText("Published").nextElementSibling).toHaveTextContent("Sep 3, 2026, 08:30 AM EDT");
+  expect(detail.getByRole("link", { name: "Publisher's current PDF ↗" })).toHaveAttribute("href", "https://www.dol.gov/ui/data.pdf");
+  expect(detail.getByText(/DOL replaces this PDF for each release/)).toBeVisible();
+});
+
+it("keeps fractional moving-average claims and negative weekly changes", () => {
+  const release = claimsRelease();
+  release.readings[0] = { ...release.readings[0], label: "Initial claims moving average", value: 207250.25,
+    change_basis: "four_week_average", change_from_prior_period: -500.25, prior_period_unrevised: null };
+  const detail = showClaims(release);
+  expect(detail.getByRole("article", { name: "Initial claims moving average Four-week moving average" })).toHaveTextContent("207,250.25");
+  expect(detail.getByText("Change from prior week:").parentElement).toHaveTextContent("-500.25 claims");
+});
+
+it("keeps a genuine zero change and does not manufacture a revision", () => {
+  const release = claimsRelease();
+  release.readings[0] = { ...release.readings[0], change_from_prior_period: 0, prior_period_unrevised: null };
+  const detail = showClaims(release);
+  expect(detail.getByText("Change from prior week:").parentElement).toHaveTextContent("0 claims");
+  expect(detail.queryByText(/Prior week before revision/)).not.toBeInTheDocument();
+});
+
+it("withholds prior-family values when switching to jobless claims", () => {
+  render(<EconomicReleaseHistory />);
+  fireEvent.click(screen.getByRole("button", { name: "Jobless claims" }));
+  expect(query).toHaveBeenLastCalledWith("jobless_claims");
+  expect(screen.queryByRole("article", { name: "Selected published release" })).not.toBeInTheDocument();
+  expect(useChatStore.getState().questionsAsked).toBe(0);
+});

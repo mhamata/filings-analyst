@@ -54,3 +54,18 @@ test("the calendar stays usable on a phone without overflowing the page", async 
   const button = calendar.getByRole("button", { name: "Next week", exact: true });
   expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44);
 });
+
+test("published claims remains reachable on a phone and demo values stay unavailable", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Calendar", exact: true }).click();
+  const calendar = page.getByRole("region", { name: "Calendar workspace" });
+  await calendar.getByRole("button", { name: "Economic", exact: true }).click();
+  await calendar.getByRole("button", { name: "Published readings", exact: true }).click();
+  const readings = page.getByRole("region", { name: "Published economic readings" });
+  await readings.getByRole("button", { name: "Jobless claims", exact: true }).click();
+  await expect(readings.getByText("No verified published readings are available from this source selection.")).toBeVisible();
+  await expect(readings.getByRole("button", { name: "Jobless claims", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(readings.getByRole("article", { name: "Selected published release" })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

@@ -11,6 +11,8 @@ python-dotenv==1.2.3
 tiktoken==0.14.0
 beautifulsoup4==4.15.0
 lxml==6.1.2
+# Official economic releases sometimes provide the complete dated source only as PDF.
+pypdf==6.17.0
 
 # Answer and retrieval pipeline
 langchain==1.3.18

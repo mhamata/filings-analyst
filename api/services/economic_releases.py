@@ -6,9 +6,25 @@ from api import runtime
 from api.economic_release_schemas import EconomicReleasesOut
 from api.services import economic_release_sources as sources
 from api.services import economic_cpi as cpi
+from api.services import economic_claims as claims
 from api.services.calendar_cache import cached_calendar_read
 
 MAX_RELEASES = 3
+
+
+@cached_calendar_read(lambda result: result.availability is runtime.Availability.HEALTHY, maxsize=1)
+def _claims_live() -> EconomicReleasesOut:
+    try:
+        release = claims.parse_claims(claims.read_claims_pdf(), now=datetime.now(timezone.utc))
+        records, notes = [release], []
+    except Exception:
+        records, notes = [], ["The official weekly claims PDF was unavailable or its publication, dates, tables and revision arithmetic could not be verified within the source limits."]
+    return EconomicReleasesOut(family="jobless_claims", releases=records, source="U.S. Department of Labor · weekly claims PDF",
+        source_url=claims.CLAIMS_URL, is_synthetic=False, checked_at=datetime.now(timezone.utc),
+        availability=runtime.Availability.HEALTHY if records else runtime.Availability.UNAVAILABLE,
+        message="Readings come from the latest available official weekly PDF. Current advance values and the prior week's revised or unrevised values remain distinct. No consensus forecasts are supplied.",
+        coverage_note="One latest PDF snapshot: seasonally adjusted initial claims and their four-week average only. The mutable source URL is not a historical release archive; publication time differs from the measured week-ending date.",
+        notes=notes)
 
 
 @cached_calendar_read(lambda result: result.availability is runtime.Availability.HEALTHY, maxsize=1)
@@ -112,4 +128,6 @@ def economic_releases_view(family: str) -> EconomicReleasesOut:
             coverage_note="Published agency readings are available in live mode when the official sources can be reached.")
     if family == "cpi":
         return _cpi_live()
+    if family == "jobless_claims":
+        return _claims_live()
     return _live(family)

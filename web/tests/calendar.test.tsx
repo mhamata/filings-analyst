@@ -26,6 +26,7 @@ import { useSavedEvents } from "../src/features/calendar/savedEvents";
 import { DEFAULT_CALENDAR_VIEW, useCalendarView } from "../src/features/calendar/viewState";
 import { useChatStore } from "../src/state/chat";
 import { useAppStore } from "../src/state/store";
+import { useEconomicReleaseState } from "../src/features/economic-releases/state";
 
 const originalAsk = useChatStore.getState().ask;
 const ask = vi.fn<typeof originalAsk>().mockResolvedValue(undefined);
@@ -359,6 +360,19 @@ describe("calendar availability", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Waiting for the workspace data mode.");
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
   });
+});
+
+it("opens published claims from a live DOL exception without creating a question", () => {
+  calendarQuery.value.data = { ...calendar(), is_synthetic: false, economic: [{
+    ...economic("claims-exception", "2026-09-09", "Initial jobless claims · weekly", "low"),
+    agency: "DOL", topic: "employment", exposed_tickers: [], previous: null,
+  }] };
+  useCalendarView.setState({ kind: "economic" });
+  render(<CalendarTab />);
+  fireEvent.click(screen.getByRole("button", { name: "Inspect earlier published readings" }));
+  expect(useEconomicReleaseState.getState().family).toBe("jobless_claims");
+  expect(screen.getByRole("region", { name: "Published economic readings" })).toBeVisible();
+  expect(ask).not.toHaveBeenCalled();
 });
 
 describe("calendar dates", () => {
