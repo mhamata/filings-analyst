@@ -13,6 +13,7 @@ from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 import requests
 
+from api.services import economic_bls_pdf_reader as shared
 from api.services import economic_claims as claims
 from api.services import economic_employment_pdf_reader as reader
 
@@ -35,7 +36,7 @@ class Response:
 def test_fixed_pdf_download_rejects_redirects_and_uses_bounded_streaming(monkeypatch):
     calls = []
     monkeypatch.setattr(requests, "get", lambda *args, **kwargs: calls.append((args, kwargs)) or Response())
-    content, updated = reader._download_pdf()
+    content, updated = shared._download_pdf("employment")
     assert (calls[0][0], calls[0][1]["allow_redirects"], calls[0][1]["timeout"], calls[0][1]["stream"], content, updated) == (
         (reader.EMPLOYMENT_PDF_URL,), False, (3, 6), True, b"%PDF-example", "Fri, 04 Sep 2026 12:30:00 GMT")
 
@@ -45,15 +46,15 @@ def test_only_non_success_http_responses_allow_source_unavailable_fallback(monke
     response = Response()
     response.status_code = status
     monkeypatch.setattr(requests, "get", lambda *args, **kwargs: response)
-    with pytest.raises(reader.EmploymentSourceUnavailable):
-        reader._download_pdf()
+    with pytest.raises(shared.BlsSourceUnavailable):
+        shared._download_pdf("employment")
 
 
 @pytest.mark.parametrize("error", [requests.ConnectionError("connection"), requests.Timeout("timeout")])
 def test_transport_failures_are_distinct_from_document_validation_failures(monkeypatch, error):
     monkeypatch.setattr(requests, "get", lambda *args, **kwargs: (_ for _ in ()).throw(error))
-    with pytest.raises(reader.EmploymentSourceUnavailable):
-        reader._download_pdf()
+    with pytest.raises(shared.BlsSourceUnavailable):
+        shared._download_pdf("employment")
 
 
 @pytest.mark.parametrize("changes", [
@@ -68,19 +69,19 @@ def test_fetched_source_type_and_size_failures_never_allow_feed_fallback(monkeyp
         setattr(response, key, value)
     monkeypatch.setattr(requests, "get", lambda *args, **kwargs: response)
     with pytest.raises(ValueError):
-        reader._download_pdf()
+        shared._download_pdf("employment")
 
 
 def test_streaming_wall_limit_is_a_validation_limit_not_transport_fallback(monkeypatch):
     clock = iter([0, 11])
-    monkeypatch.setattr(reader.time, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(shared.time, "monotonic", lambda: next(clock))
     monkeypatch.setattr(requests, "get", lambda *args, **kwargs: Response())
     with pytest.raises(ValueError, match="limits"):
-        reader._download_pdf()
+        shared._download_pdf("employment")
 
 
 def test_employment_and_claims_share_one_global_pdf_admission(monkeypatch):
-    monkeypatch.setattr(reader.subprocess, "run", lambda *args, **kwargs: pytest.fail("Admission must stop a new process"))
+    monkeypatch.setattr(shared.subprocess, "run", lambda *args, **kwargs: pytest.fail("Admission must stop a new process"))
     claims._PDF_SLOTS.acquire()
     try:
         with pytest.raises(RuntimeError, match="busy"):
@@ -93,7 +94,7 @@ def test_timeout_preserves_the_kill_deadline_and_releases_shared_admission(monke
     def timeout(*args, **kwargs):
         assert (args[0][1], kwargs["timeout"], kwargs["check"], kwargs["stderr"]) == ("-I", 18, True, subprocess.DEVNULL)
         raise subprocess.TimeoutExpired(args[0], 18)
-    monkeypatch.setattr(reader.subprocess, "run", timeout)
+    monkeypatch.setattr(shared.subprocess, "run", timeout)
     with pytest.raises(subprocess.TimeoutExpired):
         reader.read_employment_pdf(b"%PDF-")
     acquired = claims._PDF_SLOTS.acquire(blocking=False)
@@ -103,13 +104,13 @@ def test_timeout_preserves_the_kill_deadline_and_releases_shared_admission(monke
 
 
 def test_oversized_local_bytes_never_start_a_child(monkeypatch):
-    monkeypatch.setattr(reader.subprocess, "run", lambda *args, **kwargs: pytest.fail("Too-large input reached child"))
+    monkeypatch.setattr(shared.subprocess, "run", lambda *args, **kwargs: pytest.fail("Too-large input reached child"))
     with pytest.raises(ValueError, match="input limit"):
         reader.read_employment_pdf(b"a" * (reader.MAX_PDF_BYTES + 1))
 
 
 def output(**changes):
-    return json.dumps({"pages": ["source"], "sha256": "a" * 64,
+    return json.dumps({"source": "employment", "pages": ["source"], "sha256": "a" * 64,
                        "retrieved_at": "2026-09-04T12:31:00+00:00",
                        "source_updated_at": None, **changes}).encode()
 
@@ -125,23 +126,23 @@ def output(**changes):
 ])
 def test_malformed_worker_results_are_never_reclassified_as_transport_failures(value):
     with pytest.raises(ValueError):
-        reader._document(value, None)
+        shared._document(value, None, "employment")
 
 
 def test_only_the_exact_controlled_transport_result_allows_live_fallback(monkeypatch):
-    monkeypatch.setattr(reader.subprocess, "run", lambda *args, **kwargs: SimpleNamespace(stdout=b'{"error":"source_unavailable"}'))
+    monkeypatch.setattr(shared.subprocess, "run", lambda *args, **kwargs: SimpleNamespace(stdout=b'{"source":"employment","error":"source_unavailable"}'))
     with pytest.raises(reader.EmploymentSourceUnavailable):
         reader.read_employment_pdf()
 
 
 def test_offline_extraction_cannot_return_a_transport_fallback():
     with pytest.raises(ValueError):
-        reader._document(b'{"error":"source_unavailable"}', b"%PDF-")
+        shared._document(b'{"source":"employment","error":"source_unavailable"}', b"%PDF-", "employment")
 
 
 def test_an_offline_source_fingerprint_must_match_the_exact_supplied_bytes():
     with pytest.raises(ValueError, match="fingerprint"):
-        reader._document(output(), b"%PDF-")
+        shared._document(output(), b"%PDF-", "employment")
 
 
 def pdf_bytes(*, page_count=1, text=None, inflated=False, encrypted=False):
@@ -191,26 +192,26 @@ def test_claims_default_page_limit_is_unchanged_by_employment_extraction_options
 def test_real_worker_reports_transport_as_controlled_json_without_request_details():
     project = str(Path(__file__).resolve().parents[2])
     script = "import sys;sys.path.insert(0," + repr(project) + ");" + """
-from api.services import economic_employment_pdf_reader as reader
-def fail():
-    raise reader.EmploymentSourceUnavailable('private request details')
-reader._download_pdf=fail
-sys.argv=['worker','--download']
-reader._worker()
+from api.services import economic_bls_pdf_reader as shared
+def fail(source):
+    raise shared.BlsSourceUnavailable('private request details')
+shared._download_pdf=fail
+sys.argv=['worker','employment','--download']
+shared._worker()
 """
     result = subprocess.run([sys.executable, "-I", "-c", script], capture_output=True, timeout=18, check=True)
-    assert json.loads(result.stdout) == {"error": "source_unavailable"}
+    assert json.loads(result.stdout) == {"source": "employment", "error": "source_unavailable"}
 
 
 def test_real_worker_audit_hook_blocks_nested_decoder_processes():
     project = str(Path(__file__).resolve().parents[2])
     script = "import sys;sys.path.insert(0," + repr(project) + ");" + """
-from api.services import economic_employment_pdf_reader as reader
-def nested():
-    reader.subprocess.run([sys.executable,'-c','print(123)'],check=True)
-reader._download_pdf=nested
-sys.argv=['worker','--download']
-reader._worker()
+from api.services import economic_bls_pdf_reader as shared
+def nested(source):
+    shared.subprocess.run([sys.executable,'-c','print(123)'],check=True)
+shared._download_pdf=nested
+sys.argv=['worker','employment','--download']
+shared._worker()
 """
     result = subprocess.run([sys.executable, "-I", "-c", script], capture_output=True, timeout=18)
     assert result.returncode != 0 and b"External decoder processes are not supported" in result.stderr
