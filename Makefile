@@ -1,7 +1,13 @@
 PYTHON ?= .venv/bin/python
 STREAMLIT ?= .venv/bin/streamlit
 
-.PHONY: bootstrap db-up db-wait up migrate health run test test-unit test-integration check golden-check ingest watch-once
+.PHONY: api demo-api bootstrap db-up db-wait up migrate health run test test-unit test-integration check golden-check ingest watch-once
+
+api:
+	$(PYTHON) -m uvicorn api.main:app --reload --port 8530
+
+demo-api:
+	APP_MODE=demo $(PYTHON) -m uvicorn api.main:app --port 8530
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -35,7 +41,7 @@ golden-check:
 	$(PYTHON) scripts/check_golden_ids.py
 
 check: golden-check test
-	$(PYTHON) -m compileall -q app.py fa ui eval tests scripts
+	$(PYTHON) -m compileall -q app.py api fa ui eval tests scripts
 	$(PYTHON) -m pip check
 
 ingest:

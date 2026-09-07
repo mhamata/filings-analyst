@@ -24,6 +24,10 @@ langgraph-checkpoint-postgres==3.1.2
 openai==3.6.0
 pydantic==2.13.5
 
+# HTTP API (the React front end talks to this; the Streamlit shell stays until cutover)
+fastapi==0.141.1
+cachetools==7.1.8
+
 # Postgres and pgvector
 psycopg[binary]==3.3.4
 psycopg-pool==3.3.1

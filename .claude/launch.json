@@ -74,6 +74,38 @@
         "docs/prototype"
       ],
       "port": 8590
+    },
+    {
+      "name": "filings-analyst-api",
+      "runtimeExecutable": "${workspaceFolder}/.venv/bin/python",
+      "runtimeArgs": [
+        "-m",
+        "uvicorn",
+        "api.main:app",
+        "--reload",
+        "--port",
+        "8530"
+      ],
+      "port": 8530
+    },
+    {
+      "name": "filings-analyst-web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "web",
+        "run",
+        "dev"
+      ],
+      "port": 5173
+    },
+    {
+      "name": "filings-analyst-api-demo",
+      "runtimeExecutable": "make",
+      "runtimeArgs": [
+        "demo-api"
+      ],
+      "port": 8530
     }
   ]
 }

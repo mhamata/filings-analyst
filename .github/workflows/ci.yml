@@ -53,6 +53,6 @@ jobs:
       - name: Run disposable Postgres integration tests
         run: python -m pytest tests/integration -q
       - name: Compile Python sources
-        run: python -m compileall -q app.py fa ui eval tests scripts
+        run: python -m compileall -q app.py api fa ui eval tests scripts
       - name: Check installed dependency consistency
         run: python -m pip check
