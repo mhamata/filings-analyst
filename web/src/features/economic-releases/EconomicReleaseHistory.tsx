@@ -1,0 +1,43 @@
+import { SourceLink } from "../documents/SourceLink";
+import { BASIS_LABELS, readingValue, releaseTime, stageLabel, type EconomicReading, type EconomicRelease } from "./models";
+import { useEconomicReleases } from "./useEconomicReleases";
+import { useEconomicReleaseState } from "./state";
+import "./economic-releases.css";
+
+function Reading({ reading }: { reading: EconomicReading }) {
+  return <article className="economic-reading" aria-label={`${reading.label} ${BASIS_LABELS[reading.change_basis]}`}>
+    <div className="economic-reading-heading"><h4>{reading.label}</h4><strong>{readingValue(reading.value)}</strong></div>
+    <p className="economic-reading-basis">{BASIS_LABELS[reading.change_basis]}{reading.seasonal_adjustment === "seasonally_adjusted" ? " · seasonally adjusted" : ""}</p>
+    {reading.reason && <p>{reading.reason}</p>}
+    {reading.prior_period && <p><span>Prior period · {reading.prior_period.period_label}: </span><strong>{readingValue(reading.prior_period.value)}</strong><small>{reading.prior_period.note}</small></p>}
+    {reading.prior_estimate && <p><span>Earlier estimate · {reading.prior_estimate.period_label} · {stageLabel(reading.prior_estimate.estimate_stage ?? "")}: </span><strong>{readingValue(reading.prior_estimate.value)}</strong><small>{reading.prior_estimate.note}</small></p>}
+    {reading.source_excerpt && <details className="economic-reading-excerpt"><summary>Read the supporting release text</summary><pre>{reading.source_excerpt}</pre></details>}
+  </article>;
+}
+
+function ReleaseDetail({ release }: { release: EconomicRelease }) {
+  return <article className="economic-release-detail" aria-label="Selected published release"><header><h3>{release.title}</h3><span className="badge">{stageLabel(release.estimate_stage)}</span></header>
+    <dl className="economic-release-dates"><div><dt>Published</dt><dd>{releaseTime(release.published_at)}</dd></div><div><dt>Period measured</dt><dd>{release.reference_period_label} · {release.reference_period_start} to {release.reference_period_end}</dd></div></dl>
+    <div className="economic-vintage-cue"><span>Dated release values · later revisions may differ</span><SourceLink url={release.source_url} /></div>
+    <div className="economic-readings">{release.readings.map((reading) => <Reading key={reading.id} reading={reading} />)}</div>
+    <details className="economic-release-provenance"><summary>Versions and revision policy</summary><p>{release.vintage_note}</p>{release.notes.length > 0 && <ul>{release.notes.map((note) => <li key={note}>{note}</li>)}</ul>}</details>
+    <details className="economic-release-provenance"><summary>Source retrieval details</summary><p>Retrieved {releaseTime(release.retrieved_at)}{release.source_updated_at ? ` · source Last-Modified: ${release.source_updated_at}` : ""}</p><p>These agency readings provide economic context. They are separate from company filing evidence.</p></details>
+  </article>;
+}
+
+export function EconomicReleaseHistory() {
+  const { family, selected } = useEconomicReleaseState();
+  const query = useEconomicReleases(family);
+  const data = !query.isError && query.data?.family === family ? query.data : null;
+  const current = data?.releases.find((release) => release.id === selected[family]) ?? data?.releases[0];
+  return <section className="economic-release-history" aria-label="Published economic readings"><header className="economic-release-header"><div><h2>Published economic readings</h2><p>Inspect the figures in dated releases, including earlier estimates and prior periods.</p></div>
+    <div role="group" aria-label="Economic release family"><button type="button" aria-pressed={family === "gdp"} onClick={() => useEconomicReleaseState.setState({ family: "gdp" })}>GDP</button><button type="button" aria-pressed={family === "personal_income"} onClick={() => useEconomicReleaseState.setState({ family: "personal_income" })}>Income & PCE</button></div></header>
+    {query.isLoading ? <p role="status">Loading dated BEA releases…</p> : query.isError ? <div role="alert"><p>{query.error instanceof Error ? query.error.message : "Release sources are unavailable."}</p><button type="button" onClick={() => void query.refetch()}>Retry release sources</button></div> : !data ? <p role="status">Waiting for this release family's sources.</p> : <>
+      <div className="economic-release-coverage" role="note"><strong>{data.source}</strong><span>Release snapshots</span>{data.availability !== "healthy" && <><p>{data.message}</p>{data.notes.length > 0 && <ul>{data.notes.map((note) => <li key={note}>{note}</li>)}</ul>}</>}</div>
+      {data.releases.length > 0 ? <><div className="economic-release-list" role="group" aria-label="Release publication history">{data.releases.map((release) => <button key={release.id} type="button" aria-pressed={current?.id === release.id}
+        onClick={() => useEconomicReleaseState.setState({ selected: { ...selected, [family]: release.id } })}><time dateTime={release.published_at}>{releaseTime(release.published_at)}</time><strong>{release.reference_period_label}</strong><span>{stageLabel(release.estimate_stage)}{release.is_latest_release ? " · latest listed release" : ""}</span></button>)}</div>{current && <ReleaseDetail release={current} />}</> : <p className="economic-release-empty" role="status">No verified published readings are available from this source selection.</p>}
+      <details className="economic-release-provenance economic-coverage-details"><summary>Coverage and source status</summary><p>{data.message}</p><p>{data.coverage_note}</p>{data.availability === "healthy" && data.notes.length > 0 && <ul>{data.notes.map((note) => <li key={note}>{note}</li>)}</ul>}</details>
+      <div className="economic-release-footer"><span>Sources checked {releaseTime(data.checked_at)}.{data.more_available ? " Earlier releases exist beyond this three-page view." : ""}</span><SourceLink url={data.source_url} /></div>
+      </>}
+  </section>;
+}

@@ -1,0 +1,97 @@
+"""A small release history drawn from dated BEA pages, never forecast calendar slots."""
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+
+from api import runtime
+from api.economic_release_schemas import EconomicReleasesOut
+from api.services import economic_release_sources as sources
+from api.services.calendar_cache import cached_calendar_read
+
+MAX_RELEASES = 3
+
+
+@cached_calendar_read(lambda result: result[1] is None, maxsize=1)
+def _current_index():
+    try:
+        document = sources.read_bea(sources.CURRENT_URL)
+        return {family: sources.release_links(document.content, family) for family in ("gdp", "personal_income")}, None
+    except Exception:
+        return {}, "BEA's current-release index could not be reached; the latest release is not verified."
+
+
+@cached_calendar_read(lambda result: result[1] is None, maxsize=2)
+def _archive_index(family: str):
+    params = {"field_related_product_target_id": "451" if family == "gdp" else "All", "created_1": "All",
+              "title": "Personal Income and Outlays" if family == "personal_income" else ""}
+    try:
+        document = sources.read_bea(sources.ARCHIVE_URL, params=params)
+        return sources.release_links(document.content, family), None
+    except Exception:
+        return [], "BEA's archive index could not be reached. Historical coverage is partial."
+
+
+@cached_calendar_read(lambda result: result[1] is None, maxsize=32)
+def _release(url: str, family: str, expected_title: str):
+    try:
+        document = sources.read_bea(url)
+        release = sources.parse_release(document, url, family, latest=False, now=datetime.now(timezone.utc), expected_title=expected_title)
+        return release, None
+    except Exception:
+        return None, "A selected release was unavailable, unpublished, or could not be parsed within the source limits."
+
+
+@cached_calendar_read(lambda result: result.availability is runtime.Availability.HEALTHY, maxsize=2)
+def _live(family: str) -> EconomicReleasesOut:
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        current_future = executor.submit(_current_index)
+        archive_future = executor.submit(_archive_index, family)
+        current, current_error = current_future.result()
+        archive, archive_error = archive_future.result()
+    latest = current.get(family) or []
+    notes = [error for error in (current_error, archive_error) if error]
+    if not latest and not current_error:
+        notes.append("This family's latest release was not identified in BEA's current index.")
+    candidates, blocked = {}, set()
+    for link in [*latest, *archive]:
+        url = link["url"]
+        try:
+            identity = sources.release_identity(link.get("title", ""), family)
+            if url in candidates and sources.release_identity(candidates[url]["title"], family) != identity:
+                blocked.add(url)
+                notes.append("Current and archive index identities disagree for a release; that source was withheld.")
+            candidates.setdefault(url, link)
+        except ValueError:
+            blocked.add(url)
+            notes.append("A source index did not identify an unambiguous release period and stage.")
+    candidates = {url: link for url, link in candidates.items() if url not in blocked}
+    selected = list(candidates)[:MAX_RELEASES]
+    latest_urls = {link["url"] for link in latest}
+    with ThreadPoolExecutor(max_workers=3) as executor:
+        results = list(executor.map(lambda url: _release(url, family, candidates[url]["title"]), selected))
+    releases = []
+    for release, error in results:
+        if error:
+            notes.append(error)
+        if release:
+            releases.append(release.model_copy(update={"is_latest_release": release.source_url in latest_urls}))
+            if any(reading.value is None or reading.reason for reading in release.readings):
+                notes.append("Some readings within the selected releases are unavailable; the original release remains linked.")
+    releases.sort(key=lambda release: release.published_at, reverse=True)
+    usable = any(reading.value is not None for release in releases for reading in release.readings)
+    if not releases and not notes:
+        notes.append("No supported dated releases were identified in the selected source indexes.")
+    return EconomicReleasesOut(family=family, releases=releases, source="U.S. Bureau of Economic Analysis · dated releases",
+        source_url=sources.CURRENT_URL, is_synthetic=False, checked_at=datetime.now(timezone.utc),
+        availability=runtime.Availability.HEALTHY if usable and not notes else runtime.Availability.DEGRADED if usable else runtime.Availability.UNAVAILABLE,
+        message="Published readings are release snapshots. A scheduled future event has no actual reading until an identified release is published. No consensus forecasts are supplied.",
+        coverage_note="Up to 3 release pages per family from BEA's current index and first archive page. GDP and Personal Income and Outlays only; this is not a complete economic history. Monthly publication dates differ from the months measured.",
+        more_available=len(candidates) > MAX_RELEASES, notes=list(dict.fromkeys(notes)))
+
+
+def economic_releases_view(family: str) -> EconomicReleasesOut:
+    if runtime.runtime_status().effective_mode is runtime.AppMode.DEMO:
+        return EconomicReleasesOut(family=family, releases=[], source="DEMO · SYNTHETIC", source_url=None,
+            is_synthetic=True, availability=runtime.Availability.UNAVAILABLE, checked_at=datetime(2026, 9, 6, 12, tzinfo=timezone.utc),
+            message="The saved demo has calendar examples but no dated published-release snapshots. Synthetic previous values are not recast as real agency releases.",
+            coverage_note="Published BEA readings are available in live mode when the official sources can be reached.")
+    return _live(family)

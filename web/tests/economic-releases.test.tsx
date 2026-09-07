@@ -1,0 +1,146 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { EconomicRelease, EconomicReleasesOut } from "../src/features/economic-releases/models";
+
+const query = vi.hoisted(() => vi.fn());
+vi.mock("../src/features/economic-releases/useEconomicReleases", () => ({ useEconomicReleases: query }));
+import { EconomicReleaseHistory } from "../src/features/economic-releases/EconomicReleaseHistory";
+import { readingValue } from "../src/features/economic-releases/models";
+import { useEconomicReleaseState } from "../src/features/economic-releases/state";
+import { useChatStore } from "../src/state/chat";
+
+const current: EconomicRelease = {
+  id: "release-second", family: "gdp", title: "GDP (Second Estimate), 2nd Quarter 2026", published_at: "2026-08-26T12:30:00Z",
+  reference_period_label: "Q2 2026", reference_period_start: "2026-04-01", reference_period_end: "2026-06-30", estimate_stage: "second",
+  vintage: "release_snapshot", vintage_note: "Values are as printed in this dated release, not the latest revised time series.", is_latest_release: true,
+  readings: [{ id: "real_gdp_qoq_annualized", label: "Real GDP", value: 1.5, unit: "percent", change_basis: "annualized_qoq", seasonal_adjustment: "seasonally_adjusted",
+    prior_period: { value: 2.1, period_label: "Q1 2026", estimate_stage: null, note: "Prior quarter as stated in this release; it can include revisions." },
+    prior_estimate: { value: 1.4, period_label: "Q2 2026", estimate_stage: "advance", note: "Earlier estimate of this quarter, not a prior-quarter reading." },
+    source_excerpt: "Real GDP increased at an annual rate of 1.5 percent in the second quarter of 2026.", reason: null }],
+  source_url: "https://www.bea.gov/news/2026/gdp-second-estimate-2nd-quarter-2026", retrieved_at: "2026-09-07T12:00:00Z", source_updated_at: "Wed, 26 Aug 2026 12:30:00 GMT", notes: [],
+};
+const earlier: EconomicRelease = { ...current, id: "release-advance", title: "GDP (Advance Estimate), 2nd Quarter 2026", published_at: "2026-07-30T12:30:00Z", estimate_stage: "advance", is_latest_release: false,
+  source_url: "https://www.bea.gov/news/2026/gdp-advance-estimate-2nd-quarter-2026", readings: [{ ...current.readings[0], value: 1.4, prior_estimate: null }] };
+const data: EconomicReleasesOut = { family: "gdp", releases: [current, earlier], source: "BEA · dated releases", source_url: "https://www.bea.gov/news/current-releases",
+  is_synthetic: false, availability: "healthy", checked_at: "2026-09-07T12:00:00Z", message: "Published snapshots are separate from future scheduled events. No consensus forecasts are supplied.", coverage_note: "Up to 3 release pages per family; not a complete economic history.", more_available: true, notes: [] };
+const ready = (value = data) => ({ data: value, isLoading: false, isError: false, error: null, refetch: vi.fn() });
+
+beforeEach(() => {
+  useEconomicReleaseState.setState({ family: "gdp", selected: {} });
+  useChatStore.getState().reset(); query.mockReturnValue(ready());
+});
+afterEach(cleanup);
+
+it("separates the publication date from the quarter measured", () => {
+  render(<EconomicReleaseHistory />);
+  const detail = within(screen.getByRole("article", { name: "Selected published release" }));
+  expect(detail.getByText("Published").nextElementSibling).toHaveTextContent("Aug 26, 2026, 08:30 AM EDT");
+  expect(detail.getByText("Period measured").nextElementSibling).toHaveTextContent("Q2 2026 · 2026-04-01 to 2026-06-30");
+});
+
+it("labels annualized GDP change instead of presenting it as a monthly percentage", () => {
+  render(<EconomicReleaseHistory />);
+  expect(screen.getByText("Quarter over quarter · annualized · seasonally adjusted")).toBeVisible();
+  expect(screen.getByText("1.5%")).toBeVisible();
+});
+
+it("does not conflate the prior quarter with an earlier estimate of the current quarter", () => {
+  render(<EconomicReleaseHistory />);
+  expect(screen.getByText("Prior period · Q1 2026:").parentElement).toHaveTextContent("2.1%");
+  expect(screen.getByText("Earlier estimate · Q2 2026 · Advance estimate:").parentElement).toHaveTextContent("1.4%");
+});
+
+it("selects an archived release without creating a model question", () => {
+  render(<EconomicReleaseHistory />);
+  const history = within(screen.getByRole("group", { name: "Release publication history" }));
+  fireEvent.click(history.getByRole("button", { name: /Jul 30, 2026/ }));
+  expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("GDP (Advance Estimate)");
+  expect(useChatStore.getState().questionsAsked).toBe(0);
+});
+
+it("opens the exact selected release source and its supporting text", () => {
+  render(<EconomicReleaseHistory />);
+  const detail = within(screen.getByRole("article", { name: "Selected published release" }));
+  fireEvent.click(detail.getByText("Read the supporting release text"));
+  expect(detail.getByText(/Real GDP increased at an annual rate/)).toBeVisible();
+  expect(detail.getByRole("link", { name: "Original source ↗" })).toHaveAttribute("href", current.source_url);
+});
+
+it("retains the selection when returning to release history", () => {
+  const first = render(<EconomicReleaseHistory />);
+  fireEvent.click(within(screen.getByRole("group", { name: "Release publication history" })).getByRole("button", { name: /Jul 30, 2026/ }));
+  first.unmount(); render(<EconomicReleaseHistory />);
+  expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("GDP (Advance Estimate)");
+});
+
+it("suppresses old-family readings while switching to Income and PCE", () => {
+  render(<EconomicReleaseHistory />);
+  fireEvent.click(screen.getByRole("button", { name: "Income & PCE" }));
+  expect(query).toHaveBeenLastCalledWith("personal_income");
+  expect(screen.queryByRole("article", { name: "Selected published release" })).not.toBeInTheDocument();
+});
+
+it("labels monthly and year-over-year PCE readings separately without annualizing", () => {
+  useEconomicReleaseState.setState({ family: "personal_income" });
+  const pce: EconomicRelease = { ...current, family: "personal_income", estimate_stage: "monthly_release", readings: [
+    { ...current.readings[0], id: "pce_mom", label: "PCE price index", value: .2, change_basis: "mom", seasonal_adjustment: "unspecified", prior_period: null, prior_estimate: null },
+    { ...current.readings[0], id: "pce_yoy", label: "PCE price index", value: 3.7, change_basis: "yoy", seasonal_adjustment: "unspecified", prior_period: null, prior_estimate: null }] };
+  query.mockReturnValue(ready({ ...data, family: "personal_income", releases: [pce] }));
+  render(<EconomicReleaseHistory />);
+  expect(screen.getByRole("article", { name: "PCE price index Month over month · not annualized" })).toHaveTextContent("0.2%");
+  expect(screen.getByRole("article", { name: "PCE price index Year over year" })).toHaveTextContent("3.7%");
+});
+
+it("explains partial history while retaining a verified release", () => {
+  query.mockReturnValue(ready({ ...data, availability: "degraded", notes: ["Archive unavailable. Historical coverage is partial."] }));
+  render(<EconomicReleaseHistory />);
+  expect(screen.getByText("Archive unavailable. Historical coverage is partial.")).toBeVisible();
+  expect(screen.getByRole("article", { name: "Selected published release" })).toBeVisible();
+});
+
+it("hides stale source values after a refresh failure and allows retry", () => {
+  const refetch = vi.fn(); query.mockReturnValue({ ...ready(), isError: true, error: new Error("Source unavailable"), refetch });
+  render(<EconomicReleaseHistory />);
+  fireEvent.click(screen.getByRole("button", { name: "Retry release sources" }));
+  expect([screen.queryByText("1.5%"), refetch.mock.calls.length]).toEqual([null, 1]);
+});
+
+it("shows the unavailable reason instead of inventing a missing actual value", () => {
+  query.mockReturnValue(ready({ ...data, releases: [{ ...current, readings: [{ ...current.readings[0], value: null, reason: "No unambiguous reading in the source." }] }] }));
+  render(<EconomicReleaseHistory />);
+  expect(screen.getByText("Unavailable")).toBeVisible();
+  expect(screen.getByText("No unambiguous reading in the source.")).toBeVisible();
+});
+
+it("keeps retrieval time and revision caveats accessible", () => {
+  render(<EconomicReleaseHistory />);
+  fireEvent.click(screen.getByText("Source retrieval details"));
+  fireEvent.click(screen.getByText("Versions and revision policy"));
+  expect(screen.getByText(/Retrieved Sep 7, 2026, 08:00 AM EDT/)).toHaveTextContent("Last-Modified");
+  expect(screen.getByText(/not the latest revised time series/)).toBeVisible();
+});
+
+it("does not attach unsupported source links", () => {
+  query.mockReturnValue(ready({ ...data, source_url: null, releases: [{ ...current, source_url: "javascript:alert(1)" }] }));
+  render(<EconomicReleaseHistory />);
+  expect(screen.queryByRole("link")).not.toBeInTheDocument();
+});
+
+it("states the three-release history limit", () => {
+  render(<EconomicReleaseHistory />);
+  expect(screen.getByText(/Earlier releases exist beyond this three-page view/)).toBeVisible();
+});
+
+it("keeps genuine zero and percentage point units unchanged", () => {
+  expect([readingValue(0), readingValue(.2), readingValue(-.1), readingValue(null)]).toEqual(["0.0%", "0.2%", "-0.1%", "Unavailable"]);
+});
+
+it("shows readings before the collapsed detailed coverage and revision text", () => {
+  render(<EconomicReleaseHistory />);
+  const value = screen.getByText("1.5%");
+  const coverage = screen.getByText(data.coverage_note);
+  expect(value).toBeVisible();
+  expect(coverage).not.toBeVisible();
+  expect(screen.getByText(current.vintage_note)).not.toBeVisible();
+  expect(value.compareDocumentPosition(coverage)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+});
