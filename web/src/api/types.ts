@@ -4307,6 +4307,8 @@ export interface operations {
         parameters: {
             query?: {
                 tickers?: string | null;
+                /** @description False reads economic schedules only, without default-company earnings requests. */
+                include_earnings?: boolean;
             };
             header?: never;
             path?: never;

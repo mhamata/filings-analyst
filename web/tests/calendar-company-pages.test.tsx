@@ -186,6 +186,23 @@ it("suppresses a late old-page response after selecting another company page", a
   expect(screen.getByRole("article", { name: "CO45 earnings on Sep 10, 2026" })).toBeVisible();
 });
 
+it.each([false, true])("keeps reported exhibits independent of a failed schedule in synthetic mode %s", async (synthetic) => {
+  runtime.value.data = { mode: synthetic ? "demo" : "live", is_synthetic: synthetic, availability: "healthy" };
+  request.mockImplementation(async (path: string) => {
+    if (new URL(path, "http://fixture.test").pathname === "/api/calendar") throw new Error("Schedule temporarily unavailable");
+    return answer(path);
+  });
+  renderCalendar();
+  await screen.findByText("Schedule temporarily unavailable");
+  fireEvent.change(screen.getByRole("combobox", { name: "Earnings company page" }), { target: { value: "2" } });
+  await screen.findByText("Schedule temporarily unavailable");
+  fireEvent.change(screen.getByRole("combobox", { name: "Earnings period" }), { target: { value: "reported" } });
+  await screen.findByRole("article", { name: "CO45 released 2026-08-12" });
+  expect(screen.queryByRole("heading", { name: "Calendar unavailable" })).not.toBeInTheDocument();
+  expect(request.mock.calls.filter(([path]) => path.includes("/reported")).map(([path]) => new URL(path, "http://fixture.test").searchParams.get("tickers"))).toEqual([symbols.slice(40).join(",")]);
+  expect(useChatStore.getState().questionsAsked).toBe(0);
+});
+
 it("separates live and synthetic page preferences and clears an old week when runtime changes", async () => {
   const view = renderCalendar();
   fireEvent.change(screen.getByRole("combobox", { name: "Earnings company page" }), { target: { value: "2" } });
