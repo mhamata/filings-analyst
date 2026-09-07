@@ -8,6 +8,7 @@ import { CompanyDisclosures } from "../src/features/company-disclosures/CompanyD
 import { calculatedValue } from "../src/features/company-disclosures/models";
 import { useChatStore } from "../src/state/chat";
 import { useEvidenceStore } from "../src/state/evidence";
+import * as disclosureExport from "../src/features/company-disclosures/export";
 
 const missing: DisclosureCalculation = { value: null, unit: "percent", evidence_id: null, reason: "No matching dated prior-year column." };
 const cell: DisclosureCell = { printed: "0", value: 0, unit: "USD", evidence_id: "C1", reason: null,
@@ -31,7 +32,7 @@ const data: CompanyDisclosuresOut = { ticker: "AAPL", company: "Apple Inc.", sou
 const ready = (value: CompanyDisclosuresOut) => ({ data: value, isLoading: false, isError: false, error: null, refetch: vi.fn() });
 
 beforeEach(() => { query.mockReturnValue(ready(data)); useChatStore.getState().reset(); useEvidenceStore.setState({ bundle: null }); });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("historical disclosures", () => {
   it("shows exact zero separately from an unknown printed dash", () => {
@@ -50,11 +51,26 @@ describe("historical disclosures", () => {
     expect(screen.getByRole("heading", { name: "Older reported segments" })).toBeVisible();
     expect(screen.getByText(/Filing report date 2025-12-31/)).toBeVisible();
   });
+  it("exports the selected older table and exact filing version", () => {
+    const download = vi.spyOn(disclosureExport, "downloadDisclosure").mockImplementation(() => undefined);
+    render(<CompanyDisclosures ticker="AAPL" />);
+    fireEvent.change(screen.getByLabelText("Filing version"), { target: { value: "exact-2025" } });
+    fireEvent.click(screen.getByRole("button", { name: "Export table CSV" }));
+    expect(download).toHaveBeenCalledWith(data, older);
+    expect(screen.getByRole("status")).toHaveTextContent("CSV downloaded with this filing's printed table");
+  });
+  it("reports a failed download without claiming the file was saved", () => {
+    vi.spyOn(disclosureExport, "downloadDisclosure").mockImplementation(() => { throw new Error("Download denied"); });
+    render(<CompanyDisclosures ticker="AAPL" />);
+    fireEvent.click(screen.getByRole("button", { name: "Export table CSV" }));
+    expect(screen.getByRole("status")).toHaveTextContent("could not be downloaded");
+  });
   it("explains an empty filing version without substituting another one", () => {
     render(<CompanyDisclosures ticker="AAPL" />);
     fireEvent.change(screen.getByLabelText("Filing version"), { target: { value: "empty-version" } });
     expect(screen.getByRole("status")).toHaveTextContent("No table found in these passages");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Export table CSV" })).not.toBeInTheDocument();
   });
   it("filters operating metrics without showing segment tables", () => {
     render(<CompanyDisclosures ticker="AAPL" />);

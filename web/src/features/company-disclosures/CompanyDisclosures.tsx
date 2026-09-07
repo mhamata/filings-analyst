@@ -3,6 +3,7 @@ import { openStandaloneEvidence } from "../evidence/open";
 import { SourceLink } from "../documents/SourceLink";
 import { calculatedValue, type CompanyDisclosuresOut, type DisclosureCell, type DisclosureTable, type DisclosureView } from "./models";
 import { useCompanyDisclosures } from "./queries";
+import { downloadDisclosure } from "./export";
 import "./company-disclosures.css";
 
 function SourceCell({ cell, label, header, table, view }: { cell: DisclosureCell; label: string; header: string; table: DisclosureTable; view: DisclosureView }) {
@@ -15,13 +16,19 @@ function SourceCell({ cell, label, header, table, view }: { cell: DisclosureCell
     {cell.reason ? <details className="disclosure-cell-note"><summary>As printed only</summary><p>{cell.reason}</p></details> : <small>{cell.value !== null ? `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 20 }).format(cell.value)} ${cell.unit}${cell.period_kind === "instant" ? " · at period end" : ""}` : ""}</small>}</>;
 }
 
-function TableView({ table }: { table: DisclosureTable }) {
+function TableView({ table, data }: { table: DisclosureTable; data: CompanyDisclosuresOut }) {
   const [view, setView] = useState<DisclosureView>("printed");
+  const [exportNote, setExportNote] = useState<string | null>(null);
+  const exportTable = () => {
+    try { downloadDisclosure(data, table); setExportNote("CSV downloaded with this filing's printed table, values and source records."); }
+    catch { setExportNote("The table CSV could not be downloaded. Please retry."); }
+  };
   const supported = (kind: "share" | "growth") => table.layout_verified && table.rows.some((row) => row.cells.some((cell) => cell[kind].value !== null));
   const safeView = view === "printed" || supported(view) ? view : "printed";
   return <article className="disclosure-detail"><header><h3>{table.title}</h3><p>{table.filing.form} · Filed {table.filing.filing_date} · Filing report date {table.filing.report_date ?? "unavailable"}</p>
     <p className="disclosure-accession">Accession {table.filing.accession} · {table.filing.filename}</p>
-    <div className="disclosure-source-actions"><button type="button" className="disclosure-source" onClick={() => openStandaloneEvidence(table.bundle, table.evidence_id)}>Open table and filing context</button><SourceLink url={table.filing.source_url} /></div></header>
+    <div className="disclosure-source-actions"><button type="button" className="disclosure-source" onClick={() => openStandaloneEvidence(table.bundle, table.evidence_id)}>Open table and filing context</button><SourceLink url={table.filing.source_url} /><button type="button" onClick={exportTable}>Export table CSV</button></div></header>
+    {exportNote && <p role="status">{exportNote}</p>}
     <div className="disclosure-controls" role="group" aria-label="Disclosure values"><button type="button" aria-pressed={safeView === "printed"} onClick={() => setView("printed")}>As reported</button>
       {supported("share") && <button type="button" aria-pressed={safeView === "share"} onClick={() => setView("share")}>Share of reported total</button>}
       {supported("growth") && <button type="button" aria-pressed={safeView === "growth"} onClick={() => setView("growth")}>Year over year</button>}</div>
@@ -48,7 +55,7 @@ function DisclosuresView({ data }: { data: CompanyDisclosuresOut }) {
     {data.versions.length > 0 && <div className="disclosure-selectors"><label htmlFor={`${id}-version`}>Filing version<select id={`${id}-version`} value={version?.accession ?? ""} onChange={(event) => { setAccession(event.target.value); setTableId(""); }}>{data.versions.map((entry) => <option key={entry.accession} value={entry.accession}>{entry.form} · filed {entry.filing_date} · {entry.tables} table{entry.tables === 1 ? "" : "s"} · {entry.accession}</option>)}</select></label>
       <label htmlFor={`${id}-category`}>Disclosure type<select id={`${id}-category`} value={category} onChange={(event) => { setCategory(event.target.value); setTableId(""); }}><option value="all">All disclosed tables</option><option value="segments">Segments and geography</option><option value="operating_metrics">Operating metrics</option></select></label>
       {candidates.length > 0 && <label htmlFor={`${id}-table`}>Table<select id={`${id}-table`} value={table?.id ?? ""} onChange={(event) => setTableId(event.target.value)}>{candidates.map((entry, index) => <option key={entry.id} value={entry.id}>{index + 1}. {entry.title} · {entry.rows.length} rows</option>)}</select></label>}</div>}
-    {table ? <TableView key={table.id} table={table} /> : <p role="status">{version?.tables === 0 ? version.message : "No matching disclosure table was found in these bounded source passages."}</p>}
+    {table ? <TableView key={table.id} table={table} data={data} /> : <p role="status">{version?.tables === 0 ? version.message : "No matching disclosure table was found in these bounded source passages."}</p>}
     <details className="disclosure-context"><summary>Coverage and methods</summary><ul>{data.notes.map((note) => <li key={note}>{note}</li>)}</ul></details></>;
 }
 
