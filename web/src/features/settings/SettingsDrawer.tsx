@@ -8,6 +8,8 @@ import { useSettingsStore } from "../../state/settings";
 import { useAppStore, type Density, type Theme } from "../../state/store";
 import { KeyPanel } from "./KeyPanel";
 import { useDialogFocus } from "./useDialogFocus";
+import { useChatStore, isAssistant } from "../../state/chat";
+import { printConversation } from "../chat/print";
 
 const TIERS: { value: WebTiers; label: string }[] = [
   { value: "all", label: "Everything, including forums" },
@@ -29,6 +31,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
   const { webEnabled, webDefault, setWebEnabled, webTiers, setWebTiers } = useSettingsStore();
   const web = webEnabled ?? webDefault;
   const root = useRef<HTMLElement>(null);
+  const printable = useChatStore((state) => !state.streaming && state.messages.some((message) => isAssistant(message) && Boolean(message.result)));
   useDialogFocus(open, root, onClose);
   if (!open) return null;
   return (
@@ -67,6 +70,9 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
           </label>
         ))}
       </div>
+      <h3>Export</h3>
+      <button type="button" disabled={!printable} onClick={() => { onClose(); printConversation(); }}>Export conversation as PDF</button>
+      <p className="hint">Save through your browser's print dialog. The export includes available exact values, full source text and formulas. Start a conversation to enable it.</p>
     </aside>
   );
 }

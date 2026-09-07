@@ -29,6 +29,11 @@ test("printing includes source references and allows the complete conversation t
   await page.evaluate(() => { window.print = () => { document.body.dataset.printRequested = "true"; }; });
   await print.click();
   await expect(page.locator("body")).toHaveAttribute("data-print-requested", "true");
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "Settings", exact: true });
+  await expect(settings.getByRole("button", { name: "Export conversation as PDF", exact: true })).toBeEnabled();
+  await settings.getByRole("button", { name: "Export conversation as PDF", exact: true }).click();
+  await expect(settings).toHaveCount(0);
   await page.emulateMedia({ media: "print" });
   const references = card.getByRole("region", { name: "Printed source references" });
   await expect(references).toBeVisible();
@@ -37,9 +42,19 @@ test("printing includes source references and allows the complete conversation t
   await expect(page.locator(".pane.work")).toHaveCSS("overflow", "visible");
   await expect(page.locator(".cmdbar")).toBeHidden();
   // Dark-theme screen variables must not turn printed numbers white on paper.
-  await expect(card.locator("strong").first()).toHaveCSS("color", "rgb(0, 0, 0)");
+  await expect(card.locator(".body .num").first()).toHaveCSS("color", "rgb(0, 0, 0)");
   await expect(card.locator(".chartbox").first()).toHaveCSS("break-inside", "avoid");
   await expect(references.locator(".print-source").first()).toHaveCSS("break-inside", "avoid");
+});
+
+test("watchlist Add and keyboard help are reachable from visible controls", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Add a company to the watchlist", exact: true }).click();
+  await expect(page.getByRole("combobox", { name: "Search companies by ticker or name" })).toBeFocused();
+  await page.getByRole("button", { name: "Keyboard shortcuts", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Keyboard shortcuts", exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Keyboard shortcuts", exact: true })).toBeFocused();
 });
 
 test("risk changes preserve the exact prior filing when opening its source", async ({ page, request }) => {

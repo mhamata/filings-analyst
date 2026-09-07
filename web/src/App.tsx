@@ -142,6 +142,7 @@ export default function App() {
           <button type="button" className="iconbtn" title="Toggle density (D)" aria-label="Toggle density" onClick={toggleDensity}>▤</button>
           <button type="button" className="iconbtn" title="Show or hide the evidence pane (E)" aria-label="Show or hide the evidence pane" onClick={toggleEvidence}>▥</button>
           <button type="button" className="iconbtn" title="Settings" aria-label="Settings" aria-expanded={settingsOpen} onClick={toggleSettings}>⚙</button>
+          <button type="button" className="iconbtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" aria-expanded={helpOpen} onClick={() => setHelpOpen(true)}>?</button>
         </div>
       </header>
 
