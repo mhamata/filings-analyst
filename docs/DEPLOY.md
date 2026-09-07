@@ -8,12 +8,21 @@ below.
 ## Local reference environment
 
 The supported runtime is Python 3.12–3.14; Python 3.12 is the reference. The
-database image is Postgres 16 with pgvector and binds only to localhost.
+workspace builds on Node 22. The database image is Postgres 16 with pgvector
+and binds only to localhost.
 
 ```bash
 make bootstrap
-make run
+cd web && npm ci && cd ..
+make api      # FastAPI with reload on http://localhost:8530
+make web      # Vite dev server on http://localhost:5173, proxying /api to 8530
 ```
+
+`make demo-api` runs the same API in `APP_MODE=demo` (synthetic fixtures, no
+keys, no database); it is what the Playwright suite (`make e2e`) drives, on
+its own port 8531. `make check` runs the Python suites, the golden-ID check,
+`compileall` over `api fa eval tests scripts`, and `pip check`; the web
+suites run with `cd web && npm run lint && npm test`.
 
 The local database uses non-secret development credentials and a named Docker
 volume. They are safe only because port 5433 binds to `127.0.0.1`.
@@ -31,9 +40,30 @@ To run the application in Docker after creating `.env`:
 docker compose --profile app up --build
 ```
 
-The container listens on `http://127.0.0.1:8517`. `Dockerfile` installs the
-hashed lock and exposes Streamlit's health endpoint. `compose.yaml` waits for
-Postgres health before starting the app.
+The container listens on `http://127.0.0.1:8517`, mapped to uvicorn on port
+8080 inside the image. `Dockerfile` is multi-stage: a Node 22 stage runs
+`npm ci && npm run build` in `web/`, and the Python 3.12 stage installs the
+hashed `requirements.lock` (no Streamlit, no Altair), copies `api/`, `fa/`,
+`sql/` and the built `web/dist`, and starts `uvicorn api.main:app` on 8080
+with the container health check on `/api/health/live`. `.dockerignore`
+keeps `web/node_modules` and a local `web/dist` out of the build context, so
+the image always builds its own bundle. `compose.yaml` waits for Postgres
+health before starting the app.
+
+### How the workspace is served
+
+One process, one origin. `api/main.py` mounts `web/dist/assets` under
+`/assets` and answers every path outside `/api` with `web/dist/index.html`
+(history-API fallback), so `?ticker=` links and client-side routes reload
+correctly and the browser never makes a cross-site request: the `fa_session`
+cookie, the `X-Requested-With: filings-analyst` header on every POST and the
+streamed `POST /api/answers` all stay same-origin. When `web/dist` is absent
+(a bare `make api` without `make build-web`), only the API is served; the
+Vite dev server fills the gap locally, and `WEB_DIST` points the process at
+a build elsewhere. The interactive API document is at `/api/docs`. The
+Streamlit run path (`streamlit run app.py`, `/_stcore/health`, ports 8501
+and 8519) is retired; `eval/grade_app.py` is the only Streamlit surface left
+and runs from the dev requirements.
 
 ## Re-embedding after parser or header changes
 
@@ -109,7 +139,14 @@ Start from `.env.example`. Never commit `.env`.
 | `WEB_ENRICH` | `0` | Explicit opt-in external web context |
 | `USE_RERANK` | `0` | Optional local cross-encoder reranker |
 | `REQUIRE_USER_KEY` | `0` | Require session-only BYOK for shared use |
-| `SESSION_QUESTION_LIMIT` | `40` | Per-session question ceiling |
+| `SESSION_QUESTION_LIMIT` | `40` | Per-session question ceiling, counted in process memory by the API |
+| `SESSION_SECRET` | empty | Signs the `fa_session` cookie; unset means a random per-process secret and sessions that end with the process. Set it in production |
+| `SESSION_COOKIE_SECURE` | `0` | Force the `Secure` cookie flag on plain HTTP; automatic on HTTPS and behind Fly's proxy |
+| `API_THREAD_LIMIT` | `32` | Threads for blocking work behind request handlers (Postgres, EDGAR, quotes) |
+| `API_WORKER_LIMIT` | `12` | Threads for detached answer and ingest workers, separate from the request pool |
+| `API_DRAIN_TIMEOUT` | `90` | Seconds a stopping process waits for detached workers before exiting |
+| `PUBLIC_INGEST_MAX_CONCURRENT` | `2` | Public ingestions running at once, one per symbol |
+| `WEB_DIST` | `web/dist` | Directory of the built workspace the API serves |
 | `QUESTION_MAX_CHARS` | `2000` | Reject oversized questions before model work |
 | `ANSWER_MAX_CONCURRENCY` | `8` | Maximum answer executions in this process |
 | `ANSWER_QUEUE_TIMEOUT_SECONDS` | `0.25` | Wait before returning an overload response |
@@ -254,22 +291,124 @@ Fixes in place:
   connections; `DB_POOL_MIN`, `DB_POOL_MAX` (default 8, keep below the
   Supabase pooler's per-client limit), and `DB_POOL_MAX_IDLE_SECONDS` tune it.
 - **Cached console reads.** Overview facts, metric series, coverage, filings,
-  and the recent-filings feed are cached for one to five minutes per process.
+  and the recent-filings feed are cached for one to five minutes per process
+  (`cachetools.TTLCache` with a per-key lock, so concurrent misses fetch
+  once); the workspace mirrors those TTLs as TanStack Query `staleTime`.
 - **Lazy pipeline import.** LangChain, LangGraph, and the OpenAI client load
-  on the first question, not at process start.
-- **Snapshot on demand.** The company snapshot renders only while open; a
-  collapsed Streamlit expander still executes its content on every rerun.
-- **No file watching in production** (`fileWatcherType = "none"`).
+  on the first question, not at process start, so `/api/health/live` passes
+  seconds after boot and a console-only visit never pays for them.
 - **Blue-green deploys** (`[deploy] strategy = "bluegreen"`): the new machine
-  must pass its health check before the old one stops, so a release no longer
-  takes the UI down. Open sessions still reconnect at cutover.
-- **2 GB for the UI machine.** The process idles near 450 MB with the pipeline
-  loaded and grows per session; 1 GB left little room before the OOM killer.
+  must pass its health check before the old one stops, so a release does not
+  take the workspace down. An answer in flight finishes on the old machine
+  inside its drain window (below).
+- **Memory.** The Streamlit process idled near 450 MB with the pipeline
+  loaded and grew per open session, so the app machine went to 2 GB. The
+  uvicorn process keeps no per-session shell state; its idle RSS is to be
+  recorded at cutover in [PRODUCTION.md](PRODUCTION.md) before the machine
+  size is lowered.
 
-Remaining structural limits of the Streamlit process: one Python process per
-machine, the whole script reruns on every interaction, and the first visitor
-after a release pays the import cost. Horizontal scale means more machines
-(`fly scale count 2 --process-group app`), not threads.
+Retired with the Streamlit shell: the snapshot-on-demand rule (a collapsed
+expander re-ran its content on every rerun) and the production file-watcher
+setting. The workspace re-renders only the component whose data changed.
+
+Process model after the cutover: one uvicorn worker per machine. The answer
+semaphore (`ANSWER_MAX_CONCURRENCY`), the checkpoint pool, the TTL caches,
+the per-session quota and the write limits are per process; blocking work
+runs on `API_THREAD_LIMIT` threads, and detached answer and ingest workers
+run on their own `API_WORKER_LIMIT` budget so a burst never starves the
+health check. Horizontal scale means more machines
+(`fly scale count 2 --process-group app`), not workers, and the in-process
+counters reset on deploy.
+
+## Deploying to Fly.io
+
+`fly.toml` describes one image and two process groups, `app` and `watcher`.
+The watcher process is unchanged by the workspace cutover. The record of the
+live deployment (region, database, posture, measurements) is
+[PRODUCTION.md](PRODUCTION.md).
+
+### Secrets
+
+Set with `fly secrets set`, never in the image, `fly.toml`, or the
+repository. Each change restarts the machines.
+
+```bash
+fly secrets set DATABASE_URL='postgresql://...' SEC_USER_AGENT='Filings Analyst ops@example.com'
+fly secrets set OPENAI_API_KEY=sk-...   # funds only the watcher under REQUIRE_USER_KEY=1
+fly secrets set SESSION_SECRET="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+```
+
+`SESSION_SECRET` (32 or more random bytes as hex) signs the `fa_session`
+cookie so sessions survive a deploy. Without it each process signs with a
+random secret of its own: every release and every machine would hand out
+fresh sessions, and the free-retry tokens and rating ownership keyed on them
+would be lost. Rotating it starts every visitor in a new session.
+
+### The app process
+
+```toml
+[processes]
+  app = "python -m uvicorn api.main:app --host 0.0.0.0 --port 8080 --timeout-graceful-shutdown 95"
+  watcher = "python -m fa.watcher --poll --poll-seconds 900 --max-jobs 100"
+
+[env]
+  API_WORKER_LIMIT = "12"
+  PUBLIC_INGEST_MAX_CONCURRENT = "2"
+  API_DRAIN_TIMEOUT = "90"
+
+[http_service]
+  internal_port = 8080
+  [[http_service.checks]]
+    path = "/api/health/live"
+
+kill_timeout = 120
+```
+
+- `GET /api/health/live` answers on the event loop, so a saturated thread
+  pool cannot fail the platform check. `GET /api/health/ready` is the
+  operator view: `pipeline.readiness()` plus the runtime status.
+- Three timeouts nest. A stopping process first waits `API_DRAIN_TIMEOUT`
+  (90 s) for its detached workers, because a question is reserved and billed
+  the moment it starts and an ingestion holds filing claims; uvicorn's
+  graceful shutdown (95 s) outlasts that drain; Fly's `kill_timeout` (120 s)
+  outlasts uvicorn. A report can run 75 seconds, so the window covers the
+  longest answer.
+- Streaming through Fly's proxy: the answer and ingest streams send a
+  `: keepalive` comment every 15 seconds and set `X-Accel-Buffering: no`
+  and `Cache-Control: no-cache, no-transform`, so a long answer is neither
+  buffered nor timed out.
+- `[deploy] strategy = "bluegreen"` stays: the new machine must pass
+  `/api/health/live` before traffic moves and the old one stops.
+- Memory starts at 2 GB for the `app` group and is lowered only after the
+  idle RSS is recorded at cutover.
+
+### Release
+
+```bash
+make check && make e2e           # Python and Playwright suites green
+fly deploy                       # builds the multi-stage image and rolls blue-green
+fly logs --app filings-analyst   # keys are redacted at the log record factory
+```
+
+### Smoke after a release
+
+Run against the live origin with a bring-your-own key entered in the
+workspace settings, and record each result in [PRODUCTION.md](PRODUCTION.md):
+
+1. `https://filings-analyst.fly.dev/api/health/live` returns ok and `/`
+   serves the workspace (HTTP 200, `index.html`).
+2. A three-turn HOOD conversation over HTTP: the answer card appears on the
+   `answer` event before any `background` event, and the third turn refers
+   back to the earlier answers rather than restating them.
+3. An Apple statement report ("analyze Apple's income statement") shows the
+   headline table and the per-statement charts, with the first `status`
+   event under 300 ms.
+4. A refusal shows its next actions (retry without charge, or switch console
+   and ask again) and the question counter is refunded.
+5. A rating on the answer just asked returns `{saved: true}`.
+6. The logs captured during the run (`fly logs`) contain no `sk-`.
+7. `fa.operations health` against the production database still reports the
+   expected corpus counts.
 
 ## Production checklist
 
@@ -311,8 +450,9 @@ ledger before accepting their first request.
     release gate and remain deliberately unfinished.
 11. Decide whether to run the paid release benchmark. No paid v1.2 benchmark
     was run on this branch, and the old checked-in percentages are historical.
-12. Record the external deployment separately. This branch did not provision
-    or deploy cloud infrastructure.
+12. Record the external deployment separately. [PRODUCTION.md](PRODUCTION.md)
+    is that record for the Fly.io deployment, including the cutover
+    measurements and smoke results.
 
 For the live answer smoke test, treat SEC filings and filed earnings releases
 as the product corpus. Explicit earnings-call transcript or Q&A requests must

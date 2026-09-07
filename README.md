@@ -70,12 +70,20 @@ The current operating decisions are in
   safe source links, metric-level filing provenance, ticker-scope and distinct
   evidence/transcript/verification badges, keyboard-accessible search,
   responsive themes, reduced-motion support, and actionable negative feedback.
+- A React workspace (`web/`) served by the FastAPI service (`api/`) from one
+  origin. Each question is one streamed `POST /api/answers`: status events
+  narrate the stages, the verified answer arrives as a single event, then the
+  web background streams in beneath it; draft text never leaves the server.
+  A bring-your-own OpenAI key stays in browser memory (or the tab's
+  `sessionStorage` when remembered for the tab), travels with each request as
+  the `X-OpenAI-Key` header, is used for that request only, and is never
+  stored or logged.
 - Hashed conversation identifiers, bounded query/checkpoint retention, exact
   dependency locking, additive checksummed migrations, local Compose, and CI
   against disposable pgvector Postgres.
 
 Web background is on by default in the interface and off in every evaluation
-run; the sidebar toggle turns it off for faster, filings-only answers. When
+run; the settings panel turns it off for faster, filings-only answers. When
 enabled, it searches the open web and renders separately as short, dated,
 labeled bullets, each carrying its own citation and a source-tier badge:
 official (regulators, courts, the company's own site), press (established
@@ -85,7 +93,7 @@ hosts and document mirrors are blocked. Bullets that state the company's own
 financial results, predictions, or investment opinions are removed; figures
 from regulators, courts, and third parties (fines, settlements, rule numbers,
 dates) stay. The card streams in under the verified answer and ends with
-"People also ask" follow-ups. A sidebar setting narrows the tiers per session.
+"People also ask" follow-ups. A settings control narrows the tiers per session.
 Delayed market quotes are display-only context and never enter the answer
 pipeline. The product explains filings; it is not investment advice.
 
@@ -105,20 +113,28 @@ Public ingestion and the watcher are disabled by default. A browser user
 cannot trigger corpus writes unless an operator deliberately opens that
 boundary.
 
-## One-command local setup
+## Local setup
 
-Prerequisites are Docker and Python 3.12, 3.13, or 3.14. Python 3.12 is the
-reference runtime used by the image and CI.
+Prerequisites are Docker, Node 22, and Python 3.12, 3.13, or 3.14. Python
+3.12 is the reference runtime used by the image and CI.
 
 ```bash
 make bootstrap
-make run
+cd web && npm ci && cd ..
+make demo-api    # the API in APP_MODE=demo on http://localhost:8530
+make web         # the React workspace on http://localhost:5173
 ```
 
-`make bootstrap` creates `.venv`, installs the hashed `requirements.lock`,
-copies the demo-safe environment when `.env` is absent, starts localhost-only
-Postgres 16 with pgvector, waits for it, and applies every migration. Open
-`http://localhost:8517`.
+`make bootstrap` creates `.venv`, installs the hashed `requirements-dev.lock`
+(the runtime lock plus the contributor-only tools), copies the demo-safe
+environment when `.env` is absent, starts localhost-only Postgres 16 with
+pgvector, waits for it, and applies every migration. `make demo-api` serves
+synthetic fixtures with no keys and no database; `make web` starts the Vite
+dev server, which proxies `/api` to port 8530. Open `http://localhost:5173`.
+
+Against the local Postgres, run `make api` instead of `make demo-api`. After
+`make build-web`, the API also serves the built workspace itself at
+`http://localhost:8530`, which is how the image runs in production.
 
 The generated `.env` is demo-safe. Before live SEC access, set a real
 `SEC_USER_AGENT` containing a monitored email, add an OpenAI key or use BYOK,
@@ -166,18 +182,23 @@ historical development evidence, not v1.2 release claims.
 ## Dependencies and layout
 
 - `requirements.txt` contains exact direct runtime and test pins.
-- `requirements.lock` contains the complete hashed Python 3.12 environment
-  used by bootstrap, Docker, and CI.
+- `requirements.lock` contains the complete hashed Python 3.12 runtime
+  environment used by Docker and CI. Streamlit and Altair are no longer in it.
+- `requirements-dev.txt` and `requirements-dev.lock` add `streamlit` for
+  `eval/grade_app.py`, the judge-grading tool. `make bootstrap` installs the
+  dev lock; the image never does.
+- `web/package-lock.json` pins the Node 22 build of the workspace.
 - `requirements-rerank.txt` adds the optional local reranker/embedding stack.
 - `requirements-crew.txt` isolates the optional CrewAI experiment in Python
   3.11; it is not part of the production answer path.
 
 ```text
-app.py, ui/       Streamlit experience and explicit backend/source boundary
-fa/               SEC access, ingestion, facts, retrieval, graph, operations
+api/              FastAPI service: JSON API, the answer stream, sessions, and the built workspace
+web/              React workspace (Vite, TypeScript), Vitest suites, Playwright suite
+fa/               SEC access, ingestion, facts, retrieval, graph, operations, presentation copy
 sql/              ordered additive Postgres migrations
 eval/             golden sets, provenance-aware runner, human grading tool
-tests/            offline behavior and opt-in Postgres integration tests
+tests/            offline behavior, API contract, and opt-in Postgres integration tests
 scripts/          portable bootstrap and operator entry points
 docs/             decisions, operations, privacy, release status, and history
 ```
@@ -186,6 +207,9 @@ docs/             decisions, operations, privacy, release status, and history
 
 - [Current decisions and architecture](docs/DECISIONS-v1.2.md)
 - [Operating and deployment guide](docs/DEPLOY.md)
+- [Production deployment record](docs/PRODUCTION.md)
+- [Answer stream contract](docs/CONTRACT-answers-v1.md)
+- [React over FastAPI handoff](docs/HANDOFF-react-fastapi.md)
 - [Privacy and retention](docs/PRIVACY.md)
 - [Current build status](docs/BUILD-STATUS.md)
 - [Release handoff](docs/BUILD-HANDOFF.md)

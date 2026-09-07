@@ -26,12 +26,14 @@ those choices now govern the product.
 | Privacy | Store hashed conversation identity and expire content in bounded batches | Operational joins remain possible without retaining raw browser IDs indefinitely |
 | Evaluation | Automated release sets are provenance-bound; human calibration stays human | Old quality percentages are not promoted into a new release claim |
 | Statement analysis | Reports are descriptive analytics over built statements; every figure is a cell or a computed fact with a formula | Recommendations, valuation opinions, and predictions are withheld sentence by sentence; a report is never an opinion |
+| Workspace | A React app over the FastAPI answer stream, served from one origin | The Streamlit shell is deleted; presentation copy stays in tested Python; keys travel per request and are never stored |
 
 ## Current architecture
 
 ```mermaid
 flowchart LR
-    UI[Streamlit UI] --> MODE{data mode}
+    UI[React workspace] --> API[FastAPI answer stream]
+    API --> MODE{data mode}
     MODE -->|demo| DEMO[synthetic fixtures]
     MODE -->|live ready| RT[bounded answer runtime]
     MODE -->|live unavailable| STOP[setup or unavailable state]
@@ -423,6 +425,96 @@ What was deliberately left out: valuation and any use of market prices in
 the answer path (the product boundary stands), assurance language of any
 kind, and model-extracted numbers; where a model reads a table it does so
 only after the deterministic reader has produced the facts.
+
+## 10. The workspace is a React app over the FastAPI answer stream
+
+Decided 2026-09-06 (`docs/HANDOFF-react-fastapi.md`, section 10) and landed
+2026-09-07 with the packaging in Phase 4; the wire contract is
+`docs/CONTRACT-answers-v1.md`.
+
+The decision: the product's interface is a Vite React application (`web/`,
+TypeScript strict) served as static files by the FastAPI service (`api/`)
+from the same origin on the same Fly machine, one image and one deploy with
+no cross-origin rules. Each question is one streamed `POST /api/answers`
+carried as server-sent events over the POST response and read with `fetch`
+(`status`, `progress`, `answer`, `background`, `done`, `error`), because a
+browser cannot send a POST body with `EventSource` and a one-shot generation
+needs neither reconnection nor cancel semantics. Presentation copy (trust
+lines, withheld reasons, source meta, web-card labels, rating copy) stays in
+tested Python under `fa/present` and ships in the `presentation` block of
+every answer, so React renders structure and never HTML strings. TanStack
+Query holds the read side with `staleTime` mirroring the server caches;
+Zustand holds session, chat and settings; Recharts draws the price chart,
+the metric trend and the report charts from the structured series the API
+already returns. The Streamlit shell (`app.py`, `ui/`, `.streamlit/`) is
+deleted after the cutover rather than kept beside the workspace, because two
+front ends drift immediately; `eval/grade_app.py` remains the last Streamlit
+surface, a development tool installed from `requirements-dev.txt` and never
+shipped in the image.
+
+The reasons are the mandate in the handoff's section 1. Every interaction
+re-executed the Streamlit script, so a collapsed expander still ran quotes,
+facts and charts; the process idled near 450 MB with LangChain, pandas and
+Altair loaded and grew per open session, which is why the app machine went
+to 2 GB; the shell offered no HTTP surface for accounts, billing, an API,
+export or an add-in; custom behavior lived in iframes speaking the component
+protocol, so browser automation could not submit a question and there was no
+end-to-end test; and each session kept its own bookkeeping on top of the
+runtime's per-process pool and semaphore. A JSON API under a static
+workspace answers each point: a click fetches only what changed, the
+connection budget is one streamed request per question plus cached reads,
+and the product-grade behaviors (a real combobox, citation chips that open
+the evidence pane at the cited span, keyboard shortcuts, a mobile drawer)
+are ordinary components with Vitest and Playwright coverage.
+
+What carries over unchanged. Answers fail closed: the verifier's rules and
+the refusal states (`EVIDENCE NOT AVAILABLE`, `CALL TRANSCRIPT NOT
+INCLUDED`, `VERIFICATION FAILED`) are the same public result, and an error
+route still arrives as a `done` frame with its trust line and next actions.
+Draft text is never shown before verification: `progress` carries a word
+count only, and the `answer` event precedes any `background` event in every
+stream, pinned by a stream test. Keys are never stored or logged: a
+bring-your-own key lives in browser memory (or the tab's `sessionStorage`
+when remembered for the tab), is sent per request as `X-OpenAI-Key`, is used
+for that request only, and is masked at the log record factory, tracebacks
+included; a test asserts that captured logs never contain `sk-`. Quotas keep
+their semantics: bring-your-own-key traffic carries its daily reservation
+with the hashed key, operator-funded traffic is isolated per session,
+refunds follow `REFUNDABLE_ROUTES`, and the pipeline's `session_usage` row
+stays authoritative over the in-process counter. The trust modes (`demo`,
+`live`, `auto`) decide once and label the result, and the URL rules of
+section 7 are applied server side: every filing and market link passes
+`safe_https_url` with its allowlist, and a rejected URL is sent as null,
+never as text the client must validate. Section 7's escaping rule changes
+mechanism only: the workspace escapes nothing because it injects no HTML.
+
+Constraints the choice imposes. One uvicorn worker per machine: the
+LangGraph checkpoint pool, the answer semaphore, the TTL caches, the
+per-session quota, the free-retry tokens and the write limits are per
+process, so capacity scales by adding machines and those counters reset on
+deploy. Cookies are `fa_session` values signed with `SESSION_SECRET`
+(`HttpOnly`, `SameSite=Lax`, `Secure` behind HTTPS, 30 days); a deployment
+without the secret signs with a per-process random value and forgets its
+sessions on restart. Every POST carries `X-Requested-With:
+filings-analyst`, which a cross-site form cannot send without a preflight.
+A client that disconnects stops the response, not the work: the question is
+already reserved and billed, so the pipeline runs on a detached worker under
+its own thread budget (`API_WORKER_LIMIT`), and a stopping process drains
+those workers (`API_DRAIN_TIMEOUT`) inside uvicorn's graceful shutdown and
+the platform's kill timeout. Bodies are limited to 64 KB, and the liveness
+check answers on the event loop so a saturated thread pool cannot fail it.
+
+What was retired. Of the 193 test functions that imported from `ui`, those
+that asserted shell mechanics (`AppTest` runs, `st.session_state` keys, the
+iframe component protocol) are retired with a one-line note each in
+`docs/SHIPPED.md`, recorded by the engineer who removed them; everything
+about words, numbers, links and order was ported to `tests/present/`,
+`tests/api/`, Vitest or Playwright, with `tests/fixtures/symbol_ranking.json`
+and `tests/fixtures/answer_rendering.json` asserted on both sides so the two
+languages prove the same cases. `app.py`, `ui/`, the custom symbol-search
+component, `ui/static/keyboard.html`, `.streamlit/config.toml`, the
+`streamlit` and `altair` runtime pins, the Streamlit `CMD` in the Dockerfile
+and the `/_stcore/health` check are gone from the runtime image.
 
 ## Explicit departures from v1.1
 
