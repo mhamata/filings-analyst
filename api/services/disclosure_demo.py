@@ -71,7 +71,7 @@ _KPIS = {
     "TSLA": (("Vehicle deliveries (thousands)", "duration", "count", "462"),
              ("Vehicle production (thousands of units)", "duration", "count", "470"),
              ("Energy storage deployed (GWh)", "duration", "count", "9.4"),
-             ("Supercharger operating metrics: stalls (thousands)", "instant", "count", "62")),
+             ("Supercharger stalls (thousands)", "instant", "count", "62")),
     "F": (("Wholesale units (thousands)", "duration", "count", "1080"),
           ("Ford Credit earnings before taxes (USD millions)", "duration", "count", "380"),
           ("Ford Pro revenue (USD millions)", "duration", "revenue", "0.35")),
@@ -99,7 +99,9 @@ def _number(value) -> str:
 
 
 def _table(title: str, headers: list[str], rows: list[tuple[str, list[str]]], context: str = "") -> str:
-    return "\n".join([title, context, "Metric | " + " | ".join(headers)] + [label + " | " + " | ".join(values) for label, values in rows])
+    # Put the table's short heading next to its columns so the source reader
+    # selects it as the title while retaining the full unit context above it.
+    return "\n".join([context, title, "Metric | " + " | ".join(headers)] + [label + " | " + " | ".join(values) for label, values in rows])
 
 
 def _company_disclosure_text(period: str, ticker: str) -> str:
@@ -174,7 +176,8 @@ def _company_disclosure_text(period: str, ticker: str) -> str:
                 "This is an invented operating-metric input with the unit and period basis printed in this table. It is not an actual issuer definition or reported figure.")
             definitions.append(label + " | " + definition)
         context = "Every unit is printed on its own row. These fictional operating metrics have a separate basis from the revenue table."
-        sections.append(_table("Example key performance indicators" + (" · annual-only disclosure" if basis == "annual" else ""),
+        basis_title = {"duration": "period measures", "instant": "period-end balances", "annual": "annual-only disclosure"}[basis]
+        sections.append(_table("Example key performance indicators · " + basis_title,
             [dated(target_year, basis in {"instant", "annual"}) for target_year in metric_years], rows, context))
         sections.extend(definitions)
     return "\n\n".join(sections) + "\n"

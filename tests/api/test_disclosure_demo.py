@@ -44,6 +44,12 @@ def test_company_labels_replace_unrelated_generic_customer_examples(ticker, labe
     assert labels <= found and "Example platform" not in found and "Example subscribers (millions)" not in found
 
 
+@pytest.mark.parametrize("ticker", list(demo_data.COMPANIES))
+def test_table_titles_keep_short_headings_instead_of_unit_explanations(ticker):
+    assert all(table.title.startswith(("Example segment / revenue-category table", "Example key performance indicators"))
+        for table in parsed(ticker))
+
+
 def test_brokerage_customer_counts_and_custody_dollars_keep_separate_units():
     rows = {row.label: row for table in parsed("HOOD") for row in table.rows}
     assert [(rows[label].cells[0].value, rows[label].cells[0].unit, rows[label].cells[0].period_kind) for label in (
