@@ -6,9 +6,9 @@ from pydantic import BaseModel, Field, FiniteFloat, model_validator
 
 from api.runtime import Availability
 
-ReleaseFamily = Literal["gdp", "personal_income", "cpi", "jobless_claims"]
+ReleaseFamily = Literal["gdp", "personal_income", "cpi", "jobless_claims", "employment"]
 EstimateStage = Literal["advance", "second", "third", "monthly_release", "weekly_release", "other"]
-ChangeBasis = Literal["annualized_qoq", "mom", "yoy", "weekly_level", "four_week_average"]
+ChangeBasis = Literal["annualized_qoq", "mom", "yoy", "weekly_level", "four_week_average", "monthly_level"]
 
 
 class EconomicComparison(BaseModel):
@@ -22,7 +22,7 @@ class EconomicReading(BaseModel):
     id: str
     label: str
     value: FiniteFloat | None = None
-    unit: Literal["percent", "claims"] = "percent"
+    unit: Literal["percent", "claims", "jobs"] = "percent"
     change_basis: ChangeBasis
     seasonal_adjustment: Literal["seasonally_adjusted", "not_seasonally_adjusted", "unspecified"] = "unspecified"
     prior_period: EconomicComparison | None = None
@@ -32,6 +32,20 @@ class EconomicReading(BaseModel):
     source_excerpt: str
     reason: str | None = None
 
+    @model_validator(mode="after")
+    def preserve_employment_measure_units(self):
+        # Payroll changes count jobs. An unemployment rate is a level,
+        # not the percentage change in that count or a change in the rate.
+        if self.unit == "jobs":
+            values = [self.value, self.change_from_prior_period]
+            values += [comparison.value for comparison in (
+                self.prior_period, self.prior_estimate, self.prior_period_unrevised) if comparison]
+            if self.change_basis != "mom" or any(value is not None and not float(value).is_integer() for value in values):
+                raise ValueError("Monthly payroll changes require whole job counts.")
+        if self.change_basis == "monthly_level" and self.unit != "percent":
+            raise ValueError("A monthly unemployment rate level must use percent.")
+        return self
+
 
 class EconomicRelease(BaseModel):
     id: str
@@ -40,7 +54,7 @@ class EconomicRelease(BaseModel):
     published_at: datetime
     publication_basis: Literal["official_release", "feed_entry"] = "official_release"
     reference_period_label: str
-    reference_period_basis: Literal["calendar_interval", "week_ending"] = "calendar_interval"
+    reference_period_basis: Literal["calendar_interval", "week_ending", "reference_month"] = "calendar_interval"
     # A publisher's feed can state a month without its year. Preserve the
     # literal label and leave exact boundaries absent instead of deriving them.
     reference_period_start: date | None = None
@@ -61,11 +75,15 @@ class EconomicRelease(BaseModel):
         # Feed summaries may omit the measured year. This exception must not
         # weaken the existing exact-period contract for dated release pages.
         weekly = self.reference_period_basis == "week_ending"
+        monthly_reference = self.reference_period_basis == "reference_month"
+        if monthly_reference and (self.family != "employment" or self.estimate_stage != "monthly_release"
+                                  or self.reference_period_start is not None or self.reference_period_end is not None):
+            raise ValueError("Employment reference months do not establish exact survey measurement boundaries.")
         if weekly and (self.reference_period_start is not None or self.reference_period_end is None
                        or self.family != "jobless_claims" or self.estimate_stage != "weekly_release"
                        or self.publication_basis != "official_release"):
             raise ValueError("Weekly claims require an exact week-ending date and official weekly release.")
-        if not weekly and self.publication_basis == "official_release" and (
+        if not weekly and not monthly_reference and self.publication_basis == "official_release" and (
             self.reference_period_start is None or self.reference_period_end is None
         ):
             raise ValueError("Dated release pages require both exact period boundaries.")

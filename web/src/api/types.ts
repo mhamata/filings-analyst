@@ -1999,12 +1999,12 @@ export interface components {
              * @default percent
              * @enum {string}
              */
-            unit: "percent" | "claims";
+            unit: "percent" | "claims" | "jobs";
             /**
              * Change Basis
              * @enum {string}
              */
-            change_basis: "annualized_qoq" | "mom" | "yoy" | "weekly_level" | "four_week_average";
+            change_basis: "annualized_qoq" | "mom" | "yoy" | "weekly_level" | "four_week_average" | "monthly_level";
             /**
              * Seasonal Adjustment
              * @default unspecified
@@ -2029,7 +2029,7 @@ export interface components {
              * Family
              * @enum {string}
              */
-            family: "gdp" | "personal_income" | "cpi" | "jobless_claims";
+            family: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment";
             /** Title */
             title: string;
             /**
@@ -2050,7 +2050,7 @@ export interface components {
              * @default calendar_interval
              * @enum {string}
              */
-            reference_period_basis: "calendar_interval" | "week_ending";
+            reference_period_basis: "calendar_interval" | "week_ending" | "reference_month";
             /** Reference Period Start */
             reference_period_start?: string | null;
             /** Reference Period End */
@@ -2092,7 +2092,7 @@ export interface components {
              * Family
              * @enum {string}
              */
-            family: "gdp" | "personal_income" | "cpi" | "jobless_claims";
+            family: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment";
             /** Releases */
             releases: components["schemas"]["EconomicRelease"][];
             /** Source */
@@ -4216,7 +4216,7 @@ export interface operations {
     economic_releases_api_calendar_economic_releases_get: {
         parameters: {
             query?: {
-                family?: "gdp" | "personal_income" | "cpi" | "jobless_claims";
+                family?: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment";
             };
             header?: never;
             path?: never;

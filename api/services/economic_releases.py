@@ -1,4 +1,4 @@
-"""Bounded official release pages and CPI feed summaries, separate from schedules."""
+"""Bounded official releases and BLS feed summaries, separate from schedules."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
@@ -7,9 +7,67 @@ from api.economic_release_schemas import EconomicReleasesOut
 from api.services import economic_release_sources as sources
 from api.services import economic_cpi as cpi
 from api.services import economic_claims as claims
+from api.services import economic_employment as employment
 from api.services.calendar_cache import cached_calendar_read
 
 MAX_RELEASES = 3
+
+
+def _employment_response(*, releases, source_url: str, from_feed: bool,
+                         availability: runtime.Availability, notes: list[str]) -> EconomicReleasesOut:
+    return EconomicReleasesOut(family="employment", releases=releases,
+        source=("U.S. Bureau of Labor Statistics · Employment Situation feed summary" if from_feed
+                else "U.S. Bureau of Labor Statistics · Employment Situation PDF"),
+        source_url=source_url, is_synthetic=False, checked_at=datetime.now(timezone.utc),
+        availability=availability,
+        message=("The official PDF could not be retrieved. These narrower readings come from the latest official feed summary: monthly nonfarm payroll job change and unemployment rate level. The feed timestamp is not a verified release time; no revised prior readings are supplied." if from_feed
+                 else "Readings come from the latest available official Employment Situation PDF. Monthly payroll job changes and unemployment rate levels retain the source's reference month, seasonal adjustment and supported prior readings. No consensus forecasts are supplied."),
+        coverage_note=("Transport-outage fallback only: one latest feed snapshot, separate from the full release and revised time series. Missing measured years and seasonal-adjustment bases remain unstated; publication dates do not supply them." if from_feed
+                       else "One latest PDF snapshot, limited to nonfarm payroll changes and the unemployment rate. The reference month does not establish a full-month survey measurement interval. The mutable current PDF is not a historical archive or the latest revised time series."),
+        notes=notes)
+
+
+def _employment_feed_fallback() -> EconomicReleasesOut:
+    try:
+        release = employment.parse_employment_feed(employment.read_employment_feed(), now=datetime.now(timezone.utc))
+        if (release.family != "employment" or release.publication_basis != "feed_entry"
+                or release.vintage != "feed_snapshot" or release.source_url != employment.EMPLOYMENT_FEED_URL):
+            raise ValueError("The feed parser did not preserve its source identity.")
+    except Exception:
+        return _employment_response(releases=[], source_url=employment.EMPLOYMENT_FEED_URL, from_feed=True,
+            availability=runtime.Availability.UNAVAILABLE,
+            notes=["The official PDF could not be retrieved, and the fallback feed's latest entry could not be verified. No employment readings are available."])
+    return _employment_response(releases=[release], source_url=employment.EMPLOYMENT_FEED_URL, from_feed=True,
+        availability=runtime.Availability.DEGRADED,
+        notes=["The official PDF could not be retrieved. Feed coverage is narrower: its timestamp, measured-year precision, seasonal adjustment and missing prior revisions remain explicit."])
+
+
+@cached_calendar_read(lambda result: result.availability is runtime.Availability.HEALTHY, maxsize=1)
+def _employment_live() -> EconomicReleasesOut:
+    from api.services import economic_employment_pdf as pdf
+    from api.services import economic_employment_pdf_reader as reader
+
+    # A source outage permits the narrower feed. A source that was retrieved
+    # but conflicts or cannot be parsed must never be replaced by another version.
+    try:
+        document = reader.read_employment_pdf()
+    except reader.EmploymentSourceUnavailable:
+        return _employment_feed_fallback()
+    except Exception:
+        return _employment_response(releases=[], source_url=reader.EMPLOYMENT_PDF_URL, from_feed=False,
+            availability=runtime.Availability.UNAVAILABLE,
+            notes=["The official PDF could not be verified within its source limits. The feed was not substituted for an unverified PDF."])
+    try:
+        release = pdf.parse_employment_pdf(document, now=datetime.now(timezone.utc))
+        if (release.family != "employment" or release.publication_basis != "official_release"
+                or release.vintage != "release_snapshot" or release.source_url != reader.EMPLOYMENT_PDF_URL):
+            raise ValueError("The PDF parser did not preserve its source identity.")
+    except Exception:
+        return _employment_response(releases=[], source_url=reader.EMPLOYMENT_PDF_URL, from_feed=False,
+            availability=runtime.Availability.UNAVAILABLE,
+            notes=["The retrieved official PDF's release identity, reference month or readings could not be verified. The feed was not substituted for a malformed or conflicting PDF."])
+    return _employment_response(releases=[release], source_url=reader.EMPLOYMENT_PDF_URL, from_feed=False,
+        availability=runtime.Availability.HEALTHY, notes=[])
 
 
 @cached_calendar_read(lambda result: result.availability is runtime.Availability.HEALTHY, maxsize=1)
@@ -130,4 +188,6 @@ def economic_releases_view(family: str) -> EconomicReleasesOut:
         return _cpi_live()
     if family == "jobless_claims":
         return _claims_live()
+    if family == "employment":
+        return _employment_live()
     return _live(family)

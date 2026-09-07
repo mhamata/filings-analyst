@@ -64,7 +64,11 @@ def _download_pdf() -> tuple[bytes, str | None]:
         return b"".join(chunks), (response.headers.get("Last-Modified") or "")[:200] or None
 
 
-def _extract_pdf(content: bytes) -> tuple[str, ...]:
+def _extract_pdf(content: bytes, *, max_pages: int = MAX_PAGES,
+                 max_text_chars: int = MAX_TEXT_CHARS,
+                 extraction_mode: str = "layout") -> tuple[str, ...]:
+    """Shared decoder safeguards; callers may set their own bounded text view.
+    Claims retain the existing 12-page/150k-character/layout defaults."""
     from pypdf import PdfReader, filters
 
     if not content.startswith(b"%PDF-") or len(content) > MAX_PDF_BYTES:
@@ -76,16 +80,16 @@ def _extract_pdf(content: bytes) -> tuple[str, ...]:
                     "ZLIB_MAX_OUTPUT_LENGTH", "FLATE_MAX_BUFFER_SIZE", "FLATE_MAX_ROW_LENGTH"):
         setattr(filters, setting, MAX_PAGE_STREAM_BYTES)
     reader = PdfReader(io.BytesIO(content), strict=True, root_object_recovery_limit=1000)
-    if reader.is_encrypted or not 1 <= len(reader.pages) <= MAX_PAGES:
+    if reader.is_encrypted or not 1 <= len(reader.pages) <= max_pages:
         raise ValueError("The claims PDF has unsupported encryption or page count.")
     pages, size = [], 0
     for page in reader.pages:
         stream = page.get_contents()
         if stream is not None and len(stream.get_data()) > MAX_PAGE_STREAM_BYTES:
             raise ValueError("The claims PDF page exceeds the decoded stream limit.")
-        text = page.extract_text(extraction_mode="layout") if stream is not None else ""
+        text = page.extract_text(extraction_mode=extraction_mode) if stream is not None else ""
         size += len(text)
-        if size > MAX_TEXT_CHARS:
+        if size > max_text_chars:
             raise ValueError("The claims PDF exceeds the extracted text limit.")
         pages.append(text)
     return tuple(pages)
