@@ -143,18 +143,35 @@ its published qualification. This survey does not establish a sampling interval.
 Both parsers bind the complete supported source layout and explanatory notes;
 unrecognized changes to units, adjustment or population withhold the snapshot.
 
-The September 7 local image `filings-analyst:gross-margin-qa-20260907` passed
-225 actual indexed Meta rows, twelve actual PDF cases and three actual
+Michigan sentiment uses only the fixed official Surveys of Consumers homepage,
+with no redirect or alternate source. Its reader requires HTTP 200 HTML, strict
+UTF-8, at most 128,000 bytes, 3/8-second connect/read timeouts and an 8-second
+elapsed check between streamed chunks. Parsing caps the document at 2,000
+elements and requires the supported heading/table identity, period columns,
+three series and unqualified surrounding source. Levels and printed percentage
+changes must reconcile within their one-decimal rounding intervals. Healthy
+snapshots cache for fifteen minutes; unavailable results cache for one minute.
+The exact source hash and aware retrieval timestamp identify this mutable page.
+Current publication date/time remain unknown: neither HTTP Last-Modified nor
+the next-release notice supplies them. Reference month, prior-month/year levels
+and percentage changes retain distinct fields. Existing release families keep
+their timestamp requirements. This adds no historical archive, inflation
+expectations, generated figures, migration or runtime dependency. See
+[the source audit](MICHIGAN-SENTIMENT-SOURCE-AUDIT-2026-09-07.md).
+
+The September 7 local image `filings-analyst:michigan-qa-20260907` passed
+the exact Michigan homepage's three readings, 225 actual indexed Meta rows,
+twelve actual PDF cases and three actual
 FOMC HTML sources under Linux/Python
 3.12.10 with network disabled, a read-only root and source mounts, and no
 credentials or database. The PDF cases include eleven parsed snapshots and
 the correctly withheld exceptional combined-month Housing release.
-All 40 checked runtime/lock hashes and five final
+All 41 checked runtime/lock hashes and five final
 web asset hashes matched the workspace. This checks the packaged reader/parser
 and build; it is not a production deployment or acceptance of every future
 publisher layout.
 The image identity is
-`sha256:45bab5a1ba8859714849bd03c8922502a62de1a7b94c2f07e40c14a7c66ecbfa`.
+`sha256:ddb5cc30297e089818b873d9bc4a6a45a1856cd4f0c3ba03c7c94551c3b3e5d2`.
 
 Metrics accepts twenty peers per request, with the frontend loading the whole
 watchlist sequentially and recomputing medians from eligible raw member values.
@@ -182,10 +199,10 @@ Importing the full Overview pipeline also requires its tokenizer data. This
 offline acceptance binds the already cached, hash-verified cl100k_base file
 read-only and sets TIKTOKEN_CACHE_DIR explicitly. That is a fixture dependency,
 not proof of a cold model startup without network access. The first missing-cache
-failure is preserved beside the successful package report.
-The final five assets include `index-CG8ZsDsH.js`; the previous metric-peer package
-is superseded. Full UI validation passes 1,051 tests and 67 browser workflows,
-including 45 peers and both phone widths.
+failure remains preserved with the stage-21 gross-margin package report.
+The final five assets include `index-DgBtvjU5.js`; the previous gross-margin package
+is superseded. Full UI validation passes 1,082 tests and 68 browser workflows,
+including 45 peers, Michigan publication precision and both phone widths.
 No schema migration or new runtime dependency is needed for this metric stage.
 
 Gross margin now shares an explicit missing-subtotal resolver across Metrics,

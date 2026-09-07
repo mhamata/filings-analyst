@@ -8,16 +8,17 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 The September 7 full-workspace continuation is recorded in detail in
 [HANDOFF-full-workspace.md](HANDOFF-full-workspace.md), including earlier source,
 calendar, reader, financials, chart, ownership, research and export increments.
-The latest backend passes 4,258 tests with one opt-in corpus-anchor skip. The
+The latest backend passes 4,417 tests with one opt-in corpus-anchor skip. The
 separate ten database integration tests are skipped without TEST_DATABASE_URL.
-All 165 golden IDs, compilation and dependency checks pass. All 1,051 interface
-tests, all 67 browser workflows and the current production web build pass;
+All 165 golden IDs, compilation and dependency checks pass. All 1,082 interface
+tests, all 68 browser workflows and the current production web build pass;
 generated API types are current.
 Metrics now compares the complete watchlist through sequential twenty-peer
 requests. Raw eligible values determine the median across unique issuer CIKs;
 partial coverage, per-metric exclusions, source read times and targeted retries
 remain visible. A shared bounded loader reuses lean normalized statements while
-preserving full Financials behavior. Six actual companies pass 108 independent
+preserving full Financials behavior. The earlier loader-stage acceptance covered
+six actual companies and 108 independent
 median comparisons, 1,824 metric-history comparisons and 6,747 filed-leaf
 comparisons. The live interface opens a peer calculation and its exact filing
 without changing the active company or consuming a question. The current
@@ -61,6 +62,13 @@ actual current/archive PDF extraction, live screens and wide/phone workflows
 passed. Unknown source qualifications withhold data; these are current snapshots,
 not complete archives. Search now restarts at page one when its company scope
 changes, preserving submitted filters and any separate unsent draft.
+Michigan sentiment now supplies the official current snapshot's three index
+levels, six prior-month/year levels and six printed percentage changes. The
+source's unknown publication date and clock stay explicit; its reference month,
+retrieval time and exact source hash remain separate. The live API/UI and
+independent source review agree; date-only and unknown-time browser cases also
+pass at both phone widths. This is current-page coverage, without historical
+or preliminary-to-final reconstruction. See the [source audit](MICHIGAN-SENTIMENT-SOURCE-AUDIT-2026-09-07.md).
 Reader sentence selection preserves exact source offsets through Ask/Pin/Copy;
 Search highlights submitted literal terms, and individual Changes questions
 retain both exact filing identities, including one-sided heading matches.
@@ -74,21 +82,22 @@ All 581 LULU statement cells preserve their complete values, dates and source
 fields. Independent source/table/query reviews passed. See the
 [fiscal identity audit](FISCAL-IDENTITY-2026-09-07.md).
 
-The current local image `filings-analyst:gross-margin-qa-20260907` verifies 225
+The current local image `filings-analyst:michigan-qa-20260907` verifies the actual
+Michigan homepage and its three readings, 225
 actual indexed Meta rows, three actual Fed HTML sources and twelve actual PDF
 cases: eleven accepted CPI/Employment/Retail/Housing/Durable snapshots and the
 correctly withheld special combined-month Housing release, under
 Python 3.12.10 with network disabled and read-only source/filesystem mounts.
-Its 40 checked runtime/lock hashes and all five built web assets match the
+Its 41 checked runtime/lock hashes and all five built web assets match the
 final workspace. Image identity is
-`sha256:45bab5a1ba8859714849bd03c8922502a62de1a7b94c2f07e40c14a7c66ecbfa`.
+`sha256:ddb5cc30297e089818b873d9bc4a6a45a1856cd4f0c3ba03c7c94551c3b3e5d2`.
 The package replays twelve captured statement books through 24 primary margins,
 24 gross-profit subtotals, 24 independent peer medians, twelve Grid margins,
 twelve Financials TTM margins and twelve Overview series checks. Its 232 complete
 graphs retain 1,692 filed-leaf occurrences, one snapshot load per company and
 unchanged original books. The pipeline import uses a separately hash-verified
 read-only tokenizer fixture; this test does not prove a cold offline model startup.
-Fresh live API acceptance passes 52 GET checks, and the strict frontend validator
+The preceding gross-margin live acceptance passed 52 GET checks, and the strict frontend validator
 accepts all 216 median rows from the actual quarterly/TTM responses.
 The complete browser suite includes a 45-peer comparison with scoped retry and
 390/320px controls, narrative metrics, historical exports,
@@ -110,6 +119,8 @@ was not retrieved. No broader recovery or generation was run.
 
 | Date | Commit | Unit | Evidence |
 |---|---|---|---|
+| 2026-09-07 | `8ef3f64`, `d6ee7ad` | Official Michigan sentiment readings and publication precision | Three index levels, six prior values and six printed percentage changes; unknown current publication remains explicit; exact source hash, independent review, real API/UI and offline package verified; 1,082 interface tests and 68 browser workflows pass |
+| 2026-09-07 | `56b9b48` | Deterministic Settings focus acceptance | Two offline probes reproduce the browser-runtime precondition race; desktop/phone tests wait for the actual demo Reset control before unchanged focus-wrap assertions; production focus behavior unchanged |
 | 2026-09-07 | `991e0fc`, `ddafd5c` | Compatible gross-profit reconstruction and consistent margin explanations | Four source-verified issuer gains; Ford finance-scope exclusion; exact quarterly/mixed TTM source chains, preserved original cells, 49 historical gains with no unrelated value changes across 3,648 points; 52 live checks, 216 frontend medians and matching offline package pass |
 | 2026-09-07 | `5c145bb`, `8ab0dcd` | Complete watchlist metric medians with bounded source loading | Sequential twenty-peer batches, raw-value medians and unique CIKs; partial coverage/exclusions/retries and full source graphs; 108 actual-source medians, 67 browser workflows and matching offline package pass |
 | 2026-09-07 | `0a992f6`, `a6e1271` | Verified Housing Starts and Durable Goods readings | Exact source units, publication/reference identities, revised priors and uncertainty; generic qualification and copied-model failures withhold; independent source review, actual live API/UI and twelve-PDF packaged proof pass |
