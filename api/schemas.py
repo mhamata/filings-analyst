@@ -85,14 +85,14 @@ class OverviewOut(BaseModel):
     is_synthetic: bool
     period: str = ""
     filed_date: str | None = None
-    revenue_b: float = 0.0
-    revenue_yoy: float = 0.0
-    net_income_b: float = 0.0
-    net_income_yoy: float = 0.0
-    eps: float = 0.0
-    eps_yoy: float = 0.0
+    revenue_b: float | None = None
+    revenue_yoy: float | None = None
+    net_income_b: float | None = None
+    net_income_yoy: float | None = None
+    eps: float | None = None
+    eps_yoy: float | None = None
     gross_margin: float | None = None
-    gross_margin_pp: float = 0.0
+    gross_margin_pp: float | None = None
 
 
 class MetricPoint(BaseModel):

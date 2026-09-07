@@ -97,10 +97,18 @@ def is_ingested(ticker: str) -> bool:
         raise DataUnavailable("filing database", "Company ingestion status is unavailable.") from error
 
 
-@cached(ttl=300)
 def overview(ticker: str) -> dict:
     status = runtime.runtime_status()
-    if status.effective_mode is AppMode.DEMO:
+    if status.effective_mode is not AppMode.DEMO and not status.live_ready:
+        raise DataUnavailable("XBRL facts", "Structured financial facts are unavailable.")
+    return _overview_for_mode(ticker.upper(), status.effective_mode)
+
+
+@cached(ttl=300)
+def _overview_for_mode(ticker: str, mode: AppMode) -> dict:
+    # Runtime auto mode can recover from demo to live without a restart.
+    # Include the chosen mode in the cache identity to prevent stale fixtures.
+    if mode is AppMode.DEMO:
         if ticker not in demo_data.COMPANIES:
             raise LookupError(f"No synthetic overview for {ticker}")
         result = dict(demo_data.overview(ticker))
@@ -119,12 +127,18 @@ def overview(ticker: str) -> dict:
     return result
 
 
-@cached(ttl=300)
 def metric_series(ticker: str, metric: str) -> list[dict]:
     if metric not in METRICS:
         raise LookupError(f"Unknown metric: {metric}")
     status = runtime.runtime_status()
-    if status.effective_mode is AppMode.DEMO:
+    if status.effective_mode is not AppMode.DEMO and not status.live_ready:
+        raise DataUnavailable("XBRL facts", "Metric history is unavailable.")
+    return _metric_series_for_mode(ticker.upper(), metric, status.effective_mode)
+
+
+@cached(ttl=300)
+def _metric_series_for_mode(ticker: str, metric: str, mode: AppMode) -> list[dict]:
+    if mode is AppMode.DEMO:
         if ticker not in demo_data.COMPANIES:
             raise LookupError(f"No synthetic series for {ticker}")
         return [{"period": period, "value": float(value)}
@@ -307,7 +321,7 @@ def company_summary(ticker: str) -> dict[str, Any]:
 
 def clear_caches() -> None:
     """Forget every cached read (tests and operator tooling)."""
-    for function in (ingested_tickers, is_ingested, overview, metric_series,
+    for function in (ingested_tickers, is_ingested, _overview_for_mode, _metric_series_for_mode,
                      ingested_coverage, filings_for, recent_filings, runtime.runtime_status):
         clear = getattr(function, "clear", None)  # a test may have replaced the cached function
         if callable(clear):

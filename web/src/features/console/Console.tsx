@@ -44,7 +44,7 @@ export function Console() {
         <div className="error">{c.error}</div>
       ) : ingested ? (
         <>
-          {overview.data ? (
+          {overview.data && !overview.isError ? (
             <>
               <div className="qcap">Structured facts · {overview.data.source}{overview.data.period ? ` · ${overview.data.period}` : ""}</div>
               <MetricCards overview={overview.data} />
@@ -54,7 +54,8 @@ export function Console() {
           ) : (
             <div className="empty">Loading structured facts…</div>
           )}
-          <TrendChart metric={metric} onMetric={setMetric} series={series.data} coverageYears={c.coverage?.years ?? null} synthetic={c.is_synthetic} />
+          {series.isError && <p className="error">Financial trend data is unavailable.</p>}
+          <TrendChart metric={metric} onMetric={setMetric} series={series.isError ? undefined : series.data} coverageYears={c.coverage?.years ?? null} synthetic={c.is_synthetic} />
         </>
       ) : (
         <div className="stat">

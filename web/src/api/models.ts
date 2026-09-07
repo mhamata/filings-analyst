@@ -56,14 +56,14 @@ export interface OverviewOut {
   is_synthetic: boolean;
   period: string;
   filed_date: string | null;
-  revenue_b: number;
-  revenue_yoy: number;
-  net_income_b: number;
-  net_income_yoy: number;
-  eps: number;
-  eps_yoy: number;
+  revenue_b: number | null;
+  revenue_yoy: number | null;
+  net_income_b: number | null;
+  net_income_yoy: number | null;
+  eps: number | null;
+  eps_yoy: number | null;
   gross_margin: number | null;
-  gross_margin_pp: number;
+  gross_margin_pp: number | null;
   metric_provenance?: Record<string, MetricProvenance | null>;
 }
 

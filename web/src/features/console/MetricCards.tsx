@@ -21,17 +21,20 @@ export function cardsFor(overview: OverviewOut): Card[] {
     return parts.join(" · ") || overview.source;
   };
   const margin = overview.gross_margin;
+  const direction = (value: number | null) => value === null ? null : value >= 0;
+  const growth = (value: number | null) => value === null ? "Comparison unavailable" : deltaText(value);
   return [
-    { key: "revenue", label: "Revenue", value: fmtBillions(overview.revenue_b), delta: deltaText(overview.revenue_yoy), up: overview.revenue_yoy >= 0, provenance: source("revenue") },
-    { key: "net_income", label: "Net income", value: fmtBillions(overview.net_income_b), delta: deltaText(overview.net_income_yoy), up: overview.net_income_yoy >= 0, provenance: source("net_income") },
-    { key: "eps", label: "Diluted EPS", value: fmtEps(overview.eps), delta: deltaText(overview.eps_yoy), up: overview.eps_yoy >= 0, provenance: source("eps") },
+    { key: "revenue", label: "Revenue", value: overview.revenue_b === null ? "Unavailable" : fmtBillions(overview.revenue_b), delta: growth(overview.revenue_yoy), up: direction(overview.revenue_yoy), provenance: source("revenue") },
+    { key: "net_income", label: "Net income", value: overview.net_income_b === null ? "Unavailable" : fmtBillions(overview.net_income_b), delta: growth(overview.net_income_yoy), up: direction(overview.net_income_yoy), provenance: source("net_income") },
+    { key: "eps", label: "Diluted EPS", value: overview.eps === null ? "Unavailable" : fmtEps(overview.eps), delta: growth(overview.eps_yoy), up: direction(overview.eps_yoy), provenance: source("eps") },
     {
       key: "gross_margin",
       label: "Gross margin",
-      value: margin == null ? "Not tagged" : fmtPct(margin),
-      delta: margin == null ? "no XBRL fact" : fmtPoints(overview.gross_margin_pp),
-      up: margin == null ? null : overview.gross_margin_pp >= 0,
-      provenance: margin == null ? "the filer does not tag gross profit" : source("gross_margin"),
+      value: margin == null ? "Unavailable" : fmtPct(margin),
+      delta: margin == null || overview.gross_margin_pp == null ? "Comparison unavailable" : fmtPoints(overview.gross_margin_pp),
+      up: margin == null ? null : direction(overview.gross_margin_pp),
+      // Missing coverage does not establish that the issuer never tagged it.
+      provenance: margin == null ? "Matching gross profit and revenue are unavailable" : source("gross_margin"),
     },
   ];
 }

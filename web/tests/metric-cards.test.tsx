@@ -39,10 +39,16 @@ describe("metric cards", () => {
     expect(cards[1].provenance).toBe("SEC XBRL");
   });
 
-  it("shows an untagged gross margin as not tagged instead of a number", () => {
+  it("shows missing gross margin coverage without claiming the issuer never tagged it", () => {
     render(<MetricCards overview={overview} />);
-    expect(screen.getByText("Not tagged")).toBeInTheDocument();
-    expect(screen.getByText("the filer does not tag gross profit")).toBeInTheDocument();
+    expect(screen.getByText("Unavailable")).toBeInTheDocument();
+    expect(screen.getByText("Matching gross profit and revenue are unavailable")).toBeInTheDocument();
+  });
+
+  it("distinguishes an unavailable figure and comparison from a filed zero", () => {
+    const cards = cardsFor({ ...overview, revenue_b: null, revenue_yoy: null, eps: 0, eps_yoy: null });
+    expect(cards[0]).toMatchObject({ value: "Unavailable", delta: "Comparison unavailable", up: null });
+    expect(cards[2]).toMatchObject({ value: "$0.00", delta: "Comparison unavailable", up: null });
   });
 
   it("formats helpers the way the console shows figures", () => {
