@@ -404,3 +404,31 @@ describe("calendar dates", () => {
     expect(inWeek(date, "2026-09-07")).toBe(expected);
   });
 });
+
+it("opens published employment from a live BLS Employment Situation schedule without creating a question", () => {
+  calendarQuery.value.data = { ...calendar(), is_synthetic: false, economic: [{
+    ...economic("employment-schedule", "2026-09-09", "Employment Situation", "high"),
+    agency: "BLS", topic: "employment", exposed_tickers: [], previous: null,
+  }] };
+  useCalendarView.setState({ kind: "economic" });
+  render(<CalendarTab />);
+  fireEvent.click(screen.getByRole("button", { name: "Inspect earlier published readings" }));
+  expect(useEconomicReleaseState.getState().family).toBe("employment");
+  expect(screen.getByRole("region", { name: "Published economic readings" })).toBeVisible();
+  expect(ask).not.toHaveBeenCalled();
+});
+
+it("does not attach an employment reading shortcut to a different agency or a synthetic event", () => {
+  calendarQuery.value.data = { ...calendar(), economic: [{
+    ...economic("example-employment", "2026-09-09", "Employment Situation", "high"), agency: "BLS",
+  }] };
+  useCalendarView.setState({ kind: "economic" });
+  const view = render(<CalendarTab />);
+  expect(screen.queryByRole("button", { name: "Inspect earlier published readings" })).not.toBeInTheDocument();
+  view.unmount();
+  calendarQuery.value.data = { ...calendarQuery.value.data!, is_synthetic: false, economic: [{
+    ...economic("other-employment", "2026-09-09", "Employment Situation", "high"), agency: "Other agency",
+  }] };
+  render(<CalendarTab />);
+  expect(screen.queryByRole("button", { name: "Inspect earlier published readings" })).not.toBeInTheDocument();
+});

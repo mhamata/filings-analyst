@@ -232,3 +232,101 @@ it("withholds prior-family values when switching to jobless claims", () => {
   expect(screen.queryByRole("article", { name: "Selected published release" })).not.toBeInTheDocument();
   expect(useChatStore.getState().questionsAsked).toBe(0);
 });
+
+function employmentRelease(): EconomicRelease {
+  return { ...current, id: "employment-feed", family: "employment", title: "Employment Situation feed summary",
+    publication_basis: "feed_entry", published_at: "2026-09-04T11:51:08.695000Z",
+    reference_period_label: "August (year not stated)", reference_period_basis: "reference_month", reference_period_start: null, reference_period_end: null,
+    estimate_stage: "monthly_release", vintage: "feed_snapshot", source_updated_at: null,
+    vintage_note: "Latest feed summary; full-release revisions may differ.",
+    source_url: "https://www.bls.gov/feed/empsit.rss", release_url: "https://www.bls.gov/news.release/archives/empsit_09042026.htm",
+    readings: [
+      { ...current.readings[0], id: "nonfarm_payroll_change", label: "Total nonfarm payroll employment · monthly change",
+        value: 162000, unit: "jobs", change_basis: "mom", seasonal_adjustment: "unspecified", prior_period: null, prior_estimate: null,
+        source_excerpt: "Total nonfarm payroll employment increased by 162,000 in August." },
+      { ...current.readings[0], id: "unemployment_rate", label: "Unemployment rate", value: 4.1, unit: "percent",
+        change_basis: "monthly_level", seasonal_adjustment: "unspecified", prior_period: null, prior_estimate: null,
+        source_excerpt: "The unemployment rate was 4.1 percent in August." },
+    ] };
+}
+
+function showEmployment(release = employmentRelease()) {
+  useEconomicReleaseState.setState({ family: "employment" });
+  query.mockReturnValue(ready({ ...data, family: "employment", releases: [release], more_available: false,
+    source: "BLS · Employment Situation", source_url: release.source_url }));
+  render(<EconomicReleaseHistory />);
+  return within(screen.getByRole("article", { name: "Selected published release" }));
+}
+
+it("formats monthly payroll changes as signed jobs and unemployment as a percentage level", () => {
+  const detail = showEmployment();
+  const payroll = detail.getByRole("article", { name: "Total nonfarm payroll employment · monthly change Month over month · not annualized" });
+  const unemployment = detail.getByRole("article", { name: "Unemployment rate Monthly rate" });
+  expect(payroll).toHaveTextContent("+162,000 jobs");
+  expect(payroll).not.toHaveTextContent("%");
+  expect(unemployment).toHaveTextContent("4.1%");
+  expect(unemployment).not.toHaveTextContent("Month over month");
+  expect(detail.getAllByText(/seasonal adjustment not stated/)).toHaveLength(2);
+});
+
+it("retains decreases and genuine zero payroll changes without inventing unavailable counts", () => {
+  expect([readingValue(-22000, "jobs", "mom"), readingValue(0, "jobs", "mom"),
+    readingValue(null, "jobs", "mom"), readingValue(Number.NaN, "jobs", "mom")]).toEqual([
+    "-22,000 jobs", "0 jobs", "Unavailable", "Unavailable",
+  ]);
+});
+
+it("keeps employment feed publication separate from an unverified reference year and release time", () => {
+  const release = employmentRelease();
+  const detail = showEmployment(release);
+  expect(detail.getByText("Feed entry published").parentElement).toHaveTextContent("07:51 AM EDT");
+  expect(detail.getByText("Reference month").nextElementSibling).toHaveTextContent(/^August \(year not stated\)$/);
+  expect(detail.getByText(/The feed timestamp is not the release announcement time/)).toBeVisible();
+  expect(screen.getByText("Latest publisher feed summary")).toBeVisible();
+  expect(detail.getByRole("link", { name: "Publisher feed ↗" })).toHaveAttribute("href", release.source_url);
+  expect(detail.getByRole("link", { name: "Linked full release ↗" })).toHaveAttribute("href", release.release_url);
+  expect(detail.queryByText(/08:30|2026-08-01|Prior period|Earlier estimate/)).not.toBeInTheDocument();
+});
+
+it("opens employment without leaving prior-family readings on screen or creating a question", () => {
+  render(<EconomicReleaseHistory />);
+  fireEvent.click(screen.getByRole("button", { name: "Employment" }));
+  expect(query).toHaveBeenLastCalledWith("employment");
+  expect(useEconomicReleaseState.getState().family).toBe("employment");
+  expect(screen.queryByRole("article", { name: "Selected published release" })).not.toBeInTheDocument();
+  expect(useChatStore.getState().questionsAsked).toBe(0);
+});
+
+it("keeps the employment family selected after leaving and reopening the readings pane", () => {
+  const first = render(<EconomicReleaseHistory />);
+  fireEvent.click(screen.getByRole("button", { name: "Employment" }));
+  first.unmount();
+  render(<EconomicReleaseHistory />);
+  expect(screen.getByRole("button", { name: "Employment" })).toHaveAttribute("aria-pressed", "true");
+});
+
+it("withholds an unsafe employment archive link while preserving the supporting feed text", () => {
+  const release = employmentRelease(); release.release_url = "javascript:alert(1)";
+  const detail = showEmployment(release);
+  expect(detail.queryByRole("link", { name: "Linked full release ↗" })).not.toBeInTheDocument();
+  fireEvent.click(detail.getAllByText("Read the supporting release text")[0]);
+  expect(detail.getByText(release.readings[0].source_excerpt)).toBeVisible();
+});
+
+it("shows a full employment PDF as its dated release and reference month with a mutable source link", () => {
+  const release = employmentRelease();
+  Object.assign(release, { title: "The Employment Situation — August 2026", publication_basis: "official_release",
+    published_at: "2026-09-04T12:30:00Z", vintage: "release_snapshot", reference_period_label: "August 2026",
+    source_url: "https://www.bls.gov/news.release/pdf/empsit.pdf", release_url: null });
+  release.readings = release.readings.map((reading) => ({ ...reading, seasonal_adjustment: "seasonally_adjusted" }));
+  release.readings[0] = { ...release.readings[0], prior_period: { value: 120000, period_label: "July 2026", estimate_stage: null, note: "Revised in this release." },
+    prior_period_unrevised: { value: 110000, period_label: "July 2026", estimate_stage: null, note: "Previously reported before this revision." } };
+  const detail = showEmployment(release);
+  expect(detail.getByText("Published").parentElement).toHaveTextContent("08:30 AM EDT");
+  expect(detail.getByText("Reference month").nextElementSibling).toHaveTextContent(/^August 2026$/);
+  expect(detail.getByRole("link", { name: "Publisher's current PDF ↗" })).toHaveAttribute("href", release.source_url);
+  expect(detail.getByText(/BLS replaces this PDF for each release/)).toBeVisible();
+  expect(detail.getByText("Prior period · July 2026:").parentElement).toHaveTextContent("+120,000 jobs");
+  expect(detail.getByText("Prior period before revision · July 2026:").parentElement).toHaveTextContent("+110,000 jobs");
+  expect(detail.queryByText(/Feed entry published|Prior week|2026-08-01|2026-08-31/)).not.toBeInTheDocument();
+});
