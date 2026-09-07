@@ -461,3 +461,126 @@ complete. No paid ingestion, generation, backfill, or deployment was performed.
   QA; and resolve actual corpus gaps through the separately authorized process.
   Email/Slack/account delivery remains an additional integration, not a working
   prototype toggle. No consensus estimates or price targets are intended.
+
+### Fourth continuation checkpoint — September 7, 2026
+
+This supersedes the third checkpoint's in-progress statements; earlier validation
+counts remain historical rather than claims about later changes.
+
+- Exact filing-scoped Ask/briefs are complete across API, retrieval, checkpoints,
+  cache identity and client held/retry paths. Runtime capability is now true.
+  Missing or mismatched scope suppresses returned prose and citations. A browser
+  test opens an older AAPL filing, switches console context, then verifies the
+  request still contains that exact AAPL accession and uses its normal allowance.
+  Scope backend validation: 111 focused checks plus 272 graph/runtime regressions.
+  No live paid question was used for validation.
+- Ownership/capital returns and expanded company/research panes are committed
+  and inspected in the live browser. Source dates and proxy ownership qualifiers
+  remain visible; derived capital-return figures retain every filing input.
+- `5dbc9fe` shares source-aware compact/full chart controls and settings. Quote
+  price, currency and observation time come from the same bounded Yahoo response;
+  retrieved time remains separate. Controls/details follow the compact plot so it
+  appears promptly in the company pane. The quote does not inherit a daily-bar
+  timestamp or silently default to USD.
+- `286a23a` adds Annual + TTM Financials and exact CSV source graphs. The shared
+  financial value builder validates complete four-quarter windows. Balances stay
+  as-of; EPS/weighted shares require a directly filed annual value matching the
+  exact window. Live AAPL source checks confirmed four-input trailing revenue,
+  net income and operating cash flow, a single-date cash balance, and unavailable
+  midyear trailing EPS. 72 Financials/metrics API and 23 Financials UI checks passed.
+  This also fixes short price history being mislabeled as one-week performance.
+- `27cd6b8` adds reader heading comparison against the preceding indexed annual
+  fiscal period filed by the selected filing's date. Older/unknown/wrong-company
+  sources cannot become the latest pair. Partial indexed coverage and missing
+  earlier periods are explicit. Read-only AAPL checks selected 2024→2023 and
+  2025→2024 correctly; 56 Changes/reader API checks and 28 related UI checks passed.
+- `1f0a026` preserves full trailing dates in evidence cards. `e43016f` refreshes
+  company/reader caches when live availability changes without a mode change.
+  An optional recovery migration briefly blocked live readiness during local QA;
+  staging it under `sql/optional/` restored serving without applying a migration
+  or weakening the existing migration checks.
+- Historical disclosures and published economic readings are integrated locally
+  and receiving final source/browser review. Disclosures preserve up to 12 report
+  versions plus six eligible earnings-release versions, original labels/definitions,
+  exact source blocks, and compatible within-table share/growth only. Ambiguous
+  column geometry remains original raw text. BEA history is bounded to three
+  releases per family; monthly/yearly PCE and annualized quarterly GDP never share
+  a generic previous-value field. Publication date differs from observation period.
+- The selected-accession recovery executor remains code-only and under independent
+  transaction/replay review. Its migration is staged and unapplied. No filing has
+  been re-armed and no real provider execution has been authorized or performed.
+  Follow `docs/INGESTION-RECOVERY.md` for the concrete preview and remaining gates.
+- The complete earlier 24 browser walks passed; seven assembled calendar/alerts/
+  reader/TTM browser walks passed after this checkpoint's additions. A wider
+  frontend run passed 474 checks and found one obsolete calendar-navigation
+  expectation; it was updated to retain access to published sources during a
+  schedule outage, and 51 affected checks then passed. Final assembled totals
+  should be recorded after the active source/recovery lanes finish.
+
+Assembled validation after these fixes: **1,980 non-integration Python tests,
+494 frontend tests and all 28 browser walks passed**; production build passed.
+The recovery reviewer found and fixed lost acknowledgement after a successful
+corpus commit: durable ingested/partial/unreadable state is now left stopped and
+reported uncertain, never blindly relabeled failed. Its final focused suite has
+117 checks passing and independent re-review has no remaining actionable findings.
+Saved as `6f635b7`, code-only; the optional migration remains unapplied.
+Historical disclosure implementation is saved as `98510dd`; browser validation
+followed an older table cell through Evidence back to the same exact filing.
+The next active calendar increment is separately sourced reported earnings history,
+per-metric calendar context, and explicitly labeled economic-topic filing mentions.
+
+### Fifth continuation checkpoint — September 7, 2026
+
+The following increments are saved; this checkpoint does not mark the full build
+or a production deployment complete.
+
+- `f8309e9` adds bounded, dated BEA GDP and personal income/PCE release readings.
+  The independent review now rejects wrong-month readings, conflicting table
+  values, mismatched GDP estimate stages and archive/title period mismatches.
+  Its focused checks passed 50 API and 16 UI cases. Agency release snapshots
+  remain separate from current revised series and company filing evidence.
+- `de5e706` adds reported earnings from exact indexed Item 2.02 exhibits, up to
+  four eligible filings per company. Printed release dates differ from SEC filing
+  dates; absent printed dates remain unverified. Future earnings-call notices and
+  delivery/production announcements are excluded. Annual/half-year/quarter labels
+  bind to the current opening statement rather than a later prior-year comparison.
+  Independent review passed 33 API and 13 UI cases. The Ask action explicitly uses
+  the whole selected filing; Read opens the exact exhibit and chunk.
+- `e0c701f` completes modal focus trapping, background shortcut suppression,
+  workbench/evidence arrow/Home/End navigation, and reactive system appearance.
+  Its focused 43 frontend checks and five actual browser walks passed.
+- `2ed3969` and `691782b` retain report-only source cells, missing dependency
+  notices and untruncated source text in PDF exports. Conflicting citations stay
+  distinct. Print colors no longer inherit white dark-theme figures, and charts
+  and source references avoid unnecessary splits. A real two-page A4 demo PDF
+  was generated, both pages visually inspected, and 17 source-export checks passed.
+- `066cf48` adds source-preserving CSV export for the selected historical filing
+  table, including raw printed text, ambiguous-cell reasons, definitions, exact
+  normalized values when justified, and formula dependencies. Its export and UI
+  checks passed 29 cases. No missing units or dates are inferred for export.
+- `3e0d445` adds Navigator Business and exact-filing Brief actions. `c1b3c57`
+  connects Financials to the existing report blueprints, revenue-mix questions,
+  and historical Segments & KPIs via shared company-section state and commands.
+  The report action uses the normal question allowance and latest available
+  filing context, not a claim that table filters constrain generated analysis.
+- `bcc1cc8` adds visible keyboard help and Settings PDF export. `c885320` fixes
+  the confirmed-browser-disconnect case at the real Starlette middleware boundary;
+  connected routes returning no response and genuine route errors still raise.
+  All 32 session/security checks passed after reproducing the original failure.
+- Calendar/source integration browser checks passed 35 of 36 cases initially;
+  the remaining print assertion targeted a source heading instead of the numeric
+  answer span. The correct numeric selector then passed all six relevant browser
+  walks. These totals precede the new watchlist integration and are not a final
+  assembled-suite claim.
+
+Active work: source-specific calendar financial context and economic-topic filing
+mentions; selected-watchlist quotes/registered filing feed; and an independent
+review's shared fourth-quarter dependency fix. In a Q4 reconstruction, Q2/Q3 may
+already be derived from YTD reports. Retain their nested calculation graph and
+raw YTD source leaves instead of describing the intermediate quarter amounts as
+directly filed facts. Calendar YoY/streak comparisons additionally require matching
+concepts and durations. Re-run the full assembled suites after these lanes settle.
+
+The full prototype and continued build remain the target. Paid ingestion recovery,
+provider purchases, new account/notification delivery and production deployment
+have not been performed or authorized by this checkpoint.

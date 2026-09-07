@@ -25,14 +25,18 @@ The prototype contains more features than the implemented app and uses
 synthetic data throughout.
 
 The React workspace includes sourced calendars, indexed filing search, an exact
-document reader, quarterly/annual financial tables with source links and CSV
-export, a comparison of risk headings in the two latest annual filings, full
+document reader, quarterly/annual/trailing-year financial tables with source links and CSV
+export, risk-heading comparisons for the latest or an explicitly selected annual filing, full
 OHLCV charts and indicators, and a sourced cross-company comparison grid.
 Company panels include publisher-dated headlines, filing events, actual Form 4
-transactions, filed key metrics, valuation inputs and matched-session SPY
-price-return comparisons. Missing or incompatible inputs remain unavailable.
+transactions, filed key metrics, valuation inputs, dated ownership/capital-return
+sources, historical segment/operating tables and matched-session SPY price-return
+comparisons. Missing or incompatible inputs remain unavailable. Compact company
+charts share their settings and sourced OHLCV with the full Chart workspace.
 Live calendars use agency schedules and clearly labeled provider-estimated
-earnings dates; source status and missing coverage are visible. The synthetic
+earnings dates; source status and missing coverage are visible. Economic →
+Published readings shows bounded dated BEA GDP and Income/PCE releases, with
+publication dates, measured periods and earlier estimates kept distinct. The synthetic
 demo retains the prototype's September 6, 2026 reference date. Saving an event
 stores a browser bookmark; an explicit calendar download includes a one-day
 reminder for the user's calendar application. Saved source-alert rules check
@@ -40,6 +44,9 @@ while the app is open and record new observations after an initial quiet
 baseline; closing the app stops those checks. Email and Slack are not connected.
 Research notes, complete evidence snapshots, memo/CSV exports, a command bar,
 and conversation printing with source references are also implemented.
+Reader questions and briefs retain the exact selected filing accession through
+retrieval and evidence verification, including retries; unsupported servers hold
+the request instead of silently answering over newer filings.
 
 Full prototype parity remains in progress. The September 7 corpus audit found
 financial facts for 501 companies but indexed filing text for only 331;
