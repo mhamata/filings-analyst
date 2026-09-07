@@ -88,9 +88,9 @@ Paths beginning `features/` are under `web/src/`. Prototype line anchors refer t
 | Partial live | Source-aware valuation arithmetic, window returns and benchmark-relative percentage points | `valuationCite`, 1944; `performanceRows`, 1949 | `features/company-metrics/CompanyMetrics.tsx`; formulas retain price/filing inputs, currencies, dates and adjustment basis. Incompatible denominators or missing history are withheld; no targets or investment opinions. |
 | Partial live | Disclosed beneficial-holder summary with literal classes/footnotes and exact-row jump; sourced authorization, dividends, repurchases and share-count change | `ownership`, 1955; extras 1969 | `features/ownership`, ownership services; available proxy tables and direct financial disclosures are supported. A complete ranked 13F census and aggregate institutional/insider percentages are not asserted from partial holdings; remaining authorization needs an explicit source. |
 | Partial live | News/Events/Insiders panels, filters, dated publishers/source tiers, external bookmarks, Check against filings, actual 8-K Items and Form 4 transactions | `newsFor`, 1392; `ITEMS8K`, 1405; `renderCoPanel`, 1423 | `features/activity`; bounded provider metadata and available SEC sources. Article bodies are not scraped; headlines are external context, and awards/exercises are not relabelled purchases or sales. |
-| Partial live | Earnings week/list views, tracked/watchlist selection, estimates/ranges and source-backed confirmations, reported history, fiscal/context periods and source/Brief actions | `EARN`, 1667; `earningsRows`, 1668; `renderCalendar`, 1701 | `features/calendar`, `reported-earnings`; at most twenty selected companies, not whole-market coverage. Reported dates require printed release wording; otherwise SEC filing dates remain separately labelled. Per-metric evidence, strict growth streaks and lazy added-heading wording context are implemented. |
+| Partial live | Earnings week/list views, tracked/watchlist selection, estimates/ranges and source-backed confirmations, reported history, fiscal/context periods and source/Brief actions | `EARN`, 1667; `earningsRows`, 1668; `renderCalendar`, 1701 | `features/calendar`, `reported-earnings`; the full saved watchlist and tracked pool are navigable in pages of at most twenty companies per request, not whole-market coverage. Schedule, reported history and mixed preview share the page; empty watchlists retain economic schedules without earnings reads. Reported dates require printed release wording; otherwise SEC filing dates remain separately labelled. Per-metric evidence, strict growth streaks and lazy added-heading wording context are implemented. |
 | Partial live | Economic week/list and importance filters, known ET times, agency/source status, dated published readings and neutral filing mentions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | Official BEA/BLS/Census/Fed schedules, BEA GDP/Income/PCE snapshots, BLS CPI, DOL initial-claims, BLS Employment Situation and Census Retail Sales PDF readings are connected. Employment binds monthly payroll jobs and unemployment levels to printed month/year, seasonal adjustment and same-release revised priors; only PDF transport outages permit a clearly degraded feed fallback. CPI preserves four printed changes with their SA/NSA bases, explicit reference month/year, embargo and same-release prior comparisons; its feed is now a degraded transport-only fallback with missing years/priors kept absent. DOL readings preserve exact week-ending dates and prior revisions; its schedule covers explicit dated holiday exceptions only, with no inferred regular Thursdays. Michigan's next-notice and ISM annual-table adapters are implemented; ISM fetching currently encounters a publisher verification page. Ambiguous schedule clocks stay unverified with all-day export. Retail retains combined nominal monthly sales in USD, printed changes, uncertainty and same-release priors; only the current PDF is fetched, with no HTML fallback. Treasury has a corroborated next refunding date with future time unverified. FOMC reads its official calendar and latest two published policy statements, retaining both target-range bounds, dated publication and separately sourced prior decision. Unsupported latest evidence is withheld; a missing or incompatible prior degrades only the comparison. No effective date, market rate or complete history is inferred. Census Housing Starts now retains the national annualized rate, printed monthly/yearly changes, revised prior and sampling margins; actual monthly counts remain a separate series. Durable Goods retains monthly new-order totals and printed changes for total orders and orders excluding transportation, with exact same-table revised priors and source qualifications. Both read only fixed current PDFs, require complete supported source identities and withhold unknown layouts. Michigan sentiment now reads the official current homepage's three headline index levels, six prior-month/year comparisons and six printed percentage changes. Publication date/time remain explicitly unknown, with separate retrieval time and source hash; the reference month has no invented observation boundaries. Preliminary/final stage is explicit, but no historical archive or preliminary-to-final change is reconstructed. PPI now supplies four exact final-demand and foods/energy/trade-services-exclusion rates, with separate monthly SA and annual NSA bases, two same-release monthly priors, preliminary flags and exact PDF evidence. It reads only the fixed current PDF; January archive proof is an offline regression. ISM Manufacturing/Services published readings remain missing. |
-| Complete locally | Prev/Today/Next, next event, selected week, mixed preview, event jump and company switch | `mondayOf`, 1699; `calendarPreview`, 1724; handlers 2099–2103 | `features/calendar/CalendarTab.tsx`, `CalendarPreview.tsx`; published readings and reported earnings remain reachable independently of upcoming schedule outages. |
+| Complete locally | Prev/Today/Next, next event, selected week, mixed preview, event jump and company switch | `mondayOf`, 1699; `calendarPreview`, 1724; handlers 2099–2103 | `features/calendar/CalendarTab.tsx`, `CalendarPreview.tsx`; published readings and reported earnings remain reachable independently of upcoming schedule outages. Company paging is separate from week navigation; preview jumps preserve the selected scope/page and focus the exact event. |
 | Complete locally | Filing, risk-heading, watchlist-keyword and large insider-sale rule checks; source notices and calendar reminder downloads | `ALERT_DEFS`, 1473; reminder handler 2103 | `features/alerts`, `CalendarDownload.tsx`; checks establish a baseline and run while the app is open. Calendar files must be imported; their dates do not update automatically. |
 | Complete locally | Per-company notes, source-bound pins, complete saved answers/reports and external headline bookmarks; reopen/remove/copy, save/conflict state and memo export | `renderAlertsNotes`, 1474; `addPin`, 1990; notes handler 2175 | `features/research`, activity bookmarks; browser-local records retain company, source and creation time, with cross-tab record protection. Completed answers copy with citations or save immutable report tables, chart values, notes and source dependencies. Saved sources reopen independently of the old conversation; ambiguous, incomplete or conflicting source graphs stay readable with navigation unavailable. Notes and headlines remain distinct from filing evidence. |
 | Complete locally | Verified Grid with four source-backed columns, watchlist companies, filed/derived/heading cells, explicit withholding, evidence and CSV | `renderGrid`, 1202 | `features/grid`; choose up to five watched companies without changing the watchlist. Draft Apply/Cancel, intentional empty selection and removed-company reconciliation retain exact displayed/exported/source company identities. Choices survive workbench visits. Heading wording is not called a proven new risk; exports preserve source/formula context. |
@@ -2300,3 +2300,102 @@ The next earnings company-paging worktree is prepared at
 not part of this frozen PPI snapshot. ISM access, wider source/corpus coverage
 and other remaining prototype work are still partial. Preserve pre-existing
 untracked `docs/handoff-full/` and `tmp/`. This checkpoint is not goal completion.
+
+
+### Twenty-fourth continuation checkpoint — September 7, 2026
+
+The full-workspace goal remains active. Stage 24 removes the earnings calendar's
+twenty-company presentation limit by paging through the complete eligible pool.
+Twenty remains the maximum companies in one request; this is not whole-market coverage.
+The original worktree `/tmp/filings-earnings-pages-20260907`, branch
+`codex/earnings-calendar-pages`, contains API commit `fe9e39d` and interface commit
+`25725e3`. They are integrated as `907b828` and `cb8be9b`, following the frozen
+PPI commits `9955107`, `ee7ab37` and documentation checkpoint `ff2c4c5`.
+
+Watchlist scope retains every deduplicated saved ticker. Tracked scope combines
+that watchlist with the existing eleven starter companies. Previous/next and
+page selection expose the complete pool in groups of at most twenty, with an
+explicit range, total and company list. Saved watchlist membership is unchanged.
+Upcoming schedules, reported-release history and the Navigator's mixed preview
+share the selected company page. Company paging remains separate from week navigation.
+
+An empty watchlist requests `include_earnings=false` and retains economic schedules.
+The API skips Yahoo estimates, indexed SEC confirmations and company-IR confirmations;
+demo does not construct earnings fixtures, and empty reported history makes no request.
+Default API behavior remains compatible; explicit lists over twenty still return 422.
+
+Session anchors are separated by scope and runtime. Source requests retain abort,
+mode and selected-company guards; obsolete results cannot populate another page.
+Reported-source navigation preserves the exact filing, document and block without
+changing the active company or consuming a question. An earnings-preview jump
+intentionally selects its company while retaining the calendar scope/page and event.
+
+Independent review reproduced an inactive-anchor defect: after visiting Watchlist
+page three, switching to Tracked, then removing and re-adding its anchor ticker,
+returning to Watchlist restored a stale page. Cleanup now checks every saved scope
+and runtime group on watchlist changes, while preserving eligible tracked anchors.
+The original reproduction and **93 focused interface tests across four files pass**.
+The isolated package route case passed in the final Linux image.
+
+The first assembled browser run exposed a production regression: in demo mode,
+a failed schedule hid independently available reported exhibits. The main-branch
+fix restores that history while its own query still validates runtime and scope;
+healthy demo schedules retain their illustrative cards. New live/demo mounted
+regressions target the exact last-page companies and pass independently (two cases).
+Final assembled reruns remain pending.
+
+**Final acceptance.** `make check` passes 4,584 backend tests with one opt-in
+corpus-anchor skip, 165 golden IDs, compilation and dependency checks. Ten
+separate integration tests skip because TEST_DATABASE_URL is unset. All 1,105
+interface tests across 74 files, TypeScript, generated types and production build
+pass. All 70 browser workflows pass after the outage fix.
+
+The new browser contract reaches forty-five fictional companies in 20/20/5 pages,
+opens company 45's exact reported accession/document/chunk and returns to the
+same reported page without changing the active company or consuming a question.
+It retains the watchlist, checks empty economic-only selection and produces
+390/320-pixel screenshots; root visually inspected both without page overflow.
+Shared tracked-only preview navigation is separately covered by the focused UI
+tests. These fixtures do not establish availability for forty-five real issuers.
+
+The final local image `filings-analyst:earnings-pages-qa-20260907` is
+`sha256:12c763dd5d521a3c1128cf11dda6d38f45d21aff2045d0f179deaf4a6be74694`.
+All 46 checked runtime/lock paths, five assets and six build inputs match the
+workspace; the primary script is `index-DUZAcJNA.js`. Linux/Python 3.12.10 passes
+the new isolated calendar route checks and all retained source/financial replays:
+fourteen PDF cases (thirteen accepted, one exceptional Housing release withheld),
+three FOMC HTML sources, both PPI dates, Michigan's 3/6/6 values, Meta's 225 rows
+and 33 observations (31 available, two unsupported), and twelve statement books.
+The financial replay retains 232 graphs and 1,692 filed-leaf occurrences with
+one snapshot load per company. The package uses network-disabled/read-only
+execution, no credentials or database, and the existing hash-verified tokenizer
+fixture. Provisional pre-fix outputs remain in `before-outage-fix/`.
+
+Actual local API checks at 23:07:45 UTC preserve exact demo MU/F selection, 21
+demo economic events for an empty watchlist, and 72 live economic events from
+12 feeds with no earnings. Live coverage remains explicitly degraded; it is not
+claimed as a fully available schedule. Lists over twenty still return HTTP 422.
+The live reported view returns eighteen indexed exhibits for AAPL, HOOD, MSFT,
+NVDA and TSLA. Root opened NVIDIA's August 26 source, accession
+`0001045810-26-000073`, document 31 `q2fy27pr.htm`, selected chunk 107543 and
+focused block `document-31-0-985f78aa3f4d`. Returning to Calendar retains Reported,
+the same five companies, active META and Questions 0/40. The 898-pixel live screen
+has no page overflow and serves the final script. Demo :8532 and live :8533 run
+the final source/build; the prototype :8590 remains available.
+
+Evidence: `/tmp/earnings-pages-stage24-20260907/` contains phone images, original
+outage context, actual API records and `live-ui-result.json`.
+`/tmp/earnings-pages-linux-qa-20260907/RESULT.md` and `validation.json` record the
+final package. Full logs are `/tmp/earnings-pages-backend-full-20260907.log`,
+`/tmp/earnings-pages-ui-final-20260907.log`,
+`/tmp/earnings-pages-build-final-20260907.log` and
+`/tmp/earnings-pages-browser-final-20260907.log`. The initial browser failure,
+new failing reproduction and passing focused fix remain in the matching
+`browser-full`, `outage-reproduction` and `outage-fix` logs. The original isolated
+worktree remains available but predates the main-only outage fix; use main for
+the next build. Preserve its untracked `web/node_modules` symlink.
+
+No new source adapter, paid provider, model call, ingestion, database mutation or
+deployment is introduced by this slice. Wider source/corpus coverage and remaining
+prototype work stay partial. Preserve historical checkpoints, including the PPI
+image's original scope, and pre-existing `docs/handoff-full/` and `tmp/`.

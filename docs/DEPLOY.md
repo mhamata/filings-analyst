@@ -172,19 +172,31 @@ their timestamp requirements. This adds no historical archive, inflation
 expectations, generated figures, migration or runtime dependency. See
 [the source audit](MICHIGAN-SENTIMENT-SOURCE-AUDIT-2026-09-07.md).
 
-The September 7 local image `filings-analyst:ppi-qa-20260907` passed
+The September 7 local image `filings-analyst:earnings-pages-qa-20260907` passed
 the exact Michigan homepage's three readings, 225 actual indexed Meta rows,
 fourteen actual PDF cases, including current and January PPI, and three actual
 FOMC HTML sources under Linux/Python
 3.12.10 with network disabled, a read-only root and source mounts, and no
 credentials or database. The PDF cases include thirteen parsed snapshots and
 the correctly withheld exceptional combined-month Housing release.
-All 44 checked runtime/lock hashes and five final
+All 46 checked runtime/lock hashes and five final
 web asset hashes matched the workspace. This checks the packaged reader/parser
 and build; it is not a production deployment or acceptance of every future
 publisher layout.
 The image identity is
-`sha256:3b988be567e3a8a2d610375fc516df022a0ec0600e7c8e4660e5ee30605467ec`.
+`sha256:12c763dd5d521a3c1128cf11dda6d38f45d21aff2045d0f179deaf4a6be74694`.
+
+Earnings company selection accepts one to twenty explicit tickers per API request.
+The interface pages through the complete saved watchlist, or that watchlist plus
+the existing eleven starter companies, without truncating saved membership.
+`GET /api/calendar?include_earnings=false` retains economic schedules while
+skipping estimates and both confirmation adapters. Selection anchors are session
+state separated by scope/runtime; removing a ticker invalidates its saved anchors
+in inactive groups too. Reported-source queries remain independent of schedule
+outages and validate their own mode and exact ticker selection. This adds no
+source adapter, runtime dependency, migration or provider configuration.
+The final package's isolated route/service case verifies empty live/demo behavior,
+retained economic dates, exact demo MU/F selection and rejection of 21 symbols.
 
 Metrics accepts twenty peers per request, with the frontend loading the whole
 watchlist sequentially and recomputing medians from eligible raw member values.
@@ -213,9 +225,10 @@ offline acceptance binds the already cached, hash-verified cl100k_base file
 read-only and sets TIKTOKEN_CACHE_DIR explicitly. That is a fixture dependency,
 not proof of a cold model startup without network access. The first missing-cache
 failure remains preserved with the stage-21 gross-margin package report.
-The final five assets include `index-CyIrTh7E.js`; the previous Michigan package
-is superseded. Full UI validation passes 1,091 tests and 69 browser workflows,
-including 45 peers, Michigan publication precision, exact PPI baskets and both phone widths.
+The final five assets include `index-DUZAcJNA.js`; the previous PPI package
+is superseded. Full UI validation passes 1,105 tests and 70 browser workflows,
+including 45 peers, 45 calendar companies, Michigan publication precision,
+exact PPI baskets and both phone widths.
 No schema migration or new runtime dependency is needed for this metric stage.
 
 Gross margin now shares an explicit missing-subtotal resolver across Metrics,
