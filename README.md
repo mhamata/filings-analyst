@@ -33,6 +33,10 @@ transactions, filed key metrics, valuation inputs, dated ownership/capital-retur
 sources, historical segment/operating tables and matched-session SPY price-return
 comparisons. Missing or incompatible inputs remain unavailable. Compact company
 charts share their settings and sourced OHLCV with the full Chart workspace.
+An optional insider overlay plots non-derivative purchases and sales by actual
+transaction date, with exact Form 4 details and explicit partial coverage.
+Watchlists show company names, delayed quote context and exact registered filing
+updates, including measured ingestion freshness when its timestamps exist.
 Live calendars use agency schedules and clearly labeled provider-estimated
 earnings dates; source status and missing coverage are visible. Economic →
 Published readings shows bounded dated BEA GDP and Income/PCE releases, with
@@ -44,6 +48,12 @@ while the app is open and record new observations after an initial quiet
 baseline; closing the app stops those checks. Email and Slack are not connected.
 Research notes, complete evidence snapshots, memo/CSV exports, a command bar,
 and conversation printing with source references are also implemented.
+Notes distinguish confirmed save times, pending edits and unreadable storage.
+The demo Settings reset first lists its affected data and preserves personal
+notes, live research, credentials, pending questions and the question allowance.
+Calendar reported history opens exact earnings exhibits independently of the
+upcoming schedule. Quarter figures retain their complete calculation inputs;
+economic-topic mentions and added risk-heading wording open exact filing sources.
 Reader questions and briefs retain the exact selected filing accession through
 retrieval and evidence verification, including retries; unsupported servers hold
 the request instead of silently answering over newer filings.
