@@ -36,6 +36,10 @@ test("printing includes source references and allows the complete conversation t
   await expect(references).toContainText("Exact value:");
   await expect(page.locator(".pane.work")).toHaveCSS("overflow", "visible");
   await expect(page.locator(".cmdbar")).toBeHidden();
+  // Dark-theme screen variables must not turn printed numbers white on paper.
+  await expect(card.locator("strong").first()).toHaveCSS("color", "rgb(0, 0, 0)");
+  await expect(card.locator(".chartbox").first()).toHaveCSS("break-inside", "avoid");
+  await expect(references.locator(".print-source").first()).toHaveCSS("break-inside", "avoid");
 });
 
 test("risk changes preserve the exact prior filing when opening its source", async ({ page, request }) => {
