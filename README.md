@@ -37,8 +37,11 @@ An optional insider overlay plots non-derivative purchases and sales by actual
 transaction date, with exact Form 4 details and explicit partial coverage.
 Watchlists show company names, delayed quote context and exact registered filing
 updates, including measured ingestion freshness when its timestamps exist.
-Live calendars use agency schedules and clearly labeled provider-estimated
-earnings dates; source status and missing coverage are visible. Economic →
+Live calendars use agency schedules, exact indexed company announcements and
+a bounded official Micron announcement reader, alongside separately labelled
+provider-estimated earnings dates. Changed or cancelled notices withhold stale
+confirmations across sources; conference-call times never establish release
+times. Source status and missing coverage are visible. Economic →
 Published readings shows bounded dated BEA GDP and Income/PCE releases, with
 publication dates, measured periods and earlier estimates kept distinct. The synthetic
 demo retains the prototype's September 6, 2026 reference date. Saving an event
@@ -49,6 +52,14 @@ baseline; closing the app stops those checks. Email and Slack are not connected.
 Research notes, complete evidence snapshots, memo/CSV exports, a command bar,
 and conversation printing with source references are also implemented.
 Notes distinguish confirmed save times, pending edits and unreadable storage.
+Beneficial-holder summaries preserve printed share classes, qualifiers and
+holder-specific dates, and open the exact original table row. They do not claim
+a complete institutional-ownership census.
+The offline demo covers all eleven prototype companies. Shared fictional books
+populate income, balance-sheet and cash-flow statements, eight quarters, five
+annual periods and statement-specific reports. Cash, equity, annual totals and
+ownership cash returns reconcile across panels. Unsupported sample measures,
+including Robinhood's gross margin, remain unavailable.
 The demo Settings reset first lists its affected data and preserves personal
 notes, live research, credentials, pending questions and the question allowance.
 Calendar reported history opens exact earnings exhibits independently of the

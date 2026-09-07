@@ -653,3 +653,67 @@ only the verified processes for ports 8532/8533 after the source lanes settle;
 the unrelated 8530/5173 services remain untouched. Paid ingestion recovery,
 optional recovery migration application, provider purchases and production
 deployment remain unexecuted and outside the current authorization.
+
+### Seventh continuation checkpoint — September 7, 2026
+
+The full-prototype goal remains active. This checkpoint closes the announcement,
+ownership and financial-demo slices; it does not authorize paid corpus recovery
+or production deployment.
+
+- `9e101f8` and `fd38a1a`: upcoming earnings can be confirmed by an exact indexed
+  SEC passage or a supported official company announcement. The Micron adapter
+  dynamically reads the latest 20 official index entries and at most two matched
+  articles, with a 12-second aggregate deadline, bounded shared admission and
+  cached reads. Article and index identities/publication dates must agree.
+  Separate typed IR and SEC source records prevent fabricated reader targets.
+  Provider estimates remain separately labelled, including conflicting ranges.
+  Conference-call time and an unstated fiscal year remain unannounced. Negative
+  notices, including cancellation-only sources and corrections late in an
+  article, prevent another source from reviving an old confirmation. Outages
+  and missing announcements are distinct from sourced conflicts.
+- The actual official-source/browser check shows Micron's September 30, 2026
+  release date, Q4 with year unannounced, and release time unannounced. The
+  [company announcement](https://investors.micron.com/news/press-release/2026/Micron-Technology-to-Report-Fiscal-Fourth-Quarter-Results-on-September-30-2026/default.aspx)
+  is published August 26. The index publication timestamp has no stated timezone.
+  Indexed-only coverage remains bounded; lack of a match is not proof that no
+  announcement exists. Announcement/parser/integration review passed 234 checks.
+- `bf36f61`: compact beneficial-holder summaries retain literal classes, shares,
+  percentages, qualifiers, named observation dates and source order. Exact-row
+  actions open, highlight and focus the original table row. Ambiguous class
+  totals, numeric spans covering distinct holders, similarly named footnotes,
+  prose footer rows and truncated tables do not become guessed summaries.
+  Identical physical tables retain their own surrounding source context. Live
+  Apple source-row navigation was exercised in the browser. No institutional
+  aggregate or 13F census is inferred.
+- `625e4fb`, `3ca142e` and `81bb9b9`: shared synthetic books now power all three
+  financial statement tabs, their reports and ownership cash-return examples.
+  Eight displayed quarters and five calendar years preserve the original demo
+  income series. Income subtotals, cash, working capital, debt, PPE, equity,
+  annual cash flows and weighted-share annual EPS reconcile. FY2025 capex also
+  matches the existing Ask comparison exactly, including dollar rounding.
+  All eleven prototype companies are available; HOOD's gross margin remains
+  unsupported. Statement report actions select the requested income, balance
+  or cash-flow report and retain every displayed value's source/formula inputs.
+  Synthetic sources have no acquired SEC document URL/accession or actual filing
+  count. Readable source labels retain the raw accounting concept in evidence.
+- `063b4d8`: refreshed the shared presentation fixture and replaced stale
+  hardcoded source-card assumptions with exact selected-cell bindings. Tests
+  for incomplete report evidence now construct omissions explicitly, preserving
+  fallback coverage while the real demo source graph is complete.
+
+Assembled backend validation passed **2,457 tests**, with 11 database integration
+tests excluded. The complete browser suite passed **44 desktop/mobile workflows**,
+including all three report actions, populated quarterly/annual/TTM tables,
+source-row navigation, export, keyboard controls and research preservation.
+The final full interface suite passed **681 tests**. Stale demo-fixture
+expectations were corrected while retaining explicit incomplete-source cases.
+
+Active next work: issuer-specific synthetic segment/KPI examples and a source-
+preserving filing-version comparison matrix. The existing disclosure schema has
+period ends/durations but does not establish complete metric/dimension/currency
+identity or start dates. Do not silently build a normalized cross-filing series.
+Keep printed rows grouped by exact filing/table, separate period bases and show
+revisions side by side. Unknown or ambiguous columns stay in the original view.
+The read-only live audit found some normalized Apple cells labelled only
+"reported dollars" and no normalized cells in the sampled HOOD/MSFT tables;
+do not promise USD or eight consecutive observed quarters from that coverage.
