@@ -199,6 +199,34 @@ The exact verified cached text is held in memory for the existing `ingest_filing
 
 The ledger distinguishes `claimed`, `reserved`, `succeeded` and `failed`. A crash after a reservation leaves an intentionally non-replayable record. A connection error may arrive after corpus storage commits. Before recording any ingestion failure, the executor checks durable filing/document/chunk state; only a confirmed still-processing row with no stored material is marked failed. Already indexed, partially stored, or unreadable state returns an `uncertain` outcome with an unsuccessful exit, preserving its existing claim/reservation for review. If the final ledger update fails after a successful corpus transaction, the filing likewise stays ingested and the ledger remains uncertain. An operator must reconcile that record with actual filing/documents/chunks and provider usage; the executor does not relabel successful text or infer that an uncertain call was free. A later attempt requires a fresh audit of the changed retry state and a new explicit approval. This pilot command has no batch or automatic re-arm mode.
 
+### Prepared LULU pilot — September 7, 2026; no execution authorization
+
+The [saved read-only preview](INGESTION-RECOVERY-pilot-LULU-2026-09-07.json)
+successfully revalidated LULU's cached September 3, 2026 10-Q, accession
+`0001397187-26-000127`, against the live read-only filing snapshot and original
+manifest. It contains 178 chunks and exactly 59,717 header-inclusive embedding
+input tokens. Source bytes, parser/splitter settings and the final payload hash
+matched. No provider was constructed, no embeddings dispatched and no database
+rows or retry settings changed.
+
+The official [text-embedding-3-small model page](https://developers.openai.com/api/docs/models/text-embedding-3-small),
+checked September 7, 2026, lists $0.02 per million input tokens. At that supplied
+rate, this preview reserves **$0.00119434 USD** if dispatched. The proposed hard
+limits are **59,717 tokens and $0.002 USD**, for this one embedding dispatch,
+with automatic retries disabled. The full 339-filing audited payload would
+arithmetically cost $0.68501816 at that rate, but it is outside this pilot and
+has neither an execution plan nor approval. These figures exclude generation,
+other services and tax and are not provider-billed usage.
+
+The preview plan ID is
+`b03e799701fff59b57c87b8bc43ae36b5cf9f04d0d734a2730a43d5eda36c04a`.
+Its budget fields describe a proposed limit, not permission to spend. Current
+account credit and rate-limit eligibility remain unverified; the old quota
+failure does not establish current access. The optional recovery-ledger migration
+is still unapplied. Separate approval must cover that setup and this one filing
+before execution. Revalidate the exact plan immediately before any approved run;
+a changed snapshot, source or configuration requires a new reviewable preview.
+
 ## Reviewable recovery sequence — not executed
 
 1. **Prepare controls without spending.** Generate and review the read-only manifest and single-entry preview above, including source gaps and exact token counts. The cap, quota stop, durable pilot executor and atomic retry guard are implemented and tested with fake providers/storage. Its ledger migration remains unapplied.
