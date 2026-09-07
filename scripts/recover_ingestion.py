@@ -120,7 +120,7 @@ def prepare_plan(connection, *, manifest: dict, manifest_id: str, entry_id: str,
         planner_row[key] = date.fromisoformat(planner_row[key]) if planner_row[key] else None
     refreshed = planner.build_manifest([planner_row], audit_id=manifest["audit_id"], cache_dir=cache_dir)
     if refreshed["settings"] != manifest["settings"]:
-        raise RecoveryBlocked("The embedding model, dimensions, parser, splitter or chunk settings changed since the audit.")
+        raise RecoveryBlocked("The embedding model, dimensions, parser, fiscal headers, splitter or chunk settings changed since the audit.")
     source = refreshed["entries"][0]
     keys = ("source_url", "cache_bytes", "content_sha256", "source_verified", "chunks", "embedding_input_tokens")
     if any(source[key] != entry[key] for key in keys) or source["unavailable_reason"]:
@@ -135,7 +135,7 @@ def prepare_plan(connection, *, manifest: dict, manifest_id: str, entry_id: str,
     documents = SectionAwareSplitter().split_filing(
         split_items(html_to_text(html), entry["form"]), company=entry["name"], form=entry["form"],
         report_date=entry["report_date"], filing_date=entry["filing_date"],
-        fiscal_label=fiscal_label_for(entry["form"], planner_row["report_date"], entry["fiscal_year_end"]),
+        fiscal_label=fiscal_label_for(entry["form"], planner_row["report_date"], entry["fiscal_year_end"], source_html=html, cik=entry["cik"]),
     )
     texts = tuple(embedding_input(document) for document in documents)
     tokens = sum(count_tokens(text) for text in texts)

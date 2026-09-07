@@ -88,12 +88,13 @@ def inspect_cached_source(row: dict, cache_dir: Path, *, tokenize: bool, max_cac
         if not tokenize:
             result["unavailable_reason"] = "tokenization omitted by the selected filing limit"
             return result
-        text = html_to_text(content.decode("utf-8", errors="replace"))
+        html = content.decode("utf-8")
+        text = html_to_text(html)
         documents = SectionAwareSplitter().split_filing(
             split_items(text, row["form"]), company=row["name"], form=row["form"],
             report_date=str(row["report_date"]) if row.get("report_date") else None,
             filing_date=str(row["filing_date"]),
-            fiscal_label=fiscal_label_for(row["form"], row.get("report_date"), row.get("fiscal_year_end")),
+            fiscal_label=fiscal_label_for(row["form"], row.get("report_date"), row.get("fiscal_year_end"), source_html=html, cik=row["cik"]),
         )
         if not documents:
             result["unavailable_reason"] = "cached source produced no indexable chunks"
@@ -137,6 +138,7 @@ def build_manifest(rows, *, audit_id: str, cache_dir: Path, tokenize_limit: int 
                          "child_tokens": settings.child_chunk_tokens, "overlap_tokens": settings.child_overlap_tokens,
                          "parent_tokens": settings.parent_window_tokens,
                          "parser_sha256": hashlib.sha256((PROJECT_ROOT / "fa/parse.py").read_bytes()).hexdigest(),
+                         "fiscal_header_sha256": hashlib.sha256((PROJECT_ROOT / "fa/ingest.py").read_bytes()).hexdigest(),
                          "splitter_sha256": hashlib.sha256((PROJECT_ROOT / "fa/chunking.py").read_bytes()).hexdigest()}
     manifest = {"schema_version": 1, "audit_id": audit_id.strip(),
                 "scope": "latest registered original 10-K and 10-Q per CIK; status other than ingested",

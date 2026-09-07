@@ -10,15 +10,17 @@ from __future__ import annotations
 import hashlib
 import logging
 import math
+import re
 from collections.abc import Sequence
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from urllib.parse import urlparse
 
+from bs4 import BeautifulSoup
 from langchain_core.embeddings import Embeddings
 from pgvector import Vector
 
-from fa import facts, fiscal
+from fa import facts
 from fa.chunking import SectionAwareSplitter, embedding_input
 from fa.config import settings
 from fa.db import connect
@@ -135,17 +137,130 @@ def upsert_company(conn, cik: int, ticker: str, name: str,
     )
 
 
-def fiscal_label_for(form: str, report_date, fiscal_year_end: str | None) -> str | None:
-    """The filer's own name for a report period: "Q3 FY2026" or "FY2025".
+def _namespace(node, prefix: str) -> str | None:
+    """Resolve the QName at its own element, including local namespace overrides."""
+    for parent in (node, *node.parents):
+        value = parent.attrs.get(f"xmlns:{prefix}") if getattr(parent, "attrs", None) else None
+        if value is not None:
+            return value
+    return None
 
-    Only annual and quarterly reports carry one; an 8-K's report date is the
-    event date, not a period end.
-    """
-    month = fiscal.fiscal_year_end_month(fiscal_year_end)
-    if not month or not report_date or not str(form).startswith(("10-K", "10-Q")):
+
+def _source_period_end(node) -> date | None:
+    text = node.get_text(" ", strip=True)
+    transform = node.get("format")
+    if not transform:
+        try:
+            parsed = date.fromisoformat(text)
+            return parsed if parsed.isoformat() == text else None
+        except ValueError:
+            return None
+    prefix, _, name = transform.partition(":")
+    namespace = _namespace(node, prefix)
+    if not namespace or not re.fullmatch(r"https?://www\.xbrl\.org/inlineXBRL/transformation/\d{4}-\d{2}-\d{2}", namespace):
         return None
-    year, quarter = fiscal.fiscal_label(report_date, month)
-    return f"FY{year}" if str(form).startswith("10-K") else f"Q{quarter} FY{year}"
+    formats = {"date-monthname-day-year-en": ("%B %d, %Y", "%b %d, %Y"),
+               "datemonthdayyearen": ("%B %d, %Y", "%b %d, %Y"),
+               "date-month-day-year": ("%m/%d/%Y", "%m-%d-%Y")}.get(name, ())
+    for pattern in formats:
+        try:
+            return datetime.strptime(text, pattern).date()
+        except ValueError:
+            pass
+    return None
+
+
+def _fiscal_context_matches(context, cik: int, report_end: date) -> bool:
+    # Dimensional or duplicate contexts cannot establish the issuer-wide report focus.
+    if any(parent.name in {"del", "s", "strike"} for parent in (context, *context.parents)):
+        return False
+    tags = list(context.find_all(True))
+    if any(tag.name.rsplit(":", 1)[-1] in {"segment", "scenario", "explicitmember", "typedmember"} for tag in tags):
+        return False
+    children = context.find_all(True, recursive=False)
+    if sorted(tag.name for tag in children) != ["xbrli:entity", "xbrli:period"]:
+        return False
+    entity = next(tag for tag in children if tag.name == "xbrli:entity")
+    period = next(tag for tag in children if tag.name == "xbrli:period")
+    identifiers = entity.find_all(True, recursive=False)
+    dates = period.find_all(True, recursive=False)
+    if len(identifiers) != 1 or identifiers[0].name != "xbrli:identifier":
+        return False
+    if sorted(tag.name for tag in dates) not in (["xbrli:enddate", "xbrli:startdate"], ["xbrli:instant"]):
+        return False
+    identifier = identifiers[0]
+    end = next(tag for tag in dates if tag.name in {"xbrli:enddate", "xbrli:instant"})
+    for node in dates:
+        try:
+            parsed = date.fromisoformat(node.get_text(strip=True))
+        except ValueError:
+            return False
+        if parsed.isoformat() != node.get_text(strip=True) or parsed > report_end:
+            return False
+    return (all(_namespace(tag, "xbrli") == "http://www.xbrl.org/2003/instance" for tag in (context, entity, period, identifier, *dates))
+            and identifier.get("scheme") in {"http://www.sec.gov/CIK", "https://www.sec.gov/CIK"}
+            and re.fullmatch(r"[0-9]{1,10}", identifier.get_text(strip=True)) is not None
+            and int(identifier.get_text(strip=True)) == cik
+            and end.get_text(strip=True) == report_end.isoformat())
+
+
+def fiscal_label_for(form: str, report_date, fiscal_year_end: str | None = None,
+                     *, source_html: str | None = None, cik: int | None = None) -> str | None:
+    """Name only a fiscal focus explicitly bound to this filing's source context.
+
+    The old fiscal_year_end parameter is retained for call compatibility, but
+    month arithmetic cannot prove the issuer's year convention. Missing proof
+    leaves the existing chunk header's exact report end visible without a FY.
+    """
+    if (form not in {"10-K", "10-K/A", "10-Q", "10-Q/A"} or not source_html
+            or type(cik) is not int or not 0 < cik < 10_000_000_000):
+        return None
+    try:
+        report_end = date.fromisoformat(str(report_date))
+    except (TypeError, ValueError):
+        return None
+    if str(report_date) != report_end.isoformat():
+        return None
+    soup = BeautifulSoup(source_html, "html.parser")
+    contexts = {}
+    for context in soup.find_all("xbrli:context"):
+        contexts.setdefault(context.get("id"), []).append(context)
+    fields = {"DocumentFiscalYearFocus", "DocumentFiscalPeriodFocus", "DocumentPeriodEndDate", "DocumentType"}
+    grouped = {}
+    for node in soup.find_all(attrs={"name": True}):
+        prefix, _, field = node["name"].partition(":")
+        if field not in fields:
+            continue
+        namespace = _namespace(node, prefix)
+        if not namespace or not re.fullmatch(r"https?://xbrl\.sec\.gov/dei/\d{4}(?:-\d{2}-\d{2})?", namespace):
+            continue
+        context_id = node.get("contextref")
+        matches = contexts.get(context_id, [])
+        if len(matches) != 1 or not _fiscal_context_matches(matches[0], cik, report_end):
+            continue
+        values = grouped.setdefault(context_id, {})
+        inline_prefix, _, inline_name = node.name.partition(":")
+        valid = (inline_name == "nonnumeric"
+                 and _namespace(node, inline_prefix) in {"http://www.xbrl.org/2013/inlineXBRL", "http://www.xbrl.org/2008/inlineXBRL"}
+                 and not any(key in node.attrs for key in ("continuedat", "xsi:nil", "escape"))
+                 and not any(child.name.rsplit(":", 1)[-1] in {"exclude", "nonnumeric", "nonfraction"} for child in node.find_all(True))
+                 and not any(parent.name in {"del", "s", "strike"} for parent in (node, *node.parents)))
+        value = (_source_period_end(node) if field == "DocumentPeriodEndDate" else node.get_text(" ", strip=True)) if valid else None
+        if field != "DocumentPeriodEndDate" and node.get("format"):
+            value = None
+        values.setdefault(field, set()).add(value)
+    labels = set()
+    for values in grouped.values():
+        if set(values) != fields or any(len(value) != 1 or None in value for value in values.values()):
+            return None
+        year, focus, end, source_form = (next(iter(values[field])) for field in (
+            "DocumentFiscalYearFocus", "DocumentFiscalPeriodFocus", "DocumentPeriodEndDate", "DocumentType"))
+        if (not re.fullmatch(r"[0-9]{4}", year) or not 1900 <= int(year) <= 2200
+                or end != report_end or source_form != form
+                or focus not in ({"FY"} if form.startswith("10-K") else {"Q1", "Q2", "Q3"})):
+            return None
+        labels.add(f"FY{year}" if focus == "FY" else f"{focus} FY{year}")
+    return next(iter(labels)) if len(labels) == 1 else None
 
 
 def register_filing(conn, cik: int, filing: dict) -> bool:
@@ -231,7 +346,7 @@ def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
         sections, company=company, form=form,
         report_date=str(report_date) if report_date else None,
         filing_date=str(filing_date),
-        fiscal_label=fiscal_label_for(form, report_date, fiscal_year_end))
+        fiscal_label=fiscal_label_for(form, report_date, fiscal_year_end, source_html=html, cik=cik))
     if not documents:
         raise IngestionIntegrityError("filing parser produced no indexable chunks")
     embedding_texts = [embedding_input(d) for d in documents]

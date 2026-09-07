@@ -472,3 +472,21 @@ def test_cli_defaults_to_a_read_only_preview_without_constructing_a_provider(set
     result = json.loads(capsys.readouterr().out)
     assert result["execute"] is False and "default_transaction_read_only=on" in options[0]
     assert setup.connection.ledger == {} and all(query.startswith("select") for query in setup.connection.events)
+
+
+def test_recovery_uses_the_same_source_dei_header_in_preview_and_fake_dispatch(setup):
+    from tests.test_ingest_fidelity import fiscal_source
+    source = fiscal_source(cik=setup.row["cik"], end=str(setup.row["report_date"]), year=2027)
+    _cache(setup.directory, setup.row, content=source.encode())
+    setup.manifest.update(planner.build_manifest([setup.row], audit_id="new-header-audit", cache_dir=setup.directory))
+    plan = setup.prepare()
+    result = execute(setup)
+    assert result["status"] == "succeeded" and all("Q2 FY2027" in text for text in plan.texts) and tuple(setup.calls[0]) == plan.texts
+
+
+def test_a_manifest_from_the_previous_fiscal_header_implementation_requires_a_fresh_audit(setup):
+    setup.manifest["settings"].pop("fiscal_header_sha256")
+    setup.manifest["manifest_id"] = planner._digest({key: value for key, value in setup.manifest.items() if key not in {"manifest_id", "generated_at"}})
+    with pytest.raises(recovery.RecoveryBlocked, match="fiscal headers"):
+        setup.prepare()
+    assert setup.calls == [] and setup.connection.ledger == {}

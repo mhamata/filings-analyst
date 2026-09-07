@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from datetime import date
 
+import pytest
+
 from fa.chunking import SectionAwareSplitter, count_tokens, make_header
 from fa.ingest import fiscal_label_for
 from fa.parse import Section, html_to_text
@@ -44,12 +46,67 @@ def test_headers_carry_the_fiscal_label_and_subsection():
         "Apple Inc. | 10-Q (period ended 2026-06-27) | PI-2: MD&A")
 
 
-def test_fiscal_labels_follow_the_filers_calendar():
-    assert fiscal_label_for("10-Q", date(2026, 6, 27), "0926") == "Q3 FY2026"
-    assert fiscal_label_for("10-K", date(2025, 9, 27), "0927") == "FY2025"
-    assert fiscal_label_for("10-Q", date(2025, 9, 30), "0630") == "Q1 FY2026"
-    assert fiscal_label_for("8-K", date(2026, 7, 30), "0926") is None
-    assert fiscal_label_for("10-Q", date(2026, 6, 27), None) is None
+def fiscal_source(*, year=2026, focus="Q2", end="2026-08-02", cik=1397187, form="10-Q"):
+    return f'''<html xmlns:dei="http://xbrl.sec.gov/dei/2026"
+        xmlns:xbrli="http://www.xbrl.org/2003/instance"
+        xmlns:ix="http://www.xbrl.org/2013/inlineXBRL"
+        xmlns:ixt="http://www.xbrl.org/inlineXBRL/transformation/2020-02-12">
+        <body><ix:hidden>
+        <xbrli:context id="current"><xbrli:entity><xbrli:identifier scheme="http://www.sec.gov/CIK">{cik:010d}</xbrli:identifier></xbrli:entity>
+        <xbrli:period><xbrli:startDate>2026-02-02</xbrli:startDate><xbrli:endDate>{end}</xbrli:endDate></xbrli:period></xbrli:context>
+        <ix:nonNumeric name="dei:DocumentFiscalYearFocus" contextRef="current">{year}</ix:nonNumeric>
+        <ix:nonNumeric name="dei:DocumentFiscalPeriodFocus" contextRef="current">{focus}</ix:nonNumeric>
+        <ix:nonNumeric name="dei:DocumentPeriodEndDate" contextRef="current">{end}</ix:nonNumeric>
+        <ix:nonNumeric name="dei:DocumentType" contextRef="current">{form}</ix:nonNumeric>
+        </ix:hidden><p>Revenue rose from 100 to 120 million.</p></body></html>'''
+
+
+@pytest.mark.parametrize("year", [2026, 2027])
+def test_fiscal_headers_follow_the_printed_issuer_year_for_the_same_end(year):
+    assert fiscal_label_for("10-Q", date(2026, 8, 2), "0131", source_html=fiscal_source(year=year), cik=1397187) == f"Q2 FY{year}"
+
+
+def test_annual_headers_use_only_the_source_fy_focus():
+    source = fiscal_source(focus="FY", form="10-K")
+    assert fiscal_label_for("10-K", date(2026, 8, 2), source_html=source, cik=1397187) == "FY2026"
+
+
+def test_the_actual_inline_month_name_transform_keeps_the_exact_report_end():
+    source = fiscal_source().replace('name="dei:DocumentPeriodEndDate" contextRef="current">2026-08-02',
+        'name="dei:DocumentPeriodEndDate" contextRef="current" format="ixt:date-monthname-day-year-en">August 2, 2026')
+    assert fiscal_label_for("10-Q", date(2026, 8, 2), source_html=source, cik=1397187) == "Q2 FY2026"
+
+
+@pytest.mark.parametrize("change", [
+    {"cik": 42}, {"end": "2026-08-03"}, {"year": "unknown"}, {"focus": "Q4"}, {"form": "10-K"},
+])
+def test_unbound_or_invalid_source_focus_does_not_name_a_fiscal_header(change):
+    assert fiscal_label_for("10-Q", date(2026, 8, 2), "0131", source_html=fiscal_source(**change), cik=1397187) is None
+
+
+@pytest.mark.parametrize("old,new", [
+    ('<ix:nonNumeric name="dei:DocumentFiscalYearFocus" contextRef="current">2026</ix:nonNumeric>', ''),
+    ('name="dei:DocumentFiscalYearFocus" contextRef="current"', 'name="dei:DocumentFiscalYearFocus" contextRef="other"'),
+    ('</xbrli:entity>', '<xbrli:segment><xbrldi:explicitMember>Other</xbrldi:explicitMember></xbrli:segment></xbrli:entity>'),
+    ('</ix:hidden>', '<ix:nonNumeric name="dei:DocumentFiscalYearFocus" contextRef="current">2027</ix:nonNumeric></ix:hidden>'),
+    ('http://xbrl.sec.gov/dei/2026', 'https://example.test/dei/2026'),
+    ('name="dei:DocumentFiscalYearFocus"', 'continuedAt="continuation" name="dei:DocumentFiscalYearFocus"'),
+    ('<ix:nonNumeric name="dei:DocumentFiscalYearFocus"', '<del><ix:nonNumeric name="dei:DocumentFiscalYearFocus"'),
+])
+def test_missing_conflicting_or_unsupported_dei_context_never_invents_a_header(old, new):
+    assert fiscal_label_for("10-Q", date(2026, 8, 2), "0131", source_html=fiscal_source().replace(old, new), cik=1397187) is None
+
+
+def test_duplicate_context_ids_are_not_resolved_by_document_order():
+    source = fiscal_source().replace('</ix:hidden>', '<xbrli:context id="current"></xbrli:context></ix:hidden>')
+    assert fiscal_label_for("10-Q", date(2026, 8, 2), source_html=source, cik=1397187) is None
+
+
+@pytest.mark.parametrize("form", ["10-Q", "10-K", "8-K"])
+def test_missing_verified_source_leaves_the_existing_exact_date_header(form):
+    label = fiscal_label_for(form, date(2026, 8, 2), "0131")
+    header = make_header("Issuer", form, "2026-08-02", "2026-09-03", "Item 1", fiscal_label=label)
+    assert label is None and "FY" not in header
 
 
 def test_chunks_record_the_subsection_heading_in_force():
@@ -140,3 +197,20 @@ def test_tier2_quotes_relink_to_the_new_chunk_that_holds_them():
 
     assert relinked == [{"id": 1, "chunk_id": 10, "start": 10, "end": 51}]
     assert [fact["id"] for fact in unlinked] == [2]
+
+
+@pytest.mark.parametrize("old,new", [
+    ('<xbrli:startDate>2026-02-02</xbrli:startDate>', '<xbrli:startDate>2027-02-02</xbrli:startDate>'),
+    ('<xbrli:startDate>2026-02-02</xbrli:startDate>', '<xbrli:startDate>not-a-date</xbrli:startDate>'),
+    ('<xbrli:period>', '<other><xbrli:period>'),
+    ('<xbrli:identifier ', '<other><xbrli:identifier '),
+    ('>2026</ix:nonNumeric>', '><ix:exclude>2026</ix:exclude></ix:nonNumeric>'),
+    ('xmlns:xbrli="http://www.xbrl.org/2003/instance"', 'xmlns:xbrli="https://example.test/instance"'),
+])
+def test_malformed_context_geometry_and_excluded_text_cannot_establish_fiscal_focus(old, new):
+    assert fiscal_label_for("10-Q", date(2026, 8, 2), source_html=fiscal_source().replace(old, new), cik=1397187) is None
+
+
+def test_a_withdrawn_source_context_cannot_validate_visible_focus_fields():
+    source = fiscal_source().replace('<xbrli:context id="current">', '<del><xbrli:context id="current">').replace('</xbrli:context>', '</xbrli:context></del>')
+    assert fiscal_label_for("10-Q", date(2026, 8, 2), source_html=source, cik=1397187) is None

@@ -82,3 +82,16 @@ def test_successful_filings_and_amendments_are_not_part_of_latest_original_recov
                                       audit_id="audit-one", cache_dir=tmp_path)
 
     assert manifest["entries"] == []
+
+
+def test_fiscal_header_implementation_is_part_of_the_audited_payload_identity(tmp_path):
+    manifest = planner.build_manifest([_row()], audit_id="header-version", cache_dir=tmp_path)
+    assert manifest["settings"]["fiscal_header_sha256"] == hashlib.sha256((planner.PROJECT_ROOT / "fa/ingest.py").read_bytes()).hexdigest()
+
+
+def test_invalid_utf8_is_unavailable_in_the_planner_before_an_executor_could_reject_it(tmp_path):
+    row = _row()
+    _cache(tmp_path, row, content=b"<html>Revenue \xff</html>")
+    manifest = planner.build_manifest([row], audit_id="invalid-encoding", cache_dir=tmp_path)
+    entry = manifest["entries"][0]
+    assert entry["embedding_input_tokens"] is None and "UnicodeDecodeError" in entry["unavailable_reason"]
