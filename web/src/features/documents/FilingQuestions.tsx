@@ -12,6 +12,11 @@ export function askFilings(scope: FilingScope, question: string): void {
   void useChatStore.getState().ask(question, { ticker: scope.ticker, filingScope: scope });
 }
 
+export function askFilingBrief(scope: FilingScope): void {
+  const selected = scope.accessions.length > 1 ? "filings" : "filing";
+  askFilings(scope, `Prepare a concise filing brief for ${scope.ticker} using only the selected ${selected}: describe the main disclosures, management's explanation, and material risks or uncertainties, with exact sources. State any gaps in the available indexed passages. Do not invent comparisons or figures.`);
+}
+
 export function selectedPassageContext(passage: string): string {
   let excerpt = passage.slice(0, 450);
   // Leave room for the full user question even when source text needs JSON
@@ -38,6 +43,7 @@ export function FilingQuestions({ ticker, accessions, passage }: { ticker: strin
     {!supported && <p className="source-note">Questions limited to selected filings require the updated server.</p>}
     <form onSubmit={submit}><label>Your filing question<textarea maxLength={1200} value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="What does management say changed, and what remains uncertain?" /></label>
       <div className="document-controls"><button type="submit" disabled={!supported || !question.trim() || streaming}>Ask selected filing{plural ? "s" : ""}</button>
-      <button type="button" disabled={!supported || streaming} onClick={() => askFilings(scope, `Prepare a concise filing brief for ${ticker} using only the selected ${plural ? "filings" : "filing"}: describe the main disclosures, management's explanation, and material risks or uncertainties, with exact sources. State any gaps in the available indexed passages. Do not invent comparisons or figures.`)}>Brief {plural ? "these filings" : "this filing"}</button></div>
+      {/* The navigator and reader use the same exact-filing briefing action. */}
+      <button type="button" disabled={!supported || streaming} onClick={() => askFilingBrief(scope)}>Brief {plural ? "these filings" : "this filing"}</button></div>
     </form></details>;
 }

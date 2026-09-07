@@ -4,26 +4,47 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+const filingQuery = vi.hoisted(() => ({ data: undefined as { filings: { form: string; accession: string; filed: string; date: string }[] } | undefined }));
+
 vi.mock("../src/api/queries", () => {
   const idle = () => ({ data: undefined, isError: false, isLoading: false, dataUpdatedAt: 0 });
   return {
     useIngested: () => ({ data: ["AAPL"], isError: false, isLoading: false, dataUpdatedAt: 0 }),
     useCompany: () => ({ data: { name: "Apple Inc." }, isError: false, isLoading: false, dataUpdatedAt: 0 }),
-    useFilings: idle,
+    useFilings: () => filingQuery,
     useFeed: idle,
   };
 });
 
 import { Navigator } from "../src/features/console/Navigator";
 import { useAppStore } from "../src/state/store";
+import { useChatStore } from "../src/state/chat";
+import { useDocumentStore } from "../src/features/documents/state";
 
 beforeEach(() => {
   useAppStore.setState({ ticker: "AAPL", watchlist: ["AAPL", "MSFT"] });
+  useChatStore.getState().reset();
+  filingQuery.data = undefined;
 });
 
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("Navigator watchlist", () => {
+  it("opens the Business section of the selected company's annual filing", () => {
+    render(<Navigator />);
+    fireEvent.click(screen.getByRole("button", { name: "Business" }));
+    expect(useDocumentStore.getState().target).toEqual({ ticker: "AAPL", form: "10-K", item: "1" });
+  });
+
+  it("briefs the exact selected filing through the normal scoped question path", () => {
+    const ask = vi.spyOn(useChatStore.getState(), "ask").mockResolvedValue(undefined);
+    useChatStore.setState({ filingScopeSupported: true });
+    filingQuery.data = { filings: [{ form: "10-K", accession: "0000320193-25-000079", filed: "2025-10-31", date: "Oct 31, 2025" }] };
+    render(<Navigator />);
+    fireEvent.click(screen.getByRole("button", { name: "Brief AAPL 10-K filed 2025-10-31" }));
+    expect(ask).toHaveBeenCalledWith(expect.stringContaining("using only the selected filing"), { ticker: "AAPL", filingScope: { ticker: "AAPL", accessions: ["0000320193-25-000079"] } });
+  });
+
   it("picks a symbol with a real button and marks the console symbol as current", () => {
     render(<Navigator />);
     const apple = screen.getByRole("button", { name: "Show AAPL in the console" });
