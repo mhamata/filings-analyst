@@ -13,6 +13,9 @@ export function documentTargetForCitation(citation: Citation): DocumentTarget | 
   const span = citation.evidence_span;
   const chunkId = firstId(citation.chunk_id) ?? firstId(citation.chunk_ids) ?? firstId(span?.chunk_ids);
   const item = citation.section?.match(/^(?:Item\s+)?((?:PI{1,3}-)?\d+(?:\.\d+)?[A-Z]?)(?:\b|$)/i)?.[1];
+  const blockId = typeof citation.reader_block === "string" && citation.reader_block.length <= 160 ? citation.reader_block : undefined;
+  const offset = typeof citation.reader_offset === "number" && Number.isSafeInteger(citation.reader_offset) && citation.reader_offset >= 0 ? citation.reader_offset : undefined;
   return { ticker: citation.ticker, accession: citation.accession, item,
-    documentId: firstId(citation.document_id) ?? firstId(span?.document_id), chunkId };
+    documentId: firstId(citation.document_id) ?? firstId(span?.document_id), chunkId,
+    ...(blockId ? { blockId, offset: offset ?? 0 } : {}) };
 }

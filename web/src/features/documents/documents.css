@@ -34,3 +34,6 @@
   .document-controls label { flex: 1; min-width: 130px; }
   .document-controls { gap: 8px; }
 }
+.passage-actions { font-size:11px; margin:6px 0; color:var(--muted); }
+.passage-actions summary { cursor:pointer; }
+.passage-actions .document-controls { margin:6px 0; }

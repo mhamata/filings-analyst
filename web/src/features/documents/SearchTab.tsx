@@ -3,6 +3,7 @@ import { useAppStore } from "../../state/store";
 import { useFilingSearch } from "./queries";
 import { openDocument, useSearchStore, type SearchScope } from "./state";
 import { SourceLink } from "./SourceLink";
+import { PassageActions, searchCitation } from "./PassageActions";
 import "./documents.css";
 
 export function SearchTab() {
@@ -38,6 +39,7 @@ export function SearchTab() {
           <p>{hit.snippet}</p>
           <div className="document-controls"><button onClick={() => openDocument({ ticker: hit.filing.ticker, accession: hit.filing.accession, documentId: hit.filing.document_id, item: hit.section_label, chunkId: hit.chunk_id })}>Read passage in filing</button><SourceLink url={hit.filing.source_url} /></div>
           <small className="muted">{hit.filing.company} · {hit.filing.accession}</small>
+          <PassageActions citation={searchCitation(hit)} synthetic={data.is_synthetic} />
         </article>)}</div>
         {(offset > 0 || data.has_more) && <div className="document-controls pagination"><button disabled={!offset} onClick={() => useSearchStore.setState({ offset: Math.max(0, offset - data.limit) })}>Previous results</button><span>Results {offset + (data.results.length ? 1 : 0)}–{offset + data.results.length}</span><button disabled={!data.has_more} onClick={() => useSearchStore.setState({ offset: offset + data.limit })}>Next results</button></div>}
       </>}

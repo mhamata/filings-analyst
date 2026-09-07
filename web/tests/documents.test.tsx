@@ -11,6 +11,8 @@ import { documentTargetForCitation } from "../src/features/documents/fromCitatio
 import { openDocument, useDocumentStore, useSearchStore } from "../src/features/documents/state";
 import { useAppStore } from "../src/state/store";
 import { useChatStore } from "../src/state/chat";
+import { readerCitation, searchCitation } from "../src/features/documents/PassageActions";
+import { useResearchStore } from "../src/features/research/store";
 
 const filing = { ticker: "AAPL", company: "Apple Inc.", cik: 320193, accession: "0000320193-25-000079", form: "10-K", filing_date: "2025-10-31", report_date: "2025-09-27", document_id: 7, filename: "aapl.htm", doc_type: "10-K", source_url: "https://www.sec.gov/Archives/example.htm" };
 const documentData: DocumentOut = {
@@ -38,6 +40,24 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("source browsing", () => {
+  it("retains a verified original paragraph position even when it has no indexed chunk", () => {
+    const source = readerCitation({ ...documentData, offset: 200 }, { ...documentData.blocks[0], id: "p-245", chunk_ids: [] });
+    expect(documentTargetForCitation(source)).toMatchObject({ ticker: "AAPL", accession: filing.accession, documentId: 7, item: "1A", blockId: "p-245", offset: 200 });
+  });
+  it("pins the exact source passage and preserves its company when the console changes", () => {
+    useResearchStore.setState({ pins: [], storageError: null });
+    useAppStore.setState({ ticker: "MSFT" });
+    render(<DocumentTab />);
+    fireEvent.click(screen.getByText("Passage actions", { exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: "Pin passage" }));
+    const pin = useResearchStore.getState().pins.at(-1)!;
+    expect([pin.ticker, pin.bundle.citations[0].accession, pin.bundle.citations[0].evidence_span?.text]).toEqual(["AAPL", filing.accession, documentData.blocks[0].text]);
+  });
+  it("labels a saved search excerpt and keeps its exact chunk destination", () => {
+    const citation = searchCitation(searchData.results[0]);
+    expect(citation.header).toContain("Search excerpt");
+    expect(documentTargetForCitation(citation)).toMatchObject({ ticker: "AAPL", accession: filing.accession, chunkId: 80 });
+  });
   it("preserves the actual exhibit chunk when opening a narrative citation", () => {
     expect(documentTargetForCitation({ n: 1, ticker: "AAPL", accession: filing.accession, section: "Item 2.02", chunk_ids: [80, 81] })).toMatchObject({ ticker: "AAPL", accession: filing.accession, item: "2.02", chunkId: 80 });
     expect(documentTargetForCitation({ n: 1, ticker: "AAPL", accession: filing.accession, evidence_span: { chunk_ids: [90] } })?.chunkId).toBe(90);

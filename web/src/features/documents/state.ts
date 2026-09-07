@@ -10,6 +10,7 @@ export interface DocumentTarget {
   documentId?: number;
   chunkId?: number;
   offset?: number;
+  blockId?: string;
 }
 
 export const useDocumentStore = create<{ target: DocumentTarget | null; setTarget: (target: DocumentTarget) => void }>()((set) => ({

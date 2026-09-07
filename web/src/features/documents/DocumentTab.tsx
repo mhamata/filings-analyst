@@ -4,6 +4,7 @@ import { useDocument } from "./queries";
 import { useDocumentStore, type DocumentTarget } from "./state";
 import { SourceLink } from "./SourceLink";
 import type { DocumentBlock, DocumentOut } from "./models";
+import { PassageActions, readerCitation } from "./PassageActions";
 import "./documents.css";
 
 function MarkedText({ text, term }: { text: string; term: string }) {
@@ -35,15 +36,15 @@ function Reader({ data, target }: { data: DocumentOut; target: DocumentTarget })
   const matches = find.trim() ? data.blocks.filter((block) => block.text.toLocaleLowerCase().includes(find.trim().toLocaleLowerCase())) : [];
   const selected = matches[match % Math.max(1, matches.length)]?.id;
   // Freeze the resolved accession before moving between sections or pages.
-  const exact: DocumentTarget = { ...target, ticker: data.filing.ticker, accession: data.filing.accession, documentId: data.filing.document_id, item: data.selected_section, chunkId: undefined };
+  const exact: DocumentTarget = { ...target, ticker: data.filing.ticker, accession: data.filing.accession, documentId: data.filing.document_id, item: data.selected_section, chunkId: undefined, blockId: undefined };
   const move = (patch: Partial<DocumentTarget>) => setTarget({ ...exact, offset: 0, ...patch });
   useEffect(() => {
-    const anchor = data.focus_anchor;
+    const anchor = target.blockId ?? data.focus_anchor;
     const block = anchor ? Array.from(content.current?.querySelectorAll<HTMLElement>("[data-block]") ?? []).find((element) => element.dataset.block === anchor) : null;
     if (!block) return;
     block.focus({ preventScroll: true });
     block.scrollIntoView?.({ block: "center", behavior: "auto" });
-  }, [data]);
+  }, [data, target.blockId]);
   useEffect(() => {
     // Typing in Find scrolls to the match while keeping the input focused.
     // Source-opening focus is handled separately above.
@@ -63,7 +64,7 @@ function Reader({ data, target }: { data: DocumentOut; target: DocumentTarget })
     {target.chunkId && !data.focus_anchor && <p className="source-note">An exact position for the cited passage is unavailable in this document view. Use the source link to check the original filing.</p>}
     <div ref={content} className="document-content" aria-label="Filing content">
       {!data.blocks.length && <p className="document-empty">This section has no readable content in the available source.</p>}
-      {data.blocks.map((block) => <section key={block.id} data-block={block.id} tabIndex={-1} aria-label={`Filing block ${block.id}`} className={`document-block ${block.id === (selected ?? data.focus_anchor) ? "focused" : ""}`}><Block block={block} term={find || (block.id === data.focus_anchor ? data.focus_text ?? "" : "")} /></section>)}
+      {data.blocks.map((block) => <section key={block.id} data-block={block.id} tabIndex={-1} aria-label={`Filing block ${block.id}`} className={`document-block ${block.id === (selected ?? target.blockId ?? data.focus_anchor) ? "focused" : ""}`}><Block block={block} term={find || (block.id === data.focus_anchor ? data.focus_text ?? "" : "")} /><PassageActions citation={readerCitation(data, block)} synthetic={data.is_synthetic} /></section>)}
     </div>
     <div className="document-controls pagination"><button disabled={data.offset === 0} onClick={() => move({ offset: Math.max(0, data.offset - data.limit) })}>Previous page</button><span>Blocks {data.offset + (data.blocks.length ? 1 : 0)}–{data.offset + data.blocks.length} of {data.total_blocks}</span><button disabled={!data.has_more} onClick={() => move({ offset: data.offset + data.limit })}>Next page</button></div>
   </>;
