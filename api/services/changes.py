@@ -49,10 +49,45 @@ def _risk_chunks(connection, filing: FilingIdentity) -> list[dict]:
     """, (filing.document_id, filing.accession, MAX_CHUNKS + 1))
 
 
-def _demo_pair(ticker: str) -> tuple[list[FilingIdentity], list[list[dict]]]:
+def _selected_live_pair(connection, ticker: str, accession: str) -> list[FilingIdentity]:
+    """An older reader selection cannot silently become the latest filing pair."""
+    selected = documents._live_filing(connection, ticker, accession, None)
+    if selected["form"] != "10-K" or selected.get("report_date") is None:
+        raise LookupError("Select an indexed 10-K with a fiscal period to compare its risk headings.")
+    primary = next((document for document in documents._live_documents(connection, accession)
+                    if document["doc_type"] == "primary"), None)
+    if primary is None:
+        raise LookupError("The selected annual report has no indexed primary document.")
+    pair = [documents._identity(selected, primary, synthetic=False)]
+    rows = documents._query(connection, f"""
+        select co.ticker, co.name as company, co.cik, f.accession, f.form,
+               f.filing_date, f.report_date, d.id as document_id, d.filename, d.doc_type, d.url
+        from filings f join companies co on co.cik = f.cik
+        join documents d on d.accession = f.accession and d.doc_type = 'primary'
+        where f.cik = {documents._COMPANY_CIK} and f.form = '10-K'
+          and f.status = 'ingested' and f.report_date < %s and f.filing_date <= %s
+        order by f.report_date desc, f.filing_date desc, f.accession desc, d.id asc limit 1
+    """, (ticker, ticker, selected["report_date"], selected["filing_date"]))
+    for row in rows:
+        pair.append(documents._identity(
+            {key: row[key] for key in ("ticker", "company", "cik", "accession", "form", "filing_date", "report_date")},
+            dict(id=row["document_id"], filename=row["filename"], doc_type=row["doc_type"], url=row["url"]),
+            synthetic=False))
+    return pair
+
+
+def _demo_pair(ticker: str, accession: str | None = None) -> tuple[list[FilingIdentity], list[list[dict]]]:
     sources = sorted((source for source in documents._demo_sources()
                       if source[0]["ticker"] == ticker and source[0]["form"] == "10-K"),
-                     key=lambda source: source[0]["report_date"], reverse=True)[:2]
+                     key=lambda source: source[0]["report_date"], reverse=True)
+    if accession is not None:
+        selected = next((source for source in sources if source[0]["accession"] == accession), None)
+        if selected is None:
+            raise LookupError("The selected annual report is unavailable for this company.")
+        sources = [selected, *(source for source in sources
+            if source[0]["report_date"] < selected[0]["report_date"]
+            and source[0]["filing_date"] <= selected[0]["filing_date"])]
+    sources = sources[:2]
     pair = [documents._identity(filing, document, synthetic=True) for filing, document, _text, _chunks in sources]
     chunks = [[chunk for chunk in values if chunk["section_label"] == "1A"]
               for _filing, _document, _text, values in sources]
@@ -97,20 +132,21 @@ def _compare(latest: FilingIdentity, prior: FilingIdentity,
     return rows, counts
 
 
-def changes_view(ticker: str) -> ChangesOut:
+def changes_view(ticker: str, accession: str | None = None) -> ChangesOut:
     synthetic = runtime.runtime_status().effective_mode is runtime.AppMode.DEMO
     if synthetic:
-        pair, chunk_sets = _demo_pair(ticker)
+        pair, chunk_sets = _demo_pair(ticker, accession) if accession else _demo_pair(ticker)
     else:
         runtime.require_live_backend("filing changes")
         with documents._connection() as connection:
-            pair = _live_pair(connection, ticker)
+            pair = _selected_live_pair(connection, ticker, accession) if accession else _live_pair(connection, ticker)
             chunk_sets = [_risk_chunks(connection, filing) for filing in pair]
     result = ChangesOut(ticker=ticker, latest=pair[0] if pair else None, prior=pair[1] if len(pair) > 1 else None,
         comparison_available=False, reason="insufficient_filings", counts=None, rows=[],
         source="DEMO · SYNTHETIC" if synthetic else "SEC · INDEXED HEADINGS", is_synthetic=synthetic,
         availability=runtime.Availability.DEGRADED, coverage="synthetic" if synthetic else "indexed_headings",
-        message="Changes need two indexed 10-Ks for different fiscal periods.", method=METHOD)
+        message=("No earlier indexed annual fiscal period is available for this selected filing." if accession else
+                 "Changes need two indexed 10-Ks for different fiscal periods."), method=METHOD)
     if len(pair) < 2:
         return result
     if any(len(chunks) > MAX_CHUNKS for chunks in chunk_sets):
@@ -126,4 +162,6 @@ def changes_view(ticker: str) -> ChangesOut:
     return result.model_copy(update={"comparison_available": True, "reason": "ready", "counts": counts, "rows": rows,
         "availability": runtime.Availability.HEALTHY,
         "message": ("Synthetic heading changes for demonstrating the workspace; not real SEC disclosures." if synthetic else
-                    "Compared the two latest indexed 10-K fiscal periods using their available Item 1A passages. Counts describe extracted heading candidates only; indexed text may be incomplete.")})
+                    ("Compared the selected 10-K with the preceding indexed fiscal period filed by its filing date. " if accession else
+                     "Compared the two latest indexed 10-K fiscal periods. ") +
+                    "Counts describe extracted Item 1A heading candidates only; indexed text may be incomplete and intervening filings may be missing.")})

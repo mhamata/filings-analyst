@@ -42,3 +42,6 @@
 .filing-questions label { display: grid; gap: 7px; }
 .filing-questions textarea { width: 100%; min-height: 80px; padding: 9px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 5px; resize: vertical; }
 .filing-questions .mono { overflow-wrap: anywhere; }
+.reader-comparison { border: 1px solid var(--border); border-radius: 6px; padding: 10px; margin: 12px 0; overflow-wrap: anywhere; }
+.reader-comparison-pair { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.reader-comparison .changes-list { max-height: 540px; overflow: auto; margin-bottom: 12px; }

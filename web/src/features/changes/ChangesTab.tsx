@@ -6,7 +6,7 @@ import { useChangesView } from "./state";
 import { useChanges } from "./useChanges";
 import "./changes.css";
 
-function SourceHeading({ heading, ticker, side }: { heading: ChangeHeading; ticker: string; side: "Latest" | "Prior" }) {
+function SourceHeading({ heading, ticker, side }: { heading: ChangeHeading; ticker: string; side: "Latest" | "Selected" | "Prior" }) {
   return <div className="change-passage">
     <span className="change-side">{side} filing</span>
     <p>{heading.text}</p>
@@ -17,13 +17,13 @@ function SourceHeading({ heading, ticker, side }: { heading: ChangeHeading; tick
   </div>;
 }
 
-function ChangeCard({ row, ticker }: { row: ChangeRow; ticker: string }) {
+export function ChangeCard({ row, ticker, latestLabel = "Latest" }: { row: ChangeRow; ticker: string; latestLabel?: "Latest" | "Selected" }) {
   return <article className={`change-card change-${row.status}`} aria-label={changeLabels[row.status]}>
     <header><h3>{changeLabels[row.status]}</h3>{row.similarity !== null && row.similarity !== undefined &&
       <span className="change-overlap">{Math.round(row.similarity * 100)}% word overlap</span>}</header>
     <div className={`change-passages${row.prior && row.latest ? " change-pair" : ""}`}>
       {row.prior && <SourceHeading heading={row.prior} ticker={ticker} side="Prior" />}
-      {row.latest && <SourceHeading heading={row.latest} ticker={ticker} side="Latest" />}
+      {row.latest && <SourceHeading heading={row.latest} ticker={ticker} side={latestLabel} />}
     </div>
   </article>;
 }

@@ -37,6 +37,25 @@ def test_demo_comparison_uses_two_different_exact_fiscal_periods(changes_client)
         "demo-AAPL-10-K-2025", "demo-AAPL-10-K-2024")
 
 
+def test_selecting_the_oldest_filing_never_substitutes_the_latest_pair(changes_client):
+    result = changes_client.get("/api/companies/AAPL/changes", params={"accession": "demo-AAPL-10-K-2024"}).json()
+
+    assert (result["latest"]["accession"], result["prior"], result["counts"]) == (
+        "demo-AAPL-10-K-2024", None, None)
+
+
+def test_selected_filing_comparison_retains_both_exact_sources(changes_client):
+    result = changes_client.get("/api/companies/AAPL/changes", params={"accession": "demo-AAPL-10-K-2025"}).json()
+
+    assert {heading["accession"] for row in result["rows"] for side in ("latest", "prior")
+            if (heading := row[side])} == {"demo-AAPL-10-K-2025", "demo-AAPL-10-K-2024"}
+
+
+@pytest.mark.parametrize("accession", ["demo-MSFT-10-K-2025", "demo-AAPL-10-Q-2026", "demo-AAPL-10-K-1900"])
+def test_missing_or_wrong_company_annual_selection_is_not_substituted(changes_client, accession):
+    assert changes_client.get("/api/companies/AAPL/changes", params={"accession": accession}).status_code == 404
+
+
 def test_every_comparison_heading_is_present_in_its_exact_reader_source(changes_client):
     result = changes_client.get("/api/companies/AAPL/changes").json()
     verified = []
