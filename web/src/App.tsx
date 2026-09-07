@@ -157,14 +157,16 @@ export default function App() {
             <rect x="6.4" y="4" width="3.2" height="11" rx="1" fill="var(--accent)" opacity="0.75" />
             <rect x="11.8" y="1" width="3.2" height="14" rx="1" fill="var(--accent)" opacity="0.5" />
           </svg>
-          FILINGS<span className="dot">·</span>ANALYST
+          <span className="brand-wordmark" aria-hidden="true">FILINGS<span className="dot">·</span>ANALYST</span>
         </div>
         <SymbolSearch />
         <div className="cmd-right">
           {modePill}
           <button type="button" className="keychip" title="OpenAI key (bring your own key)" aria-expanded={settingsOpen} onClick={toggleSettings}>{keyChip}</button>
-          <button type="button" className="iconbtn" title="Toggle theme (T)" aria-label="Toggle theme" onClick={toggleTheme}>◐</button>
-          <button type="button" className="iconbtn" title="Toggle density (D)" aria-label="Toggle density" onClick={toggleDensity}>▤</button>
+          {/* These duplicate appearance shortcuts yield room to phone search;
+              their controls remain available in Settings and through hotkeys. */}
+          <button type="button" className="iconbtn header-appearance" title="Toggle theme (T)" aria-label="Toggle theme" onClick={toggleTheme}>◐</button>
+          <button type="button" className="iconbtn header-appearance" title="Toggle density (D)" aria-label="Toggle density" onClick={toggleDensity}>▤</button>
           <button type="button" className="iconbtn" title="Show or hide the evidence pane (E)" aria-label="Show or hide the evidence pane" onClick={toggleEvidencePane}>▥</button>
           <button type="button" className="iconbtn" title="Settings" aria-label="Settings" aria-expanded={settingsOpen} onClick={toggleSettings}>⚙</button>
           <button type="button" className="iconbtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" aria-expanded={helpOpen} onClick={() => setHelpOpen(true)}>?</button>
