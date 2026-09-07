@@ -10,7 +10,8 @@ router = APIRouter(prefix="/api/health", tags=["health"])
 
 
 @router.get("/live", response_model=LiveOut)
-def live() -> LiveOut:
+async def live() -> LiveOut:
+    # Answers on the event loop: a saturated thread pool must not fail the platform check.
     return LiveOut()
 
 

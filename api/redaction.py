@@ -2,9 +2,11 @@
 
 A visitor's OpenAI key arrives in the ``X-OpenAI-Key`` header, is used for
 that request and forgotten. Nothing should log it, but a stray exception
-message or a debug line could; so the log record factory rewrites anything
-that looks like an OpenAI key before any handler sees it. Installing at the
-factory covers uvicorn's access and error loggers too.
+message, a traceback or a debug line could; so the log record factory
+rewrites anything that looks like an OpenAI key before any handler sees
+it, and the formatter's output (which is where a traceback's text first
+exists) is rewritten once more. Installing at the factory and the base
+formatter covers uvicorn's access and error loggers too.
 """
 from __future__ import annotations
 
@@ -31,7 +33,7 @@ def _redact_value(value):
 
 
 def install() -> None:
-    """Wrap the log record factory once per process."""
+    """Wrap the log record factory and the base formatter once per process."""
     global _installed
     if _installed:
         return
@@ -46,4 +48,13 @@ def install() -> None:
         return record
 
     logging.setLogRecordFactory(factory)
+
+    original_format = logging.Formatter.format
+
+    def format_redacted(self: logging.Formatter, record: logging.LogRecord) -> str:
+        # Tracebacks, stack info and reprs of arbitrary objects only become
+        # text here; the factory could not see them.
+        return redact(original_format(self, record))
+
+    logging.Formatter.format = format_redacted  # type: ignore[method-assign]
     _installed = True

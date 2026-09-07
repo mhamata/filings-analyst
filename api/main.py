@@ -7,23 +7,35 @@ caches are per process, so capacity scales by machines, as with Streamlit.
 """
 from __future__ import annotations
 
+import asyncio
+import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 import anyio
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.utils import is_body_allowed_for_status_code
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.middleware.body_limit import RequestBodyLimitMiddleware
 
 from api import redaction, runtime, session, sse
 from api.routes import (answers, companies, console, filings, health, ingest, keys, market,
                         runtime as runtime_routes, symbols)
 
+log = logging.getLogger(__name__)
+
 THREAD_LIMIT = int(os.environ.get("API_THREAD_LIMIT", "32"))
+# A question is at most 2,000 characters and a rating comment 1,000; nothing legitimate is larger.
+MAX_BODY_BYTES = 64 * 1024
+# How long a stopping process waits for in-flight answers and ingestions.
+DRAIN_TIMEOUT_SECONDS = float(os.environ.get("API_DRAIN_TIMEOUT", "90"))
+INTERNAL_ERROR_MESSAGE = "Something went wrong on the server. Please retry."
+INVALID_REQUEST_MESSAGE = "The request could not be accepted."
 STATIC_DIR = Path(os.environ.get("WEB_DIST", "web/dist"))
 
 
@@ -38,12 +50,21 @@ async def lifespan(app: FastAPI):
     except Exception:
         pass
     yield
+    # A reserved, billed question or an ingestion holding filing claims
+    # finishes before the loop goes away; uvicorn's graceful timeout and
+    # the platform's kill timeout must allow for it.
+    try:
+        await asyncio.wait_for(sse.drain_detached(), timeout=DRAIN_TIMEOUT_SECONDS)
+    except asyncio.TimeoutError:
+        log.warning("detached workers still running after %.0fs; shutting down anyway",
+                    DRAIN_TIMEOUT_SECONDS)
 
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Filings Analyst API", version="0.1.0", lifespan=lifespan,
                   docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
     app.add_middleware(GZipMiddleware, minimum_size=1024)
+    app.add_middleware(RequestBodyLimitMiddleware, max_body_size=MAX_BODY_BYTES)
     # Every visitor gets the session cookie on first contact; keys never reach the logs.
     app.middleware("http")(session.session_middleware)
     redaction.install()
@@ -55,7 +76,22 @@ def create_app() -> FastAPI:
 
     @app.exception_handler(LookupError)
     async def not_found(_request: Request, error: LookupError) -> JSONResponse:
+        # Services raise a bare LookupError for an unknown symbol. A KeyError
+        # or IndexError is a bug, not a miss: it stays a 500 and its text
+        # (internal key names) stays on the server.
+        if type(error) is not LookupError:
+            log.error("unhandled %s in a route", type(error).__name__)
+            return JSONResponse(status_code=500, content={"error": {
+                "code": "internal_error", "message": INTERNAL_ERROR_MESSAGE}})
         return JSONResponse(status_code=404, content={"error": {"code": "not_found", "message": str(error)}})
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(_request: Request, error: RequestValidationError) -> JSONResponse:
+        # The default handler echoes the offending input; the fields are enough.
+        fields = [{"loc": [str(part) for part in item.get("loc", [])],
+                   "message": str(item.get("msg", ""))} for item in error.errors()]
+        return JSONResponse(status_code=422, content={"error": {
+            "code": "invalid_request", "message": INVALID_REQUEST_MESSAGE, "fields": fields}})
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(_request: Request, error: StarletteHTTPException) -> Response:

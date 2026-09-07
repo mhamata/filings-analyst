@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 
 from api import deps, runtime, session
 from api.main import app
-from api.services import console, keys
+from api.services import console, ingest as ingest_service, keys
 
 CSRF = {"X-Requested-With": "filings-analyst"}
 CONVERSATION = "conv-12345678"
@@ -42,14 +42,20 @@ def anyio_backend() -> str:
 
 @pytest.fixture(autouse=True)
 def _fresh_state():
-    """The quota, the key-check limiter and the caches are process singletons."""
-    session.quota.clear()
-    keys.limiter.clear()
-    console.clear_caches()
-    deps.reset()
+    """The quota, the budgets, the limiters and the caches are process singletons."""
+    _clear_singletons()
     yield
+    _clear_singletons()
+
+
+def _clear_singletons() -> None:
     session.quota.clear()
+    session.free_retries.clear()
+    session.query_owners.clear()
+    session.write_limiter.clear()
     keys.limiter.clear()
+    keys.global_limiter.clear()
+    ingest_service.slots.clear()
     console.clear_caches()
     deps.reset()
 
@@ -59,6 +65,7 @@ def demo_client(monkeypatch):
     monkeypatch.setenv("APP_MODE", "demo")
     monkeypatch.delenv("ALLOW_PUBLIC_INGEST", raising=False)
     with TestClient(app) as client:
+        client.get("/api/health/live")  # the SPA's first request mints the session cookie
         yield client
 
 
@@ -86,6 +93,7 @@ def live(monkeypatch):
 @pytest.fixture
 def live_client(live):
     with TestClient(app) as client:
+        client.get("/api/health/live")  # the SPA's first request mints the session cookie
         yield client
 
 
@@ -152,6 +160,22 @@ def ask(client: TestClient, question: str = "What was Apple's revenue last quart
     status, text = stream_text(client, "/api/answers", body, headers)
     assert status == 200, text
     return parse_frames(text)
+
+
+def session_id_of(client: TestClient) -> str:
+    """The session the client's cookie names; a GET mints it when absent."""
+    token = client.cookies.get(session.SESSION_COOKIE)
+    if not token:
+        client.get("/api/runtime")
+        token = client.cookies.get(session.SESSION_COOKIE)
+    session_id = session.parse_token(token)
+    assert session_id, "the client holds no valid session cookie"
+    return session_id
+
+
+def own_query(client: TestClient, query_id: int) -> None:
+    """Register ``query_id`` as asked by the client's session."""
+    session.query_owners.remember(session_id_of(client), query_id)
 
 
 def events_of(frames: list[tuple[str, Any]]) -> list[str]:

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 from collections.abc import Callable
 from typing import Any
 
@@ -19,6 +20,20 @@ from fastapi.responses import StreamingResponse
 from api.streaming import EventQueue
 
 log = logging.getLogger(__name__)
+
+# Detached workers get their own thread budget so a burst of long ingestions
+# or answers never starves the request pool every sync route (and the
+# platform health check) runs on. The pipeline's own answer semaphore is 8.
+WORKER_LIMIT = int(os.environ.get("API_WORKER_LIMIT", "12"))
+_worker_limiter: anyio.CapacityLimiter | None = None
+
+
+def worker_limiter() -> anyio.CapacityLimiter:
+    """Created lazily: a CapacityLimiter binds to the running event loop."""
+    global _worker_limiter
+    if _worker_limiter is None:
+        _worker_limiter = anyio.CapacityLimiter(WORKER_LIMIT)
+    return _worker_limiter
 
 
 class EventStreamResponse(StreamingResponse):
@@ -41,13 +56,14 @@ def _settle(task: asyncio.Task) -> None:
     if error is not None:
         # The workers catch everything themselves; this is a last resort so a
         # bug never surfaces as "Task exception was never retrieved" at exit.
-        log.error("detached worker raised %s", type(error).__name__)
+        # Redaction is installed, so the traceback is safe to keep.
+        log.error("detached worker raised %s", type(error).__name__, exc_info=error)
 
 
 def run_detached(function: Callable[..., Any], *args: Any) -> asyncio.Task:
     """Run ``function(*args)`` in a worker thread as a task the caller does
     not await. Closing the stream generator leaves it running."""
-    task = asyncio.create_task(anyio.to_thread.run_sync(function, *args))
+    task = asyncio.create_task(anyio.to_thread.run_sync(function, *args, limiter=worker_limiter()))
     _detached.add(task)
     task.add_done_callback(_settle)
     return task
@@ -58,6 +74,14 @@ async def drain_detached() -> None:
     pending = list(_detached)
     if pending:
         await asyncio.gather(*pending, return_exceptions=True)
+
+
+def safe_close(queue: EventQueue) -> None:
+    """``queue.close`` from a worker thread after the loop may have gone."""
+    try:
+        queue.close()
+    except RuntimeError:
+        return
 
 
 def safe_put(queue: EventQueue, event: str, data: Any) -> None:

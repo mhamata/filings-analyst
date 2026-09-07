@@ -20,12 +20,21 @@ _FORM_TITLES = {
 
 
 @cached(ttl=86400, maxsize=1)
+def _fetch_directory() -> dict[str, dict]:
+    # Raises when EDGAR is unreachable so the failure is never cached for a day.
+    return EdgarClient().ticker_map()
+
+
 def ticker_directory() -> dict[str, dict]:
-    """Every listed ticker EDGAR knows: {ticker: {cik, name}}. Empty if offline."""
+    """Every listed ticker EDGAR knows: {ticker: {cik, name}}. Empty if offline,
+    and retried on the next call rather than remembered."""
     try:
-        return EdgarClient().ticker_map()
+        return _fetch_directory()
     except Exception:
         return {}
+
+
+ticker_directory.clear = _fetch_directory.clear  # type: ignore[attr-defined]
 
 
 def _pretty_date(iso_date: str) -> str:

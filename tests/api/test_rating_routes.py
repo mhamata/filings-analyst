@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from tests.api.conftest import CSRF
+from tests.api.conftest import CSRF, own_query
 
 RATING = "/api/answers/77/rating"
 BACKGROUND = "/api/answers/77/background-rating"
@@ -34,12 +34,14 @@ def test_a_comment_over_the_cap_is_a_400_naming_the_cap(demo_client):
 
 
 def test_demo_mode_saves_nothing(demo_client):
+    own_query(demo_client, 77)
     assert demo_client.post(RATING, json={"value": -1, "reason": "unclear"}, headers=CSRF).json() == {"saved": False}
     assert demo_client.post(RATING, json={"value": 1}, headers=CSRF).json() == {"saved": False}
     assert demo_client.post(BACKGROUND, json={"value": 1}, headers=CSRF).json() == {"saved": False}
 
 
 def test_live_ratings_reach_the_backend_normalized(live, live_client):
+    own_query(live_client, 77)
     calls = []
 
     def rate(query_id, value, *, reason=None, comment=None):
@@ -58,6 +60,7 @@ def test_live_ratings_reach_the_backend_normalized(live, live_client):
 
 
 def test_a_backend_value_error_is_a_400_carrying_its_message(live, live_client):
+    own_query(live_client, 77)
     def rate(query_id, value, *, reason=None, comment=None):
         raise ValueError("rating value must be -1 or 1")
 
@@ -70,6 +73,7 @@ def test_a_backend_value_error_is_a_400_carrying_its_message(live, live_client):
 
 
 def test_a_backend_failure_is_not_saved_and_not_an_error(live, live_client):
+    own_query(live_client, 77)
     def rate(query_id, value, *, reason=None, comment=None):
         raise RuntimeError("database down")
 
@@ -79,6 +83,7 @@ def test_a_backend_failure_is_not_saved_and_not_an_error(live, live_client):
 
 
 def test_background_ratings_are_recorded_live_and_shrugged_off_on_failure(live, live_client):
+    own_query(live_client, 77)
     recorded = []
     live(SimpleNamespace(record_background_rating=lambda query_id, value: recorded.append((query_id, value))))
     assert live_client.post(BACKGROUND, json={"value": -1}, headers=CSRF).json() == {"saved": True}

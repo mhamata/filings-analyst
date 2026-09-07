@@ -7,11 +7,9 @@ the endpoint from becoming a key-checking oracle.
 """
 from __future__ import annotations
 
-import threading
-import time
-
 import requests
-from cachetools import TTLCache
+
+from api.limits import RateLimiter
 
 OPENAI_MODELS_URL = "https://api.openai.com/v1/models"
 VERIFY_TIMEOUT_SECONDS = 8
@@ -52,34 +50,9 @@ def validate(key: str) -> tuple[bool, str]:
     return False, UNEXPECTED_STATUS_MESSAGE.format(status=response.status_code)
 
 
-class RateLimiter:
-    """At most ``calls`` checks per ``window`` seconds per session, as a
-    sliding window of call times. Entries expire with the window, so the
-    store stays bounded without a sweeper."""
+GLOBAL_LIMIT_CALLS = 60
+GLOBAL_KEY = "all-sessions"
 
-    def __init__(self, calls: int = RATE_LIMIT_CALLS, window: float = RATE_LIMIT_WINDOW_SECONDS,
-                 maxsize: int = 100_000) -> None:
-        self.calls = calls
-        self.window = window
-        self._stamps: TTLCache[str, list[float]] = TTLCache(maxsize=maxsize, ttl=window)
-        self._lock = threading.Lock()
-
-    def allow(self, session_id: str, now: float | None = None) -> bool:
-        """Record one call and say whether it is within the limit."""
-        moment = time.monotonic() if now is None else now
-        with self._lock:
-            recent = [stamp for stamp in self._stamps.get(session_id, [])
-                      if moment - stamp < self.window]
-            if len(recent) >= self.calls:
-                self._stamps[session_id] = recent
-                return False
-            recent.append(moment)
-            self._stamps[session_id] = recent
-            return True
-
-    def clear(self) -> None:
-        with self._lock:
-            self._stamps.clear()
-
-
-limiter = RateLimiter()
+limiter = RateLimiter(RATE_LIMIT_CALLS, RATE_LIMIT_WINDOW_SECONDS)
+# Across every session: a fleet of cookie-less clients still shares one ceiling.
+global_limiter = RateLimiter(GLOBAL_LIMIT_CALLS, RATE_LIMIT_WINDOW_SECONDS)

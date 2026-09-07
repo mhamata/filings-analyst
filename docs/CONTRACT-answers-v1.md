@@ -278,3 +278,34 @@ network), rating validation (bad reason 400, comment cap), ingest gates.
 `tests/test_entity_and_web_card.py`. The presentation of a fixed demo result
 is exported to `tests/fixtures/answer_rendering.json` and asserted by Vitest
 so the React card renders the same words.
+
+## 9. Hardening rules (after the 2026-09-07 review)
+
+- The `fa_session` cookie value is `<id>.<hmac>` signed with `SESSION_SECRET`
+  (a per-process secret when unset); an unsigned or tampered value is
+  replaced. `POST /api/keys/validate` refuses a request that has no
+  established session (`400 session_required`), allows 5 checks a minute per
+  session and 60 a minute per process.
+- `charge: false` is honoured only against a token the previous answer
+  granted (its `next_actions` offered `retry` or `switch_ticker`); otherwise
+  the question is charged like any other. `done.charged` tells the client.
+- Ratings and background ratings land only on `query_id`s the session asked
+  (`404 unknown_query` otherwise) and, like console views and ingests, are
+  limited to 30 writes a minute per session. Console views for symbols the
+  directory does not know are not recorded.
+- Ingest: a visitor key is checked for shape and verified with OpenAI before
+  any filing is touched (`error api_key_invalid`); at most
+  `PUBLIC_INGEST_MAX_CONCURRENT` (2) public ingestions run at once and one
+  per symbol (`error ingest_busy`); the ticker path is at most 12 characters.
+- Detached workers run under their own thread budget (`API_WORKER_LIMIT`, 12)
+  so they never starve request handling or the health check; a stopping
+  process waits `API_DRAIN_TIMEOUT` (90 s) for them. Every worker ends with
+  exactly one terminal frame even if building it raises.
+- Bodies are limited to 64 KB (413); validation errors and unexpected
+  `KeyError`s wear the flat envelope without echoing input or internals;
+  `report.sources[].url` passes the sec.gov allowlist like citations. Log
+  formatting redacts keys in tracebacks as well as messages.
+- Known consequence: the pipeline's own daily reservation is keyed on the
+  hashed `session:conversation_id`, so on operator-funded deployments it
+  resets per conversation; the in-memory session quota does not. BYOK
+  deployments (the shipped configuration) key that reservation on the key.

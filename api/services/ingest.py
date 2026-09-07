@@ -8,13 +8,17 @@ each filing commits on its own, and the claims it holds must be released.
 from __future__ import annotations
 
 import logging
+import os
+import threading
 from collections.abc import AsyncIterator, Mapping
 from typing import Any
 
+import anyio
+
 from api import runtime, streaming
 from api.runtime import DataUnavailable
-from api.services import console
-from api.sse import run_detached, safe_put
+from api.services import console, keys
+from api.sse import run_detached, safe_close, safe_put
 from api.streaming import EventQueue
 
 log = logging.getLogger(__name__)
@@ -26,6 +30,45 @@ FAILED_MESSAGE = "Ingestion could not be completed. Retry later or contact the o
 WORKING_DETAIL = "Fetching filings, loading XBRL facts, embedding sections. A minute or three."
 WORKING_LABEL = "Ingesting {ticker}"
 DONE_LABEL = "Ingested {filings} filings, {chunks:,} chunks, {facts:,} facts"
+BUSY_MESSAGE = "Ingestion is busy; try again in a few minutes."
+DUPLICATE_MESSAGE = "Ingestion of {ticker} is already running; check back in a few minutes."
+PUBLIC_INGEST_MAX_CONCURRENT = int(os.environ.get("PUBLIC_INGEST_MAX_CONCURRENT", "2"))
+
+
+class IngestSlots:
+    """A few public ingestions at a time, one per company: each holds a
+    worker thread and EDGAR budget for minutes, and a repeat for the same
+    symbol would only fight the first one for filing claims."""
+
+    def __init__(self, limit: int = PUBLIC_INGEST_MAX_CONCURRENT) -> None:
+        self.limit = max(1, limit)
+        self._running: set[str] = set()
+        self._lock = threading.Lock()
+
+    def acquire(self, ticker: str) -> str:
+        """``ok``, ``duplicate`` (this symbol is running) or ``busy`` (no slot)."""
+        with self._lock:
+            if ticker in self._running:
+                return "duplicate"
+            if len(self._running) >= self.limit:
+                return "busy"
+            self._running.add(ticker)
+            return "ok"
+
+    def release(self, ticker: str) -> None:
+        with self._lock:
+            self._running.discard(ticker)
+
+    def running(self) -> set[str]:
+        with self._lock:
+            return set(self._running)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._running.clear()
+
+
+slots = IngestSlots()
 
 
 def _int(value: Any) -> int:
@@ -85,14 +128,14 @@ def run_ingest(backend: Any, ticker: str, api_key: str | None, queue: EventQueue
     """Worker thread entry point: ingest, report, close. Never raises."""
     try:
         result = backend.ingest(ticker, api_key=api_key)
-    except Exception as error:
-        # The type only: an upstream message could echo a key.
-        log.warning("ingestion of %s raised %s", ticker, type(error).__name__)
-        safe_put(queue, "error", {"error_code": "ingest_failed", "message": FAILED_MESSAGE})
-    else:
         safe_put(queue, "done", sanitized_result(result, ticker))
+    except Exception as error:
+        # The type only in the message; redaction covers the traceback.
+        log.warning("ingestion of %s raised %s", ticker, type(error).__name__, exc_info=error)
+        safe_put(queue, "error", {"error_code": "ingest_failed", "message": FAILED_MESSAGE})
     finally:
-        queue.close()
+        slots.release(ticker)
+        safe_close(queue)
 
 
 def _keepalive(value: float | None) -> float:
@@ -107,6 +150,19 @@ async def stream(ticker: str, *, backend: Any, api_key: str | None,
     if runtime.require_user_key() and not api_key:
         yield streaming.frame("error", {"error_code": "api_key_required",
                                         "message": KEY_REQUIRED_MESSAGE})
+        return
+    if api_key:
+        # A key that OpenAI rejects would mark every pending filing failed
+        # for good; one models call settles it before any filing is touched.
+        ok, message = ((False, keys.FORMAT_MESSAGE) if not keys.looks_like_key(api_key)
+                       else await anyio.to_thread.run_sync(keys.validate, api_key))
+        if not ok:
+            yield streaming.frame("error", {"error_code": "api_key_invalid", "message": message})
+            return
+    slot = slots.acquire(ticker)
+    if slot != "ok":
+        message = DUPLICATE_MESSAGE.format(ticker=ticker) if slot == "duplicate" else BUSY_MESSAGE
+        yield streaming.frame("error", {"error_code": "ingest_busy", "message": message})
         return
     queue = EventQueue()
     queue.put("status", {"label": WORKING_LABEL.format(ticker=ticker), "detail": WORKING_DETAIL})

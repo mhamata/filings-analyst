@@ -59,6 +59,17 @@ def _feedback(body: RatingIn) -> tuple[str | None, str | None]:
     return reason, comment
 
 
+UNKNOWN_QUERY_MESSAGE = "This session did not ask that question."
+
+
+def _owned(identity: session.Identity, query_id: int) -> None:
+    """Feedback lands only on questions this session asked."""
+    session.require_write_budget(identity)
+    if not session.query_owners.owns(identity.session_id, query_id):
+        raise HTTPException(status_code=404, detail={"error": {"code": "unknown_query",
+                                                               "message": UNKNOWN_QUERY_MESSAGE}})
+
+
 def _live_backend():
     """The backend when live data is ready, else None (demo: nothing to save)."""
     backend = deps.backend()
@@ -68,9 +79,12 @@ def _live_backend():
 
 
 @router.post("/{query_id}/rating", response_model=SavedOut,
-             responses={400: {"model": ErrorOut}, 403: {"model": ErrorOut}})
-def rate(query_id: int, body: RatingIn) -> SavedOut:
+             responses={400: {"model": ErrorOut}, 403: {"model": ErrorOut}, 404: {"model": ErrorOut},
+                        429: {"model": ErrorOut}})
+def rate(query_id: int, body: RatingIn,
+         identity: session.Identity = Depends(session.current_identity)) -> SavedOut:
     reason, comment = _feedback(body)
+    _owned(identity, query_id)
     backend = _live_backend()
     if backend is None:
         return SavedOut(saved=False)
@@ -84,8 +98,10 @@ def rate(query_id: int, body: RatingIn) -> SavedOut:
 
 
 @router.post("/{query_id}/background-rating", response_model=SavedOut,
-             responses={403: {"model": ErrorOut}})
-def rate_background(query_id: int, body: BackgroundRatingIn) -> SavedOut:
+             responses={403: {"model": ErrorOut}, 404: {"model": ErrorOut}, 429: {"model": ErrorOut}})
+def rate_background(query_id: int, body: BackgroundRatingIn,
+                    identity: session.Identity = Depends(session.current_identity)) -> SavedOut:
+    _owned(identity, query_id)
     backend = _live_backend()
     if backend is None:
         return SavedOut(saved=False)

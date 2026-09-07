@@ -15,11 +15,13 @@ import logging
 from collections.abc import AsyncIterator, Mapping
 from typing import Any
 
+import anyio
+
 from api import runtime, session, streaming
 from api.runtime import AppMode
 from api.schemas import AnswerRequest
 from api.services import console
-from api.sse import run_detached, safe_put
+from api.sse import run_detached, safe_close, safe_put
 from api.streaming import EventQueue
 from fa import demo_data
 from fa.present import chat, presentation
@@ -104,6 +106,31 @@ def sanitize_enrichment(enrichment: Any) -> dict | None:
     return clean
 
 
+def _safe_report(report: Any) -> dict | None:
+    """The report as built, except that its facts-table links pass the same
+    sec.gov allowlist as citations (rejected ones become null)."""
+    if not isinstance(report, Mapping):
+        return None
+    clean = dict(report)
+    sources = []
+    for row in clean.get("sources") or []:
+        if not isinstance(row, Mapping):
+            continue
+        safe = dict(row)
+        safe["url"] = safe_https_url(row.get("url"), expected_hosts=SEC_HOSTS)
+        sources.append(safe)
+    if "sources" in clean or sources:
+        clean["sources"] = sources
+    return clean
+
+
+def _offers_free_retry(result: Mapping) -> bool:
+    """A retry or console switch the answer itself suggested is free once."""
+    actions = result.get("next_actions") or []
+    return any(isinstance(action, Mapping) and action.get("kind") in ("retry", "switch_ticker")
+               for action in actions)
+
+
 def _tickers(result: Mapping, context_ticker: str | None) -> list[str]:
     raw = result.get("tickers")
     tickers = ([str(ticker).strip().upper() for ticker in raw if str(ticker).strip()]
@@ -126,6 +153,7 @@ def normalize_result(raw: Any, *, context_ticker: str | None, is_synthetic: bool
     result["citations"] = [_safe_citation(citation) for citation in (result.get("citations") or [])
                            if isinstance(citation, Mapping)]
     result["enrichment"] = sanitize_enrichment(result.get("enrichment"))
+    result["report"] = _safe_report(result.get("report"))
     result["usage"] = _usage_totals(result.get("usage"))
     result["tickers"] = _tickers(result, context_ticker)
     for key, default in RESULT_DEFAULTS.items():
@@ -252,7 +280,11 @@ class AnswerRun:
         safe_put(self.queue, "progress", {"words": self.words})
 
     def on_answer(self, partial: Mapping) -> None:
-        safe_put(self.queue, "answer", self._normalized(partial, charged=self.charged))
+        # The pipeline swallows callback errors; log here or the frame just vanishes.
+        try:
+            safe_put(self.queue, "answer", self._normalized(partial, charged=self.charged))
+        except Exception:
+            log.exception("the answer frame could not be built")
 
     def on_background(self, card: Mapping) -> None:
         safe_put(self.queue, "background", {"enrichment": sanitize_enrichment(card)})
@@ -278,7 +310,8 @@ class AnswerRun:
         self.charged = False
 
     def run(self, backend: Any) -> None:
-        """Worker thread entry point: call the pipeline, settle, close."""
+        """Worker thread entry point: call the pipeline, settle, close.
+        Exactly one terminal frame leaves, whatever raises."""
         try:
             final = backend.answer(
                 self.request.question, session_id=self._pipeline_session_id(),
@@ -286,17 +319,23 @@ class AnswerRun:
                 on_answer=self.on_answer, context_ticker=self.request.context_ticker,
                 enrich=self._enrich(), web_tiers=self.request.web_tiers,
                 on_background=self.on_background)
+            self._settle(final)
         except Exception as error:
-            # The type only: an upstream message could echo a key.
-            log.warning("answer pipeline raised %s", type(error).__name__)
+            # The type only in the message; redaction covers the traceback.
+            log.warning("answer pipeline raised %s", type(error).__name__, exc_info=error)
             self._refund()
             safe_put(self.queue, "error", dict(ANSWER_FAILED_EVENT))
-            self.queue.close()
-            return
-        if isinstance(final, Mapping) and chat.should_refund(final):
-            self._refund()
+        finally:
+            safe_close(self.queue)
+
+    def _settle(self, final: Any) -> None:
+        if isinstance(final, Mapping):
+            if chat.should_refund(final):
+                self._refund()
+            if _offers_free_retry(final):
+                session.free_retries.grant(self.session_id)
+            session.query_owners.remember(self.session_id, final.get("query_id"))
         safe_put(self.queue, "done", self._normalized(final, charged=self.charged))
-        self.queue.close()
 
 
 def _keepalive(value: float | None) -> float:
@@ -312,16 +351,23 @@ async def stream(request: AnswerRequest, *, session_id: str, api_key: str | None
     running on its detached worker and settles the quota on its own.
     """
     limit = runtime.question_limit()
-    charged = request.charge and session.quota.charge(session_id, limit)
-    if request.charge and not charged:
+    # A free re-ask is spent from a token the previous answer granted; a
+    # bare ``charge: false`` is charged like any other question.
+    free = not request.charge and session.free_retries.consume(session_id)
+    charged = False if free else session.quota.charge(session_id, limit)
+    if not free and not charged:
         yield streaming.frame("error", _quota_error(limit))
         return
-    if runtime.runtime_status().effective_mode is AppMode.DEMO:
-        for text in demo_frames(request, session_id=session_id, charged=charged, limit=limit):
+    # Readiness and the directory can touch Postgres or EDGAR: never on the loop.
+    status = await anyio.to_thread.run_sync(runtime.runtime_status)
+    if status.effective_mode is AppMode.DEMO:
+        frames = await anyio.to_thread.run_sync(
+            lambda: demo_frames(request, session_id=session_id, charged=charged, limit=limit))
+        for text in frames:
             yield text
         return
     try:
-        backend = runtime.require_live_backend("answer service")
+        backend = await anyio.to_thread.run_sync(runtime.require_live_backend, "answer service")
     except runtime.DataUnavailable:
         # Readiness was checked before the stream opened; this is the race.
         if charged:

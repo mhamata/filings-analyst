@@ -10,6 +10,8 @@ from types import SimpleNamespace
 import anyio
 import pytest
 
+from api.services import keys
+
 from api import sse, streaming
 from api.schemas import IngestResult
 from api.services import ingest as ingest_service
@@ -85,6 +87,8 @@ def test_an_unknown_ticker_is_a_404(public, live_client):
 
 def test_a_shared_deployment_needs_the_visitor_key(public, live_client, monkeypatch):
     monkeypatch.setenv("REQUIRE_USER_KEY", "1")
+    # A visitor key is verified with OpenAI before any filing is touched.
+    monkeypatch.setattr(keys, "validate", lambda key: (True, keys.VERIFIED_MESSAGE))
 
     status, text = stream_text(live_client, PATH)
     with_key = stream_text(live_client, PATH, headers={"X-OpenAI-Key": "sk-visitor-key-000000000000"})

@@ -88,7 +88,8 @@ def _install(live, fake: FakeAnswerBackend) -> FakeAnswerBackend:
 
 
 def _session_id(client) -> str:
-    return client.cookies.get("fa_session")
+    # The cookie carries a signed token; the quota is keyed by the id inside it.
+    return session.parse_token(client.cookies.get("fa_session"))
 
 
 # ------------------------------------------------------------------ order --
@@ -233,6 +234,8 @@ def test_a_refusal_route_gives_the_question_back(live, live_client):
 
 def test_a_free_retry_is_not_counted(live, live_client):
     _install(live, FakeAnswerBackend(FINAL))
+    # The previous answer offered the retry; the server holds the token.
+    session.free_retries.grant(_session_id(live_client))
 
     (done,) = only(ask(live_client, charge=False), "done")
 
