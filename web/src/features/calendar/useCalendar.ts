@@ -1,26 +1,41 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
 
 import { api } from "../../api/client";
 import { useRuntime } from "../../api/queries";
 import type { CalendarOut } from "./models";
 import { useAppStore } from "../../state/store";
 import { useCalendarView } from "./viewState";
-import { calendarCompanies } from "./trackedCompanies";
+import { useCalendarCompanyPage } from "./companySelection";
+import { pruneCalendarCompanyAnchors } from "./trackedCompanies";
 
 export function useCalendar() {
   const runtime = useRuntime();
   const watchlist = useAppStore((state) => state.watchlist);
-  const scope = useCalendarView((state) => state.scope);
-  const tracked = calendarCompanies(watchlist, scope);
-  const symbols = runtime.data?.is_synthetic || !tracked.length ? "" : tracked.join(",");
+  const runtimeKey = runtime.data ? `${runtime.data.mode}:${runtime.data.is_synthetic}` : "pending";
+  const companyPage = useCalendarCompanyPage(runtimeKey);
+  const symbols = [...companyPage.symbols].sort().join(",");
+  useEffect(() => {
+    const view = useCalendarView.getState();
+    // Check every saved group/mode on membership updates. The active page may
+    // stay identical while an inactive page's anchor disappears and returns.
+    const anchors = pruneCalendarCompanyAnchors(watchlist, view.companyAnchors);
+    const changed = runtimeKey !== "pending" && view.companySelectionIdentity !== companyPage.identity;
+    if (changed || anchors !== view.companyAnchors) useCalendarView.setState({ companyAnchors: anchors,
+      ...(changed ? { companySelectionIdentity: companyPage.identity, selectedWeek: null, focusEventId: null } : {}) });
+  }, [runtimeKey, companyPage.identity, watchlist]);
   // A runtime mode change creates a new cache entry; a prior demo response
   // must never be displayed under a live workspace badge.
   const query = useQuery({
-    queryKey: ["calendar", runtime.data?.mode, runtime.data?.is_synthetic, symbols],
-    queryFn: async () => {
-      const result = await api<CalendarOut>(`/api/calendar${symbols ? `?tickers=${encodeURIComponent(symbols)}` : ""}`);
+    queryKey: ["calendar", runtime.data?.mode, runtime.data?.is_synthetic, runtime.data?.availability, symbols],
+    queryFn: async ({ signal }) => {
+      const parameters = symbols ? `tickers=${encodeURIComponent(symbols)}` : "include_earnings=false";
+      const result = await api<CalendarOut>(`/api/calendar?${parameters}`, { signal });
       if (runtime.data && result.is_synthetic !== runtime.data.is_synthetic) {
         throw new Error("Calendar mode changed. Refresh the workspace to reload its data.");
+      }
+      if (result.earnings.some((event) => !companyPage.symbols.includes(event.ticker))) {
+        throw new Error("The earnings response does not match the selected companies. Retry this selection.");
       }
       return result;
     },
@@ -31,6 +46,8 @@ export function useCalendar() {
   });
   return {
     ...query,
+    data: runtime.isError || query.isError ? undefined : query.data,
+    runtimeKey, companyPage, runtimeSynthetic: runtime.data?.is_synthetic,
     isLoading: runtime.isLoading || query.isLoading,
     isError: runtime.isError || query.isError,
     error: runtime.error ?? query.error,

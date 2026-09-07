@@ -10,11 +10,14 @@ interface CalendarView {
   period: "upcoming" | "reported";
   selectedWeek: string | null;
   focusEventId: string | null;
+  companyAnchors: Record<string, string>;
+  companySelectionIdentity: string | null;
 }
 
 export const DEFAULT_CALENDAR_VIEW: CalendarView = {
   kind: "earnings", economicView: "schedule", scope: "watchlist", highOnly: false, savedOnly: false,
   period: "upcoming", selectedWeek: null, focusEventId: null,
+  companyAnchors: {}, companySelectionIdentity: null,
 };
 
 // Keep the research position when Calendar unmounts to open Ask or Report.

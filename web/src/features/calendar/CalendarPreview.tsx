@@ -3,6 +3,7 @@ import { useChatStore } from "../../state/chat";
 import { dateLabel, mondayOf, type CalendarKind, type CalendarOut } from "./models";
 import { useCalendar } from "./useCalendar";
 import { useCalendarView } from "./viewState";
+import { useCalendarCompanyPage } from "./companySelection";
 
 interface PreviewEvent { id: string; kind: CalendarKind; title: string; date: string; dateEnd?: string | null; time: string | null; status: string; ticker?: string }
 
@@ -19,13 +20,16 @@ export function upcomingPreview(data: CalendarOut, watchlist: string[]): Preview
 
 export function CalendarPreview() {
   const query = useCalendar();
-  const watchlist = useAppStore((state) => state.watchlist);
+  const companyPage = useCalendarCompanyPage(query.runtimeKey);
   const data = !query.isError && query.data?.availability !== "unavailable" ? query.data : undefined;
-  const events = data ? upcomingPreview(data, watchlist) : [];
+  const events = data ? upcomingPreview(data, companyPage.symbols) : [];
   const open = (event?: PreviewEvent) => {
     if (event && data) {
       if (event.ticker) useAppStore.getState().setTicker(event.ticker);
-      useCalendarView.setState({ kind: event.kind, economicView: "schedule", scope: "watchlist", highOnly: false, savedOnly: false, period: "upcoming",
+      // These candidates already belong to this page. Preserve its group and
+      // identity so a tracked-only company remains reachable after the jump.
+      useCalendarView.setState({ kind: event.kind, economicView: "schedule", scope: companyPage.scope, highOnly: false, savedOnly: false, period: "upcoming",
+        companySelectionIdentity: companyPage.identity,
         selectedWeek: mondayOf(event.date < data.as_of ? data.as_of : event.date), focusEventId: event.id });
     }
     useAppStore.getState().setWorkTab("calendar");
@@ -34,10 +38,11 @@ export function CalendarPreview() {
   return <section className="sec calendar-preview" aria-label="Upcoming calendar preview">
     <div className="sec-h">Coming up <button type="button" onClick={() => open()}>Calendar</button></div>
     {data?.is_synthetic && <p className="faint">Synthetic demo schedule</p>}
+    <p className="faint">{companyPage.pool.length ? `Earnings: companies ${companyPage.start + 1}–${companyPage.start + companyPage.symbols.length} of ${companyPage.pool.length} ${companyPage.scope === "watchlist" ? "watched" : "tracked"}.` : "No earnings companies selected."} Economic events use the connected schedule.</p>
     {events.map((event) => <button type="button" key={event.id} className="calendar-preview-event" title={event.title} onClick={() => open(event)}>
       <strong>{event.title}</strong><span>{dateLabel(event.date, true)}{event.dateEnd ? `–${dateLabel(event.dateEnd, true)}` : ""} · {event.time ?? "Release time unverified"}</span><small>{event.status}{event.kind === "economic" && event.time ? " · Eastern Time" : ""}</small>
     </button>)}
-    {!events.length && <p className="faint">{query.isLoading ? "Loading schedules…" : !data ? "Schedules unavailable. Open Calendar for source status." : "No upcoming events in the connected schedules."}</p>}
+    {!events.length && <p className="faint">{query.isLoading ? "Loading schedules…" : !data ? "Schedules unavailable. Open Calendar for source status." : "No upcoming events for this company selection or the connected economic schedule."}</p>}
     {data?.availability === "degraded" && <p className="faint">Some sources are unavailable. See Calendar for coverage.</p>}
   </section>;
 }

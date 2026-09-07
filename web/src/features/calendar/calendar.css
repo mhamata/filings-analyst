@@ -51,6 +51,16 @@
 .calendar-preview-event { display:flex; flex-direction:column; text-align:left; width:100%; gap:3px; margin:5px 0; padding:8px; min-height:44px; }
 .calendar-preview-event strong { font-size:11px; color:var(--text); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .calendar-preview-event span, .calendar-preview-event small { font-size:10px; color:var(--muted); }
+/* Company pages are distinct from week navigation and remain usable before
+   sources load. Long selections wrap without widening the workbench. */
+.calendar-company-pager { min-width:0; padding:12px 0; border-bottom:1px solid var(--border-soft); font-size:11px; color:var(--muted); }
+.calendar-company-coverage { font-size:11px; line-height:1.6; margin:9px 0; }
+.calendar-company-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.calendar-company-controls button, .calendar-company-controls select { min-height:44px; max-width:100%; font-size:11px; }
+.calendar-company-controls label { display:flex; flex-wrap:wrap; gap:6px; align-items:center; min-width:0; }
+.calendar-company-controls select { border:1px solid var(--border); background:var(--raised); color:var(--text); border-radius:5px; padding:5px; }
+.calendar-company-pager details { margin-top:9px; }
+.calendar-company-symbols { overflow-wrap:anywhere; line-height:1.7; }
 @media(max-width:960px) {
   .calendar-view { padding:14px; }
   .calendar-toolbar button, .calendar-actions button, .calendar-exposure button, .calendar-event-heading button, .calendar-toolbar select { min-height:44px; }

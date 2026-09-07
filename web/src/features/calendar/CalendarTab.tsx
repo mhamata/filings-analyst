@@ -10,7 +10,9 @@ import { useCalendarView } from "./viewState";
 import { CalendarDownload } from "./CalendarDownload";
 import { EconomicReleaseHistory } from "../economic-releases/EconomicReleaseHistory";
 import { ReportedEarningsHistory } from "../reported-earnings/ReportedEarningsHistory";
-import { calendarCompanies } from "./trackedCompanies";
+import type { CalendarCompanyPage } from "./trackedCompanies";
+import { useCalendarCompanyPage } from "./companySelection";
+import { CalendarCompanyPager } from "./CalendarCompanyPager";
 import { CalendarContextDetails } from "./CalendarContextDetails";
 import { CalendarRiskContext } from "./CalendarRiskContext";
 import { AnnouncementDetails } from "./AnnouncementDetails";
@@ -158,17 +160,22 @@ function checkedAt(value: string): string {
 
 const onDate = (event: ScheduleItem, date: string) => date >= event.date && date <= (event.date_end ?? event.date);
 
-function CalendarSchedule({ data }: { data: CalendarOut }) {
-  const watchlist = useAppStore((state) => state.watchlist);
+function CalendarSchedule({ data, companyPage }: { data: CalendarOut; companyPage: CalendarCompanyPage }) {
   const savedIds = useSavedEvents((state) => state.ids);
   // Shared view state survives research actions that open the Ask tab.
-  const { kind, scope, highOnly, savedOnly, period, selectedWeek, focusEventId } = useCalendarView();
+  const { kind, highOnly, savedOnly, period, companySelectionIdentity } = useCalendarView();
+  const view = useCalendarView();
+  // A membership or mode change can render before the query's reconciliation
+  // effect. Old week/focus state must not jump within the newly selected data.
+  const aligned = companyPage.runtimeKey === "pending" || companySelectionIdentity === companyPage.identity;
+  const selectedWeek = aligned ? view.selectedWeek : null;
+  const focusEventId = aligned ? view.focusEventId : null;
   const setHighOnly = (value: boolean) => useCalendarView.setState({ highOnly: value });
   const setSavedOnly = (value: boolean) => useCalendarView.setState({ savedOnly: value });
   const setSelectedWeek = (value: string | null) => useCalendarView.setState({ selectedWeek: value });
 
   const earnings = data.earnings.filter((event) =>
-    (scope === "all" || watchlist.includes(event.ticker)) &&
+    companyPage.symbols.includes(event.ticker) &&
     (period === "reported" ? event.status === "reported" : event.status !== "reported" && (event.date_end ?? event.date) >= data.as_of) &&
     (!savedOnly || savedIds.includes(event.id))).sort((a, b) => a.date.localeCompare(b.date) || a.ticker.localeCompare(b.ticker));
   const economic = data.economic.filter((event) => (!highOnly || event.importance === "high") &&
@@ -195,7 +202,7 @@ function CalendarSchedule({ data }: { data: CalendarOut }) {
         {kind === "economic" && <label><input type="checkbox" checked={highOnly} onChange={(event) => { setHighOnly(event.target.checked); resetWeek(); }} /> High importance only</label>}
         <label><input type="checkbox" checked={savedOnly} onChange={(event) => { setSavedOnly(event.target.checked); resetWeek(); }} /> Saved only</label>
       </div>
-      {!data.is_synthetic && kind === "earnings" && <p className="calendar-footnote">Dates cover {scope === "all" ? "your watchlist and a starter company list" : "your watchlist"}, up to 20 companies per view.{watchlist.length > 20 ? " This view includes the first 20 watchlist companies." : ""} Provider estimates may change; a missing date means unavailable coverage.</p>}
+      {!data.is_synthetic && kind === "earnings" && <p className="calendar-footnote">Provider estimates may change; a missing date means unavailable coverage for the selected companies.</p>}
       <div className="calendar-week-toolbar">
         <h2 aria-live="polite">Week of {dateLabel(week)}</h2>
         <div className="calendar-actions">
@@ -225,8 +232,8 @@ function CalendarSchedule({ data }: { data: CalendarOut }) {
 
 export function CalendarTab() {
   const { kind, economicView, scope, period } = useCalendarView();
-  const watchlist = useAppStore((state) => state.watchlist);
   const query = useCalendar();
+  const companyPage = useCalendarCompanyPage(query.runtimeKey);
   const data = query.data;
   return (
     <section className="view calendar-view" aria-label="Calendar workspace">
@@ -245,10 +252,11 @@ export function CalendarTab() {
         </div>
         <label>Period <select aria-label="Earnings period" value={period} onChange={(event) => useCalendarView.setState({ period: event.target.value as typeof period, selectedWeek: null })}><option value="upcoming">Upcoming</option><option value="reported">Reported</option></select></label>
       </div>}
-      {kind === "earnings" && period === "reported" && !data?.is_synthetic ? <><ReportedEarningsHistory tickers={calendarCompanies(watchlist, scope)} /><p className="calendar-footnote">History covers {scope === "watchlist" ? "your watchlist" : "your watchlist and a starter company list"}, up to 20 companies. Research actions use the normal question allowance.</p></> : kind === "economic" && economicView === "published" ? <EconomicReleaseHistory /> : query.isLoading ? <p className="calendar-empty" role="status">Loading the calendar…</p> : query.isError ? <div className="calendar-empty" role="alert"><h2>Calendar unavailable</h2><p>{query.error instanceof Error ? query.error.message : "The calendar could not be loaded."}</p><button type="button" onClick={() => void query.refetch()}>Retry calendar</button></div> : !data ? <p className="calendar-empty" role="status">Waiting for the workspace data mode.</p> : <>
+      {kind === "earnings" && <CalendarCompanyPager page={companyPage} />}
+      {kind === "earnings" && period === "reported" && !(query.runtimeSynthetic ?? data?.is_synthetic) ? <><ReportedEarningsHistory tickers={companyPage.symbols} /><p className="calendar-footnote">History covers the selected companies. Research actions use the normal question allowance.</p></> : kind === "economic" && economicView === "published" ? <EconomicReleaseHistory /> : query.isLoading ? <p className="calendar-empty" role="status">Loading the calendar…</p> : query.isError ? <div className="calendar-empty" role="alert"><h2>Calendar unavailable</h2><p>{query.error instanceof Error ? query.error.message : "The calendar could not be loaded."}</p><button type="button" onClick={() => void query.refetch()}>Retry calendar</button></div> : !data ? <p className="calendar-empty" role="status">Waiting for the workspace data mode.</p> : <>
         <div className="calendar-notice" role="note"><strong>{data.is_synthetic ? "DEMO · SYNTHETIC SCHEDULE" : data.source}</strong><span>{data.message}</span>{data.is_synthetic && <span>Demo reference date: {dateLabel(data.as_of)}. These are not verified release dates or financial figures.</span>}</div>
         {Boolean(data.feeds?.length) && <details className="calendar-feed-status"><summary>Sources and coverage · {data.feeds?.filter((feed) => feed.availability === "healthy").length} of {data.feeds?.length} available</summary>{data.coverage_start && data.coverage_end && <p>Schedule window: {dateLabel(data.coverage_start)}–{dateLabel(data.coverage_end)}</p>}{data.feeds?.map((feed) => <p key={feed.id}><strong>{feed.name} · {feed.availability}</strong><br />{feed.message} · {feed.event_count} events · Checked {checkedAt(feed.checked_at)}<br /><SourceLink url={feed.source_url} /></p>)}</details>}
-        {data.availability === "unavailable" ? <div className="calendar-empty" role="status"><h2>Live calendar sources are unavailable</h2><p>Release dates could not be loaded from the connected sources. Retry to check their availability.</p><button onClick={() => void query.refetch()}>Retry sources</button></div> : <CalendarSchedule key={`${data.source}-${data.is_synthetic}`} data={data} />}
+        {data.availability === "unavailable" ? <div className="calendar-empty" role="status"><h2>Live calendar sources are unavailable</h2><p>Release dates could not be loaded from the connected sources. Retry to check their availability.</p><button onClick={() => void query.refetch()}>Retry sources</button></div> : <CalendarSchedule key={`${data.source}-${data.is_synthetic}`} data={data} companyPage={companyPage} />}
       </>}
     </section>
   );
