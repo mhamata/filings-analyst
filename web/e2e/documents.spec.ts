@@ -35,7 +35,8 @@ test("the document reader and financial tables fit a phone viewport", async ({ p
   await page.goto("/");
   await page.getByRole("tab", { name: "Document", exact: true }).click();
   await expect(page.getByLabel("Filing content")).toBeVisible();
-  await page.getByLabel("Find on this page").fill("company");
+  await page.getByLabel("Find in selected Item").fill("company");
+  await page.getByRole("button", { name: "Find", exact: true }).click();
   await expect(page.getByRole("button", { name: "Next match" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.getByRole("tab", { name: "Financials", exact: true }).click();

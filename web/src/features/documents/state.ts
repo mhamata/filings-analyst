@@ -18,6 +18,36 @@ export const useDocumentStore = create<{ target: DocumentTarget | null; setTarge
   setTarget: (target) => set({ target }),
 }));
 
+export interface DocumentFindState {
+  text: string;
+  query: string;
+  match: number;
+  navigation: number;
+  appliedNavigation: number;
+  originTarget: DocumentTarget | null;
+}
+export const emptyDocumentFind: DocumentFindState = { text: "", query: "", match: 0, navigation: 0, appliedNavigation: 0, originTarget: null };
+
+// Keep a small in-memory history across Reader placement/page remounts. Exact
+// source and runtime mode isolate searches; this never writes research storage.
+export const useDocumentFindStore = create<{
+  searches: Record<string, DocumentFindState>;
+  update: (key: string, patch: Partial<DocumentFindState>) => void;
+  clearSynthetic: () => void;
+}>()((set) => ({
+  searches: {},
+  update: (key, patch) => set((state) => ({ searches: Object.fromEntries([
+    ...Object.entries(state.searches).filter(([existing]) => existing !== key).slice(-19),
+    [key, { ...emptyDocumentFind, ...state.searches[key], ...patch }],
+  ]) })),
+  clearSynthetic: () => set((state) => ({ searches: Object.fromEntries(Object.entries(state.searches).filter(([key]) => {
+    // Unknown identities are preserved. Only explicit synthetic source keys
+    // belong to the reviewed demo reset, including their pending navigation.
+    try { const identity: unknown = JSON.parse(key); return !Array.isArray(identity) || identity[0] !== true; }
+    catch { return true; }
+  })) })),
+}));
+
 /** Opening an exact source never substitutes a newer filing. */
 export function openDocument(target: DocumentTarget): void {
   useDocumentStore.getState().setTarget(target);

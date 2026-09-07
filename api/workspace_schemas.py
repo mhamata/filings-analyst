@@ -69,6 +69,31 @@ class DocumentOut(BaseModel):
     focus_text: str | None = None
 
 
+class DocumentFindMatch(BaseModel):
+    index: int
+    block_id: str
+    block_offset: int
+    page_offset: int
+    excerpt: str
+
+
+class DocumentFindOut(BaseModel):
+    filing: FilingIdentity
+    selected_section: str
+    coverage: DocumentCoverage
+    source: str
+    is_synthetic: bool
+    availability: Availability
+    message: str
+    query: str
+    total_blocks: int
+    searched_blocks: int
+    search_truncated: bool
+    total_matches: int
+    requested_match: int
+    match: DocumentFindMatch | None
+
+
 class FilingSearchHit(BaseModel):
     filing: FilingIdentity
     section_label: str

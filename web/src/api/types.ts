@@ -327,6 +327,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{ticker}/{accession}/find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find In Document */
+        get: operations["find_in_document_api_documents__ticker___accession__find_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/search": {
         parameters: {
             query?: never;
@@ -1646,6 +1663,46 @@ export interface components {
             /** Source Verified */
             source_verified: boolean;
         };
+        /** DocumentFindMatch */
+        DocumentFindMatch: {
+            /** Index */
+            index: number;
+            /** Block Id */
+            block_id: string;
+            /** Block Offset */
+            block_offset: number;
+            /** Page Offset */
+            page_offset: number;
+            /** Excerpt */
+            excerpt: string;
+        };
+        /** DocumentFindOut */
+        DocumentFindOut: {
+            filing: components["schemas"]["FilingIdentity"];
+            /** Selected Section */
+            selected_section: string;
+            coverage: components["schemas"]["DocumentCoverage"];
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /** Message */
+            message: string;
+            /** Query */
+            query: string;
+            /** Total Blocks */
+            total_blocks: number;
+            /** Searched Blocks */
+            searched_blocks: number;
+            /** Search Truncated */
+            search_truncated: boolean;
+            /** Total Matches */
+            total_matches: number;
+            /** Requested Match */
+            requested_match: number;
+            match: components["schemas"]["DocumentFindMatch"] | null;
+        };
         /** DocumentOut */
         DocumentOut: {
             filing: components["schemas"]["FilingIdentity"];
@@ -1953,7 +2010,7 @@ export interface components {
              * @default unspecified
              * @enum {string}
              */
-            seasonal_adjustment: "seasonally_adjusted" | "unspecified";
+            seasonal_adjustment: "seasonally_adjusted" | "not_seasonally_adjusted" | "unspecified";
             prior_period?: components["schemas"]["EconomicComparison"] | null;
             prior_estimate?: components["schemas"]["EconomicComparison"] | null;
             /** Source Excerpt */
@@ -1969,7 +2026,7 @@ export interface components {
              * Family
              * @enum {string}
              */
-            family: "gdp" | "personal_income";
+            family: "gdp" | "personal_income" | "cpi";
             /** Title */
             title: string;
             /**
@@ -1977,18 +2034,18 @@ export interface components {
              * Format: date-time
              */
             published_at: string;
+            /**
+             * Publication Basis
+             * @default official_release
+             * @enum {string}
+             */
+            publication_basis: "official_release" | "feed_entry";
             /** Reference Period Label */
             reference_period_label: string;
-            /**
-             * Reference Period Start
-             * Format: date
-             */
-            reference_period_start: string;
-            /**
-             * Reference Period End
-             * Format: date
-             */
-            reference_period_end: string;
+            /** Reference Period Start */
+            reference_period_start?: string | null;
+            /** Reference Period End */
+            reference_period_end?: string | null;
             /**
              * Estimate Stage
              * @enum {string}
@@ -1997,9 +2054,9 @@ export interface components {
             /**
              * Vintage
              * @default release_snapshot
-             * @constant
+             * @enum {string}
              */
-            vintage: "release_snapshot";
+            vintage: "release_snapshot" | "feed_snapshot";
             /** Vintage Note */
             vintage_note: string;
             /** Is Latest Release */
@@ -2008,6 +2065,8 @@ export interface components {
             readings: components["schemas"]["EconomicReading"][];
             /** Source Url */
             source_url: string;
+            /** Release Url */
+            release_url?: string | null;
             /**
              * Retrieved At
              * Format: date-time
@@ -2024,7 +2083,7 @@ export interface components {
              * Family
              * @enum {string}
              */
-            family: "gdp" | "personal_income";
+            family: "gdp" | "personal_income" | "cpi";
             /** Releases */
             releases: components["schemas"]["EconomicRelease"][];
             /** Source */
@@ -4148,7 +4207,7 @@ export interface operations {
     economic_releases_api_calendar_economic_releases_get: {
         parameters: {
             query?: {
-                family?: "gdp" | "personal_income";
+                family?: "gdp" | "personal_income" | "cpi";
             };
             header?: never;
             path?: never;
@@ -4302,6 +4361,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_in_document_api_documents__ticker___accession__find_get: {
+        parameters: {
+            query: {
+                document_id: number;
+                item: string;
+                q: string;
+                match?: number;
+            };
+            header?: never;
+            path: {
+                ticker: string;
+                accession: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentFindOut"];
                 };
             };
             /** @description Validation Error */

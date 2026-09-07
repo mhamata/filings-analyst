@@ -17,7 +17,7 @@ import psycopg
 
 from api import runtime
 from api.workspace_schemas import (DocumentBlock, DocumentChoice, DocumentCoverage,
-                                   DocumentOut, DocumentSection, FilingIdentity,
+                                   DocumentFindMatch, DocumentFindOut, DocumentOut, DocumentSection, FilingIdentity,
                                    FilingSearchHit, FilingSearchOut)
 from fa import db, demo_data, parse
 from fa.config import settings
@@ -324,9 +324,11 @@ def _demo_sections(document: dict, chunks: list[dict]):
         detail="Complete synthetic example sections for demonstrating the reader; not a real filing or real management commentary.")
 
 
-def document_view(ticker: str, accession: str | None, *, form: str | None = None,
-                  item: str | None = None, document_id: int | None = None,
-                  chunk_id: int | None = None, offset: int = 0, limit: int = 100) -> DocumentOut:
+def _document_material(ticker: str, accession: str | None, *, form: str | None = None,
+                       item: str | None = None, document_id: int | None = None,
+                       chunk_id: int | None = None) -> dict:
+    # Reader pages and Find share one resolver and block builder. Find must not
+    # search a different source, renumber paragraphs, or fetch additional text.
     synthetic = runtime.runtime_status().effective_mode is runtime.AppMode.DEMO
     capped = False
     if synthetic:
@@ -366,24 +368,71 @@ def document_view(ticker: str, accession: str | None, *, form: str | None = None
     selected = _resolve_item(requested_item, sections)
     blocks = grouped[selected]
     focus_index = next((index for index, block in enumerate(blocks) if chunk_id in block.chunk_ids), None) if chunk_id else None
-    if focus_index is not None:
-        offset = focus_index // limit * limit
     message = coverage.detail
     if focus is not None and focus_index is None:
         message += " The requested indexed passage has no unique anchor in this section; use its text to search within the document."
     if capped:
         message += " The indexed passage inventory was capped; the cached full source, when present, remains available."
-    return DocumentOut(
+    return dict(
         filing=_identity(filing, document, synthetic=synthetic),
         documents=[DocumentChoice(id=value["id"], filename=value["filename"], doc_type=value["doc_type"],
                                   source_url=None if synthetic else safe_https_url(value.get("url"), expected_hosts=SEC_HOSTS)) for value in documents],
-        sections=sections, selected_section=selected, blocks=blocks[offset:offset + limit], coverage=coverage,
+        sections=sections, selected_section=selected, blocks=blocks, coverage=coverage,
         source="DEMO · SYNTHETIC" if synthetic else "SEC · CACHED SOURCE" if coverage.source_verified else "SEC · INDEXED PASSAGES",
         is_synthetic=synthetic, availability=runtime.Availability.HEALTHY if synthetic or coverage.source_verified else runtime.Availability.DEGRADED,
-        message=message, offset=offset, limit=limit, total_blocks=len(blocks), has_more=offset + limit < len(blocks),
+        message=message, focus_index=focus_index,
         focus_anchor=blocks[focus_index].id if focus_index is not None else None,
         focus_text=focus["content"] if focus else None,
     )
+
+
+def document_view(ticker: str, accession: str | None, *, form: str | None = None,
+                  item: str | None = None, document_id: int | None = None,
+                  chunk_id: int | None = None, offset: int = 0, limit: int = 100) -> DocumentOut:
+    material = _document_material(ticker, accession, form=form, item=item,
+                                  document_id=document_id, chunk_id=chunk_id)
+    focus_index = material.pop("focus_index")
+    blocks = material.pop("blocks")
+    if focus_index is not None:
+        offset = focus_index // limit * limit
+    return DocumentOut(**material, blocks=blocks[offset:offset + limit], offset=offset,
+                       limit=limit, total_blocks=len(blocks), has_more=offset + limit < len(blocks))
+
+
+def document_find(ticker: str, accession: str, *, document_id: int, item: str,
+                  query: str, match_index: int = 0) -> DocumentFindOut:
+    """Find literal phrases in existing Item blocks; return only one destination.
+
+    Counts describe matching blocks, not individual occurrences. The rare source
+    exceeding the reader's existing offset bound is explicitly marked partial.
+    """
+    material = _document_material(ticker, accession, document_id=document_id, item=item)
+    blocks = material["blocks"]
+    searchable = blocks[:100100]  # Last supported Reader page starts at 100000.
+    query = query.strip()
+    needle = query.lower()
+    total_matches = 0
+    selected = None
+    for offset, block in enumerate(searchable):
+        found = block.text.lower().find(needle) if needle else -1
+        if found < 0:
+            continue
+        if total_matches == match_index:
+            start = max(0, found - 100)
+            end = min(len(block.text), max(found + len(query), start + 450))
+            excerpt = ("…" if start else "") + block.text[start:end] + ("…" if end < len(block.text) else "")
+            selected = DocumentFindMatch(index=total_matches, block_id=block.id,
+                block_offset=offset, page_offset=offset // 100 * 100, excerpt=excerpt)
+        total_matches += 1
+    truncated = len(searchable) < len(blocks)
+    message = material["message"]
+    if truncated:
+        message += " Find is limited to the first 100,100 blocks supported by Reader pagination."
+    return DocumentFindOut(**{key: material[key] for key in (
+        "filing", "selected_section", "coverage", "source", "is_synthetic")},
+        availability=runtime.Availability.DEGRADED if truncated else material["availability"],
+        message=message, query=query, total_blocks=len(blocks), searched_blocks=len(searchable),
+        search_truncated=truncated, total_matches=total_matches, requested_match=match_index, match=selected)
 
 
 def _snippet(content: str, query: str) -> str:

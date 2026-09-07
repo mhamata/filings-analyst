@@ -2,13 +2,13 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DocumentOut, FilingSearchOut } from "../src/features/documents/models";
 
-const mocks = vi.hoisted(() => ({ document: vi.fn(), search: vi.fn() }));
-vi.mock("../src/features/documents/queries", async (importOriginal) => ({ ...await importOriginal<object>(), useDocument: mocks.document, useFilingSearch: mocks.search }));
+const mocks = vi.hoisted(() => ({ document: vi.fn(), search: vi.fn(), find: vi.fn() }));
+vi.mock("../src/features/documents/queries", async (importOriginal) => ({ ...await importOriginal<object>(), useDocument: mocks.document, useFilingSearch: mocks.search, useDocumentFind: mocks.find }));
 import { DocumentTab } from "../src/features/documents/DocumentTab";
 import { SearchTab } from "../src/features/documents/SearchTab";
 import { documentPath } from "../src/features/documents/queries";
 import { documentTargetForCitation } from "../src/features/documents/fromCitation";
-import { openDocument, useDocumentStore, useSearchStore } from "../src/features/documents/state";
+import { openDocument, useDocumentFindStore, useDocumentStore, useSearchStore } from "../src/features/documents/state";
 import { useAppStore } from "../src/state/store";
 import { useChatStore } from "../src/state/chat";
 import { readerCitation, searchCitation } from "../src/features/documents/PassageActions";
@@ -33,6 +33,8 @@ beforeEach(() => {
   useAppStore.setState({ ticker: "AAPL", watchlist: ["AAPL", "MSFT"], workTab: "search" });
   useDocumentStore.setState({ target: null });
   useSearchStore.setState({ text: "tariffs", query: "tariffs", scope: "company", form: "", item: "", offset: 0 });
+  useDocumentFindStore.setState({ searches: {} });
+  mocks.find.mockReturnValue(ready(undefined));
   mocks.document.mockReturnValue(ready(documentData));
   mocks.search.mockReturnValue(ready(searchData));
   HTMLElement.prototype.scrollIntoView = vi.fn();
@@ -46,6 +48,7 @@ describe("source browsing", () => {
   });
   it("pins the exact source passage and preserves its company when the console changes", () => {
     useResearchStore.setState({ pins: [], storageError: null });
+    useDocumentStore.setState({ target: { ticker: "AAPL", accession: filing.accession } });
     useAppStore.setState({ ticker: "MSFT" });
     render(<DocumentTab />);
     fireEvent.click(screen.getByText("Passage actions", { exact: true }));
@@ -99,11 +102,13 @@ describe("source browsing", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Source unavailable");
     expect(screen.queryByLabelText("Filing content")).toBeNull();
   });
-  it("finds text on the loaded page and announces matching blocks", () => {
+  it("finds text in the selected Item and announces matching blocks", () => {
+    mocks.find.mockImplementation((_target, query, match) => ready(query ? { filing, selected_section: "1A", is_synthetic: false, query, requested_match: match, total_matches: 1, match: { index: 0, block_id: "chunk-80", page_offset: 0 }, availability: "degraded" } : undefined));
     render(<DocumentTab />);
-    const input = screen.getByLabelText("Find on this page");
+    const input = screen.getByLabelText("Find in selected Item");
     input.focus();
     fireEvent.change(input, { target: { value: "tariffs" } });
+    fireEvent.submit(screen.getByRole("form", { name: "Find within Item" }));
     expect(screen.getByRole("status")).toHaveTextContent("1 matching blocks");
     expect(input).toHaveFocus();
   });

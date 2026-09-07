@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Path, Query
 
 from api.services import documents
-from api.workspace_schemas import DocumentOut, FilingSearchOut
+from api.workspace_schemas import DocumentFindOut, DocumentOut, FilingSearchOut
 
 router = APIRouter(prefix="/api", tags=["workspace"])
 Ticker = Annotated[str, Path(pattern=r"^[A-Za-z0-9][A-Za-z0-9.-]{0,11}$")]
@@ -34,6 +34,17 @@ def exact_document(ticker: Ticker,
     return documents.document_view(ticker.upper(), accession, item=item,
                                    document_id=document_id, chunk_id=chunk_id,
                                    offset=offset, limit=limit)
+
+
+@router.get("/documents/{ticker}/{accession}/find", response_model=DocumentFindOut)
+def find_in_document(ticker: Ticker,
+                     accession: Annotated[str, Path(pattern=r"^(\d{10}-\d{2}-\d{6}|demo-[A-Za-z0-9-]+)$", max_length=64)],
+                     document_id: Annotated[int, Query(gt=0)],
+                     item: Annotated[str, Query(min_length=1, max_length=30, pattern=r"^[A-Za-z0-9.-]+$")],
+                     q: Annotated[str, Query(min_length=1, max_length=300)],
+                     match: Annotated[int, Query(ge=0, le=100100)] = 0) -> DocumentFindOut:
+    return documents.document_find(ticker.upper(), accession, document_id=document_id,
+                                   item=item, query=q, match_index=match)
 
 
 @router.get("/search", response_model=FilingSearchOut)

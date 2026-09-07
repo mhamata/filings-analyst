@@ -9,6 +9,7 @@ import { createResearchPin, useResearchStore } from "../src/features/research/st
 import { useHeadlineBookmarks } from "../src/features/activity/bookmarks";
 import type { NewsItem } from "../src/features/activity/models";
 import { useSavedEvents } from "../src/features/calendar/savedEvents";
+import { useDocumentFindStore, useDocumentStore } from "../src/features/documents/state";
 
 beforeEach(() => {
   localStorage.clear(); useResearchStore.getState().hydrate(); useHeadlineBookmarks.getState().hydrate();
@@ -16,6 +17,7 @@ beforeEach(() => {
   useChatStore.getState().reset();
   useChatStore.setState({ streaming: false, messages: [], questionsAsked: 7 });
   useSettingsStore.getState().clearKey();
+  useDocumentFindStore.setState({ searches: {} });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); useSettingsStore.getState().clearKey(); });
 
@@ -52,6 +54,17 @@ it("keeps live headline bookmarks when clearing synthetic examples", () => {
   useHeadlineBookmarks.getState().toggle(item, true); useHeadlineBookmarks.getState().toggle(item, false);
   resetDemoWorkspace();
   expect(useHeadlineBookmarks.getState().bookmarks.map((bookmark) => bookmark.synthetic)).toEqual([false]);
+});
+it("clears only synthetic Find history and pending navigation while preserving the selected live source", () => {
+  const target = { ticker: "AAPL", accession: "0000320193-25-000079", documentId: 7, item: "1A", offset: 200 };
+  useDocumentStore.setState({ target });
+  const liveKey = JSON.stringify([false, "AAPL", target.accession, 7, "1A"]);
+  const demoKey = JSON.stringify([true, "AAPL", "demo-AAPL-10-K-2025", 3201931, "1A"]);
+  useDocumentFindStore.getState().update(liveKey, { text: "live research", query: "live research", navigation: 2, originTarget: target });
+  useDocumentFindStore.getState().update(demoKey, { text: "demo search", query: "demo search", navigation: 1 });
+  const live = useDocumentFindStore.getState().searches[liveKey];
+  resetDemoWorkspace();
+  expect([useDocumentFindStore.getState().searches, useDocumentStore.getState().target]).toEqual([{ [liveKey]: live }, target]);
 });
 it("preserves a conversation containing an unfinished or live answer", () => {
   const incomplete = { id: "pending-answer", role: "assistant", result: null } as AssistantMessage;

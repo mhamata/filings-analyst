@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import { useRuntime } from "../../api/queries";
-import type { DocumentOut, FilingSearchOut } from "./models";
+import type { DocumentFindOut, DocumentOut, FilingSearchOut } from "./models";
 import type { DocumentTarget } from "./state";
 
 // The runtime is part of every source cache identity. Errors suppress old data
@@ -32,6 +32,16 @@ export function documentPath(target: DocumentTarget): string {
 }
 
 export const useDocument = (target: DocumentTarget) => useWorkspaceQuery<DocumentOut>(documentPath(target));
+
+export function documentFindPath(target: DocumentTarget, query: string, match: number): string {
+  const params = new URLSearchParams({ document_id: String(target.documentId ?? ""), item: target.item ?? "", q: query, match: String(match) });
+  return `/api/documents/${encodeURIComponent(target.ticker)}/${encodeURIComponent(target.accession ?? "")}/find?${params}`;
+}
+
+export function useDocumentFind(target: DocumentTarget, query: string, match: number) {
+  return useWorkspaceQuery<DocumentFindOut>(documentFindPath(target, query, match),
+    Boolean(query.trim() && target.accession && target.documentId && target.item));
+}
 
 export function useFilingSearch(query: string, tickers: string[] | null, form: string, item: string, offset: number) {
   const params = new URLSearchParams({ q: query, offset: String(offset), limit: "20" });
