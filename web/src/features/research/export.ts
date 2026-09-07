@@ -1,11 +1,12 @@
 import { safeSourceUrl } from "../documents/SourceLink";
 import { normalizeCitation, type ResearchPin } from "./store";
+import { answerText, type SavedAnswer } from "./answerSnapshot";
 
 // Saved filing text is quoted literally; it must not become executable HTML
 // if this Markdown memo is later opened in a renderer.
 const literalText = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-export function researchMemo(ticker: string, note: string, pins: ResearchPin[]): string {
+export function researchMemo(ticker: string, note: string, pins: ResearchPin[], answers: SavedAnswer[] = []): string {
   const lines = [`# ${ticker} research memo`, "", "Personal notes and saved source snapshots from this browser.", "", "## Notes", "", note || "No notes recorded.", "", "## Saved evidence", ""];
   pins.forEach((pin, index) => {
     lines.push(`### ${index + 1}. ${pin.bundle.is_synthetic ? "Synthetic demo source" : "Filing source"}`, "", `Saved: ${pin.savedAt}`, "");
@@ -22,6 +23,8 @@ export function researchMemo(ticker: string, note: string, pins: ResearchPin[]):
       if (url) lines.push(`Source: ${url}`, "");
     });
   });
+  if (answers.length) lines.push("## Saved answers", "", ...answers.filter((answer) => answer.ticker === ticker)
+    .flatMap((answer, index) => [`### ${index + 1}. Saved answer`, `Snapshot created: ${answer.savedAt}`, "", literalText(answerText(answer)), ""]));
   return lines.join("\n");
 }
 

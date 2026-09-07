@@ -5,10 +5,11 @@ import { downloadMemo, researchMemo } from "./export";
 import { NOTE_LIMIT, useResearchStore } from "./store";
 import { AlertsPane } from "../alerts/AlertsPane";
 import "./research.css";
+import { SavedAnswerCard } from "./SavedAnswerCard";
 
 export function ResearchPane() {
   const ticker = useAppStore((state) => state.ticker);
-  const { notes, pins, noteSavedAt, unsavedNotes, unconfirmedNotes, storageError, noteConflicts, setNote, removePin, resolveNoteConflict, retryPersistence } = useResearchStore();
+  const { notes, pins, answers, unsavedAnswers, unconfirmedAnswers, removeAnswer, noteSavedAt, unsavedNotes, unconfirmedNotes, storageError, noteConflicts, setNote, removePin, resolveNoteConflict, retryPersistence } = useResearchStore();
   const [notice, setNotice] = useState<string | null>(null);
   const note = notes[ticker] ?? "";
   const savedAt = noteSavedAt[ticker];
@@ -18,13 +19,14 @@ export function ResearchPane() {
     : ticker in notes ? "Saved in this browser"
     : storageError ? "Save status unavailable" : "No saved note yet";
   const companyPins = pins.filter((pin) => pin.ticker === ticker);
+  const companyAnswers = answers.filter((answer) => answer.ticker === ticker);
   const exportMemo = () => {
-    try { downloadMemo(ticker, researchMemo(ticker, note, companyPins)); setNotice("Research memo downloaded with source details."); }
+    try { downloadMemo(ticker, researchMemo(ticker, note, companyPins, companyAnswers)); setNotice("Research memo downloaded with source details."); }
     catch { setNotice("The memo could not be downloaded. Copy your notes before closing."); }
   };
   return <div className="research-pane" aria-label="Company notes and pins">
     <div className="research-heading"><h2>{ticker} research</h2><button onClick={exportMemo}>Export memo</button></div>
-    <p className="muted">Personal notes and evidence saved in this browser. Notes are separate from verified filing answers.</p>
+    <p className="muted">Personal notes, answer snapshots and evidence saved in this browser. Notes are separate from verified filing answers.</p>
     {storageError && <div role="alert" className="source-note"><p>{storageError}</p><button onClick={retryPersistence}>Retry saving</button></div>}
     {noteConflicts[ticker] && <div role="alert" className="research-conflict"><p>These notes also changed in another tab. Your current text is preserved.</p><details><summary>View the other saved version</summary><p>{noteConflicts[ticker].savedText || "Empty note"}</p></details><div className="document-controls"><button onClick={() => resolveNoteConflict(ticker, "keep-local")}>Keep my text</button><button onClick={() => resolveNoteConflict(ticker, "use-saved")}>Use the other saved version</button></div></div>}
     {notice && <p role="status">{notice}</p>}
@@ -44,6 +46,9 @@ export function ResearchPane() {
         <div className="document-controls"><button onClick={() => openStandaloneEvidence(pin.bundle, pin.rootId)}>Open saved source</button><button onClick={() => removePin(pin.id)} aria-label={`Remove saved source ${source?.header ?? pin.rootId}`}>Remove pin</button></div>
       </article>;
     })}
+    <h3>Saved answers <span className="badge">{companyAnswers.length}</span></h3>
+    {!companyAnswers.length && <p className="document-empty">Choose Save answer below a completed answer to keep its text and source references here.</p>}
+    {companyAnswers.map((answer) => <SavedAnswerCard key={answer.id} answer={answer} unsaved={Boolean(unsavedAnswers[answer.id])} unconfirmed={Boolean(unconfirmedAnswers[answer.id])} remove={() => removeAnswer(answer.id)} />)}
     <AlertsPane ticker={ticker} />
   </div>;
 }

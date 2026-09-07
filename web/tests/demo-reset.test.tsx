@@ -1,11 +1,12 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SettingsDrawer } from "../src/features/settings/SettingsDrawer";
 import { resetDemoWorkspace } from "../src/features/settings/DemoReset";
 import { DEFAULT_WORKSPACE_PREFERENCES, useAppStore } from "../src/state/store";
 import { useChatStore, type AssistantMessage } from "../src/state/chat";
 import { useSettingsStore } from "../src/state/settings";
-import { createResearchPin, useResearchStore } from "../src/features/research/store";
+import { ANSWER_PREFIX, createResearchPin, createResearchStore, useResearchStore } from "../src/features/research/store";
+import type { SavedAnswer } from "../src/features/research/answerSnapshot";
 import { useHeadlineBookmarks } from "../src/features/activity/bookmarks";
 import type { NewsItem } from "../src/features/activity/models";
 import { useSavedEvents } from "../src/features/calendar/savedEvents";
@@ -20,6 +21,13 @@ beforeEach(() => {
   useDocumentFindStore.setState({ searches: {} });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); useSettingsStore.getState().clearKey(); });
+
+function savedAnswer(isSynthetic: boolean): SavedAnswer {
+  return { id: `answer-${crypto.randomUUID()}`, answerId: crypto.randomUUID(), queryId: null, ticker: "AAPL", requestTicker: "AAPL", tickers: ["AAPL"],
+    savedAt: "2026-09-07T12:00:00Z", question: "Revenue?", text: "Revenue is ten dollars [F1].", trustLine: "Verified answer", route: "numeric", isSynthetic,
+    sourceScope: null, limitations: [], report: null, reportPresentation: null,
+    references: [{ citation: { n: "F1", ticker: "AAPL", value: 10, unit: "USD" } }] };
+}
 
 it("offers demo reset only when the workspace runtime identifies synthetic mode", () => {
   render(<SettingsDrawer open onClose={() => {}} />);
@@ -48,6 +56,47 @@ it("removes only synthetic saved sources and keeps personal notes and calendar b
   useSavedEvents.setState({ ids: ["saved-calendar-event"] });
   resetDemoWorkspace();
   expect([useResearchStore.getState().pins.map((pin) => pin.id), useResearchStore.getState().notes.AAPL, useSavedEvents.getState().ids]).toEqual([[live.id], "Personal thesis", ["saved-calendar-event"]]);
+});
+it("reviews the synthetic saved-answer count before confirmation and cancel preserves every answer", () => {
+  const first = savedAnswer(true), second = savedAnswer(true), live = savedAnswer(false);
+  for (const answer of [first, second, live]) useResearchStore.getState().addAnswer(answer);
+  render(<SettingsDrawer open isDemo onClose={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Reset demo data" }));
+  expect(screen.getByText(/2 synthetic saved answers/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Cancel reset" }));
+  expect(useResearchStore.getState().answers.map((answer) => answer.id).sort()).toEqual([first.id, second.id, live.id].sort());
+});
+it("uses answer tombstones on confirmed reset and preserves live answers and notes after reload", () => {
+  const synthetic = savedAnswer(true), live = savedAnswer(false);
+  useResearchStore.getState().addAnswer(synthetic); useResearchStore.getState().addAnswer(live);
+  useResearchStore.getState().setNote("MSFT", "My personal analysis");
+  render(<SettingsDrawer open isDemo onClose={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Reset demo data" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm demo reset" }));
+  const restored = createResearchStore().getState();
+  expect([restored.answers, restored.notes.MSFT, JSON.parse(localStorage.getItem(ANSWER_PREFIX + synthetic.id)!)]).toEqual([
+    [live], "My personal analysis", { version: 1, id: synthetic.id, deleted: true },
+  ]);
+});
+it("keeps saved answers untouched while a response is streaming", () => {
+  const synthetic = savedAnswer(true); useResearchStore.getState().addAnswer(synthetic);
+  useChatStore.setState({ streaming: true }); const write = vi.spyOn(Storage.prototype, "setItem");
+  expect([resetDemoWorkspace(), useResearchStore.getState().answers, write.mock.calls.length]).toEqual([false, [synthetic], 0]);
+});
+it("reports failed saved-answer removal and retries its tombstone without removing a live answer", () => {
+  const synthetic = savedAnswer(true), live = savedAnswer(false);
+  useResearchStore.getState().addAnswer(synthetic); useResearchStore.getState().addAnswer(live);
+  const original = Storage.prototype.setItem;
+  const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, key, value) {
+    if (key === ANSWER_PREFIX + synthetic.id) throw new Error("Answer write blocked");
+    original.call(this, key, value);
+  });
+  render(<SettingsDrawer open isDemo onClose={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Reset demo data" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm demo reset" }));
+  expect(screen.getByRole("status")).toHaveTextContent("Some reset changes could not be saved");
+  write.mockRestore(); act(() => useResearchStore.getState().retryPersistence());
+  expect(createResearchStore().getState().answers).toEqual([live]);
 });
 it("keeps live headline bookmarks when clearing synthetic examples", () => {
   const item: NewsItem = { id: "example", ticker: "AAPL", title: "Example headline", publisher: "Example", published_at: "2026-09-07T12:00:00Z", url: "https://example.com/article", source_tier: "press", category: "company", classification_note: "Example", related_tickers: ["AAPL"] };

@@ -13,6 +13,7 @@ import { SuggestionChips } from "./SuggestionChips";
 import { WithheldNote } from "./WithheldNote";
 import { PrintSources } from "./PrintSources";
 import { presentationOf } from "./fallbacks";
+import { AnswerActions } from "./AnswerActions";
 
 /** The token behind a route tone; the trust dot and the card edge share it. */
 export function routeColor(tone: Tone): string {
@@ -61,6 +62,7 @@ export function AnswerCard({ message, isLast }: { message: AssistantMessage; isL
       {/* Printed references retain all raw facts and formula inputs, including
           cells hidden from the compact on-screen source list. */}
       <PrintSources citations={citations} synthetic={Boolean(result.is_synthetic)} report={showReport ? result.report : null} />
+      <AnswerActions message={message} />
       {canRate && queryId !== null && <Feedback message={message} queryId={queryId} rating={presentation.rating} />}
       {!pending && isLast && suggestions.length > 0 && (
         <SuggestionChips questions={suggestions} disabled={streaming} onPick={(question) => { if (message.filingScope) void ask(question, { ticker: message.ticker, filingScope: message.filingScope }); else void ask(question); }} label="Follow-up questions" />

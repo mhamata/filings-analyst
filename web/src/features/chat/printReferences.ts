@@ -1,6 +1,6 @@
 import type { Citation, Report } from "../../api/answers";
 import { isDerivedId, reportCellCitation } from "../../lib/report";
-import { normalizeCitation } from "../research/store";
+import { normalizeCitation } from "../research/citations";
 
 export interface PrintReference {
   citation: Citation;
@@ -25,12 +25,24 @@ function facts(citation: Citation): Record<string, unknown[]> {
     "period end": [citation.period_end, span.period_end, datePeriod ? citation.period : null],
     "period start": [citation.start_date, span.start_date],
     "period label": [citation.period_label, !datePeriod ? citation.period : null],
+    "document identity": [citation.document_id, span.document_id],
+    "passage identities": [citation.chunk_id, citation.chunk_ids, span.chunk_id, span.chunk_ids],
   };
+}
+
+function passageConflict(values: unknown[]): boolean {
+  const supplied = values.filter(present);
+  const singles = supplied.filter((value) => !Array.isArray(value));
+  const collections = supplied.filter(Array.isArray);
+  if (new Set(singles.map((value) => JSON.stringify(value))).size > 1) return true;
+  if (collections.some((ids) => singles.some((id) => !ids.includes(id)))) return true;
+  return new Set(collections.map((ids) => JSON.stringify([...new Set(ids)].sort()))).size > 1;
 }
 
 function conflicts(...citations: Citation[]): string[] {
   const records = citations.map(facts);
-  return Object.keys(records[0]).filter((key) => new Set(records.flatMap((record) => record[key]).filter(present).map((value) => JSON.stringify(value))).size > 1);
+  return Object.keys(records[0]).filter((key) => key === "passage identities" ? passageConflict(records.flatMap((record) => record[key]))
+    : new Set(records.flatMap((record) => record[key]).filter(present).map((value) => JSON.stringify(value))).size > 1);
 }
 
 function supplement(original: Citation, extra: Citation): Citation {

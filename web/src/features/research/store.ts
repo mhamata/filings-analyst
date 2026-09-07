@@ -3,10 +3,12 @@
 import { create } from "zustand";
 import type { Citation } from "../../api/answers";
 import type { EvidenceBundle } from "../../state/evidence";
+import { normalizeSavedAnswer, type SavedAnswer } from "./answerSnapshot";
 
 const LEGACY_KEY = "fa-research-v1";
 export const NOTE_PREFIX = "fa-research-note-v2:";
 export const PIN_PREFIX = "fa-research-pin-v2:";
+export const ANSWER_PREFIX = "fa-research-answer-v1:";
 export const NOTE_LIMIT = 50_000;
 const PIN_LIMIT = 200;
 const tickerPattern = /^[A-Z0-9][A-Z0-9.-]{0,11}$/;
@@ -14,51 +16,30 @@ const idPattern = /^[A-Za-z0-9:_-]{1,160}$/;
 const storageWarning = "Changes are kept in this tab, but browser storage is unavailable or full. Export your affected company memos before closing, then retry saving.";
 const recoveryWarning = "Some saved research is unreadable and has been left untouched. Export any visible notes before repairing browser storage.";
 
+// Shared normalization now also protects copied and saved answer references.
+export { normalizeCitation } from "./citations";
+import { normalizeCitation } from "./citations";
 type JsonObject = Record<string, unknown>;
 const isObject = (value: unknown): value is JsonObject => Boolean(value && typeof value === "object" && !Array.isArray(value));
-const optionalText = (value: unknown) => value === undefined || value === null || typeof value === "string";
-const optionalNumber = (value: unknown) => value === undefined || value === null || typeof value === "number" && Number.isFinite(value);
-const inputIds = (value: unknown) => value === undefined || value === null || Array.isArray(value) && value.length <= 256 && value.every((id) => typeof id === "string" && idPattern.test(id));
-const chunkIds = (value: unknown) => value === undefined || value === null || Array.isArray(value) && value.every((id) => Number.isSafeInteger(id) && id > 0);
-
-/** Match the evidence pane's span-first precedence, including a genuine zero. */
-export function normalizeCitation(value: unknown): Citation | null {
-  if (!isObject(value) || !(typeof value.n === "string" && idPattern.test(value.n) || typeof value.n === "number" && Number.isSafeInteger(value.n) && value.n >= 0)) return null;
-  const textFields = ["header", "snippet", "url", "source_url", "ticker", "company", "form", "filed_date", "period", "period_end", "accession", "section", "unit", "metric", "formula", "period_label"];
-  if (textFields.some((key) => !optionalText(value[key]))) return null;
-  if (value.ticker !== undefined && value.ticker !== null && !tickerPattern.test(value.ticker as string)) return null;
-  if (["value", "cik", "tier"].some((key) => !optionalNumber(value[key]))) return null;
-  if (["document_id", "chunk_id"].some((key) => value[key] !== undefined && value[key] !== null && !(Number.isSafeInteger(value[key]) && Number(value[key]) > 0))) return null;
-  if (value.derived !== undefined && value.derived !== null && typeof value.derived !== "boolean") return null;
-  if (!inputIds(value.inputs) || !chunkIds(value.chunk_ids)) return null;
-  if (value.evidence_span !== undefined && value.evidence_span !== null && !isObject(value.evidence_span)) return null;
-  const span = (value.evidence_span ?? {}) as JsonObject;
-  if (["kind", "text", "formula", "unit", "concept", "period_end", "start_date"].some((key) => !optionalText(span[key]))) return null;
-  if (["value", "start", "end"].some((key) => !optionalNumber(span[key])) || !inputIds(span.inputs) || !chunkIds(span.chunk_ids)) return null;
-  try {
-    const citation = structuredClone(value) as Citation;
-    for (const key of ["formula", "value", "unit", "inputs"] as const) {
-      const effective = span[key] ?? value[key];
-      if (effective !== undefined) Object.assign(citation, { [key]: structuredClone(effective) });
-    }
-    return citation;
-  } catch { return null; }
-}
 
 export interface ResearchPin {
   id: string; ticker: string; savedAt: string; rootId: string; bundle: EvidenceBundle;
 }
-interface ResearchData { notes: Record<string, string>; pins: ResearchPin[] }
+interface ResearchData { notes: Record<string, string>; pins: ResearchPin[]; answers: SavedAnswer[] }
 export interface NoteConflict { localText: string; savedText: string }
 interface ResearchState extends ResearchData {
   noteSavedAt: Record<string, string | null>;
   unsavedNotes: Record<string, boolean>;
   unconfirmedNotes: Record<string, boolean>;
+  unsavedAnswers: Record<string, boolean>;
+  unconfirmedAnswers: Record<string, boolean>;
   storageError: string | null;
   noteConflicts: Record<string, NoteConflict>;
   setNote: (ticker: string, text: string) => void;
   addPin: (pin: ResearchPin) => void;
   removePin: (id: string) => void;
+  addAnswer: (answer: SavedAnswer) => string | null;
+  removeAnswer: (id: string) => void;
   hydrate: () => void;
   retryPersistence: () => void;
   resolveNoteConflict: (ticker: string, action: "keep-local" | "use-saved") => void;
@@ -93,6 +74,7 @@ function normalizePin(value: unknown): ResearchPin | null {
 // current only after the complete note record was successfully written.
 type NoteRecord = { version: 2; ticker: string; text: string; revision: string; savedAt?: string };
 type PinRecord = { version: 2; id: string; pin: ResearchPin } | { version: 2; id: string; deleted: true };
+type AnswerRecord = { version: 1; id: string; answer: SavedAnswer } | { version: 1; id: string; deleted: true };
 interface Snapshot extends ResearchData { noteSavedAt: Record<string, string | null>; rawNotes: Map<string, string | null>; invalidKeys: Set<string>; error: string | null; readable: boolean }
 
 function parseNote(raw: string | null, ticker: string): NoteRecord | null {
@@ -112,8 +94,18 @@ function parsePin(raw: string | null, id: string): PinRecord | null {
   return { version: 2, id, pin };
 }
 
+function parseSavedAnswer(raw: string | null, id: string): AnswerRecord | null {
+  if (raw === null) return null;
+  const value: unknown = JSON.parse(raw);
+  if (!isObject(value) || value.version !== 1 || value.id !== id) throw new Error("Invalid saved answer");
+  if (value.deleted === true) return { version: 1, id, deleted: true };
+  const answer = normalizeSavedAnswer(value.answer);
+  if (!answer || answer.id !== id) throw new Error("Invalid saved answer");
+  return { version: 1, id, answer };
+}
+
 function readSnapshot(storage: () => Storage): Snapshot {
-  const snapshot: Snapshot = { notes: {}, pins: [], noteSavedAt: {}, rawNotes: new Map(), invalidKeys: new Set(), error: null, readable: true };
+  const snapshot: Snapshot = { notes: {}, pins: [], answers: [], noteSavedAt: {}, rawNotes: new Map(), invalidKeys: new Set(), error: null, readable: true };
   const invalid = (key: string) => { snapshot.invalidKeys.add(key); snapshot.error = recoveryWarning; };
   try {
     const saved = storage();
@@ -148,6 +140,10 @@ function readSnapshot(storage: () => Storage): Snapshot {
         const id = key.slice(PIN_PREFIX.length);
         try { const record = parsePin(saved.getItem(key), id); if (record && "deleted" in record) pins.delete(id); else if (record) pins.set(id, record.pin); }
         catch { invalid(key); pins.delete(id); }
+      } else if (key.startsWith(ANSWER_PREFIX)) {
+        const id = key.slice(ANSWER_PREFIX.length);
+        try { const record = parseSavedAnswer(saved.getItem(key), id); if (record && "answer" in record) snapshot.answers.push(record.answer); }
+        catch { invalid(key); }
       }
     }
     snapshot.pins = [...pins.values()];
@@ -172,13 +168,15 @@ export function createResearchStore(storage: () => Storage = () => localStorage)
     const editedNotes = new Set<string>();
     const pendingNotes = new Map<string, string>();
     const pendingPins = new Map<string, PinRecord>();
+    const pendingAnswers = new Map<string, AnswerRecord>();
     const issues = new Map<string, string>();
     if (snapshot.error) issues.set("read", snapshot.error);
     const publish = (patch: Partial<ResearchState> = {}) => {
       const conflicts = patch.noteConflicts ?? get().noteConflicts;
       const conflictText = Object.keys(conflicts).length ? `${Object.keys(conflicts).join(", ")} notes changed in another tab. Your local edits are preserved; choose which version to keep.` : "";
       const messages = [...new Set([...issues.values(), conflictText].filter(Boolean))];
-      set({ ...patch, unsavedNotes: Object.fromEntries([...pendingNotes.keys()].map((ticker) => [ticker, true])), storageError: messages.join(" ") || null });
+      set({ ...patch, unsavedNotes: Object.fromEntries([...pendingNotes.keys()].map((ticker) => [ticker, true])),
+        unsavedAnswers: Object.fromEntries([...pendingAnswers.keys()].map((id) => [id, true])), storageError: messages.join(" ") || null });
     };
     const saveNote = (ticker: string, force = false) => {
       const text = pendingNotes.get(ticker);
@@ -223,11 +221,28 @@ export function createResearchStore(storage: () => Storage = () => localStorage)
         saved.setItem(key, JSON.stringify(record)); pendingPins.delete(id); issues.delete(key); publish();
       } catch { issues.set(key, storageWarning); publish(); }
     };
+    const saveAnswer = (id: string) => {
+      const record = pendingAnswers.get(id);
+      if (!record) return;
+      const key = ANSWER_PREFIX + id;
+      try {
+        const saved = storage();
+        let existing: AnswerRecord | null;
+        try { existing = parseSavedAnswer(saved.getItem(key), id); }
+        catch { issues.set(key, recoveryWarning); publish(); return; }
+        if ("answer" in record && existing && ("deleted" in existing || JSON.stringify(existing.answer) !== JSON.stringify(record.answer))) {
+          issues.set(key, "This saved answer changed in another tab. Your local snapshot remains available for export; the saved record was left untouched."); publish(); return;
+        }
+        saved.setItem(key, JSON.stringify(record)); pendingAnswers.delete(id); issues.delete(key);
+        const unconfirmedAnswers = { ...get().unconfirmedAnswers }; delete unconfirmedAnswers[id]; publish({ unconfirmedAnswers });
+      } catch { issues.set(key, storageWarning); publish(); }
+    };
     const hydrate = () => {
       const incoming = readSnapshot(storage);
       if (incoming.error) issues.set("read", incoming.error); else issues.delete("read");
       if (!incoming.readable) {
-        publish({ unconfirmedNotes: unconfirmedNoteRecords(incoming, get().notes) }); return;
+        publish({ unconfirmedNotes: unconfirmedNoteRecords(incoming, get().notes),
+          unconfirmedAnswers: Object.fromEntries(get().answers.map((answer) => [answer.id, true])) }); return;
       }
       const notes = { ...incoming.notes };
       const noteSavedAt = { ...incoming.noteSavedAt };
@@ -256,12 +271,20 @@ export function createResearchStore(storage: () => Storage = () => localStorage)
       }
       const pins = new Map(incoming.pins.map((pin) => [pin.id, pin]));
       for (const record of pendingPins.values()) { if ("deleted" in record) pins.delete(record.id); else pins.set(record.id, record.pin); }
+      const answers = new Map(incoming.answers.map((answer) => [answer.id, answer]));
+      const unconfirmedAnswers: Record<string, boolean> = {};
+      // Retain a known snapshot if its stored record becomes unreadable. A
+      // refresh never repairs or overwrites that record without an explicit edit.
+      for (const answer of get().answers) if (incoming.invalidKeys.has(ANSWER_PREFIX + answer.id)) {
+        answers.set(answer.id, answer); unconfirmedAnswers[answer.id] = true;
+      }
+      for (const record of pendingAnswers.values()) { if ("deleted" in record) answers.delete(record.id); else answers.set(record.id, record.answer); }
       snapshot = incoming;
-      publish({ notes, noteSavedAt, pins: [...pins.values()], noteConflicts: conflicts,
+      publish({ notes, noteSavedAt, pins: [...pins.values()], answers: [...answers.values()], unconfirmedAnswers, noteConflicts: conflicts,
         unconfirmedNotes: unconfirmedNoteRecords(incoming, notes) });
     };
     return {
-      notes: snapshot.notes, pins: snapshot.pins, noteSavedAt: snapshot.noteSavedAt, unsavedNotes: {},
+      notes: snapshot.notes, pins: snapshot.pins, answers: snapshot.answers, noteSavedAt: snapshot.noteSavedAt, unsavedNotes: {}, unsavedAnswers: {}, unconfirmedAnswers: {},
       unconfirmedNotes: unconfirmedNoteRecords(snapshot, snapshot.notes), storageError: snapshot.error, noteConflicts: {},
       setNote: (ticker, text) => {
         if (!tickerPattern.test(ticker)) { issues.set("identity", "This company identity cannot be saved."); publish(); return; }
@@ -285,8 +308,25 @@ export function createResearchStore(storage: () => Storage = () => localStorage)
         issues.delete("pin");
         pendingPins.set(id, { version: 2, id, deleted: true }); publish({ pins: get().pins.filter((pin) => pin.id !== id) }); savePin(id);
       },
+      addAnswer: (candidate) => {
+        const answer = normalizeSavedAnswer(candidate);
+        if (!answer) { issues.set("answer", "This answer cannot be saved because its snapshot is incomplete or too large. Copy it before closing."); publish(); return null; }
+        hydrate();
+        const existing = get().answers.find((entry) => entry.answerId === answer.answerId && entry.ticker === answer.ticker && entry.isSynthetic === answer.isSynthetic
+          && JSON.stringify({ ...entry, id: "", savedAt: "" }) === JSON.stringify({ ...answer, id: "", savedAt: "" }));
+        if (existing) return existing.id;
+        if (get().answers.length >= PIN_LIMIT) { issues.set("answer", "This browser has 200 saved answers. Export a memo and remove an answer before saving another."); publish(); return null; }
+        issues.delete("answer"); pendingAnswers.set(answer.id, { version: 1, id: answer.id, answer });
+        publish({ answers: [answer, ...get().answers] }); saveAnswer(answer.id); return answer.id;
+      },
+      removeAnswer: (id) => {
+        if (!idPattern.test(id)) return;
+        // Explicit removal gets its own tombstone, protecting stale tabs.
+        issues.delete("answer"); pendingAnswers.set(id, { version: 1, id, deleted: true });
+        publish({ answers: get().answers.filter((answer) => answer.id !== id) }); saveAnswer(id);
+      },
       hydrate,
-      retryPersistence: () => { hydrate(); for (const ticker of pendingNotes.keys()) saveNote(ticker); for (const id of pendingPins.keys()) savePin(id); },
+      retryPersistence: () => { hydrate(); for (const ticker of pendingNotes.keys()) saveNote(ticker); for (const id of pendingPins.keys()) savePin(id); for (const id of pendingAnswers.keys()) saveAnswer(id); },
       resolveNoteConflict: (ticker, action) => {
         const conflict = get().noteConflicts[ticker]; if (!conflict) return;
         if (action === "use-saved") {
@@ -315,7 +355,7 @@ export function createResearchStore(storage: () => Storage = () => localStorage)
 
 export const useResearchStore = createResearchStore();
 if (typeof window !== "undefined") window.addEventListener("storage", (event) => {
-  if (event.key === null || event.key === LEGACY_KEY || event.key.startsWith(NOTE_PREFIX) || event.key.startsWith(PIN_PREFIX)) useResearchStore.getState().hydrate();
+  if (event.key === null || event.key === LEGACY_KEY || event.key.startsWith(NOTE_PREFIX) || event.key.startsWith(PIN_PREFIX) || event.key.startsWith(ANSWER_PREFIX)) useResearchStore.getState().hydrate();
 });
 
 export function createResearchPin(root: Citation, resolve: (id: string) => Citation | null | undefined, synthetic: boolean): ResearchPin | null {

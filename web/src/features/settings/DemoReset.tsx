@@ -20,6 +20,7 @@ export function resetDemoWorkspace(): boolean {
     useResearchStore.getState().hydrate();
     useHeadlineBookmarks.getState().hydrate();
     for (const pin of useResearchStore.getState().pins.filter((pin) => pin.bundle.is_synthetic)) useResearchStore.getState().removePin(pin.id);
+    for (const answer of useResearchStore.getState().answers.filter((answer) => answer.isSynthetic)) useResearchStore.getState().removeAnswer(answer.id);
     for (const bookmark of useHeadlineBookmarks.getState().bookmarks.filter((bookmark) => bookmark.synthetic)) useHeadlineBookmarks.getState().remove(bookmark.id);
     // A live or incomplete answer can survive a runtime-mode change in this tab.
     // Preserve it; demo reset must not silently discard that conversation.
@@ -42,6 +43,7 @@ export function DemoReset() {
   const [saveFailed, setSaveFailed] = useState(false);
   const streaming = useChatStore((state) => state.streaming);
   const pins = useResearchStore((state) => state.pins.filter((pin) => pin.bundle.is_synthetic).length);
+  const answers = useResearchStore((state) => state.answers.filter((answer) => answer.isSynthetic).length);
   const bookmarks = useHeadlineBookmarks((state) => state.bookmarks.filter((bookmark) => bookmark.synthetic).length);
   const researchError = useResearchStore((state) => state.storageError);
   const bookmarkError = useHeadlineBookmarks((state) => state.error);
@@ -50,7 +52,7 @@ export function DemoReset() {
     <h3>Demo workspace</h3>
     {review ? <>
       <p>Reset the following in this browser:</p>
-      <ul><li>The five default watched companies, appearance and chart/calendar controls.</li><li>{pins} synthetic evidence pins and {bookmarks} synthetic headline bookmarks.</li><li>Saved Find searches in synthetic demo filings.</li><li>{mixedConversation ? "Keep the current conversation and any pending question." : "Clear the current demo conversation."}</li></ul>
+      <ul><li>The five default watched companies, appearance and chart/calendar controls.</li><li>{pins} synthetic evidence pins, {answers} synthetic saved answers and {bookmarks} synthetic headline bookmarks.</li><li>Saved Find searches in synthetic demo filings.</li><li>{mixedConversation ? "Keep the current conversation and any pending question." : "Clear the current demo conversation."}</li></ul>
       <p className="hint">Personal notes, live saved research, alert rules, saved calendar events and your API key are kept. Appearance and watchlist preferences are shared by this browser's workspace modes. Your question allowance is unchanged.</p>
       <button type="button" disabled={streaming} onClick={() => { setSaveFailed(!resetDemoWorkspace()); setReview(false); setDone(true); }}>Confirm demo reset</button>{" "}<button type="button" onClick={() => setReview(false)}>Cancel reset</button>
     </> : <button type="button" disabled={streaming} onClick={() => { setReview(true); setDone(false); }}>Reset demo data</button>}
