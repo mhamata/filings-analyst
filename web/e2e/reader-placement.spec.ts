@@ -21,6 +21,10 @@ test("the exact filing moves beside search and back without replacing the source
   await expect(reader.getByLabel("Find in selected Item")).toHaveValue("tariff");
   await expect(search.getByLabel("Words or phrase")).toHaveValue("tariffs");
   await expect(page.getByLabel("Filing content")).toHaveCount(1);
+  const tabs = page.getByRole("tablist", { name: "Evidence pane", exact: true });
+  await tabs.getByRole("tab", { name: "Company", exact: true }).click();
+  await page.keyboard.press("End");
+  await expect(tabs.getByRole("tab", { name: "Reader", exact: true })).toBeFocused();
   await reader.getByRole("button", { name: "Wide view" }).click();
   await expect(wide.locator(".document-meta .mono")).toHaveText(accession);
   await expect(wide.getByLabel("Find in selected Item")).toHaveValue("tariff");

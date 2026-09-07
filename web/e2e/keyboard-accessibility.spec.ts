@@ -24,7 +24,7 @@ test("keyboard tab navigation changes selection and focus in displayed order", a
   const evidence = page.getByRole("tablist", { name: "Evidence pane", exact: true });
   await evidence.getByRole("tab", { name: "Company", exact: true }).focus();
   await page.keyboard.press("End");
-  await expect(evidence.getByRole("tab", { name: "Notes & pins", exact: true })).toBeFocused();
+  await expect(evidence.getByRole("tab", { name: "Reader", exact: true })).toBeFocused();
   await page.keyboard.press("Home");
   await expect(evidence.getByRole("tab", { name: "Company", exact: true })).toBeFocused();
 });
