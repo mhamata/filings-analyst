@@ -347,6 +347,16 @@ The new Documents/Search surfaces already distinguish cached source text from in
 
 ## Audit references and reproducibility
 
+After the successful authorized LULU retry, source-backed fiscal identity was
+implemented in `9609acf`, `de1430f` and `df0b9f2`. LULU's recovered report is
+Q2 FY2026, not the legacy inferred Q2 FY2027. Existing recovery artifacts,
+stored headers, chunks and vectors remain immutable. Future source headers
+use verified inline DEI and the manifest now records the fiscal-header
+implementation hash. Old previews must not be executed against this changed
+payload contract; prepare a fresh scope and preview for any subsequent run.
+This correction made no additional paid call. See
+[the fiscal identity audit](FISCAL-IDENTITY-2026-09-07.md).
+
 The read-only audit grouped `filings` by status/form/error class/attempt state; checked company-level `EXISTS` queries against `facts`, `chunks`, and ingested/failed filings; selected latest exact-form registrations with `DISTINCT ON (cik, form)`; inspected `ingestion_jobs`; and aggregated `chunks.token_count` per ingested accession. Raw errors were classified in SQL without being printed. Cache presence used the existing SHA-256-of-document-URL naming convention and filesystem metadata only. The bounded tokenizer sample used existing chunk text locally.
 
 Relevant implementation: `fa/ingest.py`, `fa/ingestion_jobs.py`, `fa/ingestion_budget.py`, `fa/ingestion_recovery.py`, `fa/job_queue.py`, `fa/watcher.py`, `fa/edgar_client.py`, `fa/chunking.py`, `fa/embeddings.py`, `fa/model_budget.py`, `api/services/console.py`, and the operator scripts listed above. The manifests and pilot previews are read-only; the executor and its now-applied ledger do not authorize additional recovery or spending beyond the recorded user-approved attempts.

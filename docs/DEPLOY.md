@@ -86,9 +86,16 @@ and runs from the dev requirements.
 
 ## Re-embedding after parser or header changes
 
-Chunk headers now carry the filer's fiscal period label and the subsection
-heading, and tables keep their spanning headers. Filings ingested before that
-change keep their old chunks until re-embedded:
+Future chunk headers carry a fiscal label only when the exact source's inline
+DEI proves it; subsection and spanning table headers are retained. Legacy
+stored headers remain unchanged. The September 7 fiscal-identity correction
+repairs their retrieved display context at read time without reembedding.
+Recovery manifests now include the fiscal-header implementation hash, so any
+future recovery must generate and review a fresh manifest/preview. See
+[the fiscal identity audit](FISCAL-IDENTITY-2026-09-07.md).
+
+Reembedding remains a separate paid corpus rewrite; the completed LULU retry
+and fiscal-label correction did not run it. Its available operator commands are:
 
 ```bash
 .venv/bin/python -m fa.reembed --all            # preview: counts only

@@ -8,17 +8,23 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 The September 7 full-workspace continuation is recorded in detail in
 [HANDOFF-full-workspace.md](HANDOFF-full-workspace.md), including earlier source,
 calendar, reader, financials, chart, ownership, research and export increments.
-The latest backend passes 2,919 tests (11 marked integration excluded), including
-38 focused Reader/Search checks. The server-only search correction was also
-verified against the real corpus, live API and screen. The eleventh checkpoint
-passed 780 interface tests and 55 browser workflows; those suites were not rerun
-for this server-only correction. Its production image builds, passes a local demo
-smoke check and parses the official DOL PDF in its isolated Linux worker; that
-image predates the search correction. Generated API types, the interface build
-and dependency checks passed at that checkpoint. The ninth checkpoint separately
+The latest backend passes 3,101 tests (11 marked integration excluded), with
+all 165 golden IDs, compilation and dependency checks passing. Source-backed
+fiscal periods are verified against the real corpus/API for LULU, NVIDIA,
+Apple and Microsoft, including the LULU Financials screen and evidence link.
+All 581 LULU statement cells preserve their complete values, dates and source
+fields. Independent source/table/query reviews passed. See the
+[fiscal identity audit](FISCAL-IDENTITY-2026-09-07.md).
+
+The eleventh checkpoint passed 780 interface tests and 55 browser workflows;
+those suites were not rerun for these server changes. Its production image
+builds and parses the official DOL PDF in an isolated Linux worker, but predates
+the search and fiscal corrections. Generated types, interface build and
+dependency checks passed at that checkpoint. The ninth checkpoint separately
 passed 10 disposable-database tests and 30 read-only corpus-anchor checks; those
-checks were not rerun after these subsequent changes. The search fix adds no
-schema change; the optional recovery ledger was applied for the approved pilot.
+checks were not rerun after subsequent changes. The fiscal correction adds no
+schema change or paid call; the optional recovery ledger was applied earlier
+for the approved pilot.
 Production deployment has not run. After the initial authentication failure,
 the user authorized one fresh LULU retry using the local `.env` credential.
 It succeeded with one document and 178 passages; see [its result](INGESTION-RECOVERY-result-LULU-retry-2026-09-07.json).
@@ -27,6 +33,7 @@ was not retrieved. No broader recovery or generation was run.
 
 | Date | Commit | Unit | Evidence |
 |---|---|---|---|
+| 2026-09-07 | `9609acf`, `de1430f`, `df0b9f2` | Verified issuer fiscal identities and source headers | LULU Q2 FY2026 and NVIDIA Q2 FY2027 retain their distinct conventions; explicit query scope, comparative table dates and future DEI headers are source-bound; 581 LULU cells unchanged; real Financials/evidence path and independent review passed |
 | 2026-09-07 | `eb67df9` | Company-scoped filing search before passage ranking | Resolves primary and alternate tickers once, filters through the existing chunk company index and preserves source/rank/page identity; repeated live LULU timeout reduced to a healthy 20-result response in 92 ms; 38 focused checks and independent review passed |
 | 2026-09-07 | `29896e3`, `a280339` | Verified DOL readings and dated schedule exceptions | Latest official PDF reconciles initial claims, four-week average, exact measured dates and prior revisions across narrative and tables; bounded isolated extraction; only explicit holiday exception dates enter the schedule; independent source review, live screen and packaged Linux worker verified |
 | 2026-09-07 | `7b2ca11` | Predictable local browser-test concurrency | Local runs use the same two-worker limit as CI; all 55 workflows pass without relaxing assertions |

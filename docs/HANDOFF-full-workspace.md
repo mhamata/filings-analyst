@@ -1058,3 +1058,62 @@ feed values cannot stand in for revised priors. No employment adapter was added;
 prioritize the confirmed fiscal-identity defect before this next coverage slice.
 The full goal remains active. Broader recovery and generation still require
 their own concrete approved scope. Preserve pre-existing untracked drafts/QA files.
+
+## Thirteenth continuation checkpoint — verified issuer fiscal identity
+
+The twelfth checkpoint's fiscal-label priority is complete locally. Commits
+`9609acf`, `de1430f` and `df0b9f2` replace the universal ending-year naming
+assumption on live paths with consistent SEC own-period identity. Full evidence,
+contracts and limitations are in [FISCAL-IDENTITY-2026-09-07.md](FISCAL-IDENTITY-2026-09-07.md).
+
+LULU now displays Q2 2026 for August 2, 2026 and FY2025 for February 1, 2026.
+NVIDIA retains Q2 2027 for July 26, 2026; Apple and Microsoft retain their own
+correct names. All 581 LULU statement cells, including complete date, value,
+source and derivation fields, match the pre-correction API snapshot exactly.
+The real lookup returns 2,415,631,000 USD for LULU Q2 FY2026 from the recovered
+accession and no fact for the wrong Q2 FY2027. The live Financials screen and
+Revenue evidence link show the corrected quarter and exact source; questions
+remain zero. Four real issuer reads retain populated TTM calculations.
+
+The shared resolver rejects comparative shortcuts, mismatched accession/CIK/
+report-end anchors, conflicting fiscal focus, repeated fiscal names across
+changed calendars and capped results. It loads only bounded distinct metadata
+for selected issuers. Live statements, citations, Console trends and Calendar
+context use verified names or exact-date labels. Fiscal-label-dependent derived
+outputs can be unavailable when identity is missing; this remains an honest
+coverage limit, not a reason to infer a year.
+
+Explicit fiscal queries no longer depend on a model supplying the year.
+Selection and verification recheck actual dates/FY/Q, including after frame
+alignment; a correct date cannot excuse a wrong fiscal label. Historical
+single-company fiscal reports are bounded by the requested exact end. Historical
+Changes requests cannot substitute the latest pair. Historical peer reports
+use scoped filing retrieval, and multi-year cross-company numeric comparisons
+explicitly require one fiscal period at a time. Table columns keep their own
+comparative dates and duration; printed Q/FY labels can be verified without
+inventing an exact date. Multiple requested issuer quarters remain separate.
+
+Legacy contextual headers are corrected in memory from verified identity while
+the stored header and exact body/span remain intact. Future ingestion, recovery
+planning and execution share an inline-DEI header helper bound to the exact
+source issuer/context/report date/document type. Recovery settings now hash the
+fiscal-header implementation. Existing pilot/retry manifests/results remain
+unchanged; any new run needs a fresh manifest/preview and its own approved scope.
+
+Final checks: **3,101 backend tests passed**, with 11 integration-marked tests
+excluded; all 165 golden IDs, Python compilation and dependency checks passed.
+Independent reviews covered core metadata, source headers, table period edges
+and query verification. The final code was loaded in live :8533 using the local
+file credential through `env -u OPENAI_API_KEY`; demo :8532 and prototype :8590
+remain unchanged. The previous 780 UI tests, 55 browser workflows and Docker
+image are historical evidence, not a packaged check of these server changes.
+No schema migration, corpus rewrite, reembedding, Tier 2, generated acceptance
+answer, additional paid call or deployment was run for this correction.
+
+Local evidence: `/tmp/fiscal-live-verification.json`,
+`/tmp/lulu-fiscal-corrected-financials.json`,
+`/tmp/lulu-fiscal-corrected-overview.json`, and
+`/tmp/fiscal-final-complete-tests.log`. Continue the existing full-workspace
+objective; do not mark it complete. Next coverage work remains the bounded
+Employment Situation source audit described above and remaining prototype
+acceptance gaps. Preserve pre-existing `docs/handoff-full/` and `tmp/` drafts.
