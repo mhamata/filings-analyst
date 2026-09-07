@@ -140,6 +140,12 @@ class Settings:
     ingest_max_usd: float = 0
     ingest_embedding_usd_per_million: float = 0
     ingest_embedding_model: str = ""
+    tier2_budget_model: str = ""
+    tier2_budget_max_input_tokens: int = 0
+    tier2_budget_max_calls: int = 0
+    tier2_budget_max_usd: float = 0
+    tier2_budget_input_usd_per_million: float = 0
+    tier2_budget_output_usd_per_million: float = 0
 
 
 settings = Settings(
@@ -222,6 +228,12 @@ settings = Settings(
     ingest_max_usd=float(os.environ.get("INGEST_MAX_USD", "0")),
     ingest_embedding_usd_per_million=float(os.environ.get("INGEST_EMBEDDING_USD_PER_MILLION", "0")),
     ingest_embedding_model=os.environ.get("INGEST_EMBEDDING_MODEL", "").strip(),
+    tier2_budget_model=os.environ.get("TIER2_BUDGET_MODEL", "").strip(),
+    tier2_budget_max_input_tokens=int(os.environ.get("TIER2_BUDGET_MAX_INPUT_TOKENS", "0")),
+    tier2_budget_max_calls=int(os.environ.get("TIER2_BUDGET_MAX_CALLS", "0")),
+    tier2_budget_max_usd=float(os.environ.get("TIER2_BUDGET_MAX_USD", "0")),
+    tier2_budget_input_usd_per_million=float(os.environ.get("TIER2_BUDGET_INPUT_USD_PER_MILLION", "0")),
+    tier2_budget_output_usd_per_million=float(os.environ.get("TIER2_BUDGET_OUTPUT_USD_PER_MILLION", "0")),
 )
 
 

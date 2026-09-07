@@ -150,7 +150,27 @@ The ticker, S&P batch and watcher CLIs alternatively accept a complete set of `-
 
 Without a complete valid configuration, the runtime reports `can_ingest=false` plus `ingest_unavailable_reason`; the ingestion route returns the prerequisite before starting work. A configured cap is not permission to retry the historical backlog. Direct `ingest_ticker` and `ingest_filing` calls require an explicit budget object. A budget rejection after a filing has been claimed records a non-retryable budget failure and releases that claim; it does not automatically re-arm that filing.
 
-**This cap covers embedding input only.** The watcher explicitly refuses pending or newly discovered Tier 2 generation until a separate generation budget exists. The earlier checkpoint/reconciliation implementation remains behind that gate. The cap does not authorize answer generation, extraction, re-embedding a successful corpus, or unreviewed recovery accessions. Operator verification of current pricing/quota and an audited selected-accession re-arm action are still required before paid recovery.
+**This cap covers embedding input only.** The watcher refuses pending or newly discovered Tier 2 generation unless its separate generation allowance is configured. The cap does not authorize answer generation, extraction, re-embedding a successful corpus, or unreviewed recovery accessions. Operator verification of current pricing/quota and an audited selected-accession re-arm action are still required before paid recovery.
+
+### Optional, separate Tier 2 generation allowance
+
+Tier 2 extraction now accepts its own `Tier2GenerationBudget`; its prices and limits are independent of the embedding allowance. All new generation settings default to empty or zero, which leaves extraction disabled. Partially configured allowances fail before watcher database work. Direct extraction requires an explicit allowance when source chunks exist; an empty source corpus returns without constructing a model.
+
+| Setting | Required value when enabling extraction |
+| --- | --- |
+| `TIER2_BUDGET_MODEL` | Exact priced model, matching `FAST_MODEL`; currently `gpt-5.4-mini` or `gpt-5.4` |
+| `TIER2_BUDGET_MAX_INPUT_TOKENS` | Positive cumulative conservative input allowance for the run |
+| `TIER2_BUDGET_MAX_CALLS` | Positive maximum number of extraction calls for the run |
+| `TIER2_BUDGET_MAX_USD` | Positive cumulative generation spending ceiling for the run |
+| `TIER2_BUDGET_INPUT_USD_PER_MILLION` | Positive, operator-verified input price for that exact model |
+| `TIER2_BUDGET_OUTPUT_USD_PER_MILLION` | Positive, operator-verified output price for that exact model |
+| `TIER2_MAX_OUTPUT_TOKENS` | Positive per-call output cap, including reasoning; the existing default is 8,000 |
+
+Before each extraction call, the allowance reserves the UTF-8 byte length of the serialized text messages, full extraction function schema, model and request controls, plus 4,096 tokens of framing headroom. This is a deliberately conservative **input allowance**, not an exact tokenizer count or a report of provider-billed usage. It supports only the stated text-only OpenAI model class, with one extraction tool and system/user text messages. It does not price images, audio, arbitrary tools, vendors, or unspecified future models. Operator pricing must cover the applicable endpoint and service tier; discounts are not assumed.
+
+The USD reservation is `(input allowance × input price + full per-call output cap × output price) / 1,000,000`, using decimal arithmetic. The input, call and USD ceilings are checked before dispatch. SDK retries are disabled. Timeouts, parser failures and unused output do not refund reservations, because prior dispatched work may have been charged. The watcher shares one generation allowance across jobs and polling passes and stops on exhaustion before claiming another job. Existing source validation, transactions and extraction checkpoints still apply; a stopped owned job remains visible for operator review, and other jobs retain their attempts. Restarting the watcher creates a new allowance and therefore requires its own approved scope. This is not a durable account-wide ledger.
+
+The app's direct ingestion action remains embedding-only; its `can_ingest` prerequisite does not authorize Tier 2 extraction. No generation allowance was enabled and no model calls were made while implementing or testing these controls. Tests use simulated extractors and cover configured execution, schema-inclusive reservations, failures without refunds, and reuse across jobs and passes.
 
 ## Reviewable recovery sequence — proposed, not executed
 

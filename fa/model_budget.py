@@ -29,6 +29,12 @@ class RequestModelBudget:
 
     def consume(self, texts: Iterable[str], *, usage_reported: bool) -> None:
         token_count = sum(len(_ENCODING.encode(text)) for text in texts)
+        self.consume_tokens(token_count, usage_reported=usage_reported)
+
+    def consume_tokens(self, token_count: int, *, usage_reported: bool) -> None:
+        """Enforce the same envelope for an explicit conservative token count."""
+        if isinstance(token_count, bool) or not isinstance(token_count, int) or token_count < 0:
+            raise ModelBudgetExceeded("provider token reservation must be a nonnegative integer")
         with self._lock:
             next_calls = self.calls + 1
             next_input_tokens = self.input_tokens + token_count

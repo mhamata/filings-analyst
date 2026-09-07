@@ -5,6 +5,8 @@ from decimal import Decimal
 import pytest
 
 from fa import tier2
+from fa.tier2_budget import Tier2BudgetError, Tier2BudgetExceeded
+from tests.ingestion_helpers import fake_generation_budget
 from fa.tier2 import (
     ExtractedFact,
     SourceChunk,
@@ -30,9 +32,10 @@ def test_extractor_reserves_a_reasoning_sized_output_budget(monkeypatch):
 
     monkeypatch.setattr(tier2, "ChatOpenAI", _RecordingChat)
 
-    tier2._default_extractor("sk-test", "gpt-5.4-mini")
+    tier2._default_extractor("sk-test", "gpt-5.4-mini", max_output_tokens=8_000)
 
-    assert captured["max_tokens"] == tier2.settings.tier2_max_output_tokens
+    assert captured["max_tokens"] == 8_000
+    assert captured["max_retries"] == 0
     assert captured["max_tokens"] > tier2.settings.model_max_output_tokens
 
 
@@ -77,9 +80,18 @@ def test_extractor_uses_function_calling_not_strict_schema_decoding(monkeypatch)
 
     monkeypatch.setattr(tier2, "ChatOpenAI", _RecordingChat)
 
-    tier2._default_extractor("sk-test", "gpt-5.4-mini")
+    tier2._default_extractor("sk-test", "gpt-5.4-mini", max_output_tokens=8_000)
 
     assert captured["method"] == "function_calling"
+
+
+def test_real_sdk_binding_matches_the_reserved_schema_and_disables_retries():
+    # Construct the client and inspect its payload locally; never invoke it.
+    from langchain_core.utils.function_calling import convert_to_openai_tool
+
+    binding = tier2._default_extractor("test-no-provider", "gpt-5.4-mini", max_output_tokens=8_000).first
+    assert binding.kwargs["tools"] == [convert_to_openai_tool(tier2.ExtractionBatch)]
+    assert (binding.bound.max_retries, binding.bound.max_tokens, binding.kwargs["parallel_tool_calls"]) == (0, 8_000, False)
 
 
 class Tier2MetricConnection:
@@ -138,6 +150,51 @@ def test_extract_press_release_facts_skips_the_model_for_an_empty_corpus():
         "stored": 0,
         "rejected": 0,
     }
+
+
+def test_nonempty_extraction_requires_a_separate_allowance_before_model_construction(monkeypatch):
+    monkeypatch.setattr(tier2, "_load_press_release_chunks", lambda *_args: [SourceChunk(1, "Revenue.", 1, "sec-source")])
+    with pytest.raises(Tier2BudgetError, match="separate generation budget"):
+        extract_press_release_facts(object(), "0001", api_key="test-key",
+                                   extractor_factory=lambda *_args, **_kwargs: pytest.fail("model construction forbidden"))
+
+
+def test_configured_extraction_reserves_before_dispatch_and_passes_the_output_cap(monkeypatch):
+    budget = fake_generation_budget(max_output_tokens=7_000)
+    observed = []
+    monkeypatch.setattr(tier2, "_load_press_release_chunks", lambda *_args: [SourceChunk(1, "Revenue.", 1, "sec-source")])
+
+    class Extractor:
+        def invoke(self, messages):
+            observed.append((budget.summary()["calls"], budget.reserved_output_tokens, messages[1]["content"]))
+            return tier2.ExtractionBatch(facts=[])
+
+    def factory(_key, model, *, max_output_tokens):
+        assert (model, max_output_tokens) == ("gpt-5.4-mini", 7_000)
+        return Extractor()
+
+    result = extract_press_release_facts(object(), "0001", api_key="test-key", model="gpt-5.4-mini",
+                                        generation_budget=budget, extractor_factory=factory)
+    assert (result["stored"], observed) == (0, [(1, 7_000, "<chunk id=1>\nRevenue.\n</chunk>")])
+
+
+def test_a_failed_extraction_does_not_refund_its_generation_allowance(monkeypatch):
+    budget = fake_generation_budget(max_calls=1)
+    calls = []
+    monkeypatch.setattr(tier2, "_load_press_release_chunks", lambda *_args: [SourceChunk(1, "Revenue.", 1, "sec-source")])
+
+    class Extractor:
+        def invoke(self, _messages):
+            calls.append(True)
+            raise TimeoutError("simulated provider failure")
+
+    arguments = dict(api_key="test-key", model="gpt-5.4-mini", generation_budget=budget,
+                     extractor_factory=lambda *_args, **_kwargs: Extractor())
+    with pytest.raises(TimeoutError):
+        extract_press_release_facts(object(), "0001", **arguments)
+    with pytest.raises(Tier2BudgetExceeded, match="call limit"):
+        extract_press_release_facts(object(), "0001", **arguments)
+    assert (calls, budget.reserved_output_tokens) == ([True], 8_000)
 
 
 def test_locate_exact_quote_returns_the_source_character_span():
