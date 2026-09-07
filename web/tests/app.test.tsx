@@ -42,7 +42,7 @@ describe("workspace shell", () => {
   it("keeps the Hide button and New conversation outside the tablists", () => {
     render(<App />);
     const evidenceTabs = screen.getByRole("tablist", { name: "Evidence pane" });
-    expect(within(evidenceTabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Company", "Evidence", "Notes & pins"]);
+    expect(within(evidenceTabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Company", "Evidence", "Notes & pins", "Reader"]);
     expect(within(evidenceTabs).queryByRole("button", { name: "Hide" })).toBeNull();
     expect(screen.getByRole("button", { name: "Hide" })).toBeInTheDocument();
 
@@ -97,18 +97,19 @@ describe("workspace shell", () => {
   });
 
   it("moves evidence tab focus in displayed order with one sequential Tab stop", () => {
-    render(<App />);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><App /></QueryClientProvider>);
     const tabs = within(screen.getByRole("tablist", { name: "Evidence pane" })).getAllByRole("tab");
     tabs[0].focus();
     fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
     expect([document.activeElement, useChatStore.getState().etab]).toEqual([tabs[1], "evidence"]);
     expect(tabs.filter((tab) => tab.tabIndex === 0)).toEqual([tabs[1]]);
     fireEvent.keyDown(tabs[1], { key: "End" });
-    expect([document.activeElement, useChatStore.getState().etab]).toEqual([tabs[2], "research"]);
-    fireEvent.keyDown(tabs[2], { key: "Home" });
+    expect([document.activeElement, useChatStore.getState().etab]).toEqual([tabs[3], "document"]);
+    fireEvent.keyDown(tabs[3], { key: "Home" });
     expect(document.activeElement).toBe(tabs[0]);
     fireEvent.keyDown(tabs[0], { key: "ArrowLeft" });
-    expect(document.activeElement).toBe(tabs[2]);
+    expect(document.activeElement).toBe(tabs[3]);
   });
 
   it("suppresses background workspace and command-bar shortcuts until the modal closes", () => {

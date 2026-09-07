@@ -44,7 +44,7 @@ export interface AssistantMessage {
 }
 
 export type ChatMessage = UserMessage | AssistantMessage;
-export type EvidenceTab = "company" | "evidence" | "research";
+export type EvidenceTab = "company" | "evidence" | "research" | "document";
 export type MobilePane = "nav" | "work" | "evid";
 
 export interface EvidenceRef {

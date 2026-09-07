@@ -2,7 +2,7 @@
 // conversation over the composer) and the evidence pane (company console or
 // the cited passage). Hotkeys, the settings drawer and the help overlay mount
 // here; conversation state lives in state/chat.ts, settings in state/settings.ts.
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { useRuntime } from "./api/queries";
 import { Composer } from "./features/chat/Composer";
@@ -14,7 +14,7 @@ import { AlertPreview } from "./features/alerts/AlertsPane";
 import { useAlertMonitoring } from "./features/alerts/monitor";
 import { ChangesTab } from "./features/changes/ChangesTab";
 import { ChartsTab } from "./features/charts/ChartsTab";
-import { DocumentTab } from "./features/documents/DocumentTab";
+import { ReaderSurface } from "./features/documents/ReaderSurface";
 import { SearchTab } from "./features/documents/SearchTab";
 import { FinancialsTab } from "./features/financials/FinancialsTab";
 import { GridTab } from "./features/grid/GridTab";
@@ -45,6 +45,7 @@ const EVIDENCE_TABS: { tab: EvidenceTab; label: string }[] = [
   { tab: "company", label: "Company" },
   { tab: "evidence", label: "Evidence" },
   { tab: "research", label: "Notes & pins" },
+  { tab: "document", label: "Reader" },
 ];
 const etabId = (tab: EvidenceTab): string => `etab-${tab}`;
 const etabPanelId = (tab: EvidenceTab): string => `etab-panel-${tab}`;
@@ -75,6 +76,29 @@ export default function App() {
   const configure = useChatStore((state) => state.configure);
   const keyChip = useSettingsStore(keyChipLabel);
   const setWebDefault = useSettingsStore((state) => state.setWebDefault);
+  // Moving an exact filing into the side pane restores the user's preceding
+  // workspace, so a search, report or comparison can stay beside its source.
+  const previousWorkbench = useRef<WorkTab>("ask");
+  const pendingReaderFocus = useRef(false);
+  useEffect(() => { if (workTab !== "document") previousWorkbench.current = workTab; }, [workTab]);
+  const moveReader = (placement: "pane" | "workbench") => {
+    pendingReaderFocus.current = true;
+    if (placement === "pane") {
+      setWorkTab(previousWorkbench.current);
+      useAppStore.getState().setEvidenceOpen(true);
+      setEtab("document");
+      setMobile("evid");
+    } else {
+      setWorkTab("document");
+      setMobile("work");
+    }
+  };
+  useEffect(() => {
+    if (!pendingReaderFocus.current) return;
+    pendingReaderFocus.current = false;
+    const panelId = workTab === "document" ? wtabPanelId("document") : etabPanelId("document");
+    document.getElementById(panelId)?.querySelector<HTMLButtonElement>(".reader-placement button")?.focus({ preventScroll: true });
+  }, [workTab, etab, mobile]);
 
   // Appearance follows OS changes only while the user selects Follow system.
   useAppearance(theme, density);
@@ -172,7 +196,7 @@ export default function App() {
             ) : workTab === "search" ? (
               <SearchTab />
             ) : workTab === "document" ? (
-              <DocumentTab />
+              <ReaderSurface placement="workbench" onMove={() => moveReader("pane")} />
             ) : workTab === "financials" ? (
               <FinancialsTab onOpenEvidence={(citationId, data) => openStandaloneEvidence({ id: `financials:${data.ticker}:${data.is_synthetic ? "demo" : "live"}`, title: `${data.ticker} financial statements`, ticker: data.ticker, is_synthetic: data.is_synthetic, citations: data.citations }, citationId)} />
             ) : workTab === "changes" ? (
@@ -210,7 +234,7 @@ export default function App() {
             <button type="button" className="close" onClick={hideEvidencePane} title="Hide pane (E)">Hide</button>
           </div>
           <div className="etab-panel" role="tabpanel" id={etabPanelId(etab)} aria-labelledby={etabId(etab)}>
-            {etab === "company" ? <Console /> : etab === "research" ? <ResearchPane /> : <EvidencePane />}
+            {etab === "company" ? <Console /> : etab === "research" ? <ResearchPane /> : etab === "document" ? <ReaderSurface placement="pane" onMove={() => moveReader("workbench")} elsewhere={workTab === "document"} onReturn={() => moveReader("pane")} /> : <EvidencePane />}
           </div>
         </aside>
       </main>
