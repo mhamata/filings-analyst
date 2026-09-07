@@ -6,6 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import answerRendering from "../../tests/fixtures/answer_rendering.json";
 import type { AnswerResult, Presentation, PresentationReport, Report } from "../src/api/answers";
 import { fallbackPresentation } from "../src/features/chat/fallbacks";
+import { EvidencePane } from "../src/features/evidence/EvidencePane";
 import { ReportCard } from "../src/features/report/ReportCard";
 import {
   chartBlocks,
@@ -16,7 +17,9 @@ import {
   fallbackReportWords,
   formatValue,
   peerValueText,
+  reportCellCitation,
   showNotes,
+  tableKeys,
   tableTitles,
 } from "../src/lib/report";
 import { useChatStore, type AssistantMessage } from "../src/state/chat";
@@ -299,15 +302,65 @@ describe("report card", () => {
     expect(screen.getByRole("link", { name: "Open the filing behind F5 in a new tab" })).toHaveAttribute("href", REPORT.sources?.[0].url ?? "");
   });
 
-  it("opens a facts row in the evidence pane when the answer cites that cell", () => {
+  it("opens any facts row in the evidence pane, cited or not, by a row click or its button", () => {
     renderCard(analysisResult(REPORT));
     fireEvent.click(document.getElementById("src-a1-f8") as HTMLElement);
     expect(useChatStore.getState().evidence).toEqual({ answerId: "a1", n: "F8" });
-    // F5 is a source of the report but not a citation of this answer.
-    const inert = document.getElementById("src-a1-f5") as HTMLElement;
-    expect(inert).not.toHaveClass("link");
-    fireEvent.click(inert);
-    expect(useChatStore.getState().evidence).toEqual({ answerId: "a1", n: "F8" });
+    // F5 is a source of the report the narrative never cited; the pane can still show the cell.
+    const prior = document.getElementById("src-a1-f5") as HTMLElement;
+    expect(prior).toHaveClass("link");
+    fireEvent.click(within(prior).getByRole("button", { name: "Open F5 in the evidence pane" }));
+    expect(useChatStore.getState().evidence).toEqual({ answerId: "a1", n: "F5" });
+  });
+
+  it("opens a headline cell the narrative never cited, rebuilt from the report", () => {
+    const { result, presentation } = fixtureCase("demo analysis report");
+    seed("demo", { ...result, presentation });
+    render(
+      <>
+        <ReportCard report={result.report as Report} presentation={presentation} answerId="demo" />
+        <EvidencePane />
+      </>,
+    );
+    // F4 is the year-ago net income: not a citation of the answer and not a facts row.
+    expect(result.citations.some((citation) => String(citation.n) === "F4")).toBe(false);
+    expect(result.report?.sources?.some((row) => row.evidence_id === "F4")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Go to source F4" }));
+    expect(useChatStore.getState().evidence).toEqual({ answerId: "demo", n: "F4" });
+    const pane = screen.getByTestId("evidence");
+    expect(within(pane).getByText("[F4]")).toHaveClass("n");
+    expect(within(pane).getByText("Apple Inc. (AAPL) · Form unavailable")).toHaveClass("doc");
+    expect(within(pane).getByText("Net income: $24.6 billion")).toHaveClass("fact");
+    const cell = pane.querySelector(".excerpt tr.hl") as HTMLElement;
+    expect(cell).toHaveTextContent("Net income");
+    expect(cell).toHaveTextContent("Q2 2025");
+    expect(within(cell).getByText("$24.6B")).toHaveClass("num");
+    expect(pane.querySelector(".binding")).toHaveTextContent("Binding · [F4]Cell Net income · USD · period ended Q2 2025");
+    expect(screen.getByRole("button", { name: "Go to source F4" })).toHaveClass("on");
+  });
+
+  it("rebuilds a cell from the facts row first, then a peer cell, then a headline cell, and a D id as a computed figure", () => {
+    const fromRow = reportCellCitation(REPORT, "F5");
+    expect(fromRow).toMatchObject({ n: "F5", company: "Apple Inc.", ticker: "AAPL", metric: "Revenue", value: 94036e6, unit: "USD", period_label: "Q3 2025", form: "10-Q", filed_date: "2025-08-01", accession: "0000320193-25-000073" });
+    expect(fromRow?.evidence_span).toEqual({ kind: "structured_fact", value: 94036e6, unit: "USD", period_end: undefined });
+    expect(reportCellCitation(REPORT, "f40")).toMatchObject({ n: "F40", metric: "Diluted EPS", value: 1.57, unit: "USD/shares", period_label: "Q3 2026" });
+    expect(reportCellCitation(REPORT, "D168")?.evidence_span).toEqual({ kind: "derived_fact", value: 0.465, unit: "ratio" });
+    const peer: Report = {
+      ...REPORT,
+      headline: [],
+      peer_table: [{ metric: "gross_margin", label: "gross margin", values: [{ ticker: "MSFT", company: "Microsoft", period_label: "Q4 2026", value: 0.69, unit: "ratio", display: "percent", evidence_id: "D9" }] }],
+    };
+    expect(reportCellCitation(peer, "D9")).toMatchObject({ n: "D9", company: "Microsoft", ticker: "MSFT", metric: "gross margin", value: 0.69, unit: "ratio", period_label: "Q4 2026" });
+    expect(reportCellCitation(REPORT, "F99")).toBeNull();
+    expect(reportCellCitation(null, "F5")).toBeNull();
+  });
+
+  it("renders a report chip as plain text when no answer in the store can open it", () => {
+    const result = analysisResult(REPORT);
+    render(<ReportCard report={REPORT} presentation={result.presentation as Presentation} answerId="orphan" />);
+    const table = document.querySelector("table.headline") as HTMLElement;
+    expect(within(table).queryAllByRole("button")).toHaveLength(0);
+    expect([...table.querySelectorAll("span.cref")].map((chip) => chip.textContent)).toEqual(["[F8]", "[F5]", "[D171]", "[D168]", "[F40]"]);
   });
 
   it("shows the data notes only when the narrative has no Data notes section", () => {
@@ -319,6 +372,15 @@ describe("report card", () => {
     expect(screen.queryByText("Data notes")).not.toBeInTheDocument();
     expect(showNotes(REPORT, "Data notes:\nx")).toBe(false);
     expect(showNotes(REPORT, "Headline:\nx")).toBe(true);
+  });
+
+  it("follows the presentation's show_notes flag over the narrative rule when it is sent", () => {
+    expect(showNotes(REPORT, "Data notes:\nx", words(REPORT, { show_notes: true }))).toBe(true);
+    expect(showNotes(REPORT, "Headline:\nx", words(REPORT, { show_notes: false }))).toBe(false);
+    // An older presentation without the flag leaves the narrative rule in charge.
+    expect(showNotes(REPORT, "Data notes:\nx", words(REPORT))).toBe(false);
+    expect(showNotes(REPORT, null, words(REPORT))).toBe(true);
+    expect(showNotes({ ...REPORT, notes: [] }, null, words(REPORT, { show_notes: true }))).toBe(false);
   });
 
   it("replaces the headline table with the peer table and shows a dash for a missing measure", () => {
@@ -374,6 +436,17 @@ describe("report card", () => {
     expect(within(tables[0]).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["Row", "Q3 2026", "Share"]);
     expect(within(tables[0]).getAllByText("—")).toHaveLength(1);
     expect(screen.queryByText("Row 15")).not.toBeInTheDocument();
+  });
+
+  it("keys extracted tables by their own key unless it repeats or is empty", () => {
+    expect(tableKeys([{ key: "t1" }, { key: "t1" }, { key: "t2" }, { key: "" }])).toEqual(["t1-0", "t1-1", "t2", "table-3"]);
+    const table = { key: "same", scale: "millions", columns: ["Q3 2026"], rows: [{ label: "Revenue", cells: ["1"] }] };
+    const report: Report = { ...REPORT, compact: true, headline: [], series: {}, sources: [], tables: [table, { ...table }, { ...table }] };
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    renderCard(analysisResult(report));
+    expect(screen.getAllByRole("table")).toHaveLength(3);
+    expect(errors.mock.calls.flat().join(" ")).not.toContain("same key");
+    errors.mockRestore();
   });
 
   it("renders the demo analysis fixture with the presentation's words and no facts table", () => {

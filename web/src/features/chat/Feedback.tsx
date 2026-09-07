@@ -54,7 +54,15 @@ export function Feedback({ message, queryId, rating }: { message: AssistantMessa
         <form className="negative" onSubmit={submitNegative}>
           <label>
             <span>{rating.reason_label}</span>
-            <select value={reason} onChange={(event) => setReason(event.target.value)} aria-label={rating.reason_label}>
+            <select
+              value={reason}
+              aria-label={rating.reason_label}
+              onChange={(event) => {
+                setReason(event.target.value);
+                // The reason the warning asked for is chosen; the warning goes.
+                if (event.target.value) setWarning(null);
+              }}
+            >
               <option value="">{rating.reason_placeholder}</option>
               {rating.reasons.map((option) => (
                 <option key={option.code} value={option.code}>{option.label}</option>

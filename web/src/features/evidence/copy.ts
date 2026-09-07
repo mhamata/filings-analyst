@@ -5,7 +5,7 @@ import type { Citation, PresentationCitation, Report } from "../../api/answers";
 import { factsSummary } from "../../lib/report";
 import { EXCERPT_UNAVAILABLE } from "../chat/fallbacks";
 
-export const EMPTY_COPY = "Click any [F1], [P2] or [D3] chip, a source card, or an Item to open the filing here at the cited span.";
+export const EMPTY_COPY = "Click a [1], [F1] or [D1] chip or a source card to open the cited passage or cell here.";
 export const BINDING_LABEL = "Binding";
 export const COPY_LABEL = "Copy with citation";
 export const COPIED_NOTE = "Copied with citation.";
@@ -67,7 +67,10 @@ export function factLine(citation: Citation): string | null {
   const metric = (metricText(citation) || "value");
   const periodEnd = String(citation.period_end || citation.period || "");
   const period = periodEnd ? ` for the period ended ${periodEnd}` : "";
-  return `${metric.charAt(0).toUpperCase()}${metric.slice(1).toLowerCase()}${period}: ${shown}`;
+  // Python's capitalize() also lowercases the rest, but every metric key it
+  // sees is lowercase already; only a report label such as "Diluted EPS" (a
+  // cell the narrative never cited) reaches this side, and it keeps its case.
+  return `${metric.charAt(0).toUpperCase()}${metric.slice(1)}${period}: ${shown}`;
 }
 
 export function passageText(citation: Citation): string | null {
@@ -158,12 +161,27 @@ export function derivedFigure(citation: Citation): DerivedFigure {
   };
 }
 
+/** The filing a card stands for. A compact card is headed "Same filing as
+ *  [1]", which only reads next to its sibling; alone, in the pane or on the
+ *  clipboard, the filing is spelled out. */
+export function cardIdentity(card: PresentationCitation): string {
+  return card.same_as ? `${card.company} (${card.ticker}) · ${card.form}` : card.heading;
+}
+
+/** The identity line the clipboard carries: the heading, meta and details
+ *  of a full card; the filing, section and accession of a compact one. */
+export function copyIdentity(card: PresentationCitation): string {
+  if (!card.same_as) return [card.heading, card.meta, card.details].filter(Boolean).join(" · ");
+  const section = card.section ? `Section ${card.section}` : "";
+  const accession = card.accession ? `Accession ${card.accession}` : "";
+  return [cardIdentity(card), section, accession].filter(Boolean).join(" · ");
+}
+
 /** What "Copy with citation" puts on the clipboard: the cited words, the
  *  marker and enough identity to find the filing again. */
 export function copyText(citation: Citation, card: PresentationCitation, n: string): string {
   const quote = snippetText(citation) || EXCERPT_UNAVAILABLE;
-  const identity = [card.heading, card.meta, card.details].filter(Boolean).join(" · ");
-  return `“${quote}” [${n}] ${identity}${card.url ? `\n${card.url}` : ""}`;
+  return `“${quote}” [${n}] ${copyIdentity(card)}${card.url ? `\n${card.url}` : ""}`;
 }
 
 /** The navigator's summary: the presentation's facts line, else the same

@@ -4,7 +4,16 @@ import type { PeerCompany, PeerRow } from "../../api/answers";
 import { MISSING_VALUE, PEER_MEASURE_COLUMN, peerValueText } from "../../lib/report";
 import { CitationChip } from "../chat/CitationChip";
 
-export function PeerTable({ rows, companies, title, answerId }: { rows: PeerRow[]; companies: PeerCompany[]; title: string; answerId: string }) {
+export interface PeerTableProps {
+  rows: PeerRow[];
+  companies: PeerCompany[];
+  title: string;
+  answerId: string;
+  /** Whether the evidence pane can show the cell behind an id. */
+  canOpen: (id: string) => boolean;
+}
+
+export function PeerTable({ rows, companies, title, answerId, canOpen }: PeerTableProps) {
   return (
     <>
       <div className="rt">{title}</div>
@@ -32,7 +41,7 @@ export function PeerTable({ rows, companies, title, answerId }: { rows: PeerRow[
                       {value ? (
                         <>
                           {peerValueText(value)}
-                          {value.evidence_id && <CitationChip marker={value.evidence_id} target={value.evidence_id} answerId={answerId} />}
+                          {value.evidence_id && <CitationChip marker={value.evidence_id} target={value.evidence_id} answerId={answerId} canOpen={canOpen(value.evidence_id)} />}
                         </>
                       ) : (
                         <span className="flat">{MISSING_VALUE}</span>

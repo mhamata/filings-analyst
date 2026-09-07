@@ -19,10 +19,20 @@ export function scrollToWebSource(answerId: string, n: string): void {
   window.setTimeout(() => node.classList.remove("flash"), 1200);
 }
 
-export function CitationChip({ marker, target, answerId }: { marker: string; target: string; answerId: string }) {
+export interface CitationChipProps {
+  marker: string;
+  target: string;
+  answerId: string;
+  /** False for a report cell the pane can show nothing for: the marker still
+   *  reads as one, as plain text rather than a dead button. */
+  canOpen?: boolean;
+}
+
+export function CitationChip({ marker, target, answerId, canOpen = true }: CitationChipProps) {
   const open = useChatStore((state) => state.evidence?.answerId === answerId && state.evidence.n === target);
   const openEvidence = useChatStore((state) => state.openEvidence);
   const isWeb = target.toUpperCase().startsWith("W");
+  if (!canOpen) return <span className={`cref${chipVariant(target)}`} data-cite={target}>[{marker}]</span>;
   const onClick = () => {
     if (isWeb) scrollToWebSource(answerId, target.slice(1));
     else openEvidence(answerId, target);

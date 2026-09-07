@@ -7,6 +7,7 @@ import { create } from "zustand";
 import { askStream, type AnswerRequest, type AnswerResult, type AnswerStreamEvent, type Enrichment, type ErrorEvent } from "../api/answers";
 import { KEY_REQUIRED_NOTICE, REFUNDABLE_ROUTES, UNEXPECTED_ERROR_MESSAGE, clientErrorResult, limitReachedMessage } from "../features/chat/fallbacks";
 import { ANSWER_READY_LABEL, DONE_LABEL, INITIAL_LABEL, SERVICE_UNAVAILABLE_LABEL, STEP_COUNT, stageLabel, stepForNode, writingPulse } from "../features/chat/stages";
+import { evidenceCitation } from "../lib/report";
 import { useSettingsStore, webEnabledOf } from "./settings";
 import { useAppStore } from "./store";
 
@@ -152,6 +153,8 @@ interface ChatData {
   setupCode: string | null;
   limitNotice: string | null;
   evidence: EvidenceRef | null;
+  /** Set when a chip opens a citation; the pane takes focus once and clears it. */
+  evidenceFocusPending: boolean;
   etab: EvidenceTab;
   mobile: MobilePane;
 }
@@ -173,6 +176,7 @@ interface ChatState extends ChatData {
   setWebRating: (id: string, rating: Rating) => void;
   openEvidence: (answerId: string, n: string) => void;
   closeEvidence: () => void;
+  consumeEvidenceFocus: () => void;
   stepEvidence: (delta: 1 | -1) => void;
   setEtab: (etab: EvidenceTab) => void;
   setMobile: (mobile: MobilePane) => void;
@@ -191,6 +195,7 @@ const initialData = (): ChatData => ({
   setupCode: null,
   limitNotice: null,
   evidence: null,
+  evidenceFocusPending: false,
   etab: "company",
   mobile: "work",
 });
@@ -276,7 +281,13 @@ export const useChatStore = create<ChatState>()((set, get) => {
           set((state) => {
             const message = findAssistant(state.messages, assistant.id);
             if (!message || !message.pending) return { streaming: false };
-            // The stream closed without a done or error frame.
+            if (message.result) {
+              // The verified answer arrived and only the done frame was lost:
+              // the card stays, the server charged, and rating stays off
+              // because the answer frame carries no query_id.
+              return { streaming: false, messages: replaceMessage(state.messages, { ...message, pending: false, label: DONE_LABEL }) };
+            }
+            // The stream closed before any answer: an error card, the question refunded.
             const ended = reduceEvent(message, { event: "error", data: { route: "service_error", error_code: "stream_ended", message: UNEXPECTED_ERROR_MESSAGE } });
             return {
               streaming: false,
@@ -314,7 +325,7 @@ export const useChatStore = create<ChatState>()((set, get) => {
       activeStream?.abort();
       activeStream = null;
       // The question count carries over: the limit is per browser session.
-      set({ conversationId: newId(), messages: [], streaming: false, evidence: null, etab: "company", heldQuestion: null, setupNotice: null, setupCode: null, limitNotice: null });
+      set({ conversationId: newId(), messages: [], streaming: false, evidence: null, evidenceFocusPending: false, etab: "company", heldQuestion: null, setupNotice: null, setupCode: null, limitNotice: null });
     },
 
     retry: async (messageId) => {
@@ -334,7 +345,9 @@ export const useChatStore = create<ChatState>()((set, get) => {
 
     askHeld: async () => {
       const held = get().heldQuestion;
-      if (!held) return;
+      // ask() returns early while a question streams; the held question must
+      // survive that so the button still works once the stream ends.
+      if (!held || get().streaming) return;
       set({ heldQuestion: null, setupNotice: null, setupCode: null });
       await get().ask(held);
     },
@@ -349,15 +362,19 @@ export const useChatStore = create<ChatState>()((set, get) => {
     setShowNegativeFeedback: (id, show) => patchMessage(id, { showNegativeFeedback: show }),
     setWebRating: (id, rating) => patchMessage(id, { webRating: rating }),
 
+    // A marker opens when the answer cites it or a report cell carries it;
+    // the pane then takes focus once, so keyboard and screen-reader users
+    // land on what they opened.
     openEvidence: (answerId, n) => {
-      const message = findAssistant(get().messages, answerId);
-      const found = message?.result?.citations.some((citation) => String(citation.n) === n);
-      if (!found) return;
+      const result = findAssistant(get().messages, answerId)?.result;
+      if (!result || !evidenceCitation(result, n)) return;
       useAppStore.getState().setEvidenceOpen(true);
-      set({ evidence: { answerId, n }, etab: "evidence", mobile: isMobileViewport() ? "evid" : get().mobile });
+      set({ evidence: { answerId, n }, evidenceFocusPending: true, etab: "evidence", mobile: isMobileViewport() ? "evid" : get().mobile });
     },
 
-    closeEvidence: () => set({ evidence: null, etab: "company" }),
+    closeEvidence: () => set({ evidence: null, evidenceFocusPending: false, etab: "company" }),
+
+    consumeEvidenceFocus: () => set({ evidenceFocusPending: false }),
 
     stepEvidence: (delta) => {
       const latest = latestAnswer(get().messages);

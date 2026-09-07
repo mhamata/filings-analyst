@@ -2,12 +2,12 @@
 // chip opened, its binding line, the actions and, for a report, the facts
 // table as a navigator. Words come from the presentation's citation card;
 // only the layout and the highlight are decided here.
-import { Fragment, useState, type KeyboardEvent } from "react";
+import { Fragment, useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import type { Citation, Presentation, PresentationCitation } from "../../api/answers";
 import { formPillClass } from "../../lib/format";
 import { isTypingTarget } from "../../lib/hotkeys";
-import { formatValue } from "../../lib/report";
+import { evidenceCitation, formatValue } from "../../lib/report";
 import { useChatStore, type AssistantMessage, type ChatMessage, type EvidenceRef } from "../../state/chat";
 import { CitationChip } from "../chat/CitationChip";
 import { EXCERPT_UNAVAILABLE, fallbackPresentation, presentationOf } from "../chat/fallbacks";
@@ -22,6 +22,7 @@ import {
   FACT_COLUMNS,
   FORM_UNAVAILABLE,
   INPUTS_LABEL,
+  cardIdentity,
   copyText,
   derivedFigure,
   evidenceKind,
@@ -43,19 +44,18 @@ export interface Selection {
   n: string;
 }
 
-/** The citation a chip opened, with its presentation card. A real report
- *  hides the F cards from the sources list, so a cell's card is rebuilt on
- *  this side when the presentation left it out. */
+/** The citation a chip opened, with its presentation card. A report cell the
+ *  narrative never cited has no citation of its own and is rebuilt from the
+ *  report; a real report also hides the F cards from the sources list, so a
+ *  cell's card is rebuilt on this side when the presentation left it out. */
 export function findSelection(messages: readonly ChatMessage[], evidence: EvidenceRef): Selection | null {
   const message = messages.find((candidate) => candidate.id === evidence.answerId);
   if (!message || message.role !== "assistant" || !message.result) return null;
   const result = message.result;
-  const citation = result.citations.find((candidate) => String(candidate.n) === evidence.n);
+  const citation = evidenceCitation(result, evidence.n);
   if (!citation) return null;
   const presentation = presentationOf(result);
-  const card =
-    presentation.citations.find((candidate) => candidate.n === evidence.n) ??
-    fallbackPresentation(result).citations.find((candidate) => candidate.n === evidence.n);
+  const card = presentation.citations.find((candidate) => candidate.n === evidence.n) ?? fallbackPresentation({ ...result, citations: [citation] }).citations[0];
   if (!card) return null;
   return { message, citation, card, presentation, n: evidence.n };
 }
@@ -74,7 +74,7 @@ function Head({ n, citation, card }: { n: string; citation: Citation; card: Pres
   return (
     <div className="ehead">
       <span className="n">[{n}]</span>
-      <span className="doc">{card.heading}</span>
+      <span className="doc">{cardIdentity(card)}</span>
       {form && <span className={`fpill ${formPillClass(form)}`}>{form}</span>}
       {accession && <span className="acc">{accession}</span>}
     </div>
@@ -224,7 +224,18 @@ export function EvidencePane() {
   const messages = useChatStore((state) => state.messages);
   const openEvidence = useChatStore((state) => state.openEvidence);
   const stepEvidence = useChatStore((state) => state.stepEvidence);
+  const focusPending = useChatStore((state) => state.evidenceFocusPending);
+  const consumeEvidenceFocus = useChatStore((state) => state.consumeEvidenceFocus);
+  const root = useRef<HTMLDivElement>(null);
   const selection = evidence ? findSelection(messages, evidence) : null;
+
+  // A chip that opened a citation hands focus to the pane once, so the reader
+  // lands on what they opened; switching to the Evidence tab by hand does not.
+  useEffect(() => {
+    if (!focusPending) return;
+    root.current?.focus();
+    consumeEvidenceFocus();
+  }, [focusPending, consumeEvidenceFocus]);
 
   // [ and ] step through the latest answer's citations while the pane has
   // focus. The event stops here so a shell-wide binding does not step twice.
@@ -238,18 +249,18 @@ export function EvidencePane() {
 
   if (!selection) {
     return (
-      <div className="epane" data-testid="evidence" tabIndex={0} aria-label="Evidence" onKeyDown={onKeyDown}>
+      <div className="epane" data-testid="evidence" ref={root} role="region" tabIndex={0} aria-label="Evidence" onKeyDown={onKeyDown}>
         <div className="empty">{EMPTY_COPY}</div>
       </div>
     );
   }
   const { message, citation, card, presentation, n } = selection;
   const kind = evidenceKind(citation, card);
-  const report = message.result?.report ?? null;
-  const citationIds = new Set((message.result?.citations ?? []).map((candidate) => String(candidate.n).toUpperCase()));
+  const result = message.result;
+  const report = result?.report ?? null;
   const factsTitle = report ? navigatorSummary(report, presentation.report?.facts_summary) : null;
   return (
-    <div className="epane" data-testid="evidence" tabIndex={0} aria-label="Evidence" onKeyDown={onKeyDown}>
+    <div className="epane" data-testid="evidence" ref={root} role="region" tabIndex={0} aria-label="Evidence" onKeyDown={onKeyDown}>
       <Head n={n} citation={citation} card={card} />
       <Excerpt kind={kind} citation={citation} card={card} answerId={message.id} />
       <Binding kind={kind} n={n} citation={citation} card={card} answerId={message.id} />
@@ -262,7 +273,7 @@ export function EvidencePane() {
           open
           anchors={false}
           current={n}
-          citationIds={citationIds}
+          canOpen={(id) => result !== null && evidenceCitation(result, id) !== null}
           onOpen={(id) => openEvidence(message.id, id)}
         />
       )}

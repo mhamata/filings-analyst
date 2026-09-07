@@ -1,9 +1,13 @@
 // The settings drawer: the key panel, the web background switch and source
-// tiers, theme and density. Opened from the command bar; Esc closes it.
+// tiers, theme and density. Opened from the command bar; Esc closes it. The
+// first control takes focus while it is open and gives it back after.
+import { useRef } from "react";
+
 import type { WebTiers } from "../../api/answers";
 import { useSettingsStore } from "../../state/settings";
 import { useAppStore, type Density, type Theme } from "../../state/store";
 import { KeyPanel } from "./KeyPanel";
+import { useDialogFocus } from "./useDialogFocus";
 
 const TIERS: { value: WebTiers; label: string }[] = [
   { value: "all", label: "Everything, including forums" },
@@ -24,9 +28,11 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
   const { theme, density, setTheme, setDensity } = useAppStore();
   const { webEnabled, webDefault, setWebEnabled, webTiers, setWebTiers } = useSettingsStore();
   const web = webEnabled ?? webDefault;
+  const root = useRef<HTMLElement>(null);
+  useDialogFocus(open, root);
   if (!open) return null;
   return (
-    <aside className="drawer" role="dialog" aria-label="Settings">
+    <aside className="drawer" ref={root} role="dialog" aria-modal="true" aria-label="Settings">
       <div className="row head">
         <h2>Settings</h2>
         <button type="button" onClick={onClose} aria-label="Close settings">Close</button>

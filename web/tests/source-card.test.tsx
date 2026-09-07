@@ -72,9 +72,11 @@ describe("SourceCard", () => {
     expect(screen.getByRole("link", { name: /Browse real SEC filings/ })).toBeInTheDocument();
   });
 
-  it("opens the evidence pane at its citation", () => {
+  it("opens the evidence pane at its citation through a button named for the source", () => {
     const { onOpen } = renderCard("same filing pair", 1);
-    fireEvent.click(screen.getByRole("button", { name: "Open evidence" }));
+    const button = screen.getByRole("button", { name: "Open evidence for source 2" });
+    expect(button).toHaveTextContent("Open evidence");
+    fireEvent.click(button);
     expect(onOpen).toHaveBeenCalledWith("2");
   });
 });

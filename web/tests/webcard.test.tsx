@@ -1,6 +1,6 @@
 // The web card renders the presentation's units, sources and follow-ups;
 // a provisional card streams in without them and is parsed the same way.
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import answerRendering from "../../tests/fixtures/answer_rendering.json";
@@ -130,6 +130,15 @@ describe("web card", () => {
     expect(beyond).toHaveAttribute("target", "_blank");
     expect(beyond).toHaveAttribute("rel", "noopener noreferrer");
     expect(screen.getByText(/Beyond the filings/)).toBeInTheDocument();
+  });
+
+  it("holds the People also ask chips while another question streams", () => {
+    useChatStore.setState({ streaming: true });
+    render(<WebCard enrichment={enrichment()} presentation={presentation()} answerId="a1" queryId={93} streaming={false} />);
+    const chip = () => screen.getByRole("button", { name: "What does the 10-K say about liquidity providers?" });
+    expect(chip()).toBeDisabled();
+    act(() => useChatStore.setState({ streaming: false }));
+    expect(chip()).toBeEnabled();
   });
 
   it("parses a provisional card while streaming and shows neither follow-ups nor thumbs", () => {

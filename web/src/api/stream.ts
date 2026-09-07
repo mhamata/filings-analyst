@@ -39,7 +39,9 @@ export class SseParser {
     return out;
   }
 
-  private line(line: string): StreamEvent | null {
+  private line(raw: string): StreamEvent | null {
+    // A CRLF split across two chunks leaves its \r behind on the line.
+    const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
     if (line === "") return this.dispatch();
     if (line.startsWith(":")) return null;
     const colon = line.indexOf(":");

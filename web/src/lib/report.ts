@@ -2,6 +2,8 @@
 // cell reads the same in both front ends. Everything here is pure: the
 // components decide layout, this module decides text and which charts exist.
 import type {
+  AnswerResult,
+  Citation,
   ExtractedTable,
   HeadlineRow,
   PeerValue,
@@ -270,6 +272,75 @@ export function factsRowId(answerId: string, evidenceId: string): string {
   return `src-${answerId}-${slug}`;
 }
 
+// ---- report cells as evidence ----
+
+/** A report cell as the citation the evidence pane shows when the narrative
+ *  never cited it (a headline prior-quarter cell, a peer cell). The facts
+ *  row is preferred because it carries the filing; a headline or peer cell
+ *  carries the figure and its period only. A D id is a computed figure whose
+ *  formula the report does not repeat. Null when no cell carries the id. */
+export function reportCellCitation(report: Report | null | undefined, id: string): Citation | null {
+  if (!report || !id) return null;
+  const wanted = id.toUpperCase();
+  const matches = (candidate: string | null | undefined): boolean => (candidate ?? "").toUpperCase() === wanted;
+  const kind = isDerivedId(id) ? "derived_fact" : "structured_fact";
+  const identity = { company: report.company, ticker: report.ticker };
+  const row = (report.sources ?? []).find((source) => matches(source.evidence_id));
+  if (row) {
+    return {
+      n: row.evidence_id,
+      ...identity,
+      metric: row.label,
+      value: row.value,
+      unit: row.unit,
+      period_end: row.end ?? null,
+      period_label: row.period_label ?? null,
+      form: row.form ?? null,
+      filed_date: row.filed ?? null,
+      accession: row.accession ?? null,
+      url: row.url ?? null,
+      evidence_span: { kind, value: row.value, unit: row.unit, period_end: row.end ?? undefined },
+    };
+  }
+  for (const peer of report.peer_table ?? []) {
+    const cell = (peer.values ?? []).find((value) => matches(value.evidence_id));
+    if (cell) {
+      return {
+        n: cell.evidence_id,
+        company: cell.company || report.company,
+        ticker: cell.ticker || report.ticker,
+        metric: peer.label || peer.metric,
+        value: cell.value,
+        unit: cell.unit ?? null,
+        period_label: cell.period_label,
+        evidence_span: { kind, value: cell.value, unit: cell.unit ?? undefined },
+      };
+    }
+  }
+  for (const line of report.headline ?? []) {
+    for (const cell of [line.latest, line.prior]) {
+      if (!cell?.evidence_id || !matches(cell.evidence_id)) continue;
+      return {
+        n: cell.evidence_id,
+        ...identity,
+        metric: line.label,
+        value: cell.value,
+        unit: cell.unit,
+        period_label: cell.period_label,
+        evidence_span: { kind, value: cell.value, unit: cell.unit },
+      };
+    }
+  }
+  return null;
+}
+
+/** The evidence a marker opens: the answer's own citation, else the report
+ *  cell behind a chip the narrative never cited. Null means the pane has
+ *  nothing to show for it, and the chip renders inert. */
+export function evidenceCitation(result: Pick<AnswerResult, "citations" | "report">, n: string): Citation | null {
+  return result.citations.find((citation) => String(citation.n) === n) ?? reportCellCitation(result.report, n);
+}
+
 // ---- peer and extracted tables ----
 
 /** Multiples read as 1.74x; everything else through formatValue. */
@@ -286,20 +357,30 @@ export function tableTitles(report: Report): string[] {
   return (report.tables ?? []).slice(0, MAX_TABLES).map(tableTitle);
 }
 
+/** React keys for the extracted tables: a table's own key when it is unique,
+ *  else the key with its position, so two tables the filer keyed the same
+ *  still render as two. */
+export function tableKeys(tables: readonly Pick<ExtractedTable, "key">[]): string[] {
+  const counts = new Map<string, number>();
+  for (const table of tables) counts.set(table.key, (counts.get(table.key) ?? 0) + 1);
+  return tables.map((table, index) => (table.key && counts.get(table.key) === 1 ? table.key : `${table.key || "table"}-${index}`));
+}
+
 // ---- notes ----
 
 export function hasNotesHeading(answer: string): boolean {
   return NOTES_HEADING_RE.test(answer);
 }
 
-/** The report's data notes show only when the narrative has no "Data notes:"
- *  line of its own. With no narrative at hand, the presentation's flag
- *  decides; failing both, the notes show. */
+/** The report's data notes show when the presentation says so: it applied
+ *  the "Data notes:" rule to the narrative in tested Python. Without that
+ *  flag the same rule runs here on the narrative; failing both, the notes
+ *  show. */
 export function showNotes(report: Report, answer: string | null | undefined, words?: PresentationReport | null): boolean {
   if (!report.notes?.length) return false;
+  if (typeof words?.show_notes === "boolean") return words.show_notes;
   if (typeof answer === "string") return !hasNotesHeading(answer);
-  const flag = (words as { show_notes?: unknown } | null | undefined)?.show_notes;
-  return typeof flag === "boolean" ? flag : true;
+  return true;
 }
 
 // ---- the words for one report ----

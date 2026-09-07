@@ -8,13 +8,28 @@ vi.mock("../src/api/answers", async (importOriginal) => {
   return { ...actual, askStream: vi.fn() };
 });
 
-import { askStream, type AnswerResult, type AnswerStreamEvent } from "../src/api/answers";
+import answerRendering from "../../tests/fixtures/answer_rendering.json";
+import { askStream, type AnswerResult, type AnswerStreamEvent, type Presentation } from "../src/api/answers";
 import { KEY_REQUIRED_NOTICE, presentationOf } from "../src/features/chat/fallbacks";
 import { isAssistant, useChatStore, type AssistantMessage } from "../src/state/chat";
 import { useSettingsStore } from "../src/state/settings";
 import { useAppStore } from "../src/state/store";
 
 const streamMock = vi.mocked(askStream);
+
+interface FixtureCase {
+  name: string;
+  result: AnswerResult;
+  presentation: Presentation;
+}
+
+// The fixture the Python side exports; its literal JSON type is widened to the contract types.
+const fixture = answerRendering as unknown as { cases: FixtureCase[] };
+const fixtureCase = (name: string): FixtureCase => {
+  const found = fixture.cases.find((candidate) => candidate.name === name);
+  if (!found) throw new Error(`fixture case missing: ${name}`);
+  return found;
+};
 
 const grounded: AnswerResult = {
   answer: "Revenue was $94.0 billion. [F1]",
@@ -247,5 +262,54 @@ describe("chat store", () => {
 
     useChatStore.getState().openEvidence(message.id, "F9");
     expect(useChatStore.getState().evidence?.n).toBe("F2");
+  });
+
+  it("keeps a verified answer when the stream closes without done: charged, unrated, labelled Done", async () => {
+    streamMock.mockImplementation(async function* () {
+      yield status("Reading the filings", "start");
+      yield { event: "answer", data: grounded };
+    });
+    await useChatStore.getState().ask("What was revenue?");
+    const message = assistant();
+    expect(message).toMatchObject({ pending: false, label: "Done" });
+    expect(message.result).toMatchObject({ answer: grounded.answer, route: "numeric", query_id: null });
+    expect(useChatStore.getState()).toMatchObject({ questionsAsked: 1, streaming: false });
+  });
+
+  it("still shows the error card and refunds when the stream closes before any answer", async () => {
+    streamMock.mockImplementation(async function* () {
+      yield status("Reading the filings", "start");
+    });
+    await useChatStore.getState().ask("q");
+    expect(assistant()).toMatchObject({ pending: false, label: "Service unavailable" });
+    expect(assistant().result?.error_code).toBe("stream_ended");
+    expect(useChatStore.getState()).toMatchObject({ questionsAsked: 0, streaming: false });
+  });
+
+  it("leaves the held question in place when Ask now is pressed while a question streams", async () => {
+    useChatStore.setState({ streaming: true, heldQuestion: "held", setupNotice: null, setupCode: null });
+    await useChatStore.getState().askHeld();
+    expect(streamMock).not.toHaveBeenCalled();
+    expect(useChatStore.getState().heldQuestion).toBe("held");
+  });
+
+  it("opens a report cell the narrative never cited, asks the pane to take focus, and refuses an id no cell carries", async () => {
+    const { result, presentation } = fixtureCase("demo analysis report");
+    streamMock.mockImplementation(async function* () {
+      yield { event: "done", data: { ...result, presentation } };
+    });
+    await useChatStore.getState().ask("q");
+    const message = assistant();
+    // F4 is the year-ago net income: neither a citation of the answer nor a facts row.
+    expect(result.citations.some((citation) => String(citation.n) === "F4")).toBe(false);
+    expect(result.report?.sources?.some((row) => row.evidence_id === "F4")).toBe(false);
+
+    useChatStore.getState().openEvidence(message.id, "F4");
+    expect(useChatStore.getState()).toMatchObject({ evidence: { answerId: message.id, n: "F4" }, etab: "evidence", evidenceFocusPending: true });
+    useChatStore.getState().consumeEvidenceFocus();
+    expect(useChatStore.getState().evidenceFocusPending).toBe(false);
+
+    useChatStore.getState().openEvidence(message.id, "F99");
+    expect(useChatStore.getState()).toMatchObject({ evidence: { answerId: message.id, n: "F4" }, evidenceFocusPending: false });
   });
 });

@@ -143,6 +143,8 @@ export interface WebCardProps {
 }
 
 export function WebCard({ enrichment, presentation, answerId, queryId, streaming }: WebCardProps) {
+  // One question at a time: the follow-up chips wait while another streams.
+  const busy = useChatStore((state) => state.streaming);
   const web = presentation.web ?? null;
   const note = web?.empty_note ?? emptyNote(enrichment);
   if (note) return <div className="webcard empty-note" role="note">{note}</div>;
@@ -195,7 +197,7 @@ export function WebCard({ enrichment, presentation, answerId, queryId, streaming
         <div className="paa">
           <span>{view.followupsLabel}</span>
           {filings.map((question) => (
-            <button type="button" className="cref w" key={question} onClick={() => ask(question)}>{question}</button>
+            <button type="button" className="cref w" key={question} disabled={busy} onClick={() => ask(question)}>{question}</button>
           ))}
           {webQuestions.length > 0 && (
             <span className="beyond">

@@ -21,6 +21,12 @@ describe("SseParser", () => {
     expect(events).toEqual([{ event: "progress", data: { words: 12 } }]);
   });
 
+  it("drops the carriage return of a CRLF split across two chunks", () => {
+    const parser = new SseParser();
+    const events = [...parser.feed("event: progress\r"), ...parser.feed('\ndata: {"words": 12}\r'), ...parser.feed("\n\r"), ...parser.feed("\n")];
+    expect(events).toEqual([{ event: "progress", data: { words: 12 } }]);
+  });
+
   it("joins multi-line data and keeps non-JSON data as text", () => {
     const parser = new SseParser();
     const events = parser.feed("data: first\ndata: second\n\n");

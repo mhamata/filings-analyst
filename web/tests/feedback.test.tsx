@@ -76,6 +76,8 @@ describe("Feedback", () => {
     expect(rateMock).not.toHaveBeenCalled();
 
     fireEvent.change(select, { target: { value: "missing_or_wrong_source" } });
+    // Choosing a reason answers the warning; it does not wait for the next send.
+    expect(screen.queryByText("Choose a reason before sending feedback.")).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText("Anything else? (optional)"), { target: { value: "  The citation opens the wrong filing.  " } });
     fireEvent.click(screen.getByRole("button", { name: "Send feedback" }));
     expect(await screen.findByText("Thanks for the feedback.")).toBeInTheDocument();

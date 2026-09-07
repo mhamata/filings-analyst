@@ -4,8 +4,12 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// The runtime the composer sees; a test swaps the snapshot and re-renders.
+const runtimeQuery = vi.hoisted(() => ({ value: { data: undefined as { live_ready: boolean } | undefined, dataUpdatedAt: 0 } }));
+
 vi.mock("../src/api/queries", () => ({
   useCompany: () => ({ data: { placeholder: "Ask about Apple's revenue, risks, or SEC filings" } }),
+  useRuntime: () => runtimeQuery.value,
 }));
 
 import { Composer, rowsFor } from "../src/features/chat/Composer";
@@ -23,6 +27,7 @@ beforeEach(() => {
   useChatStore.setState({ ask, askHeld });
   useSettingsStore.setState({ apiKey: null, webEnabled: null, webDefault: false });
   useAppStore.getState().setTicker("AAPL");
+  runtimeQuery.value = { data: undefined, dataUpdatedAt: 0 };
   ask.mockClear();
   askHeld.mockClear();
 });
@@ -93,6 +98,36 @@ describe("Composer", () => {
     act(() => useSettingsStore.getState().setKey("sk-proj-abcdefghijklmnopqrstuvwxyz"));
     expect(await screen.findByRole("button", { name: "Ask now: q" })).toBeInTheDocument();
     expect(useChatStore.getState().setupNotice).toBeNull();
+  });
+
+  it("titles a backend hold Service unavailable and keeps Setup required for a key hold", () => {
+    useChatStore.setState({ heldQuestion: "q", setupNotice: "The answer service is not available.", setupCode: "backend_unavailable" });
+    const view = render(<Composer />);
+    expect(screen.getByText("Service unavailable")).toBeInTheDocument();
+    expect(screen.queryByText("Setup required")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Ask now/ })).not.toBeInTheDocument();
+    view.unmount();
+
+    useChatStore.setState({ heldQuestion: "q", setupNotice: "Add a key first.", setupCode: "api_key_required" });
+    render(<Composer />);
+    expect(screen.getByText("Setup required")).toBeInTheDocument();
+  });
+
+  it("releases a backend hold on a runtime snapshot fetched after the hold that says live is ready", () => {
+    // The snapshot the hold was raised under already said ready: it predates the outage.
+    runtimeQuery.value = { data: { live_ready: true }, dataUpdatedAt: 1 };
+    useChatStore.setState({ heldQuestion: "q", setupNotice: "The answer service is not available.", setupCode: "backend_unavailable" });
+    const view = render(<Composer />);
+    expect(screen.queryByRole("button", { name: "Ask now: q" })).not.toBeInTheDocument();
+
+    runtimeQuery.value = { data: { live_ready: false }, dataUpdatedAt: 2 };
+    view.rerender(<Composer />);
+    expect(screen.queryByRole("button", { name: "Ask now: q" })).not.toBeInTheDocument();
+
+    runtimeQuery.value = { data: { live_ready: true }, dataUpdatedAt: 3 };
+    view.rerender(<Composer />);
+    expect(screen.getByRole("button", { name: "Ask now: q" })).toBeInTheDocument();
+    expect(useChatStore.getState()).toMatchObject({ setupNotice: null, setupCode: null, heldQuestion: "q" });
   });
 
   it("shows the limit notice inline until dismissed", () => {

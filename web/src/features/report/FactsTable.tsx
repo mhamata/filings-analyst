@@ -1,9 +1,11 @@
 // The "Facts used" table: one row per statement cell the answer cited,
 // directly or through a computed figure. In the answer card its rows carry
 // the anchors the [F#] chips scroll to; in the evidence pane the same rows
-// are the navigator, with the open citation highlighted. A row opens its
-// citation when the answer actually carries one for that id.
-import type { KeyboardEvent, MouseEvent } from "react";
+// are the navigator, with the open citation highlighted. A row opens its cell
+// when the pane can show it: the row is the mouse target and the button in
+// its id cell the keyboard and screen-reader one, so the row stays a row and
+// the Open link stays a link of its own.
+import type { MouseEvent } from "react";
 
 import type { Report, ReportSource } from "../../api/answers";
 import { FACTS_COLUMNS, FACTS_OPEN_LABEL, factsFilingText, factsPeriod, factsRowId, formatValue } from "../../lib/report";
@@ -18,21 +20,16 @@ export interface FactsTableProps {
   anchors?: boolean;
   /** The citation shown in the evidence pane, highlighted here. */
   current?: string | null;
-  /** Upper-cased markers of the answer's citations; other rows are inert. */
-  citationIds?: ReadonlySet<string>;
+  /** Whether the pane can show the cell behind an id; other rows are inert. */
+  canOpen?: (id: string) => boolean;
   onOpen?: (n: string) => void;
 }
 
-export function FactsTable({ report, answerId, summary, open = false, anchors = true, current = null, citationIds, onOpen }: FactsTableProps) {
+export function FactsTable({ report, answerId, summary, open = false, anchors = true, current = null, canOpen, onOpen }: FactsTableProps) {
   const rows: ReportSource[] = report.sources ?? [];
   if (!rows.length) return null;
   const currentId = (current ?? "").toUpperCase();
-  const canOpen = (id: string) => Boolean(onOpen && citationIds?.has(id.toUpperCase()));
-  const onRowKey = (event: KeyboardEvent<HTMLTableRowElement>, id: string) => {
-    if (event.key !== "Enter" && event.key !== " ") return;
-    event.preventDefault();
-    onOpen?.(id);
-  };
+  const opens = (id: string) => Boolean(onOpen) && (canOpen ? canOpen(id) : true);
   // The Open link is its own action; it must not also open the evidence pane.
   const stopRow = (event: MouseEvent) => event.stopPropagation();
   return (
@@ -46,19 +43,20 @@ export function FactsTable({ report, answerId, summary, open = false, anchors = 
           <tbody>
             {rows.map((row) => {
               const id = row.evidence_id;
-              const clickable = canOpen(id);
+              const clickable = opens(id);
               const highlighted = id.toUpperCase() === currentId;
+              // The button's Enter and Space clicks bubble to the row's handler.
               return (
                 <tr
                   key={id}
                   id={anchors ? factsRowId(answerId, id) : undefined}
                   className={[highlighted ? "hl" : "", clickable ? "link" : ""].filter(Boolean).join(" ") || undefined}
                   aria-current={highlighted ? "true" : undefined}
-                  tabIndex={clickable ? 0 : undefined}
                   onClick={clickable ? () => onOpen?.(id) : undefined}
-                  onKeyDown={clickable ? (event) => onRowKey(event, id) : undefined}
                 >
-                  <td className="id">{id}</td>
+                  <td className="id">
+                    {clickable ? <button type="button" className="idbtn" aria-label={`Open ${id} in the evidence pane`}>{id}</button> : id}
+                  </td>
                   <td>{row.label}</td>
                   <td>{factsPeriod(row)}</td>
                   <td className="num">{formatValue(row.value, row.unit)}</td>

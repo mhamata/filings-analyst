@@ -37,7 +37,8 @@ export function AnswerCard({ message, isLast }: { message: AssistantMessage; isL
   // The background card streams under a grounded answer while the search runs;
   // once done, the final enrichment (or its empty note) takes its place.
   const showStreamingWeb = pending && message.enrich && !result.is_synthetic && GROUNDED_ROUTES.has(result.route);
-  const showFinalWeb = !pending && (result.enrichment !== null || presentation.web !== null);
+  // != null: an older server's frame may leave enrichment out altogether.
+  const showFinalWeb = !pending && (result.enrichment != null || presentation.web !== null);
   const suggestions = result.suggestions ?? [];
   return (
     <article className={`answer route-${presentation.route_tone}`} data-answer={message.id}>

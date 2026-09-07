@@ -14,7 +14,15 @@ import {
 } from "../../lib/report";
 import { CitationChip } from "../chat/CitationChip";
 
-export function HeadlineTable({ rows, title, answerId }: { rows: HeadlineRow[]; title: string; answerId: string }) {
+export interface HeadlineTableProps {
+  rows: HeadlineRow[];
+  title: string;
+  answerId: string;
+  /** Whether the evidence pane can show the cell behind an id. */
+  canOpen: (id: string) => boolean;
+}
+
+export function HeadlineTable({ rows, title, answerId, canOpen }: HeadlineTableProps) {
   const { latest, prior } = headlineLabels(rows);
   return (
     <>
@@ -40,11 +48,11 @@ export function HeadlineTable({ rows, title, answerId }: { rows: HeadlineRow[]; 
                   </td>
                   <td className="num">
                     {formatValue(row.latest?.value, row.latest?.unit ?? "")}
-                    {row.latest?.evidence_id && <CitationChip marker={row.latest.evidence_id} target={row.latest.evidence_id} answerId={answerId} />}
+                    {row.latest?.evidence_id && <CitationChip marker={row.latest.evidence_id} target={row.latest.evidence_id} answerId={answerId} canOpen={canOpen(row.latest.evidence_id)} />}
                   </td>
                   <td className="num">
                     {row.prior ? formatValue(row.prior.value, row.prior.unit) : MISSING_VALUE}
-                    {row.prior?.evidence_id && <CitationChip marker={row.prior.evidence_id} target={row.prior.evidence_id} answerId={answerId} />}
+                    {row.prior?.evidence_id && <CitationChip marker={row.prior.evidence_id} target={row.prior.evidence_id} answerId={answerId} canOpen={canOpen(row.prior.evidence_id)} />}
                   </td>
                   <td className="num"><span className={change.direction}>{change.text}</span></td>
                 </tr>

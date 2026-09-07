@@ -45,7 +45,7 @@ export function KeyPanel() {
   if (apiKey) {
     return (
       <div>
-        <div className="row"><span className="mono">Key {keyStatus.masked} is active for this tab and sent only to OpenAI.</span></div>
+        <div className="row"><span className="mono">Key {keyStatus.masked} is active for this tab and sent to OpenAI through this app's own API and nowhere else.</span></div>
         <div className="row">
           <button type="button" onClick={clearKey}>Remove key</button>
           <label><input type="checkbox" checked={rememberKey} onChange={(event) => setRememberKey(event.target.checked)} /> remember for this tab</label>

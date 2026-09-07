@@ -1,4 +1,8 @@
-// The keyboard help overlay ("?"). Click outside or Esc closes it.
+// The keyboard help overlay ("?"). Click outside or Esc closes it; the Close
+// button takes focus while it is open and gives it back after.
+import { useRef } from "react";
+
+import { useDialogFocus } from "./useDialogFocus";
 
 const ROWS: [React.ReactNode, string][] = [
   [<><span className="kbd">/</span> or <span className="kbd">⌘K</span></>, "Focus the command bar"],
@@ -12,10 +16,12 @@ const ROWS: [React.ReactNode, string][] = [
 ];
 
 export function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const root = useRef<HTMLDivElement>(null);
+  useDialogFocus(open, root);
   if (!open) return null;
   return (
     <div className="overlay" onClick={onClose}>
-      <div className="card" role="dialog" aria-label="Keyboard shortcuts" onClick={(event) => event.stopPropagation()}>
+      <div className="card" ref={root} role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" onClick={(event) => event.stopPropagation()}>
         <h2>Keyboard</h2>
         <table>
           <tbody>

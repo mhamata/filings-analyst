@@ -1,14 +1,14 @@
 // The evidence pane opens the citation a chip selected: the passage with
 // the cited sentence marked, the cell with its fact line, the formula with
 // its inputs, the binding strip and the facts navigator.
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import answerRendering from "../../tests/fixtures/answer_rendering.json";
 import type { AnswerResult, Presentation, Report } from "../src/api/answers";
 import { fallbackPresentation } from "../src/features/chat/fallbacks";
 import { EvidenceBadge, EvidencePane } from "../src/features/evidence/EvidencePane";
-import { evidenceKind, factLine, highlight, passageBinding } from "../src/features/evidence/copy";
+import { EMPTY_COPY, copyIdentity, evidenceKind, factLine, highlight, passageBinding } from "../src/features/evidence/copy";
 import { useChatStore, type AssistantMessage } from "../src/state/chat";
 
 interface FixtureCase {
@@ -165,13 +165,20 @@ describe("evidence copy", () => {
     });
     expect(highlight("Nothing here.", "missing")).toBeNull();
   });
+
+  it("spells the filing out for a compact card on the clipboard, with its section and accession", () => {
+    const cards = passages().presentation?.citations ?? [];
+    expect(copyIdentity(cards[0])).toBe("Robinhood Markets, Inc. (HOOD) · 10-Q · 10-Q · period ended 2026-06-30 · 1A: Risk Factors · Filed 2026-08-05 · Accession 0001783879-26-000041");
+    expect(copyIdentity(cards[1])).toBe("Robinhood Markets, Inc. (HOOD) · 10-Q · Section 7: MD&A · Accession 0001783879-26-000041");
+  });
 });
 
 describe("evidence pane", () => {
   it("rests on the empty copy until a chip opens a citation", () => {
     seed(["a1", passages()]);
     render(<><EvidenceBadge /><EvidencePane /></>);
-    expect(screen.getByText("Click any [F1], [P2] or [D3] chip, a source card, or an Item to open the filing here at the cited span.")).toBeInTheDocument();
+    expect(EMPTY_COPY).toBe("Click a [1], [F1] or [D1] chip or a source card to open the cited passage or cell here.");
+    expect(screen.getByText(EMPTY_COPY)).toBeInTheDocument();
     expect(screen.queryByTestId("evidence-badge")).not.toBeInTheDocument();
   });
 
@@ -228,7 +235,10 @@ describe("evidence pane", () => {
     act(() => useChatStore.getState().openEvidence("a1", "1"));
     act(() => useChatStore.getState().stepEvidence(1));
     const pane = screen.getByTestId("evidence");
-    expect(within(pane).getByText("Same filing as [1]")).toHaveClass("doc");
+    // The compact card reads "Same filing as [1]" beside its sibling; alone in the pane the filing is spelled out.
+    expect(within(pane).getByText("Robinhood Markets, Inc. (HOOD) · 10-Q")).toHaveClass("doc");
+    expect(within(pane).getByText("Section 7: MD&A")).toHaveClass("doctitle");
+    expect(within(pane).getByText("0001783879-26-000041", { selector: ".acc" })).toBeInTheDocument();
     expect(pane.querySelector(".excerpt mark.hl")).toHaveTextContent("Transaction-based revenues increased in the quarter.");
     expect(pane.querySelector(".binding")).toHaveTextContent("Sentence in 7: MD&A of the 10-Q for 2026-06-30");
     fireEvent.keyDown(pane, { key: "]" });
@@ -250,9 +260,28 @@ describe("evidence pane", () => {
     expect(rows[0]).toHaveAttribute("aria-current", "true");
     // The navigator carries no anchors: those belong to the answer card's table.
     expect(document.getElementById("src-demo-f1")).toBeNull();
+    // The row is the mouse target; the button in its id cell is the keyboard one.
     fireEvent.click(rows[1]);
     expect(useChatStore.getState().evidence).toEqual({ answerId: "demo", n: "F2" });
     expect(within(screen.getByTestId("facts")).getAllByRole("row")[2]).toHaveClass("hl");
+    fireEvent.click(within(rows[2]).getByRole("button", { name: "Open F3 in the evidence pane" }));
+    expect(useChatStore.getState().evidence).toEqual({ answerId: "demo", n: "F3" });
+    expect(within(screen.getByTestId("facts")).getAllByRole("row")[3]).toHaveAttribute("aria-current", "true");
+  });
+
+  it("is a region that takes focus once when a chip opens a citation, not when the tab is opened by hand", () => {
+    seed(["a1", passages()]);
+    const view = render(<EvidencePane />);
+    expect(screen.getByRole("region", { name: "Evidence" })).toBe(screen.getByTestId("evidence"));
+    expect(document.activeElement).toBe(document.body);
+    act(() => useChatStore.getState().openEvidence("a1", "1"));
+    expect(document.activeElement).toBe(screen.getByTestId("evidence"));
+    expect(useChatStore.getState().evidenceFocusPending).toBe(false);
+    // Mounted again with the same selection (the Evidence tab clicked by hand), the pane leaves focus alone.
+    view.unmount();
+    render(<EvidencePane />);
+    expect(screen.getByTestId("evidence")).toHaveTextContent("Overnight trades are routed through one provider.");
+    expect(document.activeElement).toBe(document.body);
   });
 
   it("copies the excerpt with its citation, or says why it cannot", async () => {
@@ -267,6 +296,13 @@ describe("evidence pane", () => {
     const copied = writeText.mock.calls[0][0];
     expect(copied).toContain("“Overnight trades are routed through one provider.” [1] Robinhood Markets, Inc. (HOOD) · 10-Q");
     expect(copied).toContain("Filed 2026-08-05 · Accession 0001783879-26-000041");
+    // The compact card copies the filing it stands for, never "Same filing as [1]".
+    act(() => useChatStore.getState().openEvidence("a1", "2"));
+    fireEvent.click(screen.getByRole("button", { name: "Copy with citation" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
+    expect(writeText.mock.calls[1][0]).toContain(
+      "“Transaction-based revenues increased in the quarter.” [2] Robinhood Markets, Inc. (HOOD) · 10-Q · Section 7: MD&A · Accession 0001783879-26-000041",
+    );
     Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
     fireEvent.click(screen.getByRole("button", { name: "Copy with citation" }));
     expect(await screen.findByText("Copying is not available in this browser. Select the excerpt to copy it.")).toBeInTheDocument();

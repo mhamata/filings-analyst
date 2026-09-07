@@ -1,13 +1,15 @@
 // Tables read from the filing's own text, verbatim: at most three tables of
 // fourteen rows, cells as the filer printed them, a dash where a cell is empty.
 import type { ExtractedTable } from "../../api/answers";
-import { MAX_TABLES, MAX_TABLE_ROWS, MISSING_VALUE, TABLE_ROW_COLUMN, tableTitle } from "../../lib/report";
+import { MAX_TABLES, MAX_TABLE_ROWS, MISSING_VALUE, TABLE_ROW_COLUMN, tableKeys, tableTitle } from "../../lib/report";
 
 export function ExtractedTables({ tables, titles }: { tables: ExtractedTable[]; titles: string[] }) {
+  const shown = tables.slice(0, MAX_TABLES);
+  const keys = tableKeys(shown);
   return (
     <>
-      {tables.slice(0, MAX_TABLES).map((table, index) => (
-        <div key={table.key || index} className="extracted">
+      {shown.map((table, index) => (
+        <div key={keys[index]} className="extracted">
           <div className="rt">{titles[index] ?? tableTitle(table)}</div>
           <div className="scroll">
             <table className="tbl">

@@ -14,7 +14,7 @@ import { HelpOverlay } from "./features/settings/HelpOverlay";
 import { SettingsDrawer } from "./features/settings/SettingsDrawer";
 import { SymbolSearch } from "./features/symbols/SymbolSearch";
 import { bindHotkeys } from "./lib/hotkeys";
-import { useChatStore, type MobilePane } from "./state/chat";
+import { useChatStore, type EvidenceTab, type MobilePane } from "./state/chat";
 import { keyChipLabel, useSettingsStore } from "./state/settings";
 import { resolvedTheme, useAppStore } from "./state/store";
 
@@ -23,6 +23,13 @@ const MOBILE_PANES: { pane: MobilePane; label: string }[] = [
   { pane: "work", label: "Workbench" },
   { pane: "evid", label: "Evidence" },
 ];
+
+const EVIDENCE_TABS: { tab: EvidenceTab; label: string }[] = [
+  { tab: "company", label: "Company" },
+  { tab: "evidence", label: "Evidence" },
+];
+const etabId = (tab: EvidenceTab): string => `etab-${tab}`;
+const etabPanelId = (tab: EvidenceTab): string => `etab-panel-${tab}`;
 
 export default function App() {
   const { ticker, theme, density, evidenceOpen, settingsOpen, helpOpen, toggleTheme, toggleDensity, toggleEvidence, toggleSettings, setSettingsOpen, setHelpOpen } = useAppStore();
@@ -109,10 +116,13 @@ export default function App() {
       <main className={`panes ${evidenceOpen ? "" : "evidence-closed"} mobile-${mobile}`}>
         <Navigator />
         <section className="pane work" aria-label="Workbench">
-          <div className="tabs" role="tablist">
-            <button type="button" role="tab" aria-selected="true" className="active">Ask</button>
-            <button type="button" role="tab" aria-selected="false" disabled title="Not available yet">Search</button>
-            <button type="button" role="tab" aria-selected="false" disabled title="Not available yet">Report</button>
+          {/* A tablist holds tabs only; the actions beside the tabs sit outside it. */}
+          <div className="tabs">
+            <div className="tablist" role="tablist" aria-label="Workbench">
+              <button type="button" role="tab" aria-selected="true" className="active">Ask</button>
+              <button type="button" role="tab" aria-selected="false" disabled title="Not available yet">Search</button>
+              <button type="button" role="tab" aria-selected="false" disabled title="Not available yet">Report</button>
+            </div>
             <div className="right">
               <button type="button" title="New conversation (Shift+N)" onClick={newConversation}>New conversation</button>
             </div>
@@ -121,14 +131,29 @@ export default function App() {
           <Composer />
         </section>
         <aside className="pane evid" aria-label="Evidence pane">
-          <div className="etabs" role="tablist">
-            <button type="button" role="tab" aria-selected={etab === "company"} className={etab === "company" ? "active" : ""} onClick={() => setEtab("company")}>Company</button>
-            <button type="button" role="tab" aria-selected={etab === "evidence"} className={etab === "evidence" ? "active" : ""} onClick={() => setEtab("evidence")}>
-              Evidence{evidence && <span className="badge">{evidence.n}</span>}
-            </button>
+          <div className="etabs">
+            <div className="tablist" role="tablist" aria-label="Evidence pane">
+              {EVIDENCE_TABS.map(({ tab, label }) => (
+                <button
+                  type="button"
+                  key={tab}
+                  role="tab"
+                  id={etabId(tab)}
+                  aria-selected={etab === tab}
+                  aria-controls={etabPanelId(tab)}
+                  className={etab === tab ? "active" : ""}
+                  onClick={() => setEtab(tab)}
+                >
+                  {label}
+                  {tab === "evidence" && evidence && <span className="badge">{evidence.n}</span>}
+                </button>
+              ))}
+            </div>
             <button type="button" className="close" onClick={toggleEvidence} title="Hide pane (E)">Hide</button>
           </div>
-          {etab === "company" ? <Console /> : <EvidencePane />}
+          <div className="etab-panel" role="tabpanel" id={etabPanelId(etab)} aria-labelledby={etabId(etab)}>
+            {etab === "company" ? <Console /> : <EvidencePane />}
+          </div>
         </aside>
       </main>
 
@@ -142,7 +167,7 @@ export default function App() {
 
       <nav className="mobiletabs" aria-label="Panes">
         {MOBILE_PANES.map(({ pane, label }) => (
-          <button type="button" key={pane} className={mobile === pane ? "active" : ""} onClick={() => setMobile(pane)}>{label}</button>
+          <button type="button" key={pane} className={mobile === pane ? "active" : ""} aria-pressed={mobile === pane} onClick={() => setMobile(pane)}>{label}</button>
         ))}
       </nav>
 

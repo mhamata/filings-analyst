@@ -3,15 +3,17 @@
 // next to the input they gate, as the Streamlit shell placed them.
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
-import { useCompany } from "../../api/queries";
+import { useCompany, useRuntime } from "../../api/queries";
 import { useChatStore } from "../../state/chat";
 import { useSettingsStore, webEnabledOf } from "../../state/settings";
 import { useAppStore } from "../../state/store";
+import { SERVICE_UNAVAILABLE_LABEL } from "./stages";
 
 export const MAX_ROWS = 6;
 /** Matches the textarea's max-height in global.css. */
 const MAX_HEIGHT_PX = 120;
 export const DISCLAIMER = "Explains SEC filings; not investment advice. Verify sources before acting.";
+export const SETUP_REQUIRED_TITLE = "Setup required";
 
 /** One row per line, capped, so a pasted paragraph never swallows the pane. */
 export function rowsFor(text: string): number {
@@ -21,6 +23,7 @@ export function rowsFor(text: string): number {
 export function Composer() {
   const ticker = useAppStore((state) => state.ticker);
   const company = useCompany(ticker);
+  const runtime = useRuntime();
   const streaming = useChatStore((state) => state.streaming);
   const ask = useChatStore((state) => state.ask);
   const askHeld = useChatStore((state) => state.askHeld);
@@ -41,6 +44,21 @@ export function Composer() {
   useEffect(() => {
     if (apiKey && setupCode === "api_key_required") clearSetupNotice();
   }, [apiKey, setupCode, clearSetupNotice]);
+
+  // The backend coming back satisfies a backend hold the same way. The
+  // runtime snapshot the hold was raised under may predate the outage, so
+  // only a snapshot fetched after the hold can release it.
+  const liveReady = runtime.data?.live_ready === true;
+  const runtimeAt = runtime.dataUpdatedAt;
+  const holdRuntimeAt = useRef<number | null>(null);
+  useEffect(() => {
+    if (setupCode !== "backend_unavailable") {
+      holdRuntimeAt.current = null;
+      return;
+    }
+    holdRuntimeAt.current ??= runtimeAt;
+    if (liveReady && runtimeAt > holdRuntimeAt.current) clearSetupNotice();
+  }, [setupCode, liveReady, runtimeAt, clearSetupNotice]);
 
   // Grow with the content up to the row cap. jsdom reports no scroll height,
   // so the rows attribute carries the same rule where there is no layout.
@@ -75,7 +93,7 @@ export function Composer() {
         <div className="setup" role="status">
           {setupNotice && (
             <>
-              <b>Setup required</b>
+              <b>{setupCode === "backend_unavailable" ? SERVICE_UNAVAILABLE_LABEL : SETUP_REQUIRED_TITLE}</b>
               <span>{setupNotice}</span>
             </>
           )}

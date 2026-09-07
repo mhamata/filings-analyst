@@ -4,7 +4,7 @@
 // titles (a title is present exactly when its element renders); the words
 // are rebuilt on this side only when a result arrived without them.
 import type { Presentation, Report } from "../../api/answers";
-import { chartBlocks, reportWords, showNotes } from "../../lib/report";
+import { chartBlocks, evidenceCitation, reportWords, showNotes } from "../../lib/report";
 import { useChatStore } from "../../state/chat";
 import { ExtractedTables } from "./ExtractedTables";
 import { FactsTable } from "./FactsTable";
@@ -29,7 +29,9 @@ export function ReportCard({ report, presentation, answerId, answer, synthetic }
   const result = message && message.role === "assistant" ? message.result : null;
   const answerText = answer ?? result?.answer ?? null;
   const isSynthetic = synthetic ?? result?.is_synthetic ?? false;
-  const citationIds = new Set((result?.citations ?? []).map((citation) => String(citation.n).toUpperCase()));
+  // A marker is a live chip only when the pane can show something for it:
+  // the answer's citation or the report cell behind it.
+  const canOpen = (id: string): boolean => result !== null && evidenceCitation(result, id) !== null;
   const words = reportWords(report, presentation.report, { synthetic: isSynthetic });
 
   const peerRows = report.peer_table ?? [];
@@ -39,11 +41,11 @@ export function ReportCard({ report, presentation, answerId, answer, synthetic }
   // The peer table replaces extracted tables, which replace the headline table.
   let table: React.ReactNode = null;
   if (peerRows.length && companies.length && words.peer_title) {
-    table = <PeerTable rows={peerRows} companies={companies} title={words.peer_title} answerId={answerId} />;
+    table = <PeerTable rows={peerRows} companies={companies} title={words.peer_title} answerId={answerId} canOpen={canOpen} />;
   } else if (tables.length && words.table_titles.length) {
     table = <ExtractedTables tables={tables} titles={words.table_titles} />;
   } else if (headlineRows.length && words.headline_title) {
-    table = <HeadlineTable rows={headlineRows} title={words.headline_title} answerId={answerId} />;
+    table = <HeadlineTable rows={headlineRows} title={words.headline_title} answerId={answerId} canOpen={canOpen} />;
   }
 
   const blocks = chartBlocks(report, presentation.report?.chart_titles ?? null);
@@ -61,7 +63,7 @@ export function ReportCard({ report, presentation, answerId, answer, synthetic }
           report={report}
           answerId={answerId}
           summary={facts}
-          citationIds={citationIds}
+          canOpen={canOpen}
           onOpen={(n) => openEvidence(answerId, n)}
         />
       )}

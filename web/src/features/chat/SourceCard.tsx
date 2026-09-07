@@ -35,7 +35,7 @@ export function SourceCard({ card, citation, answerId, onOpen }: { card: Present
           </details>
         )}
         <div className="acts">
-          <button type="button" className="openev" onClick={() => onOpen(card.n)}>Open evidence</button>
+          <button type="button" className="openev" aria-label={`Open evidence for source ${card.n}`} onClick={() => onOpen(card.n)}>Open evidence</button>
           {card.url && card.link_label && (
             <a href={card.url} target="_blank" rel="noopener noreferrer" aria-label={card.link_aria ?? `${card.link_label} in a new tab`}>{card.link_label}</a>
           )}

@@ -1,7 +1,7 @@
 // The conversation: user bubbles, the status line while a question streams,
 // answer cards, and the hero with example questions when nothing has been
-// asked yet. The view scrolls to the newest message on every change, as the
-// prototype does after each render.
+// asked yet. The view scrolls to the newest message when one arrives and
+// while the newest answer streams; a rating on an older card leaves it alone.
 import { Fragment, useEffect, useRef } from "react";
 
 import { useCompany, useRuntime } from "../../api/queries";
@@ -40,11 +40,15 @@ function Hero() {
 export function MessageList() {
   const messages = useChatStore((state) => state.messages);
   const view = useRef<HTMLDivElement>(null);
+  const last = messages[messages.length - 1];
+  // The streaming answer is a new object on every frame and null once done,
+  // so the view follows the stream and its final render, then stays put.
+  const streaming = last && isAssistant(last) && last.pending ? last : null;
 
   useEffect(() => {
     const element = view.current;
     if (element) element.scrollTop = element.scrollHeight;
-  }, [messages]);
+  }, [messages.length, last?.id, streaming]);
 
   return (
     <div className="view" ref={view}>
@@ -57,6 +61,10 @@ export function MessageList() {
             return (
               <Fragment key={message.id}>
                 {message.pending && <StatusLine label={message.label} step={message.step} />}
+                {/* The status line unmounts before its final label can be read, so a
+                    live region that exists from the start announces "Done" or
+                    "Service unavailable" once the stream ends. */}
+                <span className="sr-only" role="status" aria-live="polite">{message.pending ? "" : message.label}</span>
                 {message.result && <AnswerCard message={message} isLast={index === messages.length - 1} />}
               </Fragment>
             );
