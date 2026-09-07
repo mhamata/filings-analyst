@@ -1,0 +1,153 @@
+{
+  "directory": [
+    [
+      "NVDA",
+      "NVIDIA CORP"
+    ],
+    [
+      "AAPL",
+      "Apple Inc."
+    ],
+    [
+      "APP",
+      "AppLovin Corp"
+    ],
+    [
+      "APPS",
+      "Digital Turbine, Inc."
+    ],
+    [
+      "APLE",
+      "Apple Hospitality REIT, Inc."
+    ],
+    [
+      "BMI",
+      "Badger Meter Inc"
+    ],
+    [
+      "T",
+      "AT&T Inc."
+    ],
+    [
+      "MSFT",
+      "Microsoft Corp"
+    ]
+  ],
+  "ingested": [
+    "NVDA",
+    "AAPL",
+    "MSFT"
+  ],
+  "cases": [
+    {
+      "query": "APP",
+      "tickers": [
+        "APP",
+        "APPS",
+        "AAPL",
+        "APLE"
+      ],
+      "scores": [
+        100,
+        88,
+        84,
+        72
+      ],
+      "confident": true
+    },
+    {
+      "query": "AP",
+      "tickers": [
+        "APP",
+        "APLE",
+        "APPS",
+        "AAPL"
+      ],
+      "scores": [
+        88,
+        88,
+        88,
+        84
+      ],
+      "confident": false
+    },
+    {
+      "query": "apple",
+      "tickers": [
+        "AAPL",
+        "APLE"
+      ],
+      "scores": [
+        84,
+        72
+      ],
+      "confident": false
+    },
+    {
+      "query": "NVDA",
+      "tickers": [
+        "NVDA"
+      ],
+      "scores": [
+        112
+      ],
+      "confident": true
+    },
+    {
+      "query": "badger",
+      "tickers": [
+        "BMI"
+      ],
+      "scores": [
+        72
+      ],
+      "confident": true
+    },
+    {
+      "query": "micro",
+      "tickers": [
+        "MSFT"
+      ],
+      "scores": [
+        84
+      ],
+      "confident": true
+    },
+    {
+      "query": "",
+      "tickers": [],
+      "scores": [],
+      "confident": false
+    },
+    {
+      "query": "ZZZZZZ",
+      "tickers": [],
+      "scores": [],
+      "confident": false
+    },
+    {
+      "query": "t",
+      "tickers": [
+        "T",
+        "MSFT",
+        "APPS"
+      ],
+      "scores": [
+        100,
+        67,
+        62
+      ],
+      "confident": true
+    },
+    {
+      "query": "digital",
+      "tickers": [
+        "APPS"
+      ],
+      "scores": [
+        72
+      ],
+      "confident": true
+    }
+  ]
+}

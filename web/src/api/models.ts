@@ -1,0 +1,149 @@
+// Hand-written mirrors of api/schemas.py for the first slice. `make types`
+// generates the full OpenAPI types into src/api/types.ts; these stay the
+// narrow, stable shapes the components depend on.
+
+export interface RuntimeOut {
+  mode: "demo" | "live" | "auto";
+  requested_mode: string;
+  availability: "healthy" | "degraded" | "unavailable";
+  label: string;
+  detail: string;
+  is_synthetic: boolean;
+  live_ready: boolean;
+  require_user_key: boolean;
+  question_limit: number;
+  can_ingest: boolean;
+  web_enrich_default: boolean;
+  watcher_enabled: boolean;
+}
+
+export interface CoverageOut {
+  filings: number;
+  oldest: string;
+  newest: string;
+  years: number;
+}
+
+export interface CompanyOut {
+  ticker: string;
+  name: string;
+  cik: number | null;
+  ingested: boolean;
+  indexed: boolean;
+  coverage: CoverageOut | null;
+  examples: string[];
+  placeholder: string;
+  example_note: string | null;
+  can_ingest: boolean;
+  is_synthetic: boolean;
+  error: string | null;
+}
+
+export interface MetricProvenance {
+  source?: string;
+  form?: string;
+  filed_date?: string | null;
+  accession?: string;
+  period_end?: string;
+  url?: string | null;
+  formula?: string | null;
+}
+
+export interface OverviewOut {
+  ticker: string;
+  name: string;
+  source: string;
+  is_synthetic: boolean;
+  period: string;
+  filed_date: string | null;
+  revenue_b: number;
+  revenue_yoy: number;
+  net_income_b: number;
+  net_income_yoy: number;
+  eps: number;
+  eps_yoy: number;
+  gross_margin: number | null;
+  gross_margin_pp: number;
+  metric_provenance?: Record<string, MetricProvenance | null>;
+}
+
+export interface MetricPoint {
+  period: string;
+  value: number;
+}
+
+export interface MetricSeriesOut {
+  ticker: string;
+  metric: string;
+  points: MetricPoint[];
+  source: string;
+  is_synthetic: boolean;
+}
+
+export interface FilingRow {
+  form: string;
+  title?: string;
+  date?: string;
+  filed?: string;
+  accession?: string;
+  url?: string | null;
+  ticker?: string;
+  what?: string;
+  when?: string;
+  freshness_state?: string;
+  freshness?: string;
+}
+
+export interface FilingsOut {
+  filings: FilingRow[];
+  source: string;
+  availability: "healthy" | "degraded" | "unavailable";
+  is_synthetic: boolean;
+  message: string;
+}
+
+export interface QuoteOut {
+  ticker: string;
+  price: number;
+  previous_close: number;
+  change: number;
+  change_pct: number;
+  currency: string;
+  live: boolean;
+  is_synthetic: boolean;
+}
+
+export interface HistoryPoint {
+  ts: string;
+  price: number;
+}
+
+export interface HistoryOut {
+  ticker: string;
+  range: string;
+  points: HistoryPoint[];
+  is_synthetic: boolean;
+}
+
+export interface StatsOut {
+  ticker: string;
+  rows: { label: string; value: string }[];
+  after_hours: { price: number; change_pct: number } | null;
+  as_of: string | null;
+  exchange: string | null;
+  profile: { sector?: string | null; industry?: string | null; employees?: string | null; website?: string | null; summary?: string | null };
+  is_synthetic: boolean;
+}
+
+export type SymbolRow = [string, string];
+
+export type MetricKey = "revenue" | "net_income" | "eps" | "gross_margin";
+export const METRIC_LABELS: Record<MetricKey, string> = {
+  revenue: "Revenue",
+  net_income: "Net income",
+  eps: "Diluted EPS",
+  gross_margin: "Gross margin",
+};
+
+export const RANGE_KEYS = ["1D", "5D", "1M", "6M", "YTD", "1Y", "5Y", "Max"] as const;
+export type RangeKey = (typeof RANGE_KEYS)[number];

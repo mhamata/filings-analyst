@@ -56,3 +56,25 @@ jobs:
         run: python -m compileall -q app.py api fa ui eval tests scripts
       - name: Check installed dependency consistency
         run: python -m pip check
+
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@v4 # pin to a commit SHA like the other actions before relying on it
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install locked web dependencies
+        run: npm ci
+      - name: Type-check
+        run: npm run lint
+      - name: Run Vitest
+        run: npm test
+      - name: Build the app
+        run: npm run build

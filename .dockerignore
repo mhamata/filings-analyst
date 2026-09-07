@@ -22,3 +22,7 @@ scripts/
 *.md
 !README.md
 
+
+# Web front end: dependencies and builds never enter the context; the image builds web/ itself.
+web/node_modules/
+web/dist/

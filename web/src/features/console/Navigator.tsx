@@ -1,0 +1,62 @@
+// The left rail: watchlist, the console symbol's filings, the what's-new feed.
+import { useCompany, useFeed, useFilings, useIngested } from "../../api/queries";
+import { formPillClass, shortCompanyName } from "../../lib/format";
+import { useAppStore } from "../../state/store";
+
+export function Navigator() {
+  const { ticker, watchlist, setTicker, unwatch } = useAppStore();
+  const ingested = useIngested();
+  const company = useCompany(ticker);
+  const filings = useFilings(ticker);
+  const feed = useFeed(ticker);
+  const indexed = new Set(ingested.data ?? []);
+
+  return (
+    <nav className="pane nav" aria-label="Navigator">
+      <div className="sec">
+        <div className="sec-h">Watchlist <span className="faint">{watchlist.length}</span></div>
+        <div className="wl">
+          {watchlist.map((symbol) => (
+            <div key={symbol} className={`row ${symbol === ticker ? "active" : ""}`} role="button" tabIndex={0}
+              onClick={() => setTicker(symbol)}
+              onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setTicker(symbol); } }}>
+              <span className={`dot ${indexed.has(symbol) ? "" : "off"}`} title={indexed.has(symbol) ? "Indexed" : "Not indexed"} />
+              <span className="t">{symbol}</span>
+              <span className="n">{symbol === ticker && company.data ? shortCompanyName(company.data.name) : ""}</span>
+              <button type="button" className="x" aria-label={`Remove ${symbol} from the watchlist`} onClick={(event) => { event.stopPropagation(); unwatch(symbol); }}>×</button>
+            </div>
+          ))}
+          {!watchlist.length && <div className="empty">Search a company and choose Watch.</div>}
+        </div>
+      </div>
+      <div className="sec">
+        <div className="sec-h">Filings · {ticker}</div>
+        <div className="fl">
+          {filings.data?.filings.slice(0, 5).map((filing, index) => (
+            <div className="row" key={`${filing.form}-${filing.filed ?? index}`}>
+              <span className={`fpill ${formPillClass(filing.form)}`}>{filing.form}</span>
+              <span className="what">{filing.title?.split(" ·")[0] ?? "Filing"}</span>
+              <span className="when">{filing.date?.replace(", 2026", "") ?? ""}</span>
+            </div>
+          )) ?? <div className="empty">Loading filings…</div>}
+          {filings.data && !filings.data.filings.length && <div className="empty">{filings.data.message || "No filings available."}</div>}
+        </div>
+      </div>
+      <div className="sec">
+        <div className="sec-h">What's new on EDGAR</div>
+        <div className="feed">
+          {feed.data?.filings.slice(0, 6).map((row, index) => (
+            <div className="row" key={`${row.ticker}-${row.form}-${index}`}>
+              <span className={`fpill ${formPillClass(row.form)}`}>{row.form}</span>
+              <span><b className="mono">{row.ticker}</b> {row.what}</span>
+              <span className="faint mono">{row.when}</span>
+              {row.freshness && <span className="fresh">{row.freshness}</span>}
+            </div>
+          ))}
+          {feed.data && !feed.data.filings.length && <div className="empty">{feed.data.message || "No recent filings."}</div>}
+          {feed.data && <div className="empty">Feed source: {feed.data.source}. Quotes are delayed and display-only.</div>}
+        </div>
+      </div>
+    </nav>
+  );
+}
