@@ -1,7 +1,6 @@
 // The evidence pane's resting state: the company console. Header, market
 // context, XBRL cards, the metric trend and the filings panel, each read from
 // its own endpoint so a slow market feed never blocks the filed figures.
-import { useState } from "react";
 import { useCompany, useFilings, useMetricSeries, useOverview, useRuntime } from "../../api/queries";
 import { useAppStore } from "../../state/store";
 import { FilingsPanel } from "./FilingsPanel";
@@ -13,12 +12,14 @@ import { useConsoleView } from "./useConsoleView";
 import { CompanyActivity } from "../activity/CompanyActivity";
 import { CompanyMetrics } from "../company-metrics/CompanyMetrics";
 import { CompanyOwnership } from "../ownership/CompanyOwnership";
+import { CompanyDisclosures } from "../company-disclosures/CompanyDisclosures";
+import { companySections, useCompanyView } from "./state";
 
-const companySections = ["overview", "metrics", "ownership", "activity"] as const;
-type CompanySection = typeof companySections[number];
+const sectionLabels = { overview: "Overview", metrics: "Metrics", ownership: "Ownership", disclosures: "Segments & KPIs", activity: "News & activity" };
 
 export function Console() {
-  const [section, setSection] = useState<CompanySection>("overview");
+  // Shared session state lets Financials and commands reopen the requested section.
+  const { section, setSection } = useCompanyView();
   const { ticker, metric, setMetric } = useAppStore();
   const company = useCompany(ticker);
   const ingested = company.data?.ingested ?? false;
@@ -55,9 +56,9 @@ export function Console() {
         const direction = event.key === "ArrowLeft" ? -1 : 1;
         const next = event.key === "Home" ? companySections[0] : event.key === "End" ? companySections.at(-1)! : companySections[(companySections.indexOf(section) + direction + companySections.length) % companySections.length];
         setSection(next); document.getElementById(`company-section-${next}`)?.focus();
-      }}>{companySections.map((value) => <button key={value} type="button" role="tab" id={`company-section-${value}`} aria-controls={`company-content-${value}`} aria-selected={section === value} tabIndex={section === value ? 0 : -1} onClick={() => setSection(value)}>{value === "overview" ? "Overview" : value === "metrics" ? "Metrics" : value === "ownership" ? "Ownership" : "News & activity"}</button>)}</div>
+      }}>{companySections.map((value) => <button key={value} type="button" role="tab" id={`company-section-${value}`} aria-controls={`company-content-${value}`} aria-selected={section === value} tabIndex={section === value ? 0 : -1} onClick={() => setSection(value)}>{sectionLabels[value]}</button>)}</div>
       <div role="tabpanel" id={`company-content-${section}`} aria-labelledby={`company-section-${section}`}>
-      {section === "activity" ? <CompanyActivity ticker={c.ticker} /> : section === "metrics" ? <CompanyMetrics ticker={c.ticker} /> : section === "ownership" ? <CompanyOwnership ticker={c.ticker} /> : <>
+      {section === "activity" ? <CompanyActivity ticker={c.ticker} /> : section === "metrics" ? <CompanyMetrics ticker={c.ticker} /> : section === "ownership" ? <CompanyOwnership ticker={c.ticker} /> : section === "disclosures" ? <CompanyDisclosures ticker={c.ticker} /> : <>
       <MarketOverview ticker={c.ticker} name={c.name} />
       <div className="divider" />
       {c.error ? (

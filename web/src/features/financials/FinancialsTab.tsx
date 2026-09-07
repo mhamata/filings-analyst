@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { formatValue } from "../../lib/report";
 import { useAppStore } from "../../state/store";
+import { useChatStore } from "../../state/chat";
+import { blueprintQuestion } from "../report-tab/ReportTab";
+import { openCompanySection } from "../console/state";
 import { downloadFinancials } from "./export";
 import { financialStatementForView, periodViewLabel, visibleFinancialPeriods, statementUnit, statementValue, type FinancialCalculation, type FinancialPeriodView, type FinancialScale, type FinancialStatement, type FinancialsOut, type StatementKind } from "./models";
 import { useFinancials } from "./useFinancials";
@@ -53,6 +56,7 @@ function StatementTable({ statement, periodKind, scale, lineFilter, availableOnl
 }
 
 function FinancialWorkspace({ data, onOpenEvidence }: FinancialsTabProps & { data: FinancialsOut }) {
+  const streaming = useChatStore((state) => state.streaming);
   const [kind, setKind] = useState<StatementKind | "disclosures">("income");
   const [periodKind, setPeriodKind] = useState<FinancialPeriodView>("quarter");
   const [scale, setScale] = useState<FinancialScale>("millions");
@@ -75,6 +79,13 @@ function FinancialWorkspace({ data, onOpenEvidence }: FinancialsTabProps & { dat
     try { downloadFinancials(data, statement, periodKind); setExportNote("CSV downloaded with exact values, units and source details."); }
     catch { setExportNote("The CSV could not be downloaded. Please retry."); }
   };
+  const research = (question: string | null) => {
+    if (!question || useChatStore.getState().streaming) return;
+    useAppStore.getState().setTicker(data.ticker);
+    useAppStore.getState().setWorkTab("ask");
+    useChatStore.getState().setMobile("work");
+    void useChatStore.getState().ask(question, { ticker: data.ticker });
+  };
   return <>
     <div className="financials-toolbar">
       <div className="seg" role="group" aria-label="Financial statement">{(Object.keys(labels) as StatementKind[]).map((value) => <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)}>{labels[value]}</button>)}
@@ -85,6 +96,12 @@ function FinancialWorkspace({ data, onOpenEvidence }: FinancialsTabProps & { dat
         <label>Amounts <select aria-label="Amount display" value={scale} onChange={(event) => setScale(event.target.value as FinancialScale)}><option value="millions">USD millions</option><option value="raw">Exact units</option></select></label>
         <button type="button" disabled={!selectedPeriods.size} onClick={exportCsv}>Export CSV</button>
       </>}
+    </div>
+    <div className="financials-research">
+      {kind !== "disclosures" && <button type="button" disabled={streaming} title="Run the statement report blueprint using the latest available filed figures and the normal question allowance." onClick={() => research(blueprintQuestion(kind, data.ticker, null))}>Write the report</button>}
+      <button type="button" disabled={streaming} onClick={() => research(`Where does ${data.ticker}'s revenue come from?`)}>Ask about mix</button>
+      <button type="button" onClick={() => openCompanySection("disclosures", data.ticker)}>Historical segments & KPIs</button>
+      <span className="financials-note">Reports and questions use your allowance and the latest available filing context.</span>
     </div>
     {statement && <div className="financials-filters"><input aria-label="Filter line items" placeholder="Find a line item" value={lineFilter} onChange={(event) => setLineFilter(event.target.value)} /><label><input type="checkbox" checked={availableOnly} onChange={(event) => setAvailableOnly(event.target.checked)} /> Available rows only</label></div>}
     {statement && periodKind === "annual_ttm" && <p className="financials-note">{statement.statement === "balance" ? "The latest balance column is an as-of snapshot; balances are never added over time." : "TTM spans four contiguous quarters. EPS and weighted-average shares use only directly filed annual values matching that exact window; otherwise they are unavailable."}{!statement.periods.some((period) => period.kind === "ttm") && " The source did not supply a latest trailing column. Any available annual values are shown below."}</p>}

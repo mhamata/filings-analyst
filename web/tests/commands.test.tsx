@@ -11,6 +11,7 @@ import { useAppStore } from "../src/state/store";
 import { useChatStore } from "../src/state/chat";
 import { useCalendarView } from "../src/features/calendar/viewState";
 import { useDocumentStore } from "../src/features/documents/state";
+import { useCompanyView } from "../src/features/console/state";
 import { handleHotkey, type HotkeyActions } from "../src/lib/hotkeys";
 
 beforeEach(() => {
@@ -34,6 +35,13 @@ it("opens the selected company's exact requested Item instead of a different com
   render(<SymbolSearch />);
   enterCommand(">1a");
   expect(useDocumentStore.getState().target).toEqual({ ticker: "MSFT", form: "10-K", item: "1A" });
+});
+
+it("opens historical segment disclosures directly in the company pane", () => {
+  render(<SymbolSearch />);
+  enterCommand(">segments");
+  expect([useCompanyView.getState().section, useChatStore.getState().etab, useChatStore.getState().mobile]).toEqual(["disclosures", "company", "evid"]);
+  expect(useChatStore.getState().questionsAsked).toBe(0);
 });
 
 it("supports arrow selection in the command list", () => {

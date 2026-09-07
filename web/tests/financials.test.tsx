@@ -13,6 +13,8 @@ vi.mock("../src/features/financials/useFinancials", () => ({ useFinancials: () =
 import { FinancialsTab } from "../src/features/financials/FinancialsTab";
 import * as exports from "../src/features/financials/export";
 import { useAppStore } from "../src/state/store";
+import { useChatStore } from "../src/state/chat";
+import { useCompanyView } from "../src/features/console/state";
 
 const openEvidence = vi.fn();
 
@@ -77,6 +79,8 @@ function withTrailing(data = fixture()): FinancialsOut {
 
 beforeEach(() => {
   useAppStore.setState({ ticker: "AAPL", workTab: "financials" });
+  useChatStore.getState().reset();
+  useCompanyView.setState({ section: "overview" });
   financialQuery.value = { data: fixture(), isLoading: false, isError: false, error: null, refetch: vi.fn().mockResolvedValue(undefined) };
   openEvidence.mockClear();
 });
@@ -84,6 +88,30 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("Financials workspace", () => {
+  it("runs the selected statement's existing report blueprint with company context", () => {
+    const ask = vi.spyOn(useChatStore.getState(), "ask").mockResolvedValue(undefined);
+    render(<FinancialsTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Balance sheet" }));
+    fireEvent.click(screen.getByRole("button", { name: "Write the report" }));
+    expect(ask).toHaveBeenCalledWith("How strong is AAPL's balance sheet?", { ticker: "AAPL" });
+    expect([useAppStore.getState().workTab, useChatStore.getState().mobile]).toEqual(["ask", "work"]);
+  });
+
+  it("opens historical disclosures without asking a question", () => {
+    const ask = vi.spyOn(useChatStore.getState(), "ask").mockResolvedValue(undefined);
+    render(<FinancialsTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Historical segments & KPIs" }));
+    expect([useCompanyView.getState().section, useChatStore.getState().etab, useChatStore.getState().mobile, useAppStore.getState().evidenceOpen]).toEqual(["disclosures", "company", "evid", true]);
+    expect(ask).not.toHaveBeenCalled();
+  });
+
+  it("disables report and mix questions while an answer is running", () => {
+    useChatStore.setState({ streaming: true });
+    render(<FinancialsTab />);
+    expect(screen.getByRole("button", { name: "Write the report" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Ask about mix" })).toBeDisabled();
+  });
+
   it("shows quarterly amounts with their units and exact period boundaries", () => {
     render(<FinancialsTab onOpenEvidence={openEvidence} />);
     const table = screen.getByRole("region", { name: "Income statement table" });
