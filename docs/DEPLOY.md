@@ -90,7 +90,7 @@ There is no consensus feed or complete historical release archive in this view.
 
 CPI uses the shared official PDF worker with the fixed
 `https://www.bls.gov/news.release/pdf/cpi.pdf` source. The worker accepts only
-the literal CPI, Employment, Retail, Housing or Durable Goods source keys; the BLS compatibility
+the literal CPI, Employment, Retail, Housing, Durable Goods or PPI source keys; the BLS compatibility
 interface still accepts only its original two sources. Worker results retain
 their key and cross-source responses are rejected. CPI has the same 45-page/400,000-character
 bounds. Four national CPI-U readings retain monthly seasonally adjusted and
@@ -101,6 +101,19 @@ and is not silently treated as extracted text. Printed percentages are retained;
 rounded index levels only corroborate compatible unadjusted changes. CPI also
 uses the explicit reference month and real embargo clock, with the same
 transport-only degraded feed fallback and fetched-source failure rules.
+
+PPI uses only `https://www.bls.gov/news.release/pdf/ppi.pdf`, with the same
+bounded isolated worker and shared admission slot. Fifteen-minute healthy and
+one-minute unavailable caches retain one current snapshot. Four exact final-
+demand rates bind to the printed embargo, reference month, source hash and
+preliminary/revision notes. The foods, energy and trade-services exclusion is
+FD49116, distinct from the foods-and-energy-only basket. Table 1's annual column
+is explicitly unadjusted despite the table's broad seasonally adjusted title;
+its monthly columns are adjusted. Table 3's adjusted index levels corroborate
+compatible monthly rates only. Two monthly priors come from the same release;
+no annual priors or original unrevised values are inferred. Unsupported source
+qualifications withhold readings. No HTML, feed or archive fallback is used;
+January archive acceptance is an offline year-boundary regression only.
 
 Retail Sales uses the fixed Census source
 `https://www.census.gov/retail/marts/www/marts_current.pdf`, the same bounded
@@ -159,19 +172,19 @@ their timestamp requirements. This adds no historical archive, inflation
 expectations, generated figures, migration or runtime dependency. See
 [the source audit](MICHIGAN-SENTIMENT-SOURCE-AUDIT-2026-09-07.md).
 
-The September 7 local image `filings-analyst:michigan-qa-20260907` passed
+The September 7 local image `filings-analyst:ppi-qa-20260907` passed
 the exact Michigan homepage's three readings, 225 actual indexed Meta rows,
-twelve actual PDF cases and three actual
+fourteen actual PDF cases, including current and January PPI, and three actual
 FOMC HTML sources under Linux/Python
 3.12.10 with network disabled, a read-only root and source mounts, and no
-credentials or database. The PDF cases include eleven parsed snapshots and
+credentials or database. The PDF cases include thirteen parsed snapshots and
 the correctly withheld exceptional combined-month Housing release.
-All 41 checked runtime/lock hashes and five final
+All 44 checked runtime/lock hashes and five final
 web asset hashes matched the workspace. This checks the packaged reader/parser
 and build; it is not a production deployment or acceptance of every future
 publisher layout.
 The image identity is
-`sha256:ddb5cc30297e089818b873d9bc4a6a45a1856cd4f0c3ba03c7c94551c3b3e5d2`.
+`sha256:3b988be567e3a8a2d610375fc516df022a0ec0600e7c8e4660e5ee30605467ec`.
 
 Metrics accepts twenty peers per request, with the frontend loading the whole
 watchlist sequentially and recomputing medians from eligible raw member values.
@@ -200,9 +213,9 @@ offline acceptance binds the already cached, hash-verified cl100k_base file
 read-only and sets TIKTOKEN_CACHE_DIR explicitly. That is a fixture dependency,
 not proof of a cold model startup without network access. The first missing-cache
 failure remains preserved with the stage-21 gross-margin package report.
-The final five assets include `index-DgBtvjU5.js`; the previous gross-margin package
-is superseded. Full UI validation passes 1,082 tests and 68 browser workflows,
-including 45 peers, Michigan publication precision and both phone widths.
+The final five assets include `index-CyIrTh7E.js`; the previous Michigan package
+is superseded. Full UI validation passes 1,091 tests and 69 browser workflows,
+including 45 peers, Michigan publication precision, exact PPI baskets and both phone widths.
 No schema migration or new runtime dependency is needed for this metric stage.
 
 Gross margin now shares an explicit missing-subtotal resolver across Metrics,

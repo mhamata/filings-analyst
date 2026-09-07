@@ -89,7 +89,7 @@ Paths beginning `features/` are under `web/src/`. Prototype line anchors refer t
 | Partial live | Disclosed beneficial-holder summary with literal classes/footnotes and exact-row jump; sourced authorization, dividends, repurchases and share-count change | `ownership`, 1955; extras 1969 | `features/ownership`, ownership services; available proxy tables and direct financial disclosures are supported. A complete ranked 13F census and aggregate institutional/insider percentages are not asserted from partial holdings; remaining authorization needs an explicit source. |
 | Partial live | News/Events/Insiders panels, filters, dated publishers/source tiers, external bookmarks, Check against filings, actual 8-K Items and Form 4 transactions | `newsFor`, 1392; `ITEMS8K`, 1405; `renderCoPanel`, 1423 | `features/activity`; bounded provider metadata and available SEC sources. Article bodies are not scraped; headlines are external context, and awards/exercises are not relabelled purchases or sales. |
 | Partial live | Earnings week/list views, tracked/watchlist selection, estimates/ranges and source-backed confirmations, reported history, fiscal/context periods and source/Brief actions | `EARN`, 1667; `earningsRows`, 1668; `renderCalendar`, 1701 | `features/calendar`, `reported-earnings`; at most twenty selected companies, not whole-market coverage. Reported dates require printed release wording; otherwise SEC filing dates remain separately labelled. Per-metric evidence, strict growth streaks and lazy added-heading wording context are implemented. |
-| Partial live | Economic week/list and importance filters, known ET times, agency/source status, dated published readings and neutral filing mentions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | Official BEA/BLS/Census/Fed schedules, BEA GDP/Income/PCE snapshots, BLS CPI, DOL initial-claims, BLS Employment Situation and Census Retail Sales PDF readings are connected. Employment binds monthly payroll jobs and unemployment levels to printed month/year, seasonal adjustment and same-release revised priors; only PDF transport outages permit a clearly degraded feed fallback. CPI preserves four printed changes with their SA/NSA bases, explicit reference month/year, embargo and same-release prior comparisons; its feed is now a degraded transport-only fallback with missing years/priors kept absent. DOL readings preserve exact week-ending dates and prior revisions; its schedule covers explicit dated holiday exceptions only, with no inferred regular Thursdays. Michigan's next-notice and ISM annual-table adapters are implemented; ISM fetching currently encounters a publisher verification page. Ambiguous schedule clocks stay unverified with all-day export. Retail retains combined nominal monthly sales in USD, printed changes, uncertainty and same-release priors; only the current PDF is fetched, with no HTML fallback. Treasury has a corroborated next refunding date with future time unverified. FOMC reads its official calendar and latest two published policy statements, retaining both target-range bounds, dated publication and separately sourced prior decision. Unsupported latest evidence is withheld; a missing or incompatible prior degrades only the comparison. No effective date, market rate or complete history is inferred. Census Housing Starts now retains the national annualized rate, printed monthly/yearly changes, revised prior and sampling margins; actual monthly counts remain a separate series. Durable Goods retains monthly new-order totals and printed changes for total orders and orders excluding transportation, with exact same-table revised priors and source qualifications. Both read only fixed current PDFs, require complete supported source identities and withhold unknown layouts. Michigan sentiment now reads the official current homepage's three headline index levels, six prior-month/year comparisons and six printed percentage changes. Publication date/time remain explicitly unknown, with separate retrieval time and source hash; the reference month has no invented observation boundaries. Preliminary/final stage is explicit, but no historical archive or preliminary-to-final change is reconstructed. PPI and ISM Manufacturing/Services published readings remain missing. |
+| Partial live | Economic week/list and importance filters, known ET times, agency/source status, dated published readings and neutral filing mentions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | Official BEA/BLS/Census/Fed schedules, BEA GDP/Income/PCE snapshots, BLS CPI, DOL initial-claims, BLS Employment Situation and Census Retail Sales PDF readings are connected. Employment binds monthly payroll jobs and unemployment levels to printed month/year, seasonal adjustment and same-release revised priors; only PDF transport outages permit a clearly degraded feed fallback. CPI preserves four printed changes with their SA/NSA bases, explicit reference month/year, embargo and same-release prior comparisons; its feed is now a degraded transport-only fallback with missing years/priors kept absent. DOL readings preserve exact week-ending dates and prior revisions; its schedule covers explicit dated holiday exceptions only, with no inferred regular Thursdays. Michigan's next-notice and ISM annual-table adapters are implemented; ISM fetching currently encounters a publisher verification page. Ambiguous schedule clocks stay unverified with all-day export. Retail retains combined nominal monthly sales in USD, printed changes, uncertainty and same-release priors; only the current PDF is fetched, with no HTML fallback. Treasury has a corroborated next refunding date with future time unverified. FOMC reads its official calendar and latest two published policy statements, retaining both target-range bounds, dated publication and separately sourced prior decision. Unsupported latest evidence is withheld; a missing or incompatible prior degrades only the comparison. No effective date, market rate or complete history is inferred. Census Housing Starts now retains the national annualized rate, printed monthly/yearly changes, revised prior and sampling margins; actual monthly counts remain a separate series. Durable Goods retains monthly new-order totals and printed changes for total orders and orders excluding transportation, with exact same-table revised priors and source qualifications. Both read only fixed current PDFs, require complete supported source identities and withhold unknown layouts. Michigan sentiment now reads the official current homepage's three headline index levels, six prior-month/year comparisons and six printed percentage changes. Publication date/time remain explicitly unknown, with separate retrieval time and source hash; the reference month has no invented observation boundaries. Preliminary/final stage is explicit, but no historical archive or preliminary-to-final change is reconstructed. PPI now supplies four exact final-demand and foods/energy/trade-services-exclusion rates, with separate monthly SA and annual NSA bases, two same-release monthly priors, preliminary flags and exact PDF evidence. It reads only the fixed current PDF; January archive proof is an offline regression. ISM Manufacturing/Services published readings remain missing. |
 | Complete locally | Prev/Today/Next, next event, selected week, mixed preview, event jump and company switch | `mondayOf`, 1699; `calendarPreview`, 1724; handlers 2099–2103 | `features/calendar/CalendarTab.tsx`, `CalendarPreview.tsx`; published readings and reported earnings remain reachable independently of upcoming schedule outages. |
 | Complete locally | Filing, risk-heading, watchlist-keyword and large insider-sale rule checks; source notices and calendar reminder downloads | `ALERT_DEFS`, 1473; reminder handler 2103 | `features/alerts`, `CalendarDownload.tsx`; checks establish a baseline and run while the app is open. Calendar files must be imported; their dates do not update automatically. |
 | Complete locally | Per-company notes, source-bound pins, complete saved answers/reports and external headline bookmarks; reopen/remove/copy, save/conflict state and memo export | `renderAlertsNotes`, 1474; `addPin`, 1990; notes handler 2175 | `features/research`, activity bookmarks; browser-local records retain company, source and creation time, with cross-tab record protection. Completed answers copy with citations or save immutable report tables, chart values, notes and source dependencies. Saved sources reopen independently of the old conversation; ambiguous, incomplete or conflicting source graphs stay readable with navigation unavailable. Notes and headlines remain distinct from filing evidence. |
@@ -2205,3 +2205,98 @@ is preserved. No broader recovery, reembedding, generated answer, paid provider
 purchase, database mutation, notification or deployment ran. Preserve the
 pre-existing untracked `docs/handoff-full/` and `tmp/`. This checkpoint records
 progress toward the full app, not completion.
+
+
+### Twenty-third continuation checkpoint — September 7, 2026
+
+The full-workspace goal remains active. Stage 23 adds official published PPI
+readings to Calendar → Economic → Published readings, with a schedule shortcut.
+Backend and interface commits: `9955107` and `ee7ab37`. No deployment or paid ingestion ran.
+
+**Source access and identity.** Ordinary public access to the fixed BLS PDF
+returned HTTP 200 at 22:23:18 UTC. Its earlier HTTP 403 at 18:23:06 UTC remains
+preserved in `prior-blocker.json`; the HTML summary still returned 403 and was
+not bypassed. The current PDF is 1,730,434 bytes, 34 pages, with SHA-256
+`34041c776cd8d463f38e31a2a40640615069b4202833cb2f010f62e4a8c5a70e`.
+The explicit embargo is August 13, 2026 at 08:30 Eastern / 12:30 UTC. Its
+reference month is July 2026, with no invented daily observation boundaries.
+HTTP Last-Modified and the September 10 next-release notice remain separate.
+
+| Exact series | Monthly change, SA | Annual change, NSA | June monthly prior, SA |
+|---|---:|---:|---:|
+| Final demand, FD4 | 0.0% | 4.7% | −0.1% |
+| Final demand less foods, energy, and trade services, FD49116 | 0.4% | 4.7% | 0.1% |
+
+Table 1's unadjusted annual column and adjusted monthly columns are bound to
+their own dates and labels. FD49104, less foods and energy alone, is a different
+basket and never substitutes for FD49116. The narrative, repeated FD4 Table 2
+row and Table 3 adjusted index levels corroborate compatible printed changes.
+Rounding intervals preserve the printed zero despite unequal underlying levels.
+Annual priors, original unrevised priors and revision amounts are not inferred.
+Current/prior preliminary flags, four-month respondent revisions, five-year
+seasonal revisions and the printed foods definition remain in source details.
+
+**Observed rollover source.** The directly linked January archive returned 200:
+`https://www.bls.gov/news.release/archives/ppi_02272026.pdf`, 1,791,380 bytes,
+38 pages, SHA-256
+`6e3cad5ab151a3768af7f73d3a1b6eb93e5eb3bca62705556ad94fa8dbf0fb82`.
+Its February 27 embargo is 13:30 UTC. January readings are 0.5%/2.9% for final
+demand and 0.3%/3.4% for the exact exclusion; December 2025 monthly priors are
+0.4%/0.3%. The separate former/recalculated seasonal Tables E/F use another
+vintage and do not supply those priors. This is an offline regression, not
+production archive coverage or an older-source fallback.
+
+Production fetches only the fixed current PDF. The existing isolated reader
+retains its shared admission slot, 2 MB/45-page/400,000-character bounds,
+18-second wall and eight-second CPU deadlines, and supported memory limits.
+Healthy snapshots cache fifteen minutes; unavailable results one minute.
+Conflicting or qualified source text, unsupported table geometry, duplicate
+codes, invalid clocks and malformed nested output withhold the snapshot.
+Known component ordering and printed consecutive counts are checked against
+their signed source rows; changed unsupported clauses still require review.
+No feed, HTML, archive or consensus substitution is supplied. Demo stays offline.
+
+**Validation.** Independent source review accepted all reproduced qualification,
+unpunctuated-table and duplicate-row cases. The focused parser/service/schema
+suites pass **154 tests**. Both actual saved PDFs pass isolated extraction and
+parsing in about 0.9 seconds each. Root reports **1,091 interface tests across
+73 files**, generated types, production build and **69 browser workflows** pass.
+`make check` passes 4,580 backend tests, one opt-in corpus-anchor skip,
+165 golden IDs, compilation and dependency checks. Ten separate integration
+tests skip because TEST_DATABASE_URL is unset; no new database acceptance is claimed.
+
+The refreshed live API returned HTTP 200 at 22:56:31 UTC. Root and the independent
+reviewer matched four readings, two priors, source hash, publication time,
+reference month, adjustment bases and null bounds to prior source observations.
+The actual live screen serves `index-CyIrTh7E.js`, displays concise revision notes,
+opens the source excerpt/hash and retains META with Questions 0/40. Root inspected
+the live 898-pixel screen and isolated 390/320-pixel screenshots without page
+horizontal overflow; the browser fixture numbers are explicitly fictional.
+
+Final local image `filings-analyst:ppi-qa-20260907` is
+`sha256:3b988be567e3a8a2d610375fc516df022a0ec0600e7c8e4660e5ee30605467ec`.
+All 44 checked runtime/lock paths and five built assets match the frozen workspace.
+The offline Linux/Python 3.12.10 replay passes fourteen PDF cases (thirteen
+accepted and one exceptional Housing release withheld), three FOMC HTML sources,
+Meta's 225 rows yielding 33 observations (31 available, two unsupported), Michigan's
+three readings/six priors/six changes, and the twelve-company financial replay.
+The latter retains 24 gross-profit values, 24 margins, 24 peer medians, twelve
+Grid/Financials TTM/Overview checks, 232 graphs, 1,692 filed-leaf occurrences and
+one source load per company. Network is disabled, sources/root are read-only,
+and no credentials or database are supplied. The hash-verified tokenizer fixture
+supports pipeline import; this does not prove cold offline model startup.
+Package results: `/tmp/ppi-linux-qa-20260907/RESULT.md` and `validation.json`.
+Final logs in the source evidence folder are `backend-full.log`, `ui-full.log`,
+`web-build.log` and `browser-full.log`; live records are `live-api.json`,
+`live-api-result.json` and `live-api-independent-validation.json`.
+
+Evidence is under `/tmp/ppi-stage23-20260907/`: `AUDIT.md`, source manifests,
+`independent-observations.json`, `independent-focused.log`,
+`owned-parser-worker-proof.json`, and both `*-final-parser-output.json` files.
+Original failures and source bytes remain preserved beside the passing proofs.
+
+The next earnings company-paging worktree is prepared at
+`/tmp/filings-earnings-pages-20260907` and undergoing independent review; it is
+not part of this frozen PPI snapshot. ISM access, wider source/corpus coverage
+and other remaining prototype work are still partial. Preserve pre-existing
+untracked `docs/handoff-full/` and `tmp/`. This checkpoint is not goal completion.
