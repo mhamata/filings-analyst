@@ -36,7 +36,7 @@ export interface EarningsEvent {
 export interface EconomicEvent {
   id: string;
   date: string;
-  time: string;
+  time: string | null;
   title: string;
   agency: string;
   importance: "high" | "medium" | "low";

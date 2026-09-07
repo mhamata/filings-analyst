@@ -24,7 +24,10 @@ it("keeps an expected earnings range tentative and all-day through its inclusive
 });
 
 it("keeps a date-only release date-only instead of assigning an invented time", () => {
-  expect(eventCalendarFile({ ...economic, time: "Time unannounced" }, "economic", false, now)).toContain("DTSTART;VALUE=DATE:20260911");
+  const result = eventCalendarFile({ ...economic, time: null }, "economic", false, now).replace(/\r\n /g, "");
+  expect(result).toContain("DTSTART;VALUE=DATE:20260911");
+  expect(result).toContain("Release time unverified\\; shown as an all-day entry.");
+  expect(result).not.toContain("null Eastern Time");
 });
 
 it("separates synthetic event identities from real events and labels their titles", () => {

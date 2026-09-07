@@ -41,13 +41,14 @@ export function eventCalendarFile(event: EarningsEvent | EconomicEvent, kind: Ca
   const economic = kind === "economic" ? event as EconomicEvent : null;
   const title = `${synthetic ? "DEMO · " : ""}${earnings ? `${earnings.ticker} earnings (${earnings.status})` : economic!.title}`;
   const source = safeSourceUrl(event.source_url);
-  const timing = earnings ? `${earnings.time}. ${earnings.date_end ? "Possible date range; " : ""}Exact time not supplied; shown as an all-day entry.` : `Agency schedule: ${economic!.agency}. ${economic!.time} Eastern Time.`;
+  const timing = earnings ? `${earnings.time}. ${earnings.date_end ? "Possible date range; " : ""}Exact time not supplied; shown as an all-day entry.` :
+    `Agency schedule: ${economic!.agency}. ${economic!.time ? `${economic!.time} Eastern Time.` : "Release time unverified; shown as an all-day entry."}`;
   const description = [synthetic ? "SYNTHETIC DEMO EVENT. This is not a real company or agency schedule." : "Schedule snapshot from Filings Analyst.", timing,
     event.source_name ?? "", event.data_note ?? "", event.retrieved_at ? `Source checked ${event.retrieved_at}.` : "",
     "Dates may change. This imported event does not update automatically. Reminder delivery follows your calendar settings.", source ?? ""].filter(Boolean).join("\n");
   const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Filings Analyst//Calendar Events//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
     `UID:${synthetic ? "demo" : "live"}-${kind}-${encodeURIComponent(event.id)}@filings-analyst.local`, `DTSTAMP:${stamp(now)}`];
-  if (economic && /^([01]\d|2[0-3]):[0-5]\d$/.test(economic.time)) {
+  if (economic && typeof economic.time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(economic.time)) {
     // A release is a point in time. Do not manufacture a one-hour duration.
     lines.push(`DTSTART:${stamp(easternReleaseTime(event.date, economic.time))}`);
   } else {

@@ -1855,7 +1855,7 @@ export interface components {
              */
             date: string;
             /** Time */
-            time: string;
+            time?: string | null;
             /** Title */
             title: string;
             /** Agency */

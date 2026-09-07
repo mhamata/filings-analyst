@@ -133,7 +133,7 @@ class EarningsEvent(BaseModel):
 class EconomicEvent(BaseModel):
     id: str
     date: CalendarDate
-    time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    time: str | None = Field(default=None, pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     title: str
     agency: str
     importance: Literal["high", "medium", "low"]

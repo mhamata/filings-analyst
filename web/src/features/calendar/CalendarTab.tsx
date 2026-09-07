@@ -102,7 +102,7 @@ function EconomicCard({ event, synthetic }: { event: EconomicEvent; synthetic: b
   const publishedFamily = !synthetic && event.agency === "BEA" ? event.topic === "gdp" ? "gdp" : /income.*outlays/i.test(event.title) ? "personal_income" : null : null;
   return (
     <article className="calendar-event" aria-label={`${event.title} on ${dateLabel(event.date)}`}>
-      <div className="calendar-when"><time dateTime={event.date}>{dateLabel(event.date)}</time><span>{event.time} ET</span><span>{event.agency}</span></div>
+      <div className="calendar-when"><time dateTime={event.date}>{dateLabel(event.date)}</time><span>{event.time ? `${event.time} ET` : "Release time unverified"}</span><span>{event.agency}</span></div>
       <div className="calendar-event-body">
         <div className="calendar-event-heading"><h3>{event.title}</h3><span className={`calendar-badge ${event.importance}`} title={synthetic ? "Example classification" : "Editorial classification by Filings Analyst"}>{event.importance} importance{!synthetic && " · editorial"}</span></div>
         <p className="calendar-context">{event.description}</p>
@@ -123,7 +123,7 @@ function EconomicCard({ event, synthetic }: { event: EconomicEvent; synthetic: b
   );
 }
 
-interface ScheduleItem { id: string; date: string; date_end?: string | null; label: string; time: string }
+interface ScheduleItem { id: string; date: string; date_end?: string | null; label: string; time: string | null }
 
 function checkedAt(value: string): string {
   const date = new Date(value);
@@ -146,7 +146,7 @@ function CalendarSchedule({ data }: { data: CalendarOut }) {
     (period === "reported" ? event.status === "reported" : event.status !== "reported" && (event.date_end ?? event.date) >= data.as_of) &&
     (!savedOnly || savedIds.includes(event.id))).sort((a, b) => a.date.localeCompare(b.date) || a.ticker.localeCompare(b.ticker));
   const economic = data.economic.filter((event) => (!highOnly || event.importance === "high") &&
-    (!savedOnly || savedIds.includes(event.id))).sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
+    (!savedOnly || savedIds.includes(event.id))).sort((a, b) => a.date.localeCompare(b.date) || (a.time ?? "99:99").localeCompare(b.time ?? "99:99"));
   const schedule: ScheduleItem[] = kind === "earnings" ? earnings.map((event) => ({ ...event, label: event.ticker })) : economic.map((event) => ({ ...event, label: event.title }));
   const nextScheduled = schedule.find((event) => (event.date_end ?? event.date) >= data.as_of);
   const firstDate = kind === "earnings" && period === "reported" ? schedule.at(-1)?.date : nextScheduled ? [nextScheduled.date, data.as_of].sort().at(-1) : undefined;
@@ -182,7 +182,7 @@ function CalendarSchedule({ data }: { data: CalendarOut }) {
       <div className="calendar-week" aria-label="Week overview">
         {days.map((date) => <div className={`calendar-day ${date === data.as_of ? "reference-day" : ""}`} key={date}>
           <time dateTime={date}>{dateLabel(date, true)}</time>
-          {schedule.filter((event) => onDate(event, date)).map((event) => <button type="button" key={event.id} className="calendar-day-event" onClick={() => jumpToEvent(event.id)}><strong>{event.label}</strong><span>{event.date_end ? "Possible date · " : ""}{event.time}</span></button>)}
+          {schedule.filter((event) => onDate(event, date)).map((event) => <button type="button" key={event.id} className="calendar-day-event" onClick={() => jumpToEvent(event.id)}><strong>{event.label}</strong><span>{event.date_end ? "Possible date · " : ""}{event.time ?? "Release time unverified"}</span></button>)}
           {!schedule.some((event) => onDate(event, date)) && <span className="calendar-no-events">No events</span>}
         </div>)}
       </div>

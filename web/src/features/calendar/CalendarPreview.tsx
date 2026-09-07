@@ -4,7 +4,7 @@ import { dateLabel, mondayOf, type CalendarKind, type CalendarOut } from "./mode
 import { useCalendar } from "./useCalendar";
 import { useCalendarView } from "./viewState";
 
-interface PreviewEvent { id: string; kind: CalendarKind; title: string; date: string; dateEnd?: string | null; time: string; status: string; ticker?: string }
+interface PreviewEvent { id: string; kind: CalendarKind; title: string; date: string; dateEnd?: string | null; time: string | null; status: string; ticker?: string }
 
 export function upcomingPreview(data: CalendarOut, watchlist: string[]): PreviewEvent[] {
   const earnings: PreviewEvent[] = data.earnings.filter((event) => watchlist.includes(event.ticker) && event.status !== "reported" && (event.date_end ?? event.date) >= data.as_of)
@@ -13,7 +13,7 @@ export function upcomingPreview(data: CalendarOut, watchlist: string[]): Preview
     .map((event) => ({ id: event.id, kind: "economic", title: event.title, date: event.date, time: event.time, status: event.agency }));
   // Known release times sort chronologically within a day. A coarse earnings
   // session never acquires a made-up hour just to position it in this preview.
-  const timeOrder = (event: PreviewEvent) => /^\d{2}:\d{2}$/.test(event.time) ? event.time : "99:99";
+  const timeOrder = (event: PreviewEvent) => event.time && /^\d{2}:\d{2}$/.test(event.time) ? event.time : "99:99";
   return [...earnings, ...economic].sort((left, right) => left.date.localeCompare(right.date) || timeOrder(left).localeCompare(timeOrder(right)) || left.title.localeCompare(right.title)).slice(0, 4);
 }
 
@@ -35,7 +35,7 @@ export function CalendarPreview() {
     <div className="sec-h">Coming up <button type="button" onClick={() => open()}>Calendar</button></div>
     {data?.is_synthetic && <p className="faint">Synthetic demo schedule</p>}
     {events.map((event) => <button type="button" key={event.id} className="calendar-preview-event" title={event.title} onClick={() => open(event)}>
-      <strong>{event.title}</strong><span>{dateLabel(event.date, true)}{event.dateEnd ? `–${dateLabel(event.dateEnd, true)}` : ""} · {event.time}</span><small>{event.status}{event.kind === "economic" ? " · Eastern Time" : ""}</small>
+      <strong>{event.title}</strong><span>{dateLabel(event.date, true)}{event.dateEnd ? `–${dateLabel(event.dateEnd, true)}` : ""} · {event.time ?? "Release time unverified"}</span><small>{event.status}{event.kind === "economic" && event.time ? " · Eastern Time" : ""}</small>
     </button>)}
     {!events.length && <p className="faint">{query.isLoading ? "Loading schedules…" : !data ? "Schedules unavailable. Open Calendar for source status." : "No upcoming events in the connected schedules."}</p>}
     {data?.availability === "degraded" && <p className="faint">Some sources are unavailable. See Calendar for coverage.</p>}

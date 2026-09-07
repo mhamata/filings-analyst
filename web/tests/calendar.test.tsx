@@ -20,6 +20,7 @@ vi.mock("../src/features/economic-releases/EconomicReleaseHistory", () => ({ Eco
 vi.mock("../src/features/reported-earnings/ReportedEarningsHistory", () => ({ ReportedEarningsHistory: ({ tickers }: { tickers: string[] }) => <section aria-label="Reported earnings history">Indexed earnings for {tickers.join(", ")}</section> }));
 
 import { CalendarTab } from "../src/features/calendar/CalendarTab";
+import { CalendarPreview } from "../src/features/calendar/CalendarPreview";
 import { addDays, dateLabel, inWeek, mondayOf } from "../src/features/calendar/models";
 import { useSavedEvents } from "../src/features/calendar/savedEvents";
 import { DEFAULT_CALENDAR_VIEW, useCalendarView } from "../src/features/calendar/viewState";
@@ -86,6 +87,28 @@ afterEach(() => {
 });
 
 describe("calendar filters and weeks", () => {
+  it("keeps a published date when its release clock is unverified", () => {
+    calendarQuery.value.data!.economic = [
+      { ...economic("unknown", "2026-09-09", "Unknown-clock release", "high"), time: null },
+      economic("known", "2026-09-09", "Dated morning release", "high"),
+    ];
+    useCalendarView.setState({ kind: "economic" });
+    render(<CalendarTab />);
+    const rows = screen.getAllByRole("article");
+    expect(rows.map((row) => row.textContent)).toEqual([expect.stringContaining("Dated morning release"), expect.stringContaining("Unknown-clock release")]);
+    expect(rows[1]).toHaveTextContent("Release time unverified");
+    expect(rows[1]).not.toHaveTextContent("null ET");
+  });
+
+  it("labels an unverified clock in the calendar preview without claiming Eastern time", () => {
+    calendarQuery.value.data!.economic = [{ ...economic("unknown", "2026-09-09", "Unknown-clock release", "high"), time: null }];
+    calendarQuery.value.data!.earnings = [];
+    render(<CalendarPreview />);
+    const preview = screen.getByRole("button", { name: /Unknown-clock release/ });
+    expect(preview).toHaveTextContent("Release time unverified");
+    expect(preview).not.toHaveTextContent("Eastern Time");
+  });
+
   it("opens indexed reported earnings even when the upcoming schedule fails", () => {
     calendarQuery.value = { ...calendarQuery.value, data: undefined, isError: true, error: new Error("Schedule unavailable") };
     render(<CalendarTab />);

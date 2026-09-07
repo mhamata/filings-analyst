@@ -216,16 +216,22 @@ def _read_source(source: tuple[str, str, str, Callable], start: date, end: date)
         id=identifier, name=name, source_url=url,
         availability=Availability.UNAVAILABLE if error else Availability.HEALTHY,
         event_count=len(events), checked_at=document.checked_at, source_updated_at=document.updated_at,
-        message=error or "Published schedule retrieved. Release dates may change.",
+        message=error or ("Published next-release notice only; later releases are outside this feed's coverage."
+                         if identifier == "michigan" else "Published schedule retrieved. Release dates may change."),
     )
     return events, status
 
 
 def economic_calendar(today: date) -> tuple[list[EconomicEvent], list[CalendarFeedStatus]]:
+    # Import the additional source readers after the shared parser primitives
+    # are initialized; each retains its published schedule's coverage limits.
+    from api.services.calendar_extra_sources import ISM_URL, MICHIGAN_URL, parse_ism, parse_michigan_next
     start, end = today - timedelta(days=7), today + timedelta(days=90)
     sources = [("bea", "BEA", BEA_URL, parse_bea),
                ("census", "Census", CENSUS_URL, parse_census),
-               ("bls", "BLS", BLS_URL, parse_bls)]
+               ("bls", "BLS", BLS_URL, parse_bls),
+               ("michigan", "University of Michigan", MICHIGAN_URL, parse_michigan_next),
+               ("ism", "ISM", ISM_URL, parse_ism)]
     month = start.replace(day=1)
     while month <= end:
         url = f"https://www.federalreserve.gov/newsevents/{month.year}-{month.strftime('%B').lower()}.htm"
@@ -244,4 +250,4 @@ def economic_calendar(today: date) -> tuple[list[EconomicEvent], list[CalendarFe
         and (event.date, event.time) in bea_trade_dates)]
     statuses = [status.model_copy(update={"event_count": sum(event.source_url == status.source_url for event in distinct)})
                 for _rows, status in results]
-    return sorted(distinct, key=lambda event: (event.date, event.time, event.title)), statuses
+    return sorted(distinct, key=lambda event: (event.date, event.time or "99:99", event.title)), statuses
