@@ -51,6 +51,8 @@ provider-estimated earnings dates. Changed or cancelled notices withhold stale
 confirmations across sources; conference-call times never establish release
 times. Economic schedules also read Michigan's next published sentiment notice
 and supported ISM annual tables; publisher verification pages remain unavailable.
+DOL's explicitly dated holiday exceptions are included; ordinary weekly release
+dates are not inferred from its historical archive.
 An uncertain release clock stays unverified, with an all-day calendar export.
 Source status and missing coverage are visible. Economic →
 Published readings shows bounded dated BEA GDP and Income/PCE releases, with
@@ -58,6 +60,12 @@ publication dates, measured periods and earlier estimates kept distinct. The
 live CPI view uses BLS's latest official feed summary, with separate feed
 publication timing, explicit seasonal-adjustment bases and no inferred measured
 year or prior reading. It links both the feed and its announced full release.
+Jobless claims reads the latest official DOL PDF: seasonally adjusted initial
+claims and their four-week average, in claims, with exact week-ending dates.
+Current readings, weekly changes, revised prior values and formerly published
+prior values stay separate. The PDF's narrative and dated tables must agree.
+The source link opens the publisher's current PDF and may later show a newer
+release; this view is one latest snapshot, not a historical release archive.
 The synthetic demo retains the prototype's September 6, 2026 reference date. Saving an event
 stores a browser bookmark; an explicit calendar download includes a one-day
 reminder for the user's calendar application. Saved source-alert rules check

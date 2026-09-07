@@ -8,11 +8,13 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 The September 7 full-workspace continuation is recorded in detail in
 [HANDOFF-full-workspace.md](HANDOFF-full-workspace.md), including earlier source,
 calendar, reader, financials, chart, ownership, research and export increments.
-The latest assembled local build passes 2,802 backend tests (11 tests marked
-integration excluded), 774 interface tests and 54 browser workflows. Separately,
-10 disposable-database tests and 30 read-only corpus-anchor checks pass. The
-production image builds and passes a local demo smoke check; CI contract drift
-verification and dependency checks pass locally.
+The latest assembled local build passes 2,914 backend tests (11 tests marked
+integration excluded), 780 interface tests and 55 browser workflows. The current
+production image builds, passes a local demo smoke check and parses the official
+DOL PDF in its isolated Linux worker. Generated API types, the interface build
+and dependency checks pass locally. The ninth continuation checkpoint separately
+passed 10 disposable-database tests and 30 read-only corpus-anchor checks; those
+checks were not rerun for this calendar increment, which changes no corpus schema.
 Production deployment has not run. The separately approved single-filing LULU
 recovery pilot ran once and stopped on provider authentication, with zero
 documents/chunks written; see [its result](INGESTION-RECOVERY-result-LULU-2026-09-07.json).
@@ -20,6 +22,8 @@ Its recovery ledger is applied. No broader recovery or generation was run.
 
 | Date | Commit | Unit | Evidence |
 |---|---|---|---|
+| 2026-09-07 | `29896e3`, `a280339` | Verified DOL readings and dated schedule exceptions | Latest official PDF reconciles initial claims, four-week average, exact measured dates and prior revisions across narrative and tables; bounded isolated extraction; only explicit holiday exception dates enter the schedule; independent source review, live screen and packaged Linux worker verified |
+| 2026-09-07 | `7b2ca11` | Predictable local browser-test concurrency | Local runs use the same two-worker limit as CI; all 55 workflows pass without relaxing assertions |
 | 2026-09-07 | `1f112b2` | Six complete demo Report blueprints | Shared financial books, analytical tie-outs, all ordered peer pairs and exact annual risk-heading sources; independent financial/source review |
 | 2026-09-07 | `8e502ee`, `ea9ec32` | Dated quote ranges and volume context | Shared-snapshot ranges/currency, twenty prior supplied sessions, separate observation/retrieval times and explicitly estimated earnings ranges |
 | 2026-09-07 | `e7227be`, `24ed772` | Published sentiment/PMI schedules and CPI feed readings | Unknown-time calendar export; official latest CPI summary with distinct feed timestamp, SA/NSA bases and no inferred measured year or priors; source failures visible |

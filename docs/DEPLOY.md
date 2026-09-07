@@ -50,6 +50,18 @@ keeps `web/node_modules` and a local `web/dist` out of the build context, so
 the image always builds its own bundle. `compose.yaml` waits for Postgres
 health before starting the app.
 
+The live jobless-claims reader uses the fixed official DOL PDF URL and the
+hash-pinned `pypdf` dependency. Extraction and download run in an isolated child
+with one concurrent read per API process, an 18-second wall deadline, an eight-second CPU
+limit, a 2 MB download cap, at most 12 pages and 150,000 extracted characters,
+and bounded decoded streams. The child cannot launch external decoder helpers.
+A 512 MiB memory limit applies where the operating system supports it; macOS
+may reject memory limits, while input/decoder/output caps and child deadlines
+still apply. The production Linux image has been checked against the official
+PDF. An unreachable, changed or unsupported source produces an explicit
+unavailable reading rather than guessed values. This reader makes no model
+calls and does not write to the filing corpus.
+
 ### How the workspace is served
 
 One process, one origin. `api/main.py` mounts `web/dist/assets` under

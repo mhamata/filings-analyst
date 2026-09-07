@@ -89,7 +89,7 @@ Paths beginning `features/` are under `web/src/`. Prototype line anchors refer t
 | Partial live | Disclosed beneficial-holder summary with literal classes/footnotes and exact-row jump; sourced authorization, dividends, repurchases and share-count change | `ownership`, 1955; extras 1969 | `features/ownership`, ownership services; available proxy tables and direct financial disclosures are supported. A complete ranked 13F census and aggregate institutional/insider percentages are not asserted from partial holdings; remaining authorization needs an explicit source. |
 | Partial live | News/Events/Insiders panels, filters, dated publishers/source tiers, external bookmarks, Check against filings, actual 8-K Items and Form 4 transactions | `newsFor`, 1392; `ITEMS8K`, 1405; `renderCoPanel`, 1423 | `features/activity`; bounded provider metadata and available SEC sources. Article bodies are not scraped; headlines are external context, and awards/exercises are not relabelled purchases or sales. |
 | Partial live | Earnings week/list views, tracked/watchlist selection, estimates/ranges and source-backed confirmations, reported history, fiscal/context periods and source/Brief actions | `EARN`, 1667; `earningsRows`, 1668; `renderCalendar`, 1701 | `features/calendar`, `reported-earnings`; at most twenty selected companies, not whole-market coverage. Reported dates require printed release wording; otherwise SEC filing dates remain separately labelled. Per-metric evidence, strict growth streaks and lazy added-heading wording context are implemented. |
-| Partial live | Economic week/list and importance filters, known ET times, agency/source status, dated published readings and neutral filing mentions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | Official BEA/BLS/Census/Fed schedules, BEA GDP/Income/PCE release snapshots and the latest BLS CPI feed summary are connected. CPI retains feed publication provenance, SA/NSA bases and an unstated measured year without inferred dates/priors. Michigan's next-notice and ISM annual-table adapters are implemented; ISM fetching currently encounters a publisher verification page. Ambiguous schedule clocks stay unverified with all-day export. DOL future dates and other prior/actual readings remain limited. |
+| Partial live | Economic week/list and importance filters, known ET times, agency/source status, dated published readings and neutral filing mentions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | Official BEA/BLS/Census/Fed schedules, BEA GDP/Income/PCE snapshots, the latest BLS CPI feed summary and DOL initial-claims PDF readings are connected. CPI retains feed provenance, SA/NSA bases and an unstated measured year without inferred dates/priors. DOL readings preserve exact week-ending dates and prior revisions; its schedule covers explicit dated holiday exceptions only, with no inferred regular Thursdays. Michigan's next-notice and ISM annual-table adapters are implemented; ISM fetching currently encounters a publisher verification page. Ambiguous schedule clocks stay unverified with all-day export. Other prior/actual readings and broader schedule coverage remain limited. |
 | Complete locally | Prev/Today/Next, next event, selected week, mixed preview, event jump and company switch | `mondayOf`, 1699; `calendarPreview`, 1724; handlers 2099–2103 | `features/calendar/CalendarTab.tsx`, `CalendarPreview.tsx`; published readings and reported earnings remain reachable independently of upcoming schedule outages. |
 | Complete locally | Filing, risk-heading, watchlist-keyword and large insider-sale rule checks; source notices and calendar reminder downloads | `ALERT_DEFS`, 1473; reminder handler 2103 | `features/alerts`, `CalendarDownload.tsx`; checks establish a baseline and run while the app is open. Calendar files must be imported; their dates do not update automatically. |
 | Complete locally | Per-company notes, source-bound pins and external headline bookmarks; reopen/remove/copy, save/conflict state and memo export | `renderAlertsNotes`, 1474; `addPin`, 1990; notes handler 2175 | `features/research`, activity bookmarks; browser-local persistence retains company, exact source and creation time, with cross-tab record protection. Notes and headlines remain distinct from filing evidence. |
@@ -895,3 +895,74 @@ announcements. A read-only source check reached DOL's published September 3
 claims PDF but did not establish future dated releases; no DOL adapter or
 inferred recurring schedule was added in this checkpoint. The full goal
 remains active. Preserve the original untracked handoff drafts and PDF QA files.
+
+### Eleventh continuation checkpoint — September 7, 2026
+
+The full build remains active. This increment adds official DOL claims coverage
+without another recovery attempt, paid model/provider call, corpus write,
+notification or deployment. The tenth checkpoint's LULU authentication failure
+and required credential correction remain current.
+
+- `29896e3` adds one latest official DOL PDF snapshot to Economic → Published
+  readings → Jobless claims. It exposes seasonally adjusted initial claims and
+  their four-week average as counts, with separately labelled weekly changes,
+  revised prior values and formerly published prior values. Narrative values,
+  regular-program tables, dated history and revision/average arithmetic must
+  agree. The exact measured week-ending date comes from full-date source rows;
+  publication year does not supply a missing measured year. No week start,
+  consensus forecast, insured-unemployment series or historical release archive
+  is inferred. The publisher's mutable current-PDF link is labelled visibly.
+- The source reader uses hash-pinned `pypdf` 6.17.0 in a separate bounded child.
+  It permits one concurrent read per API process, rejects redirects and non-PDF responses,
+  limits download/pages/decoded streams/text, applies CPU and wall deadlines,
+  kills and reaps timed-out workers, and prevents external decoder processes.
+  A 512 MiB memory limit applies where supported; macOS can reject memory
+  limits, so decoder/input/output caps and child deadlines remain necessary.
+  Source failures, conflicting narratives, duplicate or qualified embargo
+  blocks, ambiguous dates/columns and mismatched arithmetic fail unavailable.
+  Raw-source SHA-256, retrieval time and supplied Last-Modified are retained.
+- `a280339` adds DOL's explicit dated schedule exceptions from the official
+  archive page. The current source lists November 25, 2026 at 08:30 EST.
+  Its adjacent ordinary-release archive is for 2025 and is not projected
+  forward. Feed and event copy retain the exception-only coverage limit,
+  including when the requested window is empty or the source is unavailable.
+  Withdrawn, corrected, rescheduled, qualified or conflicting layouts are
+  rejected. A calendar event can open the matching published-readings family.
+- `7b2ca11` sets local browser-test concurrency to the same two-worker limit
+  as CI. An initial unrestricted run passed 53 workflows with two report-loading
+  timeouts; the two reports passed individually with two workers, followed by
+  all 55 workflows in the assembled two-worker run. Assertions were not relaxed.
+
+Final assembled verification: **2,914 backend tests passed**, with 11 marked
+integration tests excluded; **780 interface tests** in 60 files and **55 browser
+workflows** passed. The focused claims suite contains 61 passing cases.
+Generated OpenAPI types and the production interface build succeeded;
+`pip check` and `git diff --check` passed. The existing main-bundle size warning
+is informational. The ninth checkpoint's 10 disposable-database tests and 30
+read-only corpus-anchor checks remain historical evidence, not reruns here.
+
+The current local image `filings-analyst:claims-qa-20260907` was built successfully
+(image SHA-256 `16779d7ddb49d6767ae913349223ebee50324c344ebf46ade77d4beee9b1cb85`).
+Its Linux worker parsed the saved official PDF in a read-only container with
+network disabled. A separate temporary demo container served healthy
+`/api/health/live`, the root page and current assets, returned an explicit
+unavailable synthetic claims response and a JSON 404 for an unknown API route.
+The temporary containers were removed after checking; no deployment occurred.
+
+The official September 3, 2026 PDF was fetched directly and its first-page
+narrative and page-six historical table were visually inspected. Both the saved
+PDF and a fresh live fetch yielded publication at 08:30 Eastern, week ending
+August 29, initial claims of 206,000 and a four-week average of 207,250. Revised
+prior values were 204,000 and 205,750; their formerly published values were
+203,000 and 205,500. Source fingerprint:
+`ddb5f2aab6d64a23f703b5dc93c830e9e9c625476a2addcac35e9fe1ff67ac5c`.
+The refreshed live API and screen display these dated values and source limits;
+the live calendar also displays the explicit November 25 exception. These are
+observations of that fetched source, not a guarantee that the mutable PDF will
+retain that release. Local previews remain demo :8532, live :8533 and saved
+prototype :8590.
+
+Remaining work is still bounded by real source access, corpus coverage and the
+pending authentication correction described in the tenth checkpoint. There is
+no authorization for another paid recovery attempt or broader backlog run.
+Preserve the pre-existing untracked handoff drafts and local QA files.
