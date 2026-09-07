@@ -326,7 +326,9 @@ span.cref { cursor: default; }
 /* print: the conversation with its footnotes, nothing else */
 .footnotes { display: none; }
 @media print {
-  :root { color-scheme: light; --text: #111; --strong: #000; --muted: #444; --faint: #444; --page-bg: #fff; --bg: #fff; --raised: #fff; --side-bg: #fff; --accent: #064e45; }
+  /* Match the screen theme selector's specificity: a dark-theme strong value
+     must never remain white when the browser prints onto white paper. */
+  :root, :root[data-theme] { color-scheme: light; --text: #111; --strong: #000; --muted: #444; --faint: #444; --page-bg: #fff; --bg: #fff; --raised: #fff; --side-bg: #fff; --accent: #064e45; --border: #bbb; --border-soft: #ddd; --grid: #ddd; --up: #087443; --down: #b82424; --mark: #fff2b8; --chip-bg: #eef6f3; --chip-border: #a5c9bd; --route-narrative: #6744aa; --route-comparison: #155a91; --route-recent: #885216; --form-10k: #155a91; }
   .cmdbar, .nav, .evid, .status, .composer, .tabs, .rate, .actions, .chips, .hero, .mobiletabs, .drawer, .overlay, .toast { display: none !important; }
   .panes { display: block; }
   body { overflow: visible; background: #fff; color: #000; }
@@ -343,9 +345,16 @@ span.cref { cursor: default; }
   .answer p, .answer li { orphans: 3; widows: 3; }
   .answer a { color: #111; text-decoration: underline; overflow-wrap: anywhere; }
   .answer button { color: #111; border: none; background: transparent; }
-  .print-source { margin: 10px 0; overflow-wrap: anywhere; }
+  .print-source { margin: 10px 0; overflow-wrap: anywhere; break-inside: avoid; }
   .print-source p { margin: 3px 0; }
   .report-table-wrap { overflow: visible !important; }
+  .answer .charts { display: block; }
+  .answer .chartbox { break-inside: avoid; margin: 12px 0; }
+  .answer .chartbox .t { break-after: avoid; }
+  .answer table { break-inside: auto; }
+  .answer thead { display: table-header-group; }
+  .answer tr { break-inside: avoid; }
+  .answer h2, .answer h3 { break-after: avoid; }
 }
 
 @media (max-width: 960px) {
