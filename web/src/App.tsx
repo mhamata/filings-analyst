@@ -228,7 +228,7 @@ export default function App() {
         ))}
       </nav>
 
-      <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <SettingsDrawer open={settingsOpen} onClose={() => setSettingsOpen(false)} isDemo={!runtime.isError && mode?.is_synthetic === true} />
       <HelpOverlay open={helpOpen} onClose={() => setHelpOpen(false)} />
     </div>
   );

@@ -36,7 +36,7 @@ function read(): { bookmarks: HeadlineBookmark[]; error: string | null } {
 
 interface BookmarkState {
   bookmarks: HeadlineBookmark[]; error: string | null;
-  toggle: (item: NewsItem, synthetic: boolean) => void; hydrate: () => void; retry: () => void;
+  toggle: (item: NewsItem, synthetic: boolean) => void; remove: (id: string) => void; hydrate: () => void; retry: () => void;
 }
 export const useHeadlineBookmarks = create<BookmarkState>()((set, get) => {
   const flush = () => {
@@ -63,6 +63,14 @@ export const useHeadlineBookmarks = create<BookmarkState>()((set, get) => {
       const value = exists ? null : { id, item: structuredClone(item), synthetic, savedAt: new Date().toISOString() };
       pending.set(id, value);
       set({ bookmarks: exists ? current.filter((entry) => entry.id !== id) : [value!, ...current] });
+      flush();
+    },
+    remove: (id) => {
+      // Deletion is idempotent: a concurrent tab's tombstone must never become
+      // an add when a reviewed list removes several saved demo bookmarks.
+      if (!get().bookmarks.some((bookmark) => bookmark.id === id)) return;
+      pending.set(id, null);
+      set({ bookmarks: get().bookmarks.filter((bookmark) => bookmark.id !== id) });
       flush();
     },
     hydrate: () => { const snapshot = read(); set({ ...snapshot, error: pending.size ? storageError : snapshot.error }); },

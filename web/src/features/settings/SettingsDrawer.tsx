@@ -10,6 +10,7 @@ import { KeyPanel } from "./KeyPanel";
 import { useDialogFocus } from "./useDialogFocus";
 import { useChatStore, isAssistant } from "../../state/chat";
 import { printConversation } from "../chat/print";
+import { DemoReset } from "./DemoReset";
 
 const TIERS: { value: WebTiers; label: string }[] = [
   { value: "all", label: "Everything, including forums" },
@@ -26,7 +27,7 @@ const DENSITIES: { value: Density; label: string }[] = [
   { value: "compact", label: "Compact density" },
 ];
 
-export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function SettingsDrawer({ open, onClose, isDemo = false }: { open: boolean; onClose: () => void; isDemo?: boolean }) {
   const { theme, density, setTheme, setDensity } = useAppStore();
   const { webEnabled, webDefault, setWebEnabled, webTiers, setWebTiers } = useSettingsStore();
   const web = webEnabled ?? webDefault;
@@ -73,6 +74,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
       <h3>Export</h3>
       <button type="button" disabled={!printable} onClick={() => { onClose(); printConversation(); }}>Export conversation as PDF</button>
       <p className="hint">Save through your browser's print dialog. The export includes available exact values, full source text and formulas. Start a conversation to enable it.</p>
+      {isDemo && <DemoReset />}
     </aside>
   );
 }

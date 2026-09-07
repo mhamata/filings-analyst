@@ -11,6 +11,12 @@ export type Density = "comfortable" | "compact";
 /** Extend the existing conversation/report workbench as prototype stages land. */
 export type WorkTab = "ask" | "search" | "document" | "report" | "calendar" | "financials" | "changes" | "chart" | "grid";
 
+// The demo reset restores these same presentation defaults after review.
+export const DEFAULT_WORKSPACE_PREFERENCES = {
+  ticker: "AAPL", watchlist: ["AAPL", "MSFT", "NVDA", "HOOD", "TSLA"],
+  theme: "dark" as Theme, density: "comfortable" as Density, range: "1M" as RangeKey, metric: "revenue" as MetricKey,
+};
+
 interface AppState {
   ticker: string;
   watchlist: string[];
@@ -45,12 +51,7 @@ interface AppState {
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
-      ticker: "AAPL",
-      watchlist: ["AAPL", "MSFT", "NVDA", "HOOD", "TSLA"],
-      theme: "dark",
-      density: "comfortable",
-      range: "1M",
-      metric: "revenue",
+      ...DEFAULT_WORKSPACE_PREFERENCES,
       evidenceOpen: true,
       evidenceExpanded: false,
       settingsOpen: false,
