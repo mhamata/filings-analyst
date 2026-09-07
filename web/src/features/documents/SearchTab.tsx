@@ -4,6 +4,7 @@ import { useFilingSearch } from "./queries";
 import { openDocument, useSearchStore, type SearchScope } from "./state";
 import { SourceLink } from "./SourceLink";
 import { PassageActions, searchCitation } from "./PassageActions";
+import { LiteralHighlights, literalQueryTerms } from "./LiteralHighlights";
 import "./documents.css";
 
 export function SearchTab() {
@@ -36,7 +37,7 @@ export function SearchTab() {
         {!data.results.length && <div className="document-empty">No passages match in this scope. Widen the scope or the form filter.</div>}
         <div className="search-results">{data.results.map((hit) => <article key={`${hit.filing.accession}-${hit.chunk_id}`} className="search-result">
           <div className="document-meta"><span className="chip">{hit.filing.ticker}</span><strong>{hit.filing.form} · {hit.section_title || hit.section_label}</strong><time>{hit.filing.filing_date}</time></div>
-          <p>{hit.snippet}</p>
+          <p><LiteralHighlights text={hit.snippet} terms={literalQueryTerms(query)} /></p>
           <div className="document-controls"><button onClick={() => openDocument({ ticker: hit.filing.ticker, accession: hit.filing.accession, documentId: hit.filing.document_id, item: hit.section_label, chunkId: hit.chunk_id })}>Read passage in filing</button><SourceLink url={hit.filing.source_url} /></div>
           <small className="muted">{hit.filing.company} · {hit.filing.accession}</small>
           <PassageActions citation={searchCitation(hit)} synthetic={data.is_synthetic} />

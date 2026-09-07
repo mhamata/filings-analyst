@@ -20,7 +20,7 @@ beforeEach(() => {
   useDocumentStore.setState({ target: null });
   useChatStore.getState().reset();
 });
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 const open = () => fireEvent.click(screen.getByRole("button", { name: "Compare with prior indexed 10-K" }));
 
 it("does not read a comparison until the reader requests it", () => {
@@ -55,4 +55,14 @@ it("suppresses stale wording after a comparison refresh fails", () => {
   render(<ReaderComparison ticker="AAPL" accession={selected} />);
   open();
   expect(screen.queryByText("Trade policies may affect costs.")).toBeNull();
+});
+it("asks about the selected historical heading using its own pair while another company is selected", () => {
+  useChatStore.setState({ filingScopeSupported: true });
+  const ask = vi.spyOn(useChatStore.getState(), "ask").mockResolvedValue();
+  render(<ReaderComparison ticker="AAPL" accession={selected} />);
+  open();
+  fireEvent.click(screen.getByRole("button", { name: "Ask about this wording" }));
+  expect(ask).toHaveBeenCalledWith(expect.stringContaining(`Selected filing (${selected})`),
+    { ticker: "AAPL", filingScope: { ticker: "AAPL", accessions: [prior, selected] } });
+  expect(useAppStore.getState().ticker).toBe("AAPL");
 });

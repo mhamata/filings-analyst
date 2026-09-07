@@ -11,6 +11,16 @@ export interface DocumentTarget {
   chunkId?: number;
   offset?: number;
   blockId?: string;
+  selection?: DocumentSelection;
+}
+
+/** Literal UTF-16 offsets in one original block, never rewritten source text. */
+export interface DocumentSelection {
+  sourceKey: string;
+  blockId: string;
+  start: number;
+  end: number;
+  text: string;
 }
 
 export const useDocumentStore = create<{ target: DocumentTarget | null; setTarget: (target: DocumentTarget) => void }>()((set) => ({

@@ -24,7 +24,8 @@ function SelectedComparison({ ticker, accession }: { ticker: string; accession: 
       <p className="source-note">{data.method}</p>
       <label><input type="checkbox" checked={showUnchanged} onChange={(event) => setShowUnchanged(event.target.checked)} /> Show similar / unchanged headings</label>
       <p role="status">{rows.length} of {data.rows.length} heading comparisons shown.</p>
-      <div className="changes-list">{rows.map((row) => <ChangeCard key={row.id} row={row} ticker={ticker} latestLabel="Selected" />)}</div>
+      <div className="changes-list">{rows.map((row) => <ChangeCard key={row.id} row={row} ticker={ticker} latestLabel="Selected"
+        filings={data.prior ? { prior: data.prior.accession, latest: accession } : null} />)}</div>
       {data.prior && <FilingQuestions ticker={ticker} accessions={[data.prior.accession, accession]} />}
     </>}
   </>;

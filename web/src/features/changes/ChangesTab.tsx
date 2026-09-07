@@ -1,9 +1,11 @@
 import { useAppStore } from "../../state/store";
 import { useChatStore } from "../../state/chat";
 import { openDocument } from "../documents/state";
+import { askFilings } from "../documents/FilingQuestions";
 import { changeLabels, type ChangeHeading, type ChangeRow, type ChangesOut, type ChangeStatus } from "./models";
 import { useChangesView } from "./state";
 import { useChanges } from "./useChanges";
+import { changeQuestion, type ComparisonFilings } from "./questions";
 import "./changes.css";
 
 function SourceHeading({ heading, ticker, side }: { heading: ChangeHeading; ticker: string; side: "Latest" | "Selected" | "Prior" }) {
@@ -17,7 +19,10 @@ function SourceHeading({ heading, ticker, side }: { heading: ChangeHeading; tick
   </div>;
 }
 
-export function ChangeCard({ row, ticker, latestLabel = "Latest" }: { row: ChangeRow; ticker: string; latestLabel?: "Latest" | "Selected" }) {
+export function ChangeCard({ row, ticker, filings, latestLabel = "Latest" }: { row: ChangeRow; ticker: string; filings: ComparisonFilings | null; latestLabel?: "Latest" | "Selected" }) {
+  const streaming = useChatStore((state) => state.streaming);
+  const supported = useChatStore((state) => state.filingScopeSupported);
+  const question = changeQuestion(ticker, row, filings, latestLabel);
   return <article className={`change-card change-${row.status}`} aria-label={changeLabels[row.status]}>
     <header><h3>{changeLabels[row.status]}</h3>{row.similarity !== null && row.similarity !== undefined &&
       <span className="change-overlap">{Math.round(row.similarity * 100)}% word overlap</span>}</header>
@@ -25,6 +30,10 @@ export function ChangeCard({ row, ticker, latestLabel = "Latest" }: { row: Chang
       {row.prior && <SourceHeading heading={row.prior} ticker={ticker} side="Prior" />}
       {row.latest && <SourceHeading heading={row.latest} ticker={ticker} side={latestLabel} />}
     </div>
+    <div className="document-controls"><button type="button" disabled={streaming || !supported || !question} onClick={() => {
+      if (question && filings) askFilings({ ticker, accessions: [filings.prior, filings.latest] }, question);
+    }}>Ask about this wording</button></div>
+    <p className="source-note">{!question ? "The two source filings could not be confirmed for this row." : !supported ? "Selected-filing questions require the updated server." : streaming ? "Available when the current answer finishes." : "Uses this wording and both exact filings, with the normal question allowance."}</p>
   </article>;
 }
 
@@ -72,7 +81,8 @@ function Comparison({ data }: { data: ChangesOut }) {
       <span>{!filingScopeSupported ? "Selected-filing summaries require the updated server." : streaming ? "Available when the current answer finishes." : "Uses the normal question allowance and these exact filing IDs."}</span></div>
     <p className="changes-note" role="status">Showing {visibleRows.length} of {data.rows.length} heading comparisons.</p>
     {!visibleRows.length ? <p className="changes-empty" role="status">{normalizedFilter ? "No headings match this wording filter." : "No added, removed or reworded headings were detected. Show similar / unchanged to inspect the matched wording."}</p> :
-      <div className="changes-list">{visibleRows.map((row) => <ChangeCard key={row.id} row={row} ticker={data.ticker} />)}</div>}
+      <div className="changes-list">{visibleRows.map((row) => <ChangeCard key={row.id} row={row} ticker={data.ticker}
+        filings={data.prior && data.latest ? { prior: data.prior.accession, latest: data.latest.accession } : null} />)}</div>}
   </>;
 }
 
