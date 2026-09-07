@@ -24,12 +24,28 @@ run `make prototype` and open `http://127.0.0.1:8590/filings-analyst-web.html`.
 The prototype contains more features than the implemented app and uses
 synthetic data throughout.
 
-The React app now includes the first Calendar increment: earnings and economic
-views, week navigation, watchlist and importance filters, saved events, and
-company research actions. In demo mode it uses the prototype's fixed September
-6, 2026 reference date and explicitly synthetic schedule. Live calendar feeds
-are not connected yet and return an unavailable state. Saving an event stores
-a browser bookmark; it does not send a reminder.
+The React workspace includes sourced calendars, indexed filing search, an exact
+document reader, quarterly/annual financial tables with source links and CSV
+export, a comparison of risk headings in the two latest annual filings, full
+OHLCV charts and indicators, and a sourced cross-company comparison grid.
+Company panels include publisher-dated headlines, filing events, actual Form 4
+transactions, filed key metrics, valuation inputs and matched-session SPY
+price-return comparisons. Missing or incompatible inputs remain unavailable.
+Live calendars use agency schedules and clearly labeled provider-estimated
+earnings dates; source status and missing coverage are visible. The synthetic
+demo retains the prototype's September 6, 2026 reference date. Saving an event
+stores a browser bookmark; an explicit calendar download includes a one-day
+reminder for the user's calendar application. Saved source-alert rules check
+while the app is open and record new observations after an initial quiet
+baseline; closing the app stops those checks. Email and Slack are not connected.
+Research notes, complete evidence snapshots, memo/CSV exports, a command bar,
+and conversation printing with source references are also implemented.
+
+Full prototype parity remains in progress. The September 7 corpus audit found
+financial facts for 501 companies but indexed filing text for only 331;
+historical provider-credit failures left gaps. A successful financial-fact
+read does not establish complete narrative coverage. See the continuation log
+in the full-workspace handoff for current validation and remaining work.
 
 ## What is built
 

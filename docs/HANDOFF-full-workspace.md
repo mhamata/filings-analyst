@@ -306,3 +306,158 @@ log is the update for Calendar. The full workspace is not complete.
   ask the filing assistant; they do not pretend to open a complete reader or
   an already generated brief. Changes are local and uncommitted at this log
   entry; no cloud deployment, paid benchmark or new external account was run.
+
+### Second continuation: live sources and research workspaces (2026-09-07)
+
+This entry supersedes the earlier Calendar-only runtime status. The full build
+goal remains active; these are completed increments, not full prototype parity.
+
+- Live calendar services now combine BEA, Census, selected Federal Reserve
+  releases, a BLS ICS adapter, and bounded Yahoo earnings-date retrieval. Feed
+  status, observation timestamps, coverage windows, estimated date ranges and
+  separate SEC quarter-context sources are exposed. Live smoke checks returned
+  actual economic events and expected earnings dates in about two seconds.
+  BLS returned HTTP 403 and is explicitly unavailable; no synthetic replacement
+  is used. Schedule feeds do not supply historical earnings, economic readings
+  or filing-based exposure mappings. Those gaps remain open. No consensus
+  estimates or price targets were added.
+- `GET /api/search` performs bounded local lexical passage search, with company,
+  watchlist, form and Item filters. Blank queries avoid scanning the corpus.
+  `GET /api/documents/{ticker}/latest` explicitly selects latest; the exact
+  accession route never substitutes another filing. Verified cached originals
+  are rendered as safe text/tables; indexed-passage fallbacks disclose partial
+  coverage. Chunk IDs preserve historical and exhibit destinations. React
+  Search/Document screens support source actions, sections, pagination and
+  finding text on the loaded page without spending a question.
+- `GET /api/companies/{ticker}/financials` exposes the existing statement and
+  analytics engines, with quarterly/annual tables, exact source cells, full
+  formula dependencies, original filing tables where extractable, and safe CSV
+  exports retaining values, units, dates and source references. Standalone
+  evidence bundles open figures without fabricating chat answers.
+- `GET /api/companies/{ticker}/changes` compares Item 1A heading candidates in
+  the latest two distinct annual periods. Exact old/new identities, all four
+  categories, source actions, coverage and matching limitations are visible.
+  AAPL and NVDA real-corpus comparisons and sampled source destinations passed.
+  Explanatory summaries continue through the normal question allowance.
+- The number review found and fixed invalid annual/YTD subtraction for EPS and
+  weighted-average shares. Only additive USD totals are derived across periods.
+  The company console now agrees with statement fiscal labels and exact
+  quarter durations, preserves unavailable values instead of zeroes, aligns
+  metrics to the displayed quarter, and compares the matching prior fiscal
+  quarter. AAPL, MSFT and MU were checked against the corpus. Missing MSFT Q4
+  EPS remains unavailable; no prior-quarter substitute is used. Frontend and
+  service caches now distinguish demo/live financial data; refresh errors
+  suppress stale displayed values.
+- Verification at this checkpoint: 1,546 non-integration Python tests passed
+  (11 disposable-database integration tests deselected). The previous browser
+  run passed all 13 tests, covering Calendar, exact search-to-reader navigation,
+  Financials evidence/CSV and phone layouts. Additional Notes/Chart work and
+  frontend integration checks are ongoing; rerun the relevant suites after
+  those changes before claiming them verified.
+- Research notes/pins and the full Chart feature are currently being completed
+  in independent file lanes. Research review identified span-only formula
+  dependencies, malformed stored citations and cross-tab overwrite risks;
+  fixes and behavior tests are in progress. Chart uses actual OHLCV provenance,
+  explicit adjustment conventions and independently tested indicators.
+- Existing database container `filings-analyst-db` was restarted without a
+  migration or reset. Its actual volume is `filings_analyst_pgdata`, exposed on
+  localhost:5433. The separate newly created compose container was left stopped.
+  Audit: 501 companies have XBRL facts; 331 have indexed prose, 170 do not.
+  Of 6,099 failed filings, 5,951 failed for provider quota and 148 for connection
+  errors; 5,959 exhausted their retry attempts. Another 2,715 8-Ks were skipped
+  for absent press-release exhibits. These are not complete successful coverage.
+  No failed filings were re-armed, no ingestion/model call was run, and no
+  production deployment was performed in this continuation. A bounded recovery
+  plan is being written separately before any paid backfill approval.
+- Branch: `codex/full-workspace`. Saved commits so far: recovered handoff
+  `4b5d46c`, non-additive quarter fix `e50ea2b`, console accuracy/cache correction
+  `d50ef3b`. Other completed workspace features are still in the local working
+  tree at this checkpoint. Local demo preview is :8532; a separate live preview
+  is :8533. Both require their processes and the local database to stay running.
+
+### Third continuation: company research and saved workflows (2026-09-07)
+
+This checkpoint supersedes the in-progress implementation statements in the
+previous log. The full build goal remains active; prototype parity is not yet
+complete. No paid ingestion, generation, backfill, or deployment was performed.
+
+- Saved the calendar, reader/search, Financials, Changes, Charts and Grid API
+  increment in `a9a121c`, and the integrated research workspace in `32c9c9f`.
+  The Grid keeps exact inputs, fiscal dates, unavailable values, and safe CSV
+  exports. Company metrics share verified statement evidence and do not sum
+  EPS or weighted-average shares across quarters.
+- Chart provides nine ranges, five styles, real OHLCV provenance, bounded
+  comparisons, supported indicator warm-up/missing-data behavior, exact filing
+  markers, keyboard inspection, and fullscreen. Monthly/weekly aggregation
+  uses actual daily provider bars, preserving adjustment conventions.
+- Calendar includes the next four mixed watchlist/agency events, chronological
+  same-day times, date navigation and exact event focus. Calendar downloads
+  (`a0fc218`) use UTC for known Eastern release times, correct DST conversion,
+  date-only events when timing is unknown, tentative expected earnings ranges,
+  separate synthetic identities and an importable one-day reminder.
+- The command bar opens tools, filing Items, settings, notes and selected-company
+  questions; digits 1–9 select workbench tabs. Printing preserves complete
+  source references and unclamps screen overflow. Notes and evidence pins use
+  independent records and preserve failed writes and conflicting notes. Reader
+  and search passages can be pinned/copied with citations; saved original
+  paragraph positions reopen the exact filing (`1a0109a`).
+- Company News & activity and Metrics are saved in `9072de0`. Headlines retain
+  publisher/date/link and are separate from filing evidence. Events preserve
+  exact filing IDs. Insider activity reads a bounded five-Form-4 window and
+  retains ownership roles, codes, derivatives, amendments and footnotes; it
+  does not infer full-market net insider trading or a missing currency.
+- Metrics expose quarterly/TTM histories, year-over-year calculations, up to
+  four watchlist peers with eligible period dates, separate timestamped market
+  and filed valuation inputs, and SPY split-adjusted price returns. Returns
+  require a common session on or before each start boundary within seven days;
+  shorter history is unavailable. Dividends are excluded and an unfinished
+  daily bar is disclosed. The short-history correction has its own regression.
+- Saved alert rules support filing lists, added/reworded risk-heading candidates,
+  ranked keyword matches, and actual code-P/code-S insider transactions. The
+  first successful scan establishes a quiet baseline; failed reads preserve
+  it. Source coverage is explicit, including the six-filing list's 30-minute
+  upstream cache. Rules/notices remain in the browser, with 12 rules, 4,000
+  seen identities per rule, and 50 recent notices per rule. Generation-aware
+  queued operations preserve newer rules, deletions, paused state and read
+  flags across failed writes and supported browser-tab locks. No external
+  notification delivery or closed-app checking is claimed.
+- Ownership/capital returns is integrated locally and has 35 API/source plus
+  15 UI tests passing. It retains printed proxy ownership qualifiers, source
+  observation dates, actual SEC table spans and footnotes, and directly
+  disclosed remaining authorization only when unambiguous. It does not invent
+  aggregate institutional ownership or authorization from spending. Browser
+  inspection and the final integration commit are pending at this checkpoint.
+- Exact filing-scoped questions/briefs are being implemented across API,
+  retrieval, checkpoint/cache scope, final evidence guards, and UI. The runtime
+  capability defaults false until backend checks pass. The client carries
+  scope through retries/held questions, rejects mismatched answer scope, and
+  disables web background. Do not claim this feature verified or exercise live
+  paid questions until the scope lane reports completion. Shared compact
+  Company/full charts and an Annual + TTM Financials view are also in progress.
+- Validation accumulated for these increments: 199 workspace API checks;
+  39 dedicated metrics checks before the additional short-history regression;
+  38 activity/source and 19 activity UI checks; 46 alert behavior/persistence
+  checks; a browser alert flow verified quiet baseline, one notice per exact
+  source, reload persistence, source navigation and no question charge. The
+  wider company-metrics browser flow is being finalized; rerun the assembled
+  relevant suites after in-flight changes. Earlier totals are historical
+  checkpoints, not validation of every later file.
+- Recovery audit is saved separately in `docs/INGESTION-RECOVERY.md` and the
+  immutable `docs/INGESTION-RECOVERY-latest-2026-09-07.json` manifest: 339 missing
+  latest reports, 34,250,908 exact embedding-input tokens, no unknown source
+  sizes after verified cached parsing. The smallest selected candidate is
+  LULU 10-Q accession `0001397187-26-000127`, 59,717 tokens, 178 chunks.
+  Actual recovery still requires verified provider price/quota, exact selected
+  retry/rearm execution, and a specifically approved bounded paid run.
+- Explicit embedding reservations are saved in `a716093`; separate optional
+  Tier 2 generation reservations in `71219db` passed 244 regressions. They use
+  configured model-specific prices, reserve before dispatch, disable retries,
+  retain uncertain-call reservations, and share allowances across watcher jobs
+  and polling. All new allowance defaults are unconfigured/off.
+- Remaining major parity work: complete the active scoped-brief/TTM/shared-chart
+  lanes; expand sourced segment/KPI history, calendar historical releases and
+  actual readings/confirmation/exposure where valid sources exist; complete
+  reader comparison/remaining source actions; finish UI/export/keyboard/mobile
+  QA; and resolve actual corpus gaps through the separately authorized process.
+  Email/Slack/account delivery remains an additional integration, not a working
+  prototype toggle. No consensus estimates or price targets are intended.
