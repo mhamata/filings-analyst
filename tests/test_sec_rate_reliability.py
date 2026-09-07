@@ -8,7 +8,7 @@ import pytest
 
 from fa.edgar_client import EdgarClient, validate_sec_user_agent
 from fa.sec_rate_limit import TokenBucket
-from ui import edgar_live
+from api.services import edgar as edgar_live
 
 
 @dataclass

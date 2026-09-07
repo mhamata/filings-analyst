@@ -1,13 +1,13 @@
 """The symbol-ranking fixture shared with the React app (web/tests/rank.test.ts).
 
 Both implementations must produce these exact orders and scores; the fixture
-is generated from ui/search.py, so changing the scoring means regenerating it
+is generated from fa/symbols.py, so changing the scoring means regenerating it
 and watching the TypeScript port fail until it matches.
 """
 import json
 from pathlib import Path
 
-from ui.search import rank_symbols, top_is_confident
+from fa.symbols import rank_symbols, top_is_confident
 
 FIXTURE = Path(__file__).parent / "fixtures" / "symbol_ranking.json"
 

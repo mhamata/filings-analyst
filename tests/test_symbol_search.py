@@ -1,5 +1,5 @@
 """Symbol search ranks the way a terminal does."""
-from ui.search import rank_symbols, top_is_confident
+from fa.symbols import rank_symbols, top_is_confident
 
 DIRECTORY = {
     "NVDA": {"name": "NVIDIA CORP"},
