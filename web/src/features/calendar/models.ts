@@ -1,5 +1,12 @@
 // Calendar schedules are display context. They never become filing evidence.
 import type { CalendarMetricEvidence } from "./CalendarContextDetails";
+import type { components } from "../../api/types";
+
+export interface EarningsAnnouncement {
+  source: components["schemas"]["FilingIdentity"]; chunk_id: number; source_excerpt: string; source_sha256: string;
+  release_date: string; release_session: "Before open" | "After close" | "Time unannounced";
+  fiscal_period: string | null; checked_at: string; date_note: string;
+}
 
 export interface EarningsEvent {
   id: string;
@@ -26,6 +33,8 @@ export interface EarningsEvent {
   context_evidence?: CalendarMetricEvidence[];
   growth_streak_basis?: "exact" | "at_least" | "unavailable";
   growth_streak_note?: string | null;
+  announcement?: EarningsAnnouncement | null;
+  provider_estimate?: { date: string; date_end: string | null; source_url: string | null; source_name: string | null; retrieved_at: string | null } | null;
 }
 
 export interface EconomicEvent {

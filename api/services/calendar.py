@@ -134,20 +134,25 @@ def calendar_view(tickers: tuple[str, ...] | None = None) -> CalendarOut:
         today = datetime.now(ZoneInfo(CALENDAR_TIMEZONE)).date()
         # Independent calendar providers remain useful when the filing database is down.
         symbols = tuple(sorted(set(tickers or calendar_earnings.DEFAULT_COMPANIES)))
-        with ThreadPoolExecutor(max_workers=2, thread_name_prefix="calendar") as pool:
+        from api.services import calendar_announcements
+        with ThreadPoolExecutor(max_workers=3, thread_name_prefix="calendar") as pool:
             economic_future = pool.submit(calendar_sources.economic_calendar, today)
             earnings_future = pool.submit(calendar_earnings.earnings_calendar, symbols, today)
+            announcement_future = pool.submit(calendar_announcements.confirmed_earnings, symbols, today)
             economic, economic_feeds = economic_future.result()
             earnings, earnings_feed = earnings_future.result()
-        feeds = [earnings_feed, *economic_feeds]
+            confirmed, announcement_feed = announcement_future.result()
+        earnings = calendar_announcements.merge_upcoming(earnings, confirmed)
+        feeds = [earnings_feed, announcement_feed, *economic_feeds]
         available = sum(feed.availability is runtime.Availability.HEALTHY for feed in feeds)
         availability = (runtime.Availability.HEALTHY if available == len(feeds)
                         else runtime.Availability.DEGRADED if economic or earnings
                         else runtime.Availability.UNAVAILABLE)
         return CalendarOut(
-            earnings=earnings, economic=economic, source="PUBLISHED SCHEDULES · PROVIDER ESTIMATES",
+            earnings=earnings, economic=economic, source="PUBLISHED SCHEDULES · COMPANY ANNOUNCEMENTS · PROVIDER ESTIMATES",
             availability=availability, is_synthetic=False, feeds=feeds,
-            message=("Economic dates come from agency schedules. Earnings dates are provider estimates, not company confirmations. "
+            message=("Economic dates come from agency schedules. Earnings dates distinguish explicit indexed company announcements from provider estimates. "
+                     "Company announcement coverage is limited to the inspected indexed filings; a missing confirmation does not establish that no announcement exists. "
                      "Coverage: BEA, Census, BLS and selected Federal Reserve releases; other agencies and historical earnings are not included. "
                      "Previous/actual readings and disclosure-based company exposures are not supplied. "
                      + ("Some sources are unavailable; see source status." if available != len(feeds) else "")),

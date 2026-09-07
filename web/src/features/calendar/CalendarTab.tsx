@@ -13,6 +13,7 @@ import { ReportedEarningsHistory } from "../reported-earnings/ReportedEarningsHi
 import { calendarCompanies } from "./trackedCompanies";
 import { CalendarContextDetails } from "./CalendarContextDetails";
 import { CalendarRiskContext } from "./CalendarRiskContext";
+import { AnnouncementDetails } from "./AnnouncementDetails";
 import { EconomicFilingMentions } from "../economic-mentions/EconomicFilingMentions";
 import { useEconomicReleaseState } from "../economic-releases/state";
 import "./calendar.css";
@@ -74,6 +75,7 @@ function EarningsCard({ event, synthetic }: { event: EarningsEvent; synthetic: b
         {event.expected_filings && <p className="calendar-context">{event.expected_filings}</p>}
         {event.data_note && <p className="calendar-context">{event.data_note}</p>}
         {event.source_name && <p className="calendar-context">Schedule: {event.source_name}{event.retrieved_at ? ` · Checked ${checkedAt(event.retrieved_at)}` : ""}</p>}
+        {!synthetic && <AnnouncementDetails event={event} />}
         {event.context_source_name && <p className="calendar-context">Quarter figures: {event.context_source_name}</p>}
         {/* The legacy new_risks field has no source graph; the lazy heading comparison below retains its exact filing pair. */}
         {event.growth_streak !== null && <p className="calendar-context">Revenue growth streak: {event.growth_streak_basis === "at_least" ? "at least " : ""}{event.growth_streak} quarters</p>}
@@ -85,7 +87,7 @@ function EarningsCard({ event, synthetic }: { event: EarningsEvent; synthetic: b
           <button type="button" disabled={streaming} onClick={() => askAbout(event.ticker, `What changed in ${event.ticker}'s risk factors between its two latest 10-Ks?`)}>Ask what changed</button>
           <button type="button" disabled={streaming} onClick={() => askAbout(event.ticker, `Where does ${event.ticker}'s revenue come from?`)}>Revenue mix</button>
           {event.status === "reported" && <button type="button" disabled={streaming} onClick={() => askAbout(event.ticker, `What did ${event.ticker}'s latest earnings release say?`)}>Ask about earnings</button>}
-          <SourceLink url={event.source_url} label="Date provider ↗" />
+          <SourceLink url={event.source_url} label={event.announcement ? "Company date announcement ↗" : "Date provider ↗"} />
           {event.context_source_url && <SourceLink url={event.context_source_url} label="Primary quarter source ↗" />}
         </div>
       </div>

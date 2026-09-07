@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, FiniteFloat
 
 from api.runtime import Availability
+from api.workspace_schemas import FilingIdentity
 
 EarningsTime = Literal["Before open", "After close", "Reported", "Time unannounced"]
 EarningsStatus = Literal["confirmed", "expected", "reported"]
@@ -51,6 +52,26 @@ class CalendarMetricEvidence(BaseModel):
     root_inputs: list[str] = Field(default_factory=list, max_length=32)
 
 
+class EarningsDateEstimate(BaseModel):
+    date: CalendarDate
+    date_end: CalendarDate | None = None
+    source_url: str | None
+    source_name: str | None
+    retrieved_at: datetime | None
+
+
+class EarningsAnnouncement(BaseModel):
+    source: FilingIdentity
+    chunk_id: int = Field(gt=0)
+    source_excerpt: str = Field(max_length=1400)
+    source_sha256: str = Field(pattern=r"^[a-f0-9]{64}$", description="SHA-256 of the exact inspected indexed passage.")
+    release_date: CalendarDate
+    release_session: Literal["Before open", "After close", "Time unannounced"]
+    fiscal_period: str | None
+    checked_at: datetime
+    date_note: str
+
+
 class EarningsEvent(BaseModel):
     id: str
     ticker: str
@@ -76,6 +97,8 @@ class EarningsEvent(BaseModel):
     context_evidence: list[CalendarMetricEvidence] = Field(default_factory=list, max_length=4)
     growth_streak_basis: Literal["exact", "at_least", "unavailable"] = "unavailable"
     growth_streak_note: str | None = None
+    announcement: EarningsAnnouncement | None = None
+    provider_estimate: EarningsDateEstimate | None = None
 
 
 class EconomicEvent(BaseModel):
