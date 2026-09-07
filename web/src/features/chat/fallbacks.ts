@@ -24,7 +24,7 @@ export const limitReachedMessage = (limit: number): string =>
   `Session limit reached (${limit} questions). Start a new browser session later or contact the operator for access.`;
 
 /** Routes the session counter gives back, mirroring ui/chat_state.REFUNDABLE_ROUTES. */
-export const REFUNDABLE_ROUTES: ReadonlySet<string> = new Set(["out_of_scope", "service_busy", "service_error", "setup_required", "invalid_request"]);
+export const REFUNDABLE_ROUTES: ReadonlySet<string> = new Set(["out_of_scope", "service_busy", "service_error", "setup_required", "invalid_request", "refusal"]);
 
 const TRUST_BY_ROUTE: Record<string, string> = {
   refusal: "Declined: this would be investment advice",

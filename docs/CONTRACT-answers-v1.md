@@ -140,7 +140,8 @@ Removed before serialization: `rule_events`, `context_blocks`, `timings`,
 Quota: the server charges `api.session.quota` before calling the pipeline
 when `charge` is true, and refunds when the final `route` is in
 `fa.present.chat.REFUNDABLE_ROUTES` (`out_of_scope`, `service_busy`,
-`service_error`, `setup_required`, `invalid_request`) or the pipeline raised.
+`service_error`, `setup_required`, `invalid_request`, and the demo fixture's
+`refusal`, the synthetic twin of a live advice refusal) or the pipeline raised.
 The limit is `runtime.question_limit()`. The pipeline's own daily reservation
 (`session_usage`) is unchanged and remains authoritative.
 

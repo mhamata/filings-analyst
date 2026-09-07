@@ -28,7 +28,9 @@ def test_outcomes_that_gave_no_answer_are_refunded():
     for route in ("out_of_scope", "service_busy", "service_error", "setup_required", "invalid_request"):
         assert chat.should_refund({"route": route}), route
     assert chat.REFUNDABLE_ROUTES == frozenset({
-        "out_of_scope", "service_busy", "service_error", "setup_required", "invalid_request"})
+        "out_of_scope", "service_busy", "service_error", "setup_required", "invalid_request",
+        "refusal",
+    })
     assert not chat.should_refund({"route": "numeric"})
     assert not chat.should_refund({"route": "quota_exceeded"})
     assert not chat.should_refund({})

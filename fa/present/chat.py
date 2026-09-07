@@ -16,6 +16,8 @@ from collections.abc import Mapping
 REFUNDABLE_ROUTES = frozenset({
     "out_of_scope", "service_busy", "service_error", "setup_required",
     "invalid_request",
+    # The demo fixture's advice refusal; live advice refusals are out_of_scope.
+    "refusal",
 })
 
 
