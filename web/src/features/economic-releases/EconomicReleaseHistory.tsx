@@ -7,7 +7,7 @@ import "./economic-releases.css";
 // One labelled picker keeps each release family independently selectable,
 // including when an unrelated schedule or publisher is unavailable.
 const RELEASE_FAMILIES: Array<[ReleaseFamily, string]> = [
-  ["gdp", "GDP"], ["personal_income", "Income & PCE"], ["cpi", "CPI"],
+  ["gdp", "GDP"], ["personal_income", "Income & PCE"], ["cpi", "CPI"], ["ppi", "PPI"],
   ["employment", "Employment"], ["jobless_claims", "Jobless claims"],
   ["retail_sales", "Retail sales"], ["housing_starts", "Housing starts"],
   ["durable_goods", "Durable goods"], ["fomc", "FOMC"],
@@ -45,7 +45,7 @@ function ReleaseDetail({ release }: { release: EconomicRelease }) {
   const fromPage = release.publication_basis === "official_page_snapshot";
   const publication = releasePublication(release);
   const currentPdfPublisher = !fromFeed && release.source_url === "https://www.dol.gov/ui/data.pdf" ? "DOL"
-    : !fromFeed && ["https://www.bls.gov/news.release/pdf/empsit.pdf", "https://www.bls.gov/news.release/pdf/cpi.pdf"].includes(release.source_url) ? "BLS"
+    : !fromFeed && ["https://www.bls.gov/news.release/pdf/empsit.pdf", "https://www.bls.gov/news.release/pdf/cpi.pdf", "https://www.bls.gov/news.release/pdf/ppi.pdf"].includes(release.source_url) ? "BLS"
     : !fromFeed && CENSUS_CURRENT_PDFS.includes(release.source_url) ? "Census" : null;
   return <article className="economic-release-detail" aria-label="Selected published release"><header><h3>{release.title}</h3><span className="badge">{stageLabel(release.estimate_stage)}</span></header>
     <dl className="economic-release-dates"><div><dt>{fromFeed ? "Feed entry published" : "Published"}</dt><dd>{publication.text}{!publication.dateTime && <small className="economic-retrieval-cue">Retrieved {releaseTime(release.retrieved_at)}</small>}</dd></div><div><dt>{policy ? "Decision date" : release.reference_period_basis === "reference_month" ? "Reference month" : "Period measured"}</dt><dd>{release.reference_period_label}{policy || release.reference_period_basis === "reference_month" ? "" : release.reference_period_basis === "week_ending" ? release.reference_period_end ? "" : " · exact week ending unverified" : release.reference_period_start && release.reference_period_end ? ` · ${release.reference_period_start} to ${release.reference_period_end}` : " · exact period dates unverified"}</dd></div></dl>

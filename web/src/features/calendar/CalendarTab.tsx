@@ -31,6 +31,7 @@ function publishedReadingFamily(event: EconomicEvent, synthetic: boolean): Relea
   if (event.agency === "University of Michigan" && /^Consumer sentiment\b/i.test(event.title)) return "michigan_sentiment";
   if (event.agency === "BLS") {
     if (/^Consumer Price Index\b/i.test(event.title)) return "cpi";
+    if (/^Producer Price Index\b/i.test(event.title)) return "ppi";
     if (/^Employment Situation\b/i.test(event.title)) return "employment";
   }
   if (event.agency === "Census") {
