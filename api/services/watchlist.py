@@ -1,6 +1,6 @@
 """Bounded watchlist reads: delayed quotes and exact registered filings.
 
-The quote workers share a process-wide admission limit, then reuse the chart
+The quote worker shares a process-wide admission limit, then reuses the chart
 reader's single-flight cache and four download slots. Filings use one bounded,
 read-only database query; form names never establish an earnings release.
 """
@@ -26,7 +26,9 @@ from fa.present.safety import safe_https_url
 MAX_SYMBOLS = 20
 MAX_FILINGS = 40
 QUOTE_BATCH_DEADLINE_SECONDS = 12
-_QUOTE_WORKERS = ThreadPoolExecutor(max_workers=4, thread_name_prefix="watchlist-quotes")
+# Background quotes may occupy one socket, leaving the other shared slots for
+# the selected company's chart, quote and statistics history on a cold load.
+_QUOTE_WORKERS = ThreadPoolExecutor(max_workers=1, thread_name_prefix="watchlist-quotes")
 _QUOTE_ADMISSIONS = threading.BoundedSemaphore(MAX_SYMBOLS)
 _DEMO_TIME = datetime(2026, 9, 6, 20, tzinfo=timezone.utc)
 _TITLES = {**edgar._FORM_TITLES, "8-K/A": "Current report (amended)", "4": "Insider ownership report", "4/A": "Insider ownership report (amended)"}

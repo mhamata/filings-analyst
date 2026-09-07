@@ -99,14 +99,14 @@ def test_a_quote_failure_does_not_drop_another_company_or_replace_it_with_demo_v
     assert (result["is_synthetic"], result["rows"][0]["quote"]["price"], result["rows"][1]["quote"]["currency"]) == (False, None, "GBp")
 
 
-def test_quote_workers_never_run_more_than_four_provider_reads_at_once(monkeypatch):
-    lock, four_started, release = Lock(), Event(), Event()
+def test_background_quotes_use_one_provider_read_at_a_time(monkeypatch):
+    lock, started, release = Lock(), Event(), Event()
     running, maximum = 0, 0
     def read(_ticker):
         nonlocal running, maximum
         with lock:
             running += 1; maximum = max(maximum, running)
-            if running == 4: four_started.set()
+            started.set()
         release.wait(3)
         with lock: running -= 1
         return quote()
@@ -114,11 +114,11 @@ def test_quote_workers_never_run_more_than_four_provider_reads_at_once(monkeypat
     with ThreadPoolExecutor(max_workers=1) as caller:
         result = caller.submit(watchlist._quotes, [f"T{index}" for index in range(12)])
         try:
-            assert four_started.wait(2)
+            assert started.wait(2)
         finally:
             release.set()
         quotes = result.result(timeout=3)
-    assert (maximum, len(quotes), all(value.availability == "available" for value in quotes.values())) == (4, 12, True)
+    assert (maximum, len(quotes), all(value.availability == "available" for value in quotes.values())) == (1, 12, True)
 
 
 def test_a_full_admission_queue_returns_retryable_missing_quotes_without_dispatch(monkeypatch):
@@ -137,7 +137,7 @@ def test_batch_deadline_retains_completed_quotes_and_skips_expired_queued_provid
     def read(ticker):
         with lock:
             calls.append(ticker)
-            if len(calls) == 5: all_running.set()
+            if len(calls) == 2: all_running.set()
         if ticker != "READY": release.wait(3)
         return quote()
     monkeypatch.setattr(market, "live_quote", read)
@@ -151,7 +151,7 @@ def test_batch_deadline_retains_completed_quotes_and_skips_expired_queued_provid
         # A FIFO barrier behind all queued jobs makes the admission cleanup
         # observable without sleeping or allowing fake workers into later tests.
         watchlist._QUOTE_WORKERS.submit(lambda: None).result(timeout=2)
-    assert len(calls) == 5
+    assert len(calls) == 2
 
 
 def test_feed_keeps_filing_date_report_date_accession_and_actual_failed_status(client, live_sources):

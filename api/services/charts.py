@@ -29,6 +29,7 @@ DEFAULT_INTERVALS = {"1D": "5m", "5D": "30m", "5Y": "1wk", "MAX": "1mo"}
 MAX_BARS = 5000
 MAX_RESPONSE_BYTES = 4_000_000
 _FETCH_SLOTS = threading.BoundedSemaphore(4)
+_BUSY_MESSAGE = "Price provider is busy. Please retry shortly."
 ADJUSTMENT_NOTES = {
     "splits": "Provider OHLC adjusted for stock splits, excluding cash-dividend adjustment. Volume is as supplied by the provider.",
     "splits_and_dividends": "OHLC scaled by Yahoo adjusted-close/close for split and cash-dividend adjustment. Volume is unchanged; this is not a reinvested-dividend return calculation.",
@@ -55,7 +56,7 @@ def checked_options(ticker: str, range_key: str, interval: str | None, adjustmen
 def _fetch(ticker: str, range_key: str, interval: str) -> tuple[dict | None, datetime, str | None]:
     # Across concurrent users only four chart downloads may occupy sockets.
     if not _FETCH_SLOTS.acquire(blocking=False):
-        return None, datetime.now(timezone.utc), "Price provider is busy. Please retry shortly."
+        return None, datetime.now(timezone.utc), _BUSY_MESSAGE
     try:
         return _download(ticker, range_key, interval)
     finally:
@@ -90,9 +91,12 @@ def _download(ticker: str, range_key: str, interval: str) -> tuple[dict | None, 
 
 
 def _cached_history(ttl: int, maxsize: int):
-    # Source outages retry after 30 seconds rather than poisoning an hourly cache.
+    # Source outages retry after 30 seconds. Local slot contention is not a
+    # provider failure: an immediately expired result lets a real retry proceed
+    # once sockets are free, while retaining single-flight successful reads.
     condition = threading.Condition()
-    cache = TLRUCache(maxsize=maxsize, ttu=lambda _key, value, now: now + (30 if value[2] else ttl))
+    cache = TLRUCache(maxsize=maxsize, ttu=lambda _key, value, now:
+        now if value[2] == _BUSY_MESSAGE else now + (30 if value[2] else ttl))
     def decorate(function):
         wrapped = cachetools_cached(cache=cache, lock=condition, condition=condition)(function)
         wrapped.clear = wrapped.cache_clear
