@@ -1,6 +1,6 @@
 PYTHON ?= .venv/bin/python
 
-.PHONY: api web demo-api build-web e2e types bootstrap db-up db-wait up migrate health run test test-unit test-integration check golden-check ingest ingest-sp500 watch-ingestion watch-once
+.PHONY: api web demo-api prototype build-web e2e types bootstrap db-up db-wait up migrate health run test test-unit test-integration check golden-check ingest ingest-sp500 watch-ingestion watch-once
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -27,6 +27,10 @@ api:
 
 demo-api:
 	APP_MODE=demo $(PYTHON) -m uvicorn api.main:app --port 8530
+
+# The original full-scope design remains reviewable beside the implemented app.
+prototype:
+	$(PYTHON) -m http.server 8590 --bind 127.0.0.1 --directory docs/prototype
 
 web:
 	cd web && npm run dev

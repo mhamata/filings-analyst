@@ -1,0 +1,308 @@
+# Filings Analyst: recovered full workspace build handoff
+
+Recovered on September 7, 2026. This document reconstructs the unfinished handoff from the saved prototype, the implementation, project memory, and the original workflow record. It is a build map for completing the full app, including both calendars and every other prototype surface. It is not the missing original document, a completed implementation claim, or a production deployment approval.
+
+The interactive design reference is [filings-analyst-web.html](prototype/filings-analyst-web.html). All of its prices, dates, financial figures, news, ownership data and filing passages are synthetic examples. Its `TODAY` constant is September 6, 2026. Preserve the design and interactions; use the existing financial engine and real source identities when implementing live behavior. Prototype function names below are stable search anchors; line numbers describe the saved September 7 version.
+
+## 1. Recovery evidence and scope
+
+The original `full-workspace-handoff` workflow survives locally at:
+
+- `/Users/zazu/.claude/projects/-Users-zazu-Desktop-Projects-Stock-Filing-app/278de36b-68f1-4c70-8274-93549964ea96/workflows/wf_28ea5c2a-205.json`
+- The adjacent `workflows/scripts/full-workspace-handoff-wf_28ea5c2a-205.js` contains the six-reader, critic, six-writer, assembler and two-reviewer plan.
+- Project memory: `/Users/zazu/.claude/projects/-Users-zazu-Desktop-Projects-Stock-Filing-app/memory/filings-analyst-feature-map.md` and `filings-analyst-project.md`, especially the final September 7 entry.
+
+The workflow's outer status says `completed`, but its logs report session-limit failures for the writers, assembler and reviewers. Its result contains `written: []`, `assembled: null` and `reviews: []`. The reader-name list is not evidence that all readers completed; the workbench reader also logged failure. On recovery, `docs/handoff-full/` was empty and this assembled document did not exist. Do not report an original completed draft or successful original review.
+
+The latest project-memory instruction says the user wants **every prototype feature built**, including calendars, news/events/insiders, charts, reader, search, changes, financials, grid, company statistics and personal research tools. Earlier feature tiers describe a sequence, not permission to abandon those features. The present user has authorized continuing the build. Provider purchases, sending notifications to other people, paid benchmarks and production deployment are separate actions; no approval for them is established by the old workflow.
+
+The workflow's prompts occasionally ask readers to investigate features the actual prototype does not contain, including earnings consensus/estimates and economic consensus. Use the saved prototype and feature memory to resolve this: **no consensus estimates or price targets by design**. A research prompt mentioning a provider does not establish a chosen or licensed provider.
+
+## 2. Current architecture and baseline
+
+This is an existing product with a working answer engine. Expand its workspace rather than rebuilding the engine.
+
+| Layer | Existing implementation |
+|---|---|
+| Browser | `web/`: React 19, TypeScript, Vite 6, Zustand, TanStack Query, Recharts; Vitest and Playwright |
+| HTTP | `api/`: FastAPI, uvicorn, typed JSON routes and streamed answers; production serves `web/dist` from the same origin |
+| Filing engine | `fa/`: SEC ingestion, structured facts, retrieval, LangGraph answer runtime, deterministic analytics and verification |
+| Storage | Postgres + pgvector; additive migrations under `sql/`; operator-only ingestion/watcher by default |
+| Presentation | Pure Python answer copy and safety helpers under `fa/present/`; React renders returned structure |
+| Deployment | Docker/Fly configuration already exists; deployment history is in `docs/PRODUCTION.md` |
+
+Read `requirements.txt` and `web/package.json` before changing dependencies. Streamlit's old product shell has been retired; its development grading tool is a separate concern. `docs/HANDOFF-react-fastapi.md` starts with an old plan header, but its later build log, current source, README and shipped ledger show the migration completed. Do not restart migration phases based on that header.
+
+Baseline at the beginning of this recovery, before the calendar continuation:
+
+| Capability | Implementation status |
+|---|---|
+| Ask, streamed statuses, verified answer, separately streamed web background | Implemented; `web/src/features/chat/`, `api/routes/answers.py`, `api/services/answers.py` |
+| Source chips, evidence pane, copy with citation, withheld explanations and feedback | Implemented; `features/evidence/`, `features/chat/`, `fa/present/` |
+| Report blueprints | Implemented: income, balance, cash flow, analytical review, peer comparison, risk-factor changes; `features/report-tab/ReportTab.tsx` |
+| Statement/report computation, bridges, peer analysis, risk diffs, filing table extraction | Existing engine capabilities; dedicated workspace screens are mostly absent |
+| Symbol search, local watchlist, company metadata, filing/feed lists, metric cards/trends | Implemented; `features/console/`, `features/symbols/` |
+| Delayed quote, close-price history, basic market stats/profile | Implemented; `api/services/market.py`, `features/console/MarketOverview.tsx` |
+| Theme, density, keyboard help, BYOK, settings, mobile pane navigation | Implemented; extend existing behavior |
+| Workbench tabs | `App.tsx` has Ask and Report; Search is disabled. `WorkTab` initially contains only `ask` and `report` |
+| Calendar, Financials, Search, Changes, Grid, full Document and Chart screens | Prototype only at this baseline |
+| Advanced company panels, personal notes/pins/alerts and actual exports | Full prototype behavior is not implemented; some underlying data or copy actions already exist |
+
+Record subsequent increments in section 10 so this baseline remains a dated audit rather than an inaccurate assertion about later code.
+
+## 3. Trust and data requirements
+
+1. Preserve `demo`, `live` and prerequisite-aware `auto` modes in `api/runtime.py`. Synthetic fixtures belong only to a synthetic runtime. A live provider failure must be unavailable, never silently replaced with demo data.
+2. A filed fact retains company/CIK, accession, form, fiscal period, duration, unit, metric and source cell identity. A passage retains its exact filing and chunk/span identity. Derived facts retain every input and formula. Missing data remains missing.
+3. Delayed prices, news, economic releases and provider statistics are display context. They never enter the verified filing-answer corpus merely because a card or calendar shows them. A ratio combining a market price with filed figures must identify both sources and their observation times; it is not an entirely SEC-filed fact.
+4. Draft answer text stays on the server until verified. Use the existing `POST /api/answers` flow for generated summaries and follow-up questions. Preserve status/progress/answer/background/done/error semantics, quota/refund behavior and cancellation policy in `docs/CONTRACT-answers-v1.md`.
+5. A live earnings date is confirmed only when its source establishes confirmation. Expected dates need an explicit method and uncertainty; a copied prototype boolean is not confirmation. Economic date-only data must not acquire an invented release time, previous value or importance rating.
+6. Every external-data response needs explicit source, observation/update time, synthetic status and availability. Missing, stale, partial and unavailable are distinct from zero or an empty successful schedule. Use the existing error envelope and availability conventions rather than inventing silent fallbacks.
+7. No fabricated live account features: a browser reminder preference is not scheduled delivery. Notes/pins saved locally say so. Email/Slack delivery, cross-device accounts and server persistence require actual implementations.
+8. Keep credentials out of URLs, logs, persisted application state and exports. Existing OpenAI BYOK stays in memory or opt-in tab session storage, sent in `X-OpenAI-Key` for the request only. Reuse safe-link validation and escape upstream text.
+9. Do not port synthetic financial shortcuts as live formulas: `xseries()` invents D&A, EBITDA, liabilities and other numbers; `net_income / EPS` is a demo share-count proxy; synthetic segment allocation and ownership percentages are not extraction methods. Preserve actual fiscal calendars and the engine's reported/derived/withheld distinctions.
+
+Current source candidates are not a provider commitment. SEC-backed features should reuse `fa/edgar_client.py`, its shared limiter/cache and existing local corpus. Calendar schedules can be integrated from authoritative company announcements and the agencies named in the prototype once their current access and terms are verified. The existing unofficial yfinance integration supplies display context, not proof of redistribution rights or service availability. News, expanded market data and ownership need source/access decisions before live claims. No new provider was researched or purchased during this document recovery.
+
+## 4. Full feature checklist and prototype anchors
+
+`[x]` means the baseline capability exists; `[ ]` means complete the specified prototype behavior. Partial existing pieces are named explicitly.
+
+| Status | Surface and required behavior | Prototype reference | Existing insertion point |
+|---|---|---|---|
+| [x] | Three-pane shell, command bar, Ask, theme/density, mobile pane switcher | Shell 338–474; `renderAll`, `setMobile`, `applyTheme` | `web/src/App.tsx`, `theme/`, `state/` |
+| [x] | Ask, report cards, evidence and source navigation, refusals and web card | `renderAnswer`, `renderEvidence`, `ask`, 1992 onward | `features/chat`, `report`, `webcard`, `evidence` |
+| [x] | Six Report blueprints; selecting a card asks through the answer flow | `renderReportTab`, 1209 | `features/report-tab/ReportTab.tsx`; current app returns to Ask |
+| [ ] | Command palette: `>` actions for all views, Items, segments, chart, export; numbered tabs 1–7 | `COMMANDS`, 2030; keyboard 2186–2198 | `features/symbols/SymbolSearch.tsx`, `lib/hotkeys.ts` |
+| [ ] | Navigator additions: full-Item shortcuts, next-four mixed calendar preview, filing Open/Brief actions, pins, alerts and notes | `renderNav`, 1136; `renderAlertsNotes`, 1474 | `features/console/Navigator.tsx` |
+| [ ] | Full filing reader in evidence pane and wide Document tab: identity, Item chips, paragraph anchors, cited-span highlight, search within Item, sentence ask/pin/copy, redline toggle, back to pane | `ITEM_TITLES`, 1556; `fullItem`, 1575; `documentHTML`, 1608; `openDoc`, 1627 | `features/evidence/EvidencePane.tsx`, new reader feature |
+| [ ] | Search: active company/watchlist/all indexed scope, form and Item filters, ranked highlighted snippets, Open evidence, Ask about this, Pin | `renderSearch`, 1178 | Disabled Search tab; retrieval/local chunks already exist |
+| [ ] | Changes: latest/prior 10-K identity, added/removed/reworded/unchanged counts, show unchanged, verified summary, source links and follow-up actions | `renderChanges`, 1190; reader redline 1612 | `fa/deltas.py`, Report changes blueprint |
+| [ ] | Financials: Income/Balance/Cash flow/Segments selector, quarterly and annual+TTM, horizontal tables, cell-to-evidence, derived-line treatment, missing-line dashes, coverage flags, report action and export | `STMTS`, 1438; `renderFinancials`, 1450; `openFinCell`, 1463 | `fa/statements.py`, report formatters/tables |
+| [ ] | Segments and KPIs: eight-quarter segment history, Values/Share/Growth, filing-source drill-in, native KPI units, annual-only and discontinued disclosures | `segSeries`, 1631; `KPIS`, 1635; `renderSegments`, 1652 | `fa/tables.py`, existing extracted-table report component |
+| [ ] | Key metrics: 19 rows in six groups, Quarterly/TTM, YoY, sparklines, watchlist median for ratios, definitions, filed/derived chips, data flags and revenue mix | `METRICS`, 1311; `metricAt`, 1332; `renderMetrics`, 1376 | Existing metric cards/series plus statements and analytics |
+| [ ] | Advanced chart: five chart types, nine ranges, supported intervals, indicators, volume/subpanes, compare, crosshair, log, markers, wide tab and fullscreen | `RANGES`, 1825; indicators 1835–1840; `chartSVG`, 1848; toolbar 1906 | Existing close-price market chart; new OHLCV contract required |
+| [ ] | Company section nav and quote extras: after-hours, range bars, relative volume, beta, short interest, next earnings, ex-dividend | `renderCompany`, 1113; `quoteStats`, 1938; `renderCompanyExtras`, 1956 | `Console.tsx`, `MarketOverview.tsx`, market stats API |
+| [ ] | Valuation and performance: source-aware P/E, P/S, EV/EBITDA, FCF/dividend/earnings yields; window returns and benchmark-relative percentage points | `valuationCite`, 1944; `performanceRows`, 1949 | Market data plus filed financial inputs; display-only |
+| [ ] | Ownership/capital returns: insider/institutional percentages, largest holders, authorization remaining, DPS, repurchases, two-year share change, source actions | `ownership`, 1955; extras 1969 | Real Form 4/13F/proxy extraction is not supplied by demo fixtures |
+| [ ] | Company News/Events/Insiders tabs: recency/source tiers and filters, check against filings, 8-K Item labels, Form 4 transactions and source links | `newsFor`, 1392; `ITEMS8K`, 1405; `renderCoPanel`, 1423 | Existing recent-filings feed; new news/insider services |
+| [ ] | Earnings calendar: week grid, grouped upcoming rows, reported rows, watchlist/all indexed, confirmed/expected, before/after market, fiscal period and last-quarter context, source/brief and follow-up actions | `EARN`, 1667; `earningsRows`, 1668; `renderCalendar`, 1701 | No calendar service at baseline; one market earnings-date statistic exists |
+| [ ] | Economic calendar: week grid/list, importance filtering, ET release times when known, agency/previous value, watchlist exposure with filing-context actions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | New calendar service and sourced context mapping |
+| [ ] | Calendar navigation and preview: Prev/Today/Next/next event, selected week, mixed preview, event jump and company switch | `mondayOf`, 1699; `calendarPreview`, 1724; handlers 2099–2103 | Existing watchlist/ticker state |
+| [ ] | Alerts and reminders: filing, risk-change, keyword and insider rules; honest local preference state, then actual background evaluation/delivery | `ALERT_DEFS`, 1473; reminder handler 2103 | Operator watcher exists; notification/account service does not |
+| [ ] | Notes and pins: per-company notes, evidence-bound pins, reopen/remove/copy and eventual memo export | `renderAlertsNotes`, 1474; `addPin`, 1990; notes handler 2175 | Separate persisted research store; preserve citation identity |
+| [ ] | Verified Grid: watchlist companies × questions, filed/derived/passage cells, explicit withholding, evidence drill-in, later custom columns and export | `renderGrid`, 1202 | `fa/peers.py`, existing verified answer/report machinery |
+| [ ] | Filing briefs: filing-specific verified content, Brief actions in navigator and reported earnings rows | `filings`, 695; `briefFor`, 953; handlers `data-brief` | Filing ingestion/answers exist; durable precomputed brief lifecycle needs work |
+| [ ] | Deliver: conversation PDF with footnotes; financial/grid CSV or Excel retaining source hyperlinks; notes/pins memo | Print CSS; `exportbtn`, 2143; `fincsv`, 2131; `gridcsv`, 2141 | Existing citation copy; actual table exports are not supplied by prototype toasts |
+
+The chart's baseline-style plot is implemented; drawing tools, ATR and stochastic indicators are not prototype requirements. Grid custom-column entry is explicitly not wired in the prototype. Table export buttons only show explanatory toasts there. News headlines similarly show a synthetic demo toast instead of opening a real article. These interactions still need real implementations; the toast is not acceptance.
+
+## 5. Feature contracts and acceptance
+
+The endpoint names in this section are **proposed additions**, not claims that routes already exist. Before implementing, reconcile them with any newer increment in section 10 and the generated OpenAPI file. Avoid parallel edits to shared `App.tsx`, schema, query, store and theme files without an assigned owner.
+
+### 5.1 Calendars: first continuation
+
+Create a Calendar workbench feature that reuses the watchlist and ticker state. Start with typed, deterministic demo schedules and a truthful live-unavailable response until live sources are connected. Keep the view available in live mode so its state explains availability rather than displaying synthetic rows.
+
+Suggested service surface: `GET /api/calendar/earnings` with bounded `tickers`, `from`, `to`; `GET /api/calendar/economic` with bounded `from`, `to`. An equivalent bounded combined response is acceptable if it avoids duplicate queries. The backend owns synthetic mode and source provenance; the browser owns view selection and filters.
+
+Common schedule metadata: `source`, `is_synthetic`, `availability`, `as_of`, `message`, explicit reference date for stable demo navigation, and rows. Earnings rows need a stable event ID, ticker/name, date, optional time, timezone, before/after/unknown session, fiscal period, confirmed/expected/reported status and optional source URL. Last reported revenue/EPS, growth streak and risk-change context must each retain their own evidence/period or remain absent. Economic rows need stable ID, date, nullable time/timezone, title, agency, importance plus attribution/method, nullable previous value and its reference period, source URL and topic. Exposure associations are not proof of sensitivity: the action should open or ask about the company's actual filing text.
+
+Acceptance:
+
+1. Both subviews render stable labeled synthetic examples in demo mode without keys, database, external calls or paid model use.
+2. Watchlist/all-indexed and high-importance filters visibly change rows and respect an empty watchlist. Selected-company changes and Ask actions retain the correct company.
+3. Prev/Today/Next/next-event crosses month/year boundaries correctly; timestamps use explicit timezones and date-only releases stay date-only. No events is distinct from unavailable.
+4. Demo dates remain useful on future test dates; use the response's reference date or generate dates relative to an injected clock. Never silently re-label a static historical schedule as current live data.
+5. Source/status labels cannot imply confirmation from absent evidence. Live provider absence/failure never invokes synthetic fixtures.
+6. Do not activate a control labeled as scheduled delivery until delivery exists. A locally saved reminder preference must state its actual behavior. PDF/ICS/download or real notification delivery can be a later complete increment.
+7. Stage richer context/brief links behind real evidence and brief availability. Do not manufacture “brief ready” for a filing without a brief.
+
+### 5.2 Reader, search and changes
+
+Build the reader next because search results, financial cells, calendar context, pins, changes and chart markers need a common source destination. Proposed metadata route: `GET /api/filings/{accession}`; Item content route: `GET /api/filings/{accession}/items/{item}` with bounded pagination. Return actual filing identity, ordered block IDs/text, Item labels, citation anchors and completeness/coverage. The prototype's fabricated whole Item is not the live source. If ingestion lacks a complete Item, explain partial coverage and provide a safe source link rather than claiming the whole Item is present.
+
+Use exact accession and chunk/span identity from the originating citation; switching the console ticker must not replace the document with its latest 10-K. Preserve selected Item, highlight and position when moving between narrow/wide readers. Test a historical citation, absent Item, partial document, escaped HTML, keyboard navigation and return to pane.
+
+Search should initially expose existing local retrieval/chunks under `GET /api/search`, with bounded query, ticker scope, forms, Items and pagination. Prototype search has scope/form/Item filters, not a date-filter UI. Date filters and remote EDGAR full-text search are possible later extensions, with their own explicit result provenance. Do not route ordinary passage browsing through a generated answer. Exact/lexical search can satisfy “no model in the loop”; embedding-backed hybrid search must accurately explain any embedding call and reuse current retrieval rather than reimplementing prototype synonyms as production semantics. Empty copy: “No passages match in this scope. Widen the scope or the form filter.” Test filter enforcement and cross-company source identity.
+
+`fa/deltas.py` already supplies `latest_filings`, `section_chunks`, `headings_of`, `compare` and `detect(cik, section_labels, form="10-K")`. Expose a bounded changes response carrying both accessions and added/removed/reworded/unchanged heading or paragraph identities. Initial parity is latest two 10-K risk factors; other Items/forms can follow once supported. A generated explanatory summary uses the verified answer stream. If fewer than two comparable filings exist, explain that requirement instead of comparing unrelated forms/periods. Test unchanged-only results, unavailable prior filing, correct old/new source links and the summary's evidence.
+
+### 5.3 Financials, metrics, segments and grid
+
+Reuse `fa/statements.build_statements(conn, cik, statements, horizon=Horizon(), year_end_month=..., end_before=...)`, `LINE_ITEMS`, analytics and report contracts. Proposed `GET /api/companies/{ticker}/statements` takes a validated statement and horizon. Responses need period columns, line identities/units, cell values, provenance, derivation inputs and flags. Preserve period-compatible quarterly/FY/TTM arithmetic, annual-only data and reconstructed Q4/YTD distinctions. A ratio in TTM uses sums of compatible inputs, not the average of quarterly ratios. Stocks use period-end balances, never sums of balances. Test irregular fiscal years, missing cells, negative values, zero denominators, source identity and report action.
+
+The 19 prototype metrics are revenue, net income, gross/operating/net margin, operating cash flow, free cash flow, FCF margin, cash conversion, capex/revenue, stock compensation/revenue, cash+securities, debt, net cash/debt, debt/TTM EBITDA, diluted EPS, diluted shares, repurchases+dividends and TTM ROE. Formula definitions live in `METRICS` and `metricAt`; use them as interface labels while retaining stronger existing engine semantics. For example, the prototype's ROE uses ending equity and its shares are inferred from income/EPS; the live engine/source must determine appropriate accounting inputs and disclose the chosen denominator. Do not describe inferred shares as reported outstanding shares. Keep absent gross profit absent. Comparisons must use compatible periods/units and show their included population.
+
+Segments/KPIs require filing text/table extraction; companyfacts alone does not justify all dimensional disclosures. Reuse `fa/tables.parse_tables` and `extract`, preserve source cells across periods, and report classification changes rather than merging incompatible segment definitions. Values/share/growth need the matching total and prior-year segment. A dash may mean absent, annual-only or discontinued; show the actual reason instead of treating every missing value as discontinuation. The prototype includes distinct KPI families for HOOD, AAPL, MSFT, NVDA, TSLA, AMZN, META, GOOGL, F, MU and NFLX; those examples do not establish current real disclosures.
+
+Grid parity begins with up to five indexed watchlist companies and four columns: latest revenue, gross margin, net cash/debt and newest risk factor. `fa/peers.peer_findings` and the verifier already supply useful ingredients. Cells must have value/evidence or an explicit withheld reason; differing fiscal dates remain visible. Custom questions introduce bounded multi-answer work and quotas, so use the existing runtime/job patterns. Acceptance includes a company without gross profit, no newly added risk, an empty watchlist and a source-preserving export. Do not assume the prototype's `risk.h` always exists.
+
+### 5.4 Charts, statistics, valuation and ownership
+
+Current market history returns close-only `{ts, price}` points. Candles need a new typed OHLCV response with timestamp, open/high/low/close, volume, exchange timezone, adjustment policy, provider, currency and freshness. Existing caching is 120 seconds for quotes/intraday history, 3,600 seconds for daily history, 1,800 seconds for statistics/profile. New intervals should be allowlisted and respect provider history limits; never fabricate missing candles or market sessions.
+
+Prototype chart parity:
+
+| Control | Specification |
+|---|---|
+| Types | Candles, OHLC bars, line, area, baseline |
+| Ranges | 1D, 5D, 1M, 3M, 6M, YTD, 1Y, 5Y, MAX |
+| Intervals | 5m/30m intraday and 1D/1W/1M where supported; validate combinations |
+| Overlays | SMA 20/50/200, EMA 21, Bollinger 20 with 2 standard deviations, intraday VWAP |
+| Subpanes | Volume with 20-period average, RSI 14, MACD 12/26/9 |
+| Interactions | OHLC/change/volume/indicator crosshair readout, log scale, normalized peer comparison, K/Q/E/Form 4 markers, company-pane pop-out, workbench Chart and fullscreen with Escape |
+
+Prototype formulas: SMA averages the last N closes; EMA uses alpha `2/(N+1)` and starts from the first close while suppressing initial values; Bollinger uses population standard deviation; RSI uses initial average gains/losses followed by Wilder smoothing; MACD is EMA12 minus EMA26 with EMA9 signal and their difference as histogram; VWAP sums `((high+low+close)/3)*volume` divided by volume and resets each trading date. The prototype zero-fills MACD warm-up values before the signal EMA. Treat that warm-up as a documented demo implementation detail to review, not a requirement to preserve an analytical defect. Test known series, warm-up, flat prices, no volume, splits/adjustments, missing sessions and nonpositive values in log mode. Any chart-library change needs a concrete compatibility/size/license assessment; this handoff does not select a new dependency.
+
+Quote extras need open/previous close, day/52-week ranges, volume and 20-day average/relative volume, market cap, share count with definition, beta with methodology, short interest with observation date, next earnings, ex-dividend and genuine after-hours data. A provider's “live” internal field is not an exchange real-time entitlement.
+
+Valuation arithmetic: P/E is price/TTM diluted EPS when meaningful; P/S is market cap/TTM revenue; EV is market cap+debt−cash/securities; EV/EBITDA uses compatible TTM EBITDA; FCF/dividend yields divide their TTM cash amounts by market cap; earnings yield is inverse P/E. Show formula/input provenance and incompatible/missing denominator states. The demo market cap uses an income/EPS proxy for shares: replace it with a sourced share definition and do not silently mix currencies, dates or units. Valuation cards remain descriptive display context and never authorize investment recommendations.
+
+Performance is end/start−1 for one week, one/three months, YTD, one/five years; relative performance is the stock return minus benchmark return in percentage points. Align dates and adjustment conventions, and label price return versus total return. Ownership requires dated source records; do not sum overlapping 13F holdings into a falsely precise ownership percentage or invent buyback authorization from repurchase spending. Form 4 records need owner/role, date, transaction code, shares, price, acquired/disposed direction and accession; awards are not open-market purchases.
+
+### 5.5 News, events, briefs and personal research
+
+Retain the company News/Events/Insiders panel location. News has All/Company/Regulatory/Community filters, dated source-tier labels, safe article links, Pin and Check against filings. The last action asks a fresh grounded question; it must not insert a headline as evidence. Article fetching/redistribution requires an actual provider policy. EDGAR Events can reuse filings and parsed 8-K Items: 2.02 results, 9.01 statements/exhibits, 5.02 directors/officers, 1.01 material agreement, 7.01 Regulation FD, 8.01 other events and 5.07 shareholder votes. Display actual event data and filing accessions.
+
+Filing briefs are keyed by exact accession, corpus/content version and verified generation state. Generate only within existing bounded work/spend rules. Opening a historical filing's brief must not show a latest-quarter answer. A durable precomputed brief at ingestion needs queued/completed/failed states and invalidation; an explicit on-demand brief may be the first complete behavior. No “brief ready” badge until a verified brief exists.
+
+Notes/pins can begin in a versioned browser-local store without an account backend. Notes key by ticker and save time; pins retain excerpt, source/citation identity, accession and creation time. The prototype keeps at most 20 pins; if keeping a cap, make its behavior clear instead of silently deleting research. Reopening must retain the original document and company, even after a ticker change. Notes are user content, not filing evidence.
+
+Prototype alert rules are new filing for console company, risk-factor changes in a new 10-K, keyword on watchlist and insider sale above $1M. A price-move alert appeared in a workflow prompt but is not an existing prototype rule. Browser toggles alone do not implement monitoring. Later server evaluation can use the operator watcher and filing events with deduplication, per-user rules, timezone-aware delivery, retries and explicit delivery state. External message delivery requires the user's authorization and actual account/destination configuration.
+
+Exports must preserve citation metadata, safe source hyperlinks, units, periods and withheld/missing states. Conversation PDF should include footnotes and print-safe charts; table CSV/Excel needs durable source columns or hyperlinks and spreadsheet-formula injection handling for untrusted text. Prototype export toasts are not export functionality. Notes/pins memo exports distinguish user commentary from quoted evidence.
+
+## 6. Implementation conventions
+
+- Routes stay thin in `api/routes/`; reusable reads live in `api/services/`; core filing computation stays in `fa/`. Register additions in `api/main.py` and define Pydantic outputs in `api/schemas.py`.
+- Use `api.cache.cached` for bounded TTL/single-flight caching; mirror appropriate freshness in TanStack Query. Be explicit about failure caching and clear caches in tests. Runtime mode must be part of separation so demo responses cannot contaminate live results.
+- Follow existing `DataUnavailable`, `LookupError`, validation and error-envelope handling. Use bounded lists/date windows/pagination. A normal empty result is not an exception; unknown or unavailable source identity must not return a substituted filing.
+- Keep read routes read-only. Reuse signed sessions, CSRF (`X-Requested-With: filings-analyst`), ownership and limits on writes. Long generated work uses existing detached SSE workers rather than new unbounded background tasks.
+- Add paths/models/query hooks in `web/src/api/`; run `make types` when the API contract changes, and keep hand-maintained `models.ts` aligned with generated types.
+- Extend `state/store.ts` for lightweight workspace UI, `state/chat.ts` for conversation/evidence coordination and `state/settings.ts` for current settings. Prefer a separate personal-research store for notes/pins. Do not persist keys with watchlist or notes.
+- Mount tabs in `App.tsx` with matching tab/panel IDs and accessible selection behavior. Preserve in-progress Ask state while browsing. Use existing CSS tokens, responsive pane layout, reduced-motion rules and keyboard conventions. Do not fire global shortcuts while typing in inputs; new conversation remains Shift+N.
+- Small changes and conventional commits: `feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `chore:` as appropriate. Inspect the shared worktree and stage only owned changes. Explain any code retirement in a comment/change record; do not silently delete another session's work.
+
+## 7. Local run and test commands
+
+Run commands from the repository root unless the command specifies `web`. Existing local `.venv`, `web/node_modules` and `web/dist` were present during recovery. Dependency installation is not necessary simply to inspect the prototype.
+
+1. View the full standalone prototype with a localhost-only static server:
+
+   ```bash
+   .venv/bin/python -m http.server 8590 --bind 127.0.0.1 --directory docs/prototype
+   ```
+
+   Open `http://127.0.0.1:8590/filings-analyst-web.html`. The original launch configuration is named `prototype-static`.
+
+2. Run the actual application in two terminals:
+
+   ```bash
+   make demo-api
+   ```
+
+   ```bash
+   make web
+   ```
+
+   API: `http://localhost:8530`; Vite: `http://localhost:5173` with `/api` proxied to the API. Demo mode needs no database or model keys. `make api` is the non-forced-demo launcher and may use local live configuration; choose deliberately.
+
+3. Frontend checks, from `web/`:
+
+   ```bash
+   npm run lint
+   npm test
+   npm run build
+   ```
+
+4. Offline Python checks in the same safe mode CI uses:
+
+   ```bash
+   APP_MODE=demo WEB_ENRICH=0 ALLOW_PUBLIC_INGEST=0 WATCHER_ENABLED=0 .venv/bin/python -m pytest tests --ignore=tests/integration -q
+   ```
+
+   Use focused feature suites while iterating. API test fixtures under `tests/api/conftest.py` provide established clients and runtime handling. Avoid duplicate test module basenames across un-packaged test directories. Do not add `tests/api/__init__.py` casually because the application itself is named `api`.
+
+5. Regenerate contracts and exercise the built app:
+
+   ```bash
+   make types
+   make e2e
+   ```
+
+   If browsers are not installed, run `npm run e2e:install` once from `web/`. `web/playwright.config.ts` starts the demo API on `127.0.0.1:8531`, serves `web/dist` and disables web enrichment/public ingestion/watcher. The Make target builds first and passes the Python path. Do not mistake a reused stale server for the just-edited implementation.
+
+6. For a new contributor, README documents `make bootstrap`, `npm ci` and local Compose. Bootstrap starts a database and applies migrations, so it is more than a dependency check. Integration writes require `TEST_DATABASE_URL` to name exactly `filings_analyst_test`. `make check` includes tests, compilation, golden-ID checks and dependency checks; integration tests require their disposable database setup.
+
+CI jobs are `test`, `web`, `e2e` and `image` in `.github/workflows/ci.yml`. Do not claim CI or deployment success from local checks. No fresh tests were run solely to reconstruct this document; new implementation verification belongs in its build-log entry.
+
+## 8. Staged build order
+
+1. **Recover and demonstrate:** retain the original prototype, this handoff and a clear feature checklist. Open the full prototype separately from the narrower actual app so both are reviewable.
+2. **Initial calendar increment:** implement typed Earnings/Economic views and stable demo data, watchlist/importance filters, navigation and honest live availability. This addresses the user's explicitly named feature while preserving the full scope. Then wire source-backed schedules and context in bounded follow-up increments.
+3. **Reader foundation:** exact filing/Item identity, ordered content, cited anchors and narrow/wide views. This unlocks dependable source actions everywhere else.
+4. **Search and Changes:** expose existing local retrieval/diffs; connect every result to the reader and generated summary to verification.
+5. **Financials, metrics and segments:** expose existing deterministic statement engine and extracted disclosure history; add table/cell evidence and real source-preserving exports.
+6. **Market chart and company detail:** OHLCV/provider contract, chart interactions and tested indicators, source-aware stats/valuation/performance; then ownership and Form 4 parsing. Isolate market context from answers.
+7. **News, events, filing briefs and calendar enrichment:** real source adapters, source/date status, verified briefs, watchlist context and source actions. Integrate current provider capabilities only after checking access and actual fields.
+8. **Personal research and delivery:** local notes/pins, actual exports; then accounts-backed alerts/reminders and configured delivery. Preserve the distinction between local preferences and background service behavior throughout.
+9. **Verified Grid and integrated acceptance:** fixed evidence-bound columns first, then bounded custom columns and export. Verify the whole navigation grammar, mobile pane behavior and cross-feature source identity.
+
+Independent work can proceed in the reader/search lane, statement/metrics lane and market/calendar adapter lane once contracts and shared-file ownership are fixed. Complete one reviewable vertical slice before expanding shared abstractions. No phase is a justification to replace missing live functionality with permanent demo fixtures.
+
+## 9. Definition of done
+
+A feature is complete when its real behavior works against its stated source, its demo fixture is clearly synthetic, unavailable/missing states are honest, every advertised action works, and tests cover meaningful user behavior. Demo-only increments must remain marked demo-only; a live-unavailable state preserves trust but does not complete the live feature.
+
+For each increment, record changed files/contracts, completed behavior, remaining gaps and actual validation. Test source identity across company changes; incompatible fiscal periods; absent data; slow/error responses; empty watchlists; keyboard and mobile navigation; safe links/text; and unwanted network/model invocation in demo mode. Use existing shared fixtures where Python and TypeScript must agree. Do not add implementation-mirroring tests to inflate counts.
+
+Before considering the full program complete, reconcile every unchecked row in section 4 against the app, verify calendar freshness and provider sources, prove real delivery/export behavior, and review accessibility/layout at desktop and mobile widths. Update README, `docs/SHIPPED.md`, decisions and provider/environment instructions in `docs/DEPLOY.md`; update production records only after a real deployment. Keep historical benchmark counts and deployment claims labeled with their original date and scope.
+
+## 10. Continuation log
+
+| Date | Increment | Completed | Validation / remaining work |
+|---|---|---|---|
+| 2026-09-07 | Handoff recovery | Located complete saved prototype, current React/FastAPI app, memory and failed original workflow; reconstructed this document | Read-only source audit before documentation write. Original section outputs were absent. Calendar implementation begins as a separate increment; no live-provider or deployment completion is claimed here. |
+| 2026-09-07 | Initial Calendar increment, local working tree | React Calendar tab with Earnings/Economic views, seven-day week overview and matching event list, watchlist/all-company and importance filters, upcoming/reported periods, browser-saved events, company selection and scoped research actions. Typed `GET /api/calendar` supplies 11 upcoming earnings, 8 supported reported quarters and 21 economic events. View state survives research navigation; week events move keyboard focus to details; phone shell overflow corrected. | Production build and regenerated OpenAPI types passed; 168 API tests, 191 frontend tests and all 10 Playwright browser tests passed. Desktop earnings/economic screens inspected in the browser. Live calendars remain unavailable with empty arrays; no real reminder delivery, live-provider connection or deployment is claimed. |
+
+### Resume after the initial Calendar increment
+
+The user confirmed: **full prototype in stages, starting with calendars**.
+The baseline inventory above records the state before this increment; this
+log is the update for Calendar. The full workspace is not complete.
+
+- API implementation: `api/calendar_schemas.py`, `api/services/calendar.py`,
+  `api/routes/calendar.py`; router registered in `api/main.py`. Financial
+  context reuses the existing demo company figures, with a separate
+  `context_period`. `revenue_yoy` is a fraction (0.05 means 5%), not a percent
+  value. Missing context and risk counts are null.
+- Frontend: `web/src/features/calendar/` and the Calendar tab in
+  `web/src/App.tsx`. `useCalendar` keys its cache by runtime mode and rejects
+  a source-mode mismatch. Error/unavailable views suppress cached event rows.
+  `viewState.ts` keeps the current calendar position while researching;
+  `savedEvents.ts` persists only event bookmarks. A research action changes
+  the console ticker before sending a normal question through the existing
+  pipeline, consuming the normal question allowance.
+- Verification: `tests/api/test_calendar_api.py`,
+  `web/tests/calendar.test.tsx`, `web/e2e/calendar.spec.ts`. The browser tests
+  cover week/list synchronization, economic filters, saved-event persistence,
+  request `context_ticker`, phone overflow and touch targets. The frontend
+  tests cover unavailable/error data suppression, growth fractions, UTC date
+  arithmetic across DST/leap/year boundaries, research return state and focus.
+- Reviewable local outputs: the original prototype runs on
+  `http://127.0.0.1:8590/filings-analyst-web.html` (`make prototype`), and the
+  updated built app was launched separately in demo mode on
+  `http://127.0.0.1:8532/`. These URLs require their local processes to remain
+  running. Existing development processes on 8530/5173 were not restarted.
+- Next calendar work: connect and verify real company-announcement and agency
+  schedule sources, with provenance, source timestamps, missing/failure
+  behavior and actual freshness checks. Do not copy the prototype's dates,
+  confirmation labels, previous readings or exposure mappings into live
+  mode. Then follow the reader/search/financials stages in section 8.
+- Reminder delivery, direct filing-reader exposure links, filing briefs and
+  the mixed Navigator calendar preview remain open. Current research buttons
+  ask the filing assistant; they do not pretend to open a complete reader or
+  an already generated brief. Changes are local and uncommitted at this log
+  entry; no cloud deployment, paid benchmark or new external account was run.

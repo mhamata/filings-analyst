@@ -17,6 +17,20 @@ The repository-root PDF is the original v1.0 product brief. The historical
 The current operating decisions are in
 [v1.2 decisions](docs/DECISIONS-v1.2.md); v1.2 wins where the records differ.
 
+The broader workspace build is tracked in the recovered
+[full-workspace handoff](docs/HANDOFF-full-workspace.md). Its reference is the
+[complete interactive prototype](docs/prototype/filings-analyst-web.html);
+run `make prototype` and open `http://127.0.0.1:8590/filings-analyst-web.html`.
+The prototype contains more features than the implemented app and uses
+synthetic data throughout.
+
+The React app now includes the first Calendar increment: earnings and economic
+views, week navigation, watchlist and importance filters, saved events, and
+company research actions. In demo mode it uses the prototype's fixed September
+6, 2026 reference date and explicitly synthetic schedule. Live calendar feeds
+are not connected yet and return an unavailable state. Saving an event stores
+a browser bookmark; it does not send a reminder.
+
 ## What is built
 
 - Explicit `demo`, `live`, and prerequisite-aware `auto` data modes. Live mode
