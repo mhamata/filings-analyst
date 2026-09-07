@@ -128,10 +128,20 @@ def _demo_economic() -> list[EconomicEvent]:
                   topic, description) in enumerate(_ECONOMIC)]
 
 
-def calendar_view(tickers: tuple[str, ...] | None = None) -> CalendarOut:
+def calendar_view(tickers: tuple[str, ...] | None = None, *, include_earnings: bool = True) -> CalendarOut:
     """Serve only the data allowed by the already resolved app trust mode."""
     if runtime.runtime_status().effective_mode is not runtime.AppMode.DEMO:
         today = datetime.now(ZoneInfo(CALENDAR_TIMEZONE)).date()
+        # An empty UI selection must not widen into default-company provider,
+        # indexed-filing or official-IR reads just to retain economic dates.
+        if not include_earnings:
+            economic, feeds = calendar_sources.economic_calendar(today)
+            healthy = bool(feeds) and all(feed.availability is runtime.Availability.HEALTHY for feed in feeds)
+            availability = (runtime.Availability.HEALTHY if healthy else runtime.Availability.DEGRADED if economic else runtime.Availability.UNAVAILABLE)
+            return CalendarOut(earnings=[], economic=economic, source="PUBLISHED ECONOMIC SCHEDULES",
+                availability=availability, is_synthetic=False, feeds=feeds,
+                message="Economic schedules only. No companies were requested for earnings; schedule rows do not establish published readings or company exposure.",
+                as_of=today, coverage_start=today - timedelta(days=7), coverage_end=today + timedelta(days=90))
         # Independent calendar providers remain useful when the filing database is down.
         symbols = tuple(sorted(set(tickers or calendar_earnings.DEFAULT_COMPANIES)))
         from api.services import calendar_announcements, calendar_company_ir
@@ -168,7 +178,7 @@ def calendar_view(tickers: tuple[str, ...] | None = None) -> CalendarOut:
             as_of=today, coverage_start=today - timedelta(days=7), coverage_end=today + timedelta(days=90),
         )
     return CalendarOut(
-        earnings=[event for event in _demo_earnings() if tickers is None or event.ticker in tickers], economic=_demo_economic(),
+        earnings=[event for event in _demo_earnings() if tickers is None or event.ticker in tickers] if include_earnings else [], economic=_demo_economic(),
         source="DEMO · SYNTHETIC", availability=runtime.Availability.HEALTHY,
         is_synthetic=True, as_of=DEMO_AS_OF,
         message=("Synthetic demo: dates, confirmation statuses, release times, financial figures, "
