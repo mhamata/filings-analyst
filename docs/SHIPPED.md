@@ -8,9 +8,9 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 The September 7 full-workspace continuation is recorded in detail in
 [HANDOFF-full-workspace.md](HANDOFF-full-workspace.md), including earlier source,
 calendar, reader, financials, chart, ownership, research and export increments.
-The latest backend passes 3,614 tests (integration directory excluded and one
+The latest backend passes 3,729 tests (integration directory excluded and one
 opt-in corpus-anchor test skipped), with all 165 golden IDs, compilation and
-dependency checks passing. All 868 interface tests, all 58 browser workflows
+dependency checks passing. All 904 interface tests, all 62 browser workflows
 and the current production web build pass; generated API types are current.
 CPI and Employment Situation read official BLS PDFs, reconcile six headline
 readings and supported priors against the dated narrative/tables, and expose
@@ -22,6 +22,12 @@ annual changes, prior comparisons and sampling uncertainty. Four actual PDFs
 verify current and December/January/February table layouts. Treasury's next
 refunding date is corroborated by its index and policy statement; an unstated
 future clock remains unverified. The live screens passed visual inspection.
+FOMC adds the latest two explicitly linked dated policy statements with both
+target-range endpoints and separately sourced prior comparisons. Ambiguous latest
+evidence is withheld; an unavailable or inconsistent prior degrades the comparison.
+Grid now selects any five watched companies, Financials retains display choices,
+and exact disclosure selections survive evidence visits with source revalidation.
+Mouse Watch and 320/390px phone search controls passed browser acceptance.
 Reader sentence selection preserves exact source offsets through Ask/Pin/Copy;
 Search highlights submitted literal terms, and individual Changes questions
 retain both exact filing identities, including one-sided heading matches.
@@ -35,13 +41,14 @@ All 581 LULU statement cells preserve their complete values, dates and source
 fields. Independent source/table/query reviews passed. See the
 [fiscal identity audit](FISCAL-IDENTITY-2026-09-07.md).
 
-The current local image `filings-analyst:retail-qa-20260907` builds and
-extracts/parses the exact official 38-page CPI, 39-page Employment and four
-seven-page Retail PDFs under
-Python 3.12.10 with network disabled, a read-only filesystem and source mounts.
-Its 14 checked backend/source/lock hashes and all five built web assets match
-the final workspace. The complete browser suite includes saved report reuse
-and sentence/wording research; clipboard capture and questions use isolated
+The current local image `filings-analyst:fomc-qa-20260907` verifies three actual
+Fed HTML sources and the six existing CPI/Employment/Retail PDF snapshots under
+Python 3.12.10 with network disabled and read-only source/filesystem mounts.
+Its 18 checked runtime/lock hashes and all five built web assets match the
+final workspace. The complete browser suite includes exact disclosure restoration,
+company comparison selection, financial view retention and both phone widths.
+The final single-card width adjustment additionally passed the production build
+and actual live visual inspection. Clipboard capture and questions use isolated
 demo contexts. The packaged check is local and offline, not a deployment.
 The ninth checkpoint separately
 passed 10 disposable-database tests and 30 read-only corpus-anchor checks; those
@@ -56,6 +63,10 @@ was not retrieved. No broader recovery or generation was run.
 
 | Date | Commit | Unit | Evidence |
 |---|---|---|---|
+| 2026-09-07 | `facf05e`, `e7d2aac` | Dated FOMC target ranges and sourced prior decisions | Fixed calendar and two published statements, both bounds and publication clocks; calendar/source ambiguity and incompatible priors fail closed; independent review, actual live API/UI and nine-source offline Linux package pass |
+| 2026-09-07 | `a22beca` | Exact disclosure navigation restoration | Historical filing/category/table, up to four comparison tables and value-view choices survive evidence visits; changed identities and synthetic/live contexts revalidate; focused and real browser checks pass |
+| 2026-09-07 | `1638087` | Grid company selection and Financials view retention | Choose any five watched companies without changing the watchlist; empty/cancel/removal handling and exact CSV/source identity; Financials display choices persist, with reviewed demo reset integration |
+| 2026-09-07 | `4b06b53` | Usable mouse Watch and narrow phone headers | Decorative keyboard hints no longer overlay Watch; search, full-width results and 44px actions work at 320/390px, with theme/density retained in Settings and shortcuts |
 | 2026-09-07 | `898c1c7`, `a96fa88`, `1388cf3` | Verified Census Retail Sales readings | Shared bounded agency reader; exact adjusted monthly totals, printed changes, same-release priors and uncertainty; four actual layouts, independent source review, live API/UI and six-PDF Linux package check pass |
 | 2026-09-07 | `b9f30b3` | Sentence selection, literal Search highlights and per-change questions | Original text/source offsets and saved pins survive company changes; both exact filings retained for wording questions; keyboard behavior, safe highlights and wide/phone browser acceptance pass |
 | 2026-09-07 | `ab22f22` | Verified next Treasury refunding date | Fixed index and its uniquely linked policy statement agree on November 4, 2026; future release clock remains absent, medium importance is editorial; conflicts/withdrawals are rejected; ordinary live source and calendar screen pass |

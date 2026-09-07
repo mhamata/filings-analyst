@@ -115,12 +115,13 @@ There is no HTML/feed substitution for a missing or invalid Census PDF.
 Only the current PDF is fetched in production; saved December, January and
 February sources are offline year-rollover fixtures, not a historical service.
 
-The September 7 local image `filings-analyst:retail-qa-20260907` passed all six
-actual PDF snapshots under Linux/Python 3.12.10 with network disabled, a
-read-only root, read-only PDF mounts, and no credentials or database. All 14
-checked backend/source/lock hashes and five web asset hashes matched the final
-workspace. This checks the packaged reader/parser and build; it is not a
-production deployment or acceptance of every future publisher layout.
+The September 7 local image `filings-analyst:fomc-qa-20260907` passed all six
+actual PDF snapshots and three actual FOMC HTML sources under Linux/Python
+3.12.10 with network disabled, a read-only root and source mounts, and no
+credentials or database. All 18 checked runtime/lock hashes and five final
+web asset hashes matched the workspace. This checks the packaged reader/parser
+and build; it is not a production deployment or acceptance of every future
+publisher layout.
 
 Treasury schedule reads are limited to the fixed most-recent-refunding index
 and its uniquely linked, same-host policy statement. Both must agree on the
@@ -128,6 +129,25 @@ next announcement date and identify the same current statement publication.
 An unstated future time stays absent even when the previous release has a
 clock. Conflicting, withdrawn or unsupported notices withhold that schedule
 entry; the source supplies neither economic readings nor a recurring rule.
+
+FOMC published readings use the fixed official meeting calendar at
+`https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm` and at most
+its two latest explicitly linked published policy Statement HTML pages.
+Calendar row date, year, Statement ownership and paired PDF identity must agree;
+an unrecognized latest row cannot silently promote an older statement. No
+redirects, alternate hosts, implementation notes, projections or complete
+archive are fetched. Reads are bounded to 750 KB for the calendar and 250 KB
+per statement, with two shared admission slots and bounded read times.
+
+Only an explicit adopted target range supplies both percent endpoints.
+Publication and decision dates remain separate from an effective date, which
+is absent unless that same statement prints it. Dissenting preferences and
+other policy-tool rates are excluded. An ambiguous latest selection or statement
+is unavailable; a missing or inconsistent preceding statement leaves the latest
+dated decision readable with a degraded, withheld comparison. Both endpoint
+changes must agree with the latest statement's printed action and any amount.
+Healthy responses alone are cached. This is a bounded decision snapshot view,
+not an observed market rate or a claim about the rate currently in force.
 
 ### How the workspace is served
 

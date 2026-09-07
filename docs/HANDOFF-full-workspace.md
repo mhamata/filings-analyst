@@ -66,22 +66,22 @@ Current source candidates are not a provider commitment. SEC-backed features sho
 
 ## 4. Full feature checklist and prototype anchors
 
-Current parity snapshot, September 7, 2026; this replaces the recovered baseline's unchecked inventory. **Complete locally** means the local workflow is implemented and verified, not that every external source or issuer is available. **Partial live** means the workflow exists but the stated source coverage or extraction bounds remain material; missing evidence stays unavailable. **Deferred optional** identifies staged integrations or interactions that were not functioning requirements of the saved prototype. None of these statuses declares the full program, corpus recovery or deployment complete.
+Current parity snapshot, September 7, 2026; this replaces the recovered baseline's unchecked inventory. **Complete locally** means the local workflow is implemented and verified, not that every external source or issuer is available. **Partial locally** means an identified interaction still needs implementation. **Partial live** means the workflow exists but the stated source coverage or extraction bounds remain material; missing evidence stays unavailable. **Deferred optional** identifies staged integrations or interactions that were not functioning requirements of the saved prototype. None of these statuses declares the full program, corpus recovery or deployment complete.
 
 Paths beginning `features/` are under `web/src/`. Prototype line anchors refer to the frozen HTML.
 
 | Status | Surface and implemented behavior | Prototype reference | Current implementation and remaining limit |
 |---|---|---|---|
-| Complete locally | Three-pane shell, command bar, Ask, theme/density, mobile pane switching and demo reset | Shell 338–474; `renderAll`, `setMobile`, `applyTheme` | `web/src/App.tsx`, `features/settings`, `state/`; reset preserves live/shared research, credentials, quota and protected pending conversations. |
+| Complete locally | Three-pane shell, command bar, Ask, theme/density, mobile pane switching and demo reset | Shell 338–474; `renderAll`, `setMobile`, `applyTheme` | `web/src/App.tsx`, `features/settings`, `state/`; 320/390px phone headers retain readable search and 44px controls. Appearance remains in Settings and keyboard shortcuts. Reset includes Financials/Grid choices and synthetic disclosure navigation, preserving live/shared research, credentials, quota and protected pending conversations. |
 | Partial live | Ask, report cards, evidence, source navigation, refusals and separate web background | `renderAnswer`, `renderEvidence`, `ask`, 1992 onward | `features/chat`, `report`, `webcard`, `evidence`; live generation requires configured access and available indexed evidence. Demo responses are explicitly synthetic. |
 | Complete locally | All six Report blueprints ask through the answer flow; latest completed report reopens for its verified company | `renderReportTab`, 1209 | `features/report-tab/ReportTab.tsx`, `fa/demo_data.py`; statement-specific reports, analytical review, two-company peer table and exact annual risk-heading comparison work in demo. Report retains the latest verified result for the selected company in the current conversation, with original request context identified when different. Explicitly saved answers retain full report data after clearing/reloading. Unknown companies/unsupported explicit periods cannot silently substitute another fixture. Live reports use the existing grounded pipeline. |
 | Complete locally | Command palette actions for views, Items, disclosures, chart and export; numbered workbench shortcuts | `COMMANDS`, 2030; keyboard 2186–2198 | `features/symbols/commands.ts`, `lib/hotkeys.ts`; shortcuts cover the current nine workbench tabs. |
-| Complete locally | Navigator Item shortcuts, mixed calendar preview, filing Open/Brief, watchlist overview/feed, pins, alerts and notes | `renderNav`, 1136; `renderAlertsNotes`, 1474 | `features/console/Navigator.tsx` and connected features; source coverage and on-demand Brief behavior are disclosed. |
+| Partial locally | Navigator Item shortcuts, mixed calendar preview, filing Open/Brief, watchlist overview/feed, pins, alerts and notes | `renderNav`, 1136; `renderAlertsNotes`, 1474 | `features/console/Navigator.tsx` and connected features; source coverage and on-demand Brief behavior are disclosed. Saved pins currently require the owning company's Notes & pins panel; the prototype's cross-company pin index is still missing. |
 | Partial live | Narrow/wide Reader, exact filing/document/Item identity, anchors and cited highlights, Item search, sentence and passage ask/pin/copy and comparison navigation | `ITEM_TITLES`, 1556; `fullItem`, 1575; `documentHTML`, 1608; `openDoc`, 1627 | `features/documents`, `api/services/documents.py`; one Reader moves between side pane and workbench, retaining exact source and Find state. Literal Find searches the available whole Item and navigates original blocks across pages; newer page/source intent cancels an older jump. Sentence selection preserves literal text offsets and source identity, supports keyboard navigation, and reopens from saved pins across company changes. Cached complete documents and partial indexed-passage fallbacks remain distinct. |
 | Partial live | Company/watchlist/all-indexed Search, form/Item filters, highlighted results and exact-source Open/Ask/Pin | `renderSearch`, 1178 | `features/documents/SearchTab.tsx`; safe literal highlights follow submitted terms/quoted phrases without modifying stored snippets or claiming synonym matches are literal. Searches the available local corpus, not every SEC filing or an unconnected external search service. |
 | Partial live | Exact latest/prior annual identities, added/removed/reworded/unchanged heading counts, show unchanged, source quotes and follow-up questions | `renderChanges`, 1190; reader redline 1612 | `features/changes`, `ReaderComparison.tsx`, `fa/deltas.py`; bounded heading comparison is labelled as such, not a complete redline or proof that an underlying business risk appeared/disappeared. Grounded summaries and individual wording questions retain both exact filing identities, including added/removed rows and historical Reader comparisons. Missing or conflicting pair identities disable the question. |
-| Partial live | Income/Balance/Cash flow, quarterly and annual+TTM, horizontal tables, cell evidence, derived/missing treatment, coverage, Report and CSV actions | `STMTS`, 1438; `renderFinancials`, 1450; `openFinCell`, 1463 | `features/financials`, `fa/statements.py`; all eleven demo companies share coherent books. Live cells require compatible tagged periods/units; unsupported EPS/share derivations stay missing. Filing tables opens source disclosures. The thirteenth checkpoint corrected issuer fiscal identity from source metadata: LULU Q2 FY2026 and NVIDIA Q2 FY2027 retain their different conventions, explicit questions enforce the requested period, and all 581 LULU cells preserve their complete numerical/source values. Unsupported fiscal identities remain exact-date labels. |
-| Partial live | Segment/KPI source history, Values/Share/Growth where supported, source drill-in and comparison matrix, native units, annual-only/discontinued examples | `segSeries`, 1631; `KPIS`, 1635; `renderSegments`, 1652 | `features/company-disclosures`; compare at most four exact filing tables and eight observed period keys. Versions and duration/instant bases stay separate: this does not promise eight consecutive quarters or inferred cross-filing restatements. Synthetic revenue groups close to shared books. |
+| Partial live | Income/Balance/Cash flow, quarterly and annual+TTM, horizontal tables, cell evidence, derived/missing treatment, coverage, Report and CSV actions | `STMTS`, 1438; `renderFinancials`, 1450; `openFinCell`, 1463 | `features/financials`, `fa/statements.py`; all eleven demo companies share coherent books. Live cells require compatible tagged periods/units; unsupported EPS/share derivations stay missing. Filing tables opens source disclosures. The thirteenth checkpoint corrected issuer fiscal identity from source metadata: LULU Q2 FY2026 and NVIDIA Q2 FY2027 retain their different conventions, explicit questions enforce the requested period, and all 581 LULU cells preserve their complete numerical/source values. Unsupported fiscal identities remain exact-date labels. Statement, period and scale choices survive workbench/company changes; exact cell-source selections remain local to their company and view. |
+| Partial live | Segment/KPI source history, Values/Share/Growth where supported, source drill-in and comparison matrix, native units, annual-only/discontinued examples | `segSeries`, 1631; `KPIS`, 1635; `renderSegments`, 1652 | `features/company-disclosures`; compare at most four exact filing tables and eight observed period keys. Versions and duration/instant bases stay separate: this does not promise eight consecutive quarters or inferred cross-filing restatements. Synthetic revenue groups close to shared books. Historical accession, category, exact table, comparison and value-view choices survive evidence visits; refreshed identities are revalidated before restoring. Live narrative-only KPIs are still missing: indexed Meta passages contain DAP, ad-impression growth and price-per-ad growth that the table-only extractor does not expose. |
 | Partial live | Nineteen metrics in six groups, Quarterly/TTM, YoY, sparklines, qualified watchlist ratio medians, definitions, evidence, flags and revenue-mix links | `METRICS`, 1311; `metricAt`, 1332; `renderMetrics`, 1376 | `features/company-metrics`; missing/incomparable filed inputs and incomplete peer populations are explained rather than substituted. |
 | Complete locally | Five chart styles, nine ranges, supported intervals, technical overlays/subpanes, compare, keyboard/crosshair inspection, log, filing/transaction markers, wide/fullscreen and compact Company chart | `RANGES`, 1825; indicators 1835–1840; `chartSVG`, 1848; toolbar 1906 | `features/charts`; shared settings, bounded OHLCV reads, explicit price adjustment, warm-up and source dates. Provider history and indexed event coverage constrain available intervals/markers. |
 | Complete locally | Company sections and quote extras: observed/retrieved times, day/52-week range positions, prior-20-session average/relative volume, beta, dated short interest, earnings range and ex-dividend/after-hours context | `renderCompany`, 1113; `quoteStats`, 1938; `renderCompanyExtras`, 1956 | `features/console/MarketOverview.tsx`, market service; quote/statistics/history timestamps are distinct. Missing currency, session history, release confirmation or observation times remain unavailable/qualified. |
@@ -89,11 +89,11 @@ Paths beginning `features/` are under `web/src/`. Prototype line anchors refer t
 | Partial live | Disclosed beneficial-holder summary with literal classes/footnotes and exact-row jump; sourced authorization, dividends, repurchases and share-count change | `ownership`, 1955; extras 1969 | `features/ownership`, ownership services; available proxy tables and direct financial disclosures are supported. A complete ranked 13F census and aggregate institutional/insider percentages are not asserted from partial holdings; remaining authorization needs an explicit source. |
 | Partial live | News/Events/Insiders panels, filters, dated publishers/source tiers, external bookmarks, Check against filings, actual 8-K Items and Form 4 transactions | `newsFor`, 1392; `ITEMS8K`, 1405; `renderCoPanel`, 1423 | `features/activity`; bounded provider metadata and available SEC sources. Article bodies are not scraped; headlines are external context, and awards/exercises are not relabelled purchases or sales. |
 | Partial live | Earnings week/list views, tracked/watchlist selection, estimates/ranges and source-backed confirmations, reported history, fiscal/context periods and source/Brief actions | `EARN`, 1667; `earningsRows`, 1668; `renderCalendar`, 1701 | `features/calendar`, `reported-earnings`; at most twenty selected companies, not whole-market coverage. Reported dates require printed release wording; otherwise SEC filing dates remain separately labelled. Per-metric evidence, strict growth streaks and lazy added-heading wording context are implemented. |
-| Partial live | Economic week/list and importance filters, known ET times, agency/source status, dated published readings and neutral filing mentions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | Official BEA/BLS/Census/Fed schedules, BEA GDP/Income/PCE snapshots, BLS CPI, DOL initial-claims, BLS Employment Situation and Census Retail Sales PDF readings are connected. Employment binds monthly payroll jobs and unemployment levels to printed month/year, seasonal adjustment and same-release revised priors; only PDF transport outages permit a clearly degraded feed fallback. CPI preserves four printed changes with their SA/NSA bases, explicit reference month/year, embargo and same-release prior comparisons; its feed is now a degraded transport-only fallback with missing years/priors kept absent. DOL readings preserve exact week-ending dates and prior revisions; its schedule covers explicit dated holiday exceptions only, with no inferred regular Thursdays. Michigan's next-notice and ISM annual-table adapters are implemented; ISM fetching currently encounters a publisher verification page. Ambiguous schedule clocks stay unverified with all-day export. Retail retains combined nominal monthly sales in USD, printed changes, uncertainty and same-release priors; only the current PDF is fetched, with no HTML fallback. Treasury has a corroborated next refunding date with future time unverified. Other prior/actual readings and broader schedule coverage remain limited. |
+| Partial live | Economic week/list and importance filters, known ET times, agency/source status, dated published readings and neutral filing mentions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | Official BEA/BLS/Census/Fed schedules, BEA GDP/Income/PCE snapshots, BLS CPI, DOL initial-claims, BLS Employment Situation and Census Retail Sales PDF readings are connected. Employment binds monthly payroll jobs and unemployment levels to printed month/year, seasonal adjustment and same-release revised priors; only PDF transport outages permit a clearly degraded feed fallback. CPI preserves four printed changes with their SA/NSA bases, explicit reference month/year, embargo and same-release prior comparisons; its feed is now a degraded transport-only fallback with missing years/priors kept absent. DOL readings preserve exact week-ending dates and prior revisions; its schedule covers explicit dated holiday exceptions only, with no inferred regular Thursdays. Michigan's next-notice and ISM annual-table adapters are implemented; ISM fetching currently encounters a publisher verification page. Ambiguous schedule clocks stay unverified with all-day export. Retail retains combined nominal monthly sales in USD, printed changes, uncertainty and same-release priors; only the current PDF is fetched, with no HTML fallback. Treasury has a corroborated next refunding date with future time unverified. FOMC reads its official calendar and latest two published policy statements, retaining both target-range bounds, dated publication and separately sourced prior decision. Unsupported latest evidence is withheld; a missing or incompatible prior degrades only the comparison. No effective date, market rate or complete history is inferred. PPI, Michigan sentiment, Housing starts, Durable goods and ISM Manufacturing/Services published readings remain missing. |
 | Complete locally | Prev/Today/Next, next event, selected week, mixed preview, event jump and company switch | `mondayOf`, 1699; `calendarPreview`, 1724; handlers 2099–2103 | `features/calendar/CalendarTab.tsx`, `CalendarPreview.tsx`; published readings and reported earnings remain reachable independently of upcoming schedule outages. |
 | Complete locally | Filing, risk-heading, watchlist-keyword and large insider-sale rule checks; source notices and calendar reminder downloads | `ALERT_DEFS`, 1473; reminder handler 2103 | `features/alerts`, `CalendarDownload.tsx`; checks establish a baseline and run while the app is open. Calendar files must be imported; their dates do not update automatically. |
 | Complete locally | Per-company notes, source-bound pins, complete saved answers/reports and external headline bookmarks; reopen/remove/copy, save/conflict state and memo export | `renderAlertsNotes`, 1474; `addPin`, 1990; notes handler 2175 | `features/research`, activity bookmarks; browser-local records retain company, source and creation time, with cross-tab record protection. Completed answers copy with citations or save immutable report tables, chart values, notes and source dependencies. Saved sources reopen independently of the old conversation; ambiguous, incomplete or conflicting source graphs stay readable with navigation unavailable. Notes and headlines remain distinct from filing evidence. |
-| Complete locally | Verified Grid with four source-backed columns, watchlist companies, filed/derived/heading cells, explicit withholding, evidence and CSV | `renderGrid`, 1202 | `features/grid`; first five watchlist companies are explicitly identified. Heading wording is not called a proven new risk; exports preserve source/formula context. |
+| Complete locally | Verified Grid with four source-backed columns, watchlist companies, filed/derived/heading cells, explicit withholding, evidence and CSV | `renderGrid`, 1202 | `features/grid`; choose up to five watched companies without changing the watchlist. Draft Apply/Cancel, intentional empty selection and removed-company reconciliation retain exact displayed/exported/source company identities. Choices survive workbench visits. Heading wording is not called a proven new risk; exports preserve source/formula context. |
 | Partial live | Exact-accession Brief actions in Navigator and reported-earnings history | `filings`, 695; `briefFor`, 953; handlers `data-brief` | `features/documents/FilingQuestions.tsx`, answer scope validation; on-demand grounded requests preserve the selected filing, including its exhibits. Demo shows explicitly fictional source excerpts, not a generated real-company brief. |
 | Complete locally | Conversation print/PDF with source references; financial/Grid/disclosure CSV and notes/pins memo export | Print CSS; `exportbtn`, 2143; `fincsv`, 2131; `gridcsv`, 2141 | Print/export helpers retain source metadata, formula dependencies, periods, units and missing states; CSV handles formula-like untrusted text. These are working exports rather than prototype toasts. |
 | Deferred optional | Closed-app/server monitoring, email/Slack delivery, accounts/cross-device research and automatic reminder updates | Delivery note in `renderAlertsNotes`; staged contract §5.5 | No external delivery/account integration is claimed. These need actual destinations, persistence, scheduling and authorization. |
@@ -1438,3 +1438,123 @@ Continue the existing full-workspace objective from the feature matrix.
 Broader source and indexed-corpus coverage remain bounded; this stage does
 not declare the full app finished. Preserve unavailable states and the
 pre-existing untracked `docs/handoff-full/` and `tmp/` drafts.
+
+
+### Seventeenth continuation checkpoint — September 7, 2026
+
+The full-workspace goal remains active. The earlier `.env` retry already
+recovered one LULU filing and 178 searchable passages; do not repeat that paid
+pilot. This stage uses public read-only Fed sources and local UI work.
+
+`facf05e` and `e7d2aac` add FOMC published decisions. The official calendar
+selects the latest two already-published Statement links, with exact owning
+meeting dates, year and paired PDF identity. Current official sources are
+`https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm`
+and `https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm`.
+Both adopted **3.50–3.75%**, published **14:00 EDT / 18:00 UTC** on their
+respective July 29 and June 17, 2026 decision dates. Effective dates remain
+null; no next-day rule or linked implementation-note date is imported. The
+July dissenters' preferred increase is not the adopted range.
+
+Each policy band is one reading with lower/upper endpoints. The prior has
+its own source and publication clock. Latest-source ambiguity is unavailable,
+never an older replacement. An unavailable prior or one inconsistent with
+the printed maintain/raise/lower action or amount withholds the comparison
+and degrades the result while preserving the verified latest decision. The
+calendar plus two statement reads are bounded, same-host and redirect-free.
+This is neither a current market rate nor a complete policy history. Only
+matching Fed decision/meeting schedule rows offer the FOMC shortcut; minutes,
+press conferences, other agencies and synthetic events do not.
+
+Independent acceptance passed 115 focused tests, ten malformed/conflicting
+source probes and seven endpoint-comparison cases. The actual saved calendar
+and both statements pass the offline service. Ordinary live HTTP and the
+updated :8533 API return healthy readings; the visible calendar switches
+between both decisions with the right dates, range, exact source and prior
+context. The single reading spans the available width. Questions remain 0/40.
+
+`a22beca` retains exact historical disclosure navigation: accession, category,
+table identity, original/comparison mode, up to four selected tables and
+Values/Share/Growth view. A bounded in-memory store keeps only selection
+identity, not source values. Refreshed document, period, table and evidence
+identities are checked before restoration; unsupported or changed selections
+show a prompt rather than substituting another filing. Synthetic/live and
+company contexts remain separate. The browser test opens both derived and
+input evidence, then returns to the selected historical table and comparison.
+
+`1638087` lets Grid choose up to five watched companies without editing the
+watchlist. Apply/Cancel, a deliberately empty choice and removed-company
+reconciliation preserve the displayed/exported source identities. Financials
+retains statement, period and scale choices across workbench/company visits;
+exact cell evidence remains local. Demo reset now reviews and resets those
+presentation choices and synthetic disclosure navigation, preserving live
+research, credentials, quota and protected pending conversations.
+
+`4b06b53` fixes two actual browser findings. Nested keyboard hints no longer
+cover the mouse Watch button. At 320 and 390 pixels, search remains at least
+130 pixels wide, results span the header, and Evidence/Settings/Help have
+44-pixel targets. Theme and density remain in Settings and keyboard shortcuts.
+The accessible app heading and desktop controls are preserved. Independent
+review and the actual phone screenshot accepted the final layout.
+
+Final checks: **3,729 backend tests passed**, one opt-in corpus-anchor skipped
+and the integration directory excluded; **904 interface tests**, all **62
+browser workflows**, **165 golden IDs**, generated API types, compilation and
+dependency checks passed. The production build passed after the final CSS-only
+single-card width adjustment; that adjustment was additionally inspected in
+the real live screen. The full browser/interface runs precede only that CSS
+rule. Questions and clipboard capture in browser acceptance use isolated demo
+contexts with a runtime guard. Earlier disposable-database and corpus-anchor
+suites were not rerun. No paid generated answer was used as acceptance.
+
+Final local image `filings-analyst:fomc-qa-20260907`,
+`sha256:45f9ab05b04044cdc0fa975e80522d644689b5135eb08c26fbbc767e359d1fc0`,
+built in 8.513 seconds. Its 4.308-second offline, read-only Linux/Python 3.12.10
+run passed the three actual FOMC HTML sources plus all six prior CPI,
+Employment and Retail PDF snapshots. No keys, envfile, database or network
+were present. All 18 checked runtime/lock hashes and five final web assets
+match the workspace. This supersedes the earlier Retail-only package proof
+and the intermediate FOMC image; it is not a deployment.
+
+Evidence: `/tmp/fomc-source-20260907-independent-review.md`,
+`/tmp/fomc-final-live-api-20260907.json`,
+`/tmp/fomc-backend-tests-20260907.log`,
+`/tmp/fomc-workspace-web-tests-complete-20260907.log`,
+`/tmp/fomc-workspace-web-build-final-20260907.log`,
+`/tmp/fomc-workspace-browser-complete-20260907.log`,
+`/tmp/mobile-header-search-20260907.png`,
+`/tmp/grid-company-choice-wide-20260907.png`,
+`/tmp/grid-company-choice-phone-20260907.png`, and
+`/tmp/fomc-linux-qa-20260907/RESULT.md`. The Grid phone screenshot predates
+the separate final header correction. Temporary evidence may be removed by
+the operating system; source-shaped fixtures and acceptance details are committed.
+
+Concrete next work, found by comparing the saved prototype and real sources:
+
+1. **Meta narrative operating metrics.** Table-only extraction misses indexed
+   prose KPIs. In accession `0001628280-26-050705`, primary document 15,
+   `meta-20260630.htm`, Item PI-2 passage 98231 supplies DAP **3.60 billion**
+   averaged over June 2026, ad-impression growth **14% y/y** in Q2 2026 and
+   average-price-per-ad growth **12% y/y** in Q2 2026. Passage 98228 repeats
+   the quarter growth observations. Add a bounded narrative observation lane
+   with literal quote, issuer, exact period/basis and source identity; do not
+   manufacture a table, infer unprinted boundaries or compute growth of growth.
+   Recognize narrative-only filing versions and preserve exact source navigation.
+   See `/tmp/filing-readiness-narrative-kpi-20260907.md` for the read-only audit.
+2. **Cross-company pin discovery.** Notes & pins currently filters to the
+   selected company. The prototype's Navigator pin index remains missing,
+   making a pin from another company hard to find. Retain the owning company
+   when offering to open saved research, or add a bounded cross-company index.
+3. **Remaining published series.** PPI, Michigan sentiment, Housing starts,
+   Durable goods and ISM Manufacturing/Services remain absent. The audit found
+   a PPI ordinary-source 403 and ISM publisher verification; do not bypass them.
+   Michigan's current/prior index values need verified publication/period
+   identity before adding a release snapshot. Existing schedules do not prove
+   actual readings. Broader live corpus and ownership coverage also remain bounded.
+
+Live :8533, demo :8532 and prototype :8590 remain available. The live process
+selects the `.env` key before settings import; never print credential values.
+No broad recovery, reembedding, Tier 2 work, new paid provider, notification or
+production deployment occurred. Preserve the pre-existing untracked
+`docs/handoff-full/` and `tmp/` drafts. Continue the full-workspace objective;
+this checkpoint does not declare the whole app finished.
