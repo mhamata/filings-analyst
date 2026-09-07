@@ -2399,3 +2399,71 @@ No new source adapter, paid provider, model call, ingestion, database mutation o
 deployment is introduced by this slice. Wider source/corpus coverage and remaining
 prototype work stay partial. Preserve historical checkpoints, including the PPI
 image's original scope, and pre-existing `docs/handoff-full/` and `tmp/`.
+
+
+### Twenty-fifth continuation checkpoint — September 7, 2026
+
+**Source-notice usability is implemented and verified locally; Robinhood KPI
+extraction is still undergoing independent review at this checkpoint.** This
+continues the full prototype goal rather than declaring the full build complete.
+
+Commit `6e68e6f` replaces the repeated calendar policy with one compact source
+status and a native Sources and coverage disclosure. Demo/synthetic status and
+live degraded/unavailable warnings remain visible before opening it. The full
+provider policy, exact coverage window, per-feed status, timestamps and safe
+source links remain accessible. The independent review caught an overly specific
+announcement link label; the final component retains neutral Original source
+because these links also include provider calendars and SEC search pages.
+
+The document reader now displays source integrity or indexed-passage limits in
+one short line, with the complete explanation in Coverage and reading details.
+Only identical coverage/message strings are deduplicated; different warnings
+remain. Synthetic documents retain an explicit warning. Reported earnings shows
+one visible filing-wide question-scope explanation, associated through accessible
+descriptions with every exhibit action group. Exact exhibit reading and filing
+question scope are unchanged.
+
+Validation: 1,108 UI tests across 74 files, TypeScript/build checks, and all 71
+browser scenarios passed. The new phone scenario opens/closes source details with
+Enter/Space and retains demo status and zero question use. Existing reported
+history outage, source reading, comparisons and calendar paging scenarios pass.
+The original focused run found an existing broad text selector matching both the
+new summary and hidden detail; it now asserts the exact always-visible limitation.
+Final assets are `index-COwuXmgY.js` and `index-DU91WkNG.css`. Logs:
+`/tmp/source-notices-ui-full-20260907.log`,
+`/tmp/source-notices-build-20260907.log`, and
+`/tmp/source-notices-browser-full-20260907.log`.
+
+Root also checked the actual live app on :8533. Calendar coverage is explicitly
+degraded, 13/15 sources available. Eighteen reported exhibits have one visible
+scope note and eighteen correctly described action groups. NVIDIA's exact August
+26 exhibit `q2fy27pr.htm`, accession `0001045810-26-000073`, opens with verified
+cached-source integrity and one copy of its normalization explanation. Expanding
+and closing that detail preserves the source. Returning to Calendar retains
+Reported, active META and Questions 0/40; page width and viewport are both 898px.
+`/tmp/source-notices-stage25-20260907/validation.json` records these checks.
+
+The original LULU credential retry remains successful, as recorded in
+`INGESTION-RECOVERY-result-LULU-retry-2026-09-07.json`: one document, 178 passages,
+one embedding dispatch, unrelated filings/facts unchanged. This continuation
+read that result; it did not repeat the paid run or expose credentials.
+
+Pending integration: branch `codex/hood-operating-metrics` in
+`/tmp/filings-hood-metrics-20260907` contains a bounded cached-DOM and indexed-text
+adapter for Funded Customers, Total Platform Assets, Net Deposits and Robinhood
+Gold Subscribers. Do not claim it is integrated until the review, actual bounded
+SQL selection, full backend checks and packaged replay below are complete.
+Independent source expectations and the475-chunk capture are in
+`/tmp/hood-metrics-source-20260907/`. Package scripts are prepared but not executed
+under `/tmp/source-notices-hood-linux-qa-20260907/`; their readiness guard remains
+closed until review acceptance. The Stage24 package remains the last verified
+image and does not contain the new Stage25 interface.
+
+Remaining feature audit: `/tmp/prototype-gap-stage25-20260907.md` identifies
+Microsoft source-bound Cloud/Azure/RPO narrative metrics and a Meta narrative
+history view. Microsoft source audit is in progress; no new parser is implied.
+ISM-authored current releases and a durable public listing are readable, but the
+publisher's explicit content-use notice requires a separate source/product
+decision before enabling a reusable connector. Its future-date calendar still
+redirects to SSO. No ISM connector, paid provider, deployment or corpus recovery
+was enabled. Preserve pre-existing `docs/handoff-full/` and `tmp/`.
