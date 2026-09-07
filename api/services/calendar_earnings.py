@@ -12,7 +12,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from api import runtime
 from api.calendar_schemas import CalendarFeedStatus, EarningsEvent
-from api.services import console
+from api.services import console, calendar_context
 from api.services.calendar_cache import cached_calendar_read
 from fa.present.safety import safe_https_url
 
@@ -89,40 +89,41 @@ def _financial_context(ticker: str) -> dict:
     if not primary_source:
         return {}
     period = primary_source.get("period")
-    # Overview has legacy zero defaults and independently chosen metric periods.
-    # Provenance distinguishes a filed zero from missing/mismatched figures.
-    # The existing overview uses calendar quarters, which differ from fiscal
-    # quarter names for issuers such as Micron. An exact end date is unambiguous.
+    # Every displayed metric keeps its own inputs; a revenue link cannot stand
+    # in for separately selected EPS or the two inputs of a YoY calculation.
     period_end = primary_source.get("period_end")
     cleaned = {"name": context.get("name"), "period": f"Quarter ended {period_end}" if period_end else period,
                "context_source_url": safe_https_url(primary_source.get("url")),
-               "context_source_name": primary_source.get("source") or "SEC XBRL"}
-    if revenue_source and revenue_source.get("period") == period:
-        cleaned["revenue_b"] = context.get("revenue_b")
-        if _has_comparable_revenue_history(ticker, period):
-            cleaned["revenue_yoy"] = context.get("revenue_yoy")
-    # EPS is not additive; legacy annual-minus-quarters EPS is not a filed quarter result.
-    if (eps_source and not eps_source.get("derived") and eps_source.get("period") == period
-            and eps_source.get("period_end") == period_end):
-        cleaned["eps"] = context.get("eps")
+               "context_source_name": primary_source.get("source") or "SEC XBRL", "context_evidence": []}
+    for key, source in (("revenue", revenue_source), ("eps", eps_source)):
+        if not source or source.get("period") != period or source.get("period_end") != period_end:
+            continue
+        # EPS is not additive; annual-minus-quarters EPS is not a filed result.
+        if key == "eps" and source.get("derived"):
+            continue
+        evidence = calendar_context.metric_evidence(source, key)
+        if source.get("unit") != {"revenue": "USD", "eps": "USD/shares"}[key]:
+            continue
+        value = _number(context.get("revenue_b" if key == "revenue" else key))
+        if evidence is not None and value is not None and calendar_context.matches_displayed_metric(evidence, value):
+            cleaned["revenue_b" if key == "revenue" else key] = value
+            cleaned["context_evidence"].append(evidence)
+    # Fiscal/date provenance replaces the obsolete five calendar-label regex.
+    # Calculate YoY and streak from one bounded snapshot, and attach them only
+    # when its current-revenue identity and value match the displayed context.
+    if revenue_source and period_end and "revenue_b" in cleaned:
+        growth = calendar_context.growth_context(ticker, period_end)
+        current_evidence = next(item for item in cleaned["context_evidence"] if item.metric == "revenue")
+        if current_evidence == growth.get("current_revenue_evidence") and cleaned["revenue_b"] == growth.get("current_revenue_b"):
+            cleaned.update({key: growth[key] for key in ("growth_streak", "growth_streak_basis", "growth_streak_note") if key in growth})
+            for key in ("growth_streak_evidence", "revenue_yoy_evidence"):
+                if growth.get(key):
+                    cleaned["context_evidence"].append(growth[key])
+            cleaned["revenue_yoy"] = _number(growth.get("revenue_yoy_value"))
+        else:
+            cleaned["growth_streak_basis"] = "unavailable"
+            cleaned["growth_streak_note"] = growth.get("growth_streak_note") if not growth.get("current_revenue_evidence") else "Revenue source versions changed between the context and history reads; growth comparisons are withheld until matching sources are available."
     return cleaned
-
-
-def _has_comparable_revenue_history(ticker: str, period: str) -> bool:
-    """Use the existing exact YoY only when its five observations are consecutive."""
-    try:
-        points = console.metric_series(ticker, "revenue")[-5:]
-    except (runtime.DataUnavailable, LookupError):
-        return False
-    if len(points) < 5 or points[-1].get("period") != period:
-        return False
-    quarters = []
-    for point in points:
-        match = re.fullmatch(r"Q([1-4]) (20\d{2})", point.get("period", ""))
-        if not match:
-            return False
-        quarters.append(int(match[2]) * 4 + int(match[1]) - 1)
-    return quarters == list(range(quarters[0], quarters[0] + 5)) and bool(points[0].get("value"))
 
 
 def earnings_calendar(tickers: tuple[str, ...], today: date) -> tuple[list[EarningsEvent], CalendarFeedStatus]:
@@ -155,7 +156,9 @@ def earnings_calendar(tickers: tuple[str, ...], today: date) -> tuple[list[Earni
             time="Time unannounced", fiscal_period="Period unannounced", status="expected",
             context_period=context.get("period"), revenue_b=_number(context.get("revenue_b")),
             revenue_yoy=_number(context.get("revenue_yoy")), eps=_number(context.get("eps")),
-            growth_streak=None, new_risks=None, expected_filings=None,
+            growth_streak=context.get("growth_streak"), new_risks=None, expected_filings=None,
+            growth_streak_basis=context.get("growth_streak_basis", "unavailable"), growth_streak_note=context.get("growth_streak_note"),
+            context_evidence=context.get("context_evidence", []),
             source_url=f"https://finance.yahoo.com/quote/{ticker}/", source_name="Yahoo Finance via yfinance",
             retrieved_at=checked_at,
             context_source_url=context.get("context_source_url"), context_source_name=context.get("context_source_name"),

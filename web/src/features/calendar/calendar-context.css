@@ -1,0 +1,6 @@
+.calendar-context-details { margin-top: 9px; color: var(--text-muted); font-size: 12px; line-height: 1.5; }
+.calendar-context-details summary { cursor: pointer; }
+.calendar-context-details section { margin-top: 12px; }
+.calendar-context-details h4 { margin: 0 0 4px; color: var(--text); }
+.calendar-context-details ul { margin: 8px 0; padding-left: 18px; }
+.calendar-context-details li { margin: 7px 0; overflow-wrap: anywhere; }

@@ -103,15 +103,57 @@ def test_legacy_subtracted_annual_eps_is_not_presented_as_a_filed_quarter(monkey
     assert earnings._financial_context("MSFT").get("eps") is None
 
 
-@pytest.mark.parametrize(("periods", "expected"), [
-    (["Q2 2025", "Q3 2025", "Q4 2025", "Q1 2026", "Q2 2026"], True),
-    (["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025", "Q2 2026"], False),
-    (["Q1 2026", "Q2 2026"], False),
-])
-def test_yoy_requires_five_consecutive_revenue_quarters(monkeypatch, periods, expected):
-    monkeypatch.setattr(earnings.console, "metric_series", lambda *_args: [{"period": period, "value": 1.0} for period in periods])
+def test_yoy_accepts_matching_fiscal_provenance_instead_of_calendar_label_parsing(monkeypatch):
+    from api.services import calendar_context
+    monkeypatch.setattr(runtime, "runtime_status", lambda: SimpleNamespace(live_ready=True))
+    source = {"period": "Q3 FY2026", "period_end": "2026-06-27", "unit": "USD", "sources": [{
+        "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000020/aapl.htm", "accession": "0000320193-26-000020",
+        "period_start": "2026-03-29", "period_end": "2026-06-27", "value": 109400000000.0, "concept": "us-gaap:Revenues"}]}
+    current = calendar_context.metric_evidence(source, "revenue")
+    yearly = calendar_context.metric_evidence({**source, "unit": "ratio", "derived": True, "formula": "current/prior-1"}, "revenue_yoy")
+    monkeypatch.setattr(calendar_context, "growth_context", lambda *_: {"current_revenue_evidence": current, "current_revenue_b": 109.4,
+        "revenue_yoy_evidence": yearly, "revenue_yoy_value": .16})
+    monkeypatch.setattr(earnings.console, "overview", lambda _: {"is_synthetic": False, "revenue_b": 109.4, "revenue_yoy": 99,
+        "metric_provenance": {"revenue": source, "revenue_yoy": {**source, "unit": "ratio", "derived": True, "formula": "current/prior-1"}}})
+    result = earnings._financial_context("AAPL")
+    assert (result["revenue_yoy"], [evidence.metric for evidence in result["context_evidence"]]) == (.16, ["revenue", "revenue_yoy"])
 
-    assert earnings._has_comparable_revenue_history("AAPL", "Q2 2026") is expected
+
+@pytest.mark.parametrize("mismatch", ["source", "value"])
+def test_growth_is_withheld_when_the_checked_revenue_snapshot_differs_from_displayed_context(monkeypatch, mismatch):
+    from api.services import calendar_context
+    monkeypatch.setattr(runtime, "runtime_status", lambda: SimpleNamespace(live_ready=True))
+    source = {"period": "Q2 FY2026", "period_end": "2026-06-30", "unit": "USD", "sources": [{
+        "url": "https://www.sec.gov/Archives/edgar/data/1/first.htm", "accession": "0000000001-26-000001",
+        "period_start": "2026-04-01", "period_end": "2026-06-30", "value": 100000000000.0, "concept": "us-gaap:Revenues"}]}
+    current = calendar_context.metric_evidence(source, "revenue")
+    if mismatch == "source":
+        current = current.model_copy(update={"sources": [current.sources[0].model_copy(update={"accession": "0000000001-26-000002"})]})
+    monkeypatch.setattr(calendar_context, "growth_context", lambda *_: {"current_revenue_evidence": current,
+        "current_revenue_b": 101 if mismatch == "value" else 100, "revenue_yoy_value": .2, "growth_streak": 8})
+    monkeypatch.setattr(earnings.console, "overview", lambda _: {"is_synthetic": False, "revenue_b": 100., "revenue_yoy": .2, "metric_provenance": {"revenue": source}})
+    result = earnings._financial_context("EX")
+    assert (result.get("revenue_yoy"), result.get("growth_streak"), result["growth_streak_basis"]) == (None, None, "unavailable")
+
+
+@pytest.mark.parametrize("metric,value,unit", [("eps", 1.0, "USD/shares"), ("revenue", 100000000000.0, "USD")])
+@pytest.mark.parametrize("mismatch", [None, "value", "date", "duration", "multiple_roots"])
+def test_displayed_quarter_metrics_must_match_their_source_root_value_dates_and_units(monkeypatch, metric, value, unit, mismatch):
+    from api.services import calendar_context
+    monkeypatch.setattr(runtime, "runtime_status", lambda: SimpleNamespace(live_ready=True))
+    monkeypatch.setattr(calendar_context, "growth_context", lambda *_: {})
+    source = {"period": "Q2 FY2026", "period_end": "2026-06-30", "unit": unit, "sources": [{
+        "id": "source", "url": "https://www.sec.gov/Archives/edgar/data/1/first.htm", "accession": "0000000001-26-000001",
+        "period_start": "2026-04-01", "period_end": "2026-06-30", "value": value, "unit": unit,
+        "concept": "us-gaap:EarningsPerShareDiluted" if metric == "eps" else "us-gaap:Revenues"}]}
+    display = value / 1e9 if metric == "revenue" else value
+    key = "revenue_b" if metric == "revenue" else metric
+    if mismatch == "value": display = 9 if metric == "eps" else 101
+    if mismatch == "date": source["sources"][0]["period_end"] = "2026-06-29"
+    if mismatch == "duration": source["sources"][0]["period_start"] = "2026-01-01"
+    if mismatch == "multiple_roots": source["sources"].append({**source["sources"][0], "id": "other-source"})
+    monkeypatch.setattr(earnings.console, "overview", lambda _: {"is_synthetic": False, key: display, "metric_provenance": {metric: source}})
+    assert earnings._financial_context("EX").get(key) == (display if mismatch is None else None)
 
 
 def test_a_missing_database_does_not_trigger_a_filing_context_read(monkeypatch):

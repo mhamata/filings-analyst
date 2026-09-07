@@ -4,12 +4,51 @@ from __future__ import annotations
 from datetime import date as CalendarDate, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, FiniteFloat
 
 from api.runtime import Availability
 
 EarningsTime = Literal["Before open", "After close", "Reported", "Time unannounced"]
 EarningsStatus = Literal["confirmed", "expected", "reported"]
+
+
+class CalendarFactSource(BaseModel):
+    id: str
+    concept: str | None
+    value: FiniteFloat | None
+    unit: str
+    period_start: str
+    period_end: str
+    filed_date: str
+    form: str | None
+    accession: str
+    source_url: str
+
+
+class CalendarDerivation(BaseModel):
+    id: str
+    concept: str | None
+    value: FiniteFloat
+    unit: str
+    period_start: str
+    period_end: str
+    derived: Literal[True] = True
+    derived_from: str | None
+    op: Literal["subtract"]
+    formula: str
+    inputs: list[str] = Field(max_length=8)
+
+
+class CalendarMetricEvidence(BaseModel):
+    metric: Literal["revenue", "eps", "revenue_yoy", "growth_streak"]
+    period: str
+    period_end: str
+    unit: str
+    formula: str | None
+    derived: bool
+    sources: list[CalendarFactSource] = Field(max_length=64)
+    derivations: list[CalendarDerivation] = Field(default_factory=list, max_length=32)
+    root_inputs: list[str] = Field(default_factory=list, max_length=32)
 
 
 class EarningsEvent(BaseModel):
@@ -34,6 +73,9 @@ class EarningsEvent(BaseModel):
     date_end: CalendarDate | None = Field(default=None, description="Last possible date when the provider publishes an earnings-date range.")
     context_source_url: str | None = None
     context_source_name: str | None = None
+    context_evidence: list[CalendarMetricEvidence] = Field(default_factory=list, max_length=4)
+    growth_streak_basis: Literal["exact", "at_least", "unavailable"] = "unavailable"
+    growth_streak_note: str | None = None
 
 
 class EconomicEvent(BaseModel):
