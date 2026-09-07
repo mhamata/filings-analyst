@@ -90,7 +90,7 @@ There is no consensus feed or complete historical release archive in this view.
 
 CPI uses the shared official PDF worker with the fixed
 `https://www.bls.gov/news.release/pdf/cpi.pdf` source. The worker accepts only
-the literal CPI, Employment or Retail source keys; the BLS compatibility
+the literal CPI, Employment, Retail, Housing or Durable Goods source keys; the BLS compatibility
 interface still accepts only its original two sources. Worker results retain
 their key and cross-source responses are rejected. CPI has the same 45-page/400,000-character
 bounds. Four national CPI-U readings retain monthly seasonally adjusted and
@@ -115,16 +115,46 @@ There is no HTML/feed substitution for a missing or invalid Census PDF.
 Only the current PDF is fetched in production; saved December, January and
 February sources are offline year-rollover fixtures, not a historical service.
 
-The September 7 local image `filings-analyst:meta-narrative-qa-20260907` passed
-225 actual indexed Meta rows, all six actual PDF snapshots and three actual
+Housing Starts and Durable Goods use the same worker and admission slot, with
+the fixed Census sources `https://www.census.gov/construction/nrc/pdf/newresconst.pdf`
+and `https://www.census.gov/manufacturing/m3/adv/pdf/durgd.pdf`. Each family has
+its own healthy-snapshot cache. Fully validated series identities, units and
+timezone-aware publication/retrieval clocks are required before a result enters
+that cache; invalid output becomes unavailable within the adapter's error boundary.
+Neither adapter substitutes a different page or feed.
+
+Housing exposes the national total starts rate, its printed monthly and annual
+percentage changes, revised prior rate and 90% sampling margins. Table 3a's
+thousands become whole housing units per year; this annual pace is distinct
+from Table 3b's actual monthly counts. Permits, completions and regional or
+building-size subsets are excluded. Current July, delayed January and May 2026
+sources pass offline extraction. The special December release covering two
+initial months remains explicitly unsupported.
+
+Durable Goods exposes total new orders and new orders excluding transportation,
+each with a monthly USD total, printed monthly change and same-table revised
+prior. Table 1's million-dollar precision is preserved. Values are net of
+cancellations, seasonally adjusted, not inflation adjusted, and exclude
+semiconductor manufacturing. Shipments, unfilled orders, inventories and
+unadjusted year-to-date changes are different series. The all-manufacturing
+revision note cannot supply a durable-only prior. Current July and delayed
+January 2026 sources pass offline extraction; the January rounded zero retains
+its published qualification. This survey does not establish a sampling interval.
+Both parsers bind the complete supported source layout and explanatory notes;
+unrecognized changes to units, adjustment or population withhold the snapshot.
+
+The September 7 local image `filings-analyst:census-housing-durable-qa-20260907` passed
+225 actual indexed Meta rows, twelve actual PDF cases and three actual
 FOMC HTML sources under Linux/Python
 3.12.10 with network disabled, a read-only root and source mounts, and no
-credentials or database. All 25 checked runtime/lock hashes and five final
+credentials or database. The PDF cases include eleven parsed snapshots and
+the correctly withheld exceptional combined-month Housing release.
+All 30 checked runtime/lock hashes and five final
 web asset hashes matched the workspace. This checks the packaged reader/parser
 and build; it is not a production deployment or acceptance of every future
 publisher layout.
 The image identity is
-`sha256:4389c7dea5bc81deb9b93f30a5a6c8f2580e690125721b0eedf79c8cb1ba2a5f`.
+`sha256:411e2e95b13e71f1888a8ff66e033f02fe11d940bb7d8d42df07bca19af7b3b8`.
 
 Meta narrative operating metrics read only existing indexed passages from at
 most 12 selected primary periodic filings. Each version requires a unique

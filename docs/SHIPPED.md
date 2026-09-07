@@ -8,9 +8,9 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 The September 7 full-workspace continuation is recorded in detail in
 [HANDOFF-full-workspace.md](HANDOFF-full-workspace.md), including earlier source,
 calendar, reader, financials, chart, ownership, research and export increments.
-The latest backend passes 3,806 tests (integration directory excluded and one
+The latest backend passes 4,079 tests (integration directory excluded and one
 opt-in corpus-anchor test skipped), with all 165 golden IDs, compilation and
-dependency checks passing. All 973 interface tests, all 64 browser workflows
+dependency checks passing. All 996 interface tests, all 66 browser workflows
 and the current production web build pass; generated API types are current.
 CPI and Employment Situation read official BLS PDFs, reconcile six headline
 readings and supported priors against the dated narrative/tables, and expose
@@ -37,6 +37,14 @@ Navigator finds saved pins across companies without changing the active company
 when opening evidence. Preference storage failures keep navigation usable, show
 save retries and preserve explicit reset intent. Conflicting pin values are
 rejected before normalization; original saved records remain untouched.
+Census Housing Starts now supplies the national annualized rate, printed
+monthly/yearly changes, revised prior and sampling margins. Durable Goods
+supplies exact monthly new-order totals and changes, both total and excluding
+transportation, with revised same-table priors. Independent source review,
+actual current/archive PDF extraction, live screens and wide/phone workflows
+passed. Unknown source qualifications withhold data; these are current snapshots,
+not complete archives. Search now restarts at page one when its company scope
+changes, preserving submitted filters and any separate unsent draft.
 Reader sentence selection preserves exact source offsets through Ask/Pin/Copy;
 Search highlights submitted literal terms, and individual Changes questions
 retain both exact filing identities, including one-sided heading matches.
@@ -50,13 +58,14 @@ All 581 LULU statement cells preserve their complete values, dates and source
 fields. Independent source/table/query reviews passed. See the
 [fiscal identity audit](FISCAL-IDENTITY-2026-09-07.md).
 
-The current local image `filings-analyst:meta-narrative-qa-20260907` verifies 225
-actual indexed Meta rows, three actual Fed HTML sources and the six existing
-CPI/Employment/Retail PDF snapshots under
+The current local image `filings-analyst:census-housing-durable-qa-20260907` verifies 225
+actual indexed Meta rows, three actual Fed HTML sources and twelve actual PDF
+cases: eleven accepted CPI/Employment/Retail/Housing/Durable snapshots and the
+correctly withheld special combined-month Housing release, under
 Python 3.12.10 with network disabled and read-only source/filesystem mounts.
-Its 25 checked runtime/lock hashes and all five built web assets match the
+Its 30 checked runtime/lock hashes and all five built web assets match the
 final workspace. Image identity is
-`sha256:4389c7dea5bc81deb9b93f30a5a6c8f2580e690125721b0eedf79c8cb1ba2a5f`.
+`sha256:411e2e95b13e71f1888a8ff66e033f02fe11d940bb7d8d42df07bca19af7b3b8`.
 The complete browser suite includes narrative metrics, historical exports,
 cross-company pins, exact disclosure restoration and both phone widths.
 Narrative browser fixtures are isolated synthetic contracts; actual extraction
@@ -76,6 +85,8 @@ was not retrieved. No broader recovery or generation was run.
 
 | Date | Commit | Unit | Evidence |
 |---|---|---|---|
+| 2026-09-07 | `0a992f6`, `a6e1271` | Verified Housing Starts and Durable Goods readings | Exact source units, publication/reference identities, revised priors and uncertainty; generic qualification and copied-model failures withhold; independent source review, actual live API/UI and twelve-PDF packaged proof pass |
+| 2026-09-07 | `e90603a` | Company-scope-aware Search pagination | Company/watchlist membership changes request page one before rendering; submitted filters and unsent draft retained, stale responses withheld; 12 focused interface tests and complete browser workflow pass |
 | 2026-09-07 | `886cb14`, `452a1b8` | Source-bound Meta narrative operating metrics | Bounded primary filing passages retain literal values, periods and source identities; 33 actual observations, two explicitly unavailable; independent source/UI review, live filing navigation, historical CSV and packaged replay pass |
 | 2026-09-07 | `0114c52` | Saved pins across companies | Navigator filter, pagination and exact source reopening; active company retained unless opening owner notes; conflicting raw values rejected before normalization, original records retained; wide/phone and reload workflows pass |
 | 2026-09-07 | `3d7f75e` | Recoverable browser preferences and reset intent | Storage failures no longer interrupt navigation; changed fields merge with validated records, explicit reset defaults survive initial read outages and retry; unknown records and credentials preserved |

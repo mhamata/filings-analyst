@@ -82,14 +82,14 @@ Paths beginning `features/` are under `web/src/`. Prototype line anchors refer t
 | Partial live | Exact latest/prior annual identities, added/removed/reworded/unchanged heading counts, show unchanged, source quotes and follow-up questions | `renderChanges`, 1190; reader redline 1612 | `features/changes`, `ReaderComparison.tsx`, `fa/deltas.py`; bounded heading comparison is labelled as such, not a complete redline or proof that an underlying business risk appeared/disappeared. Grounded summaries and individual wording questions retain both exact filing identities, including added/removed rows and historical Reader comparisons. Missing or conflicting pair identities disable the question. |
 | Partial live | Income/Balance/Cash flow, quarterly and annual+TTM, horizontal tables, cell evidence, derived/missing treatment, coverage, Report and CSV actions | `STMTS`, 1438; `renderFinancials`, 1450; `openFinCell`, 1463 | `features/financials`, `fa/statements.py`; all eleven demo companies share coherent books. Live cells require compatible tagged periods/units; unsupported EPS/share derivations stay missing. Filing tables opens source disclosures. The thirteenth checkpoint corrected issuer fiscal identity from source metadata: LULU Q2 FY2026 and NVIDIA Q2 FY2027 retain their different conventions, explicit questions enforce the requested period, and all 581 LULU cells preserve their complete numerical/source values. Unsupported fiscal identities remain exact-date labels. Statement, period and scale choices survive workbench/company changes; exact cell-source selections remain local to their company and view. |
 | Partial live | Segment/KPI source history, Values/Share/Growth where supported, source drill-in and comparison matrix, native units, annual-only/discontinued examples; bounded Meta narrative observations | `segSeries`, 1631; `KPIS`, 1635; `renderSegments`, 1652 | `features/company-disclosures`; compare at most four exact filing tables and eight observed period keys. Versions and duration/instant bases stay separate: this does not promise eight consecutive quarters or inferred cross-filing restatements. Synthetic revenue groups close to shared books. Historical selections survive evidence visits and are revalidated. `api/services/disclosure_meta.py` adds monthly-average DAP and separately reported quarterly/annual ad-impression and price-per-ad YoY changes from indexed Meta primary periodic filings, with literal quotes, exact sources and CSV. Ambiguous or unsupported clauses stay unavailable; other issuers' narrative KPIs and normalized cross-version comparisons remain outside this slice. |
-| Partial live | Nineteen metrics in six groups, Quarterly/TTM, YoY, sparklines, qualified watchlist ratio medians, definitions, evidence, flags and revenue-mix links | `METRICS`, 1311; `metricAt`, 1332; `renderMetrics`, 1376 | `features/company-metrics`; missing/incomparable filed inputs and incomplete peer populations are explained rather than substituted. |
+| Partial live | Nineteen metrics in six groups, Quarterly/TTM, YoY, sparklines, qualified watchlist ratio medians, definitions, evidence, flags and revenue-mix links | `METRICS`, 1311; `metricAt`, 1332; `renderMetrics`, 1376 | `features/company-metrics`; missing/incomparable filed inputs and incomplete peer populations are explained rather than substituted. The current median still considers only the first four other watched companies; expansion to the complete eligible watched population with explicit capacity/coverage is the next identified parity correction (checkpoint 19). |
 | Complete locally | Five chart styles, nine ranges, supported intervals, technical overlays/subpanes, compare, keyboard/crosshair inspection, log, filing/transaction markers, wide/fullscreen and compact Company chart | `RANGES`, 1825; indicators 1835–1840; `chartSVG`, 1848; toolbar 1906 | `features/charts`; shared settings, bounded OHLCV reads, explicit price adjustment, warm-up and source dates. Provider history and indexed event coverage constrain available intervals/markers. |
 | Complete locally | Company sections and quote extras: observed/retrieved times, day/52-week range positions, prior-20-session average/relative volume, beta, dated short interest, earnings range and ex-dividend/after-hours context | `renderCompany`, 1113; `quoteStats`, 1938; `renderCompanyExtras`, 1956 | `features/console/MarketOverview.tsx`, market service; quote/statistics/history timestamps are distinct. Missing currency, session history, release confirmation or observation times remain unavailable/qualified. |
 | Partial live | Source-aware valuation arithmetic, window returns and benchmark-relative percentage points | `valuationCite`, 1944; `performanceRows`, 1949 | `features/company-metrics/CompanyMetrics.tsx`; formulas retain price/filing inputs, currencies, dates and adjustment basis. Incompatible denominators or missing history are withheld; no targets or investment opinions. |
 | Partial live | Disclosed beneficial-holder summary with literal classes/footnotes and exact-row jump; sourced authorization, dividends, repurchases and share-count change | `ownership`, 1955; extras 1969 | `features/ownership`, ownership services; available proxy tables and direct financial disclosures are supported. A complete ranked 13F census and aggregate institutional/insider percentages are not asserted from partial holdings; remaining authorization needs an explicit source. |
 | Partial live | News/Events/Insiders panels, filters, dated publishers/source tiers, external bookmarks, Check against filings, actual 8-K Items and Form 4 transactions | `newsFor`, 1392; `ITEMS8K`, 1405; `renderCoPanel`, 1423 | `features/activity`; bounded provider metadata and available SEC sources. Article bodies are not scraped; headlines are external context, and awards/exercises are not relabelled purchases or sales. |
 | Partial live | Earnings week/list views, tracked/watchlist selection, estimates/ranges and source-backed confirmations, reported history, fiscal/context periods and source/Brief actions | `EARN`, 1667; `earningsRows`, 1668; `renderCalendar`, 1701 | `features/calendar`, `reported-earnings`; at most twenty selected companies, not whole-market coverage. Reported dates require printed release wording; otherwise SEC filing dates remain separately labelled. Per-metric evidence, strict growth streaks and lazy added-heading wording context are implemented. |
-| Partial live | Economic week/list and importance filters, known ET times, agency/source status, dated published readings and neutral filing mentions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | Official BEA/BLS/Census/Fed schedules, BEA GDP/Income/PCE snapshots, BLS CPI, DOL initial-claims, BLS Employment Situation and Census Retail Sales PDF readings are connected. Employment binds monthly payroll jobs and unemployment levels to printed month/year, seasonal adjustment and same-release revised priors; only PDF transport outages permit a clearly degraded feed fallback. CPI preserves four printed changes with their SA/NSA bases, explicit reference month/year, embargo and same-release prior comparisons; its feed is now a degraded transport-only fallback with missing years/priors kept absent. DOL readings preserve exact week-ending dates and prior revisions; its schedule covers explicit dated holiday exceptions only, with no inferred regular Thursdays. Michigan's next-notice and ISM annual-table adapters are implemented; ISM fetching currently encounters a publisher verification page. Ambiguous schedule clocks stay unverified with all-day export. Retail retains combined nominal monthly sales in USD, printed changes, uncertainty and same-release priors; only the current PDF is fetched, with no HTML fallback. Treasury has a corroborated next refunding date with future time unverified. FOMC reads its official calendar and latest two published policy statements, retaining both target-range bounds, dated publication and separately sourced prior decision. Unsupported latest evidence is withheld; a missing or incompatible prior degrades only the comparison. No effective date, market rate or complete history is inferred. PPI, Michigan sentiment, Housing starts, Durable goods and ISM Manufacturing/Services published readings remain missing. |
+| Partial live | Economic week/list and importance filters, known ET times, agency/source status, dated published readings and neutral filing mentions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | Official BEA/BLS/Census/Fed schedules, BEA GDP/Income/PCE snapshots, BLS CPI, DOL initial-claims, BLS Employment Situation and Census Retail Sales PDF readings are connected. Employment binds monthly payroll jobs and unemployment levels to printed month/year, seasonal adjustment and same-release revised priors; only PDF transport outages permit a clearly degraded feed fallback. CPI preserves four printed changes with their SA/NSA bases, explicit reference month/year, embargo and same-release prior comparisons; its feed is now a degraded transport-only fallback with missing years/priors kept absent. DOL readings preserve exact week-ending dates and prior revisions; its schedule covers explicit dated holiday exceptions only, with no inferred regular Thursdays. Michigan's next-notice and ISM annual-table adapters are implemented; ISM fetching currently encounters a publisher verification page. Ambiguous schedule clocks stay unverified with all-day export. Retail retains combined nominal monthly sales in USD, printed changes, uncertainty and same-release priors; only the current PDF is fetched, with no HTML fallback. Treasury has a corroborated next refunding date with future time unverified. FOMC reads its official calendar and latest two published policy statements, retaining both target-range bounds, dated publication and separately sourced prior decision. Unsupported latest evidence is withheld; a missing or incompatible prior degrades only the comparison. No effective date, market rate or complete history is inferred. Census Housing Starts now retains the national annualized rate, printed monthly/yearly changes, revised prior and sampling margins; actual monthly counts remain a separate series. Durable Goods retains monthly new-order totals and printed changes for total orders and orders excluding transportation, with exact same-table revised priors and source qualifications. Both read only fixed current PDFs, require complete supported source identities and withhold unknown layouts. PPI, Michigan sentiment and ISM Manufacturing/Services published readings remain missing. |
 | Complete locally | Prev/Today/Next, next event, selected week, mixed preview, event jump and company switch | `mondayOf`, 1699; `calendarPreview`, 1724; handlers 2099–2103 | `features/calendar/CalendarTab.tsx`, `CalendarPreview.tsx`; published readings and reported earnings remain reachable independently of upcoming schedule outages. |
 | Complete locally | Filing, risk-heading, watchlist-keyword and large insider-sale rule checks; source notices and calendar reminder downloads | `ALERT_DEFS`, 1473; reminder handler 2103 | `features/alerts`, `CalendarDownload.tsx`; checks establish a baseline and run while the app is open. Calendar files must be imported; their dates do not update automatically. |
 | Complete locally | Per-company notes, source-bound pins, complete saved answers/reports and external headline bookmarks; reopen/remove/copy, save/conflict state and memo export | `renderAlertsNotes`, 1474; `addPin`, 1990; notes handler 2175 | `features/research`, activity bookmarks; browser-local records retain company, source and creation time, with cross-tab record protection. Completed answers copy with citations or save immutable report tables, chart values, notes and source dependencies. Saved sources reopen independently of the old conversation; ambiguous, incomplete or conflicting source graphs stay readable with navigation unavailable. Notes and headlines remain distinct from filing evidence. |
@@ -1677,3 +1677,161 @@ Next work remains the missing published economic series identified in checkpoint
 narrative KPIs. No broader corpus recovery, paid generation or embedding, new
 provider purchase, database mutation, notification delivery or deployment is
 authorized by this checkpoint. Preserve `docs/handoff-full/` and `tmp/` drafts.
+
+### Nineteenth continuation checkpoint — September 7, 2026
+
+The full-workspace goal remains active. This stage adds two published Census
+families and corrects Search pagination when its company population changes.
+Commits are `0a992f6` (Census backend and contracts), `a6e1271` (calendar UI)
+and `e90603a` (Search scope). The completed one-filing LULU retry was not repeated.
+
+**Housing Starts.** The fixed official current New Residential Construction PDF
+binds the national total starts series to Table 3a, the headline paragraph,
+publication block and complete supported explanatory notes. July 2026 was
+published **August 18, 2026 at 08:30 EDT**. Its annualized rate is **1,239,000
+housing units/year**, compared with revised June **1,415,000**. Printed changes
+are **−12.4% month over month** with a **±9.5 percentage-point** sampling margin,
+and **−13.5% year over year**, with **±11.0 points**. Those are printed 90%
+sampling margins, not complete uncertainty intervals accounting for nonsampling
+error. The comparison-year rate is 1,432,000. Current PDF SHA-256 is
+`9f32a656726861715beb047b5d7cf9799c2b8089b8448a6c67a122db8dbee3d9`.
+
+Table 3a's thousands become whole housing units at the source's precision. The
+annual pace never becomes Table 3b's actual monthly count or an annualized
+percentage change. Permits, completions, regional and building-size subsets
+remain separate and excluded. Rounded level intervals corroborate the printed
+changes without replacing Census's calculation on unrounded estimates. Prior
+unrevised levels and prior-month percentage changes remain absent where not
+printed. Reference months do not establish exact survey observation dates.
+
+The actual January 2026 archive verifies delayed publication on March 12,
+year rollover, 1,487,000 starts versus revised December 1,387,000, and printed
+changes whose sampling intervals include zero. An actual May archive verifies
+its observed `May.` punctuation and June 16 publication without a speculative
+parser change. The special December 2025 release covering two initial months
+remains intentionally withheld. Runtime fetches only the current PDF; these
+archives are offline source fixtures, not complete historical coverage.
+
+**Durable Goods.** The fixed current advance M3 PDF binds total new orders and
+new orders excluding transportation to their own Table 1 rows, dated headings,
+seasonally adjusted columns, footnotes and narrative. July 2026 was published
+**August 26, 2026 at 08:30 EDT**. Total new orders are **$339.250 billion**, up
+**1.1%**, with revised June **$335.653 billion / +0.5%**. Excluding transportation,
+orders are **$223.066 billion**, up **0.4%**, with revised June **$222.095 billion /
++1.1%**. Native million-dollar table precision survives the headline's rounded
+billions. Current PDF SHA-256 is
+`b5530aa7b4a7e92f8d1d1fb7c080f4dfa2b25f10d1d082804cc8cf3b75b0d786`.
+
+These are nominal monthly flows, net of cancellations, seasonally adjusted and
+not inflation adjusted; new orders exclude semiconductor manufacturing.
+Shipments, unfilled orders, inventories, defense exclusions, core capital goods
+and unadjusted year-to-date growth cannot supply these readings. The source's
+all-manufacturing revision note cannot become a durable-only prior. This
+non-probability survey does not provide a measurable sampling error or confidence
+interval. The actual January archive verifies its delayed March 13 publication,
+year rollover and qualified rounded zero, which is neither missing nor exact
+equality. Only the current PDF is fetched in production.
+
+**Source review and service boundary.** Independent review reproduced late
+qualifications that the first parser drafts missed: changed dollar scale,
+seasonal adjustment, population and revisions. The accepted parsers bind their
+observed page roles and complete relevant note blocks, rejecting these clauses
+at existing page ends, inside supported sections and on additional pages. Root
+replayed the original Durable failures after the fixes; actual current and
+January documents still pass. Housing's independent reviewer accepted the
+corresponding fixes and source arithmetic.
+
+The shared worker retains its fixed-source allowlist, 2 MB / 45-page /
+400,000-character limits, single PDF admission slot and isolated process bounds.
+The two adapters have separate healthy-snapshot caches. Full nested model
+revalidation now occurs inside the error boundary, followed by exact family,
+series and source checks and aware publication ≤ retrieval ≤ verification
+clocks. Copied invalid values, invented survey boundaries or malformed clocks
+return a normal unavailable response, rather than healthy data or an HTTP 500.
+There is no alternate-source fallback for these Census PDFs.
+
+The Calendar shows both families, revised comparisons, measurement units,
+literal supporting text, distinct publication/retrieval clocks and a notice
+that the publisher replaces its current PDF. Only matching live Census schedule
+titles offer their family shortcut. Demo mode returns before any publisher
+read and keeps the new families explicitly unavailable. Actual live screen
+checks matched all seven readings and inspected both source excerpts and
+Last-Modified metadata. The owned demo and live preview processes were refreshed
+after their prior versions rejected the new family keys; both now return the
+correct mode-specific API response. Questions remained zero.
+
+**Search.** Pagination now belongs to the submitted search's normalized company
+population. A changed company or watchlist membership chooses offset zero
+before requesting or rendering results, while preserving submitted query,
+form and Item filters and any separate unsent draft. A mere reorder or unrelated
+active-company change does not reset the same search. Responses must match
+query, company population, filters, offset and page size before their source
+actions appear. Empty selection remains different from all companies.
+
+Final checks: **4,079 backend tests passed**, one opt-in corpus-anchor skipped
+and the integration directory excluded; **165 golden IDs**, compilation and
+dependency checks passed. All **996 interface tests across 68 files**, generated
+API types, TypeScript checks and production compilation passed. All **66 browser
+workflows passed** in the final 52.4-second run. The first assembled browser run
+passed 65 and exposed an inaccessible label lookup in the new Search test;
+using the actual named combobox fixed that selector without weakening behavior
+assertions. The focused rerun and clean complete rerun both passed. These browser
+fixtures are isolated synthetic contracts; current real source parsing and live
+display were separately verified. Wide and phone calendar views were inspected.
+Earlier disposable-database and read-only corpus-anchor suites were not rerun.
+
+Final local package `filings-analyst:census-housing-durable-qa-20260907`,
+`sha256:411e2e95b13e71f1888a8ff66e033f02fe11d940bb7d8d42df07bca19af7b3b8`,
+built in 9.944 seconds and passed its 7.381-second offline Linux/Python 3.12.10
+proof. All **30 runtime/lock hashes** and **five final web assets** match the
+workspace. The **12 actual PDF cases** comprise eleven accepted snapshots and
+the correctly withheld special December Housing release. Prior three FOMC HTML
+sources and 225 indexed Meta rows also pass, retaining 33 exact observations,
+31 available and two unavailable. The run had no network, credentials or
+database and used read-only mounts. It supersedes checkpoint 18's package proof;
+it is not a deployment.
+
+Evidence: `/tmp/housing-source-20260907-audit.md`,
+`/tmp/durable-source-20260907-audit.md`,
+`/tmp/census-final-live-api-20260907.json`,
+`/tmp/census-housing-durable-backend-tests-20260907.log`,
+`/tmp/census-search-ui-complete-20260907.log`,
+`/tmp/census-search-browser-final-20260907.log`,
+`/tmp/census-search-web-build-20260907.log`,
+`/tmp/census-readings-wide-20260907.png`,
+`/tmp/census-readings-phone-20260907.png` and
+`/tmp/census-housing-durable-linux-qa-20260907/RESULT.md`.
+Temporary artifacts may be removed by the operating system; source-shaped
+fixtures and regression tests are committed.
+
+**Next concrete parity correction: the Metrics peer population.** The saved
+prototype computes its ratio medians across all other eligible watched
+companies. The current `CompanyMetrics.tsx`, route and `metrics_view` truncate
+that population to four. A picker for four companies would not close this gap.
+The reviewed next implementation should evaluate all watched peers up to an
+explicit 20-peer capacity, visibly count omitted or unassessed companies above
+that capacity, and retain per-metric eligibility, original source bundles and
+the 45-day fiscal-period rule. Deduplicate verified issuer identities so share
+classes cannot overweight the median. Missing sources and invalid denominators
+must never become zero-valued observations.
+
+Before increasing the population, split a reusable statement snapshot from
+Financials' unused disclosure reads and eager trailing-column presentation.
+`FinancialValueBuilder` already calculates required trailing values; an offline
+comparison preserved values and source bundles across 54 cases without the
+eager presentation work. Reuse snapshots briefly with runtime identity in the
+key and fresh builders; bound global loading, queued work and request deadlines
+instead of multiplying a per-request executor. Keep normal Financials disclosure
+behavior intact. Regressions should prove a fifth eligible peer changes the
+median, valid zero survives, duplicate issuers do not count twice, quarterly/TTM
+and Q4 evidence stay identical, and overlapping requests respect shared limits.
+No Metrics implementation was changed during checkpoint 19.
+
+PPI, Michigan sentiment and ISM Manufacturing/Services published readings remain
+open; prior ordinary PPI/ISM source failures are not authorization to bypass
+publisher access controls. Broader live filing coverage and other issuers'
+narrative metrics also remain partial. Demo :8532, live :8533 and the recovered
+prototype :8590 remain available. No broader corpus recovery, reembedding, paid
+generation, new provider purchase, database mutation, notification or production
+deployment ran in this stage. Preserve pre-existing `docs/handoff-full/` and
+`tmp/` drafts. Continue the full-workspace goal; this checkpoint is not completion.
