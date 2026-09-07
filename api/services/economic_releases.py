@@ -142,6 +142,32 @@ def _cpi_live() -> EconomicReleasesOut:
         availability=runtime.Availability.HEALTHY, notes=[])
 
 
+@cached_calendar_read(lambda result: result.availability is runtime.Availability.HEALTHY, maxsize=1)
+def _retail_live() -> EconomicReleasesOut:
+    from api.services import economic_retail_pdf as pdf
+    from api.services import economic_retail_pdf_reader as reader
+
+    # The public HTML does not establish the PDF's exact clock and table
+    # precision. A missing or invalid PDF cannot be replaced by that summary.
+    try:
+        document = reader.read_retail_pdf()
+        release = pdf.parse_retail_pdf(document, now=datetime.now(timezone.utc))
+        if (release.family != "retail_sales" or release.publication_basis != "official_release"
+                or release.vintage != "release_snapshot" or release.source_url != reader.RETAIL_PDF_URL
+                or release.reference_period_basis != "reference_month" or release.estimate_stage != "advance"):
+            raise ValueError("The Census parser did not preserve its source identity.")
+        records, notes = [release], []
+    except Exception:
+        records, notes = [], ["The official Census PDF was unavailable or its publication, adjusted tables, headline and revision qualifications could not be verified within the source limits. No other source was substituted."]
+    return EconomicReleasesOut(family="retail_sales", releases=records,
+        source="U.S. Census Bureau · Advance Monthly Retail Trade PDF", source_url=reader.RETAIL_PDF_URL,
+        is_synthetic=False, checked_at=datetime.now(timezone.utc),
+        availability=runtime.Availability.HEALTHY if records else runtime.Availability.UNAVAILABLE,
+        message="Readings come from the latest available official Census PDF: nominal adjusted retail-and-food-services monthly sales, monthly change and change from the same month one year earlier. Printed uncertainty and prior revision status remain attached. No consensus forecasts are supplied.",
+        coverage_note="One latest PDF snapshot of the combined retail-and-food-services total, not a complete historical archive or latest revised time series. Dollar totals are monthly, not annualized, and are adjusted for seasonal variation and holiday/trading-day differences but not price changes. The reference month does not supply exact survey observation dates.",
+        notes=notes)
+
+
 @cached_calendar_read(lambda result: result[1] is None, maxsize=1)
 def _current_index():
     try:
@@ -232,4 +258,6 @@ def economic_releases_view(family: str) -> EconomicReleasesOut:
         return _claims_live()
     if family == "employment":
         return _employment_live()
+    if family == "retail_sales":
+        return _retail_live()
     return _live(family)

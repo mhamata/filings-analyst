@@ -6,9 +6,9 @@ from pydantic import BaseModel, Field, FiniteFloat, model_validator
 
 from api.runtime import Availability
 
-ReleaseFamily = Literal["gdp", "personal_income", "cpi", "jobless_claims", "employment"]
+ReleaseFamily = Literal["gdp", "personal_income", "cpi", "jobless_claims", "employment", "retail_sales"]
 EstimateStage = Literal["advance", "second", "third", "monthly_release", "weekly_release", "other"]
-ChangeBasis = Literal["annualized_qoq", "mom", "yoy", "weekly_level", "four_week_average", "monthly_level"]
+ChangeBasis = Literal["annualized_qoq", "mom", "yoy", "weekly_level", "four_week_average", "monthly_level", "monthly_total"]
 
 
 class EconomicComparison(BaseModel):
@@ -22,7 +22,7 @@ class EconomicReading(BaseModel):
     id: str
     label: str
     value: FiniteFloat | None = None
-    unit: Literal["percent", "claims", "jobs"] = "percent"
+    unit: Literal["percent", "claims", "jobs", "USD"] = "percent"
     change_basis: ChangeBasis
     seasonal_adjustment: Literal["seasonally_adjusted", "not_seasonally_adjusted", "unspecified"] = "unspecified"
     prior_period: EconomicComparison | None = None
@@ -33,7 +33,7 @@ class EconomicReading(BaseModel):
     reason: str | None = None
 
     @model_validator(mode="after")
-    def preserve_employment_measure_units(self):
+    def preserve_monthly_measure_units(self):
         # Payroll changes count jobs. An unemployment rate is a level,
         # not the percentage change in that count or a change in the rate.
         if self.unit == "jobs":
@@ -44,6 +44,15 @@ class EconomicReading(BaseModel):
                 raise ValueError("Monthly payroll changes require whole job counts.")
         if self.change_basis == "monthly_level" and self.unit != "percent":
             raise ValueError("A monthly unemployment rate level must use percent.")
+        # Retail sales totals are nominal dollars for one month. Keep them
+        # distinct from both monthly percentage changes and annualized totals.
+        if (self.change_basis == "monthly_total") != (self.unit == "USD"):
+            raise ValueError("Monthly sales totals require USD, separate from percentage changes.")
+        if self.unit == "USD":
+            totals = [self.value] + [comparison.value for comparison in (
+                self.prior_period, self.prior_estimate, self.prior_period_unrevised) if comparison]
+            if any(value is not None and (value < 0 or not float(value).is_integer()) for value in totals):
+                raise ValueError("Monthly sales totals require nonnegative whole dollars.")
         return self
 
 
@@ -76,7 +85,9 @@ class EconomicRelease(BaseModel):
         # weaken the existing exact-period contract for dated release pages.
         weekly = self.reference_period_basis == "week_ending"
         monthly_reference = self.reference_period_basis == "reference_month"
-        if monthly_reference and (self.family not in ("employment", "cpi") or self.estimate_stage != "monthly_release"
+        supported_monthly_reference = ((self.family in ("employment", "cpi") and self.estimate_stage == "monthly_release")
+                                       or (self.family == "retail_sales" and self.estimate_stage == "advance"))
+        if monthly_reference and (not supported_monthly_reference
                                   or self.reference_period_start is not None or self.reference_period_end is not None):
             raise ValueError("Survey reference months do not establish exact observation boundaries.")
         if weekly and (self.reference_period_start is not None or self.reference_period_end is None
