@@ -26,6 +26,9 @@ const data: OwnershipOut = {
     context: "Shares outstanding at January 2, 2026. Holder dates may differ.", footnotes: "(1) Vanguard as of June 30, 2025. BlackRock as of December 31, 2023.", can_read: true, limited: false }],
 };
 const ready = (value = data) => ({ data: value, isLoading: false, isError: false, error: null, refetch: vi.fn() });
+const holder = { id: "holder-row-1", disclosure_id: "OT1", row_index: 1, holder_name_as_printed: "Vanguard (1)",
+  share_class_as_printed: "Common Stock", interest_label_as_printed: "Percent of Common Stock", shares_as_printed: "1,415,826,462",
+  ownership_as_printed: "9.63%", footnote_markers: ["(1)"], observation_text: "as of June 30, 2025" };
 
 beforeEach(() => {
   query.mockReturnValue(ready()); useEvidenceStore.setState({ bundle: null });
@@ -109,4 +112,67 @@ describe("ownership number presentation", () => {
   it("preserves a genuine zero dollar amount", () => expect(ownershipValue({ ...data.metrics[0], value: 0 })).toBe("$0"));
   it("converts a ratio to a percentage exactly once", () => expect(ownershipValue({ ...data.metrics[0], value: -.04028942, unit: "ratio" })).toBe("-4.03%"));
   it("withholds nonfinite numerical values", () => expect(ownershipValue({ ...data.metrics[0], value: Infinity })).toBe("Unavailable"));
+});
+
+describe("disclosed beneficial holder summary", () => {
+  it("preserves the printed interest and its holder-specific observation date", () => {
+    query.mockReturnValue(ready({ ...data, holders: [holder] }));
+    render(<CompanyOwnership ticker="AAPL" />);
+    const summary = screen.getByRole("region", { name: "Disclosed beneficial holders" });
+    expect(summary).toHaveTextContent("9.63%");
+    expect(summary).toHaveTextContent("as of June 30, 2025");
+    expect(summary).not.toHaveTextContent("as of January 2, 2026");
+  });
+  it("opens and focuses the exact printed row without starting a question", () => {
+    query.mockReturnValue(ready({ ...data, holders: [holder] }));
+    render(<CompanyOwnership ticker="AAPL" />);
+    fireEvent.click(screen.getByRole("button", { name: "Show exact source row" }));
+    const sourceTable = screen.getByRole("region", { name: `${data.disclosures[0].title} source table` });
+    const row = within(sourceTable).getByText("Vanguard (1)").closest("tr")!;
+    expect(row).toBeVisible();
+    expect(row).toHaveFocus();
+    expect(useChatStore.getState().questionsAsked).toBe(0);
+  });
+  it("keeps less-than qualifiers and voting-power labels instead of implying ordinary ownership", () => {
+    query.mockReturnValue(ready({ ...data, holders: [{ ...holder, ownership_as_printed: "<1%", interest_label_as_printed: "Percent of voting power", shares_as_printed: null }] }));
+    render(<CompanyOwnership ticker="AAPL" />);
+    const summary = screen.getByRole("region", { name: "Disclosed beneficial holders" });
+    expect(summary).toHaveTextContent("<1%");
+    expect(summary).toHaveTextContent("Percent of voting power");
+    expect(summary).toHaveTextContent("Shares as printed: Not summarized");
+  });
+  it("does not replace an unknown holder date with the table-wide date", () => {
+    query.mockReturnValue(ready({ ...data, holders: [{ ...holder, observation_text: null }] }));
+    render(<CompanyOwnership ticker="AAPL" />);
+    expect(screen.getByRole("region", { name: "Disclosed beneficial holders" })).toHaveTextContent("Holder-specific date: see source footnotes.");
+  });
+  it("withholds an orphaned holder summary instead of jumping to another source row", () => {
+    query.mockReturnValue(ready({ ...data, holders: [{ ...holder, row_index: 99 }] }));
+    render(<CompanyOwnership ticker="AAPL" />);
+    expect(screen.queryByRole("button", { name: "Show exact source row" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Disclosed beneficial holders" })).toHaveTextContent("No holder rows could be summarized");
+  });
+  it("starts with six source rows and expands in source order", () => {
+    query.mockReturnValue(ready({ ...data, holders: Array.from({ length: 8 }, (_, index) => ({ ...holder, id: `holder-${index}`, holder_name_as_printed: `Example holder ${index + 1}` })) }));
+    render(<CompanyOwnership ticker="AAPL" />);
+    expect(screen.getAllByRole("button", { name: "Show exact source row" })).toHaveLength(6);
+    fireEvent.click(screen.getByRole("button", { name: "Show all 8 summarized holder rows" }));
+    expect(screen.getAllByRole("button", { name: "Show exact source row" })).toHaveLength(8);
+    expect(screen.getByRole("region", { name: "Disclosed beneficial holders" })).toHaveTextContent("source order, not a 13F ranking");
+  });
+  it("keeps summary limitations visible while the original source tables remain available", () => {
+    query.mockReturnValue(ready({ ...data, holders: [], holder_notes: ["Class-specific columns could not be summarized unambiguously."] }));
+    render(<CompanyOwnership ticker="AAPL" />);
+    expect(screen.getByText("Class-specific columns could not be summarized unambiguously.")).toBeVisible();
+    expect(screen.getByText(data.disclosures[0].title, { selector: "summary" })).toBeVisible();
+  });
+  it("labels synthetic source dates and offers no invented SEC or indexed reader link", () => {
+    query.mockReturnValue(ready({ ...data, is_synthetic: true, source: "DEMO · SYNTHETIC OWNERSHIP", holders: [holder], disclosures: [{ ...data.disclosures[0], source_url: null, can_read: false }] }));
+    render(<CompanyOwnership ticker="AAPL" />);
+    fireEvent.click(screen.getByRole("button", { name: "Show exact source row" }));
+    expect(screen.getByText(/Synthetic filing example · dated/)).toBeVisible();
+    expect(screen.getByText(/Fixed synthetic example reference:/)).toBeVisible();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Read exact DEF 14A" })).not.toBeInTheDocument();
+  });
 });

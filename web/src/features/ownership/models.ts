@@ -6,14 +6,20 @@ export interface OwnershipMetric {
   period_label: string | null; period_end: string | null; evidence_id: string | null; reason: string | null;
 }
 export interface OwnershipDisclosure {
-  id: string; title: string; form: string; accession: string; filed: string; source_url: string;
+  id: string; title: string; form: string; accession: string; filed: string; source_url: string | null;
   source_fetched_at: string; as_of_text: string; currency: string | null; rows: string[][]; colspans: number[][];
   rowspans: number[][]; header_cells: boolean[][]; context: string; footnotes: string; can_read: boolean; limited: boolean;
+}
+export interface DisclosedHolder {
+  id: string; disclosure_id: string; row_index: number; holder_name_as_printed: string;
+  share_class_as_printed: string | null; interest_label_as_printed: string; shares_as_printed: string | null;
+  ownership_as_printed: string | null; footnote_markers: string[]; observation_text: string | null;
 }
 export interface OwnershipOut {
   ticker: string; company: string; cik: number | null; source: string; is_synthetic: boolean;
   availability: "healthy" | "degraded" | "unavailable"; message: string; checked_at: string;
   metrics: OwnershipMetric[]; disclosures: OwnershipDisclosure[]; citations: Citation[]; notes: string[];
+  holders?: DisclosedHolder[]; holder_notes?: string[];
 }
 
 export function ownershipValue(metric: OwnershipMetric): string {

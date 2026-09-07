@@ -8,12 +8,13 @@ import warnings
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
-from bs4 import BeautifulSoup, XMLParsedAsHTMLWarning
+from bs4 import BeautifulSoup, CData, NavigableString, XMLParsedAsHTMLWarning
 
 from api import runtime
 from api.ownership_schemas import OwnershipDisclosure, OwnershipMetric, OwnershipOut
 from api.services import activity, activity_sources, documents, financials
 from api.services.calendar_cache import cached_calendar_read
+from api.services.ownership_holders import disclosed_holders
 from fa import facts, statements
 from fa.edgar_client import EdgarClient
 
@@ -41,7 +42,8 @@ def _empty_metrics() -> list[OwnershipMetric]:
 def _complete_quarters(rows: list[dict]) -> bool:
     ordered = sorted(rows, key=lambda row: row["end_date"])
     return (len(ordered) == 4 and all(row["start_date"] and 60 <= (row["end_date"] - row["start_date"]).days <= 110 for row in ordered)
-            and all(0 <= (right["start_date"] - left["end_date"]).days <= 1 for left, right in zip(ordered, ordered[1:]))
+            # Source dates are inclusive: a shared boundary day overlaps.
+            and all((right["start_date"] - left["end_date"]).days == 1 for left, right in zip(ordered, ordered[1:]))
             and 350 <= (ordered[-1]["end_date"] - ordered[0]["start_date"]).days <= 380)
 
 
@@ -179,6 +181,20 @@ def disclosure_candidates(payload: dict, cik: int) -> list[dict]:
     return list(selected.values())
 
 
+def _source_text_positions(soup) -> tuple[str, dict[int, tuple[int, int]]]:
+    """Index physical text nodes so identical tables keep separate context."""
+    parts, positions, offset = [], {}, 0
+    for node in soup.descendants:
+        if type(node) not in (NavigableString, CData) or not node.strip():
+            continue
+        text = str(node).strip()
+        start = offset + (1 if parts else 0)
+        positions[id(node)] = (start, start+len(text))
+        parts.append(text)
+        offset = start+len(text)
+    return " ".join(parts), positions
+
+
 def extract_disclosures(content: bytes, source: dict, fetched_at: datetime, can_read: bool) -> list[OwnershipDisclosure]:
     # SEC inline-XBRL documents are served as HTML even when an XML declaration is present.
     with warnings.catch_warnings():
@@ -189,7 +205,7 @@ def extract_disclosures(content: bytes, source: dict, fetched_at: datetime, can_
     currency = "USD" if currency_measures == {"USD"} else None
     for tag in soup.find_all(["script", "style", "head", "ix:header"]): tag.decompose()
     for tag in soup.find_all(style=re.compile(r"display\s*:\s*none", re.I)): tag.decompose()
-    full_text = " ".join(soup.stripped_strings)
+    full_text, text_positions = _source_text_positions(soup)
     output = []
     for table in soup.find_all("table"):
         if table.find("table") is not None: continue
@@ -200,9 +216,12 @@ def extract_disclosures(content: bytes, source: dict, fetched_at: datetime, can_
         if not relevant or len(text) > 40000: continue
         rows, colspans, rowspans, headers, limited = _source_cells(table)
         if len(rows) < 2: continue
-        start = full_text.find(text)
-        context = full_text[max(0, start-1600):start] if start >= 0 else ""
-        following = full_text[start+len(text):start+len(text)+11000] if start >= 0 else ""
+        positions = [text_positions[id(node)] for node in table.descendants if id(node) in text_positions]
+        # Global text.find selected the first identical table's context for
+        # every occurrence. The actual DOM node establishes these boundaries.
+        start, end = (positions[0][0], positions[-1][1]) if positions else (None, None)
+        context = full_text[max(0, start-1600):start] if start is not None else ""
+        following = full_text[end:end+11000] if end is not None else ""
         # Keep dated holder-specific footnotes visible; a proxy's table date is not every holder's observation date.
         dates = list(re.finditer(r"(?:as of|ended)\s+([A-Z][a-z]+\s+\d{1,2},?\s+\d{4})", context, re.I))
         as_of = dates[-1].group(0) if dates else "No single observation date normalized; see source context and footnotes."
@@ -349,17 +368,17 @@ def _live(ticker: str) -> OwnershipOut:
     remaining = remaining_authorization_metric(tables)
     if remaining: metrics[remaining.id] = remaining
     usable = bool(tables) or any(metric.value is not None for metric in metrics.values())
+    holders, holder_notes = disclosed_holders(tables)
     return OwnershipOut(**company, source="SEC filed facts and proxy disclosures", is_synthetic=False,
                         availability=runtime.Availability.DEGRADED if usable and notes else runtime.Availability.HEALTHY if usable else runtime.Availability.UNAVAILABLE,
                         checked_at=datetime.now(timezone.utc), metrics=list(metrics.values()), citations=citations, disclosures=tables, notes=notes,
+                        holders=holders, holder_notes=holder_notes,
                         message="Capital returns retain their fiscal periods and calculation inputs. Ownership tables retain the printed share classes, percentages, dates and qualifications; they are not a complete institutional-ownership census.")
 
 
 def ownership_view(ticker: str) -> OwnershipOut:
     if runtime.runtime_status().effective_mode is runtime.AppMode.DEMO:
-        return OwnershipOut(ticker=ticker, company=ticker, cik=None, source="DEMO · SYNTHETIC", is_synthetic=True,
-                            availability=runtime.Availability.UNAVAILABLE, checked_at=datetime.now(timezone.utc),
-                            metrics=_empty_metrics(), citations=[], disclosures=[],
-                            message="The existing synthetic financial fixtures do not supply capital returns or sourced ownership disclosures. The original frozen prototype contains illustrative ownership examples.",
-                            notes=["Synthetic ownership percentages and remaining repurchase authorization are not invented from income, EPS or repurchase spending."])
+        # Dedicated fixture inputs replace the old empty demo placeholder.
+        from api.services.ownership_demo import demo_ownership
+        return demo_ownership(ticker)
     return _live(ticker)

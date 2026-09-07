@@ -67,9 +67,10 @@ def parse(content, kind="ownership"):
     return ownership.extract_disclosures(content, {**SOURCE, "kind": kind, "form": "10-Q" if kind == "authorization" else "DEF 14A"}, NOW, True)
 
 
-def test_demo_does_not_invent_ownership_from_income_or_eps(client):
+def test_demo_uses_explicit_synthetic_examples_without_sec_or_reader_destinations(client):
     body = client.get("/api/companies/aapl/ownership").json()
-    assert (body["ticker"], body["is_synthetic"], [metric["value"] for metric in body["metrics"]], body["disclosures"]) == ("AAPL", True, [None] * 8, [])
+    assert (body["ticker"], body["is_synthetic"], len(body["holders"]),
+        [(source["source_url"], source["can_read"]) for source in body["disclosures"]]) == ("AAPL", True, 3, [(None, False), (None, False)])
 
 
 def test_ticker_route_rejects_a_source_url_as_a_ticker(client):
@@ -95,10 +96,11 @@ def test_four_direct_quarters_on_one_comparative_basis_sum_to_dps():
     assert (metrics[0].value, citations[-1]["inputs"]) == (1.02, ["OC1", "OC2", "OC3", "OC4"])
 
 
-@pytest.mark.parametrize("change", ["gap", "annual", "declared", "different_basis", "derived", "bool"])
+@pytest.mark.parametrize("change", ["gap", "overlap", "annual", "declared", "different_basis", "derived", "bool"])
 def test_incompatible_dps_quarters_are_withheld(change):
     rows = quarters()
     if change == "gap": rows[1]["start_date"] = date(2025, 10, 5)
+    if change == "overlap": rows[1]["start_date"] = rows[0]["end_date"]
     if change == "annual": rows[0]["start_date"] = date(2024, 10, 1)
     if change == "declared": rows[0]["concept"] = "CommonStockDividendsPerShareDeclared"
     if change == "different_basis": rows[0]["accession"] = "0000320193-25-000001"

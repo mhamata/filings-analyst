@@ -28,3 +28,13 @@
 .ownership-source-table td:empty { padding-left: 0; padding-right: 0; }
 .ownership-source-table th:first-child, .ownership-source-table td:first-child { min-width: 180px; }
 @media (max-width: 650px) { .ownership-metrics { grid-template-columns: 1fr; } }
+.disclosed-holders { margin: 16px 0; font-size: 12px; }
+.disclosed-holders h3 { margin-bottom: 6px; }
+.disclosed-holders > p, .disclosed-holders > small { color: var(--muted); line-height: 1.5; }
+.holder-summary-list { display: grid; gap: 8px; margin: 10px 0; }
+.holder-summary { border: 1px solid var(--border); border-radius: 6px; padding: 8px; overflow-wrap: anywhere; }
+.holder-summary-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.holder-summary-heading strong:last-child { flex-shrink: 0; }
+.holder-summary p { margin: 3px 0; color: var(--muted); font-size: 11px; }
+.holder-summary small { display: block; margin: 4px 0 6px; color: var(--muted); }
+.ownership-selected-row { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--mark); }

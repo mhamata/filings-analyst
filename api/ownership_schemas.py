@@ -25,7 +25,7 @@ class OwnershipDisclosure(BaseModel):
     form: str
     accession: str
     filed: date
-    source_url: str
+    source_url: str | None
     source_fetched_at: datetime
     as_of_text: str
     currency: str | None = None
@@ -37,6 +37,19 @@ class OwnershipDisclosure(BaseModel):
     footnotes: str
     can_read: bool
     limited: bool = False
+
+
+class DisclosedHolder(BaseModel):
+    id: str
+    disclosure_id: str
+    row_index: int = Field(ge=0)
+    holder_name_as_printed: str
+    share_class_as_printed: str | None = None
+    interest_label_as_printed: str
+    shares_as_printed: str | None = None
+    ownership_as_printed: str | None = None
+    footnote_markers: list[str] = Field(default_factory=list)
+    observation_text: str | None = None
 
 
 class OwnershipOut(BaseModel):
@@ -52,3 +65,5 @@ class OwnershipOut(BaseModel):
     disclosures: list[OwnershipDisclosure] = Field(default_factory=list)
     citations: list[Citation] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
+    holders: list[DisclosedHolder] = Field(default_factory=list, max_length=25)
+    holder_notes: list[str] = Field(default_factory=list)
