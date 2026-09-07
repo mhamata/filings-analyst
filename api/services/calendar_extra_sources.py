@@ -1,8 +1,9 @@
-"""Explicit Michigan and ISM release dates; never extrapolate recurrences.
+"""Explicit Michigan, ISM and DOL release dates; never extrapolate recurrences.
 
 Michigan's HTML gives only its next release. ISM's public calendar publishes
 an annual table, but its host may instead return a verification page; that is
 an unavailable source, not a successful empty schedule or a synthetic feed.
+DOL's archive supplies dated holiday exceptions only, not every weekly date.
 """
 from __future__ import annotations
 
@@ -10,13 +11,15 @@ import re
 from datetime import datetime
 
 from bs4 import BeautifulSoup
-from bs4.element import Tag
+from bs4.element import Comment, Tag
 
 from api.calendar_schemas import EconomicEvent
 from api.services.calendar_sources import EASTERN, MAX_RESPONSE_BYTES, _event
 
 MICHIGAN_URL = "https://www.sca.isr.umich.edu/"
 ISM_URL = "https://www.ismworld.org/supply-management-news-and-reports/reports/rob-report-calendar/"
+DOL_EXCEPTIONS_URL = "https://oui.doleta.gov/unemploy/archive.asp"
+DOL_EXCEPTIONS_COVERAGE = "Dated weekly-claims exceptions only; regular weekly release dates are not included."
 MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December"
 WEEKDAYS = "Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday"
 
@@ -41,6 +44,116 @@ def _clock(hour: str, minute: str | None, meridiem: str) -> tuple[int, int]:
 
 def _withdrawn(node: Tag) -> bool:
     return bool(node.find(["del", "s", "strike"])) or any(parent.name in {"del", "s", "strike"} for parent in (node, *node.parents))
+
+
+def parse_dol_exceptions(text: str, url: str = DOL_EXCEPTIONS_URL) -> list[EconomicEvent]:
+    """Read only the table explicitly attached to DOL's exception notice.
+
+    The adjacent calendar contains archived releases. The Thursday prose is
+    context for this table and must never generate additional event dates.
+    """
+    if url != DOL_EXCEPTIONS_URL:
+        raise ValueError("DOL exceptions require the official weekly-claims archive URL.")
+    contents = _soup(text).select("#content")
+    if len(contents) != 1:
+        return []
+    content = contents[0]
+    notices = [node for node in content.find_all("p", recursive=False)
+               if _text(node.get_text(" ", strip=True)).startswith("Publication Schedule:")]
+    if len(notices) != 1:
+        return []
+    notice = notices[0]
+    context = _text(notice.get_text(" ", strip=True))
+    if not re.fullmatch(
+        r"Publication Schedule: The UI Weekly Claims News Release is published each week on Thursday morning "
+        r"at \d{1,2}:\d{2}(?:am|pm) (?:EST|EDT|ET)\. Exceptions to this schedule occur when a Thursday falls "
+        r"on a Federal Holiday\. The following is a list of dates when the weekly news release will be "
+        r"published on a day other than Thursday:", context,
+    ):
+        return []
+    # A corrected or withdrawn notice needs fresh interpretation. Do not keep
+    # the old table merely because it still contains recognizable date cells.
+    if _withdrawn(content) or content.find("ins") or re.search(
+        r"\b(?:cancel\w*|postpon\w*|reschedul\w*|withdraw\w*|correct\w*|"
+        r"revis\w*|instead|mov(?:e[ds]?|ing)|chang(?:e[ds]?|ing)|shift\w*|delay\w*|suspend\w*)\b",
+        _text(content.get_text(" ", strip=True)), re.I,
+    ):
+        raise ValueError("DOL exception notice contains withdrawn or corrected schedule details.")
+    table = notice.find_next_sibling()
+    if table is None or table.name != "table":
+        return []
+    # A newly added notice can qualify the old table without using predictable
+    # cancellation words. Keep only the observed source blocks; unknown visible
+    # commentary must not silently leave an earlier clock confirmed.
+    for block in content.children:
+        if isinstance(block, Comment) or not _text(block.get_text(" ", strip=True) if isinstance(block, Tag) else str(block)):
+            continue
+        if block is notice or block is table or isinstance(block, Tag) and block.name == "table" and "calendar" in block.get("class", []):
+            continue
+        if isinstance(block, Tag) and block.name == "p" and re.fullmatch(
+            r"The most recent UI Weekly Claims News Release will always be available at the following URL:\s*"
+            r"https://www\.dol\.gov/ui/data\.pdf\s*\."
+            r"(?: Prior versions of the News Release are available through the application tool below\.)?",
+            _text(block.get_text(" ", strip=True)),
+        ):
+            continue
+        raise ValueError("DOL archive contains additional schedule text requiring review.")
+    if table.find_parent("table") or table.find("table") or any(
+        cell.get(attribute) not in (None, "1")
+        for cell in table.find_all(["td", "th"]) for attribute in ("colspan", "rowspan")
+    ):
+        raise ValueError("DOL exception table has unsupported column geometry.")
+    rows = table.find_all("tr")
+    if not rows:
+        return []
+    cell_text = " ".join(_text(cell.get_text(" ", strip=True))
+                         for row in rows for cell in row.find_all(["td", "th"], recursive=False))
+    if _text(table.get_text(" ", strip=True)) != cell_text:
+        raise ValueError("DOL exception table contains unsupported notes outside its cells.")
+    headers = [_text(cell.get_text(" ", strip=True))
+               for cell in rows[0].find_all(["td", "th"], recursive=False)]
+    if headers != ["Release Date", "Release Time"]:
+        return []
+    tables = content.find_all("table", limit=101)
+    if len(tables) > 100:
+        raise ValueError("DOL archive exceeded its table limit.")
+    for other in tables:
+        if other is table:
+            continue
+        first_row = other.find("tr")
+        other_headers = [_text(cell.get_text(" ", strip=True))
+                         for cell in first_row.find_all(["td", "th"], recursive=False)] if first_row else []
+        if other_headers == headers:
+            raise ValueError("DOL archive contains multiple exception tables.")
+    if len(rows) > 17:
+        raise ValueError("DOL exception schedule exceeded its row limit.")
+    events, seen_dates = [], set()
+    for row in rows[1:]:
+        cells = row.find_all(["td", "th"], recursive=False)
+        if len(cells) != 2:
+            raise ValueError("DOL exception row has an ambiguous date or clock layout.")
+        day, clock = (_text(cell.get_text(" ", strip=True)) for cell in cells)
+        dated = re.fullmatch(rf"({WEEKDAYS}), ({MONTHS}) (\d{{1,2}}), (20\d{{2}})", day)
+        timed = re.fullmatch(r"(\d{1,2}):(\d{2}) (AM|PM) (EST|EDT|ET)", clock)
+        if not dated or not timed:
+            raise ValueError("DOL exception lacks one explicit release date, year and timezone.")
+        moment = datetime.strptime(f"{dated[2]} {dated[3]} {dated[4]}", "%B %d %Y")
+        if moment.strftime("%A") != dated[1]:
+            raise ValueError("DOL exception weekday conflicts with its printed date.")
+        hour, minute = _clock(timed[1], timed[2], timed[3])
+        moment = moment.replace(hour=hour, minute=minute, tzinfo=EASTERN)
+        if timed[4] != "ET" and timed[4] != moment.tzname():
+            raise ValueError("DOL exception timezone conflicts with its printed date.")
+        if moment.date() in seen_dates:
+            raise ValueError("DOL exception table repeats a release date.")
+        seen_dates.add(moment.date())
+        event = _event("DOL", "Initial jobless claims · weekly", moment, url,
+                       f"Published holiday exception: {day}, {clock}. The measured week is not stated in this schedule.")
+        events.append(event.model_copy(update={
+            "topic": "employment", "importance": "low", "source_name": "U.S. Department of Labor / ETA",
+            "data_note": f"{DOL_EXCEPTIONS_COVERAGE} Dates may change. Importance is editorial; company exposure has not been assessed.",
+        }))
+    return sorted(events, key=lambda event: event.date)
 
 
 def parse_michigan_next(text: str, url: str = MICHIGAN_URL) -> list[EconomicEvent]:

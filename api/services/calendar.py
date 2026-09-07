@@ -162,8 +162,8 @@ def calendar_view(tickers: tuple[str, ...] | None = None) -> CalendarOut:
             availability=availability, is_synthetic=False, feeds=feeds,
             message=("Economic dates come from agency schedules. Earnings dates distinguish explicit company announcements from provider estimates. "
                      "Company announcement coverage is limited to inspected indexed filings and the supported official Micron source; a missing confirmation does not establish that no announcement exists. "
-                     "Coverage: BEA, Census, BLS and selected Federal Reserve releases; other agencies and historical earnings are not included. "
-                     "Previous/actual readings and disclosure-based company exposures are not supplied. "
+                     "Schedule sources cover BEA, Census, BLS, selected Federal Reserve releases, Michigan's next notice, ISM and DOL's dated holiday exceptions, subject to each feed's source status and limits. "
+                     "Published economic readings and reported earnings are available in their separate views when supported sources exist. Schedule rows do not supply previous/actual readings or establish company exposure. "
                      + ("Some sources are unavailable; see source status." if available != len(feeds) else "")),
             as_of=today, coverage_start=today - timedelta(days=7), coverage_end=today + timedelta(days=90),
         )

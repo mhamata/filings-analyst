@@ -219,19 +219,27 @@ def _read_source(source: tuple[str, str, str, Callable], start: date, end: date)
         message=error or ("Published next-release notice only; later releases are outside this feed's coverage."
                          if identifier == "michigan" else "Published schedule retrieved. Release dates may change."),
     )
+    if identifier == "dol-exceptions":
+        from api.services.calendar_extra_sources import DOL_EXCEPTIONS_COVERAGE
+        status = status.model_copy(update={
+            "message": f"{error} {DOL_EXCEPTIONS_COVERAGE}" if error else DOL_EXCEPTIONS_COVERAGE,
+        })
     return events, status
 
 
 def economic_calendar(today: date) -> tuple[list[EconomicEvent], list[CalendarFeedStatus]]:
     # Import the additional source readers after the shared parser primitives
     # are initialized; each retains its published schedule's coverage limits.
-    from api.services.calendar_extra_sources import ISM_URL, MICHIGAN_URL, parse_ism, parse_michigan_next
+    from api.services.calendar_extra_sources import (
+        DOL_EXCEPTIONS_URL, ISM_URL, MICHIGAN_URL, parse_dol_exceptions, parse_ism, parse_michigan_next,
+    )
     start, end = today - timedelta(days=7), today + timedelta(days=90)
     sources = [("bea", "BEA", BEA_URL, parse_bea),
                ("census", "Census", CENSUS_URL, parse_census),
                ("bls", "BLS", BLS_URL, parse_bls),
                ("michigan", "University of Michigan", MICHIGAN_URL, parse_michigan_next),
-               ("ism", "ISM", ISM_URL, parse_ism)]
+               ("ism", "ISM", ISM_URL, parse_ism),
+               ("dol-exceptions", "DOL / ETA · dated exceptions", DOL_EXCEPTIONS_URL, parse_dol_exceptions)]
     month = start.replace(day=1)
     while month <= end:
         url = f"https://www.federalreserve.gov/newsevents/{month.year}-{month.strftime('%B').lower()}.htm"
