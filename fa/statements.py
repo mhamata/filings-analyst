@@ -516,14 +516,21 @@ def derive_ytd_quarters(quarters: list[dict], halves: list[dict],
                       and q["end_date"] < half["end_date"]), None)
         if first is None or half["end_date"] in known_ends:
             continue
-        out.append(_difference(half, first))
+        quarter = _difference(half, first)
+        # Valid aggregate buckets do not guarantee a valid residual quarter.
+        if _bucket(quarter) != "quarter":
+            continue
+        out.append(quarter)
         known_ends.add(half["end_date"])
     for nine in nines:
         half = next((h for h in halves if h.get("start_date") == nine["start_date"]
                      and h["end_date"] < nine["end_date"]), None)
         if half is None or nine["end_date"] in known_ends:
             continue
-        out.append(_difference(nine, half))
+        quarter = _difference(nine, half)
+        if _bucket(quarter) != "quarter":
+            continue
+        out.append(quarter)
         known_ends.add(nine["end_date"])
     out.sort(key=lambda row: row["end_date"], reverse=True)
     return out

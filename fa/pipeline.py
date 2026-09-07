@@ -1702,10 +1702,31 @@ def _source_record(cik: int, row: dict) -> dict[str, Any]:
     }
 
 
-def _fact_source_records(cik: int, row: dict) -> list[dict[str, Any]]:
-    if not row.get("derived") or not row.get("derivation_sources"):
-        return [_source_record(cik, row)]
-    return [_source_record(cik, source) for source in row["derivation_sources"]]
+def _provenance_graph(cik: int, rows: list[dict], unit: str) -> tuple[list[dict], list[dict], list[str]]:
+    """Return filed leaves, explicit subtraction nodes, and ordered metric inputs."""
+    leaves, derivations = {}, {}
+    budget = [1024]
+    def visit(source: dict) -> str:
+        prefix = "SD" if source["derived"] else "SF"
+        identifier = f"{prefix}-{cik}-{facts.source_fingerprint(source)[:24]}"
+        if identifier in leaves or identifier in derivations:
+            return identifier
+        if not source["derived"]:
+            leaves[identifier] = {**_source_record(cik, source), "id": identifier,
+                                  "unit": source["unit"], "derived": False}
+            return identifier
+        inputs = [visit(child) for child in source["derivation_sources"]]
+        derivations[identifier] = {"id": identifier, "concept": f"us-gaap:{source['concept']}" if source.get("concept") else None,
+            "value": source["value"], "unit": source["unit"], "period_start": source["start"], "period_end": source["end"],
+            "derived": True, "derived_from": source["derived_from"], "op": "subtract",
+            "formula": " − ".join(inputs), "inputs": inputs}
+        return identifier
+    roots = []
+    for row in rows:
+        snapshot = facts.source_snapshot(row, row.get("unit") or unit, _budget=budget)
+        facts.validate_filed_source_identity(snapshot)
+        roots.append(visit(snapshot))
+    return list(leaves.values()), list(derivations.values()), roots
 
 
 def _metric_provenance(
@@ -1720,16 +1741,13 @@ def _metric_provenance(
 ) -> dict[str, Any] | None:
     if not rows:
         return None
-    source_records: list[dict[str, Any]] = []
-    seen: set[tuple] = set()
-    for row in rows:
-        for source in _fact_source_records(cik, row):
-            identity = (source["accession"], source["concept"], source["period_start"], source["period_end"])
-            if identity not in seen:
-                seen.add(identity)
-                source_records.append(source)
-
     direct = rows[0]
+    # Provenance used to flatten one level and mislabel normalized Q2/Q3 as
+    # filed inputs of Q4. Keep all intermediate formulas beside raw leaves.
+    try:
+        source_records, derivations, root_inputs = _provenance_graph(cik, rows, direct.get("unit") or facts.default_unit(metric))
+    except (TypeError, ValueError):
+        return None
     end = period_end or direct.get("end_date")
     filed_dates = [source["filed_date"] for source in source_records
                    if source["filed_date"]]
@@ -1758,6 +1776,8 @@ def _metric_provenance(
                                  if direct.get("derived_from") == "year_to_date" else "full year minus Q1–Q3")
                                 if derived else None),
         "sources": source_records,
+        "derivations": derivations,
+        "root_inputs": root_inputs,
     }
 
 

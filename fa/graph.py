@@ -8295,7 +8295,7 @@ def _fact_evidence_span(result: dict, *, is_tier2: bool) -> dict:
     }
 
 
-def fact_citation(company: dict, result: dict) -> dict | None:
+def _filed_fact_citation(company: dict, result: dict) -> dict | None:
     """Build the shared public citation for one exact structured fact."""
     accession = result.get("accession")
     cik = result.get("cik") or company.get("cik")
@@ -8355,6 +8355,71 @@ def fact_citation(company: dict, result: dict) -> dict | None:
         "source": result.get("source"),
         "evidence_span": _fact_evidence_span(result, is_tier2=is_tier2),
     }
+
+
+def fact_citations(company: dict, result: dict) -> list[dict]:
+    """Keep an answer's F-number while closing its normalized-quarter graph.
+
+    SF/SD source IDs occupy a separate namespace from answer F/D/P markers;
+    their company and exact source fingerprints prevent cross-filing aliases.
+    """
+    if not result.get("derived"):
+        citation = _filed_fact_citation(company, result)
+        return [citation] if citation else []
+    root_id = result.get("evidence_id")
+    cik = result.get("cik") or company.get("cik")
+    if not root_id or not cik:
+        return []
+    try:
+        snapshot = facts.source_snapshot(result, result.get("unit"))
+        facts.validate_filed_source_identity(snapshot)
+    except (TypeError, ValueError):
+        return []
+    citations: dict[str, dict] = {}
+
+    def visit(source: dict, identifier: str | None = None) -> str:
+        identifier = identifier or f"{'SD' if source['derived'] else 'SF'}-{cik}-{facts.source_fingerprint(source)[:24]}"
+        if identifier in citations:
+            return identifier
+        label = (result.get("label") or result.get("metric") or source["concept"])
+        period = result.get("period_label") if identifier == root_id else source["end"]
+        public = {**source, "evidence_id": identifier, "cik": cik,
+                  "company": result.get("company") or company.get("company"),
+                  "ticker": result.get("ticker") or company.get("ticker"),
+                  "metric": result.get("metric"), "label": label,
+                  "period_label": period, "tier": 1, "taxonomy": "us-gaap",
+                  # Public numeric fields must survive SSE as numbers. Exact
+                  # Decimal identity remains in the source fingerprint/tree.
+                  "value": float(source["value"])}
+        if not source["derived"]:
+            citations[identifier] = _filed_fact_citation(company, public)
+            return identifier
+        inputs = [visit(child) for child in source["derivation_sources"]]
+        formula = " − ".join(inputs)
+        citations[identifier] = {
+            "n": identifier, "evidence_id": identifier, "cik": cik,
+            "ticker": public["ticker"], "company": public["company"],
+            "header": f"{public['company']} | Derived | {label}",
+            "snippet": f"{label} = {source['value']:,} {source['unit']} for period ended {source['end']}; {formula}",
+            "value": public["value"], "unit": source["unit"], "metric": result.get("metric"),
+            "period": period or source["end"], "period_label": period, "period_end": source["end"],
+            "form": "derived", "filed_date": None, "accession": None, "url": None, "source_url": None,
+            "chunk_ids": [], "tier": 1, "derived": True, "derived_from": source["derived_from"],
+            "formula": formula, "inputs": inputs, "derivation_sources": source["derivation_sources"],
+            "evidence_span": {"kind": "derived_fact", "concept": source["concept"], "op": "subtract",
+                "formula": formula, "inputs": inputs, "value": public["value"], "unit": source["unit"],
+                "start_date": source["start"], "period_end": source["end"]},
+        }
+        return identifier
+
+    visit(snapshot, root_id)
+    return [citations[root_id], *(citation for identifier, citation in citations.items() if identifier != root_id)]
+
+
+def fact_citation(company: dict, result: dict) -> dict | None:
+    """One root card; final answer collectors use fact_citations for its inputs."""
+    citations = fact_citations(company, result)
+    return citations[0] if citations else None
 
 
 def _resolve_fact_inputs(fact_id: str, evidence: dict[str, dict], seen: set[str]) -> list[str]:
@@ -8429,6 +8494,39 @@ def report_sources(used_ids: set[str], evidence: dict[str, dict]) -> list[dict]:
     return rows
 
 
+def _collect_cited_facts(evidence: dict[str, dict], roots: list[str]) -> tuple[list[dict], bool]:
+    """Expand only cited roots, including uncited inputs of analytics formulas."""
+    collected: dict[str, dict] = {}
+    complete: set[str] = set()
+
+    def collect(identifier: str, path: frozenset[str] = frozenset()) -> bool:
+        if identifier in complete:
+            return True
+        if identifier in path or len(path) > 64 or len(collected) > 6000:
+            return False
+        fact = evidence.get(identifier)
+        if not fact:
+            return False
+        if identifier.startswith("D"):
+            citation = derived_citation(fact, evidence)
+            if not citation or not fact.get("inputs"):
+                return False
+            collected[identifier] = citation
+            if not all(collect(str(child).upper(), path | {identifier}) for child in fact["inputs"]):
+                return False
+        else:
+            sources = fact_citations(fact, fact)
+            if not sources:
+                return False
+            for citation in sources:
+                collected[str(citation["n"])] = citation
+        complete.add(identifier)
+        return True
+
+    valid = all(collect(identifier) for identifier in roots)
+    return (list(collected.values()), False) if valid else ([], True)
+
+
 def finish(state: AnswerState) -> dict:
     """Assemble citations and append the turn to checkpointed history."""
     answer_text = state.get("answer", "")
@@ -8450,21 +8548,17 @@ def finish(state: AnswerState) -> dict:
     # A report cites every cell and computed figure it states; the UI lists
     # cells in a table, so the count is bounded only by the report itself.
     fact_cap = 200 if is_analysis else 8
-    if used_facts:
-        for company, r in used[:fact_cap]:
-            citation = fact_citation(company, r)
-            if citation is not None:
-                citations.append(citation)
     report_update: dict = {}
-    if is_analysis and used_facts:
+    invalid_sources = False
+    if used_facts:
         evidence, _values, _multi = _analysis_evidence(payload)
-        derived_used = [evidence[fact_id] for fact_id in sorted(
-            used_fact_ids, key=lambda i: (i[0], int(i[1:])))
-            if fact_id.startswith("D") and fact_id in evidence]
-        for fact in derived_used[:fact_cap]:
-            citation = derived_citation(fact, evidence)
-            if citation is not None:
-                citations.append(citation)
+        roots = [result["evidence_id"] for _, result in used[:fact_cap]]
+        if is_analysis:
+            roots.extend([identifier for identifier in sorted(used_fact_ids)
+                          if identifier.startswith("D") and identifier in evidence][:fact_cap])
+        source_citations, invalid_sources = _collect_cited_facts(evidence, roots)
+        citations.extend(source_citations)
+    if is_analysis and used_facts:
         if state.get("report"):
             report_update["report"] = {**state["report"],
                                        "sources": report_sources(used_fact_ids, evidence)}
@@ -8479,6 +8573,12 @@ def finish(state: AnswerState) -> dict:
                              answer_text, state.get("blocks") or [], payload,
                              report_update.get("report") or state.get("report"),
                              state.get("analysis") or {})}]}
+    if invalid_sources:
+        # Verification already checked the answer's arithmetic. A damaged
+        # source graph must still prevent an apparently sourced final answer.
+        message = "I could not verify the complete filing source chain for this calculation. No numeric answer was returned."
+        output.update(answer=message, citations=[], tier=None, verification_failed=True,
+                      evidence_unavailable=True, report=None, history=[{"role": "assistant", "content": message}])
     if state.get("filing_scope"):
         checked = scopes.guard_result({**state, **output}, state["filing_scope"])
         if checked.get("filing_scope_violation"):

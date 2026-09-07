@@ -7,6 +7,7 @@ This adapter only attaches navigable evidence and the explicit runtime mode.
 from __future__ import annotations
 
 import calendar
+from copy import deepcopy
 from datetime import date
 from typing import Any
 
@@ -97,54 +98,139 @@ def _live_tables(ticker: str) -> tuple[dict, dict[str, dict], list[dict]]:
         conn.close()
 
 
-def _identity(source: dict) -> tuple:
-    return tuple(source.get(key) for key in ("concept", "start", "end", "accession", "value"))
+def _identity(source: dict) -> str:
+    # Include units, exact numeric identity, and nested calculation identity;
+    # an intermediate value is never interchangeable with a filed leaf.
+    return facts.source_fingerprint(source)
 
 
 def _fact_citation(company: dict, source: dict, evidence_id: str, label: str,
                    period: str, unit: str, synthetic: bool) -> dict:
     url = _source_url(company["cik"], source, synthetic)
+    # IDs use exact Decimal snapshots; public card values stay numeric through
+    # JSON/SSE so source pinning never receives an unexpected decimal string.
+    value = float(source["value"])
     return {
         "n": evidence_id, **company, "header": f"{company['company']} | {source.get('form') or 'Filing fact'} | {label}",
         "snippet": f"{label}: {source['value']:,} {unit}; {period}; period ended {source['end']}.",
         "url": url, "source_url": url, "form": source.get("form"),
         "filed_date": source.get("filed"), "accession": source.get("accession"),
-        "value": source["value"], "unit": unit, "period_end": source["end"], "period_label": period,
+        "value": value, "unit": unit, "period_end": source["end"], "period_label": period,
         "evidence_span": {"kind": "structured_fact", "concept": source.get("concept"),
-                          "value": source["value"], "unit": unit, "start_date": source.get("start"),
+                          "value": value, "unit": unit, "start_date": source.get("start"),
                           "period_end": source["end"]},
     }
 
 
 def _evidence(company: dict, built: dict[str, dict], analysis: analytics.Analysis,
               entries: list[dict], synthetic: bool) -> list[dict]:
-    citations = []
-    by_identity = {_identity(entry["cell"]): entry["cell"]["evidence_id"] for entry in entries}
+    citations: dict[str, dict] = {}
+    snapshots, entry_by_id, by_identity = {}, {}, {}
+    invalid = set()
+    for entry in entries:
+        identifier = entry["cell"]["evidence_id"]
+        try:
+            snapshot = facts.source_snapshot(entry["cell"], entry["cell"]["unit"])
+            if not synthetic:
+                facts.validate_filed_source_identity(snapshot)
+        except (TypeError, ValueError):
+            invalid.add(identifier)
+            continue
+        snapshots[identifier] = snapshot
+        entry_by_id[identifier] = entry
+        by_identity.setdefault(_identity(snapshot), identifier)
     next_source_id = len(entries) + 1
+    visiting: set[str] = set()
+
+    def visit(source: dict, label: str, period: str, identifier: str | None = None) -> str:
+        nonlocal next_source_id
+        identity = _identity(source)
+        if identifier is None:
+            identifier = by_identity.get(identity)
+        if identifier is None:
+            identifier = f"F{next_source_id}"
+            next_source_id += 1
+            by_identity[identity] = identifier
+        if identifier in citations:
+            return identifier
+        if identifier in visiting or len(visiting) > 16 or len(citations) > 6000:
+            raise ValueError("The calculation source graph exceeds its safe bound.")
+        registered = entry_by_id.get(identifier)
+        if registered:
+            label, period = registered["label"], registered["period"]["label"]
+        visiting.add(identifier)
+        try:
+            citation = _fact_citation(company, source, identifier, label, period, source["unit"], synthetic)
+            if source["derived"]:
+                inputs = [visit(child, f"{label} calculation input", child["end"]) for child in source["derivation_sources"]]
+                formula = " − ".join(inputs)
+                citation.update(derived=True, form="derived", filed_date=None, accession=None, url=None, source_url=None,
+                    header=f"{company['company']} | Derived | {label}", formula=formula, inputs=inputs,
+                    evidence_span={"kind": "derived_fact", "concept": source.get("concept"), "formula": formula,
+                        "inputs": inputs, "op": "subtract", "value": citation["value"], "unit": source["unit"],
+                        "start_date": source["start"], "period_end": source["end"]})
+            citations[identifier] = citation
+            return identifier
+        finally:
+            visiting.remove(identifier)
+
+    def filed_leaves(source: dict) -> list[dict]:
+        leaves = {}
+        def collect(node: dict):
+            if not node["derived"]:
+                leaves[_identity(node)] = node
+            else:
+                for child in node["derivation_sources"]:
+                    collect(child)
+        collect(source)
+        return list(leaves.values())
+
     for entry in entries:
         cell = entry["cell"]
+        identifier = cell["evidence_id"]
+        if identifier in invalid:
+            continue
         cell["source_url"] = _source_url(company["cik"], cell, synthetic)
-        citation = _fact_citation(company, cell, cell["evidence_id"], entry["label"], entry["period"]["label"], cell["unit"], synthetic)
+        try:
+            visit(snapshots[identifier], entry["label"], entry["period"]["label"], identifier)
+        except (TypeError, ValueError):
+            invalid.add(identifier)
+            continue
         if cell["derived"]:
-            inputs = []
-            for source in cell["derivation_sources"]:
-                identity = _identity(source)
-                input_id = by_identity.get(identity)
-                if input_id is None:
-                    input_id = f"F{next_source_id}"
-                    next_source_id += 1
-                    by_identity[identity] = input_id
-                    citations.append(_fact_citation(company, source, input_id,
-                                                    f"{entry['label']} calculation input", source["end"], cell["unit"], synthetic))
-                inputs.append(input_id)
-            formula = " − ".join(inputs)
-            cell.update(formula=formula, inputs=inputs)
-            citation.update(derived=True, formula=formula, inputs=inputs,
-                            evidence_span={"kind": "derived_fact", "formula": formula,
-                                           "inputs": inputs, "value": cell["value"], "unit": cell["unit"]})
-        citations.append(citation)
+            citation = citations[identifier]
+            # The public cell keeps only filed leaves in derivation_sources;
+            # immediate intermediate formulas remain explicit citation nodes.
+            cell.update(formula=citation["formula"], inputs=citation["inputs"],
+                        derivation_sources=filed_leaves(snapshots[identifier]))
+
+    if invalid:
+        for table in built.values():
+            for line in table["lines"]:
+                for key, cell in line["cells"].items():
+                    if cell and cell["evidence_id"] in invalid:
+                        line["cells"][key] = None
+                        line.setdefault("missing_reasons", {})[key] = "The complete calculation source graph is unavailable."
+                line["tagged"] = any(cell is not None for cell in line["cells"].values())
+        entries[:] = [entry for entry in entries if entry["cell"]["evidence_id"] not in invalid]
+        analysis.notes.append("Some values were withheld because their full calculation source graph could not be verified.")
+
+    # Derived analytics also disappear if any source was withheld. Resolve
+    # dependencies recursively instead of relying on calculation output order.
+    calculations = {item["evidence_id"]: item for item in analysis.derived}
+    usable: dict[str, bool] = {}
+    def complete(identifier: str, path: frozenset[str] = frozenset()) -> bool:
+        if identifier in invalid or identifier in path or len(path) > 64:
+            return False
+        if identifier in citations:
+            return True
+        if identifier in usable:
+            return usable[identifier]
+        item = calculations.get(identifier)
+        usable[identifier] = bool(item and all(complete(child, path | {identifier}) for child in item["inputs"]))
+        return usable[identifier]
+    analysis.derived[:] = [item for item in analysis.derived if complete(item["evidence_id"])]
     for calculation in analysis.derived:
-        citations.append({
+        citations[calculation["evidence_id"]] = {
             "n": calculation["evidence_id"], **company, "derived": True, "form": "derived",
             "header": f"{company['company']} | Derived | {calculation['label']}",
             "snippet": f"{calculation['label']} for {calculation['period_label']}: {calculation['formula']}",
@@ -153,8 +239,8 @@ def _evidence(company: dict, built: dict[str, dict], analysis: analytics.Analysi
             "period_label": calculation["period_label"], "period_end": calculation["end"],
             "evidence_span": {"kind": "derived_fact", "formula": calculation["formula"],
                               "inputs": calculation["inputs"], "value": calculation["value"], "unit": calculation["unit"]},
-        })
-    return citations
+        }
+    return list(citations.values())
 
 
 def _disclosures(blocks: list[dict], company: dict, year_end_month: int) -> tuple[list[dict], list[dict]]:
@@ -284,6 +370,9 @@ def financials_view(ticker: str) -> FinancialsOut:
             raise
         except Exception as error:
             raise runtime.DataUnavailable("financials", "Financial statements could not be read from the filing database. Please retry.") from error
+    # Presentation annotations and public filed-leaf lists must not overwrite
+    # the engine's nested source tree in a reused read-only backend result.
+    built = deepcopy(built)
     entries = statements.number_cells(built)
     analysis = analytics.analyze(built)
     citations = _evidence(company, built, analysis, entries, synthetic)
