@@ -584,3 +584,72 @@ concepts and durations. Re-run the full assembled suites after these lanes settl
 The full prototype and continued build remain the target. Paid ingestion recovery,
 provider purchases, new account/notification delivery and production deployment
 have not been performed or authorized by this checkpoint.
+
+### Sixth continuation checkpoint — September 7, 2026
+
+The complete prototype remains the active target. These increments are saved:
+
+- `88d53e0` and `6542433`: selected-watchlist names, delayed quotes, and a bounded
+  exact registered-filing feed. Empty watchlists do no company/provider work;
+  unavailable quotes stay unavailable. The quote batch has a 12-second deadline
+  and bounded background admission. Feed freshness is measured only where actual
+  acceptance/ingestion timestamps support it.
+- `c36ac8b`: economic-topic filing mentions from exact indexed passages. Reads
+  start on expansion and do not claim to measure company exposure.
+- `5026b4b` and `2e481ca`: complete per-metric calendar sources, same-snapshot
+  revenue YoY/streak context, independently reachable reported earnings and
+  economic reading histories, and lazy annual risk-heading comparisons. The
+  heading count is explicitly wording candidates, with both exact annual filings,
+  not a count of proven new business risks.
+- `989d1f9`: Q4 reconstruction and YTD-normalized quarters preserve nested source
+  arithmetic. Raw filed leaves stay separate from intermediate calculated
+  quarters in Financials, Metrics and both Ask collectors. Invalid units, dates,
+  accessions, graph arithmetic, overlapping/gapped annual partitions and short
+  residual quarters are withheld. Numeric public/SSE values remain numbers while
+  Decimal source fingerprints remain exact. The final focused source suites
+  passed 397 core and 158 API checks; the independent reviewer accepted the
+  original malformed-source cases and the additional residual-duration case.
+- `7a2c180`: opt-in non-derivative Form 4 purchase/sale chart markers use actual
+  transaction dates, retain filing dates/owners/footnotes, and open their complete
+  source details. The final observed daily date survives weekly/monthly
+  aggregation. Partial latest-five-filing coverage, unknown execution time and
+  amendment/joint-owner limits are explicit; no net-buying total is inferred.
+- `bac591a`: Settings offers a reviewed demo reset. It restores presentation
+  defaults and removes synthetic source/headline pins while preserving personal
+  notes, live research, keys, alert rules, calendar bookmarks, question counts
+  and pending/live conversations. Explicit idempotent bookmark removal prevents
+  cross-tab tombstones from being recreated. No reset was executed on the user's
+  browser data; isolated tests cover the action and its preservation boundaries.
+- `cde8d49`: notes record a last-saved timestamp only after successful storage
+  writes. Legacy times remain unknown. Pending changes, conflicts and unreadable
+  note storage have separate truthful status without treating an unrelated pin
+  failure as a failed note save. Local text and prior timestamps survive errors;
+  47 focused persistence/UI checks passed.
+
+Assembled validation at this checkpoint: the full Python run passed 2,177 tests
+with 11 integration tests excluded, and the full frontend run passed 608 tests.
+Those broad totals preceded the final notes/reset/risk-heading increments, whose
+focused suites passed separately. The expanded 39 browser walks initially passed
+36; two keyboard checks still expected the old final Settings control and one
+chart selector matched both the full and compact chart. After correcting those
+selectors, all eight affected/new browser walks passed (`9c766f6`). Re-run the
+assembled suites after the next source/ownership lanes settle.
+
+Active next work is company-confirmed upcoming earnings announcements and a
+compact source-preserving beneficial-holder summary with explicit demo examples.
+The bounded current indexed-announcement audit found no still-future confirmation
+among 24 filings/24 documents/70 passages for the 11 starter companies; this is a
+coverage limit, not evidence that no company announcements exist. A historical
+as-of check recovers Tesla's explicitly stated July 22 release from exact indexed
+material. Independent parser review is checking negation, company subjects,
+conference-call dates, quarter-end dates and changed/cancelled notices before
+the new confirmation path is committed. A dynamic Micron official IR index and
+article reader has been verified as a practical subsequent coverage source;
+the current official headline gives September 30, not the prototype's example
+September 23. A call time alone must never establish the release session.
+
+The existing local demo/live servers may still hold older Python code. Restart
+only the verified processes for ports 8532/8533 after the source lanes settle;
+the unrelated 8530/5173 services remain untouched. Paid ingestion recovery,
+optional recovery migration application, provider purchases and production
+deployment remain unexecuted and outside the current authorization.
