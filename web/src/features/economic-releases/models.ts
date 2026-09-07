@@ -1,19 +1,21 @@
-export type ReleaseFamily = "gdp" | "personal_income";
+export type ReleaseFamily = "gdp" | "personal_income" | "cpi";
 export type ChangeBasis = "annualized_qoq" | "mom" | "yoy";
 export interface EconomicComparison {
   value: number; period_label: string; estimate_stage: string | null; note: string;
 }
 export interface EconomicReading {
   id: string; label: string; value: number | null; unit: "percent"; change_basis: ChangeBasis;
-  seasonal_adjustment: "seasonally_adjusted" | "unspecified"; prior_period: EconomicComparison | null;
+  seasonal_adjustment: "seasonally_adjusted" | "not_seasonally_adjusted" | "unspecified"; prior_period: EconomicComparison | null;
   prior_estimate: EconomicComparison | null; source_excerpt: string; reason: string | null;
 }
 export interface EconomicRelease {
   id: string; family: ReleaseFamily; title: string; published_at: string;
-  reference_period_label: string; reference_period_start: string; reference_period_end: string;
+  publication_basis?: "official_release" | "feed_entry";
+  reference_period_label: string; reference_period_start: string | null; reference_period_end: string | null;
   estimate_stage: "advance" | "second" | "third" | "monthly_release" | "other";
-  vintage: "release_snapshot"; vintage_note: string; is_latest_release: boolean; readings: EconomicReading[];
+  vintage: "release_snapshot" | "feed_snapshot"; vintage_note: string; is_latest_release: boolean; readings: EconomicReading[];
   source_url: string; retrieved_at: string; source_updated_at: string | null; notes: string[];
+  release_url?: string | null;
 }
 export interface EconomicReleasesOut {
   family: ReleaseFamily; releases: EconomicRelease[]; source: string; source_url: string | null;

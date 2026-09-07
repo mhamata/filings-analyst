@@ -99,7 +99,7 @@ function EconomicCard({ event, synthetic }: { event: EconomicEvent; synthetic: b
   const watchlist = useAppStore((state) => state.watchlist);
   const streaming = useChatStore((state) => state.streaming);
   const related = event.exposed_tickers.filter((ticker) => watchlist.includes(ticker));
-  const publishedFamily = !synthetic && event.agency === "BEA" ? event.topic === "gdp" ? "gdp" : /income.*outlays/i.test(event.title) ? "personal_income" : null : null;
+  const publishedFamily = synthetic ? null : event.agency === "BLS" && /^Consumer Price Index\b/i.test(event.title) ? "cpi" : event.agency === "BEA" ? event.topic === "gdp" ? "gdp" : /income.*outlays/i.test(event.title) ? "personal_income" : null : null;
   return (
     <article className="calendar-event" aria-label={`${event.title} on ${dateLabel(event.date)}`}>
       <div className="calendar-when"><time dateTime={event.date}>{dateLabel(event.date)}</time><span>{event.time ? `${event.time} ET` : "Release time unverified"}</span><span>{event.agency}</span></div>

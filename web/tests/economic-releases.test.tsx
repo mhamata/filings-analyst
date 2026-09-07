@@ -135,6 +135,31 @@ it("keeps genuine zero and percentage point units unchanged", () => {
   expect([readingValue(0), readingValue(.2), readingValue(-.1), readingValue(null)]).toEqual(["0.0%", "0.2%", "-0.1%", "Unavailable"]);
 });
 
+it("labels a CPI feed clock and missing period year without inventing release dates", () => {
+  useEconomicReleaseState.setState({ family: "cpi" });
+  const cpi: EconomicRelease = { ...current, family: "cpi", title: "CPI feed summary", publication_basis: "feed_entry",
+    published_at: "2026-08-12T07:51:16-04:00", reference_period_label: "July (year not stated)", reference_period_start: null, reference_period_end: null,
+    vintage: "feed_snapshot", estimate_stage: "monthly_release", source_url: "https://www.bls.gov/feed/cpi.rss",
+    release_url: "https://www.bls.gov/news.release/archives/cpi_08122026.htm",
+    readings: [{ ...current.readings[0], label: "CPI all items", change_basis: "yoy", seasonal_adjustment: "not_seasonally_adjusted", prior_period: null, prior_estimate: null }] };
+  query.mockReturnValue(ready({ ...data, family: "cpi", releases: [cpi], more_available: false }));
+  render(<EconomicReleaseHistory />);
+  const detail = within(screen.getByRole("article", { name: "Selected published release" }));
+  expect(detail.getByText("Feed entry published").parentElement).toHaveTextContent("07:51 AM EDT");
+  expect(detail.getByText(/exact period dates unverified/)).toHaveTextContent("July (year not stated)");
+  expect(detail.getByText("Year over year · not seasonally adjusted")).toBeVisible();
+  expect(detail.getByRole("link", { name: "Publisher feed ↗" })).toHaveAttribute("href", cpi.source_url);
+  expect(detail.getByRole("link", { name: "Linked full release ↗" })).toHaveAttribute("href", cpi.release_url);
+  expect(detail.queryByText(/2026-07-01|08:30|Prior period/)).not.toBeInTheDocument();
+});
+
+it("clears prior-family figures while CPI sources are loading", () => {
+  render(<EconomicReleaseHistory />);
+  fireEvent.click(screen.getByRole("button", { name: "CPI" }));
+  expect(query).toHaveBeenLastCalledWith("cpi");
+  expect(screen.queryByRole("article", { name: "Selected published release" })).not.toBeInTheDocument();
+});
+
 it("shows readings before the collapsed detailed coverage and revision text", () => {
   render(<EconomicReleaseHistory />);
   const value = screen.getByText("1.5%");

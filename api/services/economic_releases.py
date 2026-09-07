@@ -1,13 +1,29 @@
-"""A small release history drawn from dated BEA pages, never forecast calendar slots."""
+"""Bounded official release pages and CPI feed summaries, separate from schedules."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 from api import runtime
 from api.economic_release_schemas import EconomicReleasesOut
 from api.services import economic_release_sources as sources
+from api.services import economic_cpi as cpi
 from api.services.calendar_cache import cached_calendar_read
 
 MAX_RELEASES = 3
+
+
+@cached_calendar_read(lambda result: result.availability is runtime.Availability.HEALTHY, maxsize=1)
+def _cpi_live() -> EconomicReleasesOut:
+    try:
+        release = cpi.parse_cpi_feed(cpi.read_cpi_feed(), now=datetime.now(timezone.utc))
+        records, notes = [release], []
+    except Exception:
+        records, notes = [], ["The official CPI feed was unavailable or its latest entry could not be verified within this view's source limits."]
+    return EconomicReleasesOut(family="cpi", releases=records, source="U.S. Bureau of Labor Statistics · CPI feed summary",
+        source_url=cpi.CPI_FEED_URL, is_synthetic=False, checked_at=datetime.now(timezone.utc),
+        availability=runtime.Availability.HEALTHY if records and len(records[0].readings) == 4 else runtime.Availability.DEGRADED if records else runtime.Availability.UNAVAILABLE,
+        message="Readings come from the latest available official CPI feed entry. Feed publication time is distinct from release time; a missing measured year remains unknown. No consensus forecasts or prior-vintage comparisons are supplied.",
+        coverage_note="One latest feed summary, with at most four printed CPI-U headline/core monthly and yearly changes. The full dated release is linked but not fetched; this is not historical release coverage.",
+        notes=notes)
 
 
 @cached_calendar_read(lambda result: result[1] is None, maxsize=1)
@@ -93,5 +109,7 @@ def economic_releases_view(family: str) -> EconomicReleasesOut:
         return EconomicReleasesOut(family=family, releases=[], source="DEMO · SYNTHETIC", source_url=None,
             is_synthetic=True, availability=runtime.Availability.UNAVAILABLE, checked_at=datetime(2026, 9, 6, 12, tzinfo=timezone.utc),
             message="The saved demo has calendar examples but no dated published-release snapshots. Synthetic previous values are not recast as real agency releases.",
-            coverage_note="Published BEA readings are available in live mode when the official sources can be reached.")
+            coverage_note="Published agency readings are available in live mode when the official sources can be reached.")
+    if family == "cpi":
+        return _cpi_live()
     return _live(family)
