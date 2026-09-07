@@ -36,7 +36,7 @@ test("settings traps focus, suppresses background shortcuts and restores its ope
   const close = dialog.getByRole("button", { name: "Close settings" });
   await expect(close).toBeFocused();
   await page.keyboard.press("Shift+Tab");
-  await expect(dialog.getByRole("radio", { name: "Comfortable density" })).toBeFocused();
+  await expect(dialog.getByRole("button", { name: "Reset demo data", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(close).toBeFocused();
   for (let index = 0; index < 18; index += 1) {
@@ -101,7 +101,7 @@ test("phone settings keeps focus inside and restores mobile pane controls on clo
   await opener.click();
   const dialog = page.getByRole("dialog", { name: "Settings", exact: true });
   await page.keyboard.press("Shift+Tab");
-  await expect(dialog.getByRole("radio", { name: "Comfortable density" })).toBeFocused();
+  await expect(dialog.getByRole("button", { name: "Reset demo data", exact: true })).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(dialog.getByRole("button", { name: "Close settings" })).toBeFocused();
   await page.keyboard.press("Escape");
