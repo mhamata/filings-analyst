@@ -115,13 +115,27 @@ There is no HTML/feed substitution for a missing or invalid Census PDF.
 Only the current PDF is fetched in production; saved December, January and
 February sources are offline year-rollover fixtures, not a historical service.
 
-The September 7 local image `filings-analyst:fomc-qa-20260907` passed all six
-actual PDF snapshots and three actual FOMC HTML sources under Linux/Python
+The September 7 local image `filings-analyst:meta-narrative-qa-20260907` passed
+225 actual indexed Meta rows, all six actual PDF snapshots and three actual
+FOMC HTML sources under Linux/Python
 3.12.10 with network disabled, a read-only root and source mounts, and no
-credentials or database. All 18 checked runtime/lock hashes and five final
+credentials or database. All 25 checked runtime/lock hashes and five final
 web asset hashes matched the workspace. This checks the packaged reader/parser
 and build; it is not a production deployment or acceptance of every future
 publisher layout.
+The image identity is
+`sha256:4389c7dea5bc81deb9b93f30a5a6c8f2580e690125721b0eedf79c8cb1ba2a5f`.
+
+Meta narrative operating metrics read only existing indexed passages from at
+most 12 selected primary periodic filings. Each version requires a unique
+primary document; matching MD&A passages are bounded to 24 plus immediate
+neighbors, with at most 20,000 characters per passage. The supported measures
+are monthly-average DAP and explicitly printed quarterly or annual year-over-
+year advertising changes. They retain literal quotes, offsets, units, printed
+periods and exact filing/document/passage identities. Ambiguous, qualified or
+unsupported clauses stay readable without a normalized number. The packaged
+replay verifies 33 observations, including two explicitly unavailable older
+annual clauses. This adds no schema migration, new ingestion or model call.
 
 Treasury schedule reads are limited to the fixed most-recent-refunding index
 and its uniquely linked, same-host policy statement. Both must agree on the

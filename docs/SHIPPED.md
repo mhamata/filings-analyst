@@ -8,9 +8,9 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 The September 7 full-workspace continuation is recorded in detail in
 [HANDOFF-full-workspace.md](HANDOFF-full-workspace.md), including earlier source,
 calendar, reader, financials, chart, ownership, research and export increments.
-The latest backend passes 3,729 tests (integration directory excluded and one
+The latest backend passes 3,806 tests (integration directory excluded and one
 opt-in corpus-anchor test skipped), with all 165 golden IDs, compilation and
-dependency checks passing. All 904 interface tests, all 62 browser workflows
+dependency checks passing. All 973 interface tests, all 64 browser workflows
 and the current production web build pass; generated API types are current.
 CPI and Employment Situation read official BLS PDFs, reconcile six headline
 readings and supported priors against the dated narrative/tables, and expose
@@ -28,6 +28,15 @@ evidence is withheld; an unavailable or inconsistent prior degrades the comparis
 Grid now selects any five watched companies, Financials retains display choices,
 and exact disclosure selections survive evidence visits with source revalidation.
 Mouse Watch and 320/390px phone search controls passed browser acceptance.
+Meta now exposes bounded DAP and advertising metrics stated in indexed filing
+text, retaining literal quotes and monthly, quarterly or annual measurement
+bases. The actual saved passages produce 33 observations: 31 available and two
+explicitly unsupported older annual clauses. Historical selection, CSV and exact
+filing-source navigation passed independent review and live inspection.
+Navigator finds saved pins across companies without changing the active company
+when opening evidence. Preference storage failures keep navigation usable, show
+save retries and preserve explicit reset intent. Conflicting pin values are
+rejected before normalization; original saved records remain untouched.
 Reader sentence selection preserves exact source offsets through Ask/Pin/Copy;
 Search highlights submitted literal terms, and individual Changes questions
 retain both exact filing identities, including one-sided heading matches.
@@ -41,15 +50,19 @@ All 581 LULU statement cells preserve their complete values, dates and source
 fields. Independent source/table/query reviews passed. See the
 [fiscal identity audit](FISCAL-IDENTITY-2026-09-07.md).
 
-The current local image `filings-analyst:fomc-qa-20260907` verifies three actual
-Fed HTML sources and the six existing CPI/Employment/Retail PDF snapshots under
+The current local image `filings-analyst:meta-narrative-qa-20260907` verifies 225
+actual indexed Meta rows, three actual Fed HTML sources and the six existing
+CPI/Employment/Retail PDF snapshots under
 Python 3.12.10 with network disabled and read-only source/filesystem mounts.
-Its 18 checked runtime/lock hashes and all five built web assets match the
-final workspace. The complete browser suite includes exact disclosure restoration,
-company comparison selection, financial view retention and both phone widths.
-The final single-card width adjustment additionally passed the production build
-and actual live visual inspection. Clipboard capture and questions use isolated
-demo contexts. The packaged check is local and offline, not a deployment.
+Its 25 checked runtime/lock hashes and all five built web assets match the
+final workspace. Image identity is
+`sha256:4389c7dea5bc81deb9b93f30a5a6c8f2580e690125721b0eedf79c8cb1ba2a5f`.
+The complete browser suite includes narrative metrics, historical exports,
+cross-company pins, exact disclosure restoration and both phone widths.
+Narrative browser fixtures are isolated synthetic contracts; actual extraction
+is separately verified against indexed passages and the live API/UI.
+Clipboard capture and questions use isolated demo contexts. The packaged check
+is local and offline, not a deployment.
 The ninth checkpoint separately
 passed 10 disposable-database tests and 30 read-only corpus-anchor checks; those
 checks were not rerun after subsequent changes. The fiscal correction adds no
@@ -63,6 +76,10 @@ was not retrieved. No broader recovery or generation was run.
 
 | Date | Commit | Unit | Evidence |
 |---|---|---|---|
+| 2026-09-07 | `886cb14`, `452a1b8` | Source-bound Meta narrative operating metrics | Bounded primary filing passages retain literal values, periods and source identities; 33 actual observations, two explicitly unavailable; independent source/UI review, live filing navigation, historical CSV and packaged replay pass |
+| 2026-09-07 | `0114c52` | Saved pins across companies | Navigator filter, pagination and exact source reopening; active company retained unless opening owner notes; conflicting raw values rejected before normalization, original records retained; wide/phone and reload workflows pass |
+| 2026-09-07 | `3d7f75e` | Recoverable browser preferences and reset intent | Storage failures no longer interrupt navigation; changed fields merge with validated records, explicit reset defaults survive initial read outages and retry; unknown records and credentials preserved |
+| 2026-09-07 | `ead185f` | Deterministic ingestion status verification | Test awaits the received status detail and proves completion/query refreshes remain gated; no production behavior change |
 | 2026-09-07 | `facf05e`, `e7d2aac` | Dated FOMC target ranges and sourced prior decisions | Fixed calendar and two published statements, both bounds and publication clocks; calendar/source ambiguity and incompatible priors fail closed; independent review, actual live API/UI and nine-source offline Linux package pass |
 | 2026-09-07 | `a22beca` | Exact disclosure navigation restoration | Historical filing/category/table, up to four comparison tables and value-view choices survive evidence visits; changed identities and synthetic/live contexts revalidate; focused and real browser checks pass |
 | 2026-09-07 | `1638087` | Grid company selection and Financials view retention | Choose any five watched companies without changing the watchlist; empty/cancel/removal handling and exact CSV/source identity; Financials display choices persist, with reviewed demo reset integration |

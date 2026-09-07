@@ -76,12 +76,12 @@ Paths beginning `features/` are under `web/src/`. Prototype line anchors refer t
 | Partial live | Ask, report cards, evidence, source navigation, refusals and separate web background | `renderAnswer`, `renderEvidence`, `ask`, 1992 onward | `features/chat`, `report`, `webcard`, `evidence`; live generation requires configured access and available indexed evidence. Demo responses are explicitly synthetic. |
 | Complete locally | All six Report blueprints ask through the answer flow; latest completed report reopens for its verified company | `renderReportTab`, 1209 | `features/report-tab/ReportTab.tsx`, `fa/demo_data.py`; statement-specific reports, analytical review, two-company peer table and exact annual risk-heading comparison work in demo. Report retains the latest verified result for the selected company in the current conversation, with original request context identified when different. Explicitly saved answers retain full report data after clearing/reloading. Unknown companies/unsupported explicit periods cannot silently substitute another fixture. Live reports use the existing grounded pipeline. |
 | Complete locally | Command palette actions for views, Items, disclosures, chart and export; numbered workbench shortcuts | `COMMANDS`, 2030; keyboard 2186–2198 | `features/symbols/commands.ts`, `lib/hotkeys.ts`; shortcuts cover the current nine workbench tabs. |
-| Partial locally | Navigator Item shortcuts, mixed calendar preview, filing Open/Brief, watchlist overview/feed, pins, alerts and notes | `renderNav`, 1136; `renderAlertsNotes`, 1474 | `features/console/Navigator.tsx` and connected features; source coverage and on-demand Brief behavior are disclosed. Saved pins currently require the owning company's Notes & pins panel; the prototype's cross-company pin index is still missing. |
+| Complete locally | Navigator Item shortcuts, mixed calendar preview, filing Open/Brief, watchlist overview/feed, cross-company pins, alerts and notes | `renderNav`, 1136; `renderAlertsNotes`, 1474 | `features/console/Navigator.tsx` and `features/research/SavedPinIndex.tsx`; ten saved pins per page with company filtering. Open saved source preserves the active company; the separate company-notes action changes it explicitly. Exact saved evidence is revalidated before opening, including concurrent deletion and unreadable-storage cases. Source coverage and on-demand Brief behavior remain disclosed. |
 | Partial live | Narrow/wide Reader, exact filing/document/Item identity, anchors and cited highlights, Item search, sentence and passage ask/pin/copy and comparison navigation | `ITEM_TITLES`, 1556; `fullItem`, 1575; `documentHTML`, 1608; `openDoc`, 1627 | `features/documents`, `api/services/documents.py`; one Reader moves between side pane and workbench, retaining exact source and Find state. Literal Find searches the available whole Item and navigates original blocks across pages; newer page/source intent cancels an older jump. Sentence selection preserves literal text offsets and source identity, supports keyboard navigation, and reopens from saved pins across company changes. Cached complete documents and partial indexed-passage fallbacks remain distinct. |
 | Partial live | Company/watchlist/all-indexed Search, form/Item filters, highlighted results and exact-source Open/Ask/Pin | `renderSearch`, 1178 | `features/documents/SearchTab.tsx`; safe literal highlights follow submitted terms/quoted phrases without modifying stored snippets or claiming synonym matches are literal. Searches the available local corpus, not every SEC filing or an unconnected external search service. |
 | Partial live | Exact latest/prior annual identities, added/removed/reworded/unchanged heading counts, show unchanged, source quotes and follow-up questions | `renderChanges`, 1190; reader redline 1612 | `features/changes`, `ReaderComparison.tsx`, `fa/deltas.py`; bounded heading comparison is labelled as such, not a complete redline or proof that an underlying business risk appeared/disappeared. Grounded summaries and individual wording questions retain both exact filing identities, including added/removed rows and historical Reader comparisons. Missing or conflicting pair identities disable the question. |
 | Partial live | Income/Balance/Cash flow, quarterly and annual+TTM, horizontal tables, cell evidence, derived/missing treatment, coverage, Report and CSV actions | `STMTS`, 1438; `renderFinancials`, 1450; `openFinCell`, 1463 | `features/financials`, `fa/statements.py`; all eleven demo companies share coherent books. Live cells require compatible tagged periods/units; unsupported EPS/share derivations stay missing. Filing tables opens source disclosures. The thirteenth checkpoint corrected issuer fiscal identity from source metadata: LULU Q2 FY2026 and NVIDIA Q2 FY2027 retain their different conventions, explicit questions enforce the requested period, and all 581 LULU cells preserve their complete numerical/source values. Unsupported fiscal identities remain exact-date labels. Statement, period and scale choices survive workbench/company changes; exact cell-source selections remain local to their company and view. |
-| Partial live | Segment/KPI source history, Values/Share/Growth where supported, source drill-in and comparison matrix, native units, annual-only/discontinued examples | `segSeries`, 1631; `KPIS`, 1635; `renderSegments`, 1652 | `features/company-disclosures`; compare at most four exact filing tables and eight observed period keys. Versions and duration/instant bases stay separate: this does not promise eight consecutive quarters or inferred cross-filing restatements. Synthetic revenue groups close to shared books. Historical accession, category, exact table, comparison and value-view choices survive evidence visits; refreshed identities are revalidated before restoring. Live narrative-only KPIs are still missing: indexed Meta passages contain DAP, ad-impression growth and price-per-ad growth that the table-only extractor does not expose. |
+| Partial live | Segment/KPI source history, Values/Share/Growth where supported, source drill-in and comparison matrix, native units, annual-only/discontinued examples; bounded Meta narrative observations | `segSeries`, 1631; `KPIS`, 1635; `renderSegments`, 1652 | `features/company-disclosures`; compare at most four exact filing tables and eight observed period keys. Versions and duration/instant bases stay separate: this does not promise eight consecutive quarters or inferred cross-filing restatements. Synthetic revenue groups close to shared books. Historical selections survive evidence visits and are revalidated. `api/services/disclosure_meta.py` adds monthly-average DAP and separately reported quarterly/annual ad-impression and price-per-ad YoY changes from indexed Meta primary periodic filings, with literal quotes, exact sources and CSV. Ambiguous or unsupported clauses stay unavailable; other issuers' narrative KPIs and normalized cross-version comparisons remain outside this slice. |
 | Partial live | Nineteen metrics in six groups, Quarterly/TTM, YoY, sparklines, qualified watchlist ratio medians, definitions, evidence, flags and revenue-mix links | `METRICS`, 1311; `metricAt`, 1332; `renderMetrics`, 1376 | `features/company-metrics`; missing/incomparable filed inputs and incomplete peer populations are explained rather than substituted. |
 | Complete locally | Five chart styles, nine ranges, supported intervals, technical overlays/subpanes, compare, keyboard/crosshair inspection, log, filing/transaction markers, wide/fullscreen and compact Company chart | `RANGES`, 1825; indicators 1835–1840; `chartSVG`, 1848; toolbar 1906 | `features/charts`; shared settings, bounded OHLCV reads, explicit price adjustment, warm-up and source dates. Provider history and indexed event coverage constrain available intervals/markers. |
 | Complete locally | Company sections and quote extras: observed/retrieved times, day/52-week range positions, prior-20-session average/relative volume, beta, dated short interest, earnings range and ex-dividend/after-hours context | `renderCompany`, 1113; `quoteStats`, 1938; `renderCompanyExtras`, 1956 | `features/console/MarketOverview.tsx`, market service; quote/statistics/history timestamps are distinct. Missing currency, session history, release confirmation or observation times remain unavailable/qualified. |
@@ -1529,9 +1529,11 @@ Evidence: `/tmp/fomc-source-20260907-independent-review.md`,
 the separate final header correction. Temporary evidence may be removed by
 the operating system; source-shaped fixtures and acceptance details are committed.
 
-Concrete next work, found by comparing the saved prototype and real sources:
+Concrete next work identified at this checkpoint by comparing the saved prototype
+and real sources. Items 1 and 2 were subsequently completed within the bounded
+contracts in checkpoint 18; item 3 remains open:
 
-1. **Meta narrative operating metrics.** Table-only extraction misses indexed
+1. **Meta narrative operating metrics — completed by checkpoint 18.** Table-only extraction missed indexed
    prose KPIs. In accession `0001628280-26-050705`, primary document 15,
    `meta-20260630.htm`, Item PI-2 passage 98231 supplies DAP **3.60 billion**
    averaged over June 2026, ad-impression growth **14% y/y** in Q2 2026 and
@@ -1541,8 +1543,8 @@ Concrete next work, found by comparing the saved prototype and real sources:
    manufacture a table, infer unprinted boundaries or compute growth of growth.
    Recognize narrative-only filing versions and preserve exact source navigation.
    See `/tmp/filing-readiness-narrative-kpi-20260907.md` for the read-only audit.
-2. **Cross-company pin discovery.** Notes & pins currently filters to the
-   selected company. The prototype's Navigator pin index remains missing,
+2. **Cross-company pin discovery — completed by checkpoint 18.** Notes & pins filtered to the
+   selected company. The prototype's Navigator pin index was missing,
    making a pin from another company hard to find. Retain the owning company
    when offering to open saved research, or add a bounded cross-company index.
 3. **Remaining published series.** PPI, Michigan sentiment, Housing starts,
@@ -1558,3 +1560,120 @@ No broad recovery, reembedding, Tier 2 work, new paid provider, notification or
 production deployment occurred. Preserve the pre-existing untracked
 `docs/handoff-full/` and `tmp/` drafts. Continue the full-workspace objective;
 this checkpoint does not declare the whole app finished.
+
+### Eighteenth continuation checkpoint — September 7, 2026
+
+The full-workspace goal remains active. This stage closes checkpoint 17's first
+two next actions using existing indexed filing passages and local browser state.
+It does not extend the completed one-filing LULU recovery authorization.
+Saved commits are `886cb14` (Meta backend/types), `452a1b8` (narrative UI/export),
+`3d7f75e` (preferences/reset), `0114c52` (global pins/source guard) and
+`ead185f` (ingestion-status test timing).
+
+**Meta narrative KPIs.** `api/services/disclosure_meta.py` adds separate narrative
+observations to the existing disclosure response; existing tables retain their
+own contract. Selection is bounded to twelve indexed primary 10-K/10-Q versions,
+24 matching passages per version plus immediate neighbors, 20,000 characters
+per passage and eight evidence records per observation. Exact company, accession,
+document, filing/report dates and original passage offsets remain attached.
+Conflicting or qualified claims withhold normalization; literal agreeing overlap
+is deduplicated without losing a differing witness. Unsupported formats retain
+source text and an unavailable reason.
+
+Current META accession `0001628280-26-050705`, document 15, Item PI-2 passage
+98231 establishes **3.60 billion DAP averaged over June 2026**, **14% Q2 2026
+ad-impression YoY growth**, and **12% Q2 2026 average-price-per-ad YoY growth**.
+DAP is an issuer estimate of unique people, not accounts, a quarter average or
+an exact period-end count. The advertising measures are reported percentage
+changes, not absolute impressions, a dollar price or percentage-point changes.
+Annual observations stay annual; no Q4 substitution, inferred daily boundaries,
+growth-of-growth or cross-version methodology normalization is introduced.
+
+Rebuilding 225 saved actual source rows produced 33 observations across eleven
+periodic versions: 31 available and two older 2023 annual advertising observations
+explicitly unavailable. Independent checks matched every emitted quote and offset
+to its original chunk. The accepted parser fixes reject hypothetical, corrected,
+revised and scope-qualified claims and current conflicts naming a prior period
+first. A valid 2024 Q1 price/ad 6% observation now survives exact truncated
+overlap; a changed overlap still withholds it. This is bounded Meta coverage,
+not a general narrative KPI extractor or proof of complete issuer history.
+
+`NarrativeMetrics.tsx`, `narrative.ts` and `narrative-export.ts` show the original
+printed amount and monthly-estimate or reported-YoY basis, retain unavailable
+quotes, and export selected-filing observations with full source metadata and
+CSV injection defenses. Source navigation requires a unique matching filing-text
+root, literal quote containment, exact chunk/document identity and consistent
+supplied value, unit and period. Narrative-only filing versions are selectable;
+historical selection survives evidence visits without substituting a new source.
+
+**Global saved pins and durable preferences.** `SavedPinIndex.tsx` and
+`pinNavigation.ts` expose browser-local pins across companies, newest first,
+with a company filter and ten rows per page. Opening exact saved evidence keeps
+the active company; opening the owning company's notes is a separate action.
+The click rechecks saved state so an obsolete row cannot reopen a concurrently
+deleted or unreadable record. Full source graphs remain independent of the
+original conversation; missing or conflicting evidence cannot become a valid
+source merely through navigation.
+
+`preferenceStorage.ts` makes ordinary preference writes nonthrowing, merges only
+changed fields, retains retryable intent and preserves unreadable, unknown or
+future records. Settings and Navigator expose saving problems and retry actions;
+credentials are not included. Two independent failure reproductions drove fixes:
+
+- A reviewed demo reset after an initial storage-read failure previously queued
+  no change when in-memory defaults already matched. Explicit scoped reset intent
+  now survives the outage and retry, while ordinary edits preserve unrelated
+  saved fields. Reset keeps live research and protected pending conversations.
+- A saved pin with root value 10 and source-span value 20 was previously
+  normalized into an apparently valid 20. Pin creation and hydration now reject
+  conflicts before normalization, retain the unreadable original record and
+  show a recovery warning. Valid span-only zero remains supported.
+
+An assembled test exposed a separate **test-only ingestion timing race**: the
+initial label matched the later streamed status before its detail arrived.
+`ingest-button.test.tsx` now waits for the unique status detail, verifies no early
+completion/cache invalidation, then verifies the completed frame. No ingestion
+runtime behavior, retry allowance, provider request or corpus state changed.
+
+Final assembled checks: **3,806 backend tests passed**, one opt-in corpus-anchor
+test skipped; **165 golden IDs**, **973 interface tests across 66 files** and
+**all 64 browser workflows passed**. Production compilation passed after the
+accepted reset/pin fixes; only test corrections followed, with no later production
+changes. Independent focused acceptance passed 109 Meta/disclosure API
+tests, 30 narrative UI tests and 97 final pin/preferences/reset tests with
+TypeScript lint. Both original persistence failure probes pass using isolated
+memory storage. The first assembled browser run passed 63 and exposed one test
+selector that became ambiguous after Navigator gained a second pin control; it is now scoped
+to Notes & pins, and the final complete rerun passed in 49.9 seconds. This was a
+test correction, not a missing source control.
+
+Actual live browser checks verified the current three observations and opened
+DAP evidence for accession `0001628280-26-050705` in exact Reader document 15.
+Selecting the 2025 annual filing showed December DAP **3.58 billion** and annual
+advertising changes **12% / 9%**, with source accession
+`0001628280-26-003942`. Returning retained that annual filing and Operating
+metrics selection. These checks did not generate a paid answer.
+
+Final local package `filings-analyst:meta-narrative-qa-20260907`,
+`sha256:4389c7dea5bc81deb9b93f30a5a6c8f2580e690125721b0eedf79c8cb1ba2a5f`,
+passed its isolated runtime proof. All 25 checked runtime/lock files and five
+web assets match the workspace. The packaged parser reproduced 33 observations
+from the 225 saved Meta rows, with 31 available and two unavailable; the prior
+three FOMC HTML and six CPI/Employment/Retail PDF snapshots also passed. This
+supersedes checkpoint 17's package proof without constituting deployment.
+
+Source/review artifacts: `/tmp/filing-readiness-narrative-kpi-20260907.md`,
+`/tmp/meta-narrative-kpi-source-review-20260907.md`,
+`/tmp/meta-narrative-live-rows-20260907.json`, and
+`/tmp/pin-graph-independent-review.ts`; assembled interface log
+`/tmp/narrative-pins-web-tests-final-20260907.log`, browser log
+`/tmp/narrative-pins-browser-final-20260907.log`, build log
+`/tmp/narrative-pins-web-build-verified-20260907.log` and package proof
+`/tmp/meta-narrative-linux-qa-20260907/RESULT.md`. Source-shaped fixtures and focused
+tests live in the repository; temporary artifacts may be removed by the operating system.
+
+Next work remains the missing published economic series identified in checkpoint
+17 and source-bounded expansion of real filing coverage, including other issuers'
+narrative KPIs. No broader corpus recovery, paid generation or embedding, new
+provider purchase, database mutation, notification delivery or deployment is
+authorized by this checkpoint. Preserve `docs/handoff-full/` and `tmp/` drafts.
