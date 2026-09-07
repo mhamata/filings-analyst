@@ -1,5 +1,4 @@
 PYTHON ?= .venv/bin/python
-STREAMLIT ?= .venv/bin/streamlit
 
 .PHONY: api web demo-api build-web e2e types bootstrap db-up db-wait up migrate health run test test-unit test-integration check golden-check ingest watch-once
 
@@ -40,7 +39,7 @@ health:
 	$(PYTHON) -m fa.operations health --json
 
 run:
-	$(STREAMLIT) run app.py --server.port 8517
+	$(PYTHON) -m uvicorn api.main:app --port 8530
 
 test: test-unit test-integration
 
@@ -54,7 +53,7 @@ golden-check:
 	$(PYTHON) scripts/check_golden_ids.py
 
 check: golden-check test
-	$(PYTHON) -m compileall -q app.py api fa ui eval tests scripts
+	$(PYTHON) -m compileall -q api fa eval tests scripts
 	$(PYTHON) -m pip check
 
 ingest:

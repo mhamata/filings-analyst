@@ -3,6 +3,8 @@ import { useCompany, useFeed, useFilings, useIngested } from "../../api/queries"
 import { formPillClass, shortCompanyName } from "../../lib/format";
 import { useAppStore } from "../../state/store";
 
+export const FRESHNESS_UNMEASURED = "Freshness unmeasured";
+
 export function Navigator() {
   const { ticker, watchlist, setTicker, unwatch } = useAppStore();
   const ingested = useIngested();
@@ -52,7 +54,7 @@ export function Navigator() {
               <span className={`fpill ${formPillClass(row.form)}`}>{row.form}</span>
               <span><b className="mono">{row.ticker}</b> {row.what}</span>
               <span className="faint mono">{row.when}</span>
-              {row.freshness && <span className="fresh">{row.freshness}</span>}
+              <span className="fresh">{row.freshness || FRESHNESS_UNMEASURED}</span>
             </div>
           ))}
           {feed.data && !feed.data.filings.length && <div className="empty">{feed.data.message || "No recent filings."}</div>}

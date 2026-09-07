@@ -1,0 +1,4 @@
+# Contributor-only tools on top of the runtime pins. The judge-grading app is
+# the last Streamlit surface; it never ships in the image.
+-r requirements.txt
+streamlit==1.62.0

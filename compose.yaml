@@ -18,6 +18,10 @@ services:
       retries: 30
     restart: unless-stopped
 
+  # The production image (API plus the built React workspace) against the local
+  # database: `docker compose --profile app up --build`, then open
+  # http://127.0.0.1:8517/. APP_MODE and the other knobs come from .env; the
+  # image's own HEALTHCHECK (GET /api/health/live) reports its health.
   app:
     profiles: ["app"]
     build:
@@ -28,7 +32,7 @@ services:
     environment:
       DATABASE_URL: postgresql://filings:filings_dev_only@db:5432/filings
     ports:
-      - "127.0.0.1:8517:8501"
+      - "127.0.0.1:8517:8080"
     depends_on:
       db:
         condition: service_healthy

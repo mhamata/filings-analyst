@@ -152,7 +152,7 @@ def test_the_statement_node_answers_a_change_question_with_a_compact_bridge(monk
 
 
 def test_a_focus_chart_draws_the_one_line_the_question_asks_about():
-    from ui import report as report_card, theme
+    from fa.present import report_text
     report = {"statements": ["cash_flow"], "series": {
         "cash_flow": {"periods": ["Q2 2026", "Q3 2026"], "lines": [
             {"key": "operating_cash_flow", "label": "Net cash from operating activities", "unit": "USD",
@@ -160,9 +160,10 @@ def test_a_focus_chart_draws_the_one_line_the_question_asks_about():
             {"key": "capex", "label": "Capital expenditures", "unit": "USD", "values": [0.5e9, 0.4e9]}]},
         "income": {"periods": ["Q2 2026", "Q3 2026"], "lines": [
             {"key": "revenue", "label": "Revenue", "unit": "USD", "values": [3.0e9, 4.0e9]}]}}}
-    charts = report_card.report_charts(report, theme.palette(), only_line="operating_cash_flow")
-    assert len(charts) == 1 and charts[0][0].startswith("Cash flow")
-    assert report_card.focus_series(report, "operating_cash_flow")["cash_flow"]["lines"][0]["key"] == "operating_cash_flow"
+    focused = {**report, "focus_chart": "operating_cash_flow"}
+    assert report_text.chart_titles(focused) == {"cash_flow": "Cash flow (US$ billions)"}
+    (block,) = report_text.focus_series(report, "operating_cash_flow").values()
+    assert [line["key"] for line in block["lines"]] == ["operating_cash_flow"]
 
 
 def test_a_period_end_outranks_the_analyzers_form_guess(monkeypatch):

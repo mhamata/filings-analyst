@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from fa import graph, peers, statements
-from ui import answer_notes, report as report_card
+from fa.present import answer_notes, report_text
 
 FIXTURE = Path(__file__).parent / "fixtures" / "apple_facts.json"
 
@@ -86,10 +86,16 @@ def test_every_peer_claim_names_its_company_and_binds(monkeypatch, rows):
                 assert len(graph._analysis_claims(sentence)) <= 2
 
 
-def test_the_peer_table_and_trust_line_render(monkeypatch, rows):
+def test_the_peer_report_presents_a_side_by_side_table_and_trust_line(monkeypatch, rows):
     out = _two_companies(monkeypatch, rows)
-    html = report_card.peer_table_html(out["report"], "answer-1-source")
-    assert "<th>AAPL<br>" in html and "<th>MSFT<br>" in html and "gross margin" in html
-    assert 'href="#answer-1-source-d' in html
-    line = answer_notes.trust_line({"route": "analysis", "tickers": ["AAPL", "MSFT"], "report": out["report"]})
+    report = out["report"]
+    shown = report_text.present_report(report)
+    assert shown["peer_title"] == "Side by side · latest quarter of each company"
+    assert shown["headline_title"] is None and shown["chart_titles"] == {}
+    assert [c["ticker"] for c in report["companies"]] == ["AAPL", "MSFT"]
+    margins = next(row for row in report["peer_table"] if row["metric"] == "gross_margin")
+    assert margins["label"] == "gross margin"
+    assert [value["ticker"] for value in margins["values"]] == ["AAPL", "MSFT"]
+    assert all(str(value["evidence_id"]).startswith("D") for value in margins["values"])
+    line = answer_notes.trust_line({"route": "analysis", "tickers": ["AAPL", "MSFT"], "report": report})
     assert line.startswith("Side by side: Apple and Microsoft")

@@ -5,7 +5,7 @@ the card."""
 from __future__ import annotations
 
 from fa import analytics, graph, tables
-from ui import answer_notes, report as report_card
+from fa.present import answer_notes, report_text
 
 APPLE_BLOCK = {"n": 2, "accession": "0000320193-25-000079", "form": "10-K", "cik": 320193, "ticker": "AAPL",
                "company": "Apple Inc.", "period_end": "2025-09-27", "url": "https://www.sec.gov/x",
@@ -86,13 +86,16 @@ def test_no_table_in_the_passages_leaves_the_prose_path_alone():
     assert graph._extract_tables_step(state) is None
 
 
-def test_table_questions_are_routed_and_rendered():
+def test_table_questions_are_routed_and_presented():
     assert tables.table_kind("Break down Apple's revenue by segment") == "segments"
     found = tables.extract([APPLE_BLOCK], COMPANY, 9, "segments")
     report = {"company": "Apple Inc.", "frame": found["frame"], "tables": found["tables"], "fact_count": len(found["facts"]),
               "sources": []}
-    html = report_card.extracted_tables_html(report, "answer-1-source")
-    assert "Table read from the filing (figures in millions)" in html and "<th>Americas</th>" in html and "178,353" in html
+    assert report_text.table_titles(report) == ["Table read from the filing (figures in millions)"]
+    (table,) = report["tables"]
+    assert "Americas" in table["columns"]
+    net_sales = next(row for row in table["rows"] if row["label"] == "Net sales")
+    assert net_sales["cells"][table["columns"].index("Americas")] == "178,353"
     line = answer_notes.trust_line({"route": "analysis", "tickers": ["AAPL"], "report": report})
     assert line.startswith("Read from Apple Inc.'s own filing tables")
 

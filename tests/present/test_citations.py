@@ -178,3 +178,11 @@ def test_the_snippet_falls_back_to_the_excerpt_note():
     assert card["url"] is None and card["link_label"] is None
     assert card["meta"] == "Form unavailable · period ended Not provided"
     assert card["details"] == "Filed Not provided"
+
+
+def test_the_fact_line_keeps_the_sign_of_a_loss():
+    assert citations.fact_line({
+        "metric": "net_income", "value": -1200000000, "unit": "USD",
+        "period_end": "2025-12-31",
+        "evidence_span": {"kind": "structured_fact"},
+    }) == "Net income for the period ended 2025-12-31: -$1.2 billion"

@@ -20,7 +20,7 @@ from fa.present.presentation import build  # noqa: E402
 
 TARGET = Path(__file__).resolve().parent.parent / "tests" / "fixtures" / "answer_rendering.json"
 CONTRACT = "answers-v1"
-# The words ui/data.answer puts in front of every demo answer today.
+# The words api/services/answers.DEMO_PREFIX puts in front of every demo answer.
 DEMO_PREFIX = "Synthetic demo fixture — not company-reported or SEC-sourced.\n\n"
 SEC_DOC = "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm"
 

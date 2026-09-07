@@ -54,13 +54,3 @@ def test_the_session_limit_message_names_the_limit():
     assert chat.session_limit_message(40) == (
         "Session limit reached (40 questions). Start a new browser session later or contact "
         "the operator for access.")
-
-
-def test_the_streamlit_shell_shares_the_constants():
-    from ui import chat_state
-
-    assert chat_state.stage_label is chat.stage_label
-    assert chat_state.writing_pulse is chat.writing_pulse
-    assert chat_state.should_refund is chat.should_refund
-    assert chat_state.REFUNDABLE_ROUTES is chat.REFUNDABLE_ROUTES
-    assert chat_state.DRAFT_EVENT == chat.DRAFT_EVENT

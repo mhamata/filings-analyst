@@ -1,15 +1,14 @@
-"""The grounded answer is delivered before the web background, and source
-cards show the exact passage they cite."""
+"""The grounded answer is delivered before the web background, and narrative
+citations deep-link to the passage they cite."""
 from __future__ import annotations
 
 from dataclasses import replace
-from types import SimpleNamespace
 from urllib.parse import unquote
 
 from langgraph.graph import END
 
 from fa import graph, pipeline
-from ui import components, data, safety
+from fa.present import safety
 
 
 # ------------------------------------------------------------- graph wiring --
@@ -161,86 +160,7 @@ def test_filing_index_links_get_no_text_fragment():
     assert graph._narrative_citation(block)["url"] == block["url"]
 
 
-# -------------------------------------------------------------- source cards --
-
-def test_source_card_shows_the_full_passage_behind_the_snippet():
-    passage = " ".join(
-        f"Sentence {index} explains net sales in detail." for index in range(12))
-    rendered = components._source_card({
-        "n": 1, "company": "Apple Inc.", "ticker": "AAPL", "form": "10-Q",
-        "filed_date": "2026-07-31", "period_end": "2026-06-27",
-        "snippet": passage[:180] + "...",
-        "url": ("https://www.sec.gov/Archives/edgar/data/320193/x/aapl.htm"
-                "#:~:text=Sentence%200"),
-        "evidence_span": {"kind": "filing_text", "text": passage, "chunk_ids": [1]},
-    }, anchor_prefix="answer-0-source")
-
-    assert '<details class="cite-passage">' in rendered
-    assert "Sentence 11 explains net sales" in rendered
-    assert "Open cited passage" in rendered
-
-
-def test_source_card_skips_the_passage_when_the_snippet_already_shows_it():
-    rendered = components._source_card({
-        "n": 1, "company": "Apple Inc.", "ticker": "AAPL", "form": "10-Q",
-        "snippet": "Short passage.",
-        "url": "https://www.sec.gov/Archives/edgar/data/320193/x/aapl.htm",
-        "evidence_span": {"kind": "filing_text", "text": "Short passage.", "chunk_ids": [1]},
-    }, anchor_prefix="answer-0-source")
-
-    assert "cite-passage" not in rendered
-    assert "Open filing" in rendered
-
-
-def test_source_card_puts_a_human_line_on_structured_facts():
-    rendered = components._source_card({
-        "n": "F1", "company": "Apple Inc.", "ticker": "AAPL", "form": "10-Q",
-        "metric": "revenue", "value": 94036000000, "unit": "USD",
-        "period_end": "2026-06-27",
-        "snippet": "revenue = 94,036,000,000 USD (period ended 2026-06-27; accession x)",
-        "url": "https://www.sec.gov/Archives/edgar/data/320193/x/aapl.htm",
-        "evidence_span": {"kind": "structured_fact", "concept": "Revenues"},
-    }, anchor_prefix="answer-0-source")
-
-    assert "Revenue for the period ended 2026-06-27" in rendered
-    assert "$94.0 billion" in rendered
-    assert "cite-passage" not in rendered
-
-
-def test_fact_line_keeps_the_sign_of_a_loss():
-    rendered = components._fact_line({
-        "metric": "net_income", "value": -1200000000, "unit": "USD",
-        "period_end": "2025-12-31",
-        "evidence_span": {"kind": "structured_fact"},
-    })
-
-    assert "-$1.2 billion" in rendered
-    assert "Net income for the period ended 2025-12-31" in rendered
-
-
-# ------------------------------------------------------------- UI plumbing --
-
-def test_live_answer_forwards_the_early_answer_callback(monkeypatch):
-    captured = {}
-
-    def fake_answer(question, **kwargs):
-        captured.update(kwargs)
-        return {"answer": "ok"}
-
-    monkeypatch.setattr(data, "runtime_status", lambda: data.RuntimeStatus(
-        data.AppMode.LIVE, data.AppMode.LIVE, data.Availability.HEALTHY,
-        "LIVE · XBRL", "ready", False))
-    monkeypatch.setattr(data, "query_readiness",
-                        lambda _key: data.QueryReadiness(True, "ready", "ready"))
-    monkeypatch.setattr(data, "_backend", SimpleNamespace(answer=fake_answer))
-
-    def early(_partial):
-        return None
-
-    data.answer("What were the risks?", context_ticker="MSFT", on_answer=early)
-
-    assert captured["on_answer"] is early
-
+# ---------------------------------------------------------- enrichment guard --
 
 def test_web_background_is_skipped_when_there_is_no_grounded_answer(monkeypatch):
     calls = []

@@ -1,4 +1,4 @@
-// Symbol ranking, a line-for-line port of ui/search.py. The shared fixture at
+// Symbol ranking, a line-for-line port of fa/symbols.py. The shared fixture at
 // tests/fixtures/symbol_ranking.json pins both implementations to the same
 // orders and scores; change the scoring in both places together.
 

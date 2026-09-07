@@ -1,9 +1,7 @@
 # Runtime dependencies are exact direct pins. requirements.lock resolves the
 # complete transitive environment used by CI and local bootstrap.
 
-# UI
-streamlit==1.62.0
-altair==6.2.2
+# Market context and HTTP clients (the React workspace is static files served by the API)
 pandas==3.0.5
 requests==2.34.2
 yfinance==1.7.0
@@ -24,8 +22,9 @@ langgraph-checkpoint-postgres==3.1.2
 openai==3.6.0
 pydantic==2.13.5
 
-# HTTP API (the React front end talks to this; the Streamlit shell stays until cutover)
+# HTTP API and the answer stream (uvicorn is the process the image runs)
 fastapi==0.141.1
+uvicorn==0.52.4
 cachetools==7.1.8
 
 # Postgres and pgvector

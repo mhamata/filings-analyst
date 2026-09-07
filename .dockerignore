@@ -22,7 +22,15 @@ scripts/
 *.md
 !README.md
 
-
-# Web front end: dependencies and builds never enter the context; the image builds web/ itself.
+# Web front end: dependencies, builds, the test suites and generated files
+# never enter the context; the image builds web/ from its sources alone.
 web/node_modules/
 web/dist/
+web/e2e/
+web/tests/
+web/playwright.config.ts
+web/playwright-report/
+web/test-results/
+web/blob-report/
+web/tsconfig.tsbuildinfo
+web/openapi.json

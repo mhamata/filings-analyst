@@ -9,7 +9,7 @@ if [ ! -d .venv ]; then
   "$PYTHON_BIN" -m venv .venv
 fi
 
-.venv/bin/python -m pip install --require-hashes --requirement requirements.lock
+.venv/bin/python -m pip install --require-hashes --requirement requirements-dev.lock
 
 if [ ! -f .env ]; then
   cp .env.example .env

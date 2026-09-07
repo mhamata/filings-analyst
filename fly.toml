@@ -1,13 +1,19 @@
-# Fly.io deployment: one shared image, two process groups. The app serves the
-# Streamlit UI; the watcher polls SEC EDGAR, drains ingestion work, extracts
-# tier-2 facts, and reconciles them. Secrets (DATABASE_URL, SEC_USER_AGENT,
-# OPENAI_API_KEY for the watcher) are injected with `fly secrets set` and
-# never baked into the image or this file.
+# Fly.io deployment: one shared image, two process groups. The app process is
+# one uvicorn worker serving the JSON API and the React workspace (web/dist)
+# from the same origin; the watcher polls SEC EDGAR, drains ingestion work,
+# extracts tier-2 facts, and reconciles them. Secrets (DATABASE_URL,
+# SEC_USER_AGENT, SESSION_SECRET, OPENAI_API_KEY for the watcher) are injected
+# with `fly secrets set` and never baked into the image or this file.
 app = "filings-analyst"
 primary_region = "iad"
 
+# Seconds between SIGTERM and SIGKILL on a stopping machine. The API drains
+# in-flight answers and ingestions for up to API_DRAIN_TIMEOUT (90 s) inside
+# uvicorn's 95 s graceful shutdown; this must stay the largest of the three.
+kill_timeout = 120
+
 [processes]
-  app = "python -m streamlit run app.py --server.address=0.0.0.0 --server.port=8501 --server.headless=true"
+  app = "python -m uvicorn api.main:app --host 0.0.0.0 --port 8080 --timeout-graceful-shutdown 95"
   watcher = "python -m fa.watcher --poll --poll-seconds 900 --max-jobs 100"
 
 [env]
@@ -18,6 +24,17 @@ primary_region = "iad"
   ALLOW_PUBLIC_INGEST = "1"
   WATCHER_ENABLED = "1"
   WEB_ENRICH = "1"
+  # API process limits. Detached workers (answers and public ingestions that
+  # outlive their request) get their own thread budget so a burst never
+  # starves the request pool the health check runs on; at most two public
+  # ingestions run at a time, one per company; a stopping process waits this
+  # many seconds for detached work before uvicorn's graceful timeout ends it.
+  API_WORKER_LIMIT = "12"
+  PUBLIC_INGEST_MAX_CONCURRENT = "2"
+  API_DRAIN_TIMEOUT = "90"
+  # SESSION_SECRET signs the session cookie so a deploy keeps sessions and
+  # their question quota. It is a secret: `fly secrets set SESSION_SECRET=...`,
+  # never a value in this file.
   # OpenAI list prices per million tokens, standard tier, as published on
   # 2026-09-03 (developers.openai.com/api/docs/pricing): the answer's cost
   # telemetry and the operator spend guard are only as real as these.
@@ -39,19 +56,22 @@ primary_region = "iad"
   ENRICH_SEARCH_CONTEXT_SIZE = "low"
 
 [http_service]
-  internal_port = 8501
+  internal_port = 8080
   force_https = true
   auto_stop_machines = "off"
   auto_start_machines = true
   min_machines_running = 1
   processes = ["app"]
 
+  # Liveness only: it answers on the event loop, so a saturated thread pool
+  # never takes a healthy machine out of rotation. Readiness (database,
+  # corpus) is /api/health/ready, for operators.
   [[http_service.checks]]
     interval = "30s"
     timeout = "5s"
     grace_period = "30s"
     method = "GET"
-    path = "/_stcore/health"
+    path = "/api/health/live"
 
 # Zero-downtime releases: the new machine must pass its health check before
 # traffic moves and the old one stops. Without this every deploy took the
@@ -59,9 +79,12 @@ primary_region = "iad"
 [deploy]
   strategy = "bluegreen"
 
-# The UI process idles near 450 MB with LangChain, pandas, and Altair loaded
-# and grows with each open session; 1 GB left too little headroom before the
-# out-of-memory killer restarted it. The watcher stays at 1 GB.
+# The Streamlit UI idled near 450 MB with LangChain, pandas and Altair loaded
+# and grew with each open session; 1 GB left too little headroom before the
+# out-of-memory killer restarted it, hence 2 GB. The uvicorn process keeps no
+# per-session state and loads no Altair, so the app machine is to be
+# re-measured in Phase 5 (idle RSS with the pipeline loaded, expected 350 to
+# 450 MB) before this is lowered. The watcher stays at 1 GB.
 [[vm]]
   size = "shared-cpu-1x"
   memory = "2gb"

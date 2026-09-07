@@ -185,12 +185,8 @@ def test_drop_shown_removes_bullets_resting_only_on_shown_sources():
     assert web_enrich.drop_shown(card, []) is card
 
 
-def test_a_compact_report_card_skips_the_headline_table_and_charts(monkeypatch):
-    from ui import components
-    rendered, charts = [], []
-    monkeypatch.setattr(components.st, "markdown", lambda body, **_kwargs: rendered.append(body))
-    monkeypatch.setattr(components.st, "altair_chart", lambda chart, **_kwargs: charts.append(chart))
-    monkeypatch.setattr(components.st, "columns", lambda n, **_kwargs: [None] * n)
+def test_a_compact_report_card_skips_the_headline_table_and_charts():
+    from fa.present import report_text
     report = {"company": "Apple Inc.", "ticker": "AAPL", "statements": ["income"], "latest_label": "Q3 2026",
               "compact": True, "notes": [], "sources": [],
               "headline": [{"key": "revenue", "label": "Revenue",
@@ -198,5 +194,5 @@ def test_a_compact_report_card_skips_the_headline_table_and_charts(monkeypatch):
                             "prior": None, "change": None}],
               "series": {"income": {"periods": ["Q2 2026", "Q3 2026"],
                                     "lines": [{"key": "revenue", "label": "Revenue", "unit": "USD", "values": [1.0, 2.0]}]}}}
-    components.analyst_report(report, "<div>head</div>", "<div>body</div>", color="#fff", anchor_prefix="a")
-    assert "Headline ·" not in rendered[0] and charts == []
+    shown = report_text.present_report(report)
+    assert shown["headline_title"] is None and shown["chart_titles"] == {}

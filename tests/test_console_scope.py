@@ -2,18 +2,6 @@
 from datetime import date
 
 from fa import pipeline, watcher
-from ui import data
-
-
-def test_example_questions_follow_the_active_symbol(monkeypatch):
-    monkeypatch.setattr(data, "company_name", lambda ticker: "Gold.com, Inc.")
-
-    questions = data.example_questions("GOLD")
-
-    assert all("NVIDIA" not in question for question in questions)
-    assert any("Gold.com's revenue" in question for question in questions)
-    assert any("risk factors Gold.com lists" in question for question in questions)
-    assert "Should I buy GOLD before earnings?" in questions
 
 
 class _RecordingConnection:

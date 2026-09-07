@@ -1,8 +1,8 @@
 """Plain-language copy for the answer card: the trust line, the reasons a
 sentence was withheld, and the source meta line. Pure functions, no
-Streamlit, so the words the client reads are tested. Moved here from
-ui/answer_notes.py unchanged so the HTTP API and the Streamlit shell share
-one source of words."""
+Streamlit, so the words the client reads are tested. Moved here from the
+retired Streamlit shell's ui/answer_notes.py unchanged; the HTTP API is the
+one source of these words."""
 from __future__ import annotations
 
 __all__ = [

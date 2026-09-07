@@ -106,11 +106,3 @@ def test_source_meta_is_one_quiet_line():
     identity = {"form": "10-K", "period": "2025-12-31", "section": "1A: Risk Factors", "filed": "2026-02-18",
                 "accession": "0001783879-26-000023"}
     assert answer_notes.source_meta(identity) == "10-K · period ended 2025-12-31 · 1A: Risk Factors"
-
-
-def test_the_streamlit_shell_imports_the_same_functions():
-    from ui import answer_notes as shell
-
-    assert shell.trust_line is answer_notes.trust_line
-    assert shell.withheld_items is answer_notes.withheld_items
-    assert shell._ROUTE_COPY is answer_notes._ROUTE_COPY

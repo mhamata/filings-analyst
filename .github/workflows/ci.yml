@@ -53,7 +53,7 @@ jobs:
       - name: Run disposable Postgres integration tests
         run: python -m pytest tests/integration -q
       - name: Compile Python sources
-        run: python -m compileall -q app.py api fa ui eval tests scripts
+        run: python -m compileall -q api fa eval tests scripts
       - name: Check installed dependency consistency
         run: python -m pip check
 
@@ -123,3 +123,24 @@ jobs:
           name: playwright-report
           path: web/playwright-report
           retention-days: 7
+
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build the production image (web build plus the locked runtime)
+        run: docker build --tag filings-analyst:ci .
+      - name: Boot the image in demo mode and check liveness and the workspace
+        run: |
+          docker run --detach --name fa-ci --publish 127.0.0.1:8080:8080 \
+            --env APP_MODE=demo --env WEB_ENRICH=0 --env ALLOW_PUBLIC_INGEST=0 --env WATCHER_ENABLED=0 \
+            --env "SEC_USER_AGENT=Filings Analyst CI ci@example.invalid" filings-analyst:ci
+          for attempt in $(seq 1 30); do
+            if curl --silent --fail http://127.0.0.1:8080/api/health/live > /dev/null; then break; fi
+            sleep 1
+          done
+          curl --silent --fail http://127.0.0.1:8080/api/health/live
+          curl --silent --fail --output /dev/null --write-out '%{http_code} %{content_type}\n' http://127.0.0.1:8080/
+          docker logs fa-ci | grep -c "sk-" | grep -q '^0$'
+          docker rm --force fa-ci

@@ -14,7 +14,7 @@ dynamic = ["dependencies"]
 dependencies = { file = ["requirements.txt"] }
 
 [tool.setuptools.packages.find]
-include = ["fa*", "ui*", "eval*"]
+include = ["fa*", "api*", "eval*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

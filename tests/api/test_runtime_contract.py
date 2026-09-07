@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from api import deps, runtime
-from api.services import console
+from api.services import answers, console
 from fa import demo_data
 
 
@@ -160,7 +160,52 @@ def test_example_questions_follow_the_active_symbol(monkeypatch):
 
     assert all("NVIDIA" not in question for question in questions)
     assert any("Gold.com's revenue" in question for question in questions)
+    assert any("risk factors Gold.com lists" in question for question in questions)
     assert "Should I buy GOLD before earnings?" in questions
+
+
+def test_examples_and_placeholder_follow_the_indexed_set(monkeypatch):
+    monkeypatch.setattr(runtime, "runtime_status", _live_status)
+    monkeypatch.setattr(runtime, "can_ingest", lambda: True)
+    monkeypatch.setattr(console, "is_indexed", lambda ticker: ticker in {"AAPL", "MSFT", "TSLA"})
+    monkeypatch.setattr(console, "ingested_tickers", lambda: {"AAPL", "MSFT", "TSLA"})
+    monkeypatch.setattr(console, "company_name", lambda ticker: {
+        "AAPL": "Apple Inc.", "MSFT": "Microsoft Corp", "TSLA": "Tesla, Inc.",
+        "NVDA": "NVIDIA Corp"}.get(ticker, ticker))
+
+    questions = console.example_questions("NVDA")
+
+    assert questions[0] == "What was Apple's revenue in the most recent quarter?"
+    assert not any("NVDA" in question or "NVIDIA" in question for question in questions[:-1])
+    assert console.placeholder_text("NVDA") == (
+        "NVDA is not indexed yet. Ask about AAPL, MSFT, TSLA, or ingest NVDA above")
+    assert console.example_note("NVDA").startswith("NVDA is not indexed yet")
+    assert console.example_note("AAPL") is None
+    assert console.placeholder_text("AAPL") == "Ask about AAPL's revenue, risks, or SEC filings"
+    assert console.example_questions("AAPL")[0] == "What was Apple's revenue in the most recent quarter?"
+
+
+def test_demo_answer_is_labelled_before_any_financial_claim():
+    result = answers.demo_result("What was Apple's revenue?", "AAPL")
+
+    assert result["answer"].startswith(
+        "Synthetic demo fixture — not company-reported or SEC-sourced.")
+    assert "reported revenue" not in result["answer"]
+    assert "exact as filed" not in result["answer"]
+    assert result["citations"][0]["form"] == "SYNTHETIC FIXTURE"
+    assert (result["is_synthetic"], result["query_id"], result["can_rate"]) == (True, None, False)
+
+
+@pytest.mark.parametrize("question, forbidden_claim", [
+    ("What did NVIDIA's data center release say?", "latest earnings press release reports"),
+    ("Compare Microsoft and Alphabet capital expenditures", "reported capital expenditures"),
+    ("What risks does Tesla list?", "In its latest 10-K"),
+    ("What is Meta's diluted EPS trend over eight quarters?", "Meta Platforms, Inc.'s diluted EPS"),
+])
+def test_every_demo_route_avoids_presenting_fixture_values_as_filed_facts(question, forbidden_claim):
+    result = answers.demo_result(question, None)
+
+    assert forbidden_claim not in result["answer"]
 
 
 def test_company_summary_is_one_read_for_the_console(monkeypatch):

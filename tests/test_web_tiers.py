@@ -6,7 +6,6 @@ from __future__ import annotations
 from types import SimpleNamespace
 
 from fa import graph, pipeline, web_enrich
-from ui import webcard
 
 
 # ----------------------------------------------------------------- tiers --
@@ -290,34 +289,6 @@ def test_pipeline_answer_accepts_the_new_arguments():
     import inspect
     params = inspect.signature(pipeline.answer).parameters
     assert "web_tiers" in params and "on_background" in params
-
-
-# -------------------------------------------------------------------- UI --
-
-def test_card_html_shows_dates_labels_badges_and_a_who_is_line():
-    enrichment = {
-        "text": ("- Who is Virtu: Virtu Financial is a wholesale market maker. [W1]\n"
-                 "- 2025-01-13 · SEC settlement: The broker-dealers paid $45 million. [W2]\n"
-                 "- Community view: Users on r/investing argue the venue is fragile. [W3]"),
-        "sources": [
-            {"n": 1, "url": "https://en.wikipedia.org/wiki/Virtu", "domain": "wikipedia.org", "tier": "press", "title": "Virtu"},
-            {"n": 2, "url": "https://www.sec.gov/x", "domain": "sec.gov", "tier": "official", "title": "SEC"},
-            {"n": 3, "url": "https://www.reddit.com/r/investing/", "domain": "reddit.com", "tier": "community", "title": "r"},
-        ],
-        "tiers": ["official", "press", "community"],
-    }
-
-    html = webcard.card_body_html(enrichment, "answer-0-web-source")
-
-    assert html.startswith('<div class="fa-web-who"><b>Who is Virtu:</b>')
-    assert '<span class="fa-web-date">2025-01-13</span>' in html
-    assert '<b>SEC settlement:</b>' in html
-    assert html.count('class="fa-tier fa-tier-official"') == 1
-    assert html.count('class="fa-tier fa-tier-community"') == 1
-    assert 'href="#answer-0-web-source-w2"' in html
-    assert '<span class="num">$45</span>' in html
-    assert "Community</span>" in webcard.legend_html(enrichment)
-    assert webcard.web_search_url("How did Virtu respond?") == "https://www.google.com/search?q=How+did+Virtu+respond%3F"
 
 
 # ------------------------------------------------- figure rule precision --

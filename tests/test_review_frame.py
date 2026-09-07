@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 
 from fa import analytics, findings, graph, review, statements
+from fa.present import answer_notes
 from fa.statements import Horizon
-from ui import answer_notes
 
 FIXTURE = Path(__file__).parent / "fixtures" / "apple_facts.json"
 

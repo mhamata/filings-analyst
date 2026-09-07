@@ -2,11 +2,7 @@
 not get an answer for costs a question."""
 from __future__ import annotations
 
-from contextlib import nullcontext
-
 from fa import graph, pipeline
-from ui import chat_state, components, data
-from ui.data import QueryReadiness
 
 INGESTED = {"AAPL": 320193, "MSFT": 789019, "TSLA": 1318605}
 
@@ -121,95 +117,3 @@ def test_a_refusal_refunds_the_session_question(monkeypatch):
     assert result["route"] == "out_of_scope"
     assert result["next_actions"] == [{"kind": "switch_ticker", "ticker": "NVDA"}]
     assert len(refunds) == 1
-
-
-# ------------------------------------------------------------------ chat state
-
-def test_a_question_typed_before_setup_is_held_not_dropped():
-    state = {"messages": [], "questions_asked": 0}
-
-    queued = chat_state.queue_question(
-        state, "What was revenue?", QueryReadiness(False, "api_key_required", "Add a key."), 40)
-
-    assert queued is False
-    assert state["held_question"] == "What was revenue?"
-    assert chat_state.queue_question(
-        state, "What was revenue?", QueryReadiness(True, "ready", "Ready."), 40) is True
-    assert "held_question" not in state
-
-
-def test_an_uncharged_requeue_does_not_count_or_hit_the_limit():
-    state = {"messages": [], "questions_asked": 40}
-
-    queued = chat_state.queue_question(
-        state, "again", QueryReadiness(True, "ready", "Ready."), 40, charge=False)
-
-    assert queued is True
-    assert state["questions_asked"] == 40
-    assert state.get("rate_limited") is None
-
-
-def test_refunds_apply_to_non_answers_and_never_go_negative():
-    state = {"questions_asked": 0}
-    chat_state.refund_question(state)
-    assert state["questions_asked"] == 0
-    state["questions_asked"] = 2
-    chat_state.refund_question(state)
-    assert state["questions_asked"] == 1
-    assert chat_state.should_refund({"route": "out_of_scope"})
-    assert chat_state.should_refund({"route": "service_busy"})
-    assert not chat_state.should_refund({"route": "numeric"})
-
-
-# ------------------------------------------------------------------------ data
-
-def test_examples_and_placeholder_follow_the_indexed_set(monkeypatch):
-    monkeypatch.setattr(data, "is_indexed", lambda ticker: ticker in {"AAPL", "MSFT", "TSLA"})
-    monkeypatch.setattr(data, "ingested_tickers", lambda: {"AAPL", "MSFT", "TSLA"})
-    monkeypatch.setattr(data, "can_ingest", lambda: True)
-    monkeypatch.setattr(data, "company_name", lambda ticker: {
-        "AAPL": "Apple Inc.", "MSFT": "Microsoft Corp", "TSLA": "Tesla, Inc.",
-        "NVDA": "NVIDIA Corp"}.get(ticker, ticker))
-
-    questions = data.example_questions("NVDA")
-
-    assert questions[0] == "What was Apple's revenue in the most recent quarter?"
-    assert not any("NVDA" in question or "NVIDIA" in question for question in questions[:-1])
-    assert data.placeholder_text("NVDA") == "NVDA is not indexed yet. Ask about AAPL, MSFT, TSLA, or ingest NVDA above"
-    assert data.example_note("NVDA").startswith("NVDA is not indexed yet")
-    assert data.example_note("AAPL") is None
-    assert data.placeholder_text("AAPL") == "Ask about AAPL's revenue, risks, or SEC filings"
-    assert "NVIDIA" in data.example_questions("AAPL")[0] or "Apple" in data.example_questions("AAPL")[0]
-
-
-# ------------------------------------------------------------------ components
-
-def test_next_action_row_renders_one_button_per_recovery(monkeypatch):
-    labels = []
-    monkeypatch.setattr(components.st, "container", lambda **_kwargs: nullcontext())
-    monkeypatch.setattr(components.st, "button", lambda label, **_kwargs: labels.append(label) or False)
-    monkeypatch.setattr(components.st, "caption", lambda text: labels.append(f"caption:{text}"))
-    monkeypatch.setattr(components.st, "session_state", {"messages": [
-        {"role": "user", "content": "What are NVDA's risks?"}, {"role": "assistant"}]})
-    monkeypatch.setattr(components.data, "can_ingest", lambda: True)
-
-    components.next_action_row({"next_actions": [
-        {"kind": "switch_ticker", "ticker": "NVDA"},
-        {"kind": "retry"},
-        {"kind": "ask_instead", "question": "What did AAPL's latest earnings press release say?"},
-        {"kind": "ingest", "ticker": "NVDA"},
-    ]}, index=1)
-
-    assert labels == [
-        "Switch to NVDA and ask again",
-        "Retry this question",
-        "What did AAPL's latest earnings press release say?",
-        "Ingest NVDA now",
-    ]
-
-
-def test_next_action_row_is_silent_without_actions(monkeypatch):
-    monkeypatch.setattr(components.st, "button", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no buttons")))
-
-    components.next_action_row({"next_actions": []}, index=1)
-    components.next_action_row({}, index=1)

@@ -6,9 +6,10 @@ then word starts, then substrings, with companies already in the facts store
 boosted. Pure functions, no Streamlit, fully unit-tested.
 
 This module is the reference implementation and the tested spec; the live
-keystroke path runs a line-for-line JavaScript mirror inside
-ui/symsearch_component/index.html so results appear without a server round
-trip. Change the scoring in both places together.
+keystroke path runs a line-for-line TypeScript mirror in
+web/src/features/symbols/rank.ts so results appear without a server round
+trip. tests/fixtures/symbol_ranking.json pins both; change the scoring in
+both places together and regenerate the fixture.
 """
 from __future__ import annotations
 

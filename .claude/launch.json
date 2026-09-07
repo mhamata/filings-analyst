@@ -2,28 +2,6 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "filings-analyst-ui",
-      "runtimeExecutable": "${workspaceFolder}/.venv/bin/python",
-      "runtimeArgs": [
-        "-m",
-        "streamlit",
-        "run",
-        "app.py",
-        "--server.headless",
-        "true",
-        "--server.port",
-        "8517",
-        "--server.runOnSave",
-        "true"
-      ],
-      "port": 8517
-    },
-    {
-      "name": "filings-analyst-attach",
-      "url": "http://localhost:8517",
-      "port": 8517
-    },
-    {
       "name": "judge-grading",
       "runtimeExecutable": "${workspaceFolder}/.venv/bin/python",
       "runtimeArgs": [
@@ -37,31 +15,6 @@
         "8518"
       ],
       "port": 8518
-    },
-    {
-      "name": "filings-analyst-ui-8519",
-      "runtimeExecutable": "${workspaceFolder}/.venv/bin/python",
-      "runtimeArgs": [
-        "-m",
-        "streamlit",
-        "run",
-        "app.py",
-        "--server.headless",
-        "true",
-        "--server.port",
-        "8519",
-        "--server.runOnSave",
-        "true"
-      ],
-      "port": 8519
-    },
-    {
-      "name": "filings-analyst-demo",
-      "runtimeExecutable": "${workspaceFolder}/.venv/bin/python",
-      "runtimeArgs": [
-        "scripts/demo_ui.py"
-      ],
-      "port": 8521
     },
     {
       "name": "prototype-static",

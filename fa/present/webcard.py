@@ -1,8 +1,9 @@
 """The web-background card as data: labelled, dated bullets with a tier
 each, a who-is line, sources, follow-ups and the empty-card notes.
 
-The parsing that ui/webcard.py turned straight into HTML lives here so the
-API presents the same units; the Streamlit module renders these units.
+The parsing that the retired Streamlit shell's ui/webcard.py turned straight
+into HTML lives here; the API presents these units and the React web card
+renders them.
 """
 from __future__ import annotations
 
