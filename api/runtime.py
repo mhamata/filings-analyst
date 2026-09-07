@@ -156,7 +156,15 @@ def query_readiness(api_key: str | None) -> QueryReadiness:
 
 
 def can_ingest() -> bool:
-    return runtime_status().live_ready and public_ingestion_enabled()
+    return ingestion_unavailable_reason() is None
+
+
+def ingestion_unavailable_reason() -> str | None:
+    if not runtime_status().live_ready or not public_ingestion_enabled():
+        return "Ingestion is operator-only on this deployment."
+    from fa.config import settings
+    from fa.ingestion_budget import configuration_reason
+    return configuration_reason(settings)
 
 
 def watcher_enabled() -> bool:

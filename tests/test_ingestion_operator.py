@@ -1,12 +1,20 @@
 """Operator batch stop behavior with fake directories and no provider calls."""
 import json
 import sys
+from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
 from fa.ingestion_jobs import ProviderQuotaExhausted
 from scripts import ingest_sp500, ingest_ticker
+from tests.ingestion_helpers import budget_settings
+
+
+@pytest.fixture(autouse=True)
+def explicit_fake_operator_allowance(monkeypatch):
+    monkeypatch.setattr(ingest_sp500, "settings", budget_settings(ingest_sp500.settings))
+    monkeypatch.setattr(ingest_ticker, "settings", budget_settings(ingest_ticker.settings))
 
 
 def test_company_batch_stops_on_quota_before_attempting_the_next_company(monkeypatch, capsys):
@@ -65,3 +73,26 @@ def test_single_ticker_cli_reports_quota_stop_without_a_provider_traceback(monke
 
     with pytest.raises(SystemExit, match="Provider quota is exhausted"):
         ingest_ticker.main()
+
+
+def test_company_batch_uses_one_cumulative_allowance_and_stops_before_overflow(monkeypatch, capsys):
+    members = [SimpleNamespace(sec_ticker=ticker, cik=index, name=ticker, resolved=True, index_symbol=ticker)
+               for index, ticker in enumerate(("FIRST", "SECOND", "UNTOUCHED"), 1)]
+    dispatched = []
+    budgets = []
+    monkeypatch.setattr(sys, "argv", ["ingest_sp500.py"])
+    monkeypatch.setattr(ingest_sp500, "settings", replace(budget_settings(), ingest_max_input_tokens=1))
+    monkeypatch.setattr(ingest_sp500, "resolve_current_members", lambda: members)
+
+    def ingest(ticker, *, budget, **_kwargs):
+        budgets.append(budget)
+        budget.reserve(["hello"])
+        dispatched.append(ticker)
+        return {"ticker": ticker}
+
+    monkeypatch.setattr(ingest_sp500, "ingest_ticker", ingest)
+    with pytest.raises(SystemExit):
+        ingest_sp500.main()
+
+    assert dispatched == ["FIRST"]
+    assert len(budgets) == 2 and budgets[0] is budgets[1]

@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from fa import ingest
+from tests.ingestion_helpers import fake_budget
 from fa.ingestion_jobs import (
     IngestionError,
     ProviderQuotaExhausted,
@@ -211,18 +212,18 @@ def test_ingest_ticker_retries_a_previously_failed_filing(monkeypatch) -> None:
     connection = FakeConnection(database)
 
     monkeypatch.setattr(ingest, "EdgarClient", FakeEdgarClient)
-    monkeypatch.setattr(ingest, "get_embeddings", lambda api_key=None: object())
+    monkeypatch.setattr(ingest, "get_embeddings", lambda api_key=None, max_retries=None: object())
     monkeypatch.setattr(ingest, "SectionAwareSplitter", lambda: object())
     monkeypatch.setattr(ingest, "connect", lambda: connection)
     monkeypatch.setattr(ingest.facts, "load_companyfacts", lambda *_args: 1)
 
-    def succeed_on_retry(*_args) -> int:
+    def succeed_on_retry(*_args, **_kwargs) -> int:
         database.status = "ingested"
         return 1
 
     monkeypatch.setattr(ingest, "ingest_filing", succeed_on_retry)
 
-    result = ingest.ingest_ticker("acme")
+    result = ingest.ingest_ticker("acme", budget=fake_budget())
 
     assert result["filings_ingested"] == 1
     assert result["readiness"]["ready"] is True
@@ -233,18 +234,18 @@ def test_ingest_ticker_retries_a_previously_skipped_filing(monkeypatch) -> None:
     connection = FakeConnection(database)
 
     monkeypatch.setattr(ingest, "EdgarClient", FakeEdgarClient)
-    monkeypatch.setattr(ingest, "get_embeddings", lambda api_key=None: object())
+    monkeypatch.setattr(ingest, "get_embeddings", lambda api_key=None, max_retries=None: object())
     monkeypatch.setattr(ingest, "SectionAwareSplitter", lambda: object())
     monkeypatch.setattr(ingest, "connect", lambda: connection)
     monkeypatch.setattr(ingest.facts, "load_companyfacts", lambda *_args: 1)
 
-    def succeed_on_retry(*_args) -> int:
+    def succeed_on_retry(*_args, **_kwargs) -> int:
         database.status = "ingested"
         return 1
 
     monkeypatch.setattr(ingest, "ingest_filing", succeed_on_retry)
 
-    result = ingest.ingest_ticker("acme")
+    result = ingest.ingest_ticker("acme", budget=fake_budget())
 
     assert result["filings_ingested"] == 1
     assert result["readiness"]["ready"] is True
@@ -261,6 +262,7 @@ def test_missing_press_release_records_a_retryable_skipped_filing() -> None:
         SimpleNamespace(),
         SimpleNamespace(),
         "0001-00-000001",
+        budget=fake_budget(),
     )
 
     assert chunks == 0
@@ -290,6 +292,7 @@ def test_missing_press_release_stops_scheduling_at_the_attempt_limit() -> None:
         SimpleNamespace(),
         SimpleNamespace(),
         "0001-00-000001",
+        budget=fake_budget(),
     )
 
     assert (database.status, database.next_retry_scheduled) == ("skipped", False)
@@ -373,7 +376,7 @@ def test_quota_exhaustion_stops_before_claiming_another_filing(monkeypatch, capl
     connection = MultipleFilingConnection(database)
     claimed = []
     monkeypatch.setattr(ingest, "EdgarClient", FakeEdgarClient)
-    monkeypatch.setattr(ingest, "get_embeddings", lambda api_key=None: object())
+    monkeypatch.setattr(ingest, "get_embeddings", lambda api_key=None, max_retries=None: object())
     monkeypatch.setattr(ingest, "SectionAwareSplitter", lambda: object())
     monkeypatch.setattr(ingest, "connect", lambda: connection)
     monkeypatch.setattr(ingest.facts, "load_companyfacts", lambda *_args: 1)
@@ -382,7 +385,7 @@ def test_quota_exhaustion_stops_before_claiming_another_filing(monkeypatch, capl
         claimed.append(accession)
         return try_claim_filing(conn, accession)
 
-    def rejected(*_args):
+    def rejected(*_args, **_kwargs):
         error = RuntimeError("private payload insufficient_quota")
         error.code = "insufficient_quota"
         raise error
@@ -391,7 +394,7 @@ def test_quota_exhaustion_stops_before_claiming_another_filing(monkeypatch, capl
     monkeypatch.setattr(ingest, "ingest_filing", rejected)
 
     with pytest.raises(ProviderQuotaExhausted):
-        ingest.ingest_ticker("ACME")
+        ingest.ingest_ticker("ACME", budget=fake_budget())
 
     assert claimed == ["first"]
     assert (database.attempt_count, database.retryable, database.next_retry_scheduled) == (1, False, False)

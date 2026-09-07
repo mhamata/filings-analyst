@@ -136,6 +136,10 @@ class Settings:
     enrich_search_context_size: str
     ingest_max_attempts: int
     ingest_retry_base_seconds: int
+    ingest_max_input_tokens: int = 0
+    ingest_max_usd: float = 0
+    ingest_embedding_usd_per_million: float = 0
+    ingest_embedding_model: str = ""
 
 
 settings = Settings(
@@ -214,6 +218,10 @@ settings = Settings(
     ingest_max_attempts=int(os.environ.get("INGEST_MAX_ATTEMPTS", "3")),
     ingest_retry_base_seconds=int(
         os.environ.get("INGEST_RETRY_BASE_SECONDS", "60")),
+    ingest_max_input_tokens=int(os.environ.get("INGEST_MAX_INPUT_TOKENS", "0")),
+    ingest_max_usd=float(os.environ.get("INGEST_MAX_USD", "0")),
+    ingest_embedding_usd_per_million=float(os.environ.get("INGEST_EMBEDDING_USD_PER_MILLION", "0")),
+    ingest_embedding_model=os.environ.get("INGEST_EMBEDDING_MODEL", "").strip(),
 )
 
 

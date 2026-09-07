@@ -8,7 +8,9 @@ from types import SimpleNamespace
 import pytest
 
 from fa import watcher
+from tests.ingestion_helpers import fake_budget, budget_settings
 from fa.ingestion_jobs import ProviderQuotaExhausted
+from fa.ingestion_budget import IngestionBudgetError
 from fa.job_queue import Job, LeaseOwnershipLost
 
 
@@ -450,6 +452,7 @@ def test_disabled_watcher_refuses_before_opening_the_database(monkeypatch) -> No
             since=date(2026, 8, 1),
             max_jobs=1,
             connect=lambda: connections.append(True),
+            budget=fake_budget(),
         )
 
     assert connections == []
@@ -491,6 +494,7 @@ def test_failed_watcher_pass_rolls_back_and_records_a_class_only_code(
             max_jobs=1,
             force=True,
             connect=lambda: connection,
+            budget=fake_budget(),
         )
 
     assert connection.rollbacks == 1
@@ -498,7 +502,8 @@ def test_failed_watcher_pass_rolls_back_and_records_a_class_only_code(
     assert finished == [{"status": "failed", "error_code": "TimeoutError"}]
 
 
-def test_execution_recovers_an_ingested_release_without_a_job_checkpoint() -> None:
+def test_execution_recovers_an_ingested_release_without_a_job_checkpoint(monkeypatch) -> None:
+    monkeypatch.setattr(watcher, "require_tier2_budget", lambda: None)  # Explicit fake allowance; extractor is a test double.
     events = []
     connection = Ex99Connection()
 
@@ -527,6 +532,7 @@ def test_execution_recovers_an_ingested_release_without_a_job_checkpoint() -> No
         ingest=ingest,
         extract=extract,
         reconcile=reconcile,
+        budget=fake_budget(),
     )
 
     assert (result["tier2_accessions"], events) == (
@@ -537,7 +543,20 @@ def test_execution_recovers_an_ingested_release_without_a_job_checkpoint() -> No
     assert "completed_job.result" in connection.statements[0]
 
 
-def test_no_key_pass_defers_persisted_tier2_before_sec_ingestion() -> None:
+def test_embedding_allowance_never_authorizes_pending_tier2_generation():
+    events = []
+    with pytest.raises(IngestionBudgetError, match="separate generation budget"):
+        watcher.execute_ticker_job(
+            Ex99Connection(), _ticker_job(), api_key="operator-key", budget=fake_budget(),
+            ingest=lambda *args, **kwargs: events.append("ingest"),
+            extract=lambda *args, **kwargs: events.append("extract"),
+            reconcile=lambda *args, **kwargs: events.append("reconcile"),
+        )
+    assert events == []
+
+
+def test_no_key_pass_defers_persisted_tier2_before_sec_ingestion(monkeypatch) -> None:
+    monkeypatch.setattr(watcher, "require_tier2_budget", lambda: None)  # Isolate key/checkpoint behavior from the real budget gate.
     events = []
     connection = Ex99Connection()
 
@@ -549,6 +568,7 @@ def test_no_key_pass_defers_persisted_tier2_before_sec_ingestion() -> None:
             ingest=lambda *args, **kwargs: events.append("ingest") or {"failed": 0},
             extract=lambda *args, **kwargs: events.append("extract"),
             reconcile=lambda *args, **kwargs: events.append("reconcile") or {},
+            budget=fake_budget(),
         )
     except watcher.Tier2KeyUnavailable as error:
         retryable = error.transient
@@ -562,7 +582,8 @@ def test_no_key_pass_defers_persisted_tier2_before_sec_ingestion() -> None:
     )
 
 
-def test_no_key_resumable_work_cannot_be_dead_lettered_by_an_ingest_error() -> None:
+def test_no_key_resumable_work_cannot_be_dead_lettered_by_an_ingest_error(monkeypatch) -> None:
+    monkeypatch.setattr(watcher, "require_tier2_budget", lambda: None)
     connection = Ex99Connection(available=[])
     job = Job(**{
         **_resumable_ticker_job().__dict__,
@@ -582,12 +603,14 @@ def test_no_key_resumable_work_cannot_be_dead_lettered_by_an_ingest_error() -> N
                 "missing-key work must not call the extractor"
             ),
             reconcile=lambda *args, **kwargs: {},
+            budget=fake_budget(),
         )
 
     assert connection.pending == ["new-release"]
 
 
-def test_execution_resumes_checkpointed_tier2_after_a_worker_failure() -> None:
+def test_execution_resumes_checkpointed_tier2_after_a_worker_failure(monkeypatch) -> None:
+    monkeypatch.setattr(watcher, "require_tier2_budget", lambda: None)
     connection = Ex99Connection(available=[])
     extracted = []
 
@@ -598,12 +621,14 @@ def test_execution_resumes_checkpointed_tier2_after_a_worker_failure() -> None:
         ingest=lambda *args, **kwargs: {"failed": 0},
         extract=lambda _conn, accession, **kwargs: extracted.append(accession) or {},
         reconcile=lambda *args, **kwargs: {},
+        budget=fake_budget(),
     )
 
     assert extracted == ["new-release"]
 
 
-def test_two_accession_extraction_resumes_at_the_first_unfinished_accession() -> None:
+def test_two_accession_extraction_resumes_at_the_first_unfinished_accession(monkeypatch) -> None:
+    monkeypatch.setattr(watcher, "require_tier2_budget", lambda: None)
     connection = TransactionalEx99Connection()
     model_calls = []
 
@@ -622,6 +647,7 @@ def test_two_accession_extraction_resumes_at_the_first_unfinished_accession() ->
             ingest=lambda *args, **kwargs: {"failed": 0},
             extract=first_extract,
             reconcile=lambda *args, **kwargs: {},
+            budget=fake_budget(),
         )
     except TimeoutError:
         connection.rollback()
@@ -648,6 +674,7 @@ def test_two_accession_extraction_resumes_at_the_first_unfinished_accession() ->
         ingest=lambda *args, **kwargs: {"failed": 0},
         extract=resumed_extract,
         reconcile=lambda *args, **kwargs: {},
+        budget=fake_budget(),
     )
 
     assert (model_calls, connection.durable, connection.pending) == (
@@ -709,6 +736,7 @@ def test_quota_failure_stops_before_claiming_another_job(monkeypatch, caplog) ->
     summary = watcher.process_jobs(
         ProcessConnection(), max_jobs=3, executor=quota_failure,
         heartbeat_factory=FakeHeartbeat, heartbeat_connect=lambda: object(),
+        budget=fake_budget(),
     )
 
     assert (claimed, failed) == ([3], [(3, "ProviderQuotaExhausted", False)])
@@ -718,7 +746,7 @@ def test_quota_failure_stops_before_claiming_another_job(monkeypatch, caplog) ->
 
 def test_polling_stops_after_provider_quota_exhaustion(monkeypatch) -> None:
     passes = []
-    monkeypatch.setattr(watcher, "settings", replace(watcher.settings, watcher_enabled=True))
+    monkeypatch.setattr(watcher, "settings", replace(budget_settings(watcher.settings), watcher_enabled=True))
     monkeypatch.setattr(watcher, "_install_stop_handlers", lambda *_args: None)
 
     def stopped_pass(**_kwargs):
@@ -748,7 +776,7 @@ def test_quota_stopped_pass_retains_its_completed_and_failed_job_counts(monkeypa
 
     with pytest.raises(ProviderQuotaExhausted):
         watcher.run_once(since=date(2026, 8, 1), max_jobs=3, force=True,
-                         connect=lambda: connection, client_factory=lambda: object())
+                         connect=lambda: connection, client_factory=lambda: object(), budget=fake_budget())
 
     assert finished == [(execution, {"status": "failed", "error_code": "ProviderQuotaExhausted"})]
 
@@ -774,6 +802,7 @@ def test_event_failure_cannot_change_a_completed_job_outcome(
         executor=lambda *args, **kwargs: {"filings_ingested": 1},
         heartbeat_factory=FakeHeartbeat,
         heartbeat_connect=lambda: object(),
+        budget=fake_budget(),
     )
 
     assert summary.jobs_succeeded == 1 and "sk-sensitive" not in caplog.text
@@ -796,6 +825,7 @@ def test_ownership_loss_never_marks_the_old_workers_job_complete_or_failed(
         executor=lambda *args, **kwargs: {},
         heartbeat_factory=FakeHeartbeat,
         heartbeat_connect=lambda: object(),
+        budget=fake_budget(),
     )
 
     assert (summary.jobs_ownership_lost, failed) == (1, [])
@@ -831,6 +861,7 @@ def test_missing_operator_key_defers_without_using_the_failure_budget(
         ),
         heartbeat_factory=FakeHeartbeat,
         heartbeat_connect=lambda: object(),
+        budget=fake_budget(),
     )
 
     assert deferred == [(3, "Tier2KeyUnavailable")]

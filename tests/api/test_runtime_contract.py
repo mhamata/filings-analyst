@@ -9,6 +9,8 @@ import pytest
 from api import deps, runtime
 from api.services import answers, console
 from fa import demo_data
+from fa import config
+from tests.ingestion_helpers import budget_settings
 
 
 def _live_status() -> runtime.RuntimeStatus:
@@ -176,6 +178,7 @@ def test_public_ingestion_is_disabled_by_default(monkeypatch):
 
 def test_public_ingestion_accepts_the_documented_true_spellings(monkeypatch):
     monkeypatch.setattr(runtime, "runtime_status", _live_status)
+    monkeypatch.setattr(config, "settings", budget_settings(config.settings))
 
     for value in ("1", "true", "yes", "on"):
         monkeypatch.setenv("ALLOW_PUBLIC_INGEST", value)

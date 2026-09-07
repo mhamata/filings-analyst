@@ -115,11 +115,46 @@ At audit start, the ticker loop caught a quota error and continued through the r
 
 The bounded follow-up fix introduces `ProviderQuotaExhausted` with provider code `insufficient_quota`. Structured provider error codes and narrow legacy quota messages produce a sanitized, non-transient failure. A claimed filing's failure is recorded and its advisory lock released; subsequent accessions are not claimed. The S&P company batch stops with `stopped_reason=insufficient_quota`, reports attempted versus selected companies, and exits unsuccessfully. The watcher stops before another job, preserves its completed/failed job counts, and exits its polling loop. Ordinary temporary 429 and connection errors keep their bounded retry behavior.
 
-The fix changes no existing failed rows. It does not re-arm exhausted filings, restore quota, create an approved manifest, or impose the still-needed ingestion spending cap. Tests use fake providers and databases; no recovery run was performed.
+The quota guard changes no existing failed rows. The follow-up planner and explicit embedding cap described below are also implemented; none of these changes re-arms exhausted filings or restores quota. Tests use fake providers and databases; no recovery run was performed.
+
+### Read-only manifest command
+
+`scripts/plan_ingestion_recovery.py` selects the latest registered original 10-K and 10-Q per CIK whose status is not ingested. It creates one entry per accession, preserving the status, retry counters, dates, error class, corpus version, and facts/prose availability. It verifies existing cache metadata, exact source URL and SHA-256 without invoking the cache adoption/repair path, then uses the existing parser, fiscal labels, splitter, headers and tokenizer to count embedding input tokens. Missing, oversized, corrupt, or unparsed sources have explicit unavailable token counts; a partial count never becomes a complete total.
+
+For a fresh read-only audit artifact:
+
+```sh
+.venv/bin/python scripts/plan_ingestion_recovery.py \
+  --audit-id YOUR_AUDIT_ID \
+  --output /tmp/YOUR_NEW_MANIFEST.json
+```
+
+The command opens a read-only database transaction and reads existing cache files. It does not construct an SEC client, call a provider, claim a filing, or change database/cache content. `--tokenize-limit N` bounds local parsing and marks the remaining counts unavailable; the default parses all selected files. `--max-cache-bytes` defaults to 64 MiB per source. Existing output artifacts are never overwritten. Each manifest and entry has a content hash; the manifest binds the source snapshots and parser/splitter configuration. It explicitly records `execution_authorized=false`; this is an audit artifact, not a runnable retry manifest.
+
+The completed [September 7 manifest](INGESTION-RECOVERY-latest-2026-09-07.json), generated at 09:52 UTC, verified and parsed **all 339 cached sources** with no unavailable counts. It contains **34,250,908 exact planned embedding input tokens in 105,405 chunks**: 10,996,885 tokens across 171 quarterly reports and 23,254,023 across 168 annual reports. Its manifest identity is `9e6ac1c896fe6f030ea19dece9c56d9e909245b878358f28bb9ed8f95dba6b3c`. These counts supersede the proxy workload estimate for this specific latest-report scope; the all-history estimate remains approximate.
+
+A concrete small pilot candidate is LULU's September 3, 2026 10-Q, accession `0001397187-26-000127`: **59,717 embedding tokens and 178 chunks**, currently at 3/3 attempts. HPE's September 3 10-Q, accession `0001645590-26-000080`, has **84,095 tokens and 257 chunks**, also at 3/3. Selecting a candidate and counting its inputs does not authorize spending or reset either filing.
+
+### Explicit ingestion spending cap
+
+`IngestionBudget` reserves exact embedding input tokens and their Decimal-priced USD amount before dispatch. Reservations remain consumed after uncertain failures. A token or dollar overflow blocks the call and stops the batch. The direct filing path also checks that the actual provider identifies the priced model and has SDK retries disabled, so hidden retry calls cannot bypass the reservation. Unknown models/tokenizers, missing prices, nonpositive/nonfinite amounts, or a mismatched priced model fail closed. Supported counters currently cover `text-embedding-3-small` and `text-embedding-3-large` only.
+
+| Operator configuration | Default | Meaning |
+| --- | --- | --- |
+| `INGEST_MAX_INPUT_TOKENS` | 0, disabled | Maximum cumulative embedding input tokens |
+| `INGEST_MAX_USD` | 0, disabled | Maximum cumulative USD reservation |
+| `INGEST_EMBEDDING_USD_PER_MILLION` | 0, unconfigured | Explicit operator-verified input price |
+| `INGEST_EMBEDDING_MODEL` | Empty | Exact model priced; must equal `EMBED_MODEL` |
+
+The ticker, S&P batch and watcher CLIs alternatively accept a complete set of `--max-embedding-tokens`, `--max-embedding-usd`, `--embedding-usd-per-million`, and `--embedding-model`. They do not mix partial CLI overrides with a prior configured price. One S&P process shares one budget across all selected companies; one polling watcher process shares one budget across jobs and passes. One app ingestion click receives one configured budget. These are explicit run/click caps, not an account-wide or daily ledger, and restarting a process creates a new allowance that needs its own authorization.
+
+Without a complete valid configuration, the runtime reports `can_ingest=false` plus `ingest_unavailable_reason`; the ingestion route returns the prerequisite before starting work. A configured cap is not permission to retry the historical backlog. Direct `ingest_ticker` and `ingest_filing` calls require an explicit budget object. A budget rejection after a filing has been claimed records a non-retryable budget failure and releases that claim; it does not automatically re-arm that filing.
+
+**This cap covers embedding input only.** The watcher explicitly refuses pending or newly discovered Tier 2 generation until a separate generation budget exists. The earlier checkpoint/reconciliation implementation remains behind that gate. The cap does not authorize answer generation, extraction, re-embedding a successful corpus, or unreviewed recovery accessions. Operator verification of current pricing/quota and an audited selected-accession re-arm action are still required before paid recovery.
 
 ## Reviewable recovery sequence — proposed, not executed
 
-1. **Prepare controls without spending.** Add an operator-only accession manifest and dry-run output using the existing parser/splitter locally. Validate source URL, cache checksum and parse result without adopting, rewriting or quarantining cache files during the dry run. Report exact chunks/tokens, source gaps, form, failure category, current attempt count, and proposed retry allowance. Add an explicit ingestion token/spend cap and stop-on-quota behavior; test with fake providers.
+1. **Prepare controls without spending.** Generate and review the read-only manifest above, including source gaps and exact token counts where available. The explicit embedding cap and stop-on-quota behavior are implemented and tested with fake providers. A recovery executor must still validate the approved manifest and implement the selected-accession retry allowance; no such re-arm action is supplied here.
 2. **Choose a small explicit scope.** Start with one cached latest 10-K or 10-Q for a company with facts but no prose. Then consider the 339 latest failed reports across 172 companies. Review the manifest before any provider dispatch. Separate historical filings, amendments, skipped exhibits, and Tier 2 extraction into later scopes.
 3. **Resolve provider access and obtain approval for the concrete pilot.** Record the verified model, price, token allowance, request-rate limit, maximum attempts, and total spend ceiling. An account check is still needed; the September 4 failure ledger cannot establish today's quota. Do not include chat-based extraction in an embedding-only approval.
 4. **Re-arm selected accessions with an audit trail.** Build a narrowly scoped operator recovery action that records the original failure/attempt values and the recovery reason under a unique manifest/recovery id. Grant only the selected filing a bounded new allowance, consistently honored by both selection and claiming. Preserve lifetime attempt history; never reset all attempt counts to zero or raise the global three-attempt limit to revive the entire backlog. The current CLI does not provide this action.
@@ -148,4 +183,4 @@ The new Documents/Search surfaces already distinguish cached source text from in
 
 The read-only audit grouped `filings` by status/form/error class/attempt state; checked company-level `EXISTS` queries against `facts`, `chunks`, and ingested/failed filings; selected latest exact-form registrations with `DISTINCT ON (cik, form)`; inspected `ingestion_jobs`; and aggregated `chunks.token_count` per ingested accession. Raw errors were classified in SQL without being printed. Cache presence used the existing SHA-256-of-document-URL naming convention and filesystem metadata only. The bounded tokenizer sample used existing chunk text locally.
 
-Relevant implementation: `fa/ingest.py`, `fa/ingestion_jobs.py`, `fa/job_queue.py`, `fa/watcher.py`, `fa/edgar_client.py`, `fa/chunking.py`, `fa/embeddings.py`, `fa/model_budget.py`, `api/services/console.py`, and the operator scripts listed above. No recovery execution or new recovery CLI is implied by this document.
+Relevant implementation: `fa/ingest.py`, `fa/ingestion_jobs.py`, `fa/ingestion_budget.py`, `fa/job_queue.py`, `fa/watcher.py`, `fa/edgar_client.py`, `fa/chunking.py`, `fa/embeddings.py`, `fa/model_budget.py`, `api/services/console.py`, and the operator scripts listed above. The new manifest CLI is read-only; no recovery execution or re-arm capability is implied by this document.

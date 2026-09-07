@@ -20,6 +20,7 @@ from api.runtime import DataUnavailable
 from api.services import console, keys
 from api.sse import run_detached, safe_close, safe_put
 from api.streaming import EventQueue
+from fa.ingestion_budget import IngestionBudgetError
 
 log = logging.getLogger(__name__)
 
@@ -82,7 +83,7 @@ def check_gates(ticker: str) -> str:
     """The pre-stream gates, in contract order; returns the normalized
     symbol. ``DataUnavailable`` is the app's 503, ``LookupError`` its 404."""
     if not runtime.can_ingest():
-        raise DataUnavailable("ingestion", OPERATOR_ONLY_MESSAGE)
+        raise DataUnavailable("ingestion", runtime.ingestion_unavailable_reason() or OPERATOR_ONLY_MESSAGE)
     symbol = ticker.strip().upper()
     if symbol not in console.directory():
         raise LookupError(f"Unknown ticker: {symbol}")
@@ -129,6 +130,8 @@ def run_ingest(backend: Any, ticker: str, api_key: str | None, queue: EventQueue
     try:
         result = backend.ingest(ticker, api_key=api_key)
         safe_put(queue, "done", sanitized_result(result, ticker))
+    except IngestionBudgetError as error:
+        safe_put(queue, "error", {"error_code": "embedding_budget", "message": str(error)})
     except Exception as error:
         # The type only in the message; redaction covers the traceback.
         log.warning("ingestion of %s raised %s", ticker, type(error).__name__, exc_info=error)

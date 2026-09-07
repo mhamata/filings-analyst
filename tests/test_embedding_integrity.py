@@ -69,3 +69,17 @@ def test_local_embedding_factory_wraps_the_provider_to_match_pgvector(
 
     assert isinstance(provider, DimensionConformingEmbeddings)
     assert len(provider.embed_query("question")) == embeddings.settings.embed_dim
+
+
+def test_ingestion_factory_disables_sdk_retries_before_any_call(monkeypatch):
+    captured = {}
+    import langchain_openai
+
+    class FakeOpenAIEmbeddings:
+        def __init__(self, **kwargs):
+            captured.update(kwargs)
+
+    monkeypatch.setattr(langchain_openai, "OpenAIEmbeddings", FakeOpenAIEmbeddings)
+    embeddings.get_embeddings(provider="openai", model="text-embedding-3-small", max_retries=0)
+
+    assert captured["max_retries"] == 0

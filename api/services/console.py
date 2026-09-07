@@ -314,6 +314,7 @@ def company_summary(ticker: str) -> dict[str, Any]:
         "placeholder": placeholder_text(ticker),
         "example_note": example_note(ticker),
         "can_ingest": runtime.can_ingest(),
+        "ingest_unavailable_reason": runtime.ingestion_unavailable_reason(),
         "is_synthetic": status.is_synthetic,
         "error": error,
     }

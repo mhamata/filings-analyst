@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import threading
 import time
+from dataclasses import replace
 from types import SimpleNamespace
 
 import anyio
@@ -16,6 +17,8 @@ from api import sse, streaming
 from api.schemas import IngestResult
 from api.services import ingest as ingest_service
 from tests.api.conftest import CSRF, parse_frames, stream_text
+from tests.ingestion_helpers import budget_settings
+from fa import config
 
 PATH = "/api/companies/AAPL/ingest"
 RESULT = {
@@ -55,6 +58,7 @@ class FakeIngest:
 @pytest.fixture
 def public(live, monkeypatch):
     monkeypatch.setenv("ALLOW_PUBLIC_INGEST", "1")
+    monkeypatch.setattr(config, "settings", budget_settings(config.settings))
     fake = FakeIngest()
     live(SimpleNamespace(ingest=fake.ingest))
     return fake
@@ -66,6 +70,19 @@ def test_demo_mode_is_operator_only(demo_client):
     assert response.status_code == 503
     assert response.json() == {"error": {"code": "unavailable", "service": "ingestion",
                                          "message": "Ingestion is operator-only on this deployment."}}
+
+
+def test_missing_embedding_budget_is_a_clear_prerequisite_before_ingestion(live, live_client, monkeypatch):
+    monkeypatch.setenv("ALLOW_PUBLIC_INGEST", "1")
+    monkeypatch.setattr(config, "settings", replace(budget_settings(), ingest_max_input_tokens=0))
+    fake = FakeIngest()
+    live(SimpleNamespace(ingest=fake.ingest))
+
+    response = live_client.post(PATH, headers=CSRF)
+
+    assert response.status_code == 503
+    assert "embedding token limit" in response.json()["error"]["message"]
+    assert fake.calls == []
 
 
 def test_live_mode_without_the_flag_is_operator_only(live, live_client, monkeypatch):

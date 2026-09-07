@@ -49,6 +49,7 @@ class RuntimeOut(BaseModel):
     require_user_key: bool
     question_limit: int
     can_ingest: bool
+    ingest_unavailable_reason: str | None = None
     web_enrich_default: bool
     watcher_enabled: bool
 
@@ -71,6 +72,7 @@ class CompanyOut(BaseModel):
     placeholder: str
     example_note: str | None
     can_ingest: bool
+    ingest_unavailable_reason: str | None = None
     is_synthetic: bool
     error: str | None = None
 

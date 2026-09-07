@@ -13,6 +13,7 @@ export interface RuntimeOut {
   require_user_key: boolean;
   question_limit: number;
   can_ingest: boolean;
+  ingest_unavailable_reason?: string | null;
   web_enrich_default: boolean;
   watcher_enabled: boolean;
 }
@@ -35,6 +36,7 @@ export interface CompanyOut {
   placeholder: string;
   example_note: string | null;
   can_ingest: boolean;
+  ingest_unavailable_reason?: string | null;
   is_synthetic: boolean;
   error: string | null;
 }

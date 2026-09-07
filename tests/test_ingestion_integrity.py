@@ -8,6 +8,8 @@ import pytest
 from langchain_core.documents import Document
 
 from fa import facts, ingest
+from tests.ingestion_helpers import fake_budget
+from fa.ingestion_budget import IngestionBudget, IngestionBudgetExceeded
 
 
 class _Cursor:
@@ -199,12 +201,50 @@ class _TwoChunkSplitter:
         ]
 
 
+def test_budget_overflow_stops_before_embedding_or_corpus_mutation(monkeypatch):
+    connection = _PreMutationConnection()
+    client = SimpleNamespace(document=lambda *_args: "<p>filing</p>")
+    embedder = SimpleNamespace(model="text-embedding-3-small", max_retries=0,
+                               embed_documents=lambda _texts: pytest.fail("unapproved provider dispatch"))
+    budget = IngestionBudget(1, "1", "1", "text-embedding-3-small")
+
+    with pytest.raises(IngestionBudgetExceeded):
+        ingest.ingest_filing(connection, client, embedder, _TwoChunkSplitter(),
+                             "0000000042-26-000001", budget=budget)
+
+    assert (len(connection.calls), budget.dispatches) == (1, 0)
+
+
+def test_uncertain_provider_failure_retains_its_reserved_allowance():
+    calls = []
+    client = SimpleNamespace(document=lambda *_args: "<p>filing</p>")
+
+    def failed_dispatch(_texts):
+        calls.append(True)
+        raise TimeoutError("uncertain completion")
+
+    embedder = SimpleNamespace(model="text-embedding-3-small", max_retries=0,
+                               embed_documents=failed_dispatch)
+    # Exactly one dispatch of the two documents: each header/body pair is
+    # three tokens with the same tokenizer used by production ingestion.
+    texts = ["first\n\nfirst", "second\n\nsecond"]
+    from fa.chunking import count_tokens
+    budget = IngestionBudget(sum(map(count_tokens, texts)), "1", "1", "text-embedding-3-small")
+    with pytest.raises(TimeoutError):
+        ingest.ingest_filing(_PreMutationConnection(), client, embedder, _TwoChunkSplitter(), "first", budget=budget)
+    with pytest.raises(IngestionBudgetExceeded):
+        ingest.ingest_filing(_PreMutationConnection(), client, embedder, _TwoChunkSplitter(), "second", budget=budget)
+
+    assert calls == [True]
+
+
 def test_ingest_rejects_a_short_embedding_response_before_corpus_mutation(
     monkeypatch,
 ):
     connection = _PreMutationConnection()
     client = SimpleNamespace(document=lambda *_args: b"<p>filing</p>")
     embedder = SimpleNamespace(
+        model="text-embedding-3-small", max_retries=0,
         embed_documents=lambda _texts: [[0.0] * ingest.settings.embed_dim]
     )
     monkeypatch.setattr(ingest, "html_to_text", lambda _html: "filing text")
@@ -220,6 +260,7 @@ def test_ingest_rejects_a_short_embedding_response_before_corpus_mutation(
             embedder,
             _TwoChunkSplitter(),
             "0000000042-26-000001",
+            budget=fake_budget(),
         )
 
     assert len(connection.calls) == 1

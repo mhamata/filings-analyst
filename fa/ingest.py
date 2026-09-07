@@ -36,6 +36,7 @@ from fa.ingestion_jobs import (
     release_filing_claim,
     try_claim_filing,
 )
+from fa.ingestion_budget import IngestionBudget, IngestionBudgetError, require_budget, validate_dispatch_provider
 from fa.operations import advance_corpus_version
 from fa.parse import html_to_text, split_items, split_press_release
 
@@ -193,8 +194,10 @@ def register_filings(conn, client: EdgarClient, cik: int, since: str) -> int:
 
 
 def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
-                  splitter: SectionAwareSplitter, accession: str) -> int:
+                  splitter: SectionAwareSplitter, accession: str, *,
+                  budget: IngestionBudget | None = None) -> int:
     """One filing end to end: fetch, parse, chunk, embed, store. Returns chunks."""
+    budget = require_budget(budget, model=settings.embed_model, provider=settings.embed_provider)
     row = conn.execute(
         """select f.cik, f.form, f.filing_date, f.report_date, f.primary_doc, c.name,
                   c.fiscal_year_end
@@ -231,7 +234,10 @@ def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
         fiscal_label=fiscal_label_for(form, report_date, fiscal_year_end))
     if not documents:
         raise IngestionIntegrityError("filing parser produced no indexable chunks")
-    vectors = embedder.embed_documents([embedding_input(d) for d in documents])
+    embedding_texts = [embedding_input(d) for d in documents]
+    validate_dispatch_provider(embedder, budget)
+    budget.reserve(embedding_texts)
+    vectors = embedder.embed_documents(embedding_texts)
     _validate_embedding_batch(documents, vectors)
     source_bytes = html if isinstance(html, bytes) else str(html).encode("utf-8")
     content_hash = hashlib.sha256(source_bytes).hexdigest()
@@ -283,16 +289,20 @@ def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
 
 
 def ingest_ticker(ticker: str, since: str | None = None,
-                  limit: int | None = None, api_key: str | None = None) -> dict:
+                  limit: int | None = None, api_key: str | None = None, *,
+                  budget: IngestionBudget | None = None) -> dict:
     """The lazy-ingestion entry point: everything for one company, cached forever.
 
     api_key optionally carries a session-scoped BYOK key for the embedding
     calls; it is used for this run only and never stored.
     """
+    budget = require_budget(budget, model=settings.embed_model, provider=settings.embed_provider)
     normalized_ticker = facts.normalize_ticker(ticker)
     since = since or default_ingestion_since()
     client = EdgarClient()
-    embedder = get_embeddings(api_key=api_key)
+    # SDK retries would dispatch work outside the pre-call reservation. A
+    # later explicit retry must reserve again against the same run budget.
+    embedder = get_embeddings(api_key=api_key, max_retries=0)
     splitter = SectionAwareSplitter()
     conn = connect()
     try:
@@ -329,7 +339,7 @@ def ingest_ticker(ticker: str, since: str | None = None,
                 attempts.append(FilingAttempt(accession, AttemptState.BUSY))
                 continue
             try:
-                chunks = ingest_filing(conn, client, embedder, splitter, accession)
+                chunks = ingest_filing(conn, client, embedder, splitter, accession, budget=budget)
                 chunk_total += chunks
                 state = AttemptState.INGESTED if chunks else AttemptState.SKIPPED
                 attempts.append(FilingAttempt(accession, state, chunks=chunks))
@@ -337,6 +347,8 @@ def ingest_ticker(ticker: str, since: str | None = None,
                 conn.rollback()
                 structured_error = IngestionError.from_exception(error)
                 mark_filing_failed(conn, accession, structured_error)
+                if isinstance(error, IngestionBudgetError):
+                    raise error from None
                 if is_provider_quota_exhausted(error):
                     # Stop before claiming other filings: their retry budgets
                     # cannot repair an account-wide provider quota block.
@@ -368,6 +380,7 @@ def ingest_ticker(ticker: str, since: str | None = None,
                 "filings_ingested": ingested, "failed": failures,
                 "chunks": chunk_total, "fact_rows": fact_rows,
                 "readiness": readiness.as_dict(),
-                "attempts": [attempt.as_dict() for attempt in attempts]}
+                "attempts": [attempt.as_dict() for attempt in attempts],
+                "embedding_budget": budget.summary()}
     finally:
         conn.close()
