@@ -18,7 +18,7 @@ from api.disclosures_schemas import (CompanyDisclosuresOut, DisclosureCalculatio
     DisclosureCell, DisclosurePeriod, DisclosureRow, DisclosureTable, DisclosureVersion)
 from api.grid_schemas import GridEvidenceBundle
 from api.schemas import Citation
-from api.services import documents
+from api.services import documents, disclosure_meta
 from fa import tables
 
 MAX_REPORTS = 12
@@ -490,15 +490,24 @@ def disclosures_view(ticker: str) -> CompanyDisclosuresOut:
             coverage="synthetic" if synthetic else "indexed_passages", source="DEMO DATA" if synthetic else "SEC · INDEXED DISCLOSURES",
             is_synthetic=synthetic, availability=runtime.Availability.UNAVAILABLE, message=str(error), notes=_BASE_NOTES)
     output = _build_tables(ticker, company, blocks, synthetic)
+    narrative, narrative_notes = [], []
+    if not synthetic and ticker == "META":
+        try:
+            narrative = disclosure_meta.build_metrics(ticker, company, versions, disclosure_meta.read_sources(ticker, versions))
+        except runtime.DataUnavailable:
+            narrative_notes.append("The additional indexed narrative passages could not be read; existing tables remain available. Retry to inspect narrative metrics.")
+        narrative_notes.append("Meta narrative coverage: at most 12 selected periodic versions, one uniquely identified primary document per version, 24 matching MD&A passages plus immediate neighbors, and 20,000 characters per passage. Single-period printed DAP and advertising measures only; no table delimiter is required.")
     counts = Counter(table.filing.accession for table in output)
+    narrative_counts = Counter(metric.filing.accession for metric in narrative)
     version_rows = [DisclosureVersion(accession=version["accession"], form=version["form"],
         filing_date=str(version["filing_date"]), report_date=str(version["report_date"]) if version.get("report_date") else None,
-        tables=counts[version["accession"]], message="Indexed table candidates found." if counts[version["accession"]] else
+        tables=counts[version["accession"]], narrative_metrics=narrative_counts[version["accession"]],
+        message="Indexed table or narrative candidates found." if counts[version["accession"]] or narrative_counts[version["accession"]] else
         "No supported table found in the bounded passages; this does not establish that the filing lacks the disclosure.")
         for version in sorted(versions, key=lambda version: str(version["filing_date"]), reverse=True)]
-    return CompanyDisclosuresOut(ticker=ticker, company=company, versions=version_rows, tables=output,
+    return CompanyDisclosuresOut(ticker=ticker, company=company, versions=version_rows, tables=output, narrative_metrics=narrative,
         coverage="synthetic" if synthetic else "indexed_passages", source="DEMO DATA · SYNTHETIC TABLES" if synthetic else "SEC · INDEXED DISCLOSURES",
         is_synthetic=synthetic, availability=runtime.Availability.DEGRADED,
         message=("Synthetic filing tables demonstrate historical comparisons and source navigation. " if synthetic else "") +
             "Choose a filing version to inspect its historical columns. Coverage is partial and ambiguous cells remain as printed.",
-        notes=[*_BASE_NOTES, f"Read limit: {MAX_REPORTS} annual/quarterly reports and {MAX_RELEASES} earnings releases; at most 3 documents per filing, {MAX_CANDIDATES} candidate passages per document, {MAX_TABLES_PER_VERSION} table candidates per filing version and {MAX_TABLES} tables."])
+        notes=[*_BASE_NOTES, *narrative_notes, f"Read limit: {MAX_REPORTS} annual/quarterly reports and {MAX_RELEASES} earnings releases; at most 3 documents per filing, {MAX_CANDIDATES} candidate passages per document, {MAX_TABLES_PER_VERSION} table candidates per filing version and {MAX_TABLES} tables."])

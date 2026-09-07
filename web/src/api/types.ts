@@ -1319,6 +1319,8 @@ export interface components {
             versions: components["schemas"]["DisclosureVersion"][];
             /** Tables */
             tables: components["schemas"]["DisclosureTable"][];
+            /** Narrative Metrics */
+            narrative_metrics?: components["schemas"]["DisclosureNarrativeMetric"][];
             /**
              * Coverage
              * @enum {string}
@@ -1551,6 +1553,49 @@ export interface components {
             share?: components["schemas"]["DisclosureCalculation"];
             growth?: components["schemas"]["DisclosureCalculation"];
         };
+        /**
+         * DisclosureNarrativeMetric
+         * @description A printed operating measure keeps its own period and exact source.
+         */
+        DisclosureNarrativeMetric: {
+            /** Id */
+            id: string;
+            /**
+             * Metric Key
+             * @enum {string}
+             */
+            metric_key: "meta_dap" | "meta_ad_impressions_yoy" | "meta_average_price_per_ad_yoy";
+            /** Label */
+            label: string;
+            filing: components["schemas"]["FilingIdentity"];
+            /** Printed */
+            printed: string;
+            /** Value */
+            value?: number | null;
+            /** Unit */
+            unit?: string | null;
+            /** Period Label */
+            period_label: string;
+            /**
+             * Period Basis
+             * @enum {string}
+             */
+            period_basis: "monthly_average" | "quarterly_yoy" | "annual_yoy" | "unknown";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable";
+            /** Reason */
+            reason?: string | null;
+            /** Source Quote */
+            source_quote: string;
+            /** Evidence Id */
+            evidence_id: string;
+            bundle: components["schemas"]["GridEvidenceBundle"];
+            /** Notes */
+            notes: string[];
+        };
         /** DisclosurePeriod */
         DisclosurePeriod: {
             /** Header */
@@ -1621,6 +1666,11 @@ export interface components {
             report_date: string | null;
             /** Tables */
             tables: number;
+            /**
+             * Narrative Metrics
+             * @default 0
+             */
+            narrative_metrics: number;
             /** Message */
             message: string;
         };
