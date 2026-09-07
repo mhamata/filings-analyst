@@ -25,9 +25,18 @@ export interface DisclosureTable {
 }
 export interface DisclosureVersion {
   accession: string; form: string; filing_date: string; report_date: string | null; tables: number; message: string;
+  narrative_metrics?: number;
+}
+export interface DisclosureNarrativeMetric {
+  id: string; metric_key: "meta_dap" | "meta_ad_impressions_yoy" | "meta_average_price_per_ad_yoy";
+  label: string; filing: FilingIdentity; printed: string; value: number | null; unit: string | null;
+  period_label: string; period_basis: "monthly_average" | "quarterly_yoy" | "annual_yoy" | "unknown";
+  status: "available" | "unavailable"; reason: string | null; source_quote: string;
+  evidence_id: string; bundle: EvidenceBundle; notes: string[];
 }
 export interface CompanyDisclosuresOut {
   ticker: string; company: string; versions: DisclosureVersion[]; tables: DisclosureTable[];
+  narrative_metrics?: DisclosureNarrativeMetric[];
   coverage: "indexed_passages" | "synthetic"; source: string; is_synthetic: boolean;
   availability: "healthy" | "degraded" | "unavailable"; message: string; notes: string[];
 }

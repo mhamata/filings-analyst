@@ -48,7 +48,7 @@ export function reconcileDisclosureNavigation(data: CompanyDisclosuresOut, previ
     next.accession = ""; next.table = null; next.needsTableChoice = true; next.valueView = "printed";
     next.notice = "The previously selected filing is no longer available in this source response. Choose a filing and table to continue.";
   } else if (!hadVersion && !previous.needsTableChoice) {
-    next.accession = (data.versions.find((entry) => entry.tables > 0) ?? data.versions[0])?.accession ?? "";
+    next.accession = (data.versions.find((entry) => entry.tables > 0 || (entry.narrative_metrics ?? 0) > 0) ?? data.versions[0])?.accession ?? "";
   }
   const eligible = data.tables.filter((table) => table.filing.ticker === data.ticker && table.bundle.ticker === data.ticker
     && table.bundle.is_synthetic === data.is_synthetic && data.versions.some((entry) => entry.accession === table.filing.accession));

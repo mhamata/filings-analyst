@@ -37,4 +37,23 @@
 .disclosure-comparison-source th { background: var(--raised); text-align: left; }
 .disclosure-comparison .disclosure-scroll { margin-bottom: 20px; }
 .disclosure-printed-value { white-space: pre-wrap; }
+.narrative-metrics { margin: 18px 0; min-width: 0; }
+.narrative-metrics > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.narrative-metrics h3 { margin: 0; font-size: 16px; }
+.narrative-metrics > header p { margin: 6px 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.narrative-metrics > header button { min-height: 40px; padding: 8px 10px; background: var(--raised); color: var(--text); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+.narrative-metric-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.narrative-metric { padding: 14px; min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--card); overflow-wrap: anywhere; }
+.narrative-metric header { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.narrative-metric h4 { margin: 0; font-size: 13px; line-height: 1.5; }
+.narrative-metric header strong { font-size: 23px; font-variant-numeric: tabular-nums; }
+.narrative-metric p { font-size: 12px; line-height: 1.6; }
+.narrative-period { font-weight: 600; }
+.narrative-period span, .narrative-amount { display: block; font-weight: normal; color: var(--muted); }
+.narrative-quote { font-size: 12px; line-height: 1.6; margin: 12px 0; }
+.narrative-quote summary { cursor: pointer; padding: 6px 0; }
+.narrative-quote blockquote { margin: 10px 0; padding: 8px 10px; border-left: 2px solid var(--accent); white-space: pre-wrap; }
+.narrative-quote ul { padding-left: 18px; color: var(--muted); }
+.narrative-metric .disclosure-source:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+@media (max-width: 640px) { .narrative-metrics > header button, .narrative-metric .disclosure-source { min-height: 44px; } }
 @media (max-width: 640px) { .disclosure-detail { padding: 10px; } .disclosure-selectors { display: grid; grid-template-columns: minmax(0, 1fr); } }

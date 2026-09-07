@@ -11,7 +11,7 @@ const COLUMNS = ["record_type", "ticker", "company", "cik", "accession", "form",
 type CsvValue = string | number | null | undefined;
 type CsvRecord = Partial<Record<typeof COLUMNS[number], CsvValue>>;
 
-function csvCell(value: CsvValue): string {
+export function csvCell(value: CsvValue): string {
   if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
   const text = value ?? "";
   // Match Financials exports: spreadsheet formulas must stay literal text,

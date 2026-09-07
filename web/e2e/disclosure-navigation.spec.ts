@@ -80,7 +80,7 @@ test("historical disclosure values and comparison selections survive exact evide
   await expect(comparison.getByRole("checkbox", { checked: true })).toHaveCount(2);
   await expect(comparison.getByRole("article", { name: `${historical.title} · ${historical.filing.accession}`, exact: true })).toBeVisible();
   await expect(comparison.getByRole("article", { name: `${latest.title} · ${latest.filing.accession}`, exact: true })).toBeVisible();
-  await disclosures.getByRole("button", { name: "Original table", exact: true }).click();
+  await disclosures.getByRole("button", { name: "Reported disclosures", exact: true }).click();
   await expectHistoricalShare();
   await expect(counter(page)).toHaveText("Questions 0 / 40");
   expect(answerRequests).toBe(0);
