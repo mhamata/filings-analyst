@@ -197,6 +197,11 @@ def test_insufficient_price_history_does_not_masquerade_as_five_year_performance
     assert metrics._performance_rows(_chart(days), _chart(days))[-1].company_return is None
 
 
+def test_two_daily_closes_cannot_be_reported_as_one_week_performance():
+    days = [date(2026, 9, 3), date(2026, 9, 4)]
+    assert metrics._performance_rows(_chart(days), _chart(days))[0].company_return is None
+
+
 def test_different_market_currencies_do_not_produce_unadjusted_relative_returns():
     days = [date(2026, 8, 1) + timedelta(days=index) for index in range(35)]
     assert all(row.relative_pp is None for row in metrics._performance_rows(_chart(days), _chart(days, "EUR")))

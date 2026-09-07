@@ -1,7 +1,8 @@
 import type { Citation } from "../../api/answers";
 
 export type StatementKind = "income" | "balance" | "cash_flow";
-export type FinancialPeriodKind = "quarter" | "annual";
+export type FinancialPeriodKind = "quarter" | "annual" | "ttm";
+export type FinancialPeriodView = "quarter" | "annual" | "annual_ttm";
 export type FinancialScale = "millions" | "raw";
 
 export interface FinancialPeriod {
@@ -22,6 +23,7 @@ export interface FinancialCell extends FinancialSource {
 export interface FinancialLine {
   key: string; label: string; unit: string; kind: "duration" | "instant";
   flow: string; tagged: boolean; cells: Record<string, FinancialCell | null>;
+  missing_reasons?: Record<string, string>;
 }
 
 export interface FinancialStatement {
@@ -46,11 +48,33 @@ export interface FinancialsOut {
   ticker: string; company: string; cik: number | null; source: string; is_synthetic: boolean;
   availability: "healthy" | "degraded" | "unavailable"; message: string;
   statements: FinancialStatement[]; calculations: FinancialCalculation[]; citations: Citation[];
+  ttm_statements?: FinancialStatement[]; ttm_calculations?: FinancialCalculation[];
   disclosed_tables: DisclosedTable[]; notes: string[];
 }
 
 const rawNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 20 });
 const scaledNumber = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
+
+export const periodViewLabel: Record<FinancialPeriodView, string> = {
+  quarter: "Quarterly", annual: "Annual", annual_ttm: "Annual + TTM",
+};
+
+export function visibleFinancialPeriods(statement: FinancialStatement, view: FinancialPeriodView): FinancialPeriod[] {
+  return statement.periods.filter((period) => view === "annual_ttm" ? period.kind === "annual" || period.kind === "ttm" : period.kind === view)
+    .slice().sort((a, b) => a.end.localeCompare(b.end) || Number(a.kind === "ttm") - Number(b.kind === "ttm"));
+}
+
+/** Combine filed annual columns with the API's verified latest trailing column. */
+export function financialStatementForView(data: FinancialsOut, kind: StatementKind | "disclosures", view: FinancialPeriodView): FinancialStatement | undefined {
+  const statement = data.statements.find((table) => table.statement === kind);
+  const trailing = data.ttm_statements?.find((table) => table.statement === kind);
+  if (!statement || !trailing || view !== "annual_ttm") return statement;
+  return { ...statement, periods: [...statement.periods, ...trailing.periods],
+    lines: statement.lines.map((line) => {
+      const current = trailing.lines.find((candidate) => candidate.key === line.key);
+      return { ...line, cells: { ...line.cells, ...current?.cells }, missing_reasons: { ...line.missing_reasons, ...current?.missing_reasons } };
+    }) };
+}
 
 export function statementValue(value: number, unit: string, scale: FinancialScale): string {
   if (!Number.isFinite(value)) return "Unavailable";

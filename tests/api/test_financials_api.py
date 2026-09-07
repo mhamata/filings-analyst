@@ -42,6 +42,21 @@ def _line(body, key, kind="income"):
     return next(line for line in _statement(body, kind)["lines"] if line["key"] == key)
 
 
+def _trailing(body, kind="income"):
+    return next(table for table in body["ttm_statements"] if table["statement"] == kind)
+
+
+def _trailing_line(body, key, kind="income"):
+    return next(line for line in _trailing(body, kind)["lines"] if line["key"] == key)
+
+
+def _retain_periods(table, predicate):
+    table["periods"] = [period for period in table["periods"] if predicate(period)]
+    keys = {period["key"] for period in table["periods"]}
+    for line in table["lines"]:
+        line["cells"] = {key: cell for key, cell in line["cells"].items() if key in keys}
+
+
 def test_demo_financials_reuse_the_existing_quarterly_values(demo_client):
     body = demo_client.get("/api/companies/AAPL/financials").json()
 
@@ -162,3 +177,96 @@ def test_disclosed_tables_preserve_printed_cells_and_their_source_passage(monkey
 
     assert (table["scale"], table["rows"][0], citation["evidence_span"]["text"], citation["chunk_ids"]) == (
         "millions", {"label": "Cloud", "cells": ["1,200", "1,000"]}, text, [42])
+
+
+def test_latest_trailing_revenue_sums_four_actual_quarters_with_exact_fiscal_dates(financial_client):
+    body = financial_client.get("/api/companies/AAPL/financials").json()
+    table = _trailing(body)
+    period = table["periods"][0]
+    cell = _trailing_line(body, "revenue")["cells"][period["key"]]
+    assert (period["kind"], cell["start"], cell["end"], cell["value"], cell["unit"], cell["derived_from"]) == (
+        "ttm", "2025-06-29", "2026-06-27", 466823000000.0, "USD", "trailing_four_quarters")
+
+
+def test_a_trailing_sum_preserves_the_nested_sources_of_a_derived_fourth_quarter(financial_client):
+    body = financial_client.get("/api/companies/AAPL/financials").json()
+    cell = _trailing_line(body, "revenue")["cells"]["TTM:2026-06-27"]
+    fourth = _line(body, "revenue")["cells"]["Q:2025-09-27"]
+    citations = {str(source["n"]): source for source in body["citations"]}
+    assert fourth["evidence_id"] in cell["inputs"] and len(cell["inputs"]) == 4
+    assert all(identifier in citations for identifier in fourth["inputs"])
+    assert sum(citations[identifier]["value"] for identifier in cell["inputs"]) == cell["value"]
+
+
+@pytest.mark.parametrize("line_key", ["eps_basic", "eps_diluted", "shares_basic", "shares_diluted"])
+def test_midyear_per_share_values_and_weighted_average_shares_are_unavailable_in_ttm(financial_client, line_key):
+    body = financial_client.get("/api/companies/AAPL/financials").json()
+    line = _trailing_line(body, line_key)
+    assert line["cells"]["TTM:2026-06-27"] is None
+    assert "not added or subtracted" in line["missing_reasons"]["TTM:2026-06-27"]
+
+
+@pytest.mark.parametrize("line_key", ["eps_basic", "eps_diluted", "shares_basic", "shares_diluted"])
+def test_year_end_ttm_uses_an_exactly_matching_direct_annual_nonadditive_value(financial_client, apple_tables, line_key):
+    for table in apple_tables.values():
+        _retain_periods(table, lambda period: period["kind"] != "quarter" or period["end"] <= "2025-09-27")
+    body = financial_client.get("/api/companies/AAPL/financials").json()
+    annual_period = next(period for period in _statement(body)["periods"] if period["label"] == "FY2025")
+    annual = _line(body, line_key)["cells"][annual_period["key"]]
+    trailing = _trailing_line(body, line_key)["cells"]["TTM:2025-09-27"]
+    assert trailing == annual and trailing["derived"] is False
+
+
+def test_an_annual_eps_with_a_different_start_date_is_not_a_trailing_substitute(financial_client, apple_tables):
+    for table in apple_tables.values():
+        _retain_periods(table, lambda period: period["kind"] != "quarter" or period["end"] <= "2025-09-27")
+        for period in table["periods"]:
+            if period["label"] == "FY2025":
+                period["start"] = "2024-09-30"
+    body = financial_client.get("/api/companies/AAPL/financials").json()
+    assert _trailing_line(body, "eps_diluted")["cells"]["TTM:2025-09-27"] is None
+
+
+def test_latest_balance_column_is_an_exact_as_of_snapshot_instead_of_a_sum(financial_client):
+    body = financial_client.get("/api/companies/AAPL/financials").json()
+    current = _line(body, "total_assets", "balance")["cells"]["Q:2026-06-27"]
+    trailing = _trailing_line(body, "total_assets", "balance")["cells"]["TTM:2026-06-27"]
+    assert trailing == current and _trailing(body, "balance")["periods"][0]["start"] is None
+
+
+def test_missing_middle_quarter_keeps_the_trailing_cell_unavailable(financial_client, apple_tables):
+    revenue = next(line for line in apple_tables["income"]["lines"] if line["key"] == "revenue")
+    revenue["cells"]["Q:2025-12-27"] = None
+    body = financial_client.get("/api/companies/AAPL/financials").json()
+    line = _trailing_line(body, "revenue")
+    assert line["cells"]["TTM:2026-06-27"] is None and "Four complete" in line["missing_reasons"]["TTM:2026-06-27"]
+
+
+def test_noncontiguous_quarter_dates_are_not_presented_as_a_complete_trailing_year(financial_client, apple_tables):
+    revenue = next(line for line in apple_tables["income"]["lines"] if line["key"] == "revenue")
+    revenue["cells"]["Q:2026-03-28"]["start"] = "2025-12-29"
+    body = financial_client.get("/api/companies/AAPL/financials").json()
+    assert _trailing_line(body, "revenue")["cells"]["TTM:2026-06-27"] is None
+
+
+def test_trailing_calculations_recompute_from_the_same_complete_public_evidence(financial_client):
+    body = financial_client.get("/api/companies/AAPL/financials").json()
+    values = {str(source["n"]): source["value"] for source in body["citations"]}
+    assert len(body["ttm_calculations"]) == 15
+    for calculation in body["ttm_calculations"]:
+        assert analytics.recompute(calculation, values) == pytest.approx(calculation["value"])
+
+
+def test_demo_trailing_flows_reuse_fixtures_without_manufacturing_annual_eps_or_balances(demo_client):
+    body = demo_client.get("/api/companies/AAPL/financials").json()
+    expected = sum(demo_data.series("AAPL", "revenue")[-4:]) * 1e9
+    assert _trailing_line(body, "revenue")["cells"]["TTM:2026-06-30"]["value"] == pytest.approx(expected)
+    assert [table["statement"] for table in body["ttm_statements"]] == ["income"]
+    assert _trailing_line(body, "eps_diluted")["cells"]["TTM:2026-06-30"] is None
+
+
+def test_annual_only_sources_do_not_manufacture_a_latest_trailing_column(financial_client, apple_tables):
+    for table in apple_tables.values():
+        _retain_periods(table, lambda period: period["kind"] == "annual")
+    body = financial_client.get("/api/companies/AAPL/financials").json()
+    assert body["ttm_statements"] == [] and body["ttm_calculations"] == []

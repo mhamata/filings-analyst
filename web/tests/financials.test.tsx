@@ -2,7 +2,7 @@
 // are useful without starting a model-backed question.
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { FinancialCell, FinancialLine, FinancialsOut } from "../src/features/financials/models";
+import { financialStatementForView, type FinancialCell, type FinancialLine, type FinancialsOut } from "../src/features/financials/models";
 
 const financialQuery = vi.hoisted(() => ({ value: {
   data: undefined as FinancialsOut | undefined, isLoading: false, isError: false,
@@ -54,6 +54,27 @@ function fixture(): FinancialsOut {
   };
 }
 
+function withTrailing(data = fixture()): FinancialsOut {
+  const period = { key: "TTM:2026-06-30", kind: "ttm" as const, label: "TTM · Q2 2026", start: "2025-07-01", end: "2026-06-30" };
+  const source = { ...cell("D-TTM", 400000000000, period.end), start: period.start,
+    concept: null, form: "derived", filed: null, accession: null, primary_doc: null, source_url: null,
+    derived: true, derived_from: "trailing_four_quarters", formula: "Sum of four normalized revenue quarters",
+    inputs: ["F1", "F2", "D-Q4", "F9"] };
+  data.ttm_statements = [{ ...data.statements[0], periods: [period], lines: data.statements[0].lines.map((line) => ({ ...line,
+    cells: { [period.key]: line.key === "revenue" ? source : null },
+    missing_reasons: line.key === "eps_diluted" ? { [period.key]: "No directly filed annual EPS matches this trailing window." } : {},
+  })) }, { ...data.statements[1], periods: [{ ...period, start: null, label: "Latest · Q2 2026" }],
+    lines: data.statements[1].lines.map((line) => ({ ...line, cells: { [period.key]: { ...line.cells["Q:2026-06-30"]!, start: "" } } })) }];
+  data.ttm_calculations = [{ ...data.calculations[0], evidence_id: "D-TTM", key: "revenue_ttm", label: "Revenue, trailing twelve months",
+    kind: "ttm", value: source.value, unit: "USD", formula: source.formula, op: "sum", inputs: source.inputs,
+    period_key: period.key, period_label: period.label, start: period.start, display: "amount" }];
+  data.citations.push({ n: "D-TTM", value: source.value, unit: "USD", derived: true, formula: source.formula, inputs: source.inputs },
+    { n: "D-Q4", value: 110000000000, unit: "USD", derived: true, formula: "Annual minus prior quarters", inputs: ["F10", "F11", "F12", "F13"] },
+    ...Object.entries({ F1: 90e9, F3: 350e9, F9: 100e9, F10: 400e9, F11: 90e9, F12: 100e9, F13: 100e9 })
+      .map(([n, value]) => ({ n, value, unit: "USD", accession: `source-${n}`, source_url: "https://www.sec.gov/example.htm" })));
+  return data;
+}
+
 beforeEach(() => {
   useAppStore.setState({ ticker: "AAPL", workTab: "financials" });
   financialQuery.value = { data: fixture(), isLoading: false, isError: false, error: null, refetch: vi.fn().mockResolvedValue(undefined) };
@@ -77,6 +98,60 @@ describe("Financials workspace", () => {
     expect(screen.getByRole("columnheader", { name: /FY2025/ })).toHaveTextContent("2025-01-01 to 2025-12-31");
     expect(screen.queryByRole("columnheader", { name: /Q2 2026/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Revenue, FY2025: 350,000. Open source" })).toBeInTheDocument();
+  });
+
+  it("places the latest trailing column beside directly filed annual values", () => {
+    financialQuery.value.data = withTrailing();
+    render(<FinancialsTab />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Period view" }), { target: { value: "annual_ttm" } });
+    expect(screen.getByRole("columnheader", { name: /TTM · Q2 2026/ })).toHaveTextContent("2025-07-01 to 2026-06-30");
+    expect(screen.getByRole("button", { name: "Revenue, TTM · Q2 2026: 400,000. Open source" })).toHaveTextContent("Derived");
+    expect(screen.getByRole("columnheader", { name: /FY2025/ })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /^Q2 2026/ })).not.toBeInTheDocument();
+  });
+
+  it("shows why trailing EPS is unavailable instead of adding quarterly EPS", () => {
+    financialQuery.value.data = withTrailing();
+    render(<FinancialsTab />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Period view" }), { target: { value: "annual_ttm" } });
+    expect(screen.getByRole("rowheader", { name: "Diluted EPS USD/shares" }).parentElement).toHaveTextContent("No directly filed annual EPS matches this trailing window.");
+    expect(screen.queryByRole("button", { name: /Diluted EPS, TTM/ })).not.toBeInTheDocument();
+  });
+
+  it("opens a trailing value with the complete nested evidence bundle", () => {
+    financialQuery.value.data = withTrailing();
+    render(<FinancialsTab onOpenEvidence={openEvidence} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Period view" }), { target: { value: "annual_ttm" } });
+    fireEvent.click(screen.getByRole("button", { name: "Revenue, TTM · Q2 2026: 400,000. Open source" }));
+    expect(openEvidence).toHaveBeenCalledWith("D-TTM", financialQuery.value.data);
+    expect(screen.getByRole("button", { name: "Open Revenue, trailing twelve months, TTM · Q2 2026 formula" })).toBeInTheDocument();
+  });
+
+  it("labels the latest balance as an as-of snapshot in the combined view", () => {
+    financialQuery.value.data = withTrailing();
+    render(<FinancialsTab />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Period view" }), { target: { value: "annual_ttm" } });
+    fireEvent.click(screen.getByRole("button", { name: "Balance sheet" }));
+    expect(screen.getByRole("columnheader", { name: /Latest · Q2 2026/ })).toHaveTextContent("As of 2026-06-30");
+    expect(screen.getByRole("button", { name: "Total assets, Latest · Q2 2026: 100,000. Open source" })).not.toHaveTextContent("Derived");
+  });
+
+  it("explicitly reports a missing trailing column from an older or unavailable source", () => {
+    render(<FinancialsTab />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Period view" }), { target: { value: "annual_ttm" } });
+    expect(screen.getByText(/The source did not supply a latest trailing column/)).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /FY2025/ })).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /TTM/ })).not.toBeInTheDocument();
+  });
+
+  it("exports the combined annual and trailing statement selected by the user", () => {
+    financialQuery.value.data = withTrailing();
+    const download = vi.spyOn(exports, "downloadFinancials").mockImplementation(() => undefined);
+    render(<FinancialsTab />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Period view" }), { target: { value: "annual_ttm" } });
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+    expect(download).toHaveBeenCalledWith(financialQuery.value.data,
+      financialStatementForView(financialQuery.value.data!, "income", "annual_ttm"), "annual_ttm");
   });
 
   it("changes between income, balance and cash flow statements", () => {
@@ -190,5 +265,16 @@ describe("financial CSV", () => {
     expect(csv).toContain('"\'=HYPERLINK(""https://example.com"")"');
     expect(csv).toContain('"\'  +SUM(1,2)"');
     expect(csv).toContain(',-1000000,"USD"');
+  });
+
+  it("exports trailing inputs including the nested annual source behind a derived quarter", () => {
+    const data = withTrailing(), statement = financialStatementForView(data, "income", "annual_ttm")!;
+    const csv = exports.financialsCsv(data, statement, "annual_ttm");
+    expect(csv).toContain('"Revenue","TTM · Q2 2026","2025-07-01","2026-06-30",400000000000,"USD","derived"');
+    expect(csv).toContain('"source_evidence"');
+    expect(csv).toContain('""n"":""F10""');
+    expect(csv).toContain('""accession"":""source-F10""');
+    expect(csv).toContain('"No directly filed annual EPS matches this trailing window."');
+    expect(csv).not.toContain('"Revenue","Q2 2026"');
   });
 });

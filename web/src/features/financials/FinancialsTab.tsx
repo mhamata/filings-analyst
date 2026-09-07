@@ -4,7 +4,7 @@ import { useState } from "react";
 import { formatValue } from "../../lib/report";
 import { useAppStore } from "../../state/store";
 import { downloadFinancials } from "./export";
-import { statementUnit, statementValue, type FinancialCalculation, type FinancialPeriodKind, type FinancialScale, type FinancialStatement, type FinancialsOut, type StatementKind } from "./models";
+import { financialStatementForView, periodViewLabel, visibleFinancialPeriods, statementUnit, statementValue, type FinancialCalculation, type FinancialPeriodView, type FinancialScale, type FinancialStatement, type FinancialsOut, type StatementKind } from "./models";
 import { useFinancials } from "./useFinancials";
 import "./financials.css";
 
@@ -14,9 +14,9 @@ export interface FinancialsTabProps {
 
 const labels: Record<StatementKind, string> = { income: "Income", balance: "Balance sheet", cash_flow: "Cash flow" };
 const metricKeys: Record<StatementKind, string[]> = {
-  income: ["revenue_yoy", "gross_margin", "operating_margin", "net_margin", "eps_diluted_yoy", "revenue_ttm"],
-  balance: ["current_ratio", "total_debt", "net_debt", "cash_to_debt", "debt_to_equity", "return_on_equity"],
-  cash_flow: ["free_cash_flow", "cash_conversion", "capex_to_revenue", "operating_cash_flow_yoy", "free_cash_flow_ttm"],
+  income: ["revenue_yoy", "gross_margin", "operating_margin", "net_margin", "eps_diluted_yoy", "revenue_ttm", "net_income_ttm"],
+  balance: ["current_ratio", "total_debt", "net_debt", "net_cash", "cash_to_debt", "cash_and_securities", "debt_to_equity", "debt_to_ebitda", "return_on_equity"],
+  cash_flow: ["free_cash_flow", "cash_conversion", "capex_to_revenue", "operating_cash_flow_yoy", "operating_cash_flow_ttm", "free_cash_flow_ttm", "fcf_margin"],
 };
 
 function calculationValue(calculation: FinancialCalculation): string {
@@ -25,22 +25,22 @@ function calculationValue(calculation: FinancialCalculation): string {
 }
 
 function StatementTable({ statement, periodKind, scale, lineFilter, availableOnly, open }: {
-  statement: FinancialStatement; periodKind: FinancialPeriodKind; scale: FinancialScale;
+  statement: FinancialStatement; periodKind: FinancialPeriodView; scale: FinancialScale;
   lineFilter: string; availableOnly: boolean; open: (id: string) => void;
 }) {
-  const periods = statement.periods.filter((period) => period.kind === periodKind).slice().reverse();
+  const periods = visibleFinancialPeriods(statement, periodKind).reverse();
   const lines = statement.lines.filter((line) => line.label.toLowerCase().includes(lineFilter.toLowerCase()) &&
     (!availableOnly || periods.some((period) => line.cells[period.key] !== null && line.cells[period.key] !== undefined)));
-  if (!periods.length) return <p className="financials-empty" role="status">{periodKind === "quarter" ? "Quarterly" : "Annual"} {statement.label.toLowerCase()} values are unavailable for this company.</p>;
+  if (!periods.length) return <p className="financials-empty" role="status">{periodViewLabel[periodKind]} {statement.label.toLowerCase()} values are unavailable for this company.</p>;
   if (!lines.length) return <p className="financials-empty" role="status">No line items match these filters.</p>;
   return <div className="financials-scroll" role="region" aria-label={`${statement.label} table`} tabIndex={0}>
     <table className="financials-table">
-      <caption>{statement.label} · {periodKind === "quarter" ? "Quarterly" : "Annual"}. {scale === "millions" ? "USD amounts in millions; per-share values and share counts are unscaled." : "Exact amounts in the unit shown for each row."}</caption>
-      <thead><tr><th scope="col">Line item</th>{periods.map((period) => <th scope="col" key={period.key}>{period.label}<small>{period.start ? `${period.start} to ` : "As of "}{period.end}</small></th>)}</tr></thead>
+      <caption>{statement.label} · {periodViewLabel[periodKind]}. {scale === "millions" ? "USD amounts in millions; per-share values and share counts are unscaled." : "Exact amounts in the unit shown for each row."}</caption>
+      <thead><tr><th scope="col">Line item</th>{periods.map((period) => <th scope="col" key={period.key}>{period.label}<small>{period.start ? `${period.start} to ` : period.kind === "ttm" && statement.statement !== "balance" ? "Ending " : "As of "}{period.end}</small></th>)}</tr></thead>
       <tbody>{lines.map((line) => <tr key={line.key}><th scope="row">{line.label}<small>{statementUnit(line.unit, scale)}</small></th>
         {periods.map((period) => {
           const cell = line.cells[period.key];
-          if (!cell) return <td key={period.key}><span className="financials-missing">Unavailable</span></td>;
+          if (!cell) return <td key={period.key}><span className="financials-missing">Unavailable</span>{line.missing_reasons?.[period.key] && <small>{line.missing_reasons[period.key]}</small>}</td>;
           const value = statementValue(cell.value, cell.unit, scale);
           return <td key={period.key}><button type="button" className="financials-value" onClick={() => open(cell.evidence_id)}
             aria-label={`${line.label}, ${period.label}: ${value}. Open source`}
@@ -54,16 +54,16 @@ function StatementTable({ statement, periodKind, scale, lineFilter, availableOnl
 
 function FinancialWorkspace({ data, onOpenEvidence }: FinancialsTabProps & { data: FinancialsOut }) {
   const [kind, setKind] = useState<StatementKind | "disclosures">("income");
-  const [periodKind, setPeriodKind] = useState<FinancialPeriodKind>("quarter");
+  const [periodKind, setPeriodKind] = useState<FinancialPeriodView>("quarter");
   const [scale, setScale] = useState<FinancialScale>("millions");
   const [lineFilter, setLineFilter] = useState("");
   const [availableOnly, setAvailableOnly] = useState(false);
   const [allCalculations, setAllCalculations] = useState(false);
   const [sourceId, setSourceId] = useState<string | null>(null);
   const [exportNote, setExportNote] = useState<string | null>(null);
-  const statement = data.statements.find((candidate) => candidate.statement === kind);
-  const selectedPeriods = new Set(statement?.periods.filter((period) => period.kind === periodKind).map((period) => period.key));
-  const calculations = data.calculations.filter((calculation) => selectedPeriods.has(calculation.period_key) &&
+  const statement = financialStatementForView(data, kind, periodKind);
+  const selectedPeriods = new Set(statement ? visibleFinancialPeriods(statement, periodKind).map((period) => period.key) : []);
+  const calculations = [...data.calculations, ...(periodKind === "annual_ttm" ? data.ttm_calculations ?? [] : [])].filter((calculation) => selectedPeriods.has(calculation.period_key) &&
     (allCalculations || (kind !== "disclosures" && metricKeys[kind].includes(calculation.key)))).slice().reverse();
   const selectedSource = data.citations.find((citation) => String(citation.n) === sourceId);
   const open = (id: string) => {
@@ -81,18 +81,19 @@ function FinancialWorkspace({ data, onOpenEvidence }: FinancialsTabProps & { dat
         <button type="button" aria-pressed={kind === "disclosures"} onClick={() => setKind("disclosures")}>Filing tables</button>
       </div>
       {statement && <>
-        <label>Periods <select aria-label="Period view" value={periodKind} onChange={(event) => setPeriodKind(event.target.value as FinancialPeriodKind)}><option value="quarter">Quarterly</option><option value="annual">Annual</option></select></label>
+        <label>Periods <select aria-label="Period view" value={periodKind} onChange={(event) => setPeriodKind(event.target.value as FinancialPeriodView)}><option value="quarter">Quarterly</option><option value="annual">Annual</option><option value="annual_ttm">Annual + TTM</option></select></label>
         <label>Amounts <select aria-label="Amount display" value={scale} onChange={(event) => setScale(event.target.value as FinancialScale)}><option value="millions">USD millions</option><option value="raw">Exact units</option></select></label>
         <button type="button" disabled={!selectedPeriods.size} onClick={exportCsv}>Export CSV</button>
       </>}
     </div>
     {statement && <div className="financials-filters"><input aria-label="Filter line items" placeholder="Find a line item" value={lineFilter} onChange={(event) => setLineFilter(event.target.value)} /><label><input type="checkbox" checked={availableOnly} onChange={(event) => setAvailableOnly(event.target.checked)} /> Available rows only</label></div>}
+    {statement && periodKind === "annual_ttm" && <p className="financials-note">{statement.statement === "balance" ? "The latest balance column is an as-of snapshot; balances are never added over time." : "TTM spans four contiguous quarters. EPS and weighted-average shares use only directly filed annual values matching that exact window; otherwise they are unavailable."}{!statement.periods.some((period) => period.kind === "ttm") && " The source did not supply a latest trailing column. Any available annual values are shown below."}</p>}
     {exportNote && <p role="status" className="financials-note">{exportNote}</p>}
     {statement && <StatementTable statement={statement} periodKind={periodKind} scale={scale} lineFilter={lineFilter} availableOnly={availableOnly} open={open} />}
     {statement && <details className="financials-calculations" open><summary>Calculated metrics and formulas</summary>
       <label><input type="checkbox" checked={allCalculations} onChange={(event) => setAllCalculations(event.target.checked)} /> Show all calculations</label>
       {!calculations.length ? <p className="financials-note">Calculated metrics are unavailable without the required source inputs.</p> : <div className="financials-metrics">{calculations.map((calculation) => <article key={calculation.evidence_id}>
-        <span>{calculation.label}</span><small>{calculation.period_label}</small>
+        <span>{calculation.label}</span><small>{calculation.period_label}</small><small>{calculation.start ? `${calculation.start} to ` : "As of "}{calculation.end}</small>
         <button type="button" onClick={() => open(calculation.evidence_id)} aria-label={`Open ${calculation.label}, ${calculation.period_label} formula`}>{calculationValue(calculation)}</button>
         <code>{calculation.formula}</code>{calculation.note && <small>{calculation.note}</small>}
       </article>)}</div>}

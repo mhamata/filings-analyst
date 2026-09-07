@@ -11,7 +11,8 @@ from datetime import date
 from typing import Any
 
 from api import runtime
-from api.financial_schemas import FinancialsOut
+from api.financial_schemas import FinancialCalculation, FinancialCell, FinancialLine, FinancialPeriod, FinancialSource, FinancialStatement, FinancialsOut
+from api.services.financial_values import FinancialValueBuilder
 from fa import analytics, db, demo_data, facts, fiscal, statements, tables
 from fa.edgar_client import EdgarClient
 from fa.present.safety import safe_https_url
@@ -177,6 +178,96 @@ def _disclosures(blocks: list[dict], company: dict, year_end_month: int) -> tupl
     return output, citations
 
 
+# These are display selections only. Arithmetic and source validation are
+# shared with Company Metrics through FinancialValueBuilder.
+TTM_METRICS = {
+    "income": [("revenue", "revenue_ttm", "Revenue, trailing twelve months"),
+               ("net_income", "net_income_ttm", "Net income, trailing twelve months"),
+               ("gross_margin", "gross_margin", "Gross margin, trailing twelve months"),
+               ("op_margin", "operating_margin", "Operating margin, trailing twelve months"),
+               ("net_margin", "net_margin", "Net margin, trailing twelve months")],
+    "balance": [("cash_sec", "cash_and_securities", "Cash and securities, at period end"),
+                ("debt", "total_debt", "Total debt, at period end"),
+                ("net_cash", "net_cash", "Net cash (debt), at period end"),
+                ("debt_ebitda", "debt_to_ebitda", "Period-end debt / TTM EBITDA"),
+                ("roe", "return_on_equity", "Return on equity, trailing twelve months")],
+    "cash_flow": [("ocf", "operating_cash_flow_ttm", "Operating cash flow, trailing twelve months"),
+                  ("fcf", "free_cash_flow_ttm", "Free cash flow, trailing twelve months"),
+                  ("fcf_margin", "fcf_margin", "Free cash flow margin, trailing twelve months"),
+                  ("cash_conv", "cash_conversion", "Cash conversion, trailing twelve months"),
+                  ("capex_pct", "capex_to_revenue", "Capex / revenue, trailing twelve months")],
+}
+
+
+def _trailing_cell(builder: FinancialValueBuilder, line: FinancialLine, label: str):
+    if line.kind == "instant":
+        point = builder.field(line.key, label)
+    elif line.unit != "USD":
+        point = builder.annual_value(line.key, label)
+    else:
+        point = builder.flow(line.key, label, "ttm")
+    if point.value is None or not point.evidence_id:
+        return None, point.reason or "A compatible trailing-year source is unavailable."
+    if point.kind == "filed":
+        cell = builder.cells.get((line.key, point.period_label))
+        return cell.model_copy(deep=True) if cell else None, None
+    citation = builder.citations[point.evidence_id]
+    sources = builder.sources(citation.inputs or [])
+    if sources is None:
+        return None, "The complete source chain is unavailable."
+    # Include the directly filed leaves in addition to the immediate input IDs.
+    # A normalized Q4 can itself depend on annual and prior-quarter facts.
+    leaves = [FinancialSource(concept=(source.evidence_span or {}).get("concept"), value=source.value,
+                             start=(source.evidence_span or {}).get("start_date") or "", end=source.period_end,
+                             form=source.form, filed=source.filed_date, accession=source.accession)
+              for source in sources if not source.derived and source.value is not None and source.period_end]
+    return FinancialCell(value=point.value, unit=point.unit, start=point.period_start or "", end=point.period_end,
+                         evidence_id=point.evidence_id, derived=True, derived_from="trailing_four_quarters",
+                         form="derived", formula=citation.formula, inputs=citation.inputs or [], derivation_sources=leaves), None
+
+
+def _trailing_calculations(builder: FinancialValueBuilder, statement: str, label: str, period: FinancialPeriod) -> list[FinancialCalculation]:
+    output = []
+    for metric, key, title in TTM_METRICS[statement]:
+        point = builder.point(metric, label, "ttm")
+        if point.value is None or not point.evidence_id or builder.sources([point.evidence_id]) is None:
+            continue
+        source = builder.citations[point.evidence_id]
+        original = next((item for item in builder.data.calculations if item.evidence_id == point.evidence_id), None)
+        op = (source.evidence_span or {}).get("op") or (original.op if original else None)
+        if not op or not source.formula or not source.inputs:
+            continue
+        output.append(FinancialCalculation(evidence_id=point.evidence_id, key=key, label=title, kind="ttm",
+            value=point.value, unit=point.unit, formula=source.formula, op=op, inputs=source.inputs,
+            period_key=period.key, period_label=period.label, start=point.period_start, end=point.period_end,
+            display="multiple" if metric in {"debt_ebitda", "cash_conv"} else "percent" if point.unit == "ratio" else "amount"))
+    return output
+
+
+def _with_trailing_statements(data: FinancialsOut) -> FinancialsOut:
+    builder = FinancialValueBuilder(data)
+    output, calculations = [], []
+    for table in data.statements:
+        quarters = sorted((period for period in table.periods if period.kind == "quarter"), key=lambda period: period.end)
+        if not quarters:
+            continue
+        latest = quarters[-1]
+        period = FinancialPeriod(key=f"TTM:{latest.end}", kind="ttm", end=latest.end,
+            start=None if table.statement == "balance" else builder.trailing_start(latest.label),
+            label=f"Latest · {latest.label}" if table.statement == "balance" else f"TTM · {latest.label}")
+        lines = []
+        for line in table.lines:
+            cell, reason = _trailing_cell(builder, line, latest.label)
+            lines.append(line.model_copy(update={"cells": {period.key: cell}, "missing_reasons": {period.key: reason} if reason else {}}))
+        output.append(FinancialStatement(statement=table.statement, label=table.label, cik=table.cik,
+            year_end_month=table.year_end_month, periods=[period], lines=lines, flags=table.flags))
+        calculations.extend(_trailing_calculations(builder, table.statement, latest.label, period))
+    return data.model_copy(update={"ttm_statements": output, "ttm_calculations": calculations,
+        "citations": list(builder.citations.values()), "notes": [*data.notes,
+            "Annual + TTM shows the latest trailing period beside directly filed fiscal years. USD flows require four contiguous compatible quarters, including any explicitly derived quarters. Balances remain at the latest period end.",
+            "TTM EPS and weighted-average shares require a directly filed annual value with exactly matching start and end dates. Quarterly per-share and weighted-average share values are never summed or reconstructed; missing trailing values remain unavailable."]})
+
+
 def financials_view(ticker: str) -> FinancialsOut:
     ticker = facts.normalize_ticker(ticker)
     status = runtime.runtime_status()
@@ -203,7 +294,7 @@ def financials_view(ticker: str) -> FinancialsOut:
         notes.append("Segment and operating-metric tables are unavailable in the readable filing passages for this company.")
     if synthetic:
         notes.append("The existing demo supplies quarterly revenue, net income and EPS only. Annual, balance-sheet and cash-flow fixtures have not been supplied.")
-    return FinancialsOut(
+    data = FinancialsOut(
         **company, source="DEMO · SYNTHETIC" if synthetic else "SEC XBRL · FILED FACTS",
         is_synthetic=synthetic, availability=runtime.Availability.HEALTHY if entries else runtime.Availability.UNAVAILABLE,
         message=("Synthetic examples from the existing demo. These figures are not company-reported or verified filing evidence." if synthetic
@@ -211,3 +302,4 @@ def financials_view(ticker: str) -> FinancialsOut:
         statements=list(built.values()), calculations=analysis.derived, citations=citations + table_citations,
         disclosed_tables=disclosures, notes=notes,
     )
+    return _with_trailing_statements(data)

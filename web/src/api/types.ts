@@ -1701,6 +1701,10 @@ export interface components {
             cells: {
                 [key: string]: components["schemas"]["FinancialCell"] | null;
             };
+            /** Missing Reasons */
+            missing_reasons?: {
+                [key: string]: string;
+            };
         };
         /** FinancialPeriod */
         FinancialPeriod: {
@@ -1710,7 +1714,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "quarter" | "annual";
+            kind: "quarter" | "annual" | "ttm";
             /** End */
             end: string;
             /** Start */
@@ -1781,6 +1785,10 @@ export interface components {
             statements: components["schemas"]["FinancialStatement"][];
             /** Calculations */
             calculations: components["schemas"]["FinancialCalculation"][];
+            /** Ttm Statements */
+            ttm_statements?: components["schemas"]["FinancialStatement"][];
+            /** Ttm Calculations */
+            ttm_calculations?: components["schemas"]["FinancialCalculation"][];
             /** Citations */
             citations: components["schemas"]["Citation"][];
             /** Disclosed Tables */
@@ -2496,6 +2504,10 @@ export interface components {
             live: boolean;
             /** Is Synthetic */
             is_synthetic: boolean;
+            /** Observed At */
+            observed_at?: string | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
         };
         /**
          * RatingIn
@@ -2629,6 +2641,12 @@ export interface components {
             web_enrich_default: boolean;
             /** Watcher Enabled */
             watcher_enabled: boolean;
+            /**
+             * Filing Scope Supported
+             * @description True only when this server enforces validated exact filing scope throughout the answer pipeline.
+             * @default false
+             */
+            filing_scope_supported: boolean;
         };
         /** SavedOut */
         SavedOut: {

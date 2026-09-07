@@ -13,7 +13,7 @@ StatementKind = Literal["income", "balance", "cash_flow"]
 
 class FinancialPeriod(BaseModel):
     key: str
-    kind: Literal["quarter", "annual"]
+    kind: Literal["quarter", "annual", "ttm"]
     end: str
     start: str | None = None
     label: str
@@ -50,6 +50,7 @@ class FinancialLine(BaseModel):
     flow: str
     tagged: bool
     cells: dict[str, FinancialCell | None]
+    missing_reasons: dict[str, str] = Field(default_factory=dict)
 
 
 class FinancialStatement(BaseModel):
@@ -110,6 +111,8 @@ class FinancialsOut(BaseModel):
     message: str
     statements: list[FinancialStatement]
     calculations: list[FinancialCalculation]
+    ttm_statements: list[FinancialStatement] = Field(default_factory=list)
+    ttm_calculations: list[FinancialCalculation] = Field(default_factory=list)
     citations: list[Citation]
     disclosed_tables: list[DisclosedTable] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
