@@ -8,9 +8,9 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 The September 7 full-workspace continuation is recorded in detail in
 [HANDOFF-full-workspace.md](HANDOFF-full-workspace.md), including earlier source,
 calendar, reader, financials, chart, ownership, research and export increments.
-The latest backend passes 4,159 tests with one opt-in corpus-anchor skip. The
+The latest backend passes 4,258 tests with one opt-in corpus-anchor skip. The
 separate ten database integration tests are skipped without TEST_DATABASE_URL.
-All 165 golden IDs, compilation and dependency checks pass. All 1,045 interface
+All 165 golden IDs, compilation and dependency checks pass. All 1,051 interface
 tests, all 67 browser workflows and the current production web build pass;
 generated API types are current.
 Metrics now compares the complete watchlist through sequential twenty-peer
@@ -21,9 +21,13 @@ preserving full Financials behavior. Six actual companies pass 108 independent
 median comparisons, 1,824 metric-history comparisons and 6,747 filed-leaf
 comparisons. The live interface opens a peer calculation and its exact filing
 without changing the active company or consuming a question. The current
-metric contract still requires tagged gross profit; adding the explicit
-revenue-minus-cost derivation already used in Overview is the next accuracy
-correction for issuers such as META.
+metric contract now derives a missing gross-profit subtotal from compatible
+filed revenue and cost, with separate subtraction and division source nodes.
+Metrics, Grid, Financials TTM and Overview agree. Four additional issuers gain
+verified calculations; six existing results are preserved. Separately reported
+financial activity prevents a misleading reconstruction for Ford and Robinhood.
+TTM resolves and sums each compatible quarter before dividing; original filed
+statement cells remain unchanged. See the [source audit](GROSS-MARGIN-SOURCE-AUDIT-2026-09-07.md).
 CPI and Employment Situation read official BLS PDFs, reconcile six headline
 readings and supported priors against the dated narrative/tables, and expose
 reference months, embargo times and source provenance. Transport-only feed
@@ -70,16 +74,22 @@ All 581 LULU statement cells preserve their complete values, dates and source
 fields. Independent source/table/query reviews passed. See the
 [fiscal identity audit](FISCAL-IDENTITY-2026-09-07.md).
 
-The current local image `filings-analyst:metric-peer-qa-20260907` verifies 225
+The current local image `filings-analyst:gross-margin-qa-20260907` verifies 225
 actual indexed Meta rows, three actual Fed HTML sources and twelve actual PDF
 cases: eleven accepted CPI/Employment/Retail/Housing/Durable snapshots and the
 correctly withheld special combined-month Housing release, under
 Python 3.12.10 with network disabled and read-only source/filesystem mounts.
-Its 37 checked runtime/lock hashes and all five built web assets match the
+Its 40 checked runtime/lock hashes and all five built web assets match the
 final workspace. Image identity is
-`sha256:d3dc8b5a6f2e35f4a7348a0489843c8516fef8f05a4c34330b9309d9ab1ec438`.
-The package also replays six captured company statement books through all 108
-peer comparisons, reusing each source once and preserving full evidence.
+`sha256:45bab5a1ba8859714849bd03c8922502a62de1a7b94c2f07e40c14a7c66ecbfa`.
+The package replays twelve captured statement books through 24 primary margins,
+24 gross-profit subtotals, 24 independent peer medians, twelve Grid margins,
+twelve Financials TTM margins and twelve Overview series checks. Its 232 complete
+graphs retain 1,692 filed-leaf occurrences, one snapshot load per company and
+unchanged original books. The pipeline import uses a separately hash-verified
+read-only tokenizer fixture; this test does not prove a cold offline model startup.
+Fresh live API acceptance passes 52 GET checks, and the strict frontend validator
+accepts all 216 median rows from the actual quarterly/TTM responses.
 The complete browser suite includes a 45-peer comparison with scoped retry and
 390/320px controls, narrative metrics, historical exports,
 cross-company pins, exact disclosure restoration and both phone widths.
@@ -100,6 +110,7 @@ was not retrieved. No broader recovery or generation was run.
 
 | Date | Commit | Unit | Evidence |
 |---|---|---|---|
+| 2026-09-07 | `991e0fc`, `ddafd5c` | Compatible gross-profit reconstruction and consistent margin explanations | Four source-verified issuer gains; Ford finance-scope exclusion; exact quarterly/mixed TTM source chains, preserved original cells, 49 historical gains with no unrelated value changes across 3,648 points; 52 live checks, 216 frontend medians and matching offline package pass |
 | 2026-09-07 | `5c145bb`, `8ab0dcd` | Complete watchlist metric medians with bounded source loading | Sequential twenty-peer batches, raw-value medians and unique CIKs; partial coverage/exclusions/retries and full source graphs; 108 actual-source medians, 67 browser workflows and matching offline package pass |
 | 2026-09-07 | `0a992f6`, `a6e1271` | Verified Housing Starts and Durable Goods readings | Exact source units, publication/reference identities, revised priors and uncertainty; generic qualification and copied-model failures withhold; independent source review, actual live API/UI and twelve-PDF packaged proof pass |
 | 2026-09-07 | `e90603a` | Company-scope-aware Search pagination | Company/watchlist membership changes request page one before rendering; submitted filters and unsent draft retained, stale responses withheld; 12 focused interface tests and complete browser workflow pass |

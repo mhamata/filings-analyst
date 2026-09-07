@@ -82,7 +82,7 @@ Paths beginning `features/` are under `web/src/`. Prototype line anchors refer t
 | Partial live | Exact latest/prior annual identities, added/removed/reworded/unchanged heading counts, show unchanged, source quotes and follow-up questions | `renderChanges`, 1190; reader redline 1612 | `features/changes`, `ReaderComparison.tsx`, `fa/deltas.py`; bounded heading comparison is labelled as such, not a complete redline or proof that an underlying business risk appeared/disappeared. Grounded summaries and individual wording questions retain both exact filing identities, including added/removed rows and historical Reader comparisons. Missing or conflicting pair identities disable the question. |
 | Partial live | Income/Balance/Cash flow, quarterly and annual+TTM, horizontal tables, cell evidence, derived/missing treatment, coverage, Report and CSV actions | `STMTS`, 1438; `renderFinancials`, 1450; `openFinCell`, 1463 | `features/financials`, `fa/statements.py`; all eleven demo companies share coherent books. Live cells require compatible tagged periods/units; unsupported EPS/share derivations stay missing. Filing tables opens source disclosures. The thirteenth checkpoint corrected issuer fiscal identity from source metadata: LULU Q2 FY2026 and NVIDIA Q2 FY2027 retain their different conventions, explicit questions enforce the requested period, and all 581 LULU cells preserve their complete numerical/source values. Unsupported fiscal identities remain exact-date labels. Statement, period and scale choices survive workbench/company changes; exact cell-source selections remain local to their company and view. |
 | Partial live | Segment/KPI source history, Values/Share/Growth where supported, source drill-in and comparison matrix, native units, annual-only/discontinued examples; bounded Meta narrative observations | `segSeries`, 1631; `KPIS`, 1635; `renderSegments`, 1652 | `features/company-disclosures`; compare at most four exact filing tables and eight observed period keys. Versions and duration/instant bases stay separate: this does not promise eight consecutive quarters or inferred cross-filing restatements. Synthetic revenue groups close to shared books. Historical selections survive evidence visits and are revalidated. `api/services/disclosure_meta.py` adds monthly-average DAP and separately reported quarterly/annual ad-impression and price-per-ad YoY changes from indexed Meta primary periodic filings, with literal quotes, exact sources and CSV. Ambiguous or unsupported clauses stay unavailable; other issuers' narrative KPIs and normalized cross-version comparisons remain outside this slice. |
-| Partial live | Nineteen metrics in six groups, Quarterly/TTM, YoY, sparklines, qualified watchlist ratio medians, definitions, evidence, flags and revenue-mix links | `METRICS`, 1311; `metricAt`, 1332; `renderMetrics`, 1376 | `features/company-metrics`; missing/incomparable filed inputs and incomplete peer populations are explained rather than substituted. Every other watched company is assessed in sequential batches of twenty with no total population cap. Medians use eligible raw values from unique verified issuers, retain exact sources and the 45-day fiscal-end rule, and expose pending/excluded peers and retry controls. Read timestamps remain separate from filing periods (checkpoint 20). |
+| Partial live | Nineteen metrics in six groups, Quarterly/TTM, YoY, sparklines, qualified watchlist ratio medians, definitions, evidence, flags and revenue-mix links | `METRICS`, 1311; `metricAt`, 1332; `renderMetrics`, 1376 | `features/company-metrics`; missing/incomparable filed inputs and incomplete peer populations are explained rather than substituted. Every other watched company is assessed in sequential batches of twenty with no total population cap. Medians use eligible raw values from unique verified issuers, retain exact sources and the 45-day fiscal-end rule, and expose pending/excluded peers and retry controls. Read timestamps remain separate from filing periods (checkpoint 20). Checkpoint 21 adds explicit compatible revenue-minus-cost gross-profit calculations, mixed-quarter TTM sums and financing-scope exclusions shared with Grid/Financials/Overview, preserving original statement cells. |
 | Complete locally | Five chart styles, nine ranges, supported intervals, technical overlays/subpanes, compare, keyboard/crosshair inspection, log, filing/transaction markers, wide/fullscreen and compact Company chart | `RANGES`, 1825; indicators 1835–1840; `chartSVG`, 1848; toolbar 1906 | `features/charts`; shared settings, bounded OHLCV reads, explicit price adjustment, warm-up and source dates. Provider history and indexed event coverage constrain available intervals/markers. |
 | Complete locally | Company sections and quote extras: observed/retrieved times, day/52-week range positions, prior-20-session average/relative volume, beta, dated short interest, earnings range and ex-dividend/after-hours context | `renderCompany`, 1113; `quoteStats`, 1938; `renderCompanyExtras`, 1956 | `features/console/MarketOverview.tsx`, market service; quote/statistics/history timestamps are distinct. Missing currency, session history, release confirmation or observation times remain unavailable/qualified. |
 | Partial live | Source-aware valuation arithmetic, window returns and benchmark-relative percentage points | `valuationCite`, 1944; `performanceRows`, 1949 | `features/company-metrics/CompanyMetrics.tsx`; formulas retain price/filing inputs, currencies, dates and adjustment basis. Incompatible denominators or missing history are withheld; no targets or investment opinions. |
@@ -1942,7 +1942,7 @@ The source artifact manifest binds 23 captured inputs with SHA256
 `d000f469c13672f245b5232d9ace9f92bc85c76e6bb39051f25ac63eed368ed7`.
 
 
-**Next concrete accuracy correction.** Live inspection found a pre-existing
+**Accuracy correction identified here, completed in checkpoint 21 below.** Live inspection found a pre-existing
 shared-definition gap: META Overview correctly derives gross margin from filed
 revenue minus cost of revenue, while Metrics requires a directly tagged
 GrossProfit value. The exact cached Q2 filing supplies USD60.801B revenue and
@@ -1972,3 +1972,116 @@ database mutation, notification or production deployment ran in this stage.
 Demo :8532 and live :8533 serve the current build; the recovered prototype is
 still :8590. Preserve pre-existing `docs/handoff-full/` and `tmp/` drafts. This
 checkpoint records progress, not completion of the full app.
+
+### Twenty-first continuation checkpoint — September 7, 2026
+
+The full-workspace goal remains active. The authorized `.env` credential retry
+is already complete: one LULU filing, one document and 178 verified searchable
+passages. A different inherited process key had caused the original failure.
+Do not repeat that paid pilot. This stage changed local calculations and UI
+explanations using existing source data, with no further paid calls or writes
+to the filing corpus.
+
+**Gross-margin consistency.** `991e0fc` adds an explicitly sourced gross-profit
+resolver shared by Metrics, Grid and Financials TTM. It prefers a valid
+GrossProfit source, including a compatible cumulative-quarter derivation. Only
+genuine absence permits revenue minus cost; a present invalid source or a
+withholding reason cannot be silently replaced. Exact issuer, concept, USD unit,
+quarter dates, accession, document identity and complete source graphs are
+required. Revenue must be positive for the ratio. Original statement cells and
+citations are not overwritten: subtraction and division are separate private
+calculation nodes. Four consecutive quarters resolve independently before the
+TTM subtotal/revenue sums, preserving mixed filed and calculated quarters rather
+than averaging percentages or replacing a valid filed subtotal.
+
+The Grid uses the same resolver, but a present contradictory old presentation
+calculation still causes withholding. Duplicate roots, conflicting issuer/span
+values, dates, formulas and source identities cannot disappear during rebuilding.
+Malformed accession/document URLs and mixed source geometry are covered by the
+new source regressions.
+
+**Economic scope matters.** Source review accepted the current-quarter pairs for
+AMZN, GOOGL, META and NFLX. Ford's total revenue includes Ford Credit while its
+cost-of-sales line excludes separately reported credit expenses. The old
+Overview's arithmetic-only 18.36173213% therefore cannot support this comparable
+gross-margin definition. Shared financing markers—net interest income,
+noninterest expense and credit-loss provisions—block absent-subtotal fallback
+for the selected period, including genuine zero and invalid-present markers.
+This is a conservative exclusion, not universal proof that unmarked issuers
+classify costs alike. A valid filed gross-profit subtotal still takes precedence.
+
+Overview and its historical margin series now apply the same scope exclusion
+and positive-revenue rule. A present period-mismatched gross subtotal does not
+trigger substitution. Marker dates are matched to selected revenue dates before
+observation limits; an independent review caught and fixed the case where newer
+finance quarters otherwise concealed an older matching marker. The regression
+uses real canonical-series selection. `ddafd5c` shows the supplied unavailable
+reason in Overview, while valid values including zero hide stale reasons. The
+generated API contract includes `metric_unavailable_reasons`.
+
+**Actual-source acceptance.** Twelve captured books cover AAPL, MSFT, NVDA,
+GOOGL, AMZN, META, TSLA, NFLX, F, MU, HOOD and LULU. Six existing gross-profit
+results remain unchanged; four issuers gain calculated margins; Ford and HOOD
+remain unavailable with financing-scope explanations (HOOD also lacks matching
+cost). All 48 independent quarter/TTM gross-profit and margin outcomes agree.
+Across 3,648 metric/history points, exactly 49 additional historical gross
+margins become available, with no unrelated metric-value changes. The original
+24 source responses remain hash-bound. Five exact primary statements were
+reviewed against their printed columns, scales and Inline XBRL contexts, with
+Ford's expense scope recorded separately. Durable conclusions and exact source
+links are in [GROSS-MARGIN-SOURCE-AUDIT-2026-09-07.md](GROSS-MARGIN-SOURCE-AUDIT-2026-09-07.md).
+
+The final running API passes 52 bounded GET checks: runtime, twelve Financials,
+twelve Overview, 24 quarterly/TTM metric requests with all other eleven peers,
+and three Grid batches of 5/5/2. Its 232 verified source graphs include 1,692
+filed-leaf occurrences; original statements, source leaves and old calculations
+remain unchanged. The strict frontend validator accepts all 216 median rows
+from the 24 actual metric responses. Live UI inspection confirms META at
+81.365438% quarterly and 81.747923% TTM. Its source path opens margin → derived
+USD49.471B gross profit → cost F21, 10-Q accession 0001628280-26-050705,
+April 1–June 30, 2026. Financials' TTM formula agrees while its original missing
+GrossProfit cells remain unavailable. Ford Overview visibly explains the
+withheld margin. Navigation used no model questions and did not change the
+watchlist. UI tests also exercise nested Metrics, peer, Grid and mixed-TTM
+Financials source navigation with retained context.
+
+**Checks and package.** Final `make check` passes 4,258 backend tests with one
+opt-in corpus-anchor skip, all 165 golden IDs, compilation and dependency checks.
+The separate ten integration tests skip because TEST_DATABASE_URL is unset;
+this is not new disposable-database acceptance. All 1,051 interface tests across
+71 files, TypeScript, the production web build and 67 browser workflows pass.
+The last observation-window fix is backend-only; its real-source regression,
+full backend suite, live API acceptance and final packaged replay were rerun.
+The tested five web assets remain unchanged, including `index-CG8ZsDsH.js`.
+
+Final image `filings-analyst:gross-margin-qa-20260907` is
+`sha256:45bab5a1ba8859714849bd03c8922502a62de1a7b94c2f07e40c14a7c66ecbfa`.
+All 40 checked runtime/lock hashes and five assets match the workspace. On
+Linux/Python 3.12.10, the read-only, network-disabled package replays twelve books,
+24 margins, 24 gross-profit subtotals, 24 independent peer medians, twelve Grid
+and twelve Financials TTM margins, and twelve Overview series checks, retaining
+232 graphs/1,692 leaf occurrences with exactly twelve shared snapshot loads.
+It also retains the twelve official PDF cases (eleven accepted, one exceptional
+Housing release withheld), three FOMC HTML sources and 225 indexed Meta rows
+yielding 33 observations, 31 available and two unsupported. The new full-pipeline
+import required an existing hash-verified cl100k_base tokenizer cache mounted
+read-only; its first missing-cache failure is archived. This fixture supplies
+no credentials or database and does not prove cold offline model startup.
+
+Evidence: `/tmp/gross-margin-live-20260907/current-api/`,
+`/tmp/gross-margin-primary-sources-20260907/RESULT.md`,
+`/tmp/meta-gross-profit-stage21-20260907/RESULT.md`, and
+`/tmp/gross-margin-linux-qa-20260907/RESULT.md`. Final backend log:
+`/tmp/gross-margin-backend-final-window-20260907.log`; UI/build/browser logs:
+`/tmp/gross-margin-ui-final-20260907.log`,
+`/tmp/gross-margin-web-build-20260907.log`, and
+`/tmp/gross-margin-browser-final-20260907.log`.
+
+The next feasible source increment remains Michigan sentiment with honest
+publication-date/clock precision, as scoped in checkpoint 20. PPI/ISM readings,
+wider corpus coverage and other issuer narrative metrics remain partial.
+Demo :8532 and live :8533 serve the current build; prototype :8590 is preserved.
+No broader recovery, reembedding, generated acceptance answer, paid provider
+purchase, database mutation, notification or deployment ran. Preserve the
+pre-existing untracked `docs/handoff-full/` and `tmp/`. This checkpoint is
+progress toward the full app, not completion.

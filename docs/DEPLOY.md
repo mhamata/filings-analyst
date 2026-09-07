@@ -143,18 +143,18 @@ its published qualification. This survey does not establish a sampling interval.
 Both parsers bind the complete supported source layout and explanatory notes;
 unrecognized changes to units, adjustment or population withhold the snapshot.
 
-The September 7 local image `filings-analyst:metric-peer-qa-20260907` passed
+The September 7 local image `filings-analyst:gross-margin-qa-20260907` passed
 225 actual indexed Meta rows, twelve actual PDF cases and three actual
 FOMC HTML sources under Linux/Python
 3.12.10 with network disabled, a read-only root and source mounts, and no
 credentials or database. The PDF cases include eleven parsed snapshots and
 the correctly withheld exceptional combined-month Housing release.
-All 37 checked runtime/lock hashes and five final
+All 40 checked runtime/lock hashes and five final
 web asset hashes matched the workspace. This checks the packaged reader/parser
 and build; it is not a production deployment or acceptance of every future
 publisher layout.
 The image identity is
-`sha256:d3dc8b5a6f2e35f4a7348a0489843c8516fef8f05a4c34330b9309d9ab1ec438`.
+`sha256:45bab5a1ba8859714849bd03c8922502a62de1a7b94c2f07e40c14a7c66ecbfa`.
 
 Metrics accepts twenty peers per request, with the frontend loading the whole
 watchlist sequentially and recomputing medians from eligible raw member values.
@@ -172,14 +172,34 @@ calls or database writes. Browser requests cancel only when their last reader
 leaves. Explicitly marked demo source leaves may lack a SEC accession; live
 source graphs retain full issuer and filing requirements.
 
-The final package additionally replays six actual captured Financials books
-through 108 quarterly/TTM median comparisons, proving source identity, complete
-formula dependencies, core statement equality and one snapshot read per company.
+The final package additionally replays twelve actual captured Financials books
+through 24 quarterly/TTM gross-margin and 24 gross-profit checks, 24 independent
+peer medians, twelve Grid margins, twelve Financials TTM margins and twelve
+Overview series checks. It verifies 232 complete graphs and 1,692 filed-leaf
+occurrences, original statement equality and one snapshot read per company.
 It runs with no database or credentials and rejects accidental DB connections.
-The final five assets include `index-Du9cCgoq.js`; the earlier package before the
-demo-source validator correction is superseded. Full UI validation passes
-1,045 tests and 67 browser workflows, including 45 peers and both phone widths.
+Importing the full Overview pipeline also requires its tokenizer data. This
+offline acceptance binds the already cached, hash-verified cl100k_base file
+read-only and sets TIKTOKEN_CACHE_DIR explicitly. That is a fixture dependency,
+not proof of a cold model startup without network access. The first missing-cache
+failure is preserved beside the successful package report.
+The final five assets include `index-CG8ZsDsH.js`; the previous metric-peer package
+is superseded. Full UI validation passes 1,051 tests and 67 browser workflows,
+including 45 peers and both phone widths.
 No schema migration or new runtime dependency is needed for this metric stage.
+
+Gross margin now shares an explicit missing-subtotal resolver across Metrics,
+Grid and Financials TTM. A valid filed GrossProfit source takes precedence;
+otherwise exact compatible revenue and cost sources may supply a separately
+labelled subtraction. Four quarters resolve individually before a TTM sum and
+division. Original statement cells are unchanged. Financing-activity markers
+prevent reconstruction across incompatible cost scopes, including genuine zero
+markers. Overview applies the same exclusion and returns a typed reason; marker
+dates are matched before observation limits so newer finance records cannot hide
+activity in an older selected revenue quarter. This conservative guard does not
+establish universal cross-industry comparability. See the
+[source audit](GROSS-MARGIN-SOURCE-AUDIT-2026-09-07.md) for exact source pairs,
+Ford's scope exception, limitations and reproduction evidence.
 
 Meta narrative operating metrics read only existing indexed passages from at
 most 12 selected primary periodic filings. Each version requires a unique
