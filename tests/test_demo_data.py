@@ -77,6 +77,12 @@ def test_structured_source_spans_retain_exact_dates_for_source_cards_and_pins(st
         == (source["period_start"], source["period_end"]) for source in sources)
 
 
+def test_report_source_cards_keep_readable_metric_labels_and_exact_concepts():
+    result = demo_data.answer(QUESTIONS["balance"])
+    sources = [citation for citation in result["citations"] if not citation["derived"]]
+    assert all(source["metric"] == source["label"] and source["concept"] == source["evidence_span"]["concept"] for source in sources)
+
+
 @pytest.mark.parametrize("statement", QUESTIONS)
 def test_synthetic_reports_never_claim_a_filed_source_or_real_document(statement):
     result = demo_data.answer(QUESTIONS[statement])
@@ -100,3 +106,30 @@ def test_every_supported_company_has_closed_statement_report_calculations(ticker
             if citation["derived"]:
                 assert analytics.recompute(citation, values) == pytest.approx(citation["value"])
             values[citation["n"]] = citation["value"]
+
+
+@pytest.mark.parametrize("ticker,name", [("F", "Ford"), ("MU", "Micron"), ("HOOD", "Robinhood")])
+def test_remaining_calendar_companies_are_selectable_by_ticker_and_name(ticker, name):
+    assert (demo_data.find_tickers(f"Analyze {ticker}'s income statement"), demo_data.find_tickers(f"Analyze {name}'s income statement")) == ([ticker], [ticker])
+
+
+@pytest.mark.parametrize("ticker", ["F", "MU", "HOOD"])
+def test_new_company_capex_answers_match_their_exact_annual_statement_sample(ticker):
+    books = demo_financials.quarterly_books(ticker)
+    annual = sum(book["values"]["capex"] for book in books if book["end"].year == 2025)
+    assert float(annual) == demo_data.CAPEX_FY2025_B[ticker] * 1_000_000_000
+
+
+def test_robinhoods_unsupported_gross_margin_stays_missing_in_series_and_overview():
+    overview = demo_data.overview("HOOD")
+    assert (demo_data.series("HOOD", "gross_margin"), overview["gross_margin"], overview["gross_margin_pp"]) == ([None] * 8, None, None)
+
+
+def test_robinhoods_gross_margin_question_explains_the_missing_fixture_without_a_numeric_source():
+    result = demo_data.answer("What was HOOD's gross margin last quarter?")
+    assert result["route"] == "out_of_scope" and result["citations"] == [] and "unavailable" in result["answer"]
+
+
+def test_robinhoods_income_report_omits_unsupported_gross_margin_and_explains_why():
+    result = demo_data.answer("Analyze HOOD's income statement")
+    assert all(row["key"] != "gross_margin" for row in result["report"]["headline"]) and "Gross margin is unavailable" in result["answer"]

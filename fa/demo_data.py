@@ -38,7 +38,7 @@ class Company:
     revenue_latest_b: float   # latest-quarter revenue, US$ billions (synthetic)
     quarterly_growth: float   # average quarter-over-quarter growth
     net_margin: float
-    gross_margin: float
+    gross_margin: float | None
     eps_latest: float
     profile: str              # short descriptor used in generic narrative answers
 
@@ -60,11 +60,20 @@ COMPANIES: dict[str, Company] = {
                     "electric vehicles, energy storage, and autonomy software"),
     "NFLX": Company("NFLX", "Netflix, Inc.", 1065280, 11.6, 0.035, 0.24, 0.47, 6.41,
                     "streaming entertainment and advertising"),
+    # The calendar's remaining symbols also receive explicitly fictional books.
+    # Names and CIKs match the saved prototype; these magnitudes are sample inputs.
+    "F": Company("F", "Ford Motor Company", 37996, 45.0, 0.005, 0.025, 0.085, 0.28,
+                 "automotive manufacturing, commercial vehicles, and vehicle financing"),
+    "MU": Company("MU", "Micron Technology, Inc.", 723125, 8.7, 0.06, 0.21, 0.372, 1.55,
+                  "memory semiconductors, manufacturing capacity, and data center demand"),
+    "HOOD": Company("HOOD", "Robinhood Markets, Inc.", 1783879, 0.88, 0.06, 0.40, None, 0.38,
+                    "brokerage services, transaction activity, and interest income"),
 }
 
 # FY2025 capital expenditures, US$ billions (synthetic sample values).
 CAPEX_FY2025_B = {"MSFT": 88.2, "GOOGL": 85.0, "AMZN": 78.9, "META": 64.5,
-                  "AAPL": 11.1, "TSLA": 8.9, "NVDA": 3.4, "NFLX": 1.5}
+                  "AAPL": 11.1, "TSLA": 8.9, "NVDA": 3.4, "NFLX": 1.5,
+                  "F": 8.8, "MU": 2.7, "HOOD": 0.072}
 
 RISK_THEMES = {
     "TSLA": [
@@ -89,7 +98,7 @@ def _seed(ticker: str) -> float:
     return float(sum(ord(ch) for ch in ticker) % 17)
 
 
-def series(ticker: str, metric: str) -> list[float]:
+def series(ticker: str, metric: str) -> list[float | None]:
     """Eight quarters of synthetic values, oldest first."""
     company = COMPANIES[ticker]
     seed = _seed(ticker)
@@ -108,6 +117,8 @@ def series(ticker: str, metric: str) -> list[float]:
         return [round(v * scale * (1 + 0.04 * math.sin(seed + i * 2.0)), 2)
                 for i, v in enumerate(revenue)]
     if metric == "gross_margin":
+        if company.gross_margin is None:
+            return [None] * len(QUARTERS)
         return [round(company.gross_margin + 0.008 * math.sin(seed + i * 1.3), 3)
                 for i in range(8)]
     raise KeyError(metric)
@@ -132,7 +143,8 @@ def overview(ticker: str) -> dict:
         "revenue_b": revenue[-1], "revenue_yoy": yoy(revenue),
         "net_income_b": net_income[-1], "net_income_yoy": yoy(net_income),
         "eps": eps[-1], "eps_yoy": yoy(eps),
-        "gross_margin": margin[-1], "gross_margin_pp": (margin[-1] - margin[-5]) * 100,
+        "gross_margin": margin[-1], "gross_margin_pp": ((margin[-1] - margin[-5]) * 100
+            if margin[-1] is not None and margin[-5] is not None else None),
     }
 
 
@@ -325,6 +337,7 @@ def _report_citations(company: Company, evidence: dict[str, dict], roots: set[st
             span["concept"] = node["concept"]
             sources.append(node)
         citations.append({**node, "n": identifier, "ticker": company.ticker, "company": company.name,
+            "metric": node["label"],
             "is_synthetic": True, "url": None, "source_url": None, "accession": None, "form": "SYNTHETIC",
             "header": f"Synthetic {'calculation' if derived else 'input'} · {node['label']} · {node['period_label']}",
             "snippet": f"Synthetic example: {node['label']} = {node['value']} {node['unit']} for {node['period_label']}. Not an SEC-filed figure.",
@@ -379,7 +392,12 @@ def _analysis_report(company: Company, question: str) -> tuple[str, dict, list[d
         "series": charts, "frame": {"key": scope["frame"], "title": scope["title"], "question": question},
         "headings": [scope["title"], "Year-over-year comparison", "Data notes"], "notes": [_REPORT_NOTE],
         "sources": retained_sources, "fact_count": len(retained_sources), "filing_count": 0}
-    return _report_text(company, scope, rows), report, citations
+    text = _report_text(company, scope, rows)
+    if statement == "income" and company.gross_margin is None:
+        note = "Gross margin is unavailable: this synthetic book does not supply gross profit or cost of revenue."
+        report["notes"].append(note)
+        text += "\n" + note
+    return text, report, citations
 
 
 def answer(question: str) -> dict:
@@ -476,6 +494,10 @@ def answer(question: str) -> dict:
     if metric:
         values = series(company.ticker, metric)
         label, _unit = METRICS[metric]
+        if values[-1] is None or values[-5] is None:
+            return {**result, "route": "out_of_scope", "is_synthetic": True, "answer": (
+                f"{label} is unavailable in the synthetic demo for {company.name}. "
+                "The example does not supply the required inputs; no zero or estimated value is substituted.")}
         yoy = values[-1] / values[-5] - 1
         if metric == "gross_margin":
             value_text = f"{values[-1] * 100:.1f}%"

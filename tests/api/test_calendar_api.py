@@ -45,7 +45,7 @@ def test_earnings_calendar_distinguishes_confirmed_and_expected_demo_dates(demo_
     }
 
 
-@pytest.mark.parametrize("ticker", ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA", "NFLX"])
+@pytest.mark.parametrize("ticker", list(demo_data.COMPANIES))
 def test_earnings_context_matches_the_company_console_with_its_own_period(demo_client, ticker):
     rows = demo_client.get("/api/calendar").json()["earnings"]
     event = next(row for row in rows if row["ticker"] == ticker and row["status"] != "reported")
@@ -56,12 +56,15 @@ def test_earnings_context_matches_the_company_console_with_its_own_period(demo_c
 
 
 @pytest.mark.parametrize("ticker", ["MU", "F", "HOOD"])
-def test_missing_company_context_remains_unknown_instead_of_zero(demo_client, ticker):
+def test_missing_company_context_remains_unknown_instead_of_zero(demo_client, ticker, monkeypatch):
+    # These companies now have complete samples; remove one explicitly to keep
+    # testing the unknown-context behavior rather than the old fixture inventory.
+    monkeypatch.delitem(demo_data.COMPANIES, ticker)
     rows = demo_client.get("/api/calendar").json()["earnings"]
     event = next(row for row in rows if row["ticker"] == ticker)
 
     assert [event[field] for field in (
-        "revenue_b", "revenue_yoy", "eps", "growth_streak", "new_risks", "context_period")] == [None] * 6
+            "revenue_b", "revenue_yoy", "eps", "growth_streak", "new_risks", "context_period")] == [None] * 6
 
 
 def test_recent_earnings_use_the_existing_synthetic_release_dates(demo_client):

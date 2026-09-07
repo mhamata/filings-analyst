@@ -32,11 +32,11 @@ def _quarter_inputs(ticker: str) -> list[dict]:
             end = date(year, quarter * 3, calendar.monthrange(year, quarter * 3)[1])
             if label in demo_data.QUARTERS:
                 index = demo_data.QUARTERS.index(label)
-                values = {key: Decimal(str(series[index])) for key, series in existing.items()}
+                values = {key: Decimal(str(series[index])) if series[index] is not None else None for key, series in existing.items()}
             else:
                 distance = (2024 - year) * 4 + 3 - quarter
                 factor = (Decimal(1) + Decimal(str(company.quarterly_growth))) ** distance
-                values = {key: Decimal(str(series[0])) / factor if key != "gross_margin" else Decimal(str(series[0]))
+                values = {key: None if series[0] is None else Decimal(str(series[0])) / factor if key != "gross_margin" else Decimal(str(series[0]))
                           for key, series in existing.items()}
             quarters.append({"start": start, "end": end, "values": values})
     return quarters
@@ -59,11 +59,11 @@ def quarterly_books(ticker: str) -> list[dict]:
     for row in quarters:
         values = row["values"]
         revenue, net = _amount(values["revenue"] * BILLION), _amount(values["net_income"] * BILLION)
-        gross = _amount(revenue * values["gross_margin"])
+        gross = _amount(revenue * values["gross_margin"]) if values["gross_margin"] is not None else None
         interest, tax = _amount(revenue * Decimal(".01")), _amount(net / 4)
         pretax = net + tax
         operating = pretax + interest
-        expenses = gross - operating
+        expenses = (gross if gross is not None else revenue) - operating
         research = _amount(expenses * Decimal(".4"))
         administrative = expenses - research
         marketing = _amount(administrative * Decimal(".6"))
@@ -105,7 +105,7 @@ def quarterly_books(ticker: str) -> list[dict]:
         # live common shares are always read separately from the filed source.
         common_shares = _amount(net / diluted_eps)
         lines = {
-            "revenue": revenue, "cost_of_revenue": revenue - gross, "gross_profit": gross,
+            "revenue": revenue,
             "rnd": research, "sga": administrative, "sales_and_marketing": marketing,
             "general_and_administrative": administrative - marketing, "total_operating_expenses": expenses,
             "operating_income": operating, "nonoperating_income": Decimal(0), "interest_expense": interest,
@@ -130,6 +130,8 @@ def quarterly_books(ticker: str) -> list[dict]:
             "fx_effect": Decimal(0), "cash_change_total": change,
             "interest_paid": interest, "income_taxes_paid": tax,
         }
+        if gross is not None:
+            lines.update({"cost_of_revenue": revenue - gross, "gross_profit": gross})
         books.append({"start": row["start"], "end": row["end"], "values": lines,
             "dividends_per_share": dividends / common_shares})
     return books

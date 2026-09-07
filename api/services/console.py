@@ -142,7 +142,7 @@ def _metric_series_for_mode(ticker: str, metric: str, mode: AppMode) -> list[dic
         if ticker not in demo_data.COMPANIES:
             raise LookupError(f"No synthetic series for {ticker}")
         return [{"period": period, "value": float(value)}
-                for period, value in zip(demo_data.QUARTERS, demo_data.series(ticker, metric))]
+                for period, value in zip(demo_data.QUARTERS, demo_data.series(ticker, metric)) if value is not None]
     try:
         rows = runtime.require_live_backend().metric_series(ticker, metric)
     except DataUnavailable:

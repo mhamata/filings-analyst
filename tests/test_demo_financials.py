@@ -10,10 +10,10 @@ from fa import demo_data, demo_financials, statements
 def test_sample_income_subtotals_reconcile_for_every_quarter(ticker):
     for book in demo_financials.quarterly_books(ticker):
         value = book["values"]
-        assert (value["revenue"] - value["cost_of_revenue"],
-                value["gross_profit"] - value["total_operating_expenses"],
-                value["pretax_income"] - value["income_tax"]) == (
-                    value["gross_profit"], value["operating_income"], value["net_income"])
+        if "gross_profit" in value:
+            assert value["revenue"] - value["cost_of_revenue"] == value["gross_profit"]
+        assert (value.get("gross_profit", value["revenue"]) - value["total_operating_expenses"],
+                value["pretax_income"] - value["income_tax"]) == (value["operating_income"], value["net_income"])
 
 
 @pytest.mark.parametrize("ticker", demo_data.COMPANIES)
