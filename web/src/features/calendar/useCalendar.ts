@@ -5,14 +5,13 @@ import { useRuntime } from "../../api/queries";
 import type { CalendarOut } from "./models";
 import { useAppStore } from "../../state/store";
 import { useCalendarView } from "./viewState";
-
-const DEFAULT_TRACKED = ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA", "NFLX", "HOOD", "MU", "F"];
+import { calendarCompanies } from "./trackedCompanies";
 
 export function useCalendar() {
   const runtime = useRuntime();
   const watchlist = useAppStore((state) => state.watchlist);
   const scope = useCalendarView((state) => state.scope);
-  const tracked = Array.from(new Set(scope === "all" ? [...watchlist, ...DEFAULT_TRACKED] : watchlist)).slice(0, 20);
+  const tracked = calendarCompanies(watchlist, scope);
   const symbols = runtime.data?.is_synthetic || !tracked.length ? "" : tracked.join(",");
   // A runtime mode change creates a new cache entry; a prior demo response
   // must never be displayed under a live workspace badge.

@@ -27,3 +27,55 @@ test("trailing statement amounts open their full source formula without using a 
   await expect(evidence).toContainText("Inputs open their own cells");
   await expect(page.locator("footer.status")).toContainText("Questions 0 / 40");
 });
+
+test("historical disclosure cells reopen the selected filing version and exact source", async ({ page, request }) => {
+  const data = await (await request.get("/api/companies/AAPL/disclosures")).json();
+  const version = data.versions.filter((entry: { tables: number }) => entry.tables > 0).at(-1);
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Segments & KPIs", exact: true }).click();
+  await page.getByRole("button", { name: "Expand company and research pane", exact: true }).click();
+  const disclosures = page.getByRole("region", { name: "AAPL historical segments and operating metrics", exact: true });
+  await disclosures.getByRole("combobox", { name: "Filing version", exact: true }).selectOption(version.accession);
+  await disclosures.getByRole("button", { name: /disclosure source$/ }).first().click();
+  const evidence = page.getByRole("tabpanel", { name: "Evidence", exact: true });
+  await expect(evidence).toContainText(version.accession);
+  await evidence.getByRole("button", { name: "Read document", exact: true }).click();
+  await expect(page.getByRole("tabpanel", { name: "Document", exact: true })).toContainText(version.accession);
+  await expect(page.locator("footer.status")).toContainText("Questions 0 / 40");
+});
+
+test("published economic readings remain reachable when the schedule source fails", async ({ page }) => {
+  // Match both the demo's bare URL and a live company's query string.
+  await page.route(/\/api\/calendar(?:\?.*)?$/, (route) => route.fulfill({ status: 503, json: { error: { code: "source_unavailable", message: "Schedule temporarily unavailable" } } }));
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Calendar", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Schedule temporarily unavailable" })).toBeVisible();
+  await page.getByRole("button", { name: "Economic", exact: true }).click();
+  await page.getByRole("button", { name: "Published readings", exact: true }).click();
+  const readings = page.getByRole("region", { name: "Published economic readings", exact: true });
+  await expect(readings).toContainText("no dated published-release snapshots");
+  await readings.getByRole("button", { name: "Income & PCE", exact: true }).click();
+  await expect(readings).toContainText("No verified published readings");
+  await expect(page.locator("footer.status")).toContainText("Questions 0 / 40");
+});
+
+test("reported source history opens independently of a failed date schedule", async ({ page }) => {
+  await page.route(/\/api\/calendar(?:\?.*)?$/, (route) => route.fulfill({ status: 503, json: { error: { code: "source_unavailable", message: "Schedule temporarily unavailable" } } }));
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Calendar", exact: true }).click();
+  await page.getByRole("combobox", { name: "Earnings period", exact: true }).selectOption("reported");
+  await expect(page.getByRole("region", { name: "Reported earnings history", exact: true })).toContainText("Synthetic mode");
+  await expect(page.getByRole("heading", { name: "Calendar unavailable", exact: true })).toHaveCount(0);
+  await expect(page.locator("footer.status")).toContainText("Questions 0 / 40");
+});
+
+test("financial research links reach historical disclosures and export the selected table", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Financials", exact: true }).click();
+  await page.getByRole("button", { name: "Historical segments & KPIs", exact: true }).click();
+  await expect(page.getByRole("tab", { name: "Segments & KPIs", exact: true })).toHaveAttribute("aria-selected", "true");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Export table CSV", exact: true }).click();
+  expect((await download).suggestedFilename()).toMatch(/AAPL.*\.csv$/);
+  await expect(page.locator("footer.status")).toContainText("Questions 0 / 40");
+});

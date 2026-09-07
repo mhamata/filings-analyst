@@ -3,6 +3,7 @@ import type { CalendarKind } from "./models";
 
 interface CalendarView {
   kind: CalendarKind;
+  economicView: "schedule" | "published";
   scope: "watchlist" | "all";
   highOnly: boolean;
   savedOnly: boolean;
@@ -12,7 +13,7 @@ interface CalendarView {
 }
 
 export const DEFAULT_CALENDAR_VIEW: CalendarView = {
-  kind: "earnings", scope: "watchlist", highOnly: false, savedOnly: false,
+  kind: "earnings", economicView: "schedule", scope: "watchlist", highOnly: false, savedOnly: false,
   period: "upcoming", selectedWeek: null, focusEventId: null,
 };
 

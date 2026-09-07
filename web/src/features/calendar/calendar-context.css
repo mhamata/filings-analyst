@@ -4,3 +4,7 @@
 .calendar-context-details h4 { margin: 0 0 4px; color: var(--text); }
 .calendar-context-details ul { margin: 8px 0; padding-left: 18px; }
 .calendar-context-details li { margin: 7px 0; overflow-wrap: anywhere; }
+.calendar-risk-context p { margin: 6px 0; }
+.calendar-risk-context .calendar-risk-count { color: var(--text); }
+.calendar-risk-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 12px; margin: 12px 0; }
+.calendar-risk-pair section { margin: 0; overflow-wrap: anywhere; }

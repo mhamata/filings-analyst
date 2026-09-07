@@ -169,7 +169,7 @@ describe("evidence copy", () => {
   });
 
   it("keeps the full trailing-year dates when a shorter fiscal label is also supplied", () => {
-    const presentation = fallbackPresentation({ route: "narrative", tickers: ["AAPL"], citations: [{
+    const presentation = fallbackPresentation({ route: "narrative", tickers: ["AAPL"], next_actions: [], tier: 1, is_synthetic: false, citations: [{
       n: "D1", ticker: "AAPL", company: "Apple", form: "derived", period_label: "Q3 2026", period_end: "2026-06-27",
       evidence_span: { kind: "derived_fact", start_date: "2025-06-29", period_end: "2026-06-27" },
     }] });

@@ -16,6 +16,8 @@ const calendarQuery = vi.hoisted(() => ({
 }));
 
 vi.mock("../src/features/calendar/useCalendar", () => ({ useCalendar: () => calendarQuery.value }));
+vi.mock("../src/features/economic-releases/EconomicReleaseHistory", () => ({ EconomicReleaseHistory: () => <section aria-label="Published economic readings">Dated source readings</section> }));
+vi.mock("../src/features/reported-earnings/ReportedEarningsHistory", () => ({ ReportedEarningsHistory: ({ tickers }: { tickers: string[] }) => <section aria-label="Reported earnings history">Indexed earnings for {tickers.join(", ")}</section> }));
 
 import { CalendarTab } from "../src/features/calendar/CalendarTab";
 import { addDays, dateLabel, inWeek, mondayOf } from "../src/features/calendar/models";
@@ -84,6 +86,22 @@ afterEach(() => {
 });
 
 describe("calendar filters and weeks", () => {
+  it("opens indexed reported earnings even when the upcoming schedule fails", () => {
+    calendarQuery.value = { ...calendarQuery.value, data: undefined, isError: true, error: new Error("Schedule unavailable") };
+    render(<CalendarTab />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Earnings period" }), { target: { value: "reported" } });
+    expect(screen.getByRole("region", { name: "Reported earnings history" })).toHaveTextContent("AAPL, MSFT");
+    expect(screen.queryByText("Schedule unavailable")).not.toBeInTheDocument();
+  });
+
+  it("keeps an empty reported watchlist empty instead of substituting other companies", () => {
+    calendarQuery.value.data = { ...calendar(), is_synthetic: false };
+    useAppStore.setState({ watchlist: [] });
+    useCalendarView.setState({ period: "reported" });
+    render(<CalendarTab />);
+    expect(screen.getByRole("region", { name: "Reported earnings history" })).toHaveTextContent(/^Indexed earnings for$/);
+  });
+
   it("opens the earliest watchlist week and excludes past unreported earnings", () => {
     render(<CalendarTab />);
     expect(screen.getByRole("heading", { name: "Week of Sep 14, 2026" })).toBeInTheDocument();
@@ -268,6 +286,14 @@ describe("calendar research actions", () => {
 });
 
 describe("calendar availability", () => {
+  it("keeps published readings reachable when the schedule request fails", () => {
+    calendarQuery.value.isError = true;
+    calendarQuery.value.error = new Error("The schedule is unavailable.");
+    render(<CalendarTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Economic" }));
+    fireEvent.click(screen.getByRole("button", { name: "Published readings" }));
+    expect(screen.getByRole("region", { name: "Published economic readings" })).toBeInTheDocument();
+  });
   it("keeps an active estimated date range visible across the current week", () => {
     calendarQuery.value.data = { ...calendar(), is_synthetic: false, earnings: [{ ...earnings("window", "AAPL", "2026-09-04"), date_end: "2026-09-10", data_note: "Provider date range; not confirmed." }] };
     render(<CalendarTab />);
@@ -282,7 +308,8 @@ describe("calendar availability", () => {
     render(<CalendarTab />);
     expect(screen.getByRole("heading", { name: "Live calendar sources are unavailable" })).toBeInTheDocument();
     expect(screen.queryByRole("article")).not.toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Calendar type" })).not.toBeInTheDocument();
+    // Source-independent navigation still offers the published-readings view.
+    expect(screen.getByRole("group", { name: "Calendar type" })).toBeInTheDocument();
     expect(screen.queryByText("DEMO · SYNTHETIC SCHEDULE")).not.toBeInTheDocument();
   });
 

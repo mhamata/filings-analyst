@@ -25,7 +25,7 @@ export function CalendarPreview() {
   const open = (event?: PreviewEvent) => {
     if (event && data) {
       if (event.ticker) useAppStore.getState().setTicker(event.ticker);
-      useCalendarView.setState({ kind: event.kind, scope: "watchlist", highOnly: false, savedOnly: false, period: "upcoming",
+      useCalendarView.setState({ kind: event.kind, economicView: "schedule", scope: "watchlist", highOnly: false, savedOnly: false, period: "upcoming",
         selectedWeek: mondayOf(event.date < data.as_of ? data.as_of : event.date), focusEventId: event.id });
     }
     useAppStore.getState().setWorkTab("calendar");
