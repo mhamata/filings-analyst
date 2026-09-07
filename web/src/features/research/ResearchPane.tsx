@@ -3,6 +3,7 @@ import { useAppStore } from "../../state/store";
 import { openStandaloneEvidence } from "../evidence/open";
 import { downloadMemo, researchMemo } from "./export";
 import { NOTE_LIMIT, useResearchStore } from "./store";
+import { AlertsPane } from "../alerts/AlertsPane";
 import "./research.css";
 
 export function ResearchPane() {
@@ -35,5 +36,6 @@ export function ResearchPane() {
         <div className="document-controls"><button onClick={() => openStandaloneEvidence(pin.bundle, pin.rootId)}>Open saved source</button><button onClick={() => removePin(pin.id)} aria-label={`Remove saved source ${source?.header ?? pin.rootId}`}>Remove pin</button></div>
       </article>;
     })}
+    <AlertsPane ticker={ticker} />
   </div>;
 }

@@ -7,7 +7,7 @@ import { openDocument } from "../documents/state";
 
 export const FRESHNESS_UNMEASURED = "Freshness unmeasured";
 
-export function Navigator({ calendarPreview }: { calendarPreview?: ReactNode } = {}) {
+export function Navigator({ calendarPreview, alertPreview }: { calendarPreview?: ReactNode; alertPreview?: ReactNode } = {}) {
   const { ticker, watchlist, setTicker, unwatch } = useAppStore();
   const ingested = useIngested();
   const company = useCompany(ticker);
@@ -36,6 +36,7 @@ export function Navigator({ calendarPreview }: { calendarPreview?: ReactNode } =
         </div>
       </div>
       {calendarPreview}
+      {alertPreview}
       <div className="sec">
         <div className="sec-h">Filings · {ticker}</div>
         <div className="document-controls"><button type="button" onClick={() => openDocument({ ticker, form: "10-K" })}>Read latest 10-K</button><button type="button" onClick={() => openDocument({ ticker, form: "10-Q" })}>10-Q</button></div>
