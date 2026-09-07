@@ -11,7 +11,7 @@ from api import runtime
 from api.calendar_schemas import CalendarDerivation, CalendarFactSource, CalendarMetricEvidence
 from api.services import documents
 from api.services.calendar_cache import cached_calendar_read
-from fa import fiscal
+from fa import fiscal_identity
 from fa.present.safety import SEC_HOSTS, safe_https_url
 
 
@@ -133,7 +133,7 @@ def metric_evidence(provenance: dict | None, metric: str) -> CalendarMetricEvide
         derivations=derivations, root_inputs=roots)
 
 
-def _usable_window(rows: list[dict], year_end_month: int) -> bool:
+def _usable_window(rows: list[dict], fiscal_identities: dict) -> bool:
     if len(rows) != 5:
         return False
     for row in rows:
@@ -141,8 +141,10 @@ def _usable_window(rows: list[dict], year_end_month: int) -> bool:
                 or isinstance(row["val"], bool) or not 80 <= (row["end_date"] - row["start_date"]).days <= 110
                 or not math.isfinite(float(row["val"]))):
             return False
-    periods = [fiscal.fiscal_label(row["end_date"], year_end_month) for row in rows]
-    serials = [year * 4 + quarter for year, quarter in periods]
+    periods = [fiscal_identities.get(str(row["end_date"])) for row in rows]
+    if any(period is None for period in periods):
+        return False
+    serials = [period["fiscal_year"] * 4 + period["fiscal_quarter"] for period in periods]
     return (serials == list(range(serials[0], serials[0]+5))
         and all((right["start_date"] - left["end_date"]).days == 1 for left, right in zip(rows, rows[1:]))
         and 350 <= (rows[-1]["end_date"] - rows[0]["end_date"]).days <= 380
@@ -152,15 +154,15 @@ def _usable_window(rows: list[dict], year_end_month: int) -> bool:
         and float(rows[0]["val"]) > 0)
 
 
-def growth_streak(rows: list[dict], year_end_month: int | None, anchor: date) -> tuple[int | None, str, list[dict]]:
+def growth_streak(rows: list[dict], fiscal_identities: dict | None, anchor: date) -> tuple[int | None, str, list[dict]]:
     """Count only consecutive verified YoY comparisons; a missing predecessor is a lower bound."""
     ordered = sorted(rows, key=lambda row: row["end_date"])[-12:]
-    if not year_end_month or len(ordered) < 5 or ordered[-1]["end_date"] != anchor:
+    if not fiscal_identities or len(ordered) < 5 or ordered[-1]["end_date"] != anchor:
         return None, "unavailable", []
     count, used = 0, {}
     for index in range(len(ordered)-1, 3, -1):
         window = ordered[index-4:index+1]
-        if not _usable_window(window, year_end_month):
+        if not _usable_window(window, fiscal_identities):
             return (count, "at_least", list(used.values())) if count else (None, "unavailable", [])
         for row in window:
             used[row["end_date"]] = row
@@ -177,24 +179,24 @@ def growth_context(ticker: str, period_end: str) -> dict:
     from fa import pipeline
     try:
         with documents._connection() as connection:
-            company = documents._query(connection, f"select cik,fiscal_year_end from companies where cik={documents._COMPANY_CIK}", (ticker, ticker))
+            company = documents._query(connection, f"select cik from companies where cik={documents._COMPANY_CIK}", (ticker, ticker))
             if not company:
                 return {}
             cik = company[0]["cik"]
-            month = fiscal.fiscal_year_end_month(company[0]["fiscal_year_end"])
+            identities = fiscal_identity.load_identities(connection, cik)
             rows = pipeline._series(connection, cik, "revenue", 12)
-        value, basis, used = growth_streak(rows, month, date.fromisoformat(period_end))
-        comparable = bool(month and rows and rows[-1]["end_date"] == date.fromisoformat(period_end) and _usable_window(rows[-5:], month))
+        value, basis, used = growth_streak(rows, identities, date.fromisoformat(period_end))
+        comparable = bool(identities and rows and rows[-1]["end_date"] == date.fromisoformat(period_end) and _usable_window(rows[-5:], identities))
         if value is None:
             return {"growth_streak_basis": "unavailable", "growth_streak_note": "Consecutive comparable filed revenue quarters are unavailable."}
         provenance = pipeline._metric_provenance(cik, "growth_streak", used, period_end=date.fromisoformat(period_end),
-            year_end_month=month, unit="quarters", formula="Count consecutive quarters where revenue exceeds the same fiscal quarter one year earlier; stop at a nonpositive change or missing comparable source.")
+            fiscal_identities=identities, unit="quarters", formula="Count consecutive quarters where revenue exceeds the same fiscal quarter one year earlier; stop at a nonpositive change or missing comparable source.")
         evidence = metric_evidence(provenance, "growth_streak")
         if evidence is None:
             return {"growth_streak_basis": "unavailable", "growth_streak_note": "The complete source inputs for a revenue growth streak are unavailable."}
-        current_evidence = metric_evidence(pipeline._metric_provenance(cik, "revenue", [rows[-1]], year_end_month=month), "revenue")
+        current_evidence = metric_evidence(pipeline._metric_provenance(cik, "revenue", [rows[-1]], fiscal_identities=identities), "revenue")
         yoy_evidence = metric_evidence(pipeline._metric_provenance(cik, "revenue_yoy", [rows[-1], rows[-5]],
-            year_end_month=month, unit="ratio", formula="(current-quarter revenue − same-fiscal-quarter prior-year revenue) ÷ prior-year revenue"), "revenue_yoy") if comparable else None
+            fiscal_identities=identities, unit="ratio", formula="(current-quarter revenue − same-fiscal-quarter prior-year revenue) ÷ prior-year revenue"), "revenue_yoy") if comparable else None
         return {"growth_streak": value, "growth_streak_basis": basis,
             "current_revenue_evidence": current_evidence,
             "current_revenue_b": float(rows[-1]["val"]) / 1e9,

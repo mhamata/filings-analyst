@@ -20,6 +20,21 @@ class _Connection:
         self.closed = True
 
 
+def _identities(ends, quarter_offset=0):
+    # Explicit issuer identities supplied by this fixture, not inferred by production code.
+    return {str(end): {"fiscal_year": end.year + (end.month + quarter_offset > 12),
+        "fiscal_quarter": ((end.month - 1 + quarter_offset) % 12) // 3 + 1,
+        "period_kind": "annual" if ((end.month - 1 + quarter_offset) % 12) // 3 == 3 else "quarter",
+        "accessions": ["fixture"], "basis": "sec_own_period_focus"} for end in ends}
+
+
+@pytest.fixture(autouse=True)
+def _known_fixture_identities(monkeypatch):
+    ends = [date(year, month, day) for year in (2024, 2025, 2026)
+            for month, day in ((3, 31), (6, 30), (9, 30), (12, 31))]
+    monkeypatch.setattr(pipeline.fiscal_identity, "load_identities", lambda *_args: _identities(ends))
+
+
 def _fact(concept: str, value: float, end: date, accession: str, *, filed: date):
     return {
         "concept": concept,
@@ -123,7 +138,9 @@ def test_metric_series_resolves_ticker_aliases(monkeypatch):
 def _dashboard(monkeypatch, rows, year_end_month=12):
     monkeypatch.setattr(pipeline.db, "connect", _Connection)
     monkeypatch.setattr(pipeline.facts, "lookup_company", lambda _conn, _ticker: (320193, "Apple", "AAPL"))
-    monkeypatch.setattr(pipeline, "_company_fiscal_month", lambda _conn, _cik: year_end_month)
+    ends = {row["end_date"] for values in rows.values() for row in values}
+    identities = _identities(ends, 12 - year_end_month) if year_end_month else {}
+    monkeypatch.setattr(pipeline.fiscal_identity, "load_identities", lambda *_args: identities)
     monkeypatch.setattr(pipeline, "_series", lambda _conn, _cik, metric, _n=8: rows.get(metric, []))
     return pipeline.overview("AAPL")
 
@@ -243,3 +260,24 @@ def test_filing_freshness_never_guesses_missing_or_negative_timestamps():
     assert operations.filing_freshness(
         "8-K", accepted, accepted - timedelta(minutes=1)
     ) == unmeasured
+
+
+@pytest.mark.parametrize("fiscal_year", [2026, 2027])
+def test_console_uses_the_exact_issuer_year_without_a_year_end_month_guess(monkeypatch, fiscal_year):
+    end = date(2026, 8, 2)
+    row = _fact("Revenues", 100, end, "filing", filed=date(2026, 9, 3))
+    monkeypatch.setattr(pipeline.db, "connect", _Connection)
+    monkeypatch.setattr(pipeline.facts, "lookup_company", lambda *_: (1397187, "Issuer", "LULU"))
+    monkeypatch.setattr(pipeline, "_series", lambda _conn, _cik, metric, _n=8: [row] if metric == "revenue" else [])
+    identities = {str(end): {"fiscal_year": fiscal_year, "fiscal_quarter": 2, "period_kind": "quarter"}}
+    monkeypatch.setattr(pipeline.fiscal_identity, "load_identities", lambda *_: identities)
+
+    overview = pipeline.overview("LULU")
+
+    assert (overview["period"], overview["metric_provenance"]["revenue"]["period"], pipeline.metric_series("LULU", "revenue")[0][0]) == (f"Q2 {fiscal_year}",) * 3
+
+
+def test_a_missing_prior_identity_withholds_yoy_even_when_both_values_exist(monkeypatch):
+    current = _fact("Revenues", 100, date(2026, 6, 30), "current", filed=date(2026, 7, 31))
+    prior = _fact("Revenues", 80, date(2025, 6, 30), "prior", filed=date(2025, 7, 31))
+    assert pipeline._year_ago_row([prior, current], current, _identities([current["end_date"]])) is None

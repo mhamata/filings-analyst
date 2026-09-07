@@ -10,73 +10,80 @@ def quarters(values):
     ends = [date(year, month, day) for year in (2024, 2025, 2026)
             for month, day in ((3, 31), (6, 30), (9, 30), (12, 31))]
     return [{"val": value, "concept": "Revenues", "unit": "USD", "start_date": (ends[index-1]+timedelta(days=1)) if index else date(2024, 1, 1),
-             "end_date": ends[index]} for index, value in enumerate(values)]
+             "end_date": ends[index], "fixture_year": ends[index].year, "fixture_quarter": index % 4 + 1} for index, value in enumerate(values)]
+
+
+
+def identities(rows, offset=0):
+    return {str(row["end_date"]): {"fiscal_year": row["fixture_year"] + (row["fixture_quarter"] + offset > 4),
+        "fiscal_quarter": (row["fixture_quarter"] - 1 + offset) % 4 + 1,
+        "period_kind": "quarter", "accessions": ["fixture"], "basis": "sec_own_period_focus"} for row in rows}
 
 
 def test_a_streak_with_no_observed_stopping_quarter_is_a_lower_bound():
     rows = quarters(range(1, 13))
-    assert growth_streak(rows, 12, rows[-1]["end_date"])[:2] == (8, "at_least")
+    assert growth_streak(rows, identities(rows), rows[-1]["end_date"])[:2] == (8, "at_least")
 
 
 def test_a_sourced_non_growing_quarter_ends_an_exact_streak():
     rows = quarters([10, 10, 10, 10, 9, 11, 12, 13])
-    assert growth_streak(rows, 12, rows[-1]["end_date"])[:2] == (3, "exact")
+    assert growth_streak(rows, identities(rows), rows[-1]["end_date"])[:2] == (3, "exact")
 
 
 def test_a_flat_latest_comparison_is_an_exact_zero_streak():
     rows = quarters([10, 11, 12, 13, 10])
-    assert growth_streak(rows, 12, rows[-1]["end_date"])[:2] == (0, "exact")
+    assert growth_streak(rows, identities(rows), rows[-1]["end_date"])[:2] == (0, "exact")
 
 
 @pytest.mark.parametrize("prior", [0, -10])
 def test_nonpositive_prior_year_revenue_makes_the_latest_growth_comparison_unknown(prior):
     rows = quarters([prior, 11, 12, 13, 14])
-    assert growth_streak(rows, 12, rows[-1]["end_date"])[:2] == (None, "unavailable")
+    assert growth_streak(rows, identities(rows), rows[-1]["end_date"])[:2] == (None, "unavailable")
 
 
 def test_a_missing_quarter_cannot_be_skipped_to_continue_the_streak():
     rows = quarters(range(1, 9)); del rows[4]
-    assert growth_streak(rows, 12, rows[-1]["end_date"])[:2] == (None, "unavailable")
+    assert growth_streak(rows, identities(rows), rows[-1]["end_date"])[:2] == (None, "unavailable")
 
 
 def test_older_missing_history_keeps_only_the_verified_recent_lower_bound():
     rows = quarters(range(1, 13)); del rows[1]
-    assert growth_streak(rows, 12, rows[-1]["end_date"])[:2] == (6, "at_least")
+    assert growth_streak(rows, identities(rows), rows[-1]["end_date"])[:2] == (6, "at_least")
 
 
 def test_contiguous_fiscal_labels_cannot_hide_a_gap_in_actual_dates():
     rows = quarters(range(1, 6)); rows[-1]["start_date"] += timedelta(days=12)
-    assert growth_streak(rows, 12, rows[-1]["end_date"])[:2] == (None, "unavailable")
+    assert growth_streak(rows, identities(rows), rows[-1]["end_date"])[:2] == (None, "unavailable")
 
 
 def test_quarters_sharing_an_inclusive_end_day_cannot_continue_a_streak():
     rows = quarters(range(1, 6)); rows[-1]["start_date"] = rows[-2]["end_date"]
-    assert growth_streak(rows, 12, rows[-1]["end_date"])[:2] == (None, "unavailable")
+    assert growth_streak(rows, identities(rows), rows[-1]["end_date"])[:2] == (None, "unavailable")
 
 
 def test_different_revenue_concepts_are_not_assumed_comparable():
     rows = quarters(range(1, 6)); rows[0]["concept"] = "NetInterestIncome"
-    assert growth_streak(rows, 12, rows[-1]["end_date"])[:2] == (None, "unavailable")
+    assert growth_streak(rows, identities(rows), rows[-1]["end_date"])[:2] == (None, "unavailable")
 
 
 def test_quarter_duration_changes_beyond_one_week_are_not_compared():
     rows = quarters(range(1, 6)); rows[-1]["end_date"] -= timedelta(days=9)
-    assert growth_streak(rows, 12, rows[-1]["end_date"])[:2] == (None, "unavailable")
+    assert growth_streak(rows, identities(rows), rows[-1]["end_date"])[:2] == (None, "unavailable")
 
 
 def test_week_based_fiscal_quarters_can_differ_by_one_week():
     rows = quarters(range(1, 6)); rows[-1]["end_date"] += timedelta(days=7)
-    assert growth_streak(rows, 12, rows[-1]["end_date"])[:2] == (1, "at_least")
+    assert growth_streak(rows, identities(rows), rows[-1]["end_date"])[:2] == (1, "at_least")
 
 
 def test_a_streak_cannot_describe_a_different_latest_quarter():
     rows = quarters(range(1, 6))
-    assert growth_streak(rows, 12, date(2026, 9, 30))[:2] == (None, "unavailable")
+    assert growth_streak(rows, identities(rows), date(2026, 9, 30))[:2] == (None, "unavailable")
 
 
 def test_a_non_calendar_fiscal_year_preserves_consecutive_periods():
     rows = quarters(range(1, 9))
-    assert growth_streak(rows, 9, rows[-1]["end_date"])[:2] == (4, "at_least")
+    assert growth_streak(rows, identities(rows, offset=1), rows[-1]["end_date"])[:2] == (4, "at_least")
 
 
 def test_missing_fiscal_metadata_does_not_invent_fiscal_continuity():
@@ -193,3 +200,51 @@ def test_a_large_dollar_amount_does_not_grant_a_percentage_sized_arithmetic_tole
         node["value"] *= 1e9
     provenance["derivations"][-1]["value"] += 1
     assert metric_evidence(provenance, "revenue") is None
+
+
+def test_a_missing_source_identity_cannot_be_reconstructed_from_fiscal_geometry():
+    rows = quarters(range(1, 6))
+    proven = identities(rows)
+    del proven[str(rows[0]["end_date"])]
+    assert growth_streak(rows, proven, rows[-1]["end_date"])[:2] == (None, "unavailable")
+
+
+def test_an_issuer_year_transition_cannot_be_counted_as_consecutive_growth():
+    rows = quarters(range(1, 6))
+    proven = identities(rows)
+    proven[str(rows[-1]["end_date"])]["fiscal_year"] += 1
+    assert growth_streak(rows, proven, rows[-1]["end_date"])[:2] == (None, "unavailable")
+
+
+def test_calendar_context_reads_one_issuer_identity_map_and_retains_it_in_metric_sources(monkeypatch):
+    from contextlib import contextmanager
+    from api.services import calendar_context
+    from fa import pipeline
+
+    connection = object()
+    rows = quarters(range(1, 6))
+    for index, row in enumerate(rows):
+        row.update(accession=f"0000000001-25-00000{index}", primary_doc="issuer.htm",
+                   filed=row["end_date"] + timedelta(days=40), form="10-Q", derived=False)
+    proven = identities(rows)
+    for item in proven.values():
+        item["fiscal_year"] += 1
+    loads = []
+
+    @contextmanager
+    def connect():
+        yield connection
+
+    def load(selected, cik):
+        loads.append((selected, cik))
+        return proven
+
+    monkeypatch.setattr(calendar_context.documents, "_connection", connect)
+    monkeypatch.setattr(calendar_context.documents, "_query", lambda *_: [{"cik": 1}])
+    monkeypatch.setattr(calendar_context.fiscal_identity, "load_identities", load)
+    monkeypatch.setattr(pipeline, "_series", lambda *_: rows)
+    result = calendar_context.growth_context.__wrapped__("ISSUER", str(rows[-1]["end_date"]))
+
+    assert (loads, result["growth_streak"], result["growth_streak_evidence"].period,
+            result["current_revenue_evidence"].period, result["revenue_yoy_evidence"].period) == (
+        [(connection, 1)], 1, "Q1 2026", "Q1 2026", "Q1 2026")

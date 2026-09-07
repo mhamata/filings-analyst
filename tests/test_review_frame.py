@@ -54,6 +54,8 @@ def test_ordinary_analysis_questions_are_not_reviews():
 
 def test_the_statement_node_answers_a_review_with_its_boundary_stated(monkeypatch, rows):
     monkeypatch.setattr(graph.db, "connect", _Conn)
+    # Explicit legacy fixture mode; live loading always supplies a map.
+    monkeypatch.setattr(statements.fiscal_identity, "load_identities", lambda *args, **kwargs: None)
     monkeypatch.setattr(statements, "fetch_rows", lambda conn, cik, concepts, **kwargs: list(rows))
     out = graph.statement_analysis({
         "standalone_question": "Do Apple's financial statements tie out? Review the numbers like an auditor would",

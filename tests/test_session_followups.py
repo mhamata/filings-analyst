@@ -43,6 +43,8 @@ def _analysis(question="How strong is Apple's balance sheet?"):
 
 def _first_turn(monkeypatch, rows):
     monkeypatch.setattr(graph.db, "connect", _Conn)
+    # Explicit legacy fixture mode; live loading always supplies a map.
+    monkeypatch.setattr(statements.fiscal_identity, "load_identities", lambda *args, **kwargs: None)
     monkeypatch.setattr(statements, "fetch_rows", lambda conn, cik, concepts, **kwargs: list(rows))
     staged = graph.statement_analysis({"standalone_question": "How strong is Apple's balance sheet?",
                                        "analysis": _analysis(), "history": []})

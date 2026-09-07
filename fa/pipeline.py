@@ -35,7 +35,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
-from fa import analytics, db, facts, fiscal, model_budget, operations, privacy, rule_events, statements
+from fa import analytics, db, facts, fiscal, fiscal_identity, model_budget, operations, privacy, rule_events, statements
 from fa import clarify, filing_scope as scopes
 from fa.config import settings
 from fa.edgar_client import EdgarClient
@@ -1636,15 +1636,13 @@ def _log_query(session_id: str, question: str, result: dict) -> int | None:
 
 # ----------------------------------------------------- dashboard from facts --
 
-def _label(end_date, year_end_month: int | None = None) -> str:
-    # Calendar-quarter labels incorrectly called Apple's fiscal Q3 "Q2".
-    # Without fiscal metadata the exact date is more honest than a guess.
-    if year_end_month is None:
-        return f"Quarter ended {end_date.isoformat()}"
-    return statements.period_label("quarter", end_date, year_end_month)
+def _label(end_date, fiscal_identities: dict | None = None) -> str:
+    # Fiscal year-end geometry cannot establish an issuer's fiscal year name.
+    return fiscal_identity.label("quarter", end_date, fiscal_identities or {})
 
 
 def _company_fiscal_month(conn, cik: int) -> int | None:
+    # Legacy geometry helper retained for existing offline callers; live labels use verified identities.
     row = conn.execute("select fiscal_year_end from companies where cik = %s", (cik,)).fetchone()
     return fiscal.fiscal_year_end_month(row[0]) if row else None
 
@@ -1737,8 +1735,10 @@ def _metric_provenance(
     period_end=None,
     formula: str | None = None,
     year_end_month: int | None = None,
+    fiscal_identities: dict | None = None,
     unit: str | None = None,
 ) -> dict[str, Any] | None:
+    # year_end_month remains accepted for older callers, but cannot prove a fiscal label.
     if not rows:
         return None
     direct = rows[0]
@@ -1760,7 +1760,7 @@ def _metric_provenance(
     derived = bool(formula or any(row.get("derived") for row in rows))
     return {
         "metric": metric,
-        "period": _label(end, year_end_month) if end else "",
+        "period": _label(end, fiscal_identities) if end else "",
         "period_end": str(end or ""),
         "filed_date": max(filed_dates, default=""),
         "form": ", ".join(forms),
@@ -1819,12 +1819,16 @@ def _aligned_row(rows: list[dict], anchor: dict | None) -> dict | None:
                  and row.get("start_date") == anchor.get("start_date")), None)
 
 
-def _year_ago_row(rows: list[dict], current: dict | None, year_end_month: int | None) -> dict | None:
-    if current is None or year_end_month is None:
+def _year_ago_row(rows: list[dict], current: dict | None, fiscal_identities: dict) -> dict | None:
+    if current is None:
         return None
-    year, quarter = fiscal.fiscal_label(current["end_date"], year_end_month)
+    identity = fiscal_identities.get(str(current["end_date"]))
+    if identity is None:
+        return None
     return next((row for row in reversed(rows)
-                 if fiscal.fiscal_label(row["end_date"], year_end_month) == (year - 1, quarter)), None)
+                 if (prior := fiscal_identities.get(str(row["end_date"])))
+                 and prior["fiscal_year"] == identity["fiscal_year"] - 1
+                 and prior["fiscal_quarter"] == identity["fiscal_quarter"]), None)
 
 
 def overview(ticker: str) -> dict:
@@ -1834,7 +1838,7 @@ def overview(ticker: str) -> dict:
         if company is None:
             raise LookupError(f"Unknown ticker: {facts.normalize_ticker(ticker)}")
         cik, name, primary_ticker = company
-        year_end_month = _company_fiscal_month(conn, cik)
+        identities = fiscal_identity.load_identities(conn, cik)
         series = {key: _series(conn, cik, metric, 8) for key, metric in (
             ("revenue", "revenue"), ("net_income", "net_income"), ("eps", "eps_diluted"))}
         margins = _margin_series(conn, cik, 8)
@@ -1845,8 +1849,8 @@ def overview(ticker: str) -> dict:
         changes: dict[str, float | None] = {}
         for key, now in current.items():
             metric = "eps_diluted" if key == "eps" else key
-            metric_provenance[key] = _metric_provenance(cik, metric, [now] if now else [], year_end_month=year_end_month)
-            prior = _year_ago_row(series[key], now, year_end_month)
+            metric_provenance[key] = _metric_provenance(cik, metric, [now] if now else [], fiscal_identities=identities)
+            prior = _year_ago_row(series[key], now, identities)
             change_key = f"{key}_yoy"
             changes[change_key] = None
             metric_provenance[change_key] = None
@@ -1854,27 +1858,27 @@ def overview(ticker: str) -> dict:
                 # Reuse the analytical engine's signed-base convention so
                 # an improving loss does not appear as negative growth.
                 changes[change_key] = analytics.OPS["growth"]([float(now["val"]), float(prior["val"])], {})
-                formula = f"({metric} {_label(now['end_date'], year_end_month)} − {metric} {_label(prior['end_date'], year_end_month)}) ÷ |prior-year {metric}|"
+                formula = f"({metric} {_label(now['end_date'], identities)} − {metric} {_label(prior['end_date'], identities)}) ÷ |prior-year {metric}|"
                 metric_provenance[change_key] = _metric_provenance(cik, change_key, [now, prior],
-                    formula=formula, year_end_month=year_end_month, unit="ratio")
+                    formula=formula, fiscal_identities=identities, unit="ratio")
 
         margin_now = next((point for point in margins if anchor and point["end_date"] == anchor["end_date"]
                            and point["source_rows"][0].get("start_date") == anchor.get("start_date")), None)
         prior_margin_row = _year_ago_row([{"end_date": point["end_date"], "point": point} for point in margins],
-                                        {"end_date": margin_now["end_date"]} if margin_now else None, year_end_month)
+                                        {"end_date": margin_now["end_date"]} if margin_now else None, identities)
         margin_then = prior_margin_row["point"] if prior_margin_row else None
         metric_provenance["gross_margin"] = (_metric_provenance(cik, "gross_margin", margin_now["source_rows"],
-            period_end=margin_now["end_date"], formula=margin_now["formula"], year_end_month=year_end_month) if margin_now else None)
+            period_end=margin_now["end_date"], formula=margin_now["formula"], fiscal_identities=identities) if margin_now else None)
         metric_provenance["gross_margin_pp"] = (_metric_provenance(cik, "gross_margin_pp",
             margin_now["source_rows"] + margin_then["source_rows"], period_end=margin_now["end_date"],
             formula="(current-quarter gross margin − same-quarter prior-year gross margin) × 100",
-            year_end_month=year_end_month, unit="pp") if margin_now and margin_then else None)
+            fiscal_identities=identities, unit="pp") if margin_now and margin_then else None)
         primary_source = metric_provenance["revenue"] or next(
             (source for source in metric_provenance.values() if source), None)
         return {
             "ticker": facts.normalize_ticker(ticker), "primary_ticker": primary_ticker,
             "name": name, "cik": cik,
-            "period": _label(anchor["end_date"], year_end_month) if anchor else "",
+            "period": _label(anchor["end_date"], identities) if anchor else "",
             "filed_date": primary_source["filed_date"] if primary_source else "",
             "source": primary_source["source"] if primary_source else "SEC XBRL",
             "metric_provenance": metric_provenance,
@@ -1902,15 +1906,15 @@ def metric_series(ticker: str, metric: str) -> list[tuple[str, float]]:
         if not company:
             return []
         cik = company[0]
-        year_end_month = _company_fiscal_month(conn, cik)
+        identities = fiscal_identity.load_identities(conn, cik)
         if metric == "gross_margin":
-            return [(_label(point["end_date"], year_end_month), point["value"])
+            return [(_label(point["end_date"], identities), point["value"])
                     for point in _margin_series(
                         conn, cik, METRIC_SERIES_QUARTERS)]
         column = {"revenue": "revenue", "net_income": "net_income",
                   "eps": "eps_diluted"}[metric]
         scale = 1.0 if metric == "eps" else 1e9
-        return [(_label(r["end_date"], year_end_month), float(r["val"]) / scale)
+        return [(_label(r["end_date"], identities), float(r["val"]) / scale)
                 for r in _series(conn, cik, column, METRIC_SERIES_QUARTERS)]
     finally:
         conn.close()

@@ -125,6 +125,8 @@ def test_question_type_recognises_change_explanations(question, expected):
 
 def test_the_statement_node_answers_a_change_question_with_a_compact_bridge(monkeypatch, rows):
     monkeypatch.setattr(graph.db, "connect", _Conn)
+    # These legacy report fixtures intentionally retain their synthetic calendar.
+    monkeypatch.setattr(statements.fiscal_identity, "load_identities", lambda *args, **kwargs: None)
     monkeypatch.setattr(statements, "fetch_rows", lambda conn, cik, concepts, **kwargs: list(rows))
     tables = {statement: statements.build_from_rows(rows, statement, Horizon(8, 5))
               for statement in statements.STATEMENTS}
@@ -182,6 +184,7 @@ def test_a_period_end_outranks_the_analyzers_form_guess(monkeypatch):
 
 def test_a_change_question_reads_either_periodic_report(monkeypatch, rows):
     monkeypatch.setattr(graph.db, "connect", _Conn)
+    monkeypatch.setattr(statements.fiscal_identity, "load_identities", lambda *args, **kwargs: None)
     monkeypatch.setattr(statements, "fetch_rows", lambda conn, cik, concepts, **kwargs: list(rows))
     out = graph.statement_analysis({"standalone_question": "why did net income fall from Q1 2026 to Q2 2026?",
                                     "history": [],
@@ -204,6 +207,7 @@ def test_margin_moves_read_as_change_questions():
 
 def test_the_users_own_words_decide_the_change_type_when_the_rewrite_drops_them(monkeypatch, rows):
     monkeypatch.setattr(graph.db, "connect", _Conn)
+    monkeypatch.setattr(statements.fiscal_identity, "load_identities", lambda *args, **kwargs: None)
     monkeypatch.setattr(statements, "fetch_rows", lambda conn, cik, concepts, **kwargs: list(rows))
     tables = {statement: statements.build_from_rows(rows, statement, Horizon(8, 5))
               for statement in statements.STATEMENTS}
@@ -223,6 +227,7 @@ def test_the_users_own_words_decide_the_change_type_when_the_rewrite_drops_them(
 
 def test_a_change_question_widens_a_one_quarter_horizon(monkeypatch, rows):
     monkeypatch.setattr(graph.db, "connect", _Conn)
+    monkeypatch.setattr(statements.fiscal_identity, "load_identities", lambda *args, **kwargs: None)
     monkeypatch.setattr(statements, "fetch_rows", lambda conn, cik, concepts, **kwargs: list(rows))
     out = graph.statement_analysis({
         "standalone_question": "Why did Apple's net income change from a year earlier in the latest quarter?",

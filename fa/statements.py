@@ -49,7 +49,7 @@ from typing import Any
 
 import psycopg
 
-from fa import fiscal
+from fa import fiscal, fiscal_identity
 from fa.facts import METRICS, derive_q4, pick_canonical
 
 STATEMENTS = ("income", "balance", "cash_flow")
@@ -450,7 +450,7 @@ def period_key(kind: str, end: date) -> str:
 
 
 def period_label(kind: str, end: date, year_end_month: int) -> str:
-    """The filer's own label: "Q3 2026" for a quarter, "FY2025" for a year."""
+    """Legacy/synthetic year-ending label; live names require fiscal identity."""
     fiscal_year, quarter = fiscal.fiscal_label(end, year_end_month)
     return f"FY{fiscal_year}" if kind == "annual" else f"Q{quarter} {fiscal_year}"
 
@@ -571,12 +571,19 @@ def infer_year_end_month(annual_rows: list[dict], fallback: int = 12) -> int:
 
 
 def spine_periods(series: dict[str, list[dict]], kind: str, horizon: Horizon,
-                  year_end_month: int) -> list[dict]:
+                  year_end_month: int, fiscal_identities: dict | None = None) -> list[dict]:
     """The statement's columns: last N quarter ends, then last M year ends,
     each oldest to newest. For instant lines the year ends are the quarter
     ends that close a fiscal year."""
     quarter_rows = series["quarter"][:horizon.quarters]
-    if kind == "instant":
+    if kind == "instant" and fiscal_identities is not None:
+        # An instant has no annual duration. Only a proven annual filing end
+        # promotes it to the annual spine; today's calendar cannot name history.
+        annual_rows = [row for row in series["quarter"]
+                       if fiscal_identities.get(row["end_date"].isoformat(), {}).get(
+                           "period_kind") == "annual"][:horizon.years]
+    elif kind == "instant":
+        # Preserve the explicit legacy/synthetic fixture convention.
         annual_rows = [row for row in series["quarter"]
                        if fiscal.fiscal_label(row["end_date"], year_end_month)[1] == 4
                        ][:horizon.years]
@@ -590,8 +597,13 @@ def spine_periods(series: dict[str, list[dict]], kind: str, horizon: Horizon,
                 "kind": period_kind,
                 "end": row["end_date"].isoformat(),
                 "start": row["start_date"].isoformat() if row.get("start_date") else None,
-                "label": period_label(period_kind, row["end_date"], year_end_month),
+                "label": (period_label(period_kind, row["end_date"], year_end_month)
+                          if fiscal_identities is None else fiscal_identity.label(
+                              period_kind, row["end_date"], fiscal_identities)),
             })
+            identity = (fiscal_identities or {}).get(row["end_date"].isoformat())
+            if identity and (period_kind == "quarter" or identity["period_kind"] == "annual"):
+                periods[-1]["fiscal_identity"] = identity
     return periods
 
 
@@ -706,8 +718,10 @@ def quality_flags(statement: str, lines: list[dict], periods: list[dict],
 
 
 def build_from_rows(rows: list[dict], statement: str, horizon: Horizon = Horizon(),
-                    *, cik: int | None = None, year_end_month: int | None = None) -> dict:
-    """Build one statement from raw fact rows (pure; the fixture tests use it)."""
+                    *, cik: int | None = None, year_end_month: int | None = None,
+                    fiscal_identities: dict | None = None) -> dict:
+    """Build a statement without I/O. None retains legacy/synthetic labels;
+    an explicit identity map (including empty) requires proven live names."""
     items = items_for(statement)
     spine = next(item for item in items if item.spine)
     spine_series = canonical_series(spine, rows)
@@ -715,7 +729,8 @@ def build_from_rows(rows: list[dict], statement: str, horizon: Horizon = Horizon
         income_spine = canonical_series(line_item("revenue"), rows)
         year_end_month = infer_year_end_month(
             income_spine["annual"] or spine_series["annual"])
-    periods = spine_periods(spine_series, spine.kind, horizon, year_end_month)
+    periods = spine_periods(spine_series, spine.kind, horizon, year_end_month,
+                           fiscal_identities)
     lines = []
     for item in items:
         series = spine_series if item is spine else canonical_series(item, rows)
@@ -725,6 +740,7 @@ def build_from_rows(rows: list[dict], statement: str, horizon: Horizon = Horizon
         "label": STATEMENT_LABELS[statement],
         "cik": cik,
         "year_end_month": year_end_month,
+        "fiscal_identities": fiscal_identities,
         "periods": periods,
         "lines": lines,
         "flags": quality_flags(statement, lines, periods, items, rows),
@@ -784,14 +800,16 @@ def fetch_rows(conn: psycopg.Connection, cik: int, concepts: list[str],
 def build_statements(conn: psycopg.Connection, cik: int, statements: list[str],
                      horizon: Horizon = Horizon(), *, year_end_month: int | None = None,
                      end_before: date | None = None) -> dict[str, dict]:
-    """Build the requested statements with one facts query."""
+    """Build statements with one values query and one bounded identity query."""
     wanted = statements_for(statements)
     concepts = sorted({concept for item in LINE_ITEMS
                        if item.statement in wanted or item.key == "revenue"
                        for concept in item.concepts})
     rows = fetch_rows(conn, cik, concepts, end_before=end_before)
+    identities = fiscal_identity.load_identities(conn, cik, end_before=end_before)
     return {statement: build_from_rows(rows, statement, horizon, cik=cik,
-                                       year_end_month=year_end_month)
+                                       year_end_month=year_end_month,
+                                       fiscal_identities=identities)
             for statement in wanted}
 
 

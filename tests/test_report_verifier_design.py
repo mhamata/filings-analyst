@@ -43,6 +43,8 @@ def staged() -> dict:
              "filed": _iso(row["filed"])} for row in json.loads(FIXTURE.read_text())]
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(graph.db, "connect", _Conn)
+        # Explicit legacy fixture mode; live loading always supplies a map.
+        patch.setattr(statements.fiscal_identity, "load_identities", lambda *args, **kwargs: None)
         patch.setattr(statements, "fetch_rows", lambda conn, cik, concepts, **kwargs: list(rows))
         return graph.statement_analysis({
             "standalone_question": "How strong is Apple's balance sheet?",

@@ -116,6 +116,8 @@ def test_metric_series_requests_three_years_of_quarters(monkeypatch):
     monkeypatch.setattr(
         pipeline.facts, "lookup_company", lambda conn, ticker: (1, "X", "X"))
     monkeypatch.setattr(pipeline, "_series", fake_series)
+    # This test has no source periods; the bounded series read still runs.
+    monkeypatch.setattr(pipeline.fiscal_identity, "load_identities", lambda _conn, _cik: {})
 
     pipeline.metric_series("X", "revenue")
 
