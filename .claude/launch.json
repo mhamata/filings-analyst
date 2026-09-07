@@ -62,6 +62,18 @@
         "scripts/demo_ui.py"
       ],
       "port": 8521
+    },
+    {
+      "name": "prototype-static",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8590",
+        "--directory",
+        "docs/prototype"
+      ],
+      "port": 8590
     }
   ]
 }
