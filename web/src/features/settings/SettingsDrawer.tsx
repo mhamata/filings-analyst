@@ -11,6 +11,7 @@ import { useDialogFocus } from "./useDialogFocus";
 import { useChatStore, isAssistant } from "../../state/chat";
 import { printConversation } from "../chat/print";
 import { DemoReset } from "./DemoReset";
+import { PreferenceStorageNotice } from "./PreferenceStorageNotice";
 
 const TIERS: { value: WebTiers; label: string }[] = [
   { value: "all", label: "Everything, including forums" },
@@ -57,6 +58,7 @@ export function SettingsDrawer({ open, onClose, isDemo = false }: { open: boolea
         ))}
       </div>
       <h3>Appearance</h3>
+      <PreferenceStorageNotice />
       <div role="radiogroup" aria-label="Theme">
         {THEMES.map((option) => (
           <label key={option.value}>

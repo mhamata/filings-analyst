@@ -5,6 +5,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import type { MetricKey, RangeKey } from "../api/models";
+import { RANGE_KEYS } from "../api/models";
+import { preferenceFields, preferenceStorage } from "../lib/preferenceStorage";
 
 export type Theme = "dark" | "light" | "system";
 export type Density = "comfortable" | "compact";
@@ -48,6 +50,22 @@ interface AppState {
   setWorkTab: (tab: WorkTab) => void;
 }
 
+type WorkspacePreferences = Pick<AppState, "ticker" | "watchlist" | "theme" | "density" | "range" | "metric">;
+const symbol = (value: unknown) => typeof value === "string" && /^[A-Z0-9][A-Z0-9.-]{0,11}$/.test(value);
+const workspaceStorage = preferenceStorage<WorkspacePreferences>("fa-web-v1", DEFAULT_WORKSPACE_PREFERENCES,
+  (value): value is Partial<WorkspacePreferences> => preferenceFields(value, {
+    ticker: symbol, watchlist: (entry) => Array.isArray(entry) && entry.every(symbol),
+    theme: (entry) => typeof entry === "string" && ["dark", "light", "system"].includes(entry),
+    density: (entry) => typeof entry === "string" && ["comfortable", "compact"].includes(entry),
+    range: (entry) => RANGE_KEYS.includes(entry as RangeKey),
+    metric: (entry) => typeof entry === "string" && ["revenue", "net_income", "eps", "gross_margin"].includes(entry),
+  }));
+
+/** Called only by a confirmed demo reset, after updating the visible choices. */
+export function saveDefaultWorkspacePreferences(): void {
+  workspaceStorage.saveExplicit({ ...DEFAULT_WORKSPACE_PREFERENCES, watchlist: [...DEFAULT_WORKSPACE_PREFERENCES.watchlist] });
+}
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
@@ -82,6 +100,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: "fa-web-v1",
+      storage: workspaceStorage,
       partialize: (state) => ({
         ticker: state.ticker,
         watchlist: state.watchlist,

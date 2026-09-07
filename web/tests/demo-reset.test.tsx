@@ -14,9 +14,14 @@ import { useDocumentFindStore, useDocumentStore } from "../src/features/document
 import { DEFAULT_FINANCIAL_VIEW, useFinancialView } from "../src/features/financials/state";
 import { useGridSelection } from "../src/features/grid/state";
 import { disclosureScopeKey, emptyDisclosureNavigation, useDisclosureNavigation } from "../src/features/company-disclosures/state";
+import { usePreferencePersistence } from "../src/lib/preferenceStorage";
 
 beforeEach(() => {
+  usePreferencePersistence.getState().retry();
   localStorage.clear(); useResearchStore.getState().hydrate(); useHeadlineBookmarks.getState().hydrate();
+  // Clearing test storage resembles an external note deletion. Resolve that
+  // test-only conflict so one case's protected notes cannot affect the next.
+  for (const ticker of Object.keys(useResearchStore.getState().noteConflicts)) useResearchStore.getState().resolveNoteConflict(ticker, "use-saved");
   useAppStore.setState({ watchlist: ["F"], ticker: "F", theme: "light" });
   useChatStore.getState().reset();
   useChatStore.setState({ streaming: false, messages: [], questionsAsked: 7 });
@@ -173,6 +178,55 @@ it("blocks reset while an answer is streaming", () => {
   expect(useAppStore.getState().watchlist).toEqual(["F"]);
 });
 it("reports blocked preference storage instead of claiming the reset was saved", () => {
+  const saved = localStorage.getItem("fa-web-v1");
   vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("Storage denied"); });
   expect(resetDemoWorkspace()).toBe(false);
+  expect(useAppStore.getState().watchlist).toEqual(DEFAULT_WORKSPACE_PREFERENCES.watchlist);
+  expect(localStorage.getItem("fa-web-v1")).toBe(saved);
+});
+it("confirms the reset only after preference retry succeeds and keeps personal research and credentials", () => {
+  useSettingsStore.getState().setKey("sk-test-placeholder-not-a-real-key");
+  useSettingsStore.setState({ webEnabled: true, webTiers: "official" });
+  useResearchStore.getState().setNote("MSFT", "Keep my personal research");
+  const live = savedAnswer(false); useResearchStore.getState().addAnswer(live);
+  const storedWorkspace = localStorage.getItem("fa-web-v1"), storedSettings = localStorage.getItem("fa-settings-v1");
+  const write = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("Storage denied"); });
+  render(<SettingsDrawer open isDemo onClose={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Reset demo data" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm demo reset" }));
+  expect(screen.getByRole("status")).toHaveTextContent("Some reset changes could not be saved");
+  expect([localStorage.getItem("fa-web-v1"), localStorage.getItem("fa-settings-v1")]).toEqual([storedWorkspace, storedSettings]);
+  expect([useAppStore.getState().watchlist, useSettingsStore.getState().webEnabled]).toEqual([DEFAULT_WORKSPACE_PREFERENCES.watchlist, null]);
+  fireEvent.click(screen.getByRole("button", { name: "Retry saving preferences" }));
+  expect(screen.getByRole("status")).toHaveTextContent("Some reset changes could not be saved");
+  write.mockRestore();
+  fireEvent.click(screen.getByRole("button", { name: "Retry saving preferences" }));
+  expect([usePreferencePersistence.getState().warnings, useResearchStore.getState().storageError, useHeadlineBookmarks.getState().error]).toEqual([{}, null, null]);
+  expect(screen.getByRole("status")).toHaveTextContent("Demo workspace reset.");
+  expect([JSON.parse(localStorage.getItem("fa-web-v1")!).state.watchlist, JSON.parse(localStorage.getItem("fa-settings-v1")!).state]).toEqual([DEFAULT_WORKSPACE_PREFERENCES.watchlist, { webEnabled: null, webTiers: "all" }]);
+  expect([createResearchStore().getState().notes.MSFT, createResearchStore().getState().answers, useSettingsStore.getState().apiKey]).toEqual(["Keep my personal research", [live], "sk-test-placeholder-not-a-real-key"]);
+  expect(localStorage.getItem("fa-settings-v1")).not.toContain("sk-test");
+});
+it("saves the confirmed reset after initially unreadable preferences become accessible", async () => {
+  useAppStore.setState({ ...DEFAULT_WORKSPACE_PREFERENCES });
+  useSettingsStore.setState({ webEnabled: null, webTiers: "all" });
+  const workspace = JSON.stringify({ state: { ...DEFAULT_WORKSPACE_PREFERENCES, theme: "light", watchlist: ["META"] }, version: 0 });
+  const settings = JSON.stringify({ state: { webEnabled: true, webTiers: "official" }, version: 0 });
+  localStorage.setItem("fa-web-v1", workspace); localStorage.setItem("fa-settings-v1", settings);
+  const getItem = Storage.prototype.getItem;
+  const read = vi.spyOn(Storage.prototype, "getItem").mockImplementation(function (this: Storage, key) {
+    if (key === "fa-web-v1" || key === "fa-settings-v1") throw new Error("Read access denied");
+    return getItem.call(this, key);
+  });
+  await useAppStore.persist.rehydrate(); await useSettingsStore.persist.rehydrate();
+  render(<SettingsDrawer open isDemo onClose={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Reset demo data" }));
+  fireEvent.click(screen.getByRole("button", { name: "Confirm demo reset" }));
+  expect(screen.getByRole("status")).toHaveTextContent("Some reset changes could not be saved");
+  expect([getItem.call(localStorage, "fa-web-v1"), getItem.call(localStorage, "fa-settings-v1")]).toEqual([workspace, settings]);
+  read.mockRestore();
+  fireEvent.click(screen.getByRole("button", { name: "Retry saving preferences" }));
+  expect(screen.getByRole("status")).toHaveTextContent("Demo workspace reset.");
+  await act(async () => { await useAppStore.persist.rehydrate(); await useSettingsStore.persist.rehydrate(); });
+  expect([useAppStore.getState().theme, useAppStore.getState().watchlist, useSettingsStore.getState().webEnabled, useSettingsStore.getState().webTiers]).toEqual(["dark", DEFAULT_WORKSPACE_PREFERENCES.watchlist, null, "all"]);
 });
