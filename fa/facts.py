@@ -226,7 +226,10 @@ def get_metric(conn: psycopg.Connection, cik: int, metric: str,
     rows = pick_canonical(
         _fetch(conn, cik, concepts, unit, effective_period, end_before), concepts)
 
-    if effective_period == "quarter" and metric not in INSTANT_METRICS:
+    # Quarter subtraction applies to additive dollar totals. Annual EPS and
+    # weighted-average shares cannot be subtracted into a valid Q4 figure;
+    # preserve their directly reported quarters and leave gaps unavailable.
+    if effective_period == "quarter" and metric not in INSTANT_METRICS and unit == "USD":
         annuals = pick_canonical(
             _fetch(conn, cik, concepts, unit, "annual", end_before), concepts)
         known_ends = {r["end_date"] for r in rows}

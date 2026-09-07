@@ -536,6 +536,12 @@ def canonical_series(item: LineItem, rows: list[dict]) -> dict[str, list[dict]]:
     concepts = list(item.concepts)
     if item.kind == "instant":
         return {"quarter": pick_canonical(buckets["instant"], concepts), "annual": []}
+    # EPS and weighted-average shares are not additive across periods. The
+    # former blanket subtraction produced negative Q4 share counts and EPS
+    # with the wrong denominator. Keep only directly filed values for them.
+    if item.unit != "USD":
+        return {"quarter": pick_canonical(buckets["quarter"], concepts),
+                "annual": pick_canonical(buckets["annual"], concepts)}
     quarters = derive_ytd_quarters(
         pick_canonical(buckets["quarter"], concepts),
         pick_canonical(buckets["half"], concepts),
