@@ -1,4 +1,4 @@
-"""The shared reader permits exactly two sources without crossing identities."""
+"""Agency worker source isolation and unchanged BLS compatibility behavior."""
 from datetime import datetime, timezone
 from hashlib import sha256
 from io import BytesIO
@@ -12,7 +12,9 @@ import pytest
 from pypdf import PdfWriter
 import requests
 
-from api.services import economic_bls_pdf_reader as shared
+from api.services import economic_pdf_reader as shared
+from api.services import economic_bls_pdf_reader as bls
+from api.services import economic_retail_pdf_reader as retail
 from api.services import economic_claims as claims
 from api.services import economic_cpi_pdf_reader as cpi
 from api.services import economic_employment_pdf_reader as employment
@@ -20,6 +22,7 @@ from api.services import economic_employment_pdf_reader as employment
 READERS = [
     ("employment", employment.read_employment_pdf, employment.EmploymentSourceUnavailable),
     ("cpi", cpi.read_cpi_pdf, cpi.CpiSourceUnavailable),
+    ("retail_sales", retail.read_retail_pdf, retail.RetailSourceUnavailable),
 ]
 
 
@@ -32,6 +35,7 @@ def result(source, content=None, **changes):
 @pytest.mark.parametrize("source,url", [
     ("employment", "https://www.bls.gov/news.release/pdf/empsit.pdf"),
     ("cpi", "https://www.bls.gov/news.release/pdf/cpi.pdf"),
+    ("retail_sales", "https://www.census.gov/retail/marts/www/marts_current.pdf"),
 ])
 def test_each_source_downloads_only_its_fixed_official_url_without_redirects(monkeypatch, source, url):
     calls = []
@@ -59,7 +63,7 @@ def test_unknown_source_selection_never_reaches_network_or_child(monkeypatch, so
     monkeypatch.setattr(requests, "get", lambda *args, **kwargs: pytest.fail("Unknown source reached network"))
     monkeypatch.setattr(shared.subprocess, "run", lambda *args, **kwargs: pytest.fail("Unknown source reached child"))
     with pytest.raises(ValueError, match="Unsupported"):
-        shared.read_bls_pdf(source)
+        shared.read_official_pdf(source)
     with pytest.raises(ValueError, match="Unsupported"):
         shared._download_pdf(source)
 
@@ -103,7 +107,7 @@ def test_fetched_content_validation_failure_is_not_reclassified_by_public_wrappe
 
 
 @pytest.mark.parametrize("source,read,unavailable", READERS)
-def test_all_bls_sources_share_claims_admission_without_starting_another_child(monkeypatch, source, read, unavailable):
+def test_all_official_sources_share_claims_admission_without_starting_another_child(monkeypatch, source, read, unavailable):
     monkeypatch.setattr(shared.subprocess, "run", lambda *args, **kwargs: pytest.fail("Shared admission was bypassed"))
     assert claims._PDF_SLOTS.acquire(blocking=False)
     try:
@@ -143,6 +147,13 @@ def test_real_cpi_child_enforces_the_same_forty_five_page_limit():
 @pytest.mark.parametrize("arguments", [["https://example.com/source.pdf", "--download"], ["cpi", "--invalid"], ["cpi", "--extract", "extra"]])
 def test_real_worker_rejects_unknown_source_or_operation_before_any_read(arguments):
     project = str(Path(__file__).resolve().parents[2])
-    script = "import runpy,sys;sys.path.insert(0," + repr(project) + ");runpy.run_module('api.services.economic_bls_pdf_reader',run_name='__main__')"
+    script = "import runpy,sys;sys.path.insert(0," + repr(project) + ");runpy.run_module('api.services.economic_pdf_reader',run_name='__main__')"
     outcome = subprocess.run([sys.executable, "-I", "-c", script, *arguments], capture_output=True, timeout=18)
-    assert outcome.returncode != 0 and b"Unsupported official BLS PDF" in outcome.stderr
+    assert outcome.returncode != 0 and b"Unsupported official agency PDF" in outcome.stderr
+
+
+@pytest.mark.parametrize("source", ["retail_sales", "https://www.census.gov/retail/marts/www/marts_current.pdf"])
+def test_legacy_bls_interface_does_not_expand_to_census_or_caller_urls(monkeypatch, source):
+    monkeypatch.setattr(shared, "read_official_pdf", lambda *args: pytest.fail("BLS wrapper widened its source set"))
+    with pytest.raises(ValueError, match="Unsupported"):
+        bls.read_bls_pdf(source)

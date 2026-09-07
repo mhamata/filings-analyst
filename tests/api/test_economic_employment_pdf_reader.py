@@ -13,7 +13,7 @@ from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 import requests
 
-from api.services import economic_bls_pdf_reader as shared
+from api.services import economic_pdf_reader as shared
 from api.services import economic_claims as claims
 from api.services import economic_employment_pdf_reader as reader
 
@@ -46,14 +46,14 @@ def test_only_non_success_http_responses_allow_source_unavailable_fallback(monke
     response = Response()
     response.status_code = status
     monkeypatch.setattr(requests, "get", lambda *args, **kwargs: response)
-    with pytest.raises(shared.BlsSourceUnavailable):
+    with pytest.raises(shared.OfficialSourceUnavailable):
         shared._download_pdf("employment")
 
 
 @pytest.mark.parametrize("error", [requests.ConnectionError("connection"), requests.Timeout("timeout")])
 def test_transport_failures_are_distinct_from_document_validation_failures(monkeypatch, error):
     monkeypatch.setattr(requests, "get", lambda *args, **kwargs: (_ for _ in ()).throw(error))
-    with pytest.raises(shared.BlsSourceUnavailable):
+    with pytest.raises(shared.OfficialSourceUnavailable):
         shared._download_pdf("employment")
 
 
@@ -192,9 +192,9 @@ def test_claims_default_page_limit_is_unchanged_by_employment_extraction_options
 def test_real_worker_reports_transport_as_controlled_json_without_request_details():
     project = str(Path(__file__).resolve().parents[2])
     script = "import sys;sys.path.insert(0," + repr(project) + ");" + """
-from api.services import economic_bls_pdf_reader as shared
+from api.services import economic_pdf_reader as shared
 def fail(source):
-    raise shared.BlsSourceUnavailable('private request details')
+    raise shared.OfficialSourceUnavailable('private request details')
 shared._download_pdf=fail
 sys.argv=['worker','employment','--download']
 shared._worker()
@@ -206,7 +206,7 @@ shared._worker()
 def test_real_worker_audit_hook_blocks_nested_decoder_processes():
     project = str(Path(__file__).resolve().parents[2])
     script = "import sys;sys.path.insert(0," + repr(project) + ");" + """
-from api.services import economic_bls_pdf_reader as shared
+from api.services import economic_pdf_reader as shared
 def nested(source):
     shared.subprocess.run([sys.executable,'-c','print(123)'],check=True)
 shared._download_pdf=nested
