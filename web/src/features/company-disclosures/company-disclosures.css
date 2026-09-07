@@ -25,4 +25,16 @@
 .disclosure-context pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(--muted); }
 .disclosure-context li { margin-bottom: 6px; }
 .company-disclosures :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.disclosure-comparison { min-width: 0; }
+.disclosure-comparison > p { font-size: 13px; line-height: 1.6; }
+.disclosure-comparison-picker { min-width: 0; border: 1px solid var(--border); border-radius: 8px; margin: 14px 0; padding: 10px; max-height: 300px; overflow: auto; }
+.disclosure-comparison-picker legend { font-size: 13px; padding: 0 5px; }
+.disclosure-comparison-picker label { display: flex; align-items: flex-start; gap: 8px; padding: 9px 4px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.disclosure-comparison-picker label:last-child { border-bottom: 0; }
+.disclosure-comparison-picker label span { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.disclosure-comparison small { display: block; color: var(--muted); font-size: 11px; font-weight: normal; line-height: 1.5; overflow-wrap: anywhere; }
+.disclosure-comparison .disclosure-detail p { overflow-wrap: anywhere; }
+.disclosure-comparison-source th { background: var(--raised); text-align: left; }
+.disclosure-comparison .disclosure-scroll { margin-bottom: 20px; }
+.disclosure-printed-value { white-space: pre-wrap; }
 @media (max-width: 640px) { .disclosure-detail { padding: 10px; } .disclosure-selectors { display: grid; grid-template-columns: minmax(0, 1fr); } }

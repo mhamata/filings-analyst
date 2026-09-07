@@ -1,9 +1,10 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { openStandaloneEvidence } from "../evidence/open";
 import { SourceLink } from "../documents/SourceLink";
 import { calculatedValue, type CompanyDisclosuresOut, type DisclosureCell, type DisclosureTable, type DisclosureView } from "./models";
 import { useCompanyDisclosures } from "./queries";
 import { downloadDisclosure } from "./export";
+import { DisclosureComparison } from "./DisclosureComparison";
 import "./company-disclosures.css";
 
 function SourceCell({ cell, label, header, table, view }: { cell: DisclosureCell; label: string; header: string; table: DisclosureTable; view: DisclosureView }) {
@@ -48,14 +49,26 @@ function DisclosuresView({ data }: { data: CompanyDisclosuresOut }) {
   const [accession, setAccession] = useState("");
   const [category, setCategory] = useState("all");
   const [tableId, setTableId] = useState("");
+  const [mode, setMode] = useState<"original" | "comparison">("original");
+  const [selectedTables, setSelectedTables] = useState<string[]>([]);
+  const [originalFocus, setOriginalFocus] = useState(0);
+  const original = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (originalFocus > 0 && mode === "original") original.current?.focus(); }, [originalFocus, mode]);
+  const openOriginal = (selected: DisclosureTable) => {
+    setAccession(selected.filing.accession); setCategory("all"); setTableId(selected.id);
+    setMode("original"); setOriginalFocus((value) => value + 1);
+  };
   const version = data.versions.find((entry) => entry.accession === accession) ?? data.versions.find((entry) => entry.tables > 0) ?? data.versions[0];
   const candidates = data.tables.filter((table) => table.filing.accession === version?.accession && (category === "all" || table.category === category));
   const table = candidates.find((candidate) => candidate.id === tableId) ?? candidates[0];
   return <><div className="disclosure-notice" role="note"><strong>{data.source}</strong><p>{data.message}</p><small>{data.versions.length} filing versions inspected · {data.tables.length} table candidates · {data.coverage === "synthetic" ? "Synthetic fixtures" : "Partial indexed-passage coverage"}</small></div>
+    <div className="disclosure-controls" role="group" aria-label="Disclosure workspace view"><button type="button" aria-pressed={mode === "original"} onClick={() => setMode("original")}>Original table</button><button type="button" aria-pressed={mode === "comparison"} onClick={() => setMode("comparison")}>Compare filing versions</button></div>
+    {mode === "comparison" ? <DisclosureComparison data={data} selected={selectedTables} onSelection={setSelectedTables} onOpenOriginal={openOriginal} /> : <div ref={original} tabIndex={-1}>
     {data.versions.length > 0 && <div className="disclosure-selectors"><label htmlFor={`${id}-version`}>Filing version<select id={`${id}-version`} value={version?.accession ?? ""} onChange={(event) => { setAccession(event.target.value); setTableId(""); }}>{data.versions.map((entry) => <option key={entry.accession} value={entry.accession}>{entry.form} · filed {entry.filing_date} · {entry.tables} table{entry.tables === 1 ? "" : "s"} · {entry.accession}</option>)}</select></label>
       <label htmlFor={`${id}-category`}>Disclosure type<select id={`${id}-category`} value={category} onChange={(event) => { setCategory(event.target.value); setTableId(""); }}><option value="all">All disclosed tables</option><option value="segments">Segments and geography</option><option value="operating_metrics">Operating metrics</option></select></label>
       {candidates.length > 0 && <label htmlFor={`${id}-table`}>Table<select id={`${id}-table`} value={table?.id ?? ""} onChange={(event) => setTableId(event.target.value)}>{candidates.map((entry, index) => <option key={entry.id} value={entry.id}>{index + 1}. {entry.title} · {entry.rows.length} rows</option>)}</select></label>}</div>}
     {table ? <TableView key={table.id} table={table} data={data} /> : <p role="status">{version?.tables === 0 ? version.message : "No matching disclosure table was found in these bounded source passages."}</p>}
+    </div>}
     <details className="disclosure-context"><summary>Coverage and methods</summary><ul>{data.notes.map((note) => <li key={note}>{note}</li>)}</ul></details></>;
 }
 
