@@ -260,4 +260,7 @@ def economic_releases_view(family: str) -> EconomicReleasesOut:
         return _employment_live()
     if family == "retail_sales":
         return _retail_live()
+    if family == "fomc":
+        from api.services.economic_fomc import fomc_releases
+        return fomc_releases()
     return _live(family)

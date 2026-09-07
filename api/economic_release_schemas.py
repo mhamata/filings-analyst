@@ -1,27 +1,42 @@
 """Published economic readings are dated release snapshots, separate from schedules."""
 from datetime import date, datetime
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from pydantic import BaseModel, Field, FiniteFloat, model_validator
 
 from api.runtime import Availability
 
-ReleaseFamily = Literal["gdp", "personal_income", "cpi", "jobless_claims", "employment", "retail_sales"]
-EstimateStage = Literal["advance", "second", "third", "monthly_release", "weekly_release", "other"]
-ChangeBasis = Literal["annualized_qoq", "mom", "yoy", "weekly_level", "four_week_average", "monthly_level", "monthly_total"]
+ReleaseFamily = Literal["gdp", "personal_income", "cpi", "jobless_claims", "employment", "retail_sales", "fomc"]
+EstimateStage = Literal["advance", "second", "third", "monthly_release", "weekly_release", "policy_decision", "other"]
+ChangeBasis = Literal["annualized_qoq", "mom", "yoy", "weekly_level", "four_week_average", "monthly_level", "monthly_total", "target_range"]
 
 
 class EconomicComparison(BaseModel):
     value: FiniteFloat
+    upper_value: FiniteFloat | None = None
+    source_url: str | None = None
+    published_at: datetime | None = None
     period_label: str
     estimate_stage: str | None = None
     note: str
+
+    @model_validator(mode="after")
+    def preserve_comparison_range_and_source(self):
+        if self.upper_value is not None and self.upper_value < self.value:
+            raise ValueError("A comparison range cannot reverse its endpoints.")
+        if (self.source_url is None) != (self.published_at is None):
+            raise ValueError("A comparison's source link and publication clock must remain paired.")
+        if self.published_at is not None and self.published_at.utcoffset() is None:
+            raise ValueError("A comparison source requires a timezone-aware publication clock.")
+        return self
 
 
 class EconomicReading(BaseModel):
     id: str
     label: str
     value: FiniteFloat | None = None
+    upper_value: FiniteFloat | None = None
     unit: Literal["percent", "claims", "jobs", "USD"] = "percent"
     change_basis: ChangeBasis
     seasonal_adjustment: Literal["seasonally_adjusted", "not_seasonally_adjusted", "unspecified"] = "unspecified"
@@ -34,6 +49,17 @@ class EconomicReading(BaseModel):
 
     @model_validator(mode="after")
     def preserve_monthly_measure_units(self):
+        comparisons = [value for value in (self.prior_period, self.prior_estimate, self.prior_period_unrevised) if value]
+        if self.change_basis == "target_range":
+            if (self.unit != "percent" or self.value is None or self.upper_value is None or self.upper_value < self.value
+                    or any(value.upper_value is None for value in comparisons)
+                    or self.prior_estimate is not None or self.prior_period_unrevised is not None
+                    or self.change_from_prior_period is not None or self.seasonal_adjustment != "unspecified"):
+                raise ValueError("A policy target range requires paired percent endpoints and a distinct prior decision.")
+            if self.prior_period and (not self.prior_period.source_url or self.prior_period.published_at is None):
+                raise ValueError("A prior policy range needs its own published statement identity.")
+        elif self.upper_value is not None or any(value.upper_value is not None for value in comparisons):
+            raise ValueError("Only target-range readings may contain upper endpoints.")
         # Payroll changes count jobs. An unemployment rate is a level,
         # not the percentage change in that count or a change in the rate.
         if self.unit == "jobs":
@@ -63,11 +89,13 @@ class EconomicRelease(BaseModel):
     published_at: datetime
     publication_basis: Literal["official_release", "feed_entry"] = "official_release"
     reference_period_label: str
-    reference_period_basis: Literal["calendar_interval", "week_ending", "reference_month"] = "calendar_interval"
+    reference_period_basis: Literal["calendar_interval", "week_ending", "reference_month", "policy_decision"] = "calendar_interval"
     # A publisher's feed can state a month without its year. Preserve the
     # literal label and leave exact boundaries absent instead of deriving them.
     reference_period_start: date | None = None
     reference_period_end: date | None = None
+    decision_date: date | None = None
+    effective_date: date | None = None
     estimate_stage: EstimateStage
     vintage: Literal["release_snapshot", "feed_snapshot"] = "release_snapshot"
     vintage_note: str
@@ -83,6 +111,21 @@ class EconomicRelease(BaseModel):
     def preserve_publication_and_period_basis(self):
         # Feed summaries may omit the measured year. This exception must not
         # weaken the existing exact-period contract for dated release pages.
+        policy = self.reference_period_basis == "policy_decision"
+        if policy or self.family == "fomc" or self.estimate_stage == "policy_decision":
+            if (not policy or self.family != "fomc" or self.estimate_stage != "policy_decision"
+                    or self.publication_basis != "official_release" or self.vintage != "release_snapshot"
+                    or self.decision_date is None or self.reference_period_start is not None or self.reference_period_end is not None
+                    or self.published_at.utcoffset() is None
+                    or self.decision_date != self.published_at.astimezone(ZoneInfo("America/New_York")).date()
+                    or self.effective_date is not None and self.effective_date < self.decision_date
+                    or len(self.readings) != 1 or self.readings[0].change_basis != "target_range"):
+                raise ValueError("FOMC ranges require an official dated policy decision, separate from measurement intervals.")
+            prior = self.readings[0].prior_period
+            if prior and prior.published_at >= self.published_at:
+                raise ValueError("The prior policy statement must precede this decision.")
+        elif self.decision_date is not None or self.effective_date is not None or any(value.change_basis == "target_range" for value in self.readings):
+            raise ValueError("Policy dates and target ranges cannot relabel other economic series.")
         weekly = self.reference_period_basis == "week_ending"
         monthly_reference = self.reference_period_basis == "reference_month"
         supported_monthly_reference = ((self.family in ("employment", "cpi") and self.estimate_stage == "monthly_release")
@@ -94,7 +137,7 @@ class EconomicRelease(BaseModel):
                        or self.family != "jobless_claims" or self.estimate_stage != "weekly_release"
                        or self.publication_basis != "official_release"):
             raise ValueError("Weekly claims require an exact week-ending date and official weekly release.")
-        if not weekly and not monthly_reference and self.publication_basis == "official_release" and (
+        if not weekly and not monthly_reference and not policy and self.publication_basis == "official_release" and (
             self.reference_period_start is None or self.reference_period_end is None
         ):
             raise ValueError("Dated release pages require both exact period boundaries.")
