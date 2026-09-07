@@ -17,7 +17,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from api import runtime
+from api import redaction, runtime, session
 from api.routes import companies, filings, health, market, runtime as runtime_routes, symbols
 
 THREAD_LIMIT = int(os.environ.get("API_THREAD_LIMIT", "32"))
@@ -41,6 +41,9 @@ def create_app() -> FastAPI:
     app = FastAPI(title="Filings Analyst API", version="0.1.0", lifespan=lifespan,
                   docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
     app.add_middleware(GZipMiddleware, minimum_size=1024)
+    # Every visitor gets the session cookie on first contact; keys never reach the logs.
+    app.middleware("http")(session.session_middleware)
+    redaction.install()
 
     @app.exception_handler(runtime.DataUnavailable)
     async def unavailable(_request: Request, error: runtime.DataUnavailable) -> JSONResponse:
