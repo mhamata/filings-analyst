@@ -77,7 +77,7 @@ Paths beginning `features/` are under `web/src/`. Prototype line anchors refer t
 | Complete locally | All six Report blueprints ask through the answer flow | `renderReportTab`, 1209 | `features/report-tab/ReportTab.tsx`, `fa/demo_data.py`; statement-specific reports, analytical review, two-company peer table and exact annual risk-heading comparison now work in demo. Unknown companies/unsupported explicit periods cannot silently substitute another fixture. Live reports use the existing grounded pipeline. |
 | Complete locally | Command palette actions for views, Items, disclosures, chart and export; numbered workbench shortcuts | `COMMANDS`, 2030; keyboard 2186–2198 | `features/symbols/commands.ts`, `lib/hotkeys.ts`; shortcuts cover the current nine workbench tabs. |
 | Complete locally | Navigator Item shortcuts, mixed calendar preview, filing Open/Brief, watchlist overview/feed, pins, alerts and notes | `renderNav`, 1136; `renderAlertsNotes`, 1474 | `features/console/Navigator.tsx` and connected features; source coverage and on-demand Brief behavior are disclosed. |
-| Partial live | Narrow/wide Reader, exact filing/document/Item identity, anchors and cited highlights, Item search, passage ask/pin/copy and comparison navigation | `ITEM_TITLES`, 1556; `fullItem`, 1575; `documentHTML`, 1608; `openDoc`, 1627 | `features/documents`, `api/services/documents.py`; cached complete documents and partial indexed-passage fallbacks are distinguished. An unavailable Item never becomes a different filing. |
+| Partial live | Narrow/wide Reader, exact filing/document/Item identity, anchors and cited highlights, Item search, passage ask/pin/copy and comparison navigation | `ITEM_TITLES`, 1556; `fullItem`, 1575; `documentHTML`, 1608; `openDoc`, 1627 | `features/documents`, `api/services/documents.py`; one Reader moves between side pane and workbench, retaining exact source and Find state. Literal Find searches the available whole Item and navigates original blocks across pages; newer page/source intent cancels an older jump. Cached complete documents and partial indexed-passage fallbacks remain distinct. |
 | Partial live | Company/watchlist/all-indexed Search, form/Item filters, highlighted results and exact-source Open/Ask/Pin | `renderSearch`, 1178 | `features/documents/SearchTab.tsx`; searches the available local corpus, not every SEC filing or an unconnected external search service. |
 | Partial live | Exact latest/prior annual identities, added/removed/reworded/unchanged heading counts, show unchanged, source quotes and follow-up questions | `renderChanges`, 1190; reader redline 1612 | `features/changes`, `ReaderComparison.tsx`, `fa/deltas.py`; bounded heading comparison is labelled as such, not a complete redline or proof that an underlying business risk appeared/disappeared. Grounded summary requests retain the exact filing pair. |
 | Partial live | Income/Balance/Cash flow, quarterly and annual+TTM, horizontal tables, cell evidence, derived/missing treatment, coverage, Report and CSV actions | `STMTS`, 1438; `renderFinancials`, 1450; `openFinCell`, 1463 | `features/financials`, `fa/statements.py`; all eleven demo companies share coherent books. Live cells require compatible tagged periods/units; unsupported EPS/share derivations stay missing. Filing tables opens source disclosures. |
@@ -89,7 +89,7 @@ Paths beginning `features/` are under `web/src/`. Prototype line anchors refer t
 | Partial live | Disclosed beneficial-holder summary with literal classes/footnotes and exact-row jump; sourced authorization, dividends, repurchases and share-count change | `ownership`, 1955; extras 1969 | `features/ownership`, ownership services; available proxy tables and direct financial disclosures are supported. A complete ranked 13F census and aggregate institutional/insider percentages are not asserted from partial holdings; remaining authorization needs an explicit source. |
 | Partial live | News/Events/Insiders panels, filters, dated publishers/source tiers, external bookmarks, Check against filings, actual 8-K Items and Form 4 transactions | `newsFor`, 1392; `ITEMS8K`, 1405; `renderCoPanel`, 1423 | `features/activity`; bounded provider metadata and available SEC sources. Article bodies are not scraped; headlines are external context, and awards/exercises are not relabelled purchases or sales. |
 | Partial live | Earnings week/list views, tracked/watchlist selection, estimates/ranges and source-backed confirmations, reported history, fiscal/context periods and source/Brief actions | `EARN`, 1667; `earningsRows`, 1668; `renderCalendar`, 1701 | `features/calendar`, `reported-earnings`; at most twenty selected companies, not whole-market coverage. Reported dates require printed release wording; otherwise SEC filing dates remain separately labelled. Per-metric evidence, strict growth streaks and lazy added-heading wording context are implemented. |
-| Partial live | Economic week/list and importance filters, known ET times, agency/source status, dated published readings and neutral filing mentions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | Official BEA/BLS/Census/Fed schedules and BEA GDP/Income/PCE release snapshots are connected. Michigan/ISM adapters are active follow-up work, not yet complete in this snapshot; DOL future-date coverage remains limited. Other prior/actual readings remain unavailable. Keyword filing mentions do not prove exposure. |
+| Partial live | Economic week/list and importance filters, known ET times, agency/source status, dated published readings and neutral filing mentions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | Official BEA/BLS/Census/Fed schedules, BEA GDP/Income/PCE release snapshots and the latest BLS CPI feed summary are connected. CPI retains feed publication provenance, SA/NSA bases and an unstated measured year without inferred dates/priors. Michigan's next-notice and ISM annual-table adapters are implemented; ISM fetching currently encounters a publisher verification page. Ambiguous schedule clocks stay unverified with all-day export. DOL future dates and other prior/actual readings remain limited. |
 | Complete locally | Prev/Today/Next, next event, selected week, mixed preview, event jump and company switch | `mondayOf`, 1699; `calendarPreview`, 1724; handlers 2099–2103 | `features/calendar/CalendarTab.tsx`, `CalendarPreview.tsx`; published readings and reported earnings remain reachable independently of upcoming schedule outages. |
 | Complete locally | Filing, risk-heading, watchlist-keyword and large insider-sale rule checks; source notices and calendar reminder downloads | `ALERT_DEFS`, 1473; reminder handler 2103 | `features/alerts`, `CalendarDownload.tsx`; checks establish a baseline and run while the app is open. Calendar files must be imported; their dates do not update automatically. |
 | Complete locally | Per-company notes, source-bound pins and external headline bookmarks; reopen/remove/copy, save/conflict state and memo export | `renderAlertsNotes`, 1474; `addPin`, 1990; notes handler 2175 | `features/research`, activity bookmarks; browser-local persistence retains company, exact source and creation time, with cross-tab record protection. Notes and headlines remain distinct from filing evidence. |
@@ -762,3 +762,99 @@ single-company fallbacks. This is active next work with independent source and
 financial review. The broader scope and UI audits continue; earlier unchecked
 baseline rows are historical, not a current assertion that every listed feature
 is absent. Preserve pre-existing untracked handoff drafts and local PDF QA files.
+
+### Ninth continuation checkpoint — September 7, 2026
+
+The full build remains active, with the user's added requirement for long-term
+reliability. The remaining boundary is live coverage and production acceptance;
+the local app must not be described as fully deployed or data-complete.
+
+- `1f112b2`: all six demo Report blueprints now work. Analytical review, all
+  110 ordered pairs of the eleven demo companies, and exact annual risk-heading
+  changes use shared fictional financial books and source identities. Reviews
+  retain formulas, statement tie-outs, missing inputs and separately dated annual
+  screens. Changes reuse the exact Reader text. The eighth checkpoint's three
+  blueprint gaps are closed.
+- `8e502ee`, `ea9ec32`: market context distinguishes quote observation,
+  statistics retrieval and history retrieval. Day/52-week ranges use the same
+  quote snapshot and currency; relative volume uses twenty supplied prior
+  sessions, excluding the current session. Earnings ranges remain estimates,
+  and short interest needs an observation date. Synthetic quote/range values
+  use cent precision and reconcile with the stated change.
+- `e7227be`, `24ed772`: Michigan next-notice and ISM annual-calendar parsers
+  are implemented, with changed/withdrawn notices withheld and uncertain clocks
+  kept null. BLS's official CPI feed now supplies up to four explicitly printed
+  headline/core monthly/yearly readings. Feed time is not the embargo time;
+  SA/NSA bases, feed/HTTP update metadata and feed/full-release links remain
+  separate. A missing measured year remains unknown. No older entry silently
+  substitutes for an invalid newest entry, and no prior value is inferred.
+- `4f62ff5`, `e8f7437`: phone evidence controls and keyboard Watch actions work.
+  One background quote worker leaves capacity for the selected company's
+  market reads; initial/manual/polling watchlist requests respect runtime and
+  interactive-query readiness. Local slot contention is immediately retryable;
+  actual source outages retain their short cache. Global download/admission
+  limits remain bounded.
+- `0af1498`, `1dd2ee8`, `d83d01a`: Reader placement preserves its exact filing
+  and restores the previous workbench beside it, with only one Reader mounted.
+  Find searches literal text across the available selected Item and returns one
+  matching original block/page destination at a time. It distinguishes matching
+  blocks from occurrences and full-source from indexed-passage coverage. Search
+  state is bounded to twenty exact mode/company/filing/document/Item keys.
+  Queries abort or withhold obsolete responses after source/mode/query changes;
+  manual paging and another source opening supersede a pending jump. Resolved
+  latest documents become exact targets. Demo reset clears only synthetic Find
+  state and retains live research and protected state.
+- `de3510f`, `b4f9daf`: CI now regenerates the server contract and checks the
+  checked-in TypeScript output for drift; remaining CI actions are pinned to
+  verified commit IDs. Temporary local artifacts are excluded from image build
+  inputs. Unknown API GETs return JSON 404 rather than successful app HTML.
+  Relative static roots work, and traversal, outside symlinks, invalid filenames
+  and symlink loops do not disclose outside files or become unhandled errors.
+
+Final assembled validation: **2,802 backend tests** passed, with 11 tests marked
+integration excluded from that command; **774 interface tests** in 60 files passed;
+**54 browser workflows** passed. The separate disposable PostgreSQL 16 database
+passed all **10 database integration tests**, including fresh and repeat schema
+application. The remaining corpus integration behavior was checked through an
+explicit read-only connection: **30/30 narrative anchors** resolved correctly.
+Generated contract drift verification, TypeScript, Python compilation and
+installed dependency consistency passed.
+
+The pinned production image built successfully and was checked locally in demo
+mode: liveness, JSON runtime, all four linked assets, synthetic financials,
+exact-filing Find and original-block reopening, offline CPI, and JSON 404s for
+missing API and invalid paths. Image tag `filings-analyst:workspace-qa-20260907`,
+ID `sha256:7d04a417911adaed6ed4a6cae363b8e1ef1d5e5d407d251f72cc9820b3fbe308`.
+This is local packaging verification, not a production deployment or hosted CI
+run. Both temporary test containers were removed after verification. The native
+test environment uses Python 3.14; the packaged runtime uses
+the pinned Python 3.12 image. The existing main-bundle size advisory remains
+informational; no dependency was added in this checkpoint.
+
+The refreshed demo/live previews are on 8532/8533, with the recovered prototype
+on 8590. Live first-load inspection now shows the AAPL chart rather than local
+busy state. Live CPI visibly renders its feed source and unknown-year labels.
+Live Reader Find for AAPL accession `0000320193-25-000079`, Item 1A, finds two
+matching tariff blocks in the verified full cached source and reopens the exact
+returned block. These read-only checks spend no model questions.
+
+`f7813c6` saves a concrete **unexecuted** LULU recovery preview in
+`INGESTION-RECOVERY-pilot-LULU-2026-09-07.json`, with verified public model pricing,
+59,717 exact embedding input tokens and a proposed $0.002 USD ceiling. The
+original manifest, current selected filing snapshot, cached source and actual
+payload hashes match. Account credit/rate eligibility is still unverified.
+See `INGESTION-RECOVERY.md` for the exact plan ID and approval boundary.
+
+Next required work: obtain approval and account readiness for the reviewed
+embedding-only pilot and recovery-ledger setup, verify its actual result before
+any backlog expansion, then perform bounded live-generation acceptance and
+production rollout after the chosen access/deployment scope is settled. Source
+coverage remains partial: current CPI HTML is HTTP 403 (the official feed works),
+ISM currently returns a verification page, DOL future dated schedules are not
+connected, other economic priors/actuals and broader company-confirmed earnings
+need supported sources, and corpus/ownership extraction is not complete. Optional
+closed-app delivery, accounts and precomputed briefs remain staged as in §4.
+No paid provider/model calls, live corpus writes, recovery execution, recovery
+migration application, external notifications or deployment occurred. Schema
+tests wrote only to the isolated disposable test database. Preserve the original
+untracked handoff section drafts and local PDF QA artifacts.

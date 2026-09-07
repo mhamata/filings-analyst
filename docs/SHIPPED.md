@@ -8,12 +8,21 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 The September 7 full-workspace continuation is recorded in detail in
 [HANDOFF-full-workspace.md](HANDOFF-full-workspace.md), including earlier source,
 calendar, reader, financials, chart, ownership, research and export increments.
-The latest assembled local build passes 2,538 backend tests (11 database
-integration tests excluded), 706 interface tests and 45 browser workflows.
+The latest assembled local build passes 2,802 backend tests (11 tests marked
+integration excluded), 774 interface tests and 54 browser workflows. Separately,
+10 disposable-database tests and 30 read-only corpus-anchor checks pass. The
+production image builds and passes a local demo smoke check; CI contract drift
+verification and dependency checks pass locally.
 Production deployment and paid corpus recovery have not run during this build.
 
 | Date | Commit | Unit | Evidence |
 |---|---|---|---|
+| 2026-09-07 | `1f112b2` | Six complete demo Report blueprints | Shared financial books, analytical tie-outs, all ordered peer pairs and exact annual risk-heading sources; independent financial/source review |
+| 2026-09-07 | `8e502ee`, `ea9ec32` | Dated quote ranges and volume context | Shared-snapshot ranges/currency, twenty prior supplied sessions, separate observation/retrieval times and explicitly estimated earnings ranges |
+| 2026-09-07 | `e7227be`, `24ed772` | Published sentiment/PMI schedules and CPI feed readings | Unknown-time calendar export; official latest CPI summary with distinct feed timestamp, SA/NSA bases and no inferred measured year or priors; source failures visible |
+| 2026-09-07 | `4f62ff5`, `e8f7437` | Reliable navigation and selected-market priority | Phone Hide/header controls, keyboard Watch, bounded background quote concurrency and runtime-aware polling/manual refresh |
+| 2026-09-07 | `0af1498`, `1dd2ee8`, `d83d01a` | Side-pane Reader and whole-Item Find | Exact source retained across placement/page changes, original matching-block navigation, late-response guards and synthetic-only reset cleanup |
+| 2026-09-07 | `de3510f`, `b4f9daf` | Rebuild and API/static routing safeguards | Generated contract drift check, pinned CI actions, real JSON API errors, contained static files; fresh database and packaged demo verified locally |
 | 2026-09-07 | `03f5e96`, `d9e0bef` | Company-specific demo disclosures | All eleven prototype companies have clearly fictional revenue categories tied to shared financial statements, native KPI units, readable titles and explicit annual-only/discontinued examples; exact Reader identities preserved |
 | 2026-09-07 | `5677954`, `a37c677` | Filing-version comparison and Financials integration | Four exact tables and eight observed period keys at most; separate duration/instant groups; original-table fallback; raw values with explicit normalized amounts, per-cell evidence and source CSV; independent review and assembled browser coverage |
 | 2026-08-30 | `7a4ed5a` | Operations and provenance foundation | Corpus versions, query/source telemetry, durable job schema |

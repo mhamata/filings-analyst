@@ -21,18 +21,26 @@ The broader workspace build is tracked in the recovered
 [full-workspace handoff](docs/HANDOFF-full-workspace.md). Its reference is the
 [complete interactive prototype](docs/prototype/filings-analyst-web.html);
 run `make prototype` and open `http://127.0.0.1:8590/filings-analyst-web.html`.
-The prototype contains more features than the implemented app and uses
-synthetic data throughout.
+The prototype uses synthetic data throughout. The handoff's current feature
+checklist distinguishes working local features from remaining live-source gaps
+and optional integrations.
 
 The React workspace includes sourced calendars, indexed filing search, an exact
 document reader, quarterly/annual/trailing-year financial tables with source links and CSV
 export, risk-heading comparisons for the latest or an explicitly selected annual filing, full
 OHLCV charts and indicators, and a sourced cross-company comparison grid.
+The Reader moves between the workbench and a side pane while keeping its exact
+filing. Find searches the whole available selected Item, navigates matching
+original blocks across pages and preserves searches when changing placement.
+Later navigation cancels an older pending search jump.
 Company panels include publisher-dated headlines, filing events, actual Form 4
 transactions, filed key metrics, valuation inputs, dated ownership/capital-return
 sources, historical segment/operating tables and matched-session SPY price-return
 comparisons. Missing or incompatible inputs remain unavailable. Compact company
 charts share their settings and sourced OHLCV with the full Chart workspace.
+Quote details distinguish observation from retrieval time, show day/52-week
+ranges, and compare session volume with twenty prior supplied trading sessions.
+Provider-estimated earnings ranges remain separate from confirmed releases.
 An optional insider overlay plots non-derivative purchases and sales by actual
 transaction date, with exact Form 4 details and explicit partial coverage.
 Watchlists show company names, delayed quote context and exact registered filing
@@ -41,10 +49,16 @@ Live calendars use agency schedules, exact indexed company announcements and
 a bounded official Micron announcement reader, alongside separately labelled
 provider-estimated earnings dates. Changed or cancelled notices withhold stale
 confirmations across sources; conference-call times never establish release
-times. Source status and missing coverage are visible. Economic →
+times. Economic schedules also read Michigan's next published sentiment notice
+and supported ISM annual tables; publisher verification pages remain unavailable.
+An uncertain release clock stays unverified, with an all-day calendar export.
+Source status and missing coverage are visible. Economic →
 Published readings shows bounded dated BEA GDP and Income/PCE releases, with
-publication dates, measured periods and earlier estimates kept distinct. The synthetic
-demo retains the prototype's September 6, 2026 reference date. Saving an event
+publication dates, measured periods and earlier estimates kept distinct. The
+live CPI view uses BLS's latest official feed summary, with separate feed
+publication timing, explicit seasonal-adjustment bases and no inferred measured
+year or prior reading. It links both the feed and its announced full release.
+The synthetic demo retains the prototype's September 6, 2026 reference date. Saving an event
 stores a browser bookmark; an explicit calendar download includes a one-day
 reminder for the user's calendar application. Saved source-alert rules check
 while the app is open and record new observations after an initial quiet
@@ -57,7 +71,8 @@ holder-specific dates, and open the exact original table row. They do not claim
 a complete institutional-ownership census.
 The offline demo covers all eleven prototype companies. Shared fictional books
 populate income, balance-sheet and cash-flow statements, eight quarters, five
-annual periods and statement-specific reports. Cash, equity, annual totals and
+annual periods and all six Report blueprints, including analytical review,
+two-company comparisons and exact annual risk-heading changes. Cash, equity, annual totals and
 ownership cash returns reconcile across panels. Unsupported sample measures,
 including Robinhood's gross margin, remain unavailable.
 Company-specific demo revenue categories reconcile to those same statement totals;
