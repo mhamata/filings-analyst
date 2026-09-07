@@ -94,3 +94,9 @@ table.tbl tr.hl td { background: var(--mark); }
 @media (prefers-reduced-motion: reduce) {
   .webcard .srcs > span.flash { animation: none; }
 }
+
+/* The highlighted facts row sits on the mark tint; muted and faint text
+   would fall below the contrast floor there, so the row reads in --strong. */
+table.tbl tr.hl td.filing, table.tbl tr.hl td.filing .acc, table.tbl tr.hl td.filing a,
+.facts tr.hl .idbtn { color: var(--strong); }
+table.tbl tr.hl td.filing a { text-decoration: underline; }

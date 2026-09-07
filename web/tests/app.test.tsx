@@ -28,7 +28,7 @@ import { useAppStore } from "../src/state/store";
 
 beforeEach(() => {
   useChatStore.getState().reset();
-  useAppStore.setState({ evidenceOpen: true, settingsOpen: false, helpOpen: false });
+  useAppStore.setState({ evidenceOpen: true, settingsOpen: false, helpOpen: false, workTab: "ask" });
 });
 
 describe("workspace shell", () => {
@@ -50,10 +50,11 @@ describe("workspace shell", () => {
     const company = screen.getByRole("tab", { name: "Company" });
     expect(company).toHaveAttribute("aria-selected", "true");
     expect(company).toHaveAttribute("aria-controls", "etab-panel-company");
-    expect(screen.getByRole("tabpanel")).toHaveAttribute("aria-labelledby", company.id);
+    // The workbench has its own tabpanel now (Ask or Report); name the evidence one.
+    expect(screen.getByRole("tabpanel", { name: "Company" })).toHaveAttribute("aria-labelledby", company.id);
 
     fireEvent.click(screen.getByRole("tab", { name: "Evidence" }));
-    const panel = screen.getByRole("tabpanel");
+    const panel = screen.getByRole("tabpanel", { name: "Evidence" });
     expect(panel).toHaveAttribute("id", "etab-panel-evidence");
     expect(panel).toHaveAttribute("aria-labelledby", "etab-evidence");
     expect(screen.getByRole("tab", { name: "Evidence" })).toHaveAttribute("aria-selected", "true");

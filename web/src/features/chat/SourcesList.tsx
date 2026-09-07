@@ -13,7 +13,7 @@ export function SourcesList({ result, presentation, answerId }: { result: Answer
   const cards = visibleSourceCards(presentation);
   if (!cards.length) return null;
   return (
-    <details className="sources" role="region" aria-label={presentation.sources_title}>
+    <details className="sources">
       <summary>
         <b>{presentation.sources_title}</b> · {presentation.sources_count} <span className="faint">· show</span>
       </summary>

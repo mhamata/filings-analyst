@@ -8,6 +8,8 @@ import type { MetricKey, RangeKey } from "../api/models";
 
 export type Theme = "dark" | "light" | "system";
 export type Density = "comfortable" | "compact";
+/** The workbench tab: the conversation, or the report blueprints. */
+export type WorkTab = "ask" | "report";
 
 interface AppState {
   ticker: string;
@@ -19,6 +21,7 @@ interface AppState {
   evidenceOpen: boolean;
   settingsOpen: boolean;
   helpOpen: boolean;
+  workTab: WorkTab;
   setTicker: (ticker: string) => void;
   watch: (ticker: string) => void;
   unwatch: (ticker: string) => void;
@@ -34,6 +37,7 @@ interface AppState {
   toggleSettings: () => void;
   setHelpOpen: (open: boolean) => void;
   toggleHelp: () => void;
+  setWorkTab: (tab: WorkTab) => void;
 }
 
 export const useAppStore = create<AppState>()(
@@ -48,6 +52,7 @@ export const useAppStore = create<AppState>()(
       evidenceOpen: true,
       settingsOpen: false,
       helpOpen: false,
+      workTab: "ask",
       setTicker: (ticker) => set({ ticker: ticker.toUpperCase() }),
       watch: (ticker) => {
         const symbol = ticker.toUpperCase();
@@ -66,6 +71,7 @@ export const useAppStore = create<AppState>()(
       toggleSettings: () => set({ settingsOpen: !get().settingsOpen }),
       setHelpOpen: (open) => set({ helpOpen: open }),
       toggleHelp: () => set({ helpOpen: !get().helpOpen }),
+      setWorkTab: (tab) => set({ workTab: tab }),
     }),
     {
       name: "fa-web-v1",

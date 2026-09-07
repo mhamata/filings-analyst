@@ -10,13 +10,14 @@ import { MessageList } from "./features/chat/MessageList";
 import { Console } from "./features/console/Console";
 import { Navigator } from "./features/console/Navigator";
 import { EvidencePane } from "./features/evidence/EvidencePane";
+import { ReportTab } from "./features/report-tab/ReportTab";
 import { HelpOverlay } from "./features/settings/HelpOverlay";
 import { SettingsDrawer } from "./features/settings/SettingsDrawer";
 import { SymbolSearch } from "./features/symbols/SymbolSearch";
 import { bindHotkeys } from "./lib/hotkeys";
 import { useChatStore, type EvidenceTab, type MobilePane } from "./state/chat";
 import { keyChipLabel, useSettingsStore } from "./state/settings";
-import { resolvedTheme, useAppStore } from "./state/store";
+import { resolvedTheme, useAppStore, type WorkTab } from "./state/store";
 
 const MOBILE_PANES: { pane: MobilePane; label: string }[] = [
   { pane: "nav", label: "Navigator" },
@@ -30,9 +31,11 @@ const EVIDENCE_TABS: { tab: EvidenceTab; label: string }[] = [
 ];
 const etabId = (tab: EvidenceTab): string => `etab-${tab}`;
 const etabPanelId = (tab: EvidenceTab): string => `etab-panel-${tab}`;
+const wtabId = (tab: WorkTab): string => `wtab-${tab}`;
+const wtabPanelId = (tab: WorkTab): string => `wtab-panel-${tab}`;
 
 export default function App() {
-  const { ticker, theme, density, evidenceOpen, settingsOpen, helpOpen, toggleTheme, toggleDensity, toggleEvidence, toggleSettings, setSettingsOpen, setHelpOpen } = useAppStore();
+  const { ticker, theme, density, evidenceOpen, settingsOpen, helpOpen, workTab, toggleTheme, toggleDensity, toggleEvidence, toggleSettings, setSettingsOpen, setHelpOpen, setWorkTab } = useAppStore();
   const runtime = useRuntime();
   const mobile = useChatStore((state) => state.mobile);
   const setMobile = useChatStore((state) => state.setMobile);
@@ -95,6 +98,7 @@ export default function App() {
     <div className="app">
       <header className="cmdbar">
         <div className="brand" title="Filings Analyst">
+          <h1 className="sr-only">Filings Analyst</h1>
           <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
             <rect x="1" y="8" width="3.2" height="7" rx="1" fill="var(--accent)" />
             <rect x="6.4" y="4" width="3.2" height="11" rx="1" fill="var(--accent)" opacity="0.75" />
@@ -119,16 +123,24 @@ export default function App() {
           {/* A tablist holds tabs only; the actions beside the tabs sit outside it. */}
           <div className="tabs">
             <div className="tablist" role="tablist" aria-label="Workbench">
-              <button type="button" role="tab" aria-selected="true" className="active">Ask</button>
+              <button type="button" role="tab" id={wtabId("ask")} aria-selected={workTab === "ask"} aria-controls={wtabPanelId("ask")} className={workTab === "ask" ? "active" : ""} onClick={() => setWorkTab("ask")}>Ask</button>
               <button type="button" role="tab" aria-selected="false" disabled title="Not available yet">Search</button>
-              <button type="button" role="tab" aria-selected="false" disabled title="Not available yet">Report</button>
+              <button type="button" role="tab" id={wtabId("report")} aria-selected={workTab === "report"} aria-controls={wtabPanelId("report")} className={workTab === "report" ? "active" : ""} onClick={() => setWorkTab("report")}>Report</button>
             </div>
             <div className="right">
               <button type="button" title="New conversation (Shift+N)" onClick={newConversation}>New conversation</button>
             </div>
           </div>
-          <MessageList />
-          <Composer />
+          <div className="wtab-panel" role="tabpanel" id={wtabPanelId(workTab)} aria-labelledby={wtabId(workTab)}>
+            {workTab === "ask" ? (
+              <>
+                <MessageList />
+                <Composer />
+              </>
+            ) : (
+              <ReportTab />
+            )}
+          </div>
         </section>
         <aside className="pane evid" aria-label="Evidence pane">
           <div className="etabs">
