@@ -49,6 +49,50 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const policyDecision: EconomicRelease = {
+  ...current, id: "fomc-july", family: "fomc", title: "FOMC policy decision — July 29, 2026",
+  published_at: "2026-07-29T18:00:00Z", reference_period_label: "July 29, 2026",
+  reference_period_basis: "policy_decision", reference_period_start: null, reference_period_end: null,
+  decision_date: "2026-07-29", effective_date: null, estimate_stage: "policy_decision",
+  source_url: "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+  readings: [{ ...current.readings[0], id: "federal_funds_target_range", label: "Federal funds target range",
+    value: 3.5, upper_value: 3.75, change_basis: "target_range", seasonal_adjustment: "unspecified", prior_estimate: null,
+    prior_period: { value: 3.5, upper_value: 3.75, period_label: "June 17, 2026", estimate_stage: "policy_decision",
+      note: "The prior statement independently establishes its adopted target range.", published_at: "2026-06-17T18:00:00Z",
+      source_url: "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm" },
+    source_excerpt: "The Committee decided to maintain the target range for the federal funds rate at 3-1/2 to 3-3/4 percent." }],
+};
+
+it("keeps a dated policy target band intact with the separately sourced prior decision", () => {
+  query.mockReturnValue(ready({ ...data, family: "fomc", releases: [policyDecision] }));
+  useEconomicReleaseState.setState({ family: "fomc" }); render(<EconomicReleaseHistory />);
+  const detail = within(screen.getByRole("article", { name: "Selected published release" }));
+  expect(detail.getAllByText("3.50–3.75%")).toHaveLength(2);
+  expect(detail.getByText("Decision date").nextElementSibling).toHaveTextContent("July 29, 2026");
+  expect(detail.getByText("Published").nextElementSibling).toHaveTextContent("Jul 29, 2026, 02:00 PM EDT");
+  expect(detail.getByText(/Prior decision · June 17, 2026/)).toBeVisible();
+  expect(detail.getByRole("link", { name: "Prior decision source ↗" })).toHaveAttribute("href", policyDecision.readings[0].prior_period!.source_url);
+  expect(detail.getByText(/Dated policy decision · later decisions may differ/)).toBeVisible();
+  expect(detail.queryByText(/seasonal adjustment|exact period dates unverified|Effective date/)).not.toBeInTheDocument();
+  expect(useChatStore.getState().questionsAsked).toBe(0);
+});
+
+it("shows an effective date only when the policy source explicitly supplies it", () => {
+  query.mockReturnValue(ready({ ...data, family: "fomc", releases: [{ ...policyDecision, effective_date: "2026-07-30" }] }));
+  useEconomicReleaseState.setState({ family: "fomc" }); render(<EconomicReleaseHistory />);
+  expect(screen.getByText("Effective date stated in the source: 2026-07-30.")).toBeVisible();
+});
+
+it.each([null, undefined, Number.NaN, Number.POSITIVE_INFINITY, 3.25])("withholds a policy range with an invalid upper endpoint: %s", (upper) => {
+  expect(readingValue(3.5, "percent", "target_range", upper)).toBe("Unavailable");
+});
+
+it("preserves zero bounds and does not convert a range into a change or a dollar total", () => {
+  expect(readingValue(0, "percent", "target_range", 0.25)).toBe("0.00–0.25%");
+  expect(readingValue(3.5, "percent", "mom", 3.75)).toBe("Unavailable");
+  expect(readingValue(3.5, "USD", "target_range", 3.75)).toBe("Unavailable");
+});
+
 it("shows nominal monthly retail totals separately from adjusted changes and sampling uncertainty", () => {
   query.mockReturnValue(ready({ ...data, family: "retail_sales", releases: [retail] }));
   useEconomicReleaseState.setState({ family: "retail_sales" });

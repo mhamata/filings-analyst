@@ -430,6 +430,27 @@ it("opens published retail readings only for the matching live Census release", 
   expect(ask).not.toHaveBeenCalled();
 });
 
+it("opens prior policy decisions from a live FOMC meeting without spending a question", () => {
+  calendarQuery.value.data = { ...calendar(), is_synthetic: false, economic: [{
+    ...economic("fomc-meeting", "2026-09-09", "FOMC Meeting", "high"), agency: "Federal Reserve", topic: "rates", previous: null,
+  }] };
+  useCalendarView.setState({ kind: "economic" }); render(<CalendarTab />);
+  fireEvent.click(screen.getByRole("button", { name: "Inspect earlier published readings" }));
+  expect(useEconomicReleaseState.getState().family).toBe("fomc");
+  expect(ask).not.toHaveBeenCalled();
+});
+
+it.each([
+  { agency: "Federal Reserve", title: "FOMC Meeting", synthetic: true },
+  { agency: "Another publisher", title: "FOMC Meeting", synthetic: false },
+  { agency: "Federal Reserve", title: "FOMC Meeting Minutes", synthetic: false },
+  { agency: "Federal Reserve", title: "FOMC Press Conference", synthetic: false },
+])("does not treat another event as a published policy decision: %j", ({ agency, title, synthetic }) => {
+  calendarQuery.value.data = { ...calendar(), is_synthetic: synthetic, economic: [{ ...economic("fomc-other", "2026-09-09", title, "high"), agency }] };
+  useCalendarView.setState({ kind: "economic" }); render(<CalendarTab />);
+  expect(screen.queryByRole("button", { name: "Inspect earlier published readings" })).not.toBeInTheDocument();
+});
+
 it.each([
   { agency: "Census", title: "Advance Monthly Sales for Retail and Food Services", synthetic: true },
   { agency: "Other agency", title: "Advance Monthly Sales for Retail and Food Services", synthetic: false },

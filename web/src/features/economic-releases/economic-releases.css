@@ -22,6 +22,8 @@
 .economic-release-history a { color: var(--accent); font-size: 12px; }
 .economic-readings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
 .economic-reading { padding: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; min-width: 0; }
+/* A single policy band uses the available width for its prior source context. */
+.economic-reading:only-child { grid-column: 1 / -1; }
 .economic-reading-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .economic-reading-heading h4 { margin: 0; font-size: 13px; }
 .economic-reading-heading > strong { font-size: 21px; font-variant-numeric: tabular-nums; }

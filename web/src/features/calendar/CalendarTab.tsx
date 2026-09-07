@@ -33,6 +33,8 @@ function publishedReadingFamily(event: EconomicEvent, synthetic: boolean): Relea
     if (/^Employment Situation\b/i.test(event.title)) return "employment";
   }
   if (event.agency === "Census" && /^Advance Monthly Sales for Retail and Food Services\b/i.test(event.title)) return "retail_sales";
+  // Minutes and other Fed releases are separate from the committee decision.
+  if (event.agency === "Federal Reserve" && /^FOMC (?:Meeting|decision)\b/i.test(event.title) && !/minutes/i.test(event.title)) return "fomc";
   if (event.agency === "BEA") {
     if (event.topic === "gdp") return "gdp";
     if (/income.*outlays/i.test(event.title)) return "personal_income";
