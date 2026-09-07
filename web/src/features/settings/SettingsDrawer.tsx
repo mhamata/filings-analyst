@@ -29,7 +29,7 @@ export function SettingsDrawer({ open, onClose }: { open: boolean; onClose: () =
   const { webEnabled, webDefault, setWebEnabled, webTiers, setWebTiers } = useSettingsStore();
   const web = webEnabled ?? webDefault;
   const root = useRef<HTMLElement>(null);
-  useDialogFocus(open, root);
+  useDialogFocus(open, root, onClose);
   if (!open) return null;
   return (
     <aside className="drawer" ref={root} role="dialog" aria-modal="true" aria-label="Settings">

@@ -7,6 +7,7 @@ import { useIngested, useSymbols } from "../../api/queries";
 import { useAppStore } from "../../state/store";
 import { useChatStore } from "../../state/chat";
 import { isTypingTarget } from "../../lib/hotkeys";
+import { hasActiveDialog } from "../settings/useDialogFocus";
 import { matchingCommands, showWorkbench, type WorkspaceCommand } from "./commands";
 import { rankSymbols, topIsConfident, type SymbolMatch } from "./rank";
 
@@ -34,6 +35,7 @@ export function SymbolSearch() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || hasActiveDialog()) return;
       const typing = isTypingTarget(event.target);
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();

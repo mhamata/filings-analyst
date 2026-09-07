@@ -28,9 +28,11 @@ import { HelpOverlay } from "./features/settings/HelpOverlay";
 import { SettingsDrawer } from "./features/settings/SettingsDrawer";
 import { SymbolSearch } from "./features/symbols/SymbolSearch";
 import { bindHotkeys } from "./lib/hotkeys";
+import { navigateTablist } from "./lib/tabs";
 import { isAssistant, useChatStore, type EvidenceTab, type MobilePane } from "./state/chat";
 import { keyChipLabel, useSettingsStore } from "./state/settings";
-import { resolvedTheme, useAppStore, type WorkTab } from "./state/store";
+import { useAppStore, type WorkTab } from "./state/store";
+import { useAppearance } from "./theme/useAppearance";
 
 const MOBILE_PANES: { pane: MobilePane; label: string }[] = [
   { pane: "nav", label: "Navigator" },
@@ -73,11 +75,8 @@ export default function App() {
   const keyChip = useSettingsStore(keyChipLabel);
   const setWebDefault = useSettingsStore((state) => state.setWebDefault);
 
-  useEffect(() => {
-    const root = document.documentElement;
-    root.dataset.theme = resolvedTheme(theme);
-    root.dataset.density = density;
-  }, [theme, density]);
+  // Appearance follows OS changes only while the user selects Follow system.
+  useAppearance(theme, density);
 
   // The runtime decides the key requirement, the session limit and the web
   // background default; the stores take them once the query resolves.
@@ -151,9 +150,9 @@ export default function App() {
         <section className="pane work" aria-label="Workbench">
           {/* A tablist holds tabs only; the actions beside the tabs sit outside it. */}
           <div className="tabs">
-            <div className="tablist" role="tablist" aria-label="Workbench">
+            <div className="tablist" role="tablist" aria-label="Workbench" onKeyDown={(event) => navigateTablist(event, (index) => setWorkTab(WORK_TABS[index].tab))}>
               {/* The initial disabled Search placeholder is replaced by source browsing. */}
-              {WORK_TABS.map(({ tab, label }) => <button key={tab} type="button" role="tab" id={wtabId(tab)} aria-selected={workTab === tab} aria-controls={wtabPanelId(tab)} className={workTab === tab ? "active" : ""} onClick={() => setWorkTab(tab)}>{label}</button>)}
+              {WORK_TABS.map(({ tab, label }) => <button key={tab} type="button" role="tab" id={wtabId(tab)} aria-selected={workTab === tab} aria-controls={wtabPanelId(tab)} tabIndex={workTab === tab ? 0 : -1} className={workTab === tab ? "active" : ""} onClick={() => setWorkTab(tab)}>{label}</button>)}
             </div>
             {workTab === "ask" && <div className="right">
               <button type="button" disabled={!canPrint} title="Print the conversation or save it as a PDF with source references" onClick={printConversation}>Print / PDF</button>
@@ -187,7 +186,7 @@ export default function App() {
         </section>
         <aside className="pane evid" aria-label="Evidence pane">
           <div className="etabs">
-            <div className="tablist" role="tablist" aria-label="Evidence pane">
+            <div className="tablist" role="tablist" aria-label="Evidence pane" onKeyDown={(event) => navigateTablist(event, (index) => setEtab(EVIDENCE_TABS[index].tab))}>
               {EVIDENCE_TABS.map(({ tab, label }) => (
                 <button
                   type="button"
@@ -196,6 +195,7 @@ export default function App() {
                   id={etabId(tab)}
                   aria-selected={etab === tab}
                   aria-controls={etabPanelId(tab)}
+                  tabIndex={etab === tab ? 0 : -1}
                   className={etab === tab ? "active" : ""}
                   onClick={() => setEtab(tab)}
                 >

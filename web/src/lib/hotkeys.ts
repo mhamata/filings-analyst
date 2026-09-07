@@ -1,6 +1,7 @@
 // One keydown handler for the workspace. Cmd/Ctrl+K and "/" stay with the
 // symbol search, which owns its input; everything else is decided here and
 // ignored while the visitor is typing, except Esc, which also blurs.
+import { hasActiveDialog } from "../features/settings/useDialogFocus";
 
 export interface HotkeyActions {
   toggleEvidence: () => void;
@@ -21,7 +22,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 
 /** Returns true when the key was handled. */
 export function handleHotkey(event: KeyboardEvent, actions: HotkeyActions): boolean {
-  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return false;
+  if (event.defaultPrevented || hasActiveDialog() || event.metaKey || event.ctrlKey || event.altKey) return false;
   const typing = isTypingTarget(event.target);
   if (event.key === "Escape") {
     actions.escape();

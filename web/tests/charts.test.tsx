@@ -121,6 +121,19 @@ it("focuses fullscreen controls and returns focus when Escape closes fullscreen"
   expect(screen.getByRole("button", { name: "Fullscreen" })).toHaveFocus();
 });
 
+it("wraps fullscreen focus at the final visible summary while leaving chart arrows available", () => {
+  render(<ChartsTab />);
+  fireEvent.click(screen.getByRole("button", { name: "Fullscreen" }));
+  const exit = screen.getByRole("button", { name: "Exit fullscreen" });
+  fireEvent.keyDown(exit, { key: "Tab", shiftKey: true });
+  const last = screen.getByText("How these chart indicators are calculated");
+  expect(document.activeElement).toBe(last);
+  fireEvent.keyDown(last, { key: "Tab" });
+  expect(document.activeElement).toBe(exit);
+  fireEvent.keyDown(screen.getByRole("group", { name: /AAPL price chart/ }), { key: "Home" });
+  expect(screen.getByRole("slider", { name: "Inspect price bar" })).toHaveValue("0");
+});
+
 it("labels demo prices visibly", () => {
   source.current.data = { ...chart(), is_synthetic: true, source_url: null, markers: [] };
   render(<ChartsTab />);

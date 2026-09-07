@@ -2,6 +2,7 @@
 // names the panel it controls, and the mobile pane buttons say which one is
 // pressed. The data hooks are stubbed; only the shell's structure is under test.
 import { fireEvent, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../src/api/queries", () => {
@@ -28,7 +29,7 @@ import { useAppStore } from "../src/state/store";
 
 beforeEach(() => {
   useChatStore.getState().reset();
-  useAppStore.setState({ evidenceOpen: true, settingsOpen: false, helpOpen: false, workTab: "ask" });
+  useAppStore.setState({ evidenceOpen: true, settingsOpen: false, helpOpen: false, workTab: "ask", theme: "dark" });
 });
 
 describe("workspace shell", () => {
@@ -69,5 +70,56 @@ describe("workspace shell", () => {
     fireEvent.click(screen.getByRole("button", { name: "Evidence" }));
     expect(screen.getByRole("button", { name: "Evidence" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Workbench" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("activates and focuses workbench tabs with arrows, Home and End", () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><App /></QueryClientProvider>);
+    const tabs = within(screen.getByRole("tablist", { name: "Workbench" })).getAllByRole("tab");
+    tabs[0].focus();
+    fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
+    expect([document.activeElement, useAppStore.getState().workTab]).toEqual([tabs[1], "search"]);
+    expect(tabs.filter((tab) => tab.tabIndex === 0)).toEqual([tabs[1]]);
+    fireEvent.keyDown(tabs[1], { key: "End" });
+    expect([document.activeElement, useAppStore.getState().workTab]).toEqual([tabs[8], "grid"]);
+    fireEvent.keyDown(tabs[8], { key: "ArrowRight" });
+    expect(document.activeElement).toBe(tabs[0]);
+    fireEvent.keyDown(tabs[0], { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(tabs[8]);
+    fireEvent.keyDown(tabs[8], { key: "Home" });
+    expect([document.activeElement, useAppStore.getState().workTab]).toEqual([tabs[0], "ask"]);
+  });
+
+  it("moves evidence tab focus in displayed order with one sequential Tab stop", () => {
+    render(<App />);
+    const tabs = within(screen.getByRole("tablist", { name: "Evidence pane" })).getAllByRole("tab");
+    tabs[0].focus();
+    fireEvent.keyDown(tabs[0], { key: "ArrowRight" });
+    expect([document.activeElement, useChatStore.getState().etab]).toEqual([tabs[1], "evidence"]);
+    expect(tabs.filter((tab) => tab.tabIndex === 0)).toEqual([tabs[1]]);
+    fireEvent.keyDown(tabs[1], { key: "End" });
+    expect([document.activeElement, useChatStore.getState().etab]).toEqual([tabs[2], "research"]);
+    fireEvent.keyDown(tabs[2], { key: "Home" });
+    expect(document.activeElement).toBe(tabs[0]);
+    fireEvent.keyDown(tabs[0], { key: "ArrowLeft" });
+    expect(document.activeElement).toBe(tabs[2]);
+  });
+
+  it("suppresses background workspace and command-bar shortcuts until the modal closes", () => {
+    render(<App />);
+    const opener = screen.getByRole("button", { name: "Settings" });
+    opener.focus();
+    fireEvent.click(opener);
+    const close = screen.getByRole("button", { name: "Close settings" });
+    ["T", "D", "E", "N", "2", "?", "/"].forEach((key) => fireEvent.keyDown(close, { key, shiftKey: key === "N" }));
+    fireEvent.keyDown(close, { key: "k", ctrlKey: true });
+    fireEvent.keyDown(close, { key: "k", metaKey: true });
+    expect([useAppStore.getState().theme, useAppStore.getState().workTab, useAppStore.getState().evidenceOpen, useAppStore.getState().helpOpen]).toEqual(["dark", "ask", true, false]);
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(close, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(opener);
+    fireEvent.keyDown(opener, { key: "/" });
+    expect(document.activeElement).toBe(screen.getByRole("combobox", { name: "Search companies by ticker or name" }));
   });
 });

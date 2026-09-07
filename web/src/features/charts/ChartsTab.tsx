@@ -19,25 +19,14 @@ export function ChartWorkspace({ ticker, compact = false }: { ticker: string; co
   const [fullscreen, setFullscreen] = useState(false);
   const [selectedMarker, setSelectedMarker] = useState<ChartMarker | null>(null);
   const root = useRef<HTMLElement>(null);
-  useDialogFocus(fullscreen, root);
+  useDialogFocus(fullscreen, root, () => setFullscreen(false));
   const query = useCharts(ticker, settings.range, settings.interval, settings.adjustment);
   const peer = settings.peer && settings.peer !== ticker ? settings.peer : "";
   const peerQuery = useCharts(peer || ticker, settings.range, settings.interval, settings.adjustment, Boolean(peer));
   useEffect(() => { setPeerText(settings.peer); setPeerError(""); }, [settings.peer]);
   useEffect(() => { setSelectedMarker(null); }, [ticker, settings.range, settings.interval, settings.adjustment]);
-  useEffect(() => {
-    if (!fullscreen) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") { event.preventDefault(); setFullscreen(false); }
-      if (event.key !== "Tab") return;
-      const items = root.current?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), summary, [tabindex="0"]');
-      if (!items?.length) return;
-      if (event.shiftKey && document.activeElement === items[0]) { event.preventDefault(); items[items.length - 1].focus(); }
-      else if (!event.shiftKey && document.activeElement === items[items.length - 1]) { event.preventDefault(); items[0].focus(); }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [fullscreen]);
+  // Fullscreen Escape and Tab behavior belongs to the shared dialog hook, so
+  // hidden chart controls never create a second, competing focus trap.
   const selectRange = (range: ChartRange) => {
     const interval = defaultInterval(range);
     useChartSettings.setState({ range, interval, ...(isIntraday(interval) ? { adjustment: "splits" } : {}) });

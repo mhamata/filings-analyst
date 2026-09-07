@@ -19,7 +19,7 @@ const ROWS: [React.ReactNode, string][] = [
 
 export function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   const root = useRef<HTMLDivElement>(null);
-  useDialogFocus(open, root);
+  useDialogFocus(open, root, onClose);
   if (!open) return null;
   return (
     <div className="overlay" onClick={onClose}>
