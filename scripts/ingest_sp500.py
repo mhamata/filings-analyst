@@ -11,6 +11,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from fa.ingest import default_ingestion_since, ingest_ticker
+from fa.ingestion_jobs import ProviderQuotaExhausted, is_provider_quota_exhausted
 from fa.sp500 import resolve_current_members
 
 
@@ -51,15 +52,24 @@ def main() -> None:
             company_result = ingest_ticker(member.sec_ticker, since=args.since, limit=args.filing_limit)
             result["companies"].append(company_result)
         except Exception as error:  # keep the batch resumable across company failures
+            quota_exhausted = is_provider_quota_exhausted(error)
             result["companies"].append({
                 "ticker": member.sec_ticker,
                 "cik": member.cik,
-                "error": type(error).__name__,
-                "detail": str(error)[:500],
+                "error": "ProviderQuotaExhausted" if quota_exhausted else type(error).__name__,
+                "detail": str(ProviderQuotaExhausted()) if quota_exhausted else str(error)[:500],
             })
+            if quota_exhausted:
+                # Another company uses the same blocked provider account;
+                # preserve its unclaimed filings and remaining attempts.
+                result["stopped_reason"] = "insufficient_quota"
+                break
     result["selected"] = len(selected)
+    result["attempted"] = len(result["companies"])
     result["failed_companies"] = sum("error" in company for company in result["companies"])
     print(json.dumps(result, indent=2, default=str))
+    if result.get("stopped_reason") == "insufficient_quota":
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

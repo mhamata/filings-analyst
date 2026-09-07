@@ -3,10 +3,12 @@ from __future__ import annotations
 
 from dataclasses import replace
 from datetime import date, datetime, timezone
+from types import SimpleNamespace
 
 import pytest
 
 from fa import watcher
+from fa.ingestion_jobs import ProviderQuotaExhausted
 from fa.job_queue import Job, LeaseOwnershipLost
 
 
@@ -680,6 +682,75 @@ class ProcessConnection:
 
     def rollback(self):
         self.rollbacks += 1
+
+
+def test_quota_failure_stops_before_claiming_another_job(monkeypatch, caplog) -> None:
+    claimed = []
+    failed = []
+    monkeypatch.setattr(watcher, "recover_expired_leases", lambda *args, **kwargs: 0)
+
+    def claim(*_args, **_kwargs):
+        claimed.append(3)
+        return _ticker_job()
+
+    def fail(_connection, job, error, *, retryable):
+        failed.append((job.id, type(error).__name__, retryable))
+        return SimpleNamespace(status="dead", error_code=type(error).__name__)
+
+    def quota_failure(*_args, **_kwargs):
+        error = RuntimeError("private request details")
+        error.body = {"error": {"code": "insufficient_quota"}}
+        raise error
+
+    monkeypatch.setattr(watcher, "claim_job", claim)
+    monkeypatch.setattr(watcher, "fail_job", fail)
+    monkeypatch.setattr(watcher, "record_event", lambda *args, **kwargs: None)
+
+    summary = watcher.process_jobs(
+        ProcessConnection(), max_jobs=3, executor=quota_failure,
+        heartbeat_factory=FakeHeartbeat, heartbeat_connect=lambda: object(),
+    )
+
+    assert (claimed, failed) == ([3], [(3, "ProviderQuotaExhausted", False)])
+    assert (summary.jobs_failed, summary.stopped_reason) == (1, "insufficient_quota")
+    assert "private request details" not in caplog.text
+
+
+def test_polling_stops_after_provider_quota_exhaustion(monkeypatch) -> None:
+    passes = []
+    monkeypatch.setattr(watcher, "settings", replace(watcher.settings, watcher_enabled=True))
+    monkeypatch.setattr(watcher, "_install_stop_handlers", lambda *_args: None)
+
+    def stopped_pass(**_kwargs):
+        passes.append(True)
+        raise ProviderQuotaExhausted()
+
+    monkeypatch.setattr(watcher, "run_once", stopped_pass)
+
+    with pytest.raises(SystemExit, match="Provider quota is exhausted"):
+        watcher.main(["--poll"])
+
+    assert passes == [True]
+
+
+def test_quota_stopped_pass_retains_its_completed_and_failed_job_counts(monkeypatch) -> None:
+    connection = ProcessConnection()
+    connection.close = lambda: None
+    execution = watcher.ExecutionSummary(
+        jobs_claimed=2, jobs_succeeded=1, jobs_failed=1,
+        stopped_reason="insufficient_quota",
+    )
+    finished = []
+    monkeypatch.setattr(watcher, "_start_run", lambda *_args, **_kwargs: 7)
+    monkeypatch.setattr(watcher, "discover_filings", lambda *_args, **_kwargs: watcher.DiscoverySummary())
+    monkeypatch.setattr(watcher, "process_jobs", lambda *_args, **_kwargs: execution)
+    monkeypatch.setattr(watcher, "_finish_run", lambda _conn, _run, _discovery, actual, **kwargs: finished.append((actual, kwargs)))
+
+    with pytest.raises(ProviderQuotaExhausted):
+        watcher.run_once(since=date(2026, 8, 1), max_jobs=3, force=True,
+                         connect=lambda: connection, client_factory=lambda: object())
+
+    assert finished == [(execution, {"status": "failed", "error_code": "ProviderQuotaExhausted"})]
 
 
 def test_event_failure_cannot_change_a_completed_job_outcome(

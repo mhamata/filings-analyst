@@ -11,6 +11,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from fa.ingest import default_ingestion_since, ingest_ticker
+from fa.ingestion_jobs import ProviderQuotaExhausted
 
 
 def main() -> None:
@@ -21,7 +22,10 @@ def main() -> None:
     args = parser.parse_args()
     if args.limit is not None and args.limit < 1:
         parser.error("--limit must be at least 1")
-    result = ingest_ticker(args.ticker, since=args.since, limit=args.limit)
+    try:
+        result = ingest_ticker(args.ticker, since=args.since, limit=args.limit)
+    except ProviderQuotaExhausted as error:
+        raise SystemExit(str(error)) from None
     print(json.dumps(result, indent=2, default=str))
 
 

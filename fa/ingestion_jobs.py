@@ -31,6 +31,37 @@ class AttemptState(str, Enum):
     BUSY = "busy"
 
 
+class ProviderQuotaExhausted(RuntimeError):
+    """An operator must restore quota before any more provider work runs."""
+
+    code = "insufficient_quota"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Provider quota is exhausted. Ingestion stopped; restore quota "
+            "and review the selected retry scope before restarting."
+        )
+
+
+def is_provider_quota_exhausted(error: BaseException) -> bool:
+    """Distinguish an account quota block from temporary request throttling."""
+    if isinstance(error, ProviderQuotaExhausted):
+        return True
+    details = [getattr(error, "code", None), getattr(error, "type", None)]
+    body = getattr(error, "body", None)
+    if isinstance(body, dict):
+        details.extend((body.get("code"), body.get("type")))
+        nested = body.get("error")
+        if isinstance(nested, dict):
+            details.extend((nested.get("code"), nested.get("type")))
+    if any(str(value).lower() == "insufficient_quota" for value in details):
+        return True
+    # Older SDK errors retained only text. Match the explicit account-quota
+    # message, not generic "quota" or "rate limit", which can be temporary.
+    message = str(error).lower()
+    return "insufficient_quota" in message or "exceeded your current quota" in message
+
+
 @dataclass(frozen=True)
 class IngestionError:
     error_type: str
@@ -39,6 +70,10 @@ class IngestionError:
 
     @classmethod
     def from_exception(cls, error: Exception) -> "IngestionError":
+        if is_provider_quota_exhausted(error):
+            # A provider-wide account block cannot be repaired by spending
+            # every filing's three retry attempts on the same rejected call.
+            return cls("ProviderQuotaExhausted", str(ProviderQuotaExhausted()), False)
         transient_types = (
             requests.ConnectionError,
             requests.Timeout,

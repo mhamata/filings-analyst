@@ -28,7 +28,9 @@ from fa.ingestion_jobs import (
     AttemptState,
     FilingAttempt,
     IngestionError,
+    ProviderQuotaExhausted,
     company_readiness,
+    is_provider_quota_exhausted,
     mark_filing_failed,
     mark_filing_skipped,
     release_filing_claim,
@@ -331,11 +333,17 @@ def ingest_ticker(ticker: str, since: str | None = None,
                 chunk_total += chunks
                 state = AttemptState.INGESTED if chunks else AttemptState.SKIPPED
                 attempts.append(FilingAttempt(accession, state, chunks=chunks))
-            except Exception as error:  # keep going; preserve retry eligibility
+            except Exception as error:
                 conn.rollback()
-                log.exception("failed %s", accession)
                 structured_error = IngestionError.from_exception(error)
                 mark_filing_failed(conn, accession, structured_error)
+                if is_provider_quota_exhausted(error):
+                    # Stop before claiming other filings: their retry budgets
+                    # cannot repair an account-wide provider quota block.
+                    log.error("filing ingestion stopped accession=%s error_code=%s",
+                              accession, structured_error.error_type)
+                    raise ProviderQuotaExhausted() from None
+                log.exception("failed %s", accession)
                 attempts.append(
                     FilingAttempt(
                         accession,

@@ -22,7 +22,7 @@ from fa import db
 from fa.config import settings
 from fa.edgar_client import EdgarClient
 from fa.ingest import ingest_ticker, register_filing
-from fa.ingestion_jobs import IngestionError
+from fa.ingestion_jobs import IngestionError, ProviderQuotaExhausted, is_provider_quota_exhausted
 from fa.job_queue import (
     DEFAULT_LEASE_SECONDS,
     Job,
@@ -101,6 +101,7 @@ class ExecutionSummary:
     tier2_accessions: int = 0
     expired_jobs_marked_dead: int = 0
     jobs_ownership_lost: int = 0
+    stopped_reason: str | None = None
 
 
 @dataclass(frozen=True)
@@ -785,6 +786,9 @@ def process_jobs(
             )
         except Exception as error:
             connection.rollback()
+            quota_exhausted = is_provider_quota_exhausted(error)
+            if quota_exhausted:
+                error = ProviderQuotaExhausted()
             if heartbeat.ownership_lost:
                 summary.jobs_failed += 1
                 summary.jobs_ownership_lost += 1
@@ -804,6 +808,9 @@ def process_jobs(
                         "error_code": "LeaseOwnershipLost",
                     },
                 )
+                if quota_exhausted:
+                    summary.stopped_reason = "insufficient_quota"
+                    break
                 continue
             error_code = sanitize_error_code(error)
             log.error(
@@ -826,6 +833,12 @@ def process_jobs(
                     "disposition": disposition.status,
                 },
             )
+            if quota_exhausted:
+                # Do not claim another job on a blocked provider account.
+                # The current owned job is durably failed; other jobs retain
+                # their existing lease and attempt state for operator review.
+                summary.stopped_reason = "insufficient_quota"
+                break
         else:
             # Telemetry is deliberately outside the job-failure handler: the
             # durable job is already complete and must never be reverted merely
@@ -945,6 +958,10 @@ def run_once(
             api_key=settings.openai_api_key if api_key is None else api_key,
             heartbeat_connect=connect,
         )
+        if execution.stopped_reason == "insufficient_quota":
+            # Preserve completed/failed job counts before reporting the pass
+            # as stopped. Throwing inside process_jobs would lose its summary.
+            raise ProviderQuotaExhausted()
         _finish_run(
             connection, run_id, discovery, execution, status="succeeded"
         )
@@ -1065,6 +1082,10 @@ def main(argv: Iterable[str] | None = None) -> None:
                 "watcher polling pass failed error_code=%s",
                 sanitize_error_code(error),
             )
+            if is_provider_quota_exhausted(error):
+                # A polling loop must stop too, or its next pass would spend
+                # the retry budgets of the remaining companies.
+                raise SystemExit(str(ProviderQuotaExhausted())) from None
         elapsed = (datetime.now(timezone.utc) - started).total_seconds()
         remaining = max(0.0, args.poll_seconds - elapsed)
         stop.wait(remaining)
