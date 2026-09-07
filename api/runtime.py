@@ -127,7 +127,9 @@ def require_live_backend(service: str = "filing data") -> Any:
 
 
 def require_user_key() -> bool:
-    return os.environ.get("REQUIRE_USER_KEY", "0") == "1"
+    """Same spellings as ``fa.config`` (1/true/yes/on), so the readiness gate
+    and the pipeline never disagree about whether a visitor key is needed."""
+    return environment_flag("REQUIRE_USER_KEY")
 
 
 def question_limit() -> int:

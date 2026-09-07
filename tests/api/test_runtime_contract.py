@@ -192,3 +192,15 @@ def test_filing_urls_are_only_ever_https_sec_links(monkeypatch):
 def test_invalid_app_mode_fails_with_an_actionable_message():
     with pytest.raises(ValueError, match="demo, live, auto"):
         runtime.configured_mode("production")
+
+
+@pytest.mark.parametrize("spelling", ["1", "true", "yes", "on", "TRUE"])
+def test_require_user_key_accepts_the_documented_true_spellings(monkeypatch, spelling):
+    monkeypatch.setenv("REQUIRE_USER_KEY", spelling)
+    assert runtime.require_user_key() is True
+
+
+@pytest.mark.parametrize("spelling", ["0", "false", "no", "off", ""])
+def test_require_user_key_is_off_for_false_spellings(monkeypatch, spelling):
+    monkeypatch.setenv("REQUIRE_USER_KEY", spelling)
+    assert runtime.require_user_key() is False
