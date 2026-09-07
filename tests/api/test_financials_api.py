@@ -14,6 +14,27 @@ from api.services import financials
 from fa import analytics, demo_data, statements
 
 
+@pytest.mark.parametrize("identities", [{"2026-08-02": {"fiscal_year": 2026, "fiscal_quarter": 2,
+    "period_kind": "quarter", "accessions": ["0001397187-26-000127"], "basis": "sec_own_period_focus"}}, {}])
+def test_live_disclosure_tables_reuse_the_statement_identity_snapshot(monkeypatch, identities):
+    class Connection:
+        def execute(self, *args):
+            return self
+
+        def fetchone(self):
+            return ("0131",)
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(financials.db, "connect", Connection)
+    monkeypatch.setattr(financials.facts, "lookup_company", lambda *_: (1397187, "lululemon", "LULU"))
+    monkeypatch.setattr(statements, "build_statements", lambda *_, **__: {"income": {"fiscal_identities": identities}})
+    monkeypatch.setattr(financials, "_disclosure_blocks", lambda *_: [{"n": 1, "text": "source table"}])
+    _, _, blocks = financials._live_tables("LULU")
+    assert blocks[0]["fiscal_identities"] is identities
+
+
 @pytest.fixture
 def apple_tables():
     rows = json.loads((Path(__file__).parents[1] / "fixtures" / "apple_facts.json").read_text())

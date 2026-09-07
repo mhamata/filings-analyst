@@ -13,9 +13,11 @@ computed from them like any other derived fact.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field, field
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Mapping
 
-from fa import fiscal
+from fa import fiscal, fiscal_identity
 
 _SCALE_RE = re.compile(r"\(\s*(?:\$|us\$|usd|dollars|amounts|figures)?\s*in\s+(millions|thousands|billions)\b[^)]*\)|"
                        r"\bin\s+(millions|thousands|billions)\s+of\s+(?:usd|u\.s\.|dollars)", re.IGNORECASE)
@@ -62,6 +64,8 @@ class Table:
     accession: str = ""
     continuation: bool = False         # rows that continue the previous block's table (its header was cut off)
     block: dict = field(default_factory=dict)
+    column_ends: list[str | None] = field(default_factory=list)
+    fiscal_identities: Mapping[str, dict] | None = None
 
     def to_dict(self) -> dict:
         return {"block": self.block_n, "key": self.key, "scale": self.scale_word, "columns": self.columns,
@@ -121,10 +125,8 @@ def _is_header(cells: list[str]) -> bool:
     return numeric == 0 and len(cells) >= 2
 
 
-def _period_label_for(header: str, hint: str, year_end_month: int | None) -> str | None:
-    """A column's period as the filer labels it: "2025" under "years ended
-    September 27" is FY2025; "2026" under "Three Months Ended March 31" is
-    the quarter that ended then."""
+def _legacy_period_label_for(header: str, hint: str, year_end_month: int | None) -> str | None:
+    """Retain the historical year-ending convention for synthetic fixtures only."""
     header = header or ""
     year_match = _YEAR_RE.match(header.strip())
     # The column's own words first ("Three Months Ended March 31, 2026"),
@@ -156,6 +158,117 @@ def _period_label_for(header: str, hint: str, year_end_month: int | None) -> str
     return None
 
 
+def _printed_period(token: str) -> str | None:
+    """An explicit source Q/FY name does not need a calendar inference."""
+    match = re.fullmatch(r"(?:Q([1-4])|([1-4])Q)[- ]?(?:FY\s*)?(20\d{2})", token.strip(), re.I)
+    if match:
+        return f"Q{match[1] or match[2]} {match[3]}"
+    match = re.fullmatch(r"(?:FY|fiscal(?:\s+year)?)[- ]?([\d]{2}|[\d]{4})", token.strip(), re.I)
+    if match:
+        year = int(match[1])
+        return f"FY{year if year > 99 else 2000 + year}"
+    return None
+
+
+def _identity_end(label: str, identities: Mapping[str, dict]) -> str | None:
+    from fa.analytics import parse_label
+    parsed = parse_label(label)
+    if parsed is None:
+        return None
+    year, quarter = parsed
+    matches = [end for end, identity in identities.items()
+               if identity.get("fiscal_year") == year
+               and (identity.get("fiscal_quarter") == quarter if quarter else identity.get("period_kind") == "annual")]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _column_basis(header: str, hint: str) -> str:
+    pattern = r"\b(?:three|six|nine|twelve)\s+months\s+ended\b|\byears?\s+ended\b|\bas (?:of|at)\b"
+    return header if re.search(pattern, header, re.I) else hint or ""
+
+
+def _dated_column_label(header: str, hint: str, end: str, identities: Mapping[str, dict]) -> str:
+    # Explicit instant wording belongs to this column, even beside an annual
+    # heading. Apply the same basis handling to printed ISO and long dates.
+    basis = _column_basis(header, hint)
+    if re.search(r"\bas (?:of|at)\b", basis, re.I):
+        return f"As of {end}"
+    span_match = re.search(r"\b(three|six|nine|twelve)\s+months\s+ended\b", basis, re.I)
+    span = span_match[1].lower() if span_match else None
+    if span == "three":
+        return fiscal_identity.label("quarter", end, identities)
+    if span == "twelve":
+        return fiscal_identity.label("annual", end, identities)
+    if span:
+        quarter = fiscal_identity.label("quarter", end, identities)
+        return (f"{span} months to {quarter}" if quarter.startswith("Q") and not quarter.startswith("Quarter")
+                else f"{span} months ended {end}")
+    if re.search(r"\byears? ended\b", basis, re.I):
+        return fiscal_identity.label("annual", end, identities)
+    return f"As of {end}"
+
+
+def _column_period(header: str, hint: str, year_end_month: int | None,
+                   fiscal_identities: Mapping[str, dict] | None) -> tuple[str | None, str | None]:
+    if fiscal_identities is None:
+        return _legacy_period_label_for(header, hint, year_end_month), None
+    printed = _printed_period(header)
+    if printed:
+        # A printed fiscal name can locate the endpoint of a cumulative or
+        # instant column; it does not erase that column's explicit duration.
+        basis = _column_basis(header, hint)
+        span = re.search(r"\b(three|six|nine|twelve)\s+months\s+ended\b", basis, re.I)
+        period = printed
+        if re.search(r"\bas (?:of|at)\b", basis, re.I):
+            period = f"As of {printed}"
+        elif span and not ((span[1].lower() == "three" and printed.startswith("Q"))
+                          or (span[1].lower() == "twelve" and printed.startswith("FY"))):
+            period = f"{span[1].lower()} months to {printed}"
+        elif not span and re.search(r"\byears? ended\b", basis, re.I) and printed.startswith("Q"):
+            period = f"twelve months to {printed}"
+        return period, _identity_end(printed, fiscal_identities)
+    # A dated column is independent of the containing filing's own report end.
+    # Never attach the current quarter's identity to a comparative table cell.
+    phrase = _PERIOD_PHRASE_RE.search(header) or _PERIOD_PHRASE_RE.search(hint or "")
+    annual = _YEAR_ENDED_RE.search(header) or _YEAR_ENDED_RE.search(hint or "")
+    source_date = re.compile(r"\b(" + "|".join(_MONTHS) + r")\s+(\d{1,2}),?\s+(20\d{2})\b", re.I)
+    dates = source_date.findall(header)
+    if not dates:
+        dates = source_date.findall(hint or "")
+    year_header = _YEAR_RE.fullmatch(header.strip())
+    partial = phrase or annual
+    if year_header and partial and not partial["year"]:
+        dates = [(partial["month"], partial["day"], header.strip())]
+    elif year_header:
+        # A bare comparative year cannot inherit the full date of another
+        # column from surrounding text without a shared printed month/day.
+        return header.strip(), None
+    if len({tuple(value.lower() for value in candidate) for candidate in dates}) == 1:
+        month, day, year = dates[0]
+        try:
+            end = date(int(year), _MONTHS[month.lower()], int(day)).isoformat()
+        except (KeyError, ValueError):
+            return header or None, None
+        return _dated_column_label(header, hint, end, fiscal_identities), end
+    # Explicit ISO dates remain dates; bare years never acquire an invented FY.
+    try:
+        end = date.fromisoformat(header.strip()).isoformat()
+        if end == header.strip():
+            return _dated_column_label(header, hint, end, fiscal_identities), end
+    except ValueError:
+        pass
+    if year_header:
+        return header.strip(), None
+    if _YEAR_RE.fullmatch((hint or "").strip()):
+        return hint.strip(), None
+    return None, None
+
+
+def _period_label_for(header: str, hint: str, year_end_month: int | None,
+                      fiscal_identities: Mapping[str, dict] | None = None) -> str | None:
+    return _column_period(header, hint, year_end_month, fiscal_identities)[0]
+
+
 def _label_is_words(label: str) -> bool:
     """A row label is words: it has a lowercase letter and, footnote marks
     aside, no figure ("Interest expense 33 29 28" is a row read at the wrong
@@ -171,7 +284,8 @@ def _unspace(text: str) -> str:
     return re.sub(r"\b(?:[A-Za-z]\s){2,}[A-Za-z]\b", lambda m: m.group(0).replace(" ", ""), text)
 
 
-def _period_from_flat(token: str, year_end_month: int | None) -> str | None:
+def _period_from_flat(token: str, year_end_month: int | None,
+                      fiscal_identities: Mapping[str, dict] | None = None) -> str | None:
     match = (re.fullmatch(r"Q([1-4])[- ]?(20\d{2})", token.strip(), re.IGNORECASE)
              or re.fullmatch(r"([1-4])Q[- ]?(20\d{2})", token.strip(), re.IGNORECASE))
     if match:
@@ -181,12 +295,13 @@ def _period_from_flat(token: str, year_end_month: int | None) -> str | None:
         year = int(match.group(1))
         return f"FY{year if year > 99 else 2000 + year}"
     if re.fullmatch(r"20\d{2}", token.strip()):
-        return f"FY{token.strip()}"
+        return f"FY{token.strip()}" if fiscal_identities is None else token.strip()
     return None
 
 
 def parse_flat_tables(text: str, block_n: int, year_end_month: int | None = None,
-                      carry: Table | None = None) -> list[Table]:
+                      carry: Table | None = None, *,
+                      fiscal_identities: Mapping[str, dict] | None = None) -> list[Table]:
     """Tables flattened to one line by a PDF conversion: a run of period
     labels is the header, and each row is a label followed by exactly as
     many tokens as there are columns. A passage with rows but no header
@@ -199,11 +314,17 @@ def parse_flat_tables(text: str, block_n: int, year_end_month: int | None = None
         body = flat[header.end():]
         context = _unspace(flat[:header.start()])[-120:].strip()
         scale_word, scale = _scale_in(flat[:header.start()]) or _scale_in(flat) or ("units", 1.0)
-        periods = [_period_from_flat(c, year_end_month) for c in columns]
+        if fiscal_identities is None:
+            periods = [_period_from_flat(c, year_end_month) for c in columns]
+            ends = [None] * len(periods)
+        else:
+            labelled = [_column_period(c, context, year_end_month, fiscal_identities) for c in columns]
+            periods, ends = [pair[0] for pair in labelled], [pair[1] for pair in labelled]
     elif carry is not None and carry.columns:
         columns, body, context = list(carry.columns), flat, carry.context
         scale_word, scale = carry.scale_word, carry.scale
         periods = list(carry.column_periods)
+        ends = list(carry.column_ends)
         continuation = True
     else:
         return []
@@ -232,13 +353,15 @@ def parse_flat_tables(text: str, block_n: int, year_end_month: int | None = None
         rows = rows[1:]               # the first row's label was cut by the passage boundary
     if len(rows) < (1 if continuation else 2):
         return []
-    return [Table(block_n, scale_word, scale, columns, periods, rows, context, continuation=continuation)]
+    return [Table(block_n, scale_word, scale, columns, periods, rows, context, continuation=continuation,
+                  column_ends=ends, fiscal_identities=fiscal_identities)]
 
 
 def parse_tables(text: str, block_n: int, year_end_month: int | None = None,
-                 carry: Table | None = None) -> list[Table]:
+                 carry: Table | None = None, *,
+                 fiscal_identities: Mapping[str, dict] | None = None) -> list[Table]:
     if "|" not in (text or ""):
-        return parse_flat_tables(text, block_n, year_end_month, carry)
+        return parse_flat_tables(text, block_n, year_end_month, carry, fiscal_identities=fiscal_identities)
     lines = [line.rstrip() for line in (text or "").split("\n")]
     tables: list[Table] = []
     i = 0
@@ -249,7 +372,8 @@ def parse_tables(text: str, block_n: int, year_end_month: int | None = None,
         found = _scale_in(line)
         if found:
             scale_word, scale = found
-        if _PERIOD_PHRASE_RE.search(line) or _YEAR_ENDED_RE.search(line):
+        if (_PERIOD_PHRASE_RE.search(line) or _YEAR_ENDED_RE.search(line)
+                or re.search(r"\b(?:three|six|nine|twelve)\s+months\s+ended\b|\byears?\s+ended\b", line, re.I)):
             hint = line.strip()
         if "|" not in line:
             i += 1
@@ -297,14 +421,16 @@ def parse_tables(text: str, block_n: int, year_end_month: int | None = None,
                 if base is carry:
                     tables.append(Table(block_n, base.scale_word if scale_word == "units" else scale_word,
                                         base.scale if scale_word == "units" else scale, list(base.columns),
-                                        list(base.column_periods), body, base.context, continuation=True))
+                                        list(base.column_periods), body, base.context, continuation=True,
+                                        column_ends=list(base.column_ends), fiscal_identities=fiscal_identities))
                 else:
                     base.rows.extend(body)
                 return
             columns, year_hint = _columns_from(header_rows, width)
             table_hint = hint if not year_hint else f"{hint} {year_hint}".strip()
-            periods = [_period_label_for(col, table_hint, year_end_month) for col in columns]
-            tables.append(Table(block_n, scale_word, scale, columns, periods, list(rows), table_hint))
+            identities = [_column_period(col, table_hint, year_end_month, fiscal_identities) for col in columns]
+            tables.append(Table(block_n, scale_word, scale, columns, [value[0] for value in identities], list(rows), table_hint,
+                                column_ends=[value[1] for value in identities], fiscal_identities=fiscal_identities))
 
         for raw in run:
             if raw.startswith("## "):
@@ -374,6 +500,9 @@ def _columns_from(header_rows: list[list[str]], width: int) -> tuple[list[str], 
             columns = years
     elif names and len(names) >= width:
         columns = names[:width]
+    elif len(phrases) >= width:
+        # Complete dated headers need no separate row of years to preserve them.
+        columns = phrases[:width]
     elif names:
         columns = names + [f"column {k + 1}" for k in range(len(names), width)]
     else:
@@ -391,7 +520,7 @@ def facts_from(table: Table, block: dict, company: dict, start: int) -> list[dic
     counter = start
     seen_cells: set[tuple[str, str]] = set()
     for row in table.rows:
-        for column, period, cell, value in zip(table.columns, table.column_periods, row["cells"], row["values"]):
+        for index, (column, period, cell, value) in enumerate(zip(table.columns, table.column_periods, row["cells"], row["values"])):
             if value is None:
                 continue
             if period is None and column.strip().lower() in ("yoy", "qoq", "ttm", "change", "% change"):
@@ -413,11 +542,18 @@ def facts_from(table: Table, block: dict, company: dict, start: int) -> list[dic
                 "accession": block.get("accession"),
                 "form": block.get("form"), "cik": block.get("cik") or company.get("cik"),
                 "ticker": company.get("ticker"), "company": company.get("company"),
-                "end": block.get("period_end") or "", "start": "", "filed": block.get("filing_date") or "",
+                "end": ((table.column_ends[index] or "") if index < len(table.column_ends) and table.fiscal_identities is not None
+                        else "" if table.fiscal_identities is not None else block.get("period_end") or ""),
+                "start": "", "filed": block.get("filing_date") or "",
                 "frame": None, "extracted": True, "derived": False, "tier": 1,
                 "primary_doc": None, "url": block.get("url") or block.get("source_url"),
                 "statement": "table", "scale": table.scale_word,
             })
+            if table.fiscal_identities is not None:
+                out[-1]["fiscal_identities"] = table.fiscal_identities
+            if (_printed_period(column) and _column_period(column, table.context, None,
+                    table.fiscal_identities)[0] == period_label):
+                out[-1]["period_basis"] = "printed_header"
             counter += 1
     return out
 
@@ -478,10 +614,12 @@ def derived_from(table: Table, facts: list[dict], start: int) -> list[dict]:
                     counter += 1
         # growth of the latest period against a year earlier, else the
         # period before it, whatever order the columns come in
-        periods = [(c, p) for c, p in zip(table.columns, table.column_periods) if p]
+        periods = _comparable_columns(table) if table.fiscal_identities is not None else [
+            (c, p) for c, p in zip(table.columns, table.column_periods) if p]
         if len(periods) >= 2 and not total_column:
             from fa.analytics import parse_label, year_ago_label
-            ordered = sorted(periods, key=lambda cp: (parse_label(cp[1]) or (0, 0))[0] * 10 + ((parse_label(cp[1]) or (0, None))[1] or 0))
+            ordered = periods if table.fiscal_identities is not None else sorted(
+                periods, key=lambda cp: (parse_label(cp[1]) or (0, 0))[0] * 10 + ((parse_label(cp[1]) or (0, None))[1] or 0))
             later_col, later_p = ordered[-1]
             base = year_ago_label(later_p)
             earlier_col, earlier_p = next(((c, p) for c, p in ordered if p == base), ordered[-2])
@@ -501,7 +639,39 @@ def derived_from(table: Table, facts: list[dict], start: int) -> list[dict]:
     gap = _adjusted_gap(table, by_cell, counter)
     if gap:
         out.append(gap)
+    _inherit_table_periods(out, facts)
     return out
+
+
+def _printed_duration_basis(label: str) -> str | None:
+    if _printed_period(label):
+        return "quarter" if label.startswith("Q") else "annual"
+    match = re.fullmatch(r"(three|six|nine|twelve) months to (.+)", label)
+    if match and _printed_period(match[2]):
+        return match[1] + " months"
+    if label.startswith("As of ") and _printed_period(label[6:]):
+        return "instant"
+    return None
+
+
+def _inherit_table_periods(calculations: list[dict], sources: list[dict]) -> None:
+    """Carry source period proof through supported exact table calculations."""
+    known = {source["evidence_id"]: source for source in sources}
+    for calculation in calculations:
+        inputs = [known[identifier] for identifier in calculation["inputs"] if identifier in known]
+        if not inputs or len(inputs) != len(calculation["inputs"]):
+            continue
+        # Live derived values must retain date-to-fiscal guards even when
+        # their labels came from dates rather than explicit printed Q/FY text.
+        if all("fiscal_identities" in source for source in inputs):
+            maps = [source["fiscal_identities"] for source in inputs]
+            calculation["fiscal_identities"] = maps[0] if all(value == maps[0] for value in maps) else {}
+        period = calculation["period_label"]
+        basis = _printed_duration_basis(period)
+        if (basis and period in {source["period_label"] for source in inputs}
+                and all(source.get("period_basis") == "printed_header"
+                        and _printed_duration_basis(source["period_label"]) == basis for source in inputs)):
+            calculation.update(period_basis="printed_header", extracted=True)
 
 
 _TOTAL_LABELS = ("total", "total net sales", "total revenue", "total revenues", "total net revenue", "total net revenues")
@@ -513,12 +683,50 @@ MAX_TABLE_FINDINGS = 5
 _KEY_ROW_RE = re.compile(r"net sales|revenue|operating income|income from operations|operating profit", re.IGNORECASE)
 
 
+def _comparable_columns(table: Table) -> list[tuple[str, str]]:
+    """Order one printed duration basis without treating unknown labels as FYs.
+
+    A table can place quarter and nine-month values beside the same end date.
+    The old fiscal-label sorter cannot order date fallbacks and may reverse a
+    newest-first table or compare those different durations. Retain one basis,
+    preferring the first printed group, and require unique ordered identities.
+    """
+    from fa.analytics import parse_label
+    groups: dict[tuple[str, str], list[tuple[tuple, str, str]]] = {}
+    for index, (column, label) in enumerate(zip(table.columns, table.column_periods)):
+        if not label:
+            continue
+        parsed = parse_label(label)
+        basis = ("quarter" if parsed and parsed[1] else "annual") if parsed else (
+            "quarter" if label.startswith("Quarter ended ") else "annual" if label.startswith("Year ended ") else
+            label.split(" months ", 1)[0] + " months" if " months " in label else "instant")
+        end = table.column_ends[index] if index < len(table.column_ends) else None
+        if end:
+            ordering, key = "date", (date.fromisoformat(end).toordinal(),)
+        elif parsed:
+            ordering, key = "fiscal", (parsed[0], parsed[1] or 4)
+        elif _YEAR_RE.fullmatch(label):
+            ordering, key, basis = "printed year", (int(label),), "printed year"
+        else:
+            continue
+        groups.setdefault((basis, ordering), []).append((key, column, label))
+    if not groups:
+        return []
+    values = next(iter(groups.values()))
+    if len({key for key, _, _ in values}) != len(values):
+        return []
+    return [(column, label) for _, column, label in sorted(values)]
+
+
 def _latest_column(table: Table) -> tuple[str, str]:
     """The column of the latest period, else the first column."""
     from fa.analytics import parse_label
     periods = [(c, p) for c, p in zip(table.columns, table.column_periods) if p]
     if not periods:
         return table.columns[0], table.columns[0]
+    if table.fiscal_identities is not None:
+        ordered = _comparable_columns(table)
+        return ordered[-1] if ordered else periods[0]
     return max(periods, key=lambda cp: (parse_label(cp[1]) or (0, 0))[0] * 10 + ((parse_label(cp[1]) or (0, None))[1] or 0))
 
 
@@ -763,7 +971,8 @@ def _distinct_findings(findings: list[dict]) -> list[dict]:
     return kept
 
 
-def extract(blocks: list[dict], company: dict, year_end_month: int | None, kind: str) -> dict | None:
+def extract(blocks: list[dict], company: dict, year_end_month: int | None, kind: str, *,
+            fiscal_identities: Mapping[str, dict] | None = None) -> dict | None:
     """Every table in the retrieved passages as facts, derived facts, and
     findings, or None when the passages carry no usable table. Passages are
     read in filing order so a table cut by a passage boundary is rejoined,
@@ -773,7 +982,8 @@ def extract(blocks: list[dict], company: dict, year_end_month: int | None, kind:
     parsed: list[Table] = []
     carry: Table | None = None
     for block in ordered:
-        for table in parse_tables(str(block.get("text") or ""), int(block.get("n") or 0), year_end_month, carry):
+        for table in parse_tables(str(block.get("text") or ""), int(block.get("n") or 0), year_end_month, carry,
+                                  fiscal_identities=block.get("fiscal_identities", fiscal_identities)):
             table.accession = str(block.get("accession") or "")
             if table.continuation:
                 if parsed and parsed[-1].accession == table.accession and parsed[-1].columns == table.columns:
@@ -812,6 +1022,7 @@ def extract(blocks: list[dict], company: dict, year_end_month: int | None, kind:
         if len(tables_out) >= 3:
             break
     across = _shares_of_filing_total(kept, facts_all, derived_start)
+    _inherit_table_periods(across, facts_all)
     derived_all.extend(across)
     for table, facts, derived in kept:
         findings_all.extend(table_findings(table, facts, derived + across, kind))

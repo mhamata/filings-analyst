@@ -71,6 +71,15 @@ def test_cells_use_their_printed_comparative_dates_not_the_filing_report_date():
     assert [period.end for period in table.periods] == ["2026-06-27", "2025-06-28"]
 
 
+def test_live_disclosures_cannot_use_the_synthetic_fiscal_calendar(monkeypatch):
+    def legacy_unavailable(*args):
+        pytest.fail("Live source tables must use printed dates without the legacy calendar")
+
+    monkeypatch.setattr(disclosures.tables, "_legacy_period_label_for", legacy_unavailable)
+    table = _tables(_segment_text())[0]
+    assert [period.end for period in table.periods] == ["2026-06-27", "2025-06-28"]
+
+
 def test_an_explicit_revenue_total_produces_source_closed_shares_and_growth():
     table = _tables(_segment_text())[0]
     cell = table.rows[0].cells[0]

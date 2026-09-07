@@ -76,7 +76,12 @@ def _live_tables(ticker: str) -> tuple[dict, dict[str, dict], list[dict]]:
         year_end = fiscal.fiscal_year_end_month(metadata[0]) if metadata else None
         built = statements.build_statements(conn, int(cik), list(statements.STATEMENTS), HORIZON,
                                              year_end_month=year_end)
-        blocks = _disclosure_blocks(conn, int(cik))
+        # Reuse the same issuer metadata snapshot as the statement cells. An
+        # empty live map means exact dates, never the legacy fixture calendar.
+        identities = next((table["fiscal_identities"] for table in built.values()
+                           if isinstance(table.get("fiscal_identities"), dict)), {})
+        blocks = [{**block, "fiscal_identities": identities}
+                  for block in _disclosure_blocks(conn, int(cik))]
         return {"ticker": ticker, "company": company_name, "cik": int(cik)}, built, blocks
     finally:
         conn.close()

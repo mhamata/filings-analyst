@@ -365,7 +365,10 @@ def _build_tables(ticker: str, company: str, blocks: list[dict], synthetic: bool
         text = _joined(window)
         # No cross-window parser carry: even consecutive filing chunks can hold
         # unrelated tables with identical dimensions and different units.
-        parsed_regions = [(region, parsed) for region in _table_regions(text) for parsed in tables.parse_tables(region, 1)]
+        # This view preserves printed headers and derives its own exact dates.
+        # Live parsing must not introduce synthetic year-ending fiscal labels.
+        parsed_regions = [(region, parsed) for region in _table_regions(text)
+                          for parsed in tables.parse_tables(region, 1, fiscal_identities=None if synthetic else {})]
         for region, parsed in parsed_regions:
             if not parsed.rows or len(parsed.rows) > 80 or len(parsed.columns) > 12:
                 continue
