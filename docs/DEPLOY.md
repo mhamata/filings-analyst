@@ -88,10 +88,11 @@ feed substitution. Changed unsupported source wording/layout also withholds
 readings until reviewed; do not weaken source checks just to fill a card.
 There is no consensus feed or complete historical release archive in this view.
 
-CPI now uses the same shared BLS worker with the fixed
-`https://www.bls.gov/news.release/pdf/cpi.pdf` source. Only the literal CPI or
-Employment source key can select a URL; worker results retain that key and
-cross-source responses are rejected. CPI has the same 45-page/400,000-character
+CPI uses the shared official PDF worker with the fixed
+`https://www.bls.gov/news.release/pdf/cpi.pdf` source. The worker accepts only
+the literal CPI, Employment or Retail source keys; the BLS compatibility
+interface still accepts only its original two sources. Worker results retain
+their key and cross-source responses are rejected. CPI has the same 45-page/400,000-character
 bounds. Four national CPI-U readings retain monthly seasonally adjusted and
 annual unadjusted bases. Table 1 supplies all current rates and prior monthly
 rates; the narrative supplies prior annual rates, with Table 5 corroborating
@@ -100,6 +101,33 @@ and is not silently treated as extracted text. Printed percentages are retained;
 rounded index levels only corroborate compatible unadjusted changes. CPI also
 uses the explicit reference month and real embargo clock, with the same
 transport-only degraded feed fallback and fetched-source failure rules.
+
+Retail Sales uses the fixed Census source
+`https://www.census.gov/retail/marts/www/marts_current.pdf`, the same bounded
+worker and the shared single-PDF admission slot. The combined retail-and-food-
+services total retains native million-dollar precision in full USD; printed
+monthly and annual changes reconcile with the adjusted tables. These are
+nominal monthly sales, not price-adjusted or annualized. The source's reference
+month, publication clock, same-release priors, revision wording and printed
+90% sampling margins remain distinct. Table 3 historical variability statistics
+do not establish this month's dollar confidence interval or revision.
+There is no HTML/feed substitution for a missing or invalid Census PDF.
+Only the current PDF is fetched in production; saved December, January and
+February sources are offline year-rollover fixtures, not a historical service.
+
+The September 7 local image `filings-analyst:retail-qa-20260907` passed all six
+actual PDF snapshots under Linux/Python 3.12.10 with network disabled, a
+read-only root, read-only PDF mounts, and no credentials or database. All 14
+checked backend/source/lock hashes and five web asset hashes matched the final
+workspace. This checks the packaged reader/parser and build; it is not a
+production deployment or acceptance of every future publisher layout.
+
+Treasury schedule reads are limited to the fixed most-recent-refunding index
+and its uniquely linked, same-host policy statement. Both must agree on the
+next announcement date and identify the same current statement publication.
+An unstated future time stays absent even when the previous release has a
+clock. Conflicting, withdrawn or unsupported notices withhold that schedule
+entry; the source supplies neither economic readings nor a recurring rule.
 
 ### How the workspace is served
 

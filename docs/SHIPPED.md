@@ -8,15 +8,23 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 The September 7 full-workspace continuation is recorded in detail in
 [HANDOFF-full-workspace.md](HANDOFF-full-workspace.md), including earlier source,
 calendar, reader, financials, chart, ownership, research and export increments.
-The latest backend passes 3,441 tests (integration directory excluded and one
+The latest backend passes 3,614 tests (integration directory excluded and one
 opt-in corpus-anchor test skipped), with all 165 golden IDs, compilation and
-dependency checks passing. All 834 interface tests, all 57 browser workflows
+dependency checks passing. All 868 interface tests, all 58 browser workflows
 and the current production web build pass; generated API types are current.
 CPI and Employment Situation read official BLS PDFs, reconcile six headline
 readings and supported priors against the dated narrative/tables, and expose
 reference months, embargo times and source provenance. Transport-only feed
 fallbacks are visibly degraded. The source parsers passed independent review,
 and the real live calendar screens visibly match their source readings.
+Census Retail Sales now supplies its printed monthly dollar total, monthly and
+annual changes, prior comparisons and sampling uncertainty. Four actual PDFs
+verify current and December/January/February table layouts. Treasury's next
+refunding date is corroborated by its index and policy statement; an unstated
+future clock remains unverified. The live screens passed visual inspection.
+Reader sentence selection preserves exact source offsets through Ask/Pin/Copy;
+Search highlights submitted literal terms, and individual Changes questions
+retain both exact filing identities, including one-sided heading matches.
 Completed answers now copy/save full reports and source dependencies; saved
 research reopens independently of a cleared conversation, and Report retains
 the selected company's latest verified report without another request.
@@ -27,12 +35,14 @@ All 581 LULU statement cells preserve their complete values, dates and source
 fields. Independent source/table/query reviews passed. See the
 [fiscal identity audit](FISCAL-IDENTITY-2026-09-07.md).
 
-The current local image `filings-analyst:bls-answers-qa-20260907` builds and
-extracts/parses the exact official 38-page CPI and 39-page Employment PDFs under
+The current local image `filings-analyst:retail-qa-20260907` builds and
+extracts/parses the exact official 38-page CPI, 39-page Employment and four
+seven-page Retail PDFs under
 Python 3.12.10 with network disabled, a read-only filesystem and source mounts.
-Its 11 checked backend/source/lock hashes and all five built web assets match
-the final workspace. The complete browser suite includes the two new saved
-report workflows; clipboard capture and questions use isolated demo contexts.
+Its 14 checked backend/source/lock hashes and all five built web assets match
+the final workspace. The complete browser suite includes saved report reuse
+and sentence/wording research; clipboard capture and questions use isolated
+demo contexts. The packaged check is local and offline, not a deployment.
 The ninth checkpoint separately
 passed 10 disposable-database tests and 30 read-only corpus-anchor checks; those
 checks were not rerun after subsequent changes. The fiscal correction adds no
@@ -46,6 +56,9 @@ was not retrieved. No broader recovery or generation was run.
 
 | Date | Commit | Unit | Evidence |
 |---|---|---|---|
+| 2026-09-07 | `898c1c7`, `a96fa88`, `1388cf3` | Verified Census Retail Sales readings | Shared bounded agency reader; exact adjusted monthly totals, printed changes, same-release priors and uncertainty; four actual layouts, independent source review, live API/UI and six-PDF Linux package check pass |
+| 2026-09-07 | `b9f30b3` | Sentence selection, literal Search highlights and per-change questions | Original text/source offsets and saved pins survive company changes; both exact filings retained for wording questions; keyboard behavior, safe highlights and wide/phone browser acceptance pass |
+| 2026-09-07 | `ab22f22` | Verified next Treasury refunding date | Fixed index and its uniquely linked policy statement agree on November 4, 2026; future release clock remains absent, medium importance is editorial; conflicts/withdrawals are rejected; ordinary live source and calendar screen pass |
 | 2026-09-07 | `87373cb` | Complete answer snapshots and retained reports | Copy/save retains full report values, tables, notes and source dependencies; company ownership, storage failures, ambiguous evidence and synthetic-only reset are covered; independent review, compact saved tables and both clear/reload browser workflows pass |
 | 2026-09-07 | `a5065bf`, `2fcc00e`, `9f965a7` | Verified full CPI release readings | Official PDF binds four current/prior changes, SA/NSA and month/year/embargo identity; shared bounded BLS reader, transport-only feed fallback, independent adversarial review, real live UI and packaged two-PDF check pass |
 | 2026-09-07 | `d2173a6`, `ee15f45` | Verified Employment Situation readings | Official PDF binds monthly payroll jobs, unemployment-rate level, explicit reference month/year, embargo and prior revisions; isolated reader, transport-only degraded feed fallback, source-shaped adversarial checks and real calendar view passed |
