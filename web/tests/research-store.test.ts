@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createResearchPin, createResearchStore, normalizeCitation, NOTE_PREFIX, PIN_PREFIX, useResearchStore, type ResearchPin } from "../src/features/research/store";
 import { researchMemo } from "../src/features/research/export";
 import type { Citation } from "../src/api/answers";
@@ -19,6 +19,102 @@ const pin = (ticker = "AAPL"): ResearchPin => createResearchPin(fact("F1", ticke
 const noteRecord = (ticker: string, text: string) => JSON.stringify({ version: 2, ticker, text, revision: crypto.randomUUID() });
 
 beforeEach(() => { vi.restoreAllMocks(); localStorage.clear(); });
+afterEach(() => { vi.useRealTimers(); });
+
+describe("note save timestamps", () => {
+  const firstSave = "2026-09-07T18:00:00.000Z";
+  const laterSave = "2026-09-07T19:00:00.000Z";
+  const savedRecord = (text: string, savedAt: string) => JSON.stringify({ version: 2, ticker: "AAPL", text, revision: crypto.randomUUID(), savedAt });
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(firstSave); });
+
+  it("persists and reloads the successful save time for the same company", () => {
+    const storage = memoryStorage(), store = createResearchStore(() => storage);
+    store.getState().setNote("AAPL", "Saved research");
+    expect([JSON.parse(storage.getItem(NOTE_PREFIX + "AAPL")!).savedAt,
+      createResearchStore(() => storage).getState().noteSavedAt.AAPL, store.getState().unsavedNotes.AAPL]).toEqual([firstSave, firstSave, undefined]);
+  });
+  it("keeps legacy note timestamps unknown without writing a migration", () => {
+    const storage = memoryStorage();
+    storage.setItem("fa-research-v1", JSON.stringify({ notes: { AAPL: "Legacy Apple" }, pins: [] }));
+    const oldRecord = noteRecord("MSFT", "Existing Microsoft"); storage.setItem(NOTE_PREFIX + "MSFT", oldRecord);
+    const state = createResearchStore(() => storage).getState();
+    expect([state.noteSavedAt, storage.getItem(NOTE_PREFIX + "AAPL"), storage.getItem(NOTE_PREFIX + "MSFT")]).toEqual([
+      { AAPL: null, MSFT: null }, null, oldRecord,
+    ]);
+  });
+  it("does not assign a save time to a failed first write and timestamps its successful retry", () => {
+    const storage = memoryStorage(), store = createResearchStore(() => storage);
+    const write = vi.spyOn(storage, "setItem").mockImplementation(() => { throw new Error("Storage full"); });
+    store.getState().setNote("AAPL", "Pending research");
+    expect([store.getState().noteSavedAt.AAPL, store.getState().unsavedNotes.AAPL]).toEqual([undefined, true]);
+    write.mockRestore(); vi.setSystemTime(laterSave); store.getState().retryPersistence();
+    expect([store.getState().noteSavedAt.AAPL, store.getState().unsavedNotes.AAPL, store.getState().notes.AAPL]).toEqual([laterSave, undefined, "Pending research"]);
+  });
+  it("retains the last successful timestamp through a failed edit and hydration", () => {
+    const storage = memoryStorage(), store = createResearchStore(() => storage);
+    store.getState().setNote("AAPL", "Saved research"); vi.setSystemTime(laterSave);
+    vi.spyOn(storage, "setItem").mockImplementation(() => { throw new Error("Storage full"); });
+    store.getState().setNote("AAPL", "Unsaved addition"); store.getState().hydrate();
+    expect([store.getState().noteSavedAt.AAPL, store.getState().unsavedNotes.AAPL, store.getState().notes.AAPL]).toEqual([firstSave, true, "Unsaved addition"]);
+  });
+  it("adopts the actual selected saved version time when resolving a conflict", () => {
+    const storage = memoryStorage(), store = createResearchStore(() => storage);
+    store.getState().setNote("AAPL", "My text"); storage.setItem(NOTE_PREFIX + "AAPL", savedRecord("Other version", laterSave)); store.getState().hydrate();
+    expect([store.getState().noteSavedAt.AAPL, store.getState().unsavedNotes.AAPL]).toEqual([firstSave, true]);
+    store.getState().resolveNoteConflict("AAPL", "use-saved");
+    expect([store.getState().noteSavedAt.AAPL, store.getState().unsavedNotes.AAPL, store.getState().noteConflicts.AAPL]).toEqual([laterSave, undefined, undefined]);
+  });
+  it("does not timestamp a failed keep-local conflict write", () => {
+    const storage = memoryStorage(), store = createResearchStore(() => storage);
+    store.getState().setNote("AAPL", "My text"); storage.setItem(NOTE_PREFIX + "AAPL", savedRecord("Other version", laterSave)); store.getState().hydrate();
+    vi.spyOn(storage, "setItem").mockImplementation(() => { throw new Error("Storage full"); });
+    vi.setSystemTime(laterSave); store.getState().resolveNoteConflict("AAPL", "keep-local");
+    expect([store.getState().noteSavedAt.AAPL, store.getState().unsavedNotes.AAPL, store.getState().notes.AAPL]).toEqual([firstSave, true, "My text"]);
+  });
+  it("clears a pending conflict when a readable saved record already contains the local text", () => {
+    const storage = memoryStorage(), store = createResearchStore(() => storage);
+    store.getState().setNote("AAPL", "My text"); storage.setItem(NOTE_PREFIX + "AAPL", savedRecord("Other version", laterSave)); store.getState().hydrate();
+    storage.setItem(NOTE_PREFIX + "AAPL", savedRecord("My text", laterSave)); store.getState().hydrate();
+    expect([store.getState().noteSavedAt.AAPL, store.getState().unsavedNotes.AAPL, store.getState().noteConflicts.AAPL]).toEqual([laterSave, undefined, undefined]);
+  });
+  it("keeps each company's save time through unrelated writes from another tab", () => {
+    const storage = memoryStorage(), first = createResearchStore(() => storage), second = createResearchStore(() => storage);
+    first.getState().setNote("AAPL", "Apple"); vi.setSystemTime(laterSave); second.getState().setNote("MSFT", "Microsoft"); first.getState().hydrate();
+    expect(first.getState().noteSavedAt).toEqual({ AAPL: firstSave, MSFT: laterSave });
+  });
+  it("marks an unreadable saved note unconfirmed without overwriting its record or known local text", () => {
+    const storage = memoryStorage(), store = createResearchStore(() => storage);
+    store.getState().setNote("AAPL", "Last known saved text"); storage.setItem(NOTE_PREFIX + "AAPL", "{unreadable");
+    const write = vi.spyOn(storage, "setItem"); store.getState().hydrate(); store.getState().retryPersistence();
+    expect([store.getState().notes.AAPL, store.getState().noteSavedAt.AAPL, store.getState().unconfirmedNotes.AAPL,
+      store.getState().unsavedNotes.AAPL, storage.getItem(NOTE_PREFIX + "AAPL"), write.mock.calls.length]).toEqual([
+      "Last known saved text", firstSave, true, undefined, "{unreadable", 0,
+    ]);
+  });
+  it("clears unavailable status only after confirming the restored note record", () => {
+    const storage = memoryStorage(), store = createResearchStore(() => storage);
+    store.getState().setNote("AAPL", "Saved text"); const original = storage.getItem(NOTE_PREFIX + "AAPL")!;
+    storage.setItem(NOTE_PREFIX + "AAPL", "{unreadable"); store.getState().hydrate();
+    storage.setItem(NOTE_PREFIX + "AAPL", original); const write = vi.spyOn(storage, "setItem"); store.getState().hydrate();
+    expect([store.getState().unconfirmedNotes.AAPL, store.getState().noteSavedAt.AAPL, write.mock.calls.length]).toEqual([undefined, firstSave, 0]);
+  });
+  it("keeps readable notes confirmed when an unrelated pin record is malformed", () => {
+    const storage = memoryStorage(), store = createResearchStore(() => storage);
+    store.getState().setNote("AAPL", "Saved text"); storage.setItem(PIN_PREFIX + "bad-pin", "{unreadable"); store.getState().hydrate();
+    expect([store.getState().unconfirmedNotes.AAPL, Boolean(store.getState().storageError)]).toEqual([undefined, true]);
+  });
+  it("keeps readable legacy notes confirmed when only a legacy pin is malformed", () => {
+    const storage = memoryStorage(); storage.setItem("fa-research-v1", JSON.stringify({ notes: { AAPL: "Legacy text" }, pins: [{ invalid: true }] }));
+    const state = createResearchStore(() => storage).getState();
+    expect([state.notes.AAPL, state.unconfirmedNotes.AAPL, Boolean(state.storageError)]).toEqual(["Legacy text", undefined, true]);
+  });
+  it("preserves the prior timestamp but marks confirmation unavailable when reading storage fails", () => {
+    const storage = memoryStorage(), store = createResearchStore(() => storage);
+    store.getState().setNote("AAPL", "Saved text"); vi.spyOn(storage, "getItem").mockImplementation(() => { throw new Error("Storage denied"); });
+    store.getState().hydrate();
+    expect([store.getState().notes.AAPL, store.getState().noteSavedAt.AAPL, store.getState().unconfirmedNotes.AAPL]).toEqual(["Saved text", firstSave, true]);
+  });
+});
 
 describe("research persistence", () => {
   it("keeps unrelated company notes when two tabs write from stale snapshots", () => {

@@ -51,6 +51,9 @@ export interface ResearchPin {
 interface ResearchData { notes: Record<string, string>; pins: ResearchPin[] }
 export interface NoteConflict { localText: string; savedText: string }
 interface ResearchState extends ResearchData {
+  noteSavedAt: Record<string, string | null>;
+  unsavedNotes: Record<string, boolean>;
+  unconfirmedNotes: Record<string, boolean>;
   storageError: string | null;
   noteConflicts: Record<string, NoteConflict>;
   setNote: (ticker: string, text: string) => void;
@@ -86,14 +89,17 @@ function normalizePin(value: unknown): ResearchPin | null {
     bundle: { id: value.id, ticker: value.ticker, title: bundle.title, is_synthetic: bundle.is_synthetic, citations: valid } };
 }
 
-type NoteRecord = { version: 2; ticker: string; text: string; revision: string };
+// The optional timestamp keeps existing v2/legacy records readable. It becomes
+// current only after the complete note record was successfully written.
+type NoteRecord = { version: 2; ticker: string; text: string; revision: string; savedAt?: string };
 type PinRecord = { version: 2; id: string; pin: ResearchPin } | { version: 2; id: string; deleted: true };
-interface Snapshot extends ResearchData { rawNotes: Map<string, string | null>; invalidKeys: Set<string>; error: string | null; readable: boolean }
+interface Snapshot extends ResearchData { noteSavedAt: Record<string, string | null>; rawNotes: Map<string, string | null>; invalidKeys: Set<string>; error: string | null; readable: boolean }
 
 function parseNote(raw: string | null, ticker: string): NoteRecord | null {
   if (raw === null) return null;
   const value: unknown = JSON.parse(raw);
   if (!isObject(value) || value.version !== 2 || value.ticker !== ticker || typeof value.text !== "string" || value.text.length > NOTE_LIMIT || typeof value.revision !== "string") throw new Error("Invalid saved note");
+  if (value.savedAt !== undefined && (typeof value.savedAt !== "string" || !Number.isFinite(Date.parse(value.savedAt)))) throw new Error("Invalid saved note timestamp");
   return value as NoteRecord;
 }
 function parsePin(raw: string | null, id: string): PinRecord | null {
@@ -107,7 +113,7 @@ function parsePin(raw: string | null, id: string): PinRecord | null {
 }
 
 function readSnapshot(storage: () => Storage): Snapshot {
-  const snapshot: Snapshot = { notes: {}, pins: [], rawNotes: new Map(), invalidKeys: new Set(), error: null, readable: true };
+  const snapshot: Snapshot = { notes: {}, pins: [], noteSavedAt: {}, rawNotes: new Map(), invalidKeys: new Set(), error: null, readable: true };
   const invalid = (key: string) => { snapshot.invalidKeys.add(key); snapshot.error = recoveryWarning; };
   try {
     const saved = storage();
@@ -117,7 +123,9 @@ function readSnapshot(storage: () => Storage): Snapshot {
         const legacy: unknown = JSON.parse(legacyRaw);
         if (!isObject(legacy) || !isObject(legacy.notes) || !Array.isArray(legacy.pins)) throw new Error("Invalid legacy research");
         for (const [ticker, note] of Object.entries(legacy.notes)) {
-          if (tickerPattern.test(ticker) && typeof note === "string" && note.length <= NOTE_LIMIT) snapshot.notes[ticker] = note;
+          if (tickerPattern.test(ticker) && typeof note === "string" && note.length <= NOTE_LIMIT) {
+            snapshot.notes[ticker] = note; snapshot.noteSavedAt[ticker] = null;
+          }
           else invalid(LEGACY_KEY);
         }
         for (const candidate of legacy.pins) { const pin = normalizePin(candidate); if (pin) snapshot.pins.push(pin); else invalid(LEGACY_KEY); }
@@ -134,7 +142,7 @@ function readSnapshot(storage: () => Storage): Snapshot {
           const raw = saved.getItem(key);
           const record = parseNote(raw, ticker);
           snapshot.rawNotes.set(ticker, raw);
-          if (record) snapshot.notes[ticker] = record.text;
+          if (record) { snapshot.notes[ticker] = record.text; snapshot.noteSavedAt[ticker] = record.savedAt ?? null; }
         } catch { invalid(key); }
       } else if (key.startsWith(PIN_PREFIX)) {
         const id = key.slice(PIN_PREFIX.length);
@@ -145,6 +153,16 @@ function readSnapshot(storage: () => Storage): Snapshot {
     snapshot.pins = [...pins.values()];
   } catch { snapshot.readable = false; snapshot.error = storageWarning; }
   return snapshot;
+}
+
+function unconfirmedNoteRecords(snapshot: Snapshot, knownNotes: Record<string, string>): Record<string, boolean> {
+  // A failed confirmation is distinct from an unsaved edit. Unrelated pin
+  // errors must not change the save status of a readable company note.
+  const tickers = new Set([...Object.keys(knownNotes), ...[...snapshot.invalidKeys]
+    .filter((key) => key.startsWith(NOTE_PREFIX)).map((key) => key.slice(NOTE_PREFIX.length))]);
+  return Object.fromEntries([...tickers].filter((ticker) => !snapshot.readable
+    || snapshot.invalidKeys.has(NOTE_PREFIX + ticker)
+    || snapshot.invalidKeys.has(LEGACY_KEY) && !snapshot.rawNotes.has(ticker) && !(ticker in snapshot.notes)).map((ticker) => [ticker, true]));
 }
 
 /** The factory keeps independent tab state testable without sharing a cache. */
@@ -160,27 +178,36 @@ export function createResearchStore(storage: () => Storage = () => localStorage)
       const conflicts = patch.noteConflicts ?? get().noteConflicts;
       const conflictText = Object.keys(conflicts).length ? `${Object.keys(conflicts).join(", ")} notes changed in another tab. Your local edits are preserved; choose which version to keep.` : "";
       const messages = [...new Set([...issues.values(), conflictText].filter(Boolean))];
-      set({ ...patch, storageError: messages.join(" ") || null });
+      set({ ...patch, unsavedNotes: Object.fromEntries([...pendingNotes.keys()].map((ticker) => [ticker, true])), storageError: messages.join(" ") || null });
     };
     const saveNote = (ticker: string, force = false) => {
       const text = pendingNotes.get(ticker);
       if (text === undefined || !force && get().noteConflicts[ticker]) return;
       const key = NOTE_PREFIX + ticker;
+      let confirmedRecords: Record<string, boolean> | null = null;
       try {
         const saved = storage();
         const currentRaw = saved.getItem(key);
         let current: NoteRecord | null;
-        try { current = parseNote(currentRaw, ticker); } catch { issues.set(key, recoveryWarning); publish(); return; }
-        if (!force && currentRaw !== (snapshot.rawNotes.get(ticker) ?? null) && current?.text !== text) {
-          publish({ noteConflicts: { ...get().noteConflicts, [ticker]: { localText: text, savedText: current?.text ?? "" } } }); return;
+        try { current = parseNote(currentRaw, ticker); } catch {
+          issues.set(key, recoveryWarning); publish({ unconfirmedNotes: { ...get().unconfirmedNotes, [ticker]: true } }); return;
         }
-        const raw = JSON.stringify({ version: 2, ticker, text, revision: crypto.randomUUID() } satisfies NoteRecord);
+        confirmedRecords = { ...get().unconfirmedNotes }; delete confirmedRecords[ticker];
+        if (!force && currentRaw !== (snapshot.rawNotes.get(ticker) ?? null) && current?.text !== text) {
+          publish({ unconfirmedNotes: confirmedRecords, noteConflicts: { ...get().noteConflicts, [ticker]: { localText: text, savedText: current?.text ?? "" } } }); return;
+        }
+        const savedAt = new Date().toISOString();
+        const raw = JSON.stringify({ version: 2, ticker, text, revision: crypto.randomUUID(), savedAt } satisfies NoteRecord);
         saved.setItem(key, raw);
         snapshot.rawNotes.set(ticker, raw); snapshot.notes[ticker] = text;
+        snapshot.noteSavedAt[ticker] = savedAt;
         pendingNotes.delete(ticker); issues.delete(key);
         if (snapshot.readable && !snapshot.invalidKeys.size) issues.delete("read");
-        publish();
-      } catch { issues.set(key, storageWarning); publish(); }
+        publish({ noteSavedAt: { ...get().noteSavedAt, [ticker]: savedAt }, unconfirmedNotes: confirmedRecords });
+      } catch {
+        issues.set(key, storageWarning);
+        publish({ unconfirmedNotes: confirmedRecords ?? { ...get().unconfirmedNotes, [ticker]: true } });
+      }
     };
     const savePin = (id: string) => {
       const record = pendingPins.get(id);
@@ -199,28 +226,43 @@ export function createResearchStore(storage: () => Storage = () => localStorage)
     const hydrate = () => {
       const incoming = readSnapshot(storage);
       if (incoming.error) issues.set("read", incoming.error); else issues.delete("read");
-      if (!incoming.readable) { publish(); return; }
+      if (!incoming.readable) {
+        publish({ unconfirmedNotes: unconfirmedNoteRecords(incoming, get().notes) }); return;
+      }
       const notes = { ...incoming.notes };
+      const noteSavedAt = { ...incoming.noteSavedAt };
       const conflicts = { ...get().noteConflicts };
       for (const ticker of new Set([...editedNotes, ...pendingNotes.keys()])) {
         const local = get().notes[ticker] ?? "";
         const rawChanged = (incoming.rawNotes.get(ticker) ?? null) !== (snapshot.rawNotes.get(ticker) ?? null);
-        if (rawChanged && (incoming.notes[ticker] ?? "") !== local && !incoming.invalidKeys.has(NOTE_PREFIX + ticker)) {
+        if (incoming.notes[ticker] === local && !incoming.invalidKeys.has(NOTE_PREFIX + ticker)) {
+          // Another successful write may already have saved this exact text.
+          // Adopt its actual timestamp without inventing a new save event.
+          pendingNotes.delete(ticker); delete conflicts[ticker]; issues.delete(NOTE_PREFIX + ticker);
+        } else if (rawChanged && (incoming.notes[ticker] ?? "") !== local && !incoming.invalidKeys.has(NOTE_PREFIX + ticker)) {
           conflicts[ticker] = { localText: local, savedText: incoming.notes[ticker] ?? "" }; pendingNotes.set(ticker, local);
         }
-        if (pendingNotes.has(ticker) || conflicts[ticker] || incoming.invalidKeys.has(NOTE_PREFIX + ticker)) notes[ticker] = local;
+        if (pendingNotes.has(ticker) || conflicts[ticker] || incoming.invalidKeys.has(NOTE_PREFIX + ticker)) {
+          notes[ticker] = local; noteSavedAt[ticker] = get().noteSavedAt[ticker] ?? null;
+        }
       }
       for (const key of incoming.invalidKeys) if (key.startsWith(NOTE_PREFIX)) {
-        const ticker = key.slice(NOTE_PREFIX.length); if (get().notes[ticker] !== undefined) notes[ticker] = get().notes[ticker];
+        const ticker = key.slice(NOTE_PREFIX.length); if (get().notes[ticker] !== undefined) {
+          notes[ticker] = get().notes[ticker]; noteSavedAt[ticker] = get().noteSavedAt[ticker] ?? null;
+        }
       }
-      if (incoming.invalidKeys.has(LEGACY_KEY)) for (const [ticker, note] of Object.entries(get().notes)) if (!(ticker in notes)) notes[ticker] = note;
+      if (incoming.invalidKeys.has(LEGACY_KEY)) for (const [ticker, note] of Object.entries(get().notes)) if (!(ticker in notes)) {
+        notes[ticker] = note; noteSavedAt[ticker] = get().noteSavedAt[ticker] ?? null;
+      }
       const pins = new Map(incoming.pins.map((pin) => [pin.id, pin]));
       for (const record of pendingPins.values()) { if ("deleted" in record) pins.delete(record.id); else pins.set(record.id, record.pin); }
       snapshot = incoming;
-      publish({ notes, pins: [...pins.values()], noteConflicts: conflicts });
+      publish({ notes, noteSavedAt, pins: [...pins.values()], noteConflicts: conflicts,
+        unconfirmedNotes: unconfirmedNoteRecords(incoming, notes) });
     };
     return {
-      notes: snapshot.notes, pins: snapshot.pins, storageError: snapshot.error, noteConflicts: {},
+      notes: snapshot.notes, pins: snapshot.pins, noteSavedAt: snapshot.noteSavedAt, unsavedNotes: {},
+      unconfirmedNotes: unconfirmedNoteRecords(snapshot, snapshot.notes), storageError: snapshot.error, noteConflicts: {},
       setNote: (ticker, text) => {
         if (!tickerPattern.test(ticker)) { issues.set("identity", "This company identity cannot be saved."); publish(); return; }
         const bounded = text.slice(0, NOTE_LIMIT);
@@ -251,14 +293,18 @@ export function createResearchStore(storage: () => Storage = () => localStorage)
           // Re-read at resolution time so a third edit cannot be mistaken for the shown version.
           const incoming = readSnapshot(storage);
           if (!incoming.readable || incoming.invalidKeys.has(NOTE_PREFIX + ticker) || incoming.invalidKeys.has(LEGACY_KEY) && !incoming.rawNotes.has(ticker)) {
-            issues.set("read", incoming.error ?? recoveryWarning); publish(); return;
+            issues.set("read", incoming.error ?? recoveryWarning);
+            publish({ unconfirmedNotes: { ...get().unconfirmedNotes, [ticker]: true } }); return;
           }
           if (incoming.error) issues.set("read", incoming.error); else issues.delete("read");
           snapshot.rawNotes.set(ticker, incoming.rawNotes.get(ticker) ?? null);
           const savedText = incoming.notes[ticker] ?? "";
+          snapshot.notes[ticker] = savedText;
+          snapshot.noteSavedAt[ticker] = incoming.noteSavedAt[ticker] ?? null;
           pendingNotes.delete(ticker); editedNotes.delete(ticker); issues.delete(NOTE_PREFIX + ticker);
           const conflicts = { ...get().noteConflicts }; delete conflicts[ticker];
-          publish({ notes: { ...get().notes, [ticker]: savedText }, noteConflicts: conflicts });
+          const unconfirmedNotes = { ...get().unconfirmedNotes }; delete unconfirmedNotes[ticker];
+          publish({ notes: { ...get().notes, [ticker]: savedText }, noteSavedAt: { ...get().noteSavedAt, [ticker]: incoming.noteSavedAt[ticker] ?? null }, noteConflicts: conflicts, unconfirmedNotes });
         } else {
           const conflicts = { ...get().noteConflicts }; delete conflicts[ticker]; publish({ noteConflicts: conflicts }); saveNote(ticker, true);
         }

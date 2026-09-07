@@ -8,9 +8,15 @@ import "./research.css";
 
 export function ResearchPane() {
   const ticker = useAppStore((state) => state.ticker);
-  const { notes, pins, storageError, noteConflicts, setNote, removePin, resolveNoteConflict, retryPersistence } = useResearchStore();
+  const { notes, pins, noteSavedAt, unsavedNotes, unconfirmedNotes, storageError, noteConflicts, setNote, removePin, resolveNoteConflict, retryPersistence } = useResearchStore();
   const [notice, setNotice] = useState<string | null>(null);
   const note = notes[ticker] ?? "";
+  const savedAt = noteSavedAt[ticker];
+  const saveStatus = unconfirmedNotes[ticker] ? "Save status unavailable"
+    : noteConflicts[ticker] ? "Unsaved changes · Conflict with another tab"
+    : unsavedNotes[ticker] ? "Unsaved changes in this tab"
+    : ticker in notes ? "Saved in this browser"
+    : storageError ? "Save status unavailable" : "No saved note yet";
   const companyPins = pins.filter((pin) => pin.ticker === ticker);
   const exportMemo = () => {
     try { downloadMemo(ticker, researchMemo(ticker, note, companyPins)); setNotice("Research memo downloaded with source details."); }
@@ -23,7 +29,9 @@ export function ResearchPane() {
     {noteConflicts[ticker] && <div role="alert" className="research-conflict"><p>These notes also changed in another tab. Your current text is preserved.</p><details><summary>View the other saved version</summary><p>{noteConflicts[ticker].savedText || "Empty note"}</p></details><div className="document-controls"><button onClick={() => resolveNoteConflict(ticker, "keep-local")}>Keep my text</button><button onClick={() => resolveNoteConflict(ticker, "use-saved")}>Use the other saved version</button></div></div>}
     {notice && <p role="status">{notice}</p>}
     <label className="research-notes">Notes for {ticker}<textarea value={note} maxLength={NOTE_LIMIT} onChange={(event) => setNote(ticker, event.target.value)} placeholder="Your thesis, open questions, and things to verify…" /></label>
-    <p className="research-saved">{storageError ? "Saved only in this tab" : "Saved in this browser"} · {note.length.toLocaleString()} / {NOTE_LIMIT.toLocaleString()} characters</p>
+    <p className="research-saved"><span role="status">{saveStatus}{savedAt
+      ? <> · Last saved <time dateTime={savedAt} title={savedAt}>{new Date(savedAt).toLocaleString()}</time></>
+      : ticker in notes ? " · Save time unknown" : ""}</span> · {note.length.toLocaleString()} / {NOTE_LIMIT.toLocaleString()} characters</p>
     <h3>Saved evidence <span className="badge">{companyPins.length}</span></h3>
     {!companyPins.length && <p className="document-empty">Open a citation or financial figure, then choose Save source to pin the evidence here.</p>}
     {companyPins.map((pin) => {
