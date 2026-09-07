@@ -1,0 +1,17 @@
+.watchlist-caption { color: var(--muted); font-size: 11px; line-height: 1.5; margin: 6px 8px; }
+.watchlist-overview .wl .row { min-height: 42px; height: auto; }
+.watchlist-overview .wl .pick { min-height: 42px; }
+.watchlist-name { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.watchlist-name .n { display: block; }
+.watchlist-change { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--muted); }
+.watchlist-change.up { color: var(--accent); }
+.watchlist-change.down { color: var(--down); }
+.watchlist-quote-detail { font-size: 10px; color: var(--muted); margin: 0 8px 6px 22px; overflow-wrap: anywhere; }
+.watchlist-quote-detail summary, .watchlist-filing-detail summary, .watchlist-feed-coverage summary { cursor: pointer; }
+.watchlist-quote-detail p, .watchlist-filing-detail p, .watchlist-feed-coverage p { margin: 5px 0; line-height: 1.5; }
+.watchlist-refresh { margin: 4px 8px; font-size: 11px; }
+.watchlist-feed .row { grid-template-columns: auto 1fr; }
+.watchlist-feed time { grid-column: 2; }
+.watchlist-filing-detail { grid-column: 2; overflow-wrap: anywhere; color: var(--muted); font-size: 11px; }
+.watchlist-filing-detail button { margin-right: 8px; }
+.watchlist-feed-coverage { color: var(--muted); font-size: 11px; margin: 10px 8px; }
