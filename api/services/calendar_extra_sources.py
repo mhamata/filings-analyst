@@ -1,4 +1,4 @@
-"""Explicit Michigan, ISM and DOL release dates; never extrapolate recurrences.
+"""Explicit Michigan, ISM, DOL and Treasury release dates; never extrapolate recurrences.
 
 Michigan's HTML gives only its next release. ISM's public calendar publishes
 an annual table, but its host may instead return a verification page; that is
@@ -7,14 +7,18 @@ DOL's archive supplies dated holiday exceptions only, not every weekly date.
 """
 from __future__ import annotations
 
+import hashlib
 import re
-from datetime import datetime
+from dataclasses import dataclass
+from datetime import date, datetime
+from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
 from bs4.element import Comment, Tag
 
-from api.calendar_schemas import EconomicEvent
-from api.services.calendar_sources import EASTERN, MAX_RESPONSE_BYTES, _event
+from api.calendar_schemas import CalendarFeedStatus, EconomicEvent
+from api.runtime import Availability
+from api.services.calendar_sources import EASTERN, MAX_RESPONSE_BYTES, ScheduleDocument, _event
 
 MICHIGAN_URL = "https://www.sca.isr.umich.edu/"
 ISM_URL = "https://www.ismworld.org/supply-management-news-and-reports/reports/rob-report-calendar/"
@@ -289,3 +293,206 @@ def parse_ism(text: str, url: str = ISM_URL) -> list[EconomicEvent]:
                 if len(releases) > 48:
                     raise ValueError("ISM schedule exceeded its release limit.")
     return sorted(releases.values(), key=lambda event: (event.date, event.title))
+
+
+TREASURY_REFUNDING_URL = "https://home.treasury.gov/policy-issues/financing-the-government/quarterly-refunding/most-recent-quarterly-refunding-documents"
+TREASURY_REFUNDING_COVERAGE = (
+    "Only the next explicitly announced quarterly refunding date is covered. "
+    "Its release time and later quarterly dates are not supplied."
+)
+_TREASURY_CHANGE = re.compile(
+    r"\b(?:cancel\w*|postpon\w*|reschedul\w*|withdraw\w*|correct\w*|revis\w*|"
+    r"instead|mov(?:e[ds]?|ing)|chang(?:e[ds]?|ing)|shift\w*|delay\w*|suspend\w*)\b", re.I,
+)
+
+
+@dataclass(frozen=True)
+class TreasuryNotice:
+    date: date
+    published_date: date
+    statement_url: str
+
+
+def _treasury_text(node: Tag) -> str:
+    # Inline punctuation (the observed comma is inside <strong>) is not a
+    # boundary between independent dates. Preserve it while normalizing spaces.
+    return re.sub(r"\s+([,.])", r"\1", _text(node.get_text(" ", strip=True)))
+
+
+def _treasury_date(value: str, weekday: str | None = None) -> date:
+    result = datetime.strptime(value, "%B %d, %Y").date()
+    if not 2000 <= result.year <= 2100 or weekday and result.strftime("%A").casefold() != weekday.casefold():
+        raise ValueError("Treasury printed date and weekday disagree.")
+    return result
+
+
+def _treasury_article_url(value: str) -> str:
+    # Only the link discovered in the current Policy Statement section is read.
+    # Disallow redirects, query strings, fragments, credentials and other hosts.
+    absolute = urljoin("https://home.treasury.gov", value)
+    if not re.fullmatch(r"https://home\.treasury\.gov/news/press-releases/[a-zA-Z0-9]+/?", absolute):
+        raise ValueError("Treasury statement link is not an allowed official article.")
+    return absolute.rstrip("/")
+
+
+def treasury_refunding_notice(text: str, url: str = TREASURY_REFUNDING_URL) -> TreasuryNotice:
+    """Bind one next date to its owning Policy Statement section, never its clock."""
+    if url != TREASURY_REFUNDING_URL:
+        raise ValueError("Treasury refunding requires the official current-document index.")
+    soup = _soup(text)
+    bodies = soup.select(".field--name-field-page-body")
+    titles = soup.select("#block-hamilton-page-title .uswds-page-title")
+    if len(bodies) != 1 or len(titles) != 1 or _treasury_text(titles[0]) != "Most Recent Quarterly Refunding Documents":
+        raise ValueError("Treasury current-document source identity is unavailable.")
+    body = bodies[0]
+    if _withdrawn(body) or _withdrawn(titles[0]) or body.find("ins"):
+        raise ValueError("Treasury index contains withdrawn schedule information.")
+    if any(not isinstance(node, (Tag, Comment)) and _text(str(node)) for node in body.children):
+        raise ValueError("Treasury index contains an unsupported unstructured notice.")
+    blocks = list(body.find_all(recursive=False))
+    if len(blocks) > 64 or body.find(["table", "iframe"]):
+        raise ValueError("Treasury index exceeded the supported section geometry.")
+    for block in blocks:
+        wording = _treasury_text(block)
+        if re.search(r"\brefunding\b", wording, re.I) and _TREASURY_CHANGE.search(wording):
+            raise ValueError("Treasury refunding date has a change notice requiring review.")
+    links = [link for link in body.find_all("a")
+             if re.match(r"Policy Statement\b", _treasury_text(link), re.I)]
+    if len(links) != 1 or not re.fullmatch(r"Policy Statement: \d{4} - [1-4](?:st|nd|rd|th) Quarter", _treasury_text(links[0])):
+        raise ValueError("Treasury Policy Statement link is not unambiguous.")
+    link = links[0]
+    owner = next((block for block in blocks if link is block or link in block.descendants), None)
+    if owner is None:
+        raise ValueError("Treasury Policy Statement section is missing.")
+    owner_index = blocks.index(owner)
+    headings = [index for index, block in enumerate(blocks[:owner_index]) if block.name == "h3"]
+    if not headings:
+        raise ValueError("Treasury Policy Statement publication heading is missing.")
+    heading_index = headings[-1]
+    heading = re.fullmatch(
+        rf"DOCUMENTS RELEASED at (\d{{1,2}}:\d{{2}}) (AM|PM) ({WEEKDAYS}), ((?:{MONTHS}) \d{{1,2}}, \d{{4}})",
+        _treasury_text(blocks[heading_index]), re.I,
+    )
+    if heading is None:
+        raise ValueError("Treasury Policy Statement publication date is ambiguous.")
+    datetime.strptime(f"{heading[1]} {heading[2].upper()}", "%I:%M %p")
+    published = _treasury_date(heading[4], heading[3])
+    end = next((index for index in range(owner_index + 1, len(blocks)) if blocks[index].name == "h3"), len(blocks))
+    section = blocks[heading_index + 1:end]
+    notices = []
+    for block in section:
+        wording = _treasury_text(block)
+        if not wording:
+            continue
+        match = re.fullmatch(rf"\(The next release is scheduled for ((?:{MONTHS}) \d{{1,2}}, \d{{4}})\)", wording)
+        if match is not None and block.name == "p":
+            notices.append(_treasury_date(match[1]))
+        elif block.name == "p" and block.find("a") and not re.search(r"\b(?:next|announcement|release|cancel\w*|postpon\w*)\b", wording, re.I):
+            continue
+        elif block.name == "h4" and wording == "TBAC Discussion Charts:":
+            continue
+        else:
+            raise ValueError("Treasury Policy Statement section contains unsupported schedule qualifications.")
+    if len(notices) != 1 or notices[0] <= published:
+        raise ValueError("Treasury next refunding date is missing, duplicated or not after publication.")
+    return TreasuryNotice(notices[0], published, _treasury_article_url(str(link.get("href", ""))))
+
+
+def parse_treasury_refunding(notice: TreasuryNotice, text: str, *, today: date) -> list[EconomicEvent]:
+    """Require the linked current statement to corroborate the exact index date."""
+    soup = _soup(text)
+    bodies = soup.select(".field--name-field-news-body")
+    titles = soup.select("#block-hamilton-page-title .uswds-page-title")
+    if len(bodies) != 1 or len(titles) != 1 or not re.fullmatch(
+        r"Quarterly Refunding Statement of [A-Za-z ,.'’–-]+", _treasury_text(titles[0]),
+    ):
+        raise ValueError("Treasury linked statement has an unsupported source identity.")
+    body = bodies[0]
+    article = body.find_parent("article")
+    if article is None or _treasury_article_url(str(article.get("about", ""))) != notice.statement_url:
+        raise ValueError("Treasury linked statement identity disagrees with the index.")
+    publications = article.select(".field--name-field-news-publication-date time")
+    if len(publications) != 1 or _withdrawn(article) or _withdrawn(titles[0]) or article.find("ins"):
+        raise ValueError("Treasury statement publication is ambiguous or withdrawn.")
+    publication = publications[0]
+    stamp = datetime.fromisoformat(str(publication.get("datetime", "")))
+    if stamp.tzinfo is None or stamp.date() != notice.published_date or _treasury_date(_treasury_text(publication)) != stamp.date() or article.get("data-news-date") != stamp.date().isoformat():
+        raise ValueError("Treasury statement publication disagrees with its own index section.")
+    if stamp.date() > today:
+        raise ValueError("Treasury statement publication is in the future.")
+    if len(_treasury_text(body)) > 100_000 or len(body.find_all("p")) > 256:
+        raise ValueError("Treasury statement exceeded the supported text limit.")
+    candidates = [node for node in body.find_all("p") if re.search(r"\bnext quarterly refunding announcement\b", _treasury_text(node), re.I)]
+    if len(candidates) != 1:
+        raise ValueError("Treasury next-announcement statement is missing or duplicated.")
+    candidate = candidates[0]
+    if candidate.parent is not body or candidate.find(["blockquote", "table", "p", "div", "aside", "section", "q"]):
+        raise ValueError("Treasury next-announcement text is not its direct closing statement.")
+    # The observed announcement closes the statement. Any later visible text
+    # other than its end marker can qualify that date, even via a pronoun.
+    for following in candidate.next_siblings:
+        if isinstance(following, Comment):
+            continue
+        wording = _treasury_text(following) if isinstance(following, Tag) else _text(str(following))
+        if wording and not (isinstance(following, Tag) and following.name == "p" and wording == "###"):
+            raise ValueError("Treasury announcement has a later postscript requiring review.")
+    statement = _treasury_text(candidate)
+    match = re.fullmatch(
+        rf"The next quarterly refunding announcement will take place on ({WEEKDAYS}), ((?:{MONTHS}) \d{{1,2}}, \d{{4}})\.", statement,
+    )
+    if match is None or _treasury_date(match[2], match[1]) != notice.date:
+        raise ValueError("Treasury announcement date disagrees with the index or has unsupported qualifications.")
+    # Scan the entire bounded body, including late paragraphs. A later notice
+    # must not leave an earlier date confirmed simply because it follows it.
+    remainder = _treasury_text(body).replace(statement, "", 1)
+    changed_refunding = any(
+        re.search(r"\brefunding\b", _treasury_text(node), re.I) and _TREASURY_CHANGE.search(_treasury_text(node))
+        for node in body.find_all(["p", "h3", "h4"]) if node is not candidate
+    )
+    if re.search(r"\b(?:announcement|release)\b", remainder, re.I) or changed_refunding:
+        raise ValueError("Treasury statement contains another announcement or a changed refunding notice.")
+    if notice.date < today:
+        return []
+    identifier = hashlib.sha256(f"Treasury|quarterly-refunding|{notice.date.isoformat()}".encode()).hexdigest()[:16]
+    return [EconomicEvent(
+        id=f"economic-treasury-{identifier}", date=notice.date, time=None,
+        title="Treasury Quarterly Refunding Announcement", agency="Treasury", topic="rates", importance="medium",
+        description=statement, source_url=TREASURY_REFUNDING_URL, source_name="U.S. Treasury",
+        previous=None, exposed_tickers=[],
+        data_note=f"{TREASURY_REFUNDING_COVERAGE} Corroborating Policy Statement: {notice.statement_url} "
+                  f"(published {notice.published_date.isoformat()}). {statement} "
+                  "The earlier documents' publication clock is not the next announcement's release time. "
+                  "Importance is an editorial category; company exposure has not been assessed.",
+        previous_reason="This announcement schedule does not supply previous readings.",
+        actual_reason="This announcement schedule does not supply actual readings.",
+    )]
+
+
+def read_treasury_refunding(document: ScheduleDocument, start: date, end: date, *, today: date) -> tuple[list[EconomicEvent], CalendarFeedStatus]:
+    """One current index plus one discovered article; both use the cached reader."""
+    from api.services.calendar_sources import fetch_schedule
+
+    error = document.error
+    events = []
+    checked_at = document.checked_at
+    if document.text is not None and not error:
+        try:
+            notice = treasury_refunding_notice(document.text)
+            statement = fetch_schedule(notice.statement_url)
+            checked_at = max(checked_at, statement.checked_at)
+            if statement.error or statement.text is None:
+                error = "The linked Treasury Policy Statement is unavailable; the next date was not confirmed."
+            else:
+                parsed = parse_treasury_refunding(notice, statement.text, today=today)
+                events = [event.model_copy(update={
+                    "retrieved_at": checked_at,
+                    "data_note": f"{event.data_note} Index checked {document.checked_at.isoformat()}; statement checked {statement.checked_at.isoformat()}.",
+                }) for event in parsed if start <= event.date <= end]
+        except (ValueError, KeyError, TypeError):
+            error = "Treasury's paired schedule sources could not be verified; no date or time was inferred."
+    return events, CalendarFeedStatus(
+        id="treasury-refunding", name="U.S. Treasury · next refunding announcement", source_url=TREASURY_REFUNDING_URL,
+        availability=Availability.UNAVAILABLE if error else Availability.HEALTHY,
+        event_count=len(events), checked_at=checked_at, source_updated_at=document.updated_at,
+        message=f"{error} {TREASURY_REFUNDING_COVERAGE}" if error else TREASURY_REFUNDING_COVERAGE,
+    )

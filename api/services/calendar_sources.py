@@ -198,9 +198,14 @@ def parse_bls(text: str, url: str = BLS_URL) -> list[EconomicEvent]:
     return events
 
 
-def _read_source(source: tuple[str, str, str, Callable], start: date, end: date) -> tuple[list[EconomicEvent], CalendarFeedStatus]:
+def _read_source(source: tuple[str, str, str, Callable], start: date, end: date, *, today: date | None = None) -> tuple[list[EconomicEvent], CalendarFeedStatus]:
     identifier, name, url, parser = source
     document = fetch_schedule(url)
+    if identifier == "treasury-refunding":
+        # The next refunding date needs the index and its one linked statement;
+        # neither historical publication clock establishes the future time.
+        from api.services.calendar_extra_sources import read_treasury_refunding
+        return read_treasury_refunding(document, start, end, today=today or document.checked_at.astimezone(EASTERN).date())
     events = []
     error = document.error
     if document.text is not None:
@@ -231,7 +236,8 @@ def economic_calendar(today: date) -> tuple[list[EconomicEvent], list[CalendarFe
     # Import the additional source readers after the shared parser primitives
     # are initialized; each retains its published schedule's coverage limits.
     from api.services.calendar_extra_sources import (
-        DOL_EXCEPTIONS_URL, ISM_URL, MICHIGAN_URL, parse_dol_exceptions, parse_ism, parse_michigan_next,
+        DOL_EXCEPTIONS_URL, ISM_URL, MICHIGAN_URL, TREASURY_REFUNDING_URL,
+        parse_dol_exceptions, parse_ism, parse_michigan_next, treasury_refunding_notice,
     )
     start, end = today - timedelta(days=7), today + timedelta(days=90)
     sources = [("bea", "BEA", BEA_URL, parse_bea),
@@ -239,14 +245,15 @@ def economic_calendar(today: date) -> tuple[list[EconomicEvent], list[CalendarFe
                ("bls", "BLS", BLS_URL, parse_bls),
                ("michigan", "University of Michigan", MICHIGAN_URL, parse_michigan_next),
                ("ism", "ISM", ISM_URL, parse_ism),
-               ("dol-exceptions", "DOL / ETA · dated exceptions", DOL_EXCEPTIONS_URL, parse_dol_exceptions)]
+               ("dol-exceptions", "DOL / ETA · dated exceptions", DOL_EXCEPTIONS_URL, parse_dol_exceptions),
+               ("treasury-refunding", "U.S. Treasury · next refunding announcement", TREASURY_REFUNDING_URL, treasury_refunding_notice)]
     month = start.replace(day=1)
     while month <= end:
         url = f"https://www.federalreserve.gov/newsevents/{month.year}-{month.strftime('%B').lower()}.htm"
         sources.append((f"fed-{month:%Y-%m}", f"Federal Reserve · {month:%B %Y}", url, parse_fed))
         month = (month.replace(day=28) + timedelta(days=4)).replace(day=1)
     with ThreadPoolExecutor(max_workers=4, thread_name_prefix="economic-calendar") as pool:
-        results = list(pool.map(lambda source: _read_source(source, start, end), sources))
+        results = list(pool.map(lambda source: _read_source(source, start, end, today=today), sources))
     events = {event.id: event for rows, _status in results for event in rows}
     # Joint trade releases remain available from Census if BEA fails. Prefer
     # BEA only when the same actual release is present from both agencies.
