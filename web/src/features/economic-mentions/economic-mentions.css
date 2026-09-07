@@ -1,0 +1,7 @@
+.economic-filing-mentions { margin-top: 10px; font-size: 12px; line-height: 1.5; }
+.economic-filing-mentions summary { cursor: pointer; }
+.economic-filing-mentions p { margin: 8px 0; color: var(--text-muted); }
+.economic-mention-results article { margin: 10px 0; padding: 10px; border: 1px solid var(--border); border-radius: 6px; }
+.economic-mention-results header, .economic-mention-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.economic-mention-results blockquote { margin: 10px 0; padding-left: 10px; border-left: 2px solid var(--border); white-space: pre-wrap; overflow-wrap: anywhere; }
+.economic-mention-results button, .economic-mention-results a { font-size: 12px; }
