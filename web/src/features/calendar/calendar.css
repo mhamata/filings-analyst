@@ -49,7 +49,7 @@
 .calendar-preview .sec-h button { font:11px "IBM Plex Sans",sans-serif; text-transform:none; }
 .calendar-preview > p { font-size:10px; margin:7px 0; }
 .calendar-preview-event { display:flex; flex-direction:column; text-align:left; width:100%; gap:3px; margin:5px 0; padding:8px; min-height:44px; }
-.calendar-preview-event strong { font-size:11px; color:var(--text); }
+.calendar-preview-event strong { font-size:11px; color:var(--text); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .calendar-preview-event span, .calendar-preview-event small { font-size:10px; color:var(--muted); }
 @media(max-width:960px) {
   .calendar-view { padding:14px; }

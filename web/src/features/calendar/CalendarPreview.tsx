@@ -34,7 +34,7 @@ export function CalendarPreview() {
   return <section className="sec calendar-preview" aria-label="Upcoming calendar preview">
     <div className="sec-h">Coming up <button type="button" onClick={() => open()}>Calendar</button></div>
     {data?.is_synthetic && <p className="faint">Synthetic demo schedule</p>}
-    {events.map((event) => <button type="button" key={event.id} className="calendar-preview-event" onClick={() => open(event)}>
+    {events.map((event) => <button type="button" key={event.id} className="calendar-preview-event" title={event.title} onClick={() => open(event)}>
       <strong>{event.title}</strong><span>{dateLabel(event.date, true)}{event.dateEnd ? `–${dateLabel(event.dateEnd, true)}` : ""} · {event.time}</span><small>{event.status}{event.kind === "economic" ? " · Eastern Time" : ""}</small>
     </button>)}
     {!events.length && <p className="faint">{query.isLoading ? "Loading schedules…" : !data ? "Schedules unavailable. Open Calendar for source status." : "No upcoming events in the connected schedules."}</p>}
