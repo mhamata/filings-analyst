@@ -42,6 +42,8 @@ PALETTES: dict[str, dict[str, str]] = {
         "route_comparison": "#67E8F9", "route_recent": "#F59E0B",
         "route_analysis": "#F0ABFC",
         "route_refusal": "#F87171", "route_out_of_scope": "#94A3B8",
+        # Added for the React workspace: withheld notes, highlighted spans, the changes route
+        "amber": "#F59E0B", "amber_dim": "rgba(245,158,11,0.14)", "mark": "rgba(45,212,191,0.22)", "route_changes": "#60A5FA",
     },
     "light": {
         "page_bg": ("radial-gradient(1100px 420px at 18% -10%, rgba(13,148,136,0.07), transparent 60%),"
@@ -76,6 +78,7 @@ PALETTES: dict[str, dict[str, str]] = {
         "route_comparison": "#0369A1", "route_recent": "#B45309",
         "route_analysis": "#A21CAF",
         "route_refusal": "#DC2626", "route_out_of_scope": "#64748B",
+        "amber": "#B45309", "amber_dim": "rgba(180,83,9,0.12)", "mark": "rgba(13,148,136,0.18)", "route_changes": "#1D4ED8",
     },
 }
 

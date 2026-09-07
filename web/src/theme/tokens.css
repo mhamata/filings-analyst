@@ -35,6 +35,10 @@
   --route-analysis: #F0ABFC;
   --route-refusal: #F87171;
   --route-out-of-scope: #94A3B8;
+  --amber: #F59E0B;
+  --amber-dim: rgba(245,158,11,0.14);
+  --mark: rgba(45,212,191,0.22);
+  --route-changes: #60A5FA;
 }
 :root[data-theme="light"] {
   --page-bg: radial-gradient(1100px 420px at 18% -10%, rgba(13,148,136,0.07), transparent 60%),radial-gradient(900px 420px at 95% -10%, rgba(37,99,235,0.05), transparent 55%),#F5F7FB;
@@ -72,4 +76,8 @@
   --route-analysis: #A21CAF;
   --route-refusal: #DC2626;
   --route-out-of-scope: #64748B;
+  --amber: #B45309;
+  --amber-dim: rgba(180,83,9,0.12);
+  --mark: rgba(13,148,136,0.18);
+  --route-changes: #1D4ED8;
 }
