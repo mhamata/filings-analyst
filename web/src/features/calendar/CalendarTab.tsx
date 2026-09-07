@@ -16,11 +16,29 @@ import { CalendarRiskContext } from "./CalendarRiskContext";
 import { AnnouncementDetails } from "./AnnouncementDetails";
 import { EconomicFilingMentions } from "../economic-mentions/EconomicFilingMentions";
 import { useEconomicReleaseState } from "../economic-releases/state";
+import type { ReleaseFamily } from "../economic-releases/models";
 import "./calendar.css";
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
 // The API uses the same growth fraction as the company console (0.05 = 5%).
 const signed = (value: number) => `${value > 0 ? "+" : ""}${number.format(value * 100)}%`;
+
+// A schedule shortcut must identify a supported publisher and release family.
+// Keep the matching rules explicit as more official readings are connected.
+function publishedReadingFamily(event: EconomicEvent, synthetic: boolean): ReleaseFamily | null {
+  if (synthetic) return null;
+  if (event.agency === "DOL" && /(?:jobless|unemployment insurance).*claims/i.test(event.title)) return "jobless_claims";
+  if (event.agency === "BLS") {
+    if (/^Consumer Price Index\b/i.test(event.title)) return "cpi";
+    if (/^Employment Situation\b/i.test(event.title)) return "employment";
+  }
+  if (event.agency === "Census" && /^Advance Monthly Sales for Retail and Food Services\b/i.test(event.title)) return "retail_sales";
+  if (event.agency === "BEA") {
+    if (event.topic === "gdp") return "gdp";
+    if (/income.*outlays/i.test(event.title)) return "personal_income";
+  }
+  return null;
+}
 
 function askAbout(ticker: string, question: string) {
   useAppStore.getState().setTicker(ticker);
@@ -99,7 +117,7 @@ function EconomicCard({ event, synthetic }: { event: EconomicEvent; synthetic: b
   const watchlist = useAppStore((state) => state.watchlist);
   const streaming = useChatStore((state) => state.streaming);
   const related = event.exposed_tickers.filter((ticker) => watchlist.includes(ticker));
-  const publishedFamily = synthetic ? null : event.agency === "DOL" && /(?:jobless|unemployment insurance).*claims/i.test(event.title) ? "jobless_claims" : event.agency === "BLS" && /^Consumer Price Index\b/i.test(event.title) ? "cpi" : event.agency === "BLS" && /^Employment Situation\b/i.test(event.title) ? "employment" : event.agency === "BEA" ? event.topic === "gdp" ? "gdp" : /income.*outlays/i.test(event.title) ? "personal_income" : null : null;
+  const publishedFamily = publishedReadingFamily(event, synthetic);
   return (
     <article className="calendar-event" aria-label={`${event.title} on ${dateLabel(event.date)}`}>
       <div className="calendar-when"><time dateTime={event.date}>{dateLabel(event.date)}</time><span>{event.time ? `${event.time} ET` : "Release time unverified"}</span><span>{event.agency}</span></div>

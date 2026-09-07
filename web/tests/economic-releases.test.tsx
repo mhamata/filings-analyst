@@ -25,11 +25,60 @@ const data: EconomicReleasesOut = { family: "gdp", releases: [current, earlier],
   is_synthetic: false, availability: "healthy", checked_at: "2026-09-07T12:00:00Z", message: "Published snapshots are separate from future scheduled events. No consensus forecasts are supplied.", coverage_note: "Up to 3 release pages per family; not a complete economic history.", more_available: true, notes: [] };
 const ready = (value = data) => ({ data: value, isLoading: false, isError: false, error: null, refetch: vi.fn() });
 
+const retail: EconomicRelease = {
+  ...current, id: "retail-july", family: "retail_sales", title: "Advance Monthly Retail Trade — July 2026",
+  published_at: "2026-08-14T12:30:00Z", reference_period_label: "July 2026", reference_period_basis: "reference_month",
+  reference_period_start: null, reference_period_end: null, estimate_stage: "advance",
+  source_url: "https://www.census.gov/retail/marts/www/marts_current.pdf",
+  readings: [
+    { ...current.readings[0], id: "retail-total", label: "Retail and food services sales", unit: "USD", change_basis: "monthly_total", value: 763_602_000_000,
+      prior_period: { value: 768_072_000_000, period_label: "June 2026", estimate_stage: "revised", note: "Revised sales level; still preliminary." }, prior_estimate: null,
+      reason: "Nominal sales, not adjusted for price changes. Source totals are rounded to millions of dollars.", source_excerpt: "Retail and food services total: 763,602 million dollars." },
+    { ...current.readings[0], id: "retail-monthly", label: "Retail sales monthly change", change_basis: "mom", value: -0.6,
+      prior_period: { value: 0.2, period_label: "June 2026", estimate_stage: "unrevised", note: "Unrevised change; 90% sampling margin ±0.3 percentage points includes zero." }, prior_estimate: null,
+      reason: "90% sampling confidence margin: ±0.4 percentage points.", source_excerpt: "July monthly change was -0.6 percent." },
+    { ...current.readings[0], id: "retail-yearly", label: "Retail sales annual change", change_basis: "yoy", value: 5,
+      prior_period: { value: 6.8, period_label: "June 2026", estimate_stage: "preliminary", note: "Prior annual change in the same release." }, prior_estimate: null,
+      reason: "90% sampling confidence margin: ±0.5 percentage points.", source_excerpt: "July annual change was 5.0 percent." },
+  ],
+};
+
 beforeEach(() => {
   useEconomicReleaseState.setState({ family: "gdp", selected: {} });
   useChatStore.getState().reset(); query.mockReturnValue(ready());
 });
 afterEach(cleanup);
+
+it("shows nominal monthly retail totals separately from adjusted changes and sampling uncertainty", () => {
+  query.mockReturnValue(ready({ ...data, family: "retail_sales", releases: [retail] }));
+  useEconomicReleaseState.setState({ family: "retail_sales" });
+  render(<EconomicReleaseHistory />);
+  expect(screen.getByRole("button", { name: "Retail sales" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByText("$763.602B USD")).toBeVisible();
+  expect(screen.getByText("$768.072B USD")).toBeVisible();
+  expect(screen.getByText("Monthly sales total · not annualized · seasonally adjusted")).toBeVisible();
+  expect(screen.getByText(/Nominal sales, not adjusted for price changes/)).toBeVisible();
+  expect(screen.getByText(/Unrevised change; 90% sampling margin ±0.3 percentage points includes zero/)).toBeVisible();
+  expect(screen.getByText("-0.6%")).toBeVisible();
+  expect(screen.getByText("5.0%")).toBeVisible();
+  expect(screen.queryByText(/before revision ·/)).not.toBeInTheDocument();
+});
+
+it("keeps the retail release embargo distinct from its reference month and mutable PDF", () => {
+  query.mockReturnValue(ready({ ...data, family: "retail_sales", releases: [retail] }));
+  useEconomicReleaseState.setState({ family: "retail_sales" });
+  render(<EconomicReleaseHistory />);
+  const detail = within(screen.getByRole("article", { name: "Selected published release" }));
+  expect(detail.getByText("Published").nextElementSibling).toHaveTextContent("Aug 14, 2026, 08:30 AM EDT");
+  expect(detail.getByText("Reference month").nextElementSibling).toHaveTextContent("July 2026");
+  expect(detail.getByRole("link", { name: "Publisher's current PDF ↗" })).toHaveAttribute("href", retail.source_url);
+  expect(detail.getByText(/Census replaces this PDF/)).toBeVisible();
+});
+
+it("formats full retail dollars once and keeps million-dollar precision across compact currency units", () => {
+  expect([readingValue(763_602_000_000, "USD", "monthly_total"), readingValue(1_003_456_000_000, "USD", "monthly_total"), readingValue(null, "USD")])
+    .toEqual(["$763.602B USD", "$1.003456T USD", "Unavailable"]);
+});
 
 it("separates the publication date from the quarter measured", () => {
   render(<EconomicReleaseHistory />);

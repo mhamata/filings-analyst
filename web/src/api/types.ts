@@ -1999,12 +1999,12 @@ export interface components {
              * @default percent
              * @enum {string}
              */
-            unit: "percent" | "claims" | "jobs";
+            unit: "percent" | "claims" | "jobs" | "USD";
             /**
              * Change Basis
              * @enum {string}
              */
-            change_basis: "annualized_qoq" | "mom" | "yoy" | "weekly_level" | "four_week_average" | "monthly_level";
+            change_basis: "annualized_qoq" | "mom" | "yoy" | "weekly_level" | "four_week_average" | "monthly_level" | "monthly_total";
             /**
              * Seasonal Adjustment
              * @default unspecified
@@ -2029,7 +2029,7 @@ export interface components {
              * Family
              * @enum {string}
              */
-            family: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment";
+            family: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment" | "retail_sales";
             /** Title */
             title: string;
             /**
@@ -2092,7 +2092,7 @@ export interface components {
              * Family
              * @enum {string}
              */
-            family: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment";
+            family: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment" | "retail_sales";
             /** Releases */
             releases: components["schemas"]["EconomicRelease"][];
             /** Source */
@@ -4216,7 +4216,7 @@ export interface operations {
     economic_releases_api_calendar_economic_releases_get: {
         parameters: {
             query?: {
-                family?: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment";
+                family?: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment" | "retail_sales";
             };
             header?: never;
             path?: never;

@@ -418,6 +418,29 @@ it("opens published employment from a live BLS Employment Situation schedule wit
   expect(ask).not.toHaveBeenCalled();
 });
 
+it("opens published retail readings only for the matching live Census release", () => {
+  calendarQuery.value.data = { ...calendar(), is_synthetic: false, economic: [{
+    ...economic("retail-schedule", "2026-09-09", "Advance Monthly Sales for Retail and Food Services · August 2026", "high"),
+    agency: "Census", topic: "consumer", exposed_tickers: [], previous: null,
+  }] };
+  useCalendarView.setState({ kind: "economic" });
+  render(<CalendarTab />);
+  fireEvent.click(screen.getByRole("button", { name: "Inspect earlier published readings" }));
+  expect(useEconomicReleaseState.getState().family).toBe("retail_sales");
+  expect(ask).not.toHaveBeenCalled();
+});
+
+it.each([
+  { agency: "Census", title: "Advance Monthly Sales for Retail and Food Services", synthetic: true },
+  { agency: "Other agency", title: "Advance Monthly Sales for Retail and Food Services", synthetic: false },
+  { agency: "Census", title: "Retail Inventories", synthetic: false },
+])("does not attach retail readings to an unmatched release: %j", ({ agency, title, synthetic }) => {
+  calendarQuery.value.data = { ...calendar(), is_synthetic: synthetic, economic: [{ ...economic("retail-other", "2026-09-09", title, "high"), agency }] };
+  useCalendarView.setState({ kind: "economic" });
+  render(<CalendarTab />);
+  expect(screen.queryByRole("button", { name: "Inspect earlier published readings" })).not.toBeInTheDocument();
+});
+
 it("does not attach an employment reading shortcut to a different agency or a synthetic event", () => {
   calendarQuery.value.data = { ...calendar(), economic: [{
     ...economic("example-employment", "2026-09-09", "Employment Situation", "high"), agency: "BLS",
