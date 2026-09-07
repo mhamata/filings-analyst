@@ -2,7 +2,8 @@
 words for the new withholding reasons. Built from the report dict alone."""
 from __future__ import annotations
 
-from ui import answer_notes, components, demo_data, report, theme
+from fa import demo_data
+from ui import answer_notes, components, report, theme
 
 REPORT = {
     "company": "Apple Inc.", "ticker": "AAPL", "statements": ["income"],

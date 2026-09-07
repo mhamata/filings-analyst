@@ -5,7 +5,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from ui import data, demo_data
+from fa import demo_data
+from ui import data
 
 
 def _live_status() -> data.RuntimeStatus:

@@ -19,7 +19,8 @@ from typing import Any
 import streamlit as st
 
 from fa.runtime_flags import public_ingestion_enabled
-from ui import demo_data, edgar_live
+from fa import demo_data
+from ui import edgar_live
 
 # The answer pipeline (LangChain, LangGraph, the OpenAI client) is a second
 # or more of imports and a few hundred megabytes; it loads on first use, not
