@@ -35,8 +35,14 @@ test("settings traps focus, suppresses background shortcuts and restores its ope
   const dialog = page.getByRole("dialog", { name: "Settings", exact: true });
   const close = dialog.getByRole("button", { name: "Close settings" });
   await expect(close).toBeFocused();
+  // The request fixture checks server mode; the browser still loads its own
+  // runtime query before this final demo-only control joins the focus order.
+  const reset = dialog.getByRole("button", { name: "Reset demo data", exact: true });
+  await expect(reset).toBeVisible();
+  await expect(reset).toBeEnabled();
+  await expect(close).toBeFocused();
   await page.keyboard.press("Shift+Tab");
-  await expect(dialog.getByRole("button", { name: "Reset demo data", exact: true })).toBeFocused();
+  await expect(reset).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(close).toBeFocused();
   for (let index = 0; index < 18; index += 1) {
@@ -100,8 +106,12 @@ test("phone settings keeps focus inside and restores mobile pane controls on clo
   const opener = page.getByRole("button", { name: "Settings", exact: true });
   await opener.click();
   const dialog = page.getByRole("dialog", { name: "Settings", exact: true });
+  const reset = dialog.getByRole("button", { name: "Reset demo data", exact: true });
+  await expect(reset).toBeVisible();
+  await expect(reset).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "Close settings" })).toBeFocused();
   await page.keyboard.press("Shift+Tab");
-  await expect(dialog.getByRole("button", { name: "Reset demo data", exact: true })).toBeFocused();
+  await expect(reset).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(dialog.getByRole("button", { name: "Close settings" })).toBeFocused();
   await page.keyboard.press("Escape");
