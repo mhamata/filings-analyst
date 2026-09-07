@@ -1,9 +1,19 @@
-"""Response models: the API contract the TypeScript types are generated from."""
+"""Request and response models: the API contract the TypeScript types are
+generated from. The answer stream's frames are declared as models too, so
+the event shapes reach the generated types even though the route returns
+``text/event-stream`` rather than JSON.
+"""
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+# The pipeline's own cap (``settings.question_max_chars``) defaults to the
+# same figure; the request model rejects longer questions before any work.
+QUESTION_MAX_CHARS = 2000
+CONVERSATION_ID_PATTERN = r"^[A-Za-z0-9_-]+$"
+TICKER_PATTERN = r"^[A-Za-z0-9.\-]+$"
 
 
 class ErrorBody(BaseModel):
@@ -132,3 +142,346 @@ class StatsOut(BaseModel):
     exchange: str | None = None
     profile: dict[str, Any] = Field(default_factory=dict)
     is_synthetic: bool
+
+
+# ------------------------------------------------------------ answers, in --
+
+
+def _stripped(value: Any) -> Any:
+    return value.strip() if isinstance(value, str) else value
+
+
+class AnswerRequest(BaseModel):
+    """``POST /api/answers`` body (contract section 1)."""
+
+    question: str = Field(min_length=1, max_length=QUESTION_MAX_CHARS,
+                          description="The question, 1 to 2,000 characters after trimming.")
+    conversation_id: str = Field(min_length=8, max_length=64, pattern=CONVERSATION_ID_PATTERN,
+                                 description="Minted by the client once per conversation; a new "
+                                             "id starts a fresh checkpoint, the quota carries on.")
+    context_ticker: str | None = Field(default=None, max_length=12, pattern=TICKER_PATTERN,
+                                       description="The console symbol; upper-cased by the server.")
+    enrich: bool | None = Field(default=None, description="Web background on or off; null means "
+                                                          "the deployment default.")
+    web_tiers: Literal["all", "press", "official"] = "all"
+    charge: bool = Field(default=True, description="False for a retry or a console switch, which "
+                                                   "do not count against the session quota.")
+
+    @field_validator("question", mode="before")
+    @classmethod
+    def _strip_question(cls, value: Any) -> Any:
+        # Length limits apply to what the reader typed, not to surrounding whitespace.
+        return _stripped(value)
+
+    @field_validator("context_ticker", mode="before")
+    @classmethod
+    def _normalize_ticker(cls, value: Any) -> Any:
+        value = _stripped(value)
+        if isinstance(value, str):
+            return value.upper() or None
+        return value
+
+
+class RatingIn(BaseModel):
+    """Feedback on one answer. A reason outside ``fa.feedback.RATING_REASONS``
+    or a comment over 1,000 characters is a 400, not a 422, so the message
+    matches the pipeline's own words."""
+
+    value: Literal[1, -1]
+    reason: str | None = Field(default=None, description="One of fa.feedback.RATING_REASONS; "
+                                                         "read only when value is -1.")
+    comment: str | None = Field(default=None, description="At most 1,000 characters; read only "
+                                                          "when value is -1.")
+
+
+class BackgroundRatingIn(BaseModel):
+    value: Literal[1, -1]
+
+
+class SavedOut(BaseModel):
+    saved: bool
+
+
+class KeyValidateIn(BaseModel):
+    key: str = Field(min_length=1, max_length=4096)
+
+
+class KeyValidateOut(BaseModel):
+    ok: bool
+    masked: str
+    message: str
+
+
+class ConsoleViewIn(BaseModel):
+    ticker: str = Field(min_length=1, max_length=12, pattern=TICKER_PATTERN,
+                        description="The console symbol; trimmed and upper-cased by the server.")
+
+    @field_validator("ticker", mode="before")
+    @classmethod
+    def _normalize_ticker(cls, value: Any) -> Any:
+        value = _stripped(value)
+        return value.upper() if isinstance(value, str) else value
+
+
+class ConsoleViewOut(BaseModel):
+    recorded: bool
+
+
+# ----------------------------------------------------------- answers, out --
+
+
+class Citation(BaseModel):
+    """One source card's data; the three pipeline shapes (passage, fact,
+    derived) share these keys and may carry more."""
+    model_config = ConfigDict(extra="allow")
+
+    n: int | str
+    header: str | None = None
+    snippet: str | None = None
+    url: str | None = None
+    source_url: str | None = None
+    cik: int | None = None
+    ticker: str | None = None
+    company: str | None = None
+    form: str | None = None
+    filed_date: str | None = None
+    period: str | None = None
+    period_end: str | None = None
+    accession: str | None = None
+    section: str | None = None
+    evidence_span: dict[str, Any] | None = None
+    value: float | None = None
+    unit: str | None = None
+    tier: int | None = None
+    metric: str | None = None
+    derived: bool | None = None
+    formula: str | None = None
+    inputs: list[str] | None = None
+    period_label: str | None = None
+
+
+class EnrichmentSource(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    n: int
+    title: str | None = None
+    url: str | None = None
+    domain: str | None = None
+    tier: str | None = None
+
+
+class EnrichmentFollowup(BaseModel):
+    text: str
+    kind: str = "web"
+
+
+class Enrichment(BaseModel):
+    """The web-background card. Never filing evidence; shown apart."""
+    model_config = ConfigDict(extra="allow")
+
+    text: str = ""
+    sources: list[EnrichmentSource] = Field(default_factory=list)
+    tiers: list[str] = Field(default_factory=list)
+    followups: list[EnrichmentFollowup] = Field(default_factory=list)
+    dropped_units: int = 0
+    empty: bool | None = None
+    reason: str | None = None
+    streaming: bool | None = None
+
+
+class OmittedDetail(BaseModel):
+    sentence: str
+    reasons: list[str] = Field(default_factory=list)
+    quote_covered: bool = False
+    figures_present: bool | None = None
+
+
+class NextAction(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+    kind: str
+    ticker: str | None = None
+    question: str | None = None
+    accession: str | None = None
+    status: str | None = None
+
+
+class Usage(BaseModel):
+    """Token totals only; the per-model map stays on the server."""
+
+    input_tokens: int = 0
+    output_tokens: int = 0
+    total_tokens: int = 0
+    cached_tokens: int | None = None
+    web_search_calls: int | None = None
+
+
+class Report(BaseModel):
+    """Statement analysis, peer comparison or extracted tables (contract
+    section 5); the client formats it, so the keys stay loose."""
+    model_config = ConfigDict(extra="allow")
+
+    company: str | None = None
+    ticker: str | None = None
+    statements: list[str] = Field(default_factory=list)
+    horizon: dict[str, Any] | None = None
+    periods: list[str] = Field(default_factory=list)
+    latest_label: str | None = None
+    headline: list[dict[str, Any]] = Field(default_factory=list)
+    series: dict[str, Any] = Field(default_factory=dict)
+    notes: list[str] = Field(default_factory=list)
+    frame: dict[str, Any] | None = None
+    findings: list[dict[str, Any]] = Field(default_factory=list)
+    headings: list[str] = Field(default_factory=list)
+    compact: bool = False
+    focus_chart: str | None = None
+    sources: list[dict[str, Any]] = Field(default_factory=list)
+    peer_table: list[dict[str, Any]] = Field(default_factory=list)
+    companies: list[dict[str, Any]] = Field(default_factory=list)
+    tables: list[dict[str, Any]] = Field(default_factory=list)
+
+
+class PresentationBadge(BaseModel):
+    label: str
+    tone: str
+
+
+class Presentation(BaseModel):
+    """Contract section 4: the words for one answer, built by
+    ``fa.present.presentation.build``. The client renders structure."""
+    model_config = ConfigDict(extra="allow")
+
+    trust_line: str = ""
+    badge: PresentationBadge
+    route_tone: str = "narrative"
+    tier_chip: str | None = None
+    ticker_chips: list[str] = Field(default_factory=list)
+    withheld_summary: str | None = None
+    withheld_items: list[dict[str, Any]] = Field(default_factory=list)
+    withheld_note_intro: str = ""
+    withheld_none: str = ""
+    sources_title: str = ""
+    sources_count: str | None = None
+    sources_hide_facts: bool = False
+    citations: list[dict[str, Any]] = Field(default_factory=list)
+    actions: list[dict[str, Any]] = Field(default_factory=list)
+    actions_note: str | None = None
+    web: dict[str, Any] | None = None
+    rating: dict[str, Any] = Field(default_factory=dict)
+    report: dict[str, Any] | None = None
+
+
+class AnswerResult(BaseModel):
+    """Contract section 3: the pipeline's public result plus the API's
+    additions, minus server-only keys. New pipeline keys pass through."""
+    model_config = ConfigDict(extra="allow")
+
+    answer: str = ""
+    route: str = "narrative"
+    tier: int | None = None
+    citations: list[Citation] = Field(default_factory=list)
+    suggestions: list[str] = Field(default_factory=list)
+    enrichment: Enrichment | None = None
+    tickers: list[str] = Field(default_factory=list)
+    latency_ms: int = 0
+    can_rate: bool = False
+    verification_failed: bool = False
+    evidence_unavailable: bool = False
+    outside_corpus_transcript: bool = False
+    error_code: str | None = None
+    source_state: str = "unavailable"
+    usage: Usage = Field(default_factory=Usage)
+    cost_usd: float | None = None
+    cache_hit: bool = False
+    conversation_continuable: bool = True
+    omitted_sentences: int = 0
+    omitted_details: list[OmittedDetail] = Field(default_factory=list)
+    citations_repaired: int = 0
+    next_actions: list[NextAction] = Field(default_factory=list)
+    report: Report | None = None
+    query_id: int | None = None
+    is_synthetic: bool = False
+    charged: bool = False
+    questions_asked: int = 0
+    question_limit: int = 0
+    presentation: Presentation | None = None
+
+
+# -------------------------------------------------------- stream frames --
+
+
+class StatusEvent(BaseModel):
+    label: str
+    node: str
+    draft: int = 0
+
+
+class ProgressEvent(BaseModel):
+    """A word count only; draft text never leaves the server."""
+
+    words: int
+
+
+class BackgroundEvent(BaseModel):
+    enrichment: Enrichment
+
+
+class ErrorEvent(BaseModel):
+    route: str
+    error_code: str
+    message: str
+
+
+class AnswerStreamFrame(BaseModel):
+    """One ``text/event-stream`` frame of ``POST /api/answers``: the event
+    name and the JSON its ``data:`` line carries."""
+
+    event: Literal["status", "progress", "answer", "background", "done", "error"]
+    data: StatusEvent | ProgressEvent | AnswerResult | BackgroundEvent | ErrorEvent
+
+
+# ---------------------------------------------------------------- ingest --
+
+
+class IngestAttemptError(BaseModel):
+    """The error's type and whether it is worth retrying; the message text
+    stays on the server."""
+
+    error_type: str
+    transient: bool
+
+
+class IngestAttempt(BaseModel):
+    accession: str
+    state: str
+    chunks: int = 0
+    error: IngestAttemptError | None = None
+
+
+class IngestResult(BaseModel):
+    ticker: str
+    filings_registered: int = 0
+    filings_ingested: int = 0
+    failed: int = 0
+    chunks: int = 0
+    fact_rows: int = 0
+    readiness: dict[str, Any] = Field(default_factory=dict)
+    attempts: list[IngestAttempt] = Field(default_factory=list)
+    label: str = ""
+
+
+class IngestStatusEvent(BaseModel):
+    label: str
+    detail: str
+
+
+class IngestErrorEvent(BaseModel):
+    error_code: str
+    message: str
+
+
+class IngestStreamFrame(BaseModel):
+    """One frame of ``POST /api/companies/{ticker}/ingest``."""
+
+    event: Literal["status", "done", "error"]
+    data: IngestStatusEvent | IngestResult | IngestErrorEvent

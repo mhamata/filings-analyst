@@ -225,10 +225,352 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description The readiness check answers 409 before any stream opens, so the
+         *     client can hold the question and show the setup banner.
+         */
+        post: operations["ask_api_answers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/answers/{query_id}/rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rate */
+        post: operations["rate_api_answers__query_id__rating_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/answers/{query_id}/background-rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rate Background */
+        post: operations["rate_background_api_answers__query_id__background_rating_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/keys/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate */
+        post: operations["validate_api_keys_validate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/console/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** View */
+        post: operations["view_api_console_view_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ticker}/ingest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ingest
+         * @description A plain ``def`` so the directory read (EDGAR on a cold cache) runs
+         *     off the event loop; the stream itself runs on the loop afterwards.
+         */
+        post: operations["ingest_api_companies__ticker__ingest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AnswerRequest
+         * @description ``POST /api/answers`` body (contract section 1).
+         */
+        AnswerRequest: {
+            /**
+             * Question
+             * @description The question, 1 to 2,000 characters after trimming.
+             */
+            question: string;
+            /**
+             * Conversation Id
+             * @description Minted by the client once per conversation; a new id starts a fresh checkpoint, the quota carries on.
+             */
+            conversation_id: string;
+            /**
+             * Context Ticker
+             * @description The console symbol; upper-cased by the server.
+             */
+            context_ticker?: string | null;
+            /**
+             * Enrich
+             * @description Web background on or off; null means the deployment default.
+             */
+            enrich?: boolean | null;
+            /**
+             * Web Tiers
+             * @default all
+             * @enum {string}
+             */
+            web_tiers: "all" | "press" | "official";
+            /**
+             * Charge
+             * @description False for a retry or a console switch, which do not count against the session quota.
+             * @default true
+             */
+            charge: boolean;
+        };
+        /**
+         * AnswerResult
+         * @description Contract section 3: the pipeline's public result plus the API's
+         *     additions, minus server-only keys. New pipeline keys pass through.
+         */
+        AnswerResult: {
+            /**
+             * Answer
+             * @default
+             */
+            answer: string;
+            /**
+             * Route
+             * @default narrative
+             */
+            route: string;
+            /** Tier */
+            tier?: number | null;
+            /** Citations */
+            citations?: components["schemas"]["Citation"][];
+            /** Suggestions */
+            suggestions?: string[];
+            enrichment?: components["schemas"]["Enrichment"] | null;
+            /** Tickers */
+            tickers?: string[];
+            /**
+             * Latency Ms
+             * @default 0
+             */
+            latency_ms: number;
+            /**
+             * Can Rate
+             * @default false
+             */
+            can_rate: boolean;
+            /**
+             * Verification Failed
+             * @default false
+             */
+            verification_failed: boolean;
+            /**
+             * Evidence Unavailable
+             * @default false
+             */
+            evidence_unavailable: boolean;
+            /**
+             * Outside Corpus Transcript
+             * @default false
+             */
+            outside_corpus_transcript: boolean;
+            /** Error Code */
+            error_code?: string | null;
+            /**
+             * Source State
+             * @default unavailable
+             */
+            source_state: string;
+            usage?: components["schemas"]["Usage"];
+            /** Cost Usd */
+            cost_usd?: number | null;
+            /**
+             * Cache Hit
+             * @default false
+             */
+            cache_hit: boolean;
+            /**
+             * Conversation Continuable
+             * @default true
+             */
+            conversation_continuable: boolean;
+            /**
+             * Omitted Sentences
+             * @default 0
+             */
+            omitted_sentences: number;
+            /** Omitted Details */
+            omitted_details?: components["schemas"]["OmittedDetail"][];
+            /**
+             * Citations Repaired
+             * @default 0
+             */
+            citations_repaired: number;
+            /** Next Actions */
+            next_actions?: components["schemas"]["NextAction"][];
+            report?: components["schemas"]["Report"] | null;
+            /** Query Id */
+            query_id?: number | null;
+            /**
+             * Is Synthetic
+             * @default false
+             */
+            is_synthetic: boolean;
+            /**
+             * Charged
+             * @default false
+             */
+            charged: boolean;
+            /**
+             * Questions Asked
+             * @default 0
+             */
+            questions_asked: number;
+            /**
+             * Question Limit
+             * @default 0
+             */
+            question_limit: number;
+            presentation?: components["schemas"]["Presentation"] | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * AnswerStreamFrame
+         * @description One ``text/event-stream`` frame of ``POST /api/answers``: the event
+         *     name and the JSON its ``data:`` line carries.
+         */
+        AnswerStreamFrame: {
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "status" | "progress" | "answer" | "background" | "done" | "error";
+            /** Data */
+            data: components["schemas"]["StatusEvent"] | components["schemas"]["ProgressEvent"] | components["schemas"]["AnswerResult"] | components["schemas"]["BackgroundEvent"] | components["schemas"]["ErrorEvent"];
+        };
+        /** BackgroundEvent */
+        BackgroundEvent: {
+            enrichment: components["schemas"]["Enrichment"];
+        };
+        /** BackgroundRatingIn */
+        BackgroundRatingIn: {
+            /**
+             * Value
+             * @enum {integer}
+             */
+            value: 1 | -1;
+        };
+        /**
+         * Citation
+         * @description One source card's data; the three pipeline shapes (passage, fact,
+         *     derived) share these keys and may carry more.
+         */
+        Citation: {
+            /** N */
+            n: number | string;
+            /** Header */
+            header?: string | null;
+            /** Snippet */
+            snippet?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Cik */
+            cik?: number | null;
+            /** Ticker */
+            ticker?: string | null;
+            /** Company */
+            company?: string | null;
+            /** Form */
+            form?: string | null;
+            /** Filed Date */
+            filed_date?: string | null;
+            /** Period */
+            period?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Accession */
+            accession?: string | null;
+            /** Section */
+            section?: string | null;
+            /** Evidence Span */
+            evidence_span?: {
+                [key: string]: unknown;
+            } | null;
+            /** Value */
+            value?: number | null;
+            /** Unit */
+            unit?: string | null;
+            /** Tier */
+            tier?: number | null;
+            /** Metric */
+            metric?: string | null;
+            /** Derived */
+            derived?: boolean | null;
+            /** Formula */
+            formula?: string | null;
+            /** Inputs */
+            inputs?: string[] | null;
+            /** Period Label */
+            period_label?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
         /** CompanyOut */
         CompanyOut: {
             /** Ticker */
@@ -255,6 +597,19 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** ConsoleViewIn */
+        ConsoleViewIn: {
+            /**
+             * Ticker
+             * @description The console symbol; trimmed and upper-cased by the server.
+             */
+            ticker: string;
+        };
+        /** ConsoleViewOut */
+        ConsoleViewOut: {
+            /** Recorded */
+            recorded: boolean;
+        };
         /** CoverageOut */
         CoverageOut: {
             /** Filings */
@@ -265,6 +620,83 @@ export interface components {
             newest: string;
             /** Years */
             years: number;
+        };
+        /**
+         * Enrichment
+         * @description The web-background card. Never filing evidence; shown apart.
+         */
+        Enrichment: {
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+            /** Sources */
+            sources?: components["schemas"]["EnrichmentSource"][];
+            /** Tiers */
+            tiers?: string[];
+            /** Followups */
+            followups?: components["schemas"]["EnrichmentFollowup"][];
+            /**
+             * Dropped Units
+             * @default 0
+             */
+            dropped_units: number;
+            /** Empty */
+            empty?: boolean | null;
+            /** Reason */
+            reason?: string | null;
+            /** Streaming */
+            streaming?: boolean | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** EnrichmentFollowup */
+        EnrichmentFollowup: {
+            /** Text */
+            text: string;
+            /**
+             * Kind
+             * @default web
+             */
+            kind: string;
+        };
+        /** EnrichmentSource */
+        EnrichmentSource: {
+            /** N */
+            n: number;
+            /** Title */
+            title?: string | null;
+            /** Url */
+            url?: string | null;
+            /** Domain */
+            domain?: string | null;
+            /** Tier */
+            tier?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** ErrorBody */
+        ErrorBody: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+            /** Service */
+            service?: string | null;
+        };
+        /** ErrorEvent */
+        ErrorEvent: {
+            /** Route */
+            route: string;
+            /** Error Code */
+            error_code: string;
+            /** Message */
+            message: string;
+        };
+        /** ErrorOut */
+        ErrorOut: {
+            error: components["schemas"]["ErrorBody"];
         };
         /** FilingsOut */
         FilingsOut: {
@@ -302,6 +734,112 @@ export interface components {
             /** Is Synthetic */
             is_synthetic: boolean;
         };
+        /** IngestAttempt */
+        IngestAttempt: {
+            /** Accession */
+            accession: string;
+            /** State */
+            state: string;
+            /**
+             * Chunks
+             * @default 0
+             */
+            chunks: number;
+            error?: components["schemas"]["IngestAttemptError"] | null;
+        };
+        /**
+         * IngestAttemptError
+         * @description The error's type and whether it is worth retrying; the message text
+         *     stays on the server.
+         */
+        IngestAttemptError: {
+            /** Error Type */
+            error_type: string;
+            /** Transient */
+            transient: boolean;
+        };
+        /** IngestErrorEvent */
+        IngestErrorEvent: {
+            /** Error Code */
+            error_code: string;
+            /** Message */
+            message: string;
+        };
+        /** IngestResult */
+        IngestResult: {
+            /** Ticker */
+            ticker: string;
+            /**
+             * Filings Registered
+             * @default 0
+             */
+            filings_registered: number;
+            /**
+             * Filings Ingested
+             * @default 0
+             */
+            filings_ingested: number;
+            /**
+             * Failed
+             * @default 0
+             */
+            failed: number;
+            /**
+             * Chunks
+             * @default 0
+             */
+            chunks: number;
+            /**
+             * Fact Rows
+             * @default 0
+             */
+            fact_rows: number;
+            /** Readiness */
+            readiness?: {
+                [key: string]: unknown;
+            };
+            /** Attempts */
+            attempts?: components["schemas"]["IngestAttempt"][];
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+        };
+        /** IngestStatusEvent */
+        IngestStatusEvent: {
+            /** Label */
+            label: string;
+            /** Detail */
+            detail: string;
+        };
+        /**
+         * IngestStreamFrame
+         * @description One frame of ``POST /api/companies/{ticker}/ingest``.
+         */
+        IngestStreamFrame: {
+            /**
+             * Event
+             * @enum {string}
+             */
+            event: "status" | "done" | "error";
+            /** Data */
+            data: components["schemas"]["IngestStatusEvent"] | components["schemas"]["IngestResult"] | components["schemas"]["IngestErrorEvent"];
+        };
+        /** KeyValidateIn */
+        KeyValidateIn: {
+            /** Key */
+            key: string;
+        };
+        /** KeyValidateOut */
+        KeyValidateOut: {
+            /** Ok */
+            ok: boolean;
+            /** Masked */
+            masked: string;
+            /** Message */
+            message: string;
+        };
         /** LiveOut */
         LiveOut: {
             /**
@@ -329,6 +867,35 @@ export interface components {
             source: string;
             /** Is Synthetic */
             is_synthetic: boolean;
+        };
+        /** NextAction */
+        NextAction: {
+            /** Kind */
+            kind: string;
+            /** Ticker */
+            ticker?: string | null;
+            /** Question */
+            question?: string | null;
+            /** Accession */
+            accession?: string | null;
+            /** Status */
+            status?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** OmittedDetail */
+        OmittedDetail: {
+            /** Sentence */
+            sentence: string;
+            /** Reasons */
+            reasons?: string[];
+            /**
+             * Quote Covered
+             * @default false
+             */
+            quote_covered: boolean;
+            /** Figures Present */
+            figures_present?: boolean | null;
         };
         /**
          * OverviewOut
@@ -390,6 +957,95 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * Presentation
+         * @description Contract section 4: the words for one answer, built by
+         *     ``fa.present.presentation.build``. The client renders structure.
+         */
+        Presentation: {
+            /**
+             * Trust Line
+             * @default
+             */
+            trust_line: string;
+            badge: components["schemas"]["PresentationBadge"];
+            /**
+             * Route Tone
+             * @default narrative
+             */
+            route_tone: string;
+            /** Tier Chip */
+            tier_chip?: string | null;
+            /** Ticker Chips */
+            ticker_chips?: string[];
+            /** Withheld Summary */
+            withheld_summary?: string | null;
+            /** Withheld Items */
+            withheld_items?: {
+                [key: string]: unknown;
+            }[];
+            /**
+             * Withheld Note Intro
+             * @default
+             */
+            withheld_note_intro: string;
+            /**
+             * Withheld None
+             * @default
+             */
+            withheld_none: string;
+            /**
+             * Sources Title
+             * @default
+             */
+            sources_title: string;
+            /** Sources Count */
+            sources_count?: string | null;
+            /**
+             * Sources Hide Facts
+             * @default false
+             */
+            sources_hide_facts: boolean;
+            /** Citations */
+            citations?: {
+                [key: string]: unknown;
+            }[];
+            /** Actions */
+            actions?: {
+                [key: string]: unknown;
+            }[];
+            /** Actions Note */
+            actions_note?: string | null;
+            /** Web */
+            web?: {
+                [key: string]: unknown;
+            } | null;
+            /** Rating */
+            rating?: {
+                [key: string]: unknown;
+            };
+            /** Report */
+            report?: {
+                [key: string]: unknown;
+            } | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /** PresentationBadge */
+        PresentationBadge: {
+            /** Label */
+            label: string;
+            /** Tone */
+            tone: string;
+        };
+        /**
+         * ProgressEvent
+         * @description A word count only; draft text never leaves the server.
+         */
+        ProgressEvent: {
+            /** Words */
+            words: number;
+        };
         /** QuoteOut */
         QuoteOut: {
             /** Ticker */
@@ -409,6 +1065,29 @@ export interface components {
             /** Is Synthetic */
             is_synthetic: boolean;
         };
+        /**
+         * RatingIn
+         * @description Feedback on one answer. A reason outside ``fa.feedback.RATING_REASONS``
+         *     or a comment over 1,000 characters is a 400, not a 422, so the message
+         *     matches the pipeline's own words.
+         */
+        RatingIn: {
+            /**
+             * Value
+             * @enum {integer}
+             */
+            value: 1 | -1;
+            /**
+             * Reason
+             * @description One of fa.feedback.RATING_REASONS; read only when value is -1.
+             */
+            reason?: string | null;
+            /**
+             * Comment
+             * @description At most 1,000 characters; read only when value is -1.
+             */
+            comment?: string | null;
+        };
         /** ReadinessOut */
         ReadinessOut: {
             /** Ready */
@@ -423,6 +1102,72 @@ export interface components {
             details?: {
                 [key: string]: unknown;
             };
+        };
+        /**
+         * Report
+         * @description Statement analysis, peer comparison or extracted tables (contract
+         *     section 5); the client formats it, so the keys stay loose.
+         */
+        Report: {
+            /** Company */
+            company?: string | null;
+            /** Ticker */
+            ticker?: string | null;
+            /** Statements */
+            statements?: string[];
+            /** Horizon */
+            horizon?: {
+                [key: string]: unknown;
+            } | null;
+            /** Periods */
+            periods?: string[];
+            /** Latest Label */
+            latest_label?: string | null;
+            /** Headline */
+            headline?: {
+                [key: string]: unknown;
+            }[];
+            /** Series */
+            series?: {
+                [key: string]: unknown;
+            };
+            /** Notes */
+            notes?: string[];
+            /** Frame */
+            frame?: {
+                [key: string]: unknown;
+            } | null;
+            /** Findings */
+            findings?: {
+                [key: string]: unknown;
+            }[];
+            /** Headings */
+            headings?: string[];
+            /**
+             * Compact
+             * @default false
+             */
+            compact: boolean;
+            /** Focus Chart */
+            focus_chart?: string | null;
+            /** Sources */
+            sources?: {
+                [key: string]: unknown;
+            }[];
+            /** Peer Table */
+            peer_table?: {
+                [key: string]: unknown;
+            }[];
+            /** Companies */
+            companies?: {
+                [key: string]: unknown;
+            }[];
+            /** Tables */
+            tables?: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
         };
         /** RuntimeOut */
         RuntimeOut: {
@@ -451,6 +1196,11 @@ export interface components {
             /** Watcher Enabled */
             watcher_enabled: boolean;
         };
+        /** SavedOut */
+        SavedOut: {
+            /** Saved */
+            saved: boolean;
+        };
         /** StatsOut */
         StatsOut: {
             /** Ticker */
@@ -473,6 +1223,43 @@ export interface components {
             };
             /** Is Synthetic */
             is_synthetic: boolean;
+        };
+        /** StatusEvent */
+        StatusEvent: {
+            /** Label */
+            label: string;
+            /** Node */
+            node: string;
+            /**
+             * Draft
+             * @default 0
+             */
+            draft: number;
+        };
+        /**
+         * Usage
+         * @description Token totals only; the per-model map stays on the server.
+         */
+        Usage: {
+            /**
+             * Input Tokens
+             * @default 0
+             */
+            input_tokens: number;
+            /**
+             * Output Tokens
+             * @default 0
+             */
+            output_tokens: number;
+            /**
+             * Total Tokens
+             * @default 0
+             */
+            total_tokens: number;
+            /** Cached Tokens */
+            cached_tokens?: number | null;
+            /** Web Search Calls */
+            web_search_calls?: number | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -843,6 +1630,309 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_answers_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-OpenAI-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description Server-sent events: status, progress, answer, background, done, or error; a keepalive comment every 15 s of silence. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["AnswerStreamFrame"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rate_api_answers__query_id__rating_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                query_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RatingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rate_background_api_answers__query_id__background_rating_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                query_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackgroundRatingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validate_api_keys_validate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeyValidateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeyValidateOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    view_api_console_view_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsoleViewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConsoleViewOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ingest_api_companies__ticker__ingest_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-OpenAI-Key"?: string | null;
+            };
+            path: {
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Server-sent events: one status frame, keepalives while the filings are fetched and embedded, then done or error. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["IngestStreamFrame"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
