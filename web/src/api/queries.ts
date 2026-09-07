@@ -25,7 +25,9 @@ export const useRuntime = () =>
 function useModeQuery<T>(key: readonly string[], path: string, staleTime: number, enabled = true, refetchInterval?: number) {
   const runtime = useRuntime();
   const query = useQuery({
-    queryKey: [...key, runtime.data?.mode, runtime.data?.is_synthetic],
+    // A recovered backend needs fresh company/coverage reads even when the
+    // app stayed in live mode throughout the outage.
+    queryKey: [...key, runtime.data?.mode, runtime.data?.is_synthetic, runtime.data?.availability],
     queryFn: async ({ signal }) => {
       const result = await api<T>(path, { signal });
       if (result && typeof result === "object" && "is_synthetic" in result && result.is_synthetic !== runtime.data?.is_synthetic) {

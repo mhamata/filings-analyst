@@ -9,7 +9,7 @@ import type { DocumentTarget } from "./state";
 export function useWorkspaceQuery<T extends { is_synthetic: boolean }>(path: string, enabled = true) {
   const runtime = useRuntime();
   const query = useQuery({
-    queryKey: ["workspace", path, runtime.data?.mode, runtime.data?.is_synthetic],
+    queryKey: ["workspace", path, runtime.data?.mode, runtime.data?.is_synthetic, runtime.data?.availability],
     queryFn: async ({ signal }) => {
       const data = await api<T>(path, { signal });
       if (data.is_synthetic !== runtime.data?.is_synthetic) throw new Error("Workspace mode changed. Refresh to reload the source.");

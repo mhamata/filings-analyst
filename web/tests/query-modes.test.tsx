@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { useOverview } from "../src/api/queries";
+import { useCompany, useOverview } from "../src/api/queries";
 
 const mockApi = vi.hoisted(() => vi.fn());
 vi.mock("../src/api/client", async (importOriginal) => ({ ...await importOriginal<object>(), api: mockApi }));
@@ -18,6 +18,16 @@ beforeEach(() => { mockApi.mockReset(); });
 afterEach(() => clients.splice(0).forEach((client) => client.clear()));
 
 describe("workspace trust modes", () => {
+  it("refreshes company coverage when the live backend recovers without a mode change", async () => {
+    const { client, wrapper } = setup();
+    client.setQueryData(["runtime"], { mode: "live", is_synthetic: false, availability: "unavailable" });
+    mockApi.mockResolvedValue({ ticker: "AAPL", is_synthetic: false, error: "Backend unavailable", ingested: false });
+    const { result } = renderHook(() => useCompany("AAPL"), { wrapper });
+    await waitFor(() => expect(result.current.data?.error).toBe("Backend unavailable"));
+    mockApi.mockResolvedValue({ ticker: "AAPL", is_synthetic: false, error: null, ingested: true });
+    act(() => client.setQueryData(["runtime"], { mode: "live", is_synthetic: false, availability: "healthy" }));
+    await waitFor(() => expect(result.current.data?.ingested).toBe(true));
+  });
   it("does not carry a cached synthetic overview into live mode", async () => {
     mockApi.mockResolvedValue({ ticker: "AAPL", is_synthetic: true, revenue_b: 99 });
     const { client, wrapper } = setup();
