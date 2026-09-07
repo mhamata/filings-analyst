@@ -261,8 +261,6 @@ def _demo_sources() -> list[tuple[dict, dict, str, list[dict]]]:
     sources = []
     for ticker, company in demo_data.COMPANIES.items():
         overview = demo_data.overview(ticker)
-        risks = demo_data.RISK_THEMES.get(ticker, [
-            f"Competition, execution and changing demand affect {company.name}'s {company.profile}."])
         filings = [("10-K", "2025", "2026-02-03", "2025-12-31"),
                    ("10-K", "2024", "2025-02-03", "2024-12-31"),
                    ("10-Q", "2026-Q2", "2026-08-03", "2026-06-30"),
@@ -277,26 +275,12 @@ def _demo_sources() -> list[tuple[dict, dict, str, list[dict]]]:
             note = (f"Synthetic {period} {form} example for {company.name}. "
                     "This document illustrates the reader and source navigation. "
                     "It is not an SEC filing and does not reproduce the company's actual disclosure. ")
-            # The Changes workspace compares these same source paragraphs. Keep
-            # both years searchable for tariffs, with explicit older/newer text
-            # instead of showing invented diff rows that the reader cannot open.
-            risk_paragraphs = [risk.rstrip(".") + "." for risk in risks]
-            risk_paragraphs.append("The company's business depends on global economic conditions and demand for its products.")
-            if period == "2024":
-                risk_paragraphs.extend([
-                    "New tariffs and trade restrictions may increase costs and reduce demand in international markets.",
-                    "A limited number of retail locations exposes the company to lease commitments and store closures.",
-                ])
-            else:
-                risk_paragraphs.extend([
-                    "New tariffs and trade restrictions may increase costs and reduce demand for the company's products.",
-                    "The company's use of artificial intelligence could expose it to legal and reputational harm.",
-                ])
+            # The shared body replaces the local copy so Report, Changes and
+            # Reader all compare and open exactly the same fictional wording.
             descriptions = [
                 ("1", "Business", f"The example business concerns {company.profile}. "
                  "Its operating segments, customers and revenue mix are described in the financial notes."),
-                ("1A", "Risk Factors", "\n\n".join(risk_paragraphs) + "\n\n" +
-                 "Tariffs, export controls, regulation, inflation and consumer demand can affect costs, gross margins and supply chains."),
+                ("1A", "Risk Factors", demo_data.risk_factor_body(ticker, period)),
                 ("7", "Management's Discussion and Analysis", "Management discusses revenue growth, operating cash flow, capital expenditures, liquidity and the company's revenue mix. "
                  "These qualitative passages are illustrative and should never be quoted as actual management commentary."),
                 ("7A", "Market Risk", "Interest rates, foreign exchange and inflation affect liquidity, financing costs and consumer demand. "

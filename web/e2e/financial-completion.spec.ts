@@ -85,3 +85,22 @@ for (const statement of [
     await expect(counter(page)).toHaveText("Questions 1 / 40");
   });
 }
+
+for (const blueprint of [
+  { name: "Analytical review", heading: "Analytical review:", detail: "Working-capital cycle:" },
+  { name: "Peer comparison", heading: "Peer comparison:", detail: "Microsoft Corporation" },
+  { name: "What changed", heading: "What changed:", detail: "Reworded wording:" },
+]) {
+  test(`the ${blueprint.name} blueprint returns its promised report with source evidence`, async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("tab", { name: "Report", exact: true }).click();
+    await page.getByRole("button", { name: `Run ${blueprint.name}`, exact: true }).click();
+    const card = answerCards(page).last();
+    await expect(card.getByText(blueprint.heading, { exact: true })).toBeVisible();
+    await expect(card).toContainText(blueprint.detail);
+    await card.getByRole("button", { name: /^Go to source / }).first().click();
+    await expect(evidencePane(page)).toContainText("AAPL");
+    await expect(page.getByRole("status").filter({ hasText: /^Done$/ })).toHaveCount(1);
+    await expect(counter(page)).toHaveText("Questions 1 / 40");
+  });
+}
