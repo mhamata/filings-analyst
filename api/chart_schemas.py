@@ -44,6 +44,8 @@ class ChartOut(BaseModel):
     source: str
     source_url: str | None
     as_of: datetime | None
+    # The final daily observation survives weekly/monthly aggregation.
+    price_window_end: date | None = None
     retrieved_at: datetime
     availability: Availability
     is_synthetic: bool

@@ -260,6 +260,7 @@ def chart_view(ticker: str, range_key: ChartRange = "6M", interval: ChartInterva
                         adjustment_note="Synthetic sample prices; no real corporate actions are represented.",
                         bars=bars, currency="USD", exchange_timezone="America/New_York",
                         source="DEMO · SYNTHETIC", source_url=None, as_of=bars[-1].timestamp,
+                        price_window_end=date(2026, 9, 4),
                         retrieved_at=datetime.now(timezone.utc), availability=runtime.Availability.HEALTHY,
                         is_synthetic=True, message="Synthetic OHLCV examples, not market prices or real trading sessions.",
                         marker_message="Real filing markers are not attached to synthetic price history.")
@@ -288,6 +289,7 @@ def chart_view(ticker: str, range_key: ChartRange = "6M", interval: ChartInterva
                     currency=metadata.get("currency"), exchange_timezone=metadata.get("exchangeTimezoneName"),
                     source="Yahoo Finance · delayed market context", source_url=f"https://finance.yahoo.com/quote/{ticker}/history/",
                     as_of=bars[-1].timestamp if bars else None, retrieved_at=checked_at,
+                    price_window_end=marker_end if bars else None,
                     availability=runtime.Availability.UNAVAILABLE if error else runtime.Availability.DEGRADED if discarded else runtime.Availability.HEALTHY,
                     is_synthetic=False, message=error or ("Provider OHLCV; real-time exchange entitlement is not asserted. "
                                                        "Missing sessions are not filled; the latest bar may still be incomplete."

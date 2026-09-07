@@ -16,6 +16,7 @@ export interface ChartOut {
   ticker: string; range: ChartRange; interval: ChartInterval; adjustment: ChartAdjustment; adjustment_note: string;
   bars: PriceBar[]; currency: string | null; exchange_timezone: string | null;
   source: string; source_url: string | null; as_of: string | null; retrieved_at: string;
+  price_window_end?: string | null;
   availability: "healthy" | "degraded" | "unavailable"; is_synthetic: boolean; message: string;
   discarded_rows: number; markers: ChartMarker[]; marker_message: string;
 }

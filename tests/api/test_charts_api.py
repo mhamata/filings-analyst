@@ -232,3 +232,10 @@ def test_weekly_markers_include_filings_through_the_last_observed_daily_bar(live
     monkeypatch.setattr(charts, "_filing_markers", lambda *args: (captured.append(args) or [], "Registered filings."))
     charts.chart_view("AAPL", "1M", "1wk", "splits")
     assert captured[0][2] == date(2026, 9, 4)
+
+
+def test_aggregated_chart_retains_the_last_actual_daily_observation(live, monkeypatch):
+    monkeypatch.setattr(charts, "_daily", lambda *_: (source_payload(), CHECKED, None))
+    monkeypatch.setattr(charts, "_filing_markers", lambda *_: ([], "Registered filings."))
+    result = charts.chart_view("AAPL", "1M", "1mo", "splits")
+    assert result.price_window_end == date(2026, 9, 4)

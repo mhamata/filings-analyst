@@ -35,7 +35,8 @@ function Headline({ item, synthetic }: { item: NewsItem; synthetic: boolean }) {
   </article>;
 }
 
-function Transaction({ item }: { item: InsiderTransaction }) {
+// Charts reuse the full filed transaction, including joint owners and footnotes.
+export function Transaction({ item }: { item: InsiderTransaction }) {
   return <article className="activity-transaction" aria-label={`${item.transaction_type} filed ${item.filing_date}`}>
     <header><strong>{item.transaction_type} <span className="badge">{item.code ?? "Code unknown"}</span></strong><time>{item.transaction_date ?? "Transaction date unknown"}</time></header>
     <p>{item.owners.map((owner) => `${owner.name}${owner.officer_title || owner.roles.length ? ` · ${owner.officer_title ?? owner.roles.join(", ")}` : ""}`).join("; ")}</p>

@@ -1,6 +1,8 @@
 import { useId, useMemo, useState } from "react";
 import { bollinger, canUseLog, comparePrices, ema, macd, rsi, sessionVwap, sma, type Series } from "./indicators";
-import { INDICATOR_LABELS, isIntraday, type ChartMarker, type ChartOut, type ChartStyle, type Indicator } from "./models";
+import { INDICATOR_LABELS, isIntraday, type ChartOut, type ChartStyle, type Indicator } from "./models";
+
+import { eventDate, type ChartEvent } from "./insiderMarkers";
 
 const LEFT = 16, RIGHT = 86, TOP = 26;
 const format = (value: number | null | undefined) => value == null ? "Unavailable" : value.toLocaleString("en-US", Math.abs(value) > 0 && Math.abs(value) < 1 ? { maximumSignificantDigits: 5 } : { maximumFractionDigits: 2 });
@@ -39,7 +41,7 @@ function Grid({ ticks, y, width, percent = false }: { ticks: number[]; y: (value
 
 export function PriceChart({ data, peer, style, indicators, crosshair, logarithmic, markers, onMarker, compact = false }: {
   data: ChartOut; peer?: ChartOut; style: ChartStyle; indicators: Indicator[];
-  crosshair: boolean; logarithmic: boolean; markers: ChartMarker[]; onMarker: (marker: ChartMarker) => void; compact?: boolean;
+  crosshair: boolean; logarithmic: boolean; markers: ChartEvent[]; onMarker: (marker: ChartEvent) => void; compact?: boolean;
 }) {
   const WIDTH = compact ? 600 : 1000, PRICE_HEIGHT = compact ? 220 : 290;
   const plotWidth = WIDTH - LEFT - RIGHT;
@@ -119,8 +121,8 @@ export function PriceChart({ data, peer, style, indicators, crosshair, logarithm
           {!comparison && overlayKeys.map((key) => <path key={key} d={pathOf(values[key], x, priceScale.y)} fill="none" stroke={colors[key]} strokeWidth={1.6} />)}
           {!comparison && indicators.includes("bollinger") && ["upper", "middle", "lower"].map((key) => <path key={key} d={pathOf(values.bollinger[key as keyof typeof values.bollinger], x, priceScale.y)} fill="none" stroke={colors.bollinger} strokeWidth={1} strokeDasharray={key === "middle" ? "4 3" : undefined} />)}
         </g>
-        {markers.map((marker, index) => <g key={marker.id} onClick={() => onMarker(marker)} style={{ cursor: "pointer" }} transform={`translate(${x(markerAt(marker.filing_date))},${TOP + PRICE_HEIGHT + 12 + index % 2 * 11})`}>
-          <circle r={6} className="chart-marker" /><text textAnchor="middle" dy="3" className="chart-marker-text">{marker.label}</text>
+        {markers.map((marker, index) => <g key={marker.id} onClick={() => onMarker(marker)} style={{ cursor: "pointer" }} transform={`translate(${x(markerAt(eventDate(marker)))},${TOP + PRICE_HEIGHT + 12 + index % 2 * 11})`}>
+          {marker.transaction ? <path d={marker.label === "P" ? "M0,-7 L7,6 L-7,6 Z" : "M0,7 L7,-6 L-7,-6 Z"} className={marker.label === "P" ? "chart-up" : "chart-down"} /> : <circle r={6} className="chart-marker" />}<text textAnchor="middle" dy="3" className="chart-marker-text">{marker.label}</text>
         </g>)}
         {[0, Math.floor((bars.length - 1) / 2), bars.length - 1].filter((index, position, all) => all.indexOf(index) === position).map((index) => <text key={index} x={x(index)} y={height - 1} textAnchor={index === 0 ? "start" : index === bars.length - 1 ? "end" : "middle"} className="chart-date">{timeLabel(bars[index].timestamp)}</text>)}
         {panels.map(({ key, top, height: panelHeight }) => {
@@ -149,6 +151,6 @@ export function PriceChart({ data, peer, style, indicators, crosshair, logarithm
       const entries: [string, number | null][] = key === "bollinger" ? [["BB lower", values.bollinger.lower[selected]], ["BB middle", values.bollinger.middle[selected]], ["BB upper", values.bollinger.upper[selected]]] : key === "macd" ? [["MACD", values.macd.line[selected]], ["Signal", values.macd.signal[selected]], ["Histogram", values.macd.histogram[selected]]] : [[key === "volume" ? "Volume SMA 20" : INDICATOR_LABELS[key], values[key][selected]]];
       return entries.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value === null ? "Unavailable · warm-up or missing input" : format(value)}</dd></div>);
     })}</dl>
-    {markers.length > 0 && <details className="chart-marker-list"><summary>{markers.length} filed events in this price window</summary><ul>{markers.map((marker) => <li key={marker.id}><time>{marker.filing_date}</time><span className="badge">{marker.label}</span><span>{marker.title}</span><button type="button" onClick={() => onMarker(marker)}>Open {marker.form} · {marker.filing_date}</button></li>)}</ul></details>}
+    {markers.length > 0 && <details className="chart-marker-list"><summary>{markers.length} {markers.some((marker) => marker.transaction) ? "filing and transaction events" : "filed events"} in this price window</summary><ul>{markers.map((marker) => <li key={marker.id}><time>{eventDate(marker)}</time><span className="badge">{marker.label}</span><span>{marker.title}</span><button type="button" onClick={() => onMarker(marker)}>Open {marker.transaction ? marker.label === "P" ? "purchase" : "sale" : marker.form} · {eventDate(marker)}</button></li>)}</ul></details>}
   </div>;
 }
