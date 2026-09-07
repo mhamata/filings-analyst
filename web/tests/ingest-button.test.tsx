@@ -80,13 +80,18 @@ describe("IngestButton", () => {
     expect(button()).toBeEnabled();
 
     fireEvent.click(button());
-    expect(await screen.findByText("Ingesting AAPL")).toBeInTheDocument();
-    expect(screen.getByText("Fetching filings, loading XBRL facts, embedding sections. A minute or three.")).toBeInTheDocument();
+    // The immediate starting label matches the later status label. Wait for
+    // the frame's unique detail so the test observes the received status.
+    expect(await screen.findByText("Fetching filings, loading XBRL facts, embedding sections. A minute or three.")).toBeInTheDocument();
+    expect(screen.getByText("Ingesting AAPL")).toBeInTheDocument();
     expect(button()).toBeDisabled();
     expect(streamMock).toHaveBeenCalledWith("AAPL", expect.objectContaining({ apiKey: null }));
+    expect(screen.queryByText(DONE.data.label)).not.toBeInTheDocument();
+    expect(invalidate).not.toHaveBeenCalled();
 
     await act(async () => hold.open());
     expect(await screen.findByText("Ingested 6 filings, 1,204 chunks, 25,135 facts")).toBeInTheDocument();
+    expect(screen.queryByText(STATUS.data.detail)).not.toBeInTheDocument();
     expect(button()).toBeEnabled();
     for (const queryKey of ingestedQueryKeys("AAPL")) expect(invalidate).toHaveBeenCalledWith({ queryKey });
   });
