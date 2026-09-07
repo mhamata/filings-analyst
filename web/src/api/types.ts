@@ -2103,7 +2103,7 @@ export interface components {
              * Family
              * @enum {string}
              */
-            family: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods" | "michigan_sentiment";
+            family: "gdp" | "personal_income" | "cpi" | "ppi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods" | "michigan_sentiment";
             /** Title */
             title: string;
             /** Published At */
@@ -2177,7 +2177,7 @@ export interface components {
              * Family
              * @enum {string}
              */
-            family: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods" | "michigan_sentiment";
+            family: "gdp" | "personal_income" | "cpi" | "ppi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods" | "michigan_sentiment";
             /** Releases */
             releases: components["schemas"]["EconomicRelease"][];
             /** Source */
@@ -4337,7 +4337,7 @@ export interface operations {
     economic_releases_api_calendar_economic_releases_get: {
         parameters: {
             query?: {
-                family?: "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods" | "michigan_sentiment";
+                family?: "gdp" | "personal_income" | "cpi" | "ppi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods" | "michigan_sentiment";
             };
             header?: never;
             path?: never;

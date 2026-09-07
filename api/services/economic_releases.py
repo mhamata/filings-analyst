@@ -254,6 +254,9 @@ def economic_releases_view(family: str) -> EconomicReleasesOut:
             coverage_note="Published agency readings are available in live mode when the official sources can be reached.")
     if family == "cpi":
         return _cpi_live()
+    if family == "ppi":
+        from api.services.economic_ppi import ppi_releases
+        return ppi_releases()
     if family == "jobless_claims":
         return _claims_live()
     if family == "employment":

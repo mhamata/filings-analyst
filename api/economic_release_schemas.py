@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, FiniteFloat, model_validator
 
 from api.runtime import Availability
 
-ReleaseFamily = Literal["gdp", "personal_income", "cpi", "jobless_claims", "employment", "retail_sales", "fomc", "housing_starts", "durable_goods", "michigan_sentiment"]
+ReleaseFamily = Literal["gdp", "personal_income", "cpi", "ppi", "jobless_claims", "employment", "retail_sales", "fomc", "housing_starts", "durable_goods", "michigan_sentiment"]
 EstimateStage = Literal["advance", "second", "third", "monthly_release", "weekly_release", "policy_decision", "preliminary", "final", "other"]
 ChangeBasis = Literal["annualized_qoq", "mom", "yoy", "weekly_level", "four_week_average", "monthly_level", "monthly_total", "target_range", "annualized_monthly_level", "index_level"]
 
@@ -194,7 +194,21 @@ class EconomicRelease(BaseModel):
             raise ValueError("Census housing and orders require their official monthly snapshot identity.")
         if self.family != "housing_starts" and any(value.unit == "housing_units" for value in self.readings):
             raise ValueError("Housing rates cannot relabel another release family.")
-        supported_monthly_reference = ((self.family in ("employment", "cpi", "housing_starts") and self.estimate_stage == "monthly_release")
+        # PPI's annual column is unadjusted even when the table title names
+        # seasonally adjusted groupings. Each reading retains its own basis.
+        if self.family == "ppi" and (
+                self.publication_basis != "official_release" or self.vintage != "release_snapshot"
+                or self.reference_period_basis != "reference_month" or self.estimate_stage != "monthly_release"
+                or self.source_url != "https://www.bls.gov/news.release/pdf/ppi.pdf" or self.source_sha256 is None
+                or not self.readings or any(
+                    reading.unit != "percent" or reading.change_basis not in {"mom", "yoy"}
+                    or reading.seasonal_adjustment != ("seasonally_adjusted" if reading.change_basis == "mom" else "not_seasonally_adjusted")
+                    or reading.prior_estimate is not None or reading.prior_period_unrevised is not None
+                    or reading.change_from_prior_period is not None
+                    or (reading.change_basis == "yoy" and reading.prior_period is not None)
+                    for reading in self.readings)):
+            raise ValueError("PPI requires the hashed official PDF and distinct adjusted monthly/unadjusted annual changes.")
+        supported_monthly_reference = ((self.family in ("employment", "cpi", "ppi", "housing_starts") and self.estimate_stage == "monthly_release")
                                        or (self.family in ("retail_sales", "durable_goods") and self.estimate_stage == "advance")
                                        or michigan)
         if monthly_reference and (not supported_monthly_reference
