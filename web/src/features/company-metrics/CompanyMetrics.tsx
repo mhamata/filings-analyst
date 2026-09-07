@@ -1,0 +1,73 @@
+import { useAppStore } from "../../state/store";
+import { openStandaloneEvidence } from "../evidence/open";
+import { SourceLink } from "../documents/SourceLink";
+import { metricDates, metricValue, sparkPaths, type CompanyMetricRow, type CompanyMetricsOut, type MetricPoint, type ValuationPerformanceOut } from "./models";
+import { useCompanyMetricRows, useValuationPerformance } from "./queries";
+import { useCompanyMetricsState } from "./state";
+import "./company-metrics.css";
+
+function SourceValue({ point, row, data }: { point: MetricPoint; row: CompanyMetricRow; data: CompanyMetricsOut }) {
+  if (point.value === null || point.value === undefined || !point.evidence_id) return <><span>Unavailable</span><small>{point.reason}</small></>;
+  return <button type="button" className="metric-source" title={`Exact value: ${point.value} ${point.unit}`}
+    aria-label={`Open ${data.ticker} ${row.label} ${point.period_label ?? ""} source`}
+    onClick={() => openStandaloneEvidence(data.bundle, point.evidence_id!)}>{metricValue(point.value, row.display)}</button>;
+}
+
+function MetricRow({ row, data }: { row: CompanyMetricRow; data: CompanyMetricsOut }) {
+  const paths = sparkPaths(row.history);
+  const change = row.yoy;
+  const delta = change.value === null || change.value === undefined ? "Unavailable" : change.unit === "pp" ? `${change.value > 0 ? "+" : ""}${new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 }).format(change.value)} pp` : `${change.value > 0 ? "+" : ""}${metricValue(change.value, change.unit === "multiple" ? "multiple" : "percent")}`;
+  return <tr><th scope="row"><details className="metric-definition"><summary>{row.label}</summary><p>{row.definition}</p></details></th>
+    <td><SourceValue point={row.latest} row={row} data={data} /><small>{row.latest.period_label} · {row.latest.unit}</small><small>{metricDates(row.latest)}</small></td>
+    <td>{change.evidence_id && change.value !== null && change.value !== undefined ? <button type="button" className="metric-source" aria-label={`Open ${row.label} year-over-year calculation`} onClick={() => openStandaloneEvidence(data.bundle, change.evidence_id!)}>{delta}</button> : <span title={change.reason ?? "Year-ago comparison unavailable"}>Unavailable</span>}
+      <small>{row.prior?.period_end ? `Compared with ${row.prior.period_end}` : change.reason}</small></td>
+    <td><details className="metric-history"><summary aria-label={`Inspect ${row.label} history`}>{paths.length ? <svg viewBox="0 0 90 34" aria-hidden="true">{paths.map((path, index) => <path key={index} d={path} />)}</svg> : <span>History</span>}</summary>
+      <ul>{row.history.map((point, index) => <li key={`${point.period_label}-${index}`}><span>{point.period_label} · {metricDates(point)}</span><SourceValue point={point} row={row} data={data} /></li>)}</ul></details></td>
+    <td>{row.median?.count ? <details className="metric-peers"><summary>{metricValue(row.median.value, row.display)} <small>{row.median.count} peer{row.median.count === 1 ? "" : "s"}</small></summary>
+      <p>{row.median.convention}</p><ul>{row.median.members.map((peer) => <li key={peer.ticker}><button type="button" className="metric-source" aria-label={`Open ${peer.ticker} ${row.label} peer source`} onClick={() => openStandaloneEvidence(peer.bundle, peer.evidence_id)}>{peer.ticker}: {metricValue(peer.value, row.display)}</button><small>Period ended {peer.period_end}</small></li>)}</ul></details> : <span>{row.median ? "No eligible peers" : "—"}</span>}</td>
+  </tr>;
+}
+
+function MetricsTable({ data }: { data: CompanyMetricsOut }) {
+  const groups = [...new Set(data.rows.map((row) => row.group))];
+  return <><div className="company-metric-notice" role="note"><strong>{data.source}</strong><p>{data.message}</p></div>
+    <div className="company-metric-scroll" tabIndex={0} role="region" aria-label="Key metrics table"><table className="company-metric-table"><caption>Filed metrics. Select a value for its sources, a metric name for its definition, or a trend for period history.</caption>
+      <thead><tr><th scope="col">Metric</th><th scope="col">Latest</th><th scope="col">Year over year</th><th scope="col">History</th><th scope="col">Watchlist median</th></tr></thead>
+      {groups.map((group) => <tbody key={group}><tr className="metric-group"><th scope="rowgroup" colSpan={5}>{group}</th></tr>{data.rows.filter((row) => row.group === group).map((row) => <MetricRow key={row.key} row={row} data={data} />)}</tbody>)}
+    </table></div><details className="metric-method"><summary>Periods and comparison methods</summary><ul>{data.notes?.map((note) => <li key={note}>{note}</li>)}</ul></details></>;
+}
+
+function Valuation({ data }: { data: ValuationPerformanceOut }) {
+  const observation = data.market;
+  return <><div className="company-metric-notice" role="note"><strong>{observation.source}</strong><p>{data.message}</p><p>{observation.message}</p>
+    <p>Price {observation.price === null || observation.price === undefined ? "unavailable" : `${observation.price} ${observation.currency ?? "unknown currency"}`} · Market cap {observation.market_cap === null || observation.market_cap === undefined ? "unavailable" : `${new Intl.NumberFormat("en-US").format(observation.market_cap)} ${observation.currency ?? "unknown currency"}`}</p>
+    <small>Quote observed: {observation.observed_at ?? "unavailable"}</small><small>Retrieved: {observation.retrieved_at ?? "unavailable"}</small><SourceLink url={observation.source_url} /></div>
+    <div className="company-valuations">{data.valuations.map((figure) => <article key={figure.key}><div className="valuation-heading"><h3>{figure.label}</h3><strong>{metricValue(figure.value, figure.display)}</strong></div><p>{figure.reason}</p><details><summary>{figure.formula}</summary>
+      <ul>{figure.inputs.map((input, index) => <li key={`${input.label}-${index}`}><strong>{input.label}</strong><span>{input.value === null || input.value === undefined ? "Unavailable" : `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 20 }).format(input.value)} ${input.unit}`}</span>
+        {input.source_kind === "market" ? <><small>Market input · observed {input.observed_at ?? "time unavailable"}</small><SourceLink url={input.source_url} /></> : <><small>{input.period_start ? `${input.period_start} to ` : "As of "}{input.period_end ?? "date unavailable"}</small>{input.evidence_id && <button type="button" className="metric-source" onClick={() => openStandaloneEvidence(data.filing_bundle, input.evidence_id!)}>Open {input.label} filing source</button>}</>}
+      </li>)}</ul></details></article>)}</div></>;
+}
+
+function Performance({ data }: { data: ValuationPerformanceOut }) {
+  return <><div className="company-metric-notice" role="note"><strong>{data.performance_source}</strong><p>{data.message}</p><p>{data.performance_note}</p><small>Latest shared daily-bar timestamp: {data.performance_as_of ?? "unavailable"}</small><small>Company history retrieved: {data.performance_retrieved_at ?? "unavailable"}</small><small>SPY history retrieved: {data.benchmark_retrieved_at ?? "unavailable"}</small><SourceLink url={data.performance_source_url} /></div>
+    <div className="company-metric-scroll" tabIndex={0} role="region" aria-label="Performance comparison table"><table className="company-performance-table"><caption>Price return comparison with {data.benchmark}. Relative change is in percentage points.</caption><thead><tr><th scope="col">Window / dates</th><th scope="col">{data.ticker}</th><th scope="col">SPY</th><th scope="col">Relative</th></tr></thead><tbody>{data.performance.map((row) => <tr key={row.label}><th scope="row">{row.label}<small>{row.start_date && `${row.start_date} to ${row.end_date}`}</small>{row.reason && <small>{row.reason}</small>}</th><td>{metricValue(row.company_return, "percent")}</td><td>{metricValue(row.benchmark_return, "percent")}</td><td>{row.relative_pp === null || row.relative_pp === undefined ? "Unavailable" : `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 }).format(row.relative_pp)} pp`}</td></tr>)}</tbody></table></div>
+    <details className="metric-method"><summary>Observed closing-price inputs</summary><SourceLink url={data.benchmark_source_url} /><ul>{data.performance.filter((row) => row.start_date).map((row) => <li key={row.label}>{row.label} · {row.start_date} to {row.end_date}<br />{data.ticker}: {row.company_start} → {row.company_end}; SPY: {row.benchmark_start} → {row.benchmark_end}</li>)}</ul></details></>;
+}
+
+export function CompanyMetrics({ ticker }: { ticker: string }) {
+  const watchlist = useAppStore((state) => state.watchlist);
+  const { view, mode, setView, setMode } = useCompanyMetricsState();
+  const others = [...new Set(watchlist.map((symbol) => symbol.toUpperCase()).filter((symbol) => symbol !== ticker))];
+  const peers = others.slice(0, 4);
+  const metrics = useCompanyMetricRows(ticker, mode, peers, view === "metrics");
+  const market = useValuationPerformance(ticker, view !== "metrics");
+  const query = view === "metrics" ? metrics : market;
+  const currentMetrics = metrics.data?.ticker === ticker && metrics.data.mode === mode && metrics.data.peer_tickers.join(",") === peers.join(",") ? metrics.data : null;
+  const currentMarket = market.data?.ticker === ticker ? market.data : null;
+  return <section className="company-metrics" aria-label={`${ticker} metrics and market context`}><div className="company-metric-controls" role="group" aria-label="Company metric panels">
+    {(["metrics", "valuation", "performance"] as const).map((panel) => <button type="button" key={panel} aria-pressed={view === panel} onClick={() => setView(panel)}>{panel === "metrics" ? "Key metrics" : panel === "valuation" ? "Valuation" : "Performance"}</button>)}</div>
+    {view === "metrics" && <><div className="company-metric-controls" role="group" aria-label="Metric periods"><button type="button" aria-pressed={mode === "quarterly"} onClick={() => setMode("quarterly")}>Quarterly</button><button type="button" aria-pressed={mode === "ttm"} onClick={() => setMode("ttm")}>TTM</button></div>
+      <p className="metric-scope">Other watchlist peers: {peers.join(", ") || "none"}.{others.length > 4 && ` Showing the first 4 of ${others.length}; change your watchlist to compare another set.`}</p></>}
+    {query.isLoading ? <p role="status">Loading {view === "metrics" ? "filed metrics" : "market context"}…</p> : query.isError ? <div role="alert"><p>{query.error instanceof Error ? query.error.message : "This company's sources are unavailable."}</p><button type="button" onClick={() => void query.refetch()}>Retry {view === "metrics" ? "metrics" : "market context"}</button></div> : view === "metrics" && currentMetrics ? <MetricsTable data={currentMetrics} /> : view !== "metrics" && currentMarket ? view === "valuation" ? <Valuation data={currentMarket} /> : <Performance data={currentMarket} /> : <p role="status">Waiting for this company's current sources.</p>}
+  </section>;
+}

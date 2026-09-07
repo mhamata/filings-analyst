@@ -12,7 +12,8 @@ once per ticker per range per hour, statistics and profile once per 30 minutes.
 from __future__ import annotations
 
 import math
-from datetime import datetime, timezone
+import re
+from datetime import datetime, timedelta, timezone
 
 from api.cache import cached
 
@@ -112,6 +113,40 @@ def _humanize(value) -> str | None:
     return f"{value:,.0f}"
 
 
+def _positive_number(value) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return float(value) if math.isfinite(value) and value > 0 else None
+
+
+def _raw_observation(info: dict, ticker: str, retrieved_at: datetime) -> dict:
+    """Preserve unrounded quote inputs and distinguish quote time from retrieval.
+
+    Market capitalization has no separate provider timestamp. It is retained
+    from the same quote-summary response, never reverse-parsed from display text.
+    Currency case is significant (for example GBp versus GBP).
+    """
+    stamp = info.get("regularMarketTime")
+    observed_at = None
+    if _positive_number(stamp) is not None:
+        try:
+            observed = datetime.fromtimestamp(stamp, timezone.utc)
+            if datetime(2000, 1, 1, tzinfo=timezone.utc) <= observed <= retrieved_at + timedelta(minutes=5):
+                observed_at = observed.isoformat()
+        except (ValueError, OverflowError, OSError):
+            pass
+    currency = info.get("currency")
+    currency = currency if isinstance(currency, str) and re.fullmatch(r"[A-Za-z]{3}", currency) else None
+    symbol = info.get("symbol")
+    matches = symbol is None or isinstance(symbol, str) and symbol.upper().replace(".", "-") == ticker.upper().replace(".", "-")
+    return {"price": _positive_number(info.get("regularMarketPrice")) if matches else None,
+            "market_cap": _positive_number(info.get("marketCap")) if matches else None, "currency": currency,
+            "observed_at": observed_at, "retrieved_at": retrieved_at.isoformat(),
+            "source": "Yahoo Finance delayed quote summary",
+            "source_url": f"https://finance.yahoo.com/quote/{ticker}/",
+            "message": "Price time is the provider's regular-session quote time. Market cap comes from the same response but has no separate observation timestamp; prices may be delayed." if matches else "The returned provider quote symbol does not match the requested company; its market values are unavailable."}
+
+
 @cached(ttl=1800)
 def stats(ticker: str) -> dict | None:
     """Key statistics plus company profile from Yahoo's quote summary."""
@@ -180,6 +215,7 @@ def stats(ticker: str) -> dict | None:
 
     employees = info.get("fullTimeEmployees")
     return {
+        "observation": _raw_observation(info, ticker, datetime.now(timezone.utc)),
         "rows": [{"label": label, "value": value} for label, value in rows if value],
         "after_hours": after_hours,
         "as_of": _epoch_to_date(info.get("regularMarketTime")),

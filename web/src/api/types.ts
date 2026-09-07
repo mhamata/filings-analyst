@@ -361,6 +361,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ticker}/activity/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Company Activity */
+        get: operations["company_activity_api_companies__ticker__activity__kind__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ticker}/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Company Metric Rows */
+        get: operations["company_metric_rows_api_companies__ticker__metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ticker}/valuation-performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Company Market Context */
+        get: operations["company_market_context_api_companies__ticker__valuation_performance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/answers": {
         parameters: {
             query?: never;
@@ -475,6 +526,70 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivityEvent */
+        ActivityEvent: {
+            /** Id */
+            id: string;
+            /** Accession */
+            accession: string;
+            /**
+             * Filing Date
+             * Format: date
+             */
+            filing_date: string;
+            /** Form */
+            form: string;
+            /** Title */
+            title: string;
+            /** Items */
+            items: components["schemas"]["FilingItem"][];
+            /** Source Url */
+            source_url: string | null;
+            /** Can Read */
+            can_read: boolean;
+        };
+        /** ActivityOut */
+        ActivityOut: {
+            /** Ticker */
+            ticker: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "news" | "events" | "insiders";
+            /** News */
+            news?: components["schemas"]["NewsItem"][];
+            /** Events */
+            events?: components["schemas"]["ActivityEvent"][];
+            /** Transactions */
+            transactions?: components["schemas"]["InsiderTransaction"][];
+            /** Source */
+            source: string;
+            /** Source Url */
+            source_url: string | null;
+            availability: components["schemas"]["Availability"];
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            /** Message */
+            message: string;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Coverage Note */
+            coverage_note: string;
+            /**
+             * More Available
+             * @default false
+             */
+            more_available: boolean;
+            /**
+             * Filings Read
+             * @default 0
+             */
+            filings_read: number;
+        };
         /**
          * AnswerRequest
          * @description ``POST /api/answers`` body (contract section 1).
@@ -933,6 +1048,54 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** CompanyMetricRow */
+        CompanyMetricRow: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Group */
+            group: string;
+            /** Definition */
+            definition: string;
+            /**
+             * Display
+             * @enum {string}
+             */
+            display: "amount" | "percent" | "multiple" | "per_share" | "shares";
+            latest: components["schemas"]["api__metrics_schemas__MetricPoint"];
+            prior?: components["schemas"]["api__metrics_schemas__MetricPoint"] | null;
+            yoy: components["schemas"]["MetricChange"];
+            /** History */
+            history: components["schemas"]["api__metrics_schemas__MetricPoint"][];
+            median?: components["schemas"]["MetricMedian"] | null;
+        };
+        /** CompanyMetricsOut */
+        CompanyMetricsOut: {
+            /** Ticker */
+            ticker: string;
+            /** Company */
+            company: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "quarterly" | "ttm";
+            /** Rows */
+            rows: components["schemas"]["CompanyMetricRow"][];
+            bundle: components["schemas"]["GridEvidenceBundle"];
+            /** Peer Tickers */
+            peer_tickers: string[];
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /** Message */
+            message: string;
+            /** Notes */
+            notes?: string[];
+        };
         /** CompanyOut */
         CompanyOut: {
             /** Ticker */
@@ -954,6 +1117,8 @@ export interface components {
             example_note: string | null;
             /** Can Ingest */
             can_ingest: boolean;
+            /** Ingest Unavailable Reason */
+            ingest_unavailable_reason?: string | null;
             /** Is Synthetic */
             is_synthetic: boolean;
             /** Error */
@@ -1318,6 +1483,13 @@ export interface components {
             doc_type: string;
             /** Source Url */
             source_url: string | null;
+        };
+        /** FilingItem */
+        FilingItem: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
         };
         /** FilingSearchHit */
         FilingSearchHit: {
@@ -1767,6 +1939,74 @@ export interface components {
             /** Data */
             data: components["schemas"]["IngestStatusEvent"] | components["schemas"]["IngestResult"] | components["schemas"]["IngestErrorEvent"];
         };
+        /** InsiderOwner */
+        InsiderOwner: {
+            /** Name */
+            name: string;
+            /** Cik */
+            cik: string | null;
+            /** Roles */
+            roles: string[];
+            /** Officer Title */
+            officer_title: string | null;
+        };
+        /** InsiderTransaction */
+        InsiderTransaction: {
+            /** Id */
+            id: string;
+            /** Accession */
+            accession: string;
+            /** Form */
+            form: string;
+            /**
+             * Filing Date
+             * Format: date
+             */
+            filing_date: string;
+            /** Transaction Date */
+            transaction_date: string | null;
+            /** Owners */
+            owners: components["schemas"]["InsiderOwner"][];
+            /**
+             * Security Type
+             * @enum {string}
+             */
+            security_type: "non_derivative" | "derivative";
+            /** Security Title */
+            security_title: string | null;
+            /** Code */
+            code: string | null;
+            /** Transaction Type */
+            transaction_type: string;
+            /** Shares */
+            shares: number | null;
+            /** Price */
+            price: number | null;
+            /** Value */
+            value: number | null;
+            /** Price Currency */
+            price_currency: string | null;
+            /** Acquired Disposed */
+            acquired_disposed: ("A" | "D") | null;
+            /** Ownership */
+            ownership: ("D" | "I") | null;
+            /** Shares After */
+            shares_after: number | null;
+            /** Exercise Price */
+            exercise_price: number | null;
+            /** Underlying Security */
+            underlying_security: string | null;
+            /** Underlying Shares */
+            underlying_shares: number | null;
+            /** Footnotes */
+            footnotes: string[];
+            /** Source Url */
+            source_url: string | null;
+            /** Source Fetched At */
+            source_fetched_at: string | null;
+            /** Data Note */
+            data_note: string;
+        };
         /** KeyValidateIn */
         KeyValidateIn: {
             /** Key */
@@ -1789,12 +2029,61 @@ export interface components {
              */
             status: string;
         };
-        /** MetricPoint */
-        MetricPoint: {
-            /** Period */
-            period: string;
+        /** MarketObservation */
+        MarketObservation: {
+            /** Price */
+            price?: number | null;
+            /** Market Cap */
+            market_cap?: number | null;
+            /** Currency */
+            currency?: string | null;
+            /** Observed At */
+            observed_at?: string | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            /** Source */
+            source: string;
+            /** Source Url */
+            source_url?: string | null;
+            /** Message */
+            message: string;
+        };
+        /** MetricChange */
+        MetricChange: {
+            /** Value */
+            value?: number | null;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "ratio" | "pp" | "multiple";
+            /** Evidence Id */
+            evidence_id?: string | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** MetricMedian */
+        MetricMedian: {
+            /** Value */
+            value?: number | null;
+            /** Count */
+            count: number;
+            /** Convention */
+            convention: string;
+            /** Members */
+            members: components["schemas"]["MetricPeer"][];
+        };
+        /** MetricPeer */
+        MetricPeer: {
+            /** Ticker */
+            ticker: string;
             /** Value */
             value: number;
+            /** Period End */
+            period_end: string;
+            /** Evidence Id */
+            evidence_id: string;
+            bundle: components["schemas"]["GridEvidenceBundle"];
         };
         /** MetricSeriesOut */
         MetricSeriesOut: {
@@ -1803,11 +2092,43 @@ export interface components {
             /** Metric */
             metric: string;
             /** Points */
-            points: components["schemas"]["MetricPoint"][];
+            points: components["schemas"]["api__schemas__MetricPoint"][];
             /** Source */
             source: string;
             /** Is Synthetic */
             is_synthetic: boolean;
+        };
+        /** NewsItem */
+        NewsItem: {
+            /** Id */
+            id: string;
+            /** Ticker */
+            ticker: string;
+            /** Title */
+            title: string;
+            /** Publisher */
+            publisher: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Url */
+            url: string | null;
+            /**
+             * Source Tier
+             * @enum {string}
+             */
+            source_tier: "official" | "press" | "community";
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "company" | "regulatory" | "community";
+            /** Classification Note */
+            classification_note: string;
+            /** Related Tickers */
+            related_tickers: string[];
         };
         /** NextAction */
         NextAction: {
@@ -1876,6 +2197,31 @@ export interface components {
             gross_margin_pp?: number | null;
         } & {
             [key: string]: unknown;
+        };
+        /** PerformanceRow */
+        PerformanceRow: {
+            /** Label */
+            label: string;
+            /** Company Return */
+            company_return?: number | null;
+            /** Benchmark Return */
+            benchmark_return?: number | null;
+            /** Relative Pp */
+            relative_pp?: number | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Company Start */
+            company_start?: number | null;
+            /** Company End */
+            company_end?: number | null;
+            /** Benchmark Start */
+            benchmark_start?: number | null;
+            /** Benchmark End */
+            benchmark_end?: number | null;
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * Presentation
@@ -2134,6 +2480,8 @@ export interface components {
             question_limit: number;
             /** Can Ingest */
             can_ingest: boolean;
+            /** Ingest Unavailable Reason */
+            ingest_unavailable_reason?: string | null;
             /** Web Enrich Default */
             web_enrich_default: boolean;
             /** Watcher Enabled */
@@ -2216,6 +2564,112 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** ValuationFigure */
+        ValuationFigure: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value?: number | null;
+            /**
+             * Display
+             * @enum {string}
+             */
+            display: "multiple" | "percent";
+            /** Formula */
+            formula: string;
+            /** Inputs */
+            inputs: components["schemas"]["ValuationInput"][];
+            /** Reason */
+            reason?: string | null;
+        };
+        /** ValuationInput */
+        ValuationInput: {
+            /** Label */
+            label: string;
+            /** Value */
+            value?: number | null;
+            /** Unit */
+            unit: string;
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "market" | "filed" | "derived";
+            /** Evidence Id */
+            evidence_id?: string | null;
+            /** Period Start */
+            period_start?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Observed At */
+            observed_at?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+        };
+        /** ValuationPerformanceOut */
+        ValuationPerformanceOut: {
+            /** Ticker */
+            ticker: string;
+            market: components["schemas"]["MarketObservation"];
+            /** Valuations */
+            valuations: components["schemas"]["ValuationFigure"][];
+            /** Performance */
+            performance: components["schemas"]["PerformanceRow"][];
+            /** Benchmark */
+            benchmark: string;
+            /** Performance Source */
+            performance_source: string;
+            /** Performance Source Url */
+            performance_source_url?: string | null;
+            /** Benchmark Source Url */
+            benchmark_source_url?: string | null;
+            /** Performance As Of */
+            performance_as_of?: string | null;
+            /** Performance Retrieved At */
+            performance_retrieved_at?: string | null;
+            /** Benchmark Retrieved At */
+            benchmark_retrieved_at?: string | null;
+            /** Performance Note */
+            performance_note: string;
+            filing_bundle: components["schemas"]["GridEvidenceBundle"];
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /** Message */
+            message: string;
+        };
+        /** MetricPoint */
+        api__metrics_schemas__MetricPoint: {
+            /** Value */
+            value?: number | null;
+            /** Unit */
+            unit: string;
+            /** Period Label */
+            period_label?: string | null;
+            /** Period Start */
+            period_start?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Evidence Id */
+            evidence_id?: string | null;
+            /**
+             * Kind
+             * @default missing
+             * @enum {string}
+             */
+            kind: "filed" | "derived" | "missing";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** MetricPoint */
+        api__schemas__MetricPoint: {
+            /** Period */
+            period: string;
+            /** Value */
+            value: number;
         };
     };
     responses: never;
@@ -2838,6 +3292,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GridOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_activity_api_companies__ticker__activity__kind__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "news" | "events" | "insiders";
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_metric_rows_api_companies__ticker__metrics_get: {
+        parameters: {
+            query?: {
+                mode?: "quarterly" | "ttm";
+                peers?: string;
+            };
+            header?: never;
+            path: {
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyMetricsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_market_context_api_companies__ticker__valuation_performance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValuationPerformanceOut"];
                 };
             };
             /** @description Validation Error */

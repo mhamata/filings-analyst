@@ -1,6 +1,7 @@
 // The evidence pane's resting state: the company console. Header, market
 // context, XBRL cards, the metric trend and the filings panel, each read from
 // its own endpoint so a slow market feed never blocks the filed figures.
+import { useState } from "react";
 import { useCompany, useFilings, useMetricSeries, useOverview, useRuntime } from "../../api/queries";
 import { useAppStore } from "../../state/store";
 import { FilingsPanel } from "./FilingsPanel";
@@ -9,8 +10,14 @@ import { MarketOverview } from "./MarketOverview";
 import { MetricCards } from "./MetricCards";
 import { TrendChart } from "./TrendChart";
 import { useConsoleView } from "./useConsoleView";
+import { CompanyActivity } from "../activity/CompanyActivity";
+import { CompanyMetrics } from "../company-metrics/CompanyMetrics";
+
+const companySections = ["overview", "metrics", "activity"] as const;
+type CompanySection = typeof companySections[number];
 
 export function Console() {
+  const [section, setSection] = useState<CompanySection>("overview");
   const { ticker, metric, setMetric } = useAppStore();
   const company = useCompany(ticker);
   const ingested = company.data?.ingested ?? false;
@@ -40,6 +47,16 @@ export function Console() {
           <span className="meta">{c.coverage.filings} indexed filings · {c.coverage.oldest.slice(0, 10)}–{c.coverage.newest.slice(0, 10)}. Coverage may contain gaps.</span>
         )}
       </div>
+      <div className="company-sections" role="tablist" aria-label="Company sections" onKeyDown={(event) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        event.preventDefault();
+        // Keep keyboard navigation in the same order as the visible company tabs.
+        const direction = event.key === "ArrowLeft" ? -1 : 1;
+        const next = event.key === "Home" ? companySections[0] : event.key === "End" ? companySections.at(-1)! : companySections[(companySections.indexOf(section) + direction + companySections.length) % companySections.length];
+        setSection(next); document.getElementById(`company-section-${next}`)?.focus();
+      }}>{companySections.map((value) => <button key={value} type="button" role="tab" id={`company-section-${value}`} aria-controls={`company-content-${value}`} aria-selected={section === value} tabIndex={section === value ? 0 : -1} onClick={() => setSection(value)}>{value === "overview" ? "Overview" : value === "metrics" ? "Metrics" : "News & activity"}</button>)}</div>
+      <div role="tabpanel" id={`company-content-${section}`} aria-labelledby={`company-section-${section}`}>
+      {section === "activity" ? <CompanyActivity ticker={c.ticker} /> : section === "metrics" ? <CompanyMetrics ticker={c.ticker} /> : <>
       <MarketOverview ticker={c.ticker} name={c.name} />
       <div className="divider" />
       {c.error ? (
@@ -58,11 +75,13 @@ export function Console() {
           )}
           {series.isError && <p className="error">Financial trend data is unavailable.</p>}
           <TrendChart metric={metric} onMetric={setMetric} series={series.isError ? undefined : series.data} coverageYears={null} synthetic={c.is_synthetic} />
-          {!ingested && <div className="stat"><div className="l">Filing text pending indexing</div><p className="faint">{c.name} has no indexed filing passages yet. Available financial facts are shown separately.{c.can_ingest ? "" : " Filing-text indexing is operator-only on this deployment."}</p>{c.can_ingest && <IngestButton ticker={c.ticker} />}</div>}
+          {!ingested && <div className="stat"><div className="l">Filing text pending indexing</div><p className="faint">{c.name} has no indexed filing passages yet. Available financial facts are shown separately.{c.can_ingest ? "" : ` ${c.ingest_unavailable_reason || "Filing-text indexing is operator-only on this deployment."}`}</p>{c.can_ingest && <IngestButton ticker={c.ticker} />}</div>}
         </>
       )}
       <div className="divider" />
       <FilingsPanel ticker={c.ticker} result={filings.data} />
+      </>}
+      </div>
     </div>
   );
 }
