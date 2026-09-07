@@ -13,8 +13,14 @@ vi.mock("../src/api/queries", () => {
     useCompany: () => ({ data: { name: "Apple Inc." }, isError: false, isLoading: false, dataUpdatedAt: 0 }),
     useFilings: () => filingQuery,
     useFeed: idle,
+    useSymbols: () => ({ data: [["AAPL", "Apple Inc."], ["MSFT", "Microsoft Corporation"]] }),
   };
 });
+
+vi.mock("../src/features/watchlist/useWatchlist", () => ({
+  useWatchlist: (symbols: string[]) => ({ selected: symbols, isLoading: false, isError: false, refetch: vi.fn() }),
+  useWatchlistFeed: () => ({ isLoading: false, isError: false, refetch: vi.fn() }),
+}));
 
 import { Navigator } from "../src/features/console/Navigator";
 import { useAppStore } from "../src/state/store";

@@ -4,7 +4,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { FilingsOut, QuoteOut, RuntimeOut, StatsOut } from "../src/api/models";
+import type { QuoteOut, RuntimeOut, StatsOut } from "../src/api/models";
 
 const runtime: RuntimeOut = {
   mode: "live", requested_mode: "live", availability: "healthy", label: "LIVE · XBRL", detail: "ready",
@@ -13,16 +13,21 @@ const runtime: RuntimeOut = {
 };
 const quote: QuoteOut = { ticker: "HOOD", price: 101.5, previous_close: 100, change: 1.5, change_pct: 0.015, currency: "USD", live: true, is_synthetic: false };
 const stats: StatsOut = { ticker: "HOOD", rows: [], after_hours: null, as_of: "Aug 5, 4:00 PM EDT", exchange: "NASDAQ", profile: {}, is_synthetic: false };
-const feed: FilingsOut = {
+// The watchlist feed keeps measured freshness alongside exact filing identities.
+const feed = {
   filings: [
-    { form: "10-Q", ticker: "HOOD", what: "Quarterly report", when: "Aug 5", freshness: "Indexed 2 hours after acceptance" },
-    { form: "8-K", ticker: "HOOD", what: "Earnings release", when: "Jul 30" },
+    { form: "10-Q", ticker: "HOOD", tickers: ["HOOD"], company: "Robinhood Markets", accession: "quarter", title: "Quarterly report", filing_date: "2026-08-05", indexed: true, status: "ingested", freshness: "Indexed 2 hours after acceptance" },
+    { form: "8-K", ticker: "HOOD", tickers: ["HOOD"], company: "Robinhood Markets", accession: "current", title: "Current report", filing_date: "2026-07-30", indexed: true, status: "ingested", freshness: "Freshness unmeasured" },
   ],
-  source: "SEC EDGAR", availability: "healthy", is_synthetic: false, message: "",
+  tickers: ["HOOD"], unknown_symbols: [], source: "FILING DATABASE", availability: "healthy", is_synthetic: false, message: "", checked_at: "2026-09-07T12:00:00Z",
 };
 const ok = <T,>(data: T) => ({ data, isLoading: false, isError: false });
 
 vi.mock("../src/features/charts/useCharts", () => ({ useCharts: () => ({ isLoading: true, isError: false }) }));
+vi.mock("../src/features/watchlist/useWatchlist", () => ({
+  useWatchlist: (symbols: string[]) => ({ selected: symbols, isLoading: false, isError: false, refetch: vi.fn() }),
+  useWatchlistFeed: () => ({ ...ok(feed), refetch: vi.fn() }),
+}));
 
 vi.mock("../src/api/queries", () => ({
   useRuntime: () => ok(runtime),

@@ -24,6 +24,11 @@ vi.mock("../src/api/queries", () => {
   };
 });
 
+vi.mock("../src/features/watchlist/useWatchlist", () => ({
+  useWatchlist: (symbols: string[]) => ({ selected: symbols, isLoading: false, isError: false, refetch: vi.fn() }),
+  useWatchlistFeed: () => ({ isLoading: false, isError: false, refetch: vi.fn() }),
+}));
+
 import App from "../src/App";
 import { BLUEPRINTS, ReportTab, blueprintCards, blueprintQuestion, peerFor } from "../src/features/report-tab/ReportTab";
 import { useChatStore } from "../src/state/chat";
