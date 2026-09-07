@@ -11,7 +11,10 @@ export function upcomingPreview(data: CalendarOut, watchlist: string[]): Preview
     .map((event) => ({ id: event.id, kind: "earnings", title: `${event.ticker} earnings`, ticker: event.ticker, date: event.date, dateEnd: event.date_end, time: event.time, status: event.status }));
   const economic: PreviewEvent[] = data.economic.filter((event) => event.date >= data.as_of)
     .map((event) => ({ id: event.id, kind: "economic", title: event.title, date: event.date, time: event.time, status: event.agency }));
-  return [...earnings, ...economic].sort((left, right) => left.date.localeCompare(right.date) || left.title.localeCompare(right.title)).slice(0, 4);
+  // Known release times sort chronologically within a day. A coarse earnings
+  // session never acquires a made-up hour just to position it in this preview.
+  const timeOrder = (event: PreviewEvent) => /^\d{2}:\d{2}$/.test(event.time) ? event.time : "99:99";
+  return [...earnings, ...economic].sort((left, right) => left.date.localeCompare(right.date) || timeOrder(left).localeCompare(timeOrder(right)) || left.title.localeCompare(right.title)).slice(0, 4);
 }
 
 export function CalendarPreview() {

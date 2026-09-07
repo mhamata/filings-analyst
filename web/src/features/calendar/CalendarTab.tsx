@@ -7,6 +7,7 @@ import { addDays, dateLabel, inWeek, mondayOf, type CalendarKind, type CalendarO
 import { useSavedEvents } from "./savedEvents";
 import { useCalendar } from "./useCalendar";
 import { useCalendarView } from "./viewState";
+import { CalendarDownload } from "./CalendarDownload";
 import "./calendar.css";
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -70,6 +71,7 @@ function EarningsCard({ event, synthetic }: { event: EarningsEvent; synthetic: b
         {(event.growth_streak !== null || event.new_risks !== null) && <p className="calendar-context">{event.growth_streak !== null && `Revenue growth streak: ${event.growth_streak} quarters`}{event.growth_streak !== null && event.new_risks !== null && " · "}{event.new_risks !== null && `New risk factors: ${event.new_risks}`}</p>}
         <div className="calendar-actions">
           <SaveEvent id={event.id} />
+          <CalendarDownload event={event} kind="earnings" synthetic={synthetic} />
           <button type="button" disabled={streaming} onClick={() => askAbout(event.ticker, `What changed in ${event.ticker}'s risk factors between its two latest 10-Ks?`)}>Ask what changed</button>
           <button type="button" disabled={streaming} onClick={() => askAbout(event.ticker, `Where does ${event.ticker}'s revenue come from?`)}>Revenue mix</button>
           {event.status === "reported" && <button type="button" disabled={streaming} onClick={() => askAbout(event.ticker, `What did ${event.ticker}'s latest earnings release say?`)}>Ask about earnings</button>}
@@ -98,7 +100,7 @@ function EconomicCard({ event, synthetic }: { event: EconomicEvent; synthetic: b
           <button type="button" className="chip mono" key={ticker} disabled={streaming} aria-label={`Ask about ${ticker} exposure to ${event.topic}`} onClick={() => askAbout(ticker, `What do ${ticker}'s filed risk factors and market-risk disclosures say about ${event.topic}?`)}>{ticker}</button>
         )) : <span className="faint">{synthetic ? "No matching companies on your watchlist" : "Filing-based exposure has not been mapped for this release."}</span>}</div>
         {event.source_name && <p className="calendar-context">{event.source_name}{event.retrieved_at ? ` · Checked ${checkedAt(event.retrieved_at)}` : ""}</p>}
-        <div className="calendar-actions"><SaveEvent id={event.id} /><SourceLink url={event.source_url} label="Agency schedule ↗" /></div>
+        <div className="calendar-actions"><SaveEvent id={event.id} /><CalendarDownload event={event} kind="economic" synthetic={synthetic} /><SourceLink url={event.source_url} label="Agency schedule ↗" /></div>
       </div>
     </article>
   );
