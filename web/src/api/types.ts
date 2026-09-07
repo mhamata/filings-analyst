@@ -1392,6 +1392,15 @@ export interface components {
             ticker: string;
             /** Company */
             company: string;
+            /** Cik */
+            cik: number;
+            /**
+             * Snapshot At
+             * Format: date-time
+             */
+            snapshot_at: string;
+            /** Peer Reference Period End */
+            peer_reference_period_end: string | null;
             /**
              * Mode
              * @enum {string}
@@ -1402,6 +1411,8 @@ export interface components {
             bundle: components["schemas"]["GridEvidenceBundle"];
             /** Peer Tickers */
             peer_tickers: string[];
+            /** Peer Statuses */
+            peer_statuses: components["schemas"]["MetricPeerStatus"][];
             /** Source */
             source: string;
             /** Is Synthetic */
@@ -2922,11 +2933,20 @@ export interface components {
             convention: string;
             /** Members */
             members: components["schemas"]["MetricPeer"][];
+            /** Excluded */
+            excluded?: components["schemas"]["MetricPeerExclusion"][];
         };
         /** MetricPeer */
         MetricPeer: {
             /** Ticker */
             ticker: string;
+            /** Cik */
+            cik: number;
+            /**
+             * Snapshot At
+             * Format: date-time
+             */
+            snapshot_at: string;
             /** Value */
             value: number;
             /** Period End */
@@ -2934,6 +2954,29 @@ export interface components {
             /** Evidence Id */
             evidence_id: string;
             bundle: components["schemas"]["GridEvidenceBundle"];
+        };
+        /** MetricPeerExclusion */
+        MetricPeerExclusion: {
+            /** Ticker */
+            ticker: string;
+            /** Reason */
+            reason: string;
+        };
+        /** MetricPeerStatus */
+        MetricPeerStatus: {
+            /** Ticker */
+            ticker: string;
+            /** Cik */
+            cik?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable" | "duplicate" | "unassessed";
+            /** Reason */
+            reason?: string | null;
+            /** Snapshot At */
+            snapshot_at?: string | null;
         };
         /** MetricSeriesOut */
         MetricSeriesOut: {

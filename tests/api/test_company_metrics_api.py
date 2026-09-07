@@ -12,7 +12,7 @@ from api import runtime
 from api.main import create_app
 from api.metrics_schemas import MarketObservation
 from api.routes.company_metrics import router
-from api.services import company_metrics as metrics, financials, market
+from api.services import company_metrics as metrics, financials, market, metric_snapshots
 from fa import statements
 
 
@@ -28,6 +28,7 @@ def client(monkeypatch):
 
 @pytest.fixture
 def filed_data(monkeypatch):
+    monkeypatch.setenv("APP_MODE", "live")
     rows = json.loads((Path(__file__).parents[1] / "fixtures" / "apple_facts.json").read_text())
     for row in rows:
         for key in ("start_date", "end_date", "filed"):
@@ -42,6 +43,11 @@ def filed_data(monkeypatch):
             citation.ticker = ticker
         return snapshot
     monkeypatch.setattr(financials, "financials_view", company_data)
+    # Keep the filed-book behavior checks isolated from asynchronous loading;
+    # the loader has its own concurrency and runtime-boundary suite.
+    monkeypatch.setattr(metric_snapshots, "load_snapshots", lambda tickers: {
+        ticker: SimpleNamespace(data=company_data(ticker), retrieved_at=datetime(2026, 9, 7, tzinfo=timezone.utc), reason=None, retryable=False)
+        for ticker in tickers})
     return data
 
 
@@ -58,7 +64,7 @@ def test_demo_returns_all_nineteen_definitions_with_explicit_synthetic_sources(c
     assert (len(result["rows"]), result["is_synthetic"], result["bundle"]["is_synthetic"]) == (19, True, True)
 
 
-@pytest.mark.parametrize("params", [{"mode": "annual"}, {"peers": "MSFT,NVDA,AAPL,TSLA,HOOD"}, {"peers": "AAPL,,MSFT"}])
+@pytest.mark.parametrize("params", [{"mode": "annual"}, {"peers": ",".join(f"T{index}" for index in range(21))}, {"peers": "AAPL,,MSFT"}])
 def test_invalid_metric_scope_is_rejected(client, params):
     assert client.get("/api/companies/AAPL/metrics", params=params).status_code == 422
 
@@ -137,20 +143,18 @@ def test_percent_metric_yoy_is_percentage_points_with_its_own_sources(filed_data
     assert (row.yoy.unit, row.yoy.value, bool(row.yoy.evidence_id)) == ("pp", pytest.approx((row.latest.value - row.prior.value) * 100), True)
 
 
-def test_peer_median_excludes_self_and_preserves_each_members_date_and_sources(filed_data):
-    row = _row(metrics.metrics_view("AAPL", peers=["AAPL", "MSFT", "MSFT"]), "gross_margin")
-    assert (row.median.count, row.median.members[0].ticker, row.median.members[0].period_end, bool(row.median.members[0].bundle.citations)) == (1, "MSFT", "2026-06-27", True)
+def test_peer_alias_for_the_selected_issuer_does_not_count_as_another_company(filed_data):
+    # This fixture deliberately assigns every requested alias the same issuer.
+    data = metrics.metrics_view("AAPL", peers=["AAPL", "MSFT", "MSFT"])
+    assert (_row(data, "gross_margin").median.count, data.peer_statuses[0].status) == (0, "duplicate")
 
 
-def test_peer_with_distant_fiscal_date_is_not_counted(filed_data, monkeypatch):
-    original = metrics._builder
-    def build(ticker, synthetic):
-        builder = original(ticker, synthetic)
-        if ticker == "MSFT":
-            builder.quarters = builder.quarters[:-1]
-        return builder
-    monkeypatch.setattr(metrics, "_builder", build)
-    assert _row(metrics.metrics_view("AAPL", peers=["MSFT"]), "gross_margin").median.count == 0
+def test_peer_with_distant_fiscal_date_is_not_counted(filed_data):
+    builder = _builder(filed_data)
+    reference = builder.quarters[-1]
+    builder.quarters = builder.quarters[:-1]
+    point, reason = metrics._peer_reading(builder, "gross_margin", "quarterly", "ratio", reference)
+    assert (point, "45 days" in reason) == (None, True)
 
 
 def _market(**overrides):

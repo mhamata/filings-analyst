@@ -13,10 +13,10 @@ from threading import Lock
 from api import runtime
 from api.grid_schemas import GridEvidenceBundle
 from api.metrics_schemas import (CompanyMetricRow, CompanyMetricsOut,
-                                 MetricMedian, MetricMode, MetricPeer, MetricPoint,
+                                 MetricMedian, MetricMode, MetricPeer, MetricPeerExclusion, MetricPeerStatus, MetricPoint,
                                  MarketObservation, PerformanceRow, ValuationFigure,
                                  ValuationInput, ValuationPerformanceOut)
-from api.services import charts, financials, market
+from api.services import charts, financials, market, metric_snapshots
 from fa import analytics
 
 # Definitions are product copy; their arithmetic is backed by filed cells.
@@ -56,17 +56,106 @@ def _builder(ticker: str, synthetic: bool) -> _MetricBuilder:
     return _MetricBuilder(data)
 
 
+MAX_PEERS_PER_REQUEST = 20
+
+
+def _issuer_cik(value) -> int | None:
+    # Alias symbols must resolve to a real issuer before they can add weight
+    # to a median. A missing identity never becomes a ticker-derived identity.
+    return value if isinstance(value, int) and not isinstance(value, bool) and value > 0 else None
+
+
+def _peer_builders(symbols, snapshots, primary, synthetic):
+    builders, statuses = {}, []
+    issuers = {primary.cik: primary.ticker}
+    for symbol in symbols:
+        snapshot = snapshots.get(symbol)
+        if snapshot is None or snapshot.data is None:
+            statuses.append(MetricPeerStatus(ticker=symbol,
+                status="unassessed" if snapshot is None or snapshot.retryable else "unavailable",
+                reason=snapshot.reason if snapshot and snapshot.reason else "This company's statements could not be assessed. Retry the outstanding peers."))
+            continue
+        data = snapshot.data
+        cik = _issuer_cik(data.cik)
+        if data.ticker != symbol or data.is_synthetic != synthetic or cik is None or snapshot.retrieved_at is None:
+            statuses.append(MetricPeerStatus(ticker=symbol, status="unavailable",
+                reason="The company's statement identity and source mode could not be verified."))
+            continue
+        if cik in issuers:
+            statuses.append(MetricPeerStatus(ticker=symbol, cik=cik, status="duplicate", snapshot_at=snapshot.retrieved_at,
+                reason=f"Same issuer as {issuers[cik]}; each company counts once, and the selected company is excluded."))
+            continue
+        issuers[cik] = symbol
+        builders[symbol] = _MetricBuilder(data)
+        statuses.append(MetricPeerStatus(ticker=symbol, cik=cik, status="available", snapshot_at=snapshot.retrieved_at))
+    return builders, statuses
+
+
+def _peer_reading(builder, key, mode, unit, reference_period):
+    if reference_period is None:
+        return None, "The selected company has no verified quarterly period for comparison."
+    if not builder.quarters:
+        return None, "No indexed quarterly period is available for this company."
+    point = builder.point(key, builder.quarters[-1].label, mode)
+    if point.value is None or not point.evidence_id:
+        return None, point.reason or "The metric's complete filed inputs are unavailable."
+    if point.unit != unit:
+        return None, "The metric's units are not compatible with this comparison."
+    try:
+        difference = abs((date.fromisoformat(point.period_end) - date.fromisoformat(reference_period.end)).days)
+    except (TypeError, ValueError):
+        return None, "The metric's exact fiscal period end could not be verified."
+    if difference > 45:
+        return None, "The fiscal period ends more than 45 days from the selected company's period."
+    return point, None
+
+
+def _peer_median(key, label, mode, unit, reference_period, builders, statuses):
+    members, excluded = [], []
+    for status in statuses:
+        if status.status != "available":
+            excluded.append(MetricPeerExclusion(ticker=status.ticker, reason=status.reason or "The company's statements are unavailable."))
+            continue
+        peer = builders[status.ticker]
+        point, reason = _peer_reading(peer, key, mode, unit, reference_period)
+        if point is None:
+            excluded.append(MetricPeerExclusion(ticker=status.ticker, reason=reason))
+            continue
+        bundle = peer.bundle([point.evidence_id], f"{peer.data.ticker} · {label} · {mode}")
+        if (not bundle.citations or bundle.ticker != status.ticker
+                or bundle.is_synthetic != peer.data.is_synthetic
+                or any(source.cik != status.cik for source in bundle.citations)):
+            excluded.append(MetricPeerExclusion(ticker=status.ticker,
+                reason="The full calculation sources do not identify this same company."))
+            continue
+        members.append(MetricPeer(ticker=status.ticker, cik=status.cik, snapshot_at=status.snapshot_at,
+            value=point.value, period_end=point.period_end, evidence_id=point.evidence_id, bundle=bundle))
+    return MetricMedian(value=median(member.value for member in members) if members else None,
+                        count=len(members), convention=PEER_CONVENTION, members=members, excluded=excluded)
+
+
 def metrics_view(ticker: str, mode: MetricMode = "quarterly", peers: list[str] | None = None) -> CompanyMetricsOut:
-    synthetic = runtime.runtime_status().effective_mode is runtime.AppMode.DEMO
-    builder = _builder(ticker, synthetic)
-    requested_peers = list(dict.fromkeys(peer for peer in peers or [] if peer != ticker))[:4]
-    def peer_builder(symbol: str):
-        try:
-            return _builder(symbol, synthetic)
-        except (LookupError, runtime.DataUnavailable):
-            return None
-    with ThreadPoolExecutor(max_workers=max(1, min(3, len(requested_peers)))) as executor:
-        peer_builders = [peer for peer in executor.map(peer_builder, requested_peers) if peer is not None]
+    ticker = ticker.strip().upper()
+    requested_peers = list(dict.fromkeys(peer.strip().upper() for peer in peers or [] if peer.strip().upper() != ticker))
+    if len(requested_peers) > MAX_PEERS_PER_REQUEST:
+        raise ValueError("A metric comparison request accepts at most 20 peers; larger watchlists load in batches.")
+    # The loader includes readiness in its deadline. Only inspect the cheap
+    # configured mode here; a cold health probe must not escape that bound.
+    requested_mode = runtime.configured_mode()
+    # One shared loader bounds total work across concurrent clients. Reusing
+    # source snapshots removes repeated active-company and disclosure reads.
+    snapshots = metric_snapshots.load_snapshots([ticker, *requested_peers])
+    primary = snapshots.get(ticker)
+    if (primary is None or primary.data is None or primary.data.ticker != ticker
+            or requested_mode is not runtime.configured_mode()
+            or requested_mode is runtime.AppMode.DEMO and not primary.data.is_synthetic
+            or requested_mode is runtime.AppMode.LIVE and primary.data.is_synthetic
+            or _issuer_cik(primary.data.cik) is None
+            or primary.retrieved_at is None):
+        raise runtime.DataUnavailable("company metrics", "This company's verified statements could not be loaded. Please retry.")
+    synthetic = primary.data.is_synthetic
+    builder = _MetricBuilder(primary.data)
+    peers_by_symbol, statuses = _peer_builders(requested_peers, snapshots, primary.data, synthetic)
     latest_period = builder.quarters[-1] if builder.quarters else None
     rows, identifiers = [], []
     for key, label, group, display, definition in DEFINITIONS:
@@ -79,31 +168,20 @@ def metrics_view(ticker: str, mode: MetricMode = "quarterly", peers: list[str] |
         identifiers.extend(point.evidence_id for point in [latest, *history, *([prior] if prior else [])] if point.evidence_id)
         if change.evidence_id:
             identifiers.append(change.evidence_id)
-        peer_median = None
-        if display in {"percent", "multiple"}:
-            members = []
-            for peer in peer_builders:
-                if not peer.quarters or not latest_period:
-                    continue
-                point = peer.point(key, peer.quarters[-1].label, mode)
-                if point.value is None or not point.period_end or not point.evidence_id or point.unit != unit or abs((date.fromisoformat(point.period_end) - date.fromisoformat(latest_period.end)).days) > 45:
-                    continue
-                bundle = peer.bundle([point.evidence_id], f"{peer.data.ticker} · {label} · {mode}")
-                if not bundle.citations:
-                    continue
-                members.append(MetricPeer(ticker=peer.data.ticker, value=point.value, period_end=point.period_end, evidence_id=point.evidence_id, bundle=bundle))
-            peer_median = MetricMedian(value=median(member.value for member in members) if members else None,
-                                       count=len(members), convention=PEER_CONVENTION, members=members)
+        peer_median = _peer_median(key, label, mode, unit, latest_period, peers_by_symbol, statuses) if display in {"percent", "multiple"} else None
         rows.append(CompanyMetricRow(key=key, label=label, group=group, definition=definition, display=display,
                                       latest=latest, prior=prior, yoy=change, history=history, median=peer_median))
-    return CompanyMetricsOut(ticker=ticker, company=builder.data.company, mode=mode, rows=rows,
-        bundle=builder.bundle(identifiers, f"{ticker} · {mode} filed metrics"), peer_tickers=requested_peers,
-        source=builder.data.source, is_synthetic=synthetic,
-        availability=runtime.Availability.DEGRADED if any(row.latest.value is None for row in rows) else runtime.Availability.HEALTHY,
+    return CompanyMetricsOut(ticker=ticker, company=builder.data.company, cik=builder.data.cik,
+        snapshot_at=primary.retrieved_at, peer_reference_period_end=latest_period.end if latest_period else None,
+        mode=mode, rows=rows, bundle=builder.bundle(identifiers, f"{ticker} · {mode} filed metrics"),
+        peer_tickers=requested_peers, peer_statuses=statuses, source=builder.data.source, is_synthetic=synthetic,
+        availability=runtime.Availability.DEGRADED if any(row.latest.value is None for row in rows) or any(status.status != "available" for status in statuses) else runtime.Availability.HEALTHY,
         message="Synthetic demo figures; not actual financial evidence." if synthetic else "Filed statement values and explicit formulas. Missing inputs stay unavailable; these are descriptive measures, not recommendations.",
         notes=["TTM flows require four consecutive compatible quarters; balances remain at period end.",
                "EPS and weighted-average shares are not added or subtracted. Quarterly shares remain a quarterly average in both views.",
-               "Year-over-year currency/share growth uses the absolute prior value; ratios use percentage-point or multiple changes.", PEER_CONVENTION])
+               "Year-over-year currency/share growth uses the absolute prior value; ratios use percentage-point or multiple changes.", PEER_CONVENTION,
+               "Each verified issuer counts at most once. Share-class aliases and the selected company's issuer are excluded.",
+               "Statement snapshots may be reused for up to 60 seconds. Read timestamps are separate from filing dates and fiscal periods."])
 
 
 # yfinance's existing summary API does not expose a per-call timeout. Keep its

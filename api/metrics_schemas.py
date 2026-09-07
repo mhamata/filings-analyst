@@ -31,10 +31,25 @@ class MetricChange(BaseModel):
 
 class MetricPeer(BaseModel):
     ticker: str
+    cik: int = Field(gt=0)
+    snapshot_at: datetime
     value: FiniteFloat
     period_end: str
     evidence_id: str
     bundle: GridEvidenceBundle
+
+
+class MetricPeerExclusion(BaseModel):
+    ticker: str
+    reason: str
+
+
+class MetricPeerStatus(BaseModel):
+    ticker: str
+    cik: int | None = Field(default=None, gt=0)
+    status: Literal["available", "unavailable", "duplicate", "unassessed"]
+    reason: str | None = None
+    snapshot_at: datetime | None = None
 
 
 class MetricMedian(BaseModel):
@@ -42,6 +57,7 @@ class MetricMedian(BaseModel):
     count: int
     convention: str
     members: list[MetricPeer]
+    excluded: list[MetricPeerExclusion] = Field(default_factory=list)
 
 
 class CompanyMetricRow(BaseModel):
@@ -60,10 +76,14 @@ class CompanyMetricRow(BaseModel):
 class CompanyMetricsOut(BaseModel):
     ticker: str
     company: str
+    cik: int = Field(gt=0)
+    snapshot_at: datetime
+    peer_reference_period_end: str | None
     mode: MetricMode
     rows: list[CompanyMetricRow]
     bundle: GridEvidenceBundle
     peer_tickers: list[str]
+    peer_statuses: list[MetricPeerStatus]
     source: str
     is_synthetic: bool
     availability: Availability

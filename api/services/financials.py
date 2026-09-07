@@ -63,7 +63,7 @@ def _disclosure_blocks(conn: Any, cik: int) -> list[dict]:
             for index, row in enumerate(rows, 1)]
 
 
-def _live_tables(ticker: str) -> tuple[dict, dict[str, dict], list[dict]]:
+def _live_tables(ticker: str, *, include_disclosures: bool = True) -> tuple[dict, dict[str, dict], list[dict]]:
     conn = db.connect()
     try:
         conn.execute("set transaction read only")
@@ -78,10 +78,12 @@ def _live_tables(ticker: str) -> tuple[dict, dict[str, dict], list[dict]]:
                                              year_end_month=year_end)
         # Reuse the same issuer metadata snapshot as the statement cells. An
         # empty live map means exact dates, never the legacy fixture calendar.
-        identities = next((table["fiscal_identities"] for table in built.values()
-                           if isinstance(table.get("fiscal_identities"), dict)), {})
-        blocks = [{**block, "fiscal_identities": identities}
-                  for block in _disclosure_blocks(conn, int(cik))]
+        blocks = []
+        if include_disclosures:
+            identities = next((table["fiscal_identities"] for table in built.values()
+                               if isinstance(table.get("fiscal_identities"), dict)), {})
+            blocks = [{**block, "fiscal_identities": identities}
+                      for block in _disclosure_blocks(conn, int(cik))]
         return {"ticker": ticker, "company": company_name, "cik": int(cik)}, built, blocks
     finally:
         conn.close()
@@ -343,7 +345,8 @@ def _with_trailing_statements(data: FinancialsOut) -> FinancialsOut:
             "TTM EPS and weighted-average shares require a directly filed annual value with exactly matching start and end dates. Quarterly per-share and weighted-average share values are never summed or reconstructed; missing trailing values remain unavailable."]})
 
 
-def financials_view(ticker: str) -> FinancialsOut:
+def _statement_snapshot(ticker: str, *, include_disclosures: bool) -> FinancialsOut:
+    """Share normalization, analytics and source closure across both consumers."""
     ticker = facts.normalize_ticker(ticker)
     status = runtime.runtime_status()
     synthetic = status.effective_mode is runtime.AppMode.DEMO
@@ -354,7 +357,8 @@ def financials_view(ticker: str) -> FinancialsOut:
         if not status.live_ready:
             raise runtime.DataUnavailable("financials", "Live financial statements are unavailable. Check the filing database and retry.")
         try:
-            company, built, blocks = _live_tables(ticker)
+            company, built, blocks = (_live_tables(ticker) if include_disclosures
+                                     else _live_tables(ticker, include_disclosures=False))
         except LookupError:
             raise
         except Exception as error:
@@ -365,14 +369,15 @@ def financials_view(ticker: str) -> FinancialsOut:
     entries = statements.number_cells(built)
     analysis = analytics.analyze(built)
     citations = _evidence(company, built, analysis, entries, synthetic)
-    disclosures, table_citations = _disclosures(blocks, company, built["income"]["year_end_month"])
+    disclosures, table_citations = (_disclosures(blocks, company, built["income"]["year_end_month"])
+                                    if include_disclosures else ([], []))
     notes = list(analysis.notes)
     notes.append("Unavailable means no matching tagged fact was found; it does not mean zero. Amounts retain their filed units and fiscal periods.")
-    if not disclosures:
+    if include_disclosures and not disclosures:
         notes.append("Segment and operating-metric tables are unavailable in the readable filing passages for this company.")
     if synthetic:
         notes.append("Synthetic sample books supply eight calendar quarters and five calendar years across income, balance sheet and cash flow. These illustrative calendars and amounts are not the issuers' reported fiscal results. Industry-specific lines without an example remain unavailable.")
-    data = FinancialsOut(
+    return FinancialsOut(
         **company, source="DEMO · SYNTHETIC" if synthetic else "SEC XBRL · FILED FACTS",
         is_synthetic=synthetic, availability=runtime.Availability.HEALTHY if entries else runtime.Availability.UNAVAILABLE,
         message=("Synthetic examples from the existing demo. These figures are not company-reported or verified filing evidence." if synthetic
@@ -380,4 +385,18 @@ def financials_view(ticker: str) -> FinancialsOut:
         statements=list(built.values()), calculations=analysis.derived, citations=citations + table_citations,
         disclosed_tables=disclosures, notes=notes,
     )
-    return _with_trailing_statements(data)
+
+
+def statement_snapshot(ticker: str) -> FinancialsOut:
+    """Return normalized statements, analytics and their complete source graph.
+
+This lean read retains issuer identity and the current runtime mode boundary.
+Disclosure passages and presentation-only trailing statements are not loaded;
+downstream metric builders can calculate just the requested trailing values.
+"""
+    return _statement_snapshot(ticker, include_disclosures=False)
+
+
+def financials_view(ticker: str) -> FinancialsOut:
+    """Keep the full Financials presentation over the shared statement core."""
+    return _with_trailing_statements(_statement_snapshot(ticker, include_disclosures=True))

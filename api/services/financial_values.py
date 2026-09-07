@@ -62,7 +62,8 @@ class FinancialValueBuilder:
             if identifier in collected:
                 return True
             source = self.citations.get(identifier)
-            if source is None or source.ticker != self.data.ticker or len(collected) > 1500:
+            if (source is None or source.ticker != self.data.ticker
+                    or source.cik != self.data.cik or len(collected) > 1500):
                 return False
             visiting.add(identifier)
             inputs = (source.evidence_span or {}).get("inputs")
@@ -112,7 +113,9 @@ class FinancialValueBuilder:
         period = self.periods.get(label)
         identifier = f"DM-{key}-{mode}-{label.replace(' ', '-')}"
         period_start = start if start is not None else next((point.period_start for point in points if point.period_start), None)
-        self.citations[identifier] = Citation(n=identifier, ticker=self.data.ticker, company=self.data.company,
+        # Formulas retain the issuer identity of their verified input graph;
+        # otherwise a ratio loses the identity needed for peer deduplication.
+        self.citations[identifier] = Citation(n=identifier, ticker=self.data.ticker, company=self.data.company, cik=self.data.cik,
             header=f"{self.data.company} | Derived | {formula}", snippet=f"{formula}; {label}; value {value} {unit}.",
             value=value, unit=unit, derived=True, formula=formula, inputs=inputs, form="derived", period_label=label,
             period_end=period.end if period else None,
