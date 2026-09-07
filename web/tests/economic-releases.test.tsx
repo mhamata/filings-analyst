@@ -330,3 +330,30 @@ it("shows a full employment PDF as its dated release and reference month with a 
   expect(detail.getByText("Prior period before revision · July 2026:").parentElement).toHaveTextContent("+110,000 jobs");
   expect(detail.queryByText(/Feed entry published|Prior week|2026-08-01|2026-08-31/)).not.toBeInTheDocument();
 });
+
+it("shows full CPI publication and reference month with monthly and annual prior values", () => {
+  const release: EconomicRelease = { ...current, id: "cpi-pdf", family: "cpi", title: "Consumer Price Index — July 2026",
+    publication_basis: "official_release", published_at: "2026-08-12T12:30:00Z", vintage: "release_snapshot",
+    reference_period_label: "July 2026", reference_period_basis: "reference_month", reference_period_start: null, reference_period_end: null,
+    estimate_stage: "monthly_release", source_url: "https://www.bls.gov/news.release/pdf/cpi.pdf", release_url: null,
+    readings: [
+      { ...current.readings[0], id: "cpi_all_items_mom", label: "CPI-U · all items", value: 0.1, unit: "percent", change_basis: "mom",
+        seasonal_adjustment: "seasonally_adjusted", prior_estimate: null,
+        prior_period: { value: -0.4, period_label: "June 2026", estimate_stage: null, note: "Prior seasonally adjusted monthly change printed in this release." } },
+      { ...current.readings[0], id: "cpi_all_items_yoy", label: "CPI-U · all items", value: 3.4, unit: "percent", change_basis: "yoy",
+        seasonal_adjustment: "not_seasonally_adjusted", prior_estimate: null,
+        prior_period: { value: 3.5, period_label: "12 months ending June 2026", estimate_stage: null, note: "Prior unadjusted annual change printed in this release." } },
+    ] };
+  useEconomicReleaseState.setState({ family: "cpi" });
+  query.mockReturnValue(ready({ ...data, family: "cpi", releases: [release], more_available: false, source: "BLS · CPI PDF", source_url: release.source_url }));
+  render(<EconomicReleaseHistory />);
+  const detail = within(screen.getByRole("article", { name: "Selected published release" }));
+  expect(detail.getByText("Published").parentElement).toHaveTextContent("08:30 AM EDT");
+  expect(detail.getByText("Reference month").nextElementSibling).toHaveTextContent(/^July 2026$/);
+  expect(detail.getByRole("link", { name: "Publisher's current PDF ↗" })).toHaveAttribute("href", release.source_url);
+  expect(detail.getByText(/BLS replaces this PDF for each release/)).toBeVisible();
+  expect(detail.getByText("Prior period · June 2026:").parentElement).toHaveTextContent("-0.4%");
+  expect(detail.getByText("Prior period · 12 months ending June 2026:").parentElement).toHaveTextContent("3.5%");
+  expect(detail.queryByText(/Feed entry published|Earlier estimate|2026-07-01|2026-07-31/)).not.toBeInTheDocument();
+  expect(useChatStore.getState().questionsAsked).toBe(0);
+});
