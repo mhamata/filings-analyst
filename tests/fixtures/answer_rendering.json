@@ -1,0 +1,2173 @@
+{
+ "contract": "answers-v1",
+ "cases": [
+  {
+   "name": "demo numeric answer",
+   "result": {
+    "route": "numeric",
+    "tier": 1,
+    "citations": [
+     {
+      "n": 1,
+      "ticker": "AAPL",
+      "company": "Apple Inc.",
+      "form": "SYNTHETIC FIXTURE",
+      "section": "Modeled on 10-Q · Q2 2026 | XBRL companyfacts",
+      "header": "Apple Inc. | SYNTHETIC FIXTURE | Modeled on 10-Q · Q2 2026 | XBRL companyfacts",
+      "snippet": "Illustrative fixture — us-gaap:Revenues = $96.5B for the three months ended Q2 2026",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10"
+     }
+    ],
+    "latency_ms": 1580,
+    "answer": "Synthetic demo fixture — not company-reported or SEC-sourced.\n\nThe illustrative fixture for Apple Inc. uses revenue of $96.5B for Q2 2026 [1], +6.5% versus the same quarter last year. The value and comparison are synthetic; no SEC XBRL fact supports them.",
+    "is_synthetic": true,
+    "query_id": null,
+    "can_rate": false,
+    "tickers": [
+     "AAPL"
+    ]
+   },
+   "presentation": {
+    "trust_line": "Demo answer on synthetic data · not company-reported",
+    "badge": {
+     "label": "NUMERIC DEMO · SYNTHETIC",
+     "tone": "numeric"
+    },
+    "route_tone": "numeric",
+    "tier_chip": null,
+    "ticker_chips": [
+     "AAPL"
+    ],
+    "withheld_summary": null,
+    "withheld_title": null,
+    "withheld_items": [],
+    "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
+    "withheld_none": "Every sentence shown was verified against its cited passage.",
+    "sources_title": "Illustrative demo fixtures",
+    "sources_count": "1 passage from 1 filing",
+    "sources_hide_facts": false,
+    "citations": [
+     {
+      "n": "1",
+      "kind": "passage",
+      "company": "Apple Inc.",
+      "ticker": "AAPL",
+      "form": "SYNTHETIC FIXTURE",
+      "filed": "Not provided",
+      "period": "Not provided",
+      "section": "Modeled on 10-Q · Q2 2026 | XBRL companyfacts",
+      "accession": "",
+      "heading": "Apple Inc. (AAPL) · SYNTHETIC FIXTURE",
+      "same_as": null,
+      "meta": "Illustrative fixture · not SEC-sourced",
+      "details": null,
+      "details_label": null,
+      "fact_line": null,
+      "snippet": "Illustrative fixture — us-gaap:Revenues = $96.5B for the three months ended Q2 2026",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10",
+      "is_deep_link": false,
+      "link_label": "Browse real SEC filings (separate from this demo fixture)",
+      "link_aria": "Browse real SEC filings (separate from this demo fixture) in a new tab",
+      "synthetic_note": "Illustrative fixture only. The excerpt is generated demo content, and the SEC browse link does not support the claim."
+     }
+    ],
+    "actions": [],
+    "actions_note": null,
+    "web": null,
+    "rating": {
+     "helpful": "Helpful",
+     "not_helpful": "Not helpful",
+     "thanks": "Thanks for the feedback.",
+     "error": "Feedback could not be saved. Please retry.",
+     "reason_label": "What went wrong?",
+     "reason_placeholder": "Choose a reason",
+     "comment_label": "Anything else? (optional)",
+     "comment_placeholder": "Tell us what would have made the answer more useful.",
+     "submit": "Send feedback",
+     "reason_required": "Choose a reason before sending feedback.",
+     "reasons": [
+      {
+       "code": "incorrect",
+       "label": "Incorrect answer"
+      },
+      {
+       "code": "missing_or_wrong_source",
+       "label": "Missing or wrong source"
+      },
+      {
+       "code": "incomplete",
+       "label": "Incomplete answer"
+      },
+      {
+       "code": "unclear",
+       "label": "Hard to understand"
+      },
+      {
+       "code": "outdated",
+       "label": "Outdated information"
+      },
+      {
+       "code": "other",
+       "label": "Something else"
+      }
+     ],
+     "comment_max": 1000,
+     "enabled": false
+    },
+    "report": null
+   }
+  },
+  {
+   "name": "demo narrative answer with three citations",
+   "result": {
+    "route": "narrative",
+    "tier": null,
+    "citations": [
+     {
+      "n": 1,
+      "ticker": "TSLA",
+      "company": "Tesla, Inc.",
+      "form": "SYNTHETIC FIXTURE",
+      "section": "Modeled on 10-K · Item 1A Risk Factors",
+      "header": "Tesla, Inc. | SYNTHETIC FIXTURE | Modeled on 10-K · Item 1A Risk Factors",
+      "snippet": "Illustrative fixture — Demand and competition in electric vehicles, including pricing pressure in key markets…",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001318605&type=&dateb=&owner=include&count=10"
+     },
+     {
+      "n": 2,
+      "ticker": "TSLA",
+      "company": "Tesla, Inc.",
+      "form": "SYNTHETIC FIXTURE",
+      "section": "Modeled on 10-K · Item 1A Risk Factors",
+      "header": "Tesla, Inc. | SYNTHETIC FIXTURE | Modeled on 10-K · Item 1A Risk Factors",
+      "snippet": "Illustrative fixture — Dependence on the CEO and on scaling autonomy features that face regulatory scrutiny…",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001318605&type=&dateb=&owner=include&count=10"
+     },
+     {
+      "n": 3,
+      "ticker": "TSLA",
+      "company": "Tesla, Inc.",
+      "form": "SYNTHETIC FIXTURE",
+      "section": "Modeled on 10-K · Item 1A Risk Factors",
+      "header": "Tesla, Inc. | SYNTHETIC FIXTURE | Modeled on 10-K · Item 1A Risk Factors",
+      "snippet": "Illustrative fixture — Supply chain concentration for battery cells and raw materials such as lithium…",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001318605&type=&dateb=&owner=include&count=10"
+     }
+    ],
+    "latency_ms": 853,
+    "answer": "Synthetic demo fixture — not company-reported or SEC-sourced.\n\nThis demo fixture models three possible risk themes for Tesla, Inc.:\n\n• Demand and competition in electric vehicles, including pricing pressure in key markets [1]\n• Dependence on the CEO and on scaling autonomy features that face regulatory scrutiny [2]\n• Supply chain concentration for battery cells and raw materials such as lithium [3]\n\nThese themes demonstrate how an Item 1A answer is structured. They were not extracted from the company's filing; live mode must retrieve the real passages.",
+    "is_synthetic": true,
+    "query_id": null,
+    "can_rate": false,
+    "tickers": [
+     "TSLA"
+    ]
+   },
+   "presentation": {
+    "trust_line": "Demo answer on synthetic data · not company-reported",
+    "badge": {
+     "label": "NARRATIVE DEMO · SYNTHETIC",
+     "tone": "narrative"
+    },
+    "route_tone": "narrative",
+    "tier_chip": null,
+    "ticker_chips": [
+     "TSLA"
+    ],
+    "withheld_summary": null,
+    "withheld_title": null,
+    "withheld_items": [],
+    "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
+    "withheld_none": "Every sentence shown was verified against its cited passage.",
+    "sources_title": "Illustrative demo fixtures",
+    "sources_count": "3 passages from 3 filings",
+    "sources_hide_facts": false,
+    "citations": [
+     {
+      "n": "1",
+      "kind": "passage",
+      "company": "Tesla, Inc.",
+      "ticker": "TSLA",
+      "form": "SYNTHETIC FIXTURE",
+      "filed": "Not provided",
+      "period": "Not provided",
+      "section": "Modeled on 10-K · Item 1A Risk Factors",
+      "accession": "",
+      "heading": "Tesla, Inc. (TSLA) · SYNTHETIC FIXTURE",
+      "same_as": null,
+      "meta": "Illustrative fixture · not SEC-sourced",
+      "details": null,
+      "details_label": null,
+      "fact_line": null,
+      "snippet": "Illustrative fixture — Demand and competition in electric vehicles, including pricing pressure in key markets…",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001318605&type=&dateb=&owner=include&count=10",
+      "is_deep_link": false,
+      "link_label": "Browse real SEC filings (separate from this demo fixture)",
+      "link_aria": "Browse real SEC filings (separate from this demo fixture) in a new tab",
+      "synthetic_note": "Illustrative fixture only. The excerpt is generated demo content, and the SEC browse link does not support the claim."
+     },
+     {
+      "n": "2",
+      "kind": "passage",
+      "company": "Tesla, Inc.",
+      "ticker": "TSLA",
+      "form": "SYNTHETIC FIXTURE",
+      "filed": "Not provided",
+      "period": "Not provided",
+      "section": "Modeled on 10-K · Item 1A Risk Factors",
+      "accession": "",
+      "heading": "Tesla, Inc. (TSLA) · SYNTHETIC FIXTURE",
+      "same_as": null,
+      "meta": "Illustrative fixture · not SEC-sourced",
+      "details": null,
+      "details_label": null,
+      "fact_line": null,
+      "snippet": "Illustrative fixture — Dependence on the CEO and on scaling autonomy features that face regulatory scrutiny…",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001318605&type=&dateb=&owner=include&count=10",
+      "is_deep_link": false,
+      "link_label": "Browse real SEC filings (separate from this demo fixture)",
+      "link_aria": "Browse real SEC filings (separate from this demo fixture) in a new tab",
+      "synthetic_note": "Illustrative fixture only. The excerpt is generated demo content, and the SEC browse link does not support the claim."
+     },
+     {
+      "n": "3",
+      "kind": "passage",
+      "company": "Tesla, Inc.",
+      "ticker": "TSLA",
+      "form": "SYNTHETIC FIXTURE",
+      "filed": "Not provided",
+      "period": "Not provided",
+      "section": "Modeled on 10-K · Item 1A Risk Factors",
+      "accession": "",
+      "heading": "Tesla, Inc. (TSLA) · SYNTHETIC FIXTURE",
+      "same_as": null,
+      "meta": "Illustrative fixture · not SEC-sourced",
+      "details": null,
+      "details_label": null,
+      "fact_line": null,
+      "snippet": "Illustrative fixture — Supply chain concentration for battery cells and raw materials such as lithium…",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001318605&type=&dateb=&owner=include&count=10",
+      "is_deep_link": false,
+      "link_label": "Browse real SEC filings (separate from this demo fixture)",
+      "link_aria": "Browse real SEC filings (separate from this demo fixture) in a new tab",
+      "synthetic_note": "Illustrative fixture only. The excerpt is generated demo content, and the SEC browse link does not support the claim."
+     }
+    ],
+    "actions": [],
+    "actions_note": null,
+    "web": null,
+    "rating": {
+     "helpful": "Helpful",
+     "not_helpful": "Not helpful",
+     "thanks": "Thanks for the feedback.",
+     "error": "Feedback could not be saved. Please retry.",
+     "reason_label": "What went wrong?",
+     "reason_placeholder": "Choose a reason",
+     "comment_label": "Anything else? (optional)",
+     "comment_placeholder": "Tell us what would have made the answer more useful.",
+     "submit": "Send feedback",
+     "reason_required": "Choose a reason before sending feedback.",
+     "reasons": [
+      {
+       "code": "incorrect",
+       "label": "Incorrect answer"
+      },
+      {
+       "code": "missing_or_wrong_source",
+       "label": "Missing or wrong source"
+      },
+      {
+       "code": "incomplete",
+       "label": "Incomplete answer"
+      },
+      {
+       "code": "unclear",
+       "label": "Hard to understand"
+      },
+      {
+       "code": "outdated",
+       "label": "Outdated information"
+      },
+      {
+       "code": "other",
+       "label": "Something else"
+      }
+     ],
+     "comment_max": 1000,
+     "enabled": false
+    },
+    "report": null
+   }
+  },
+  {
+   "name": "demo analysis report",
+   "result": {
+    "route": "analysis",
+    "tier": 1,
+    "citations": [
+     {
+      "n": "F1",
+      "ticker": "AAPL",
+      "company": "Apple Inc.",
+      "form": "SYNTHETIC FIXTURE",
+      "section": "Modeled on 10-Q · Income statement (XBRL fact)",
+      "header": "Apple Inc. | SYNTHETIC FIXTURE | Modeled on 10-Q · Income statement (XBRL fact)",
+      "snippet": "Illustrative fixture — revenue Q2 2026",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10"
+     },
+     {
+      "n": "F2",
+      "ticker": "AAPL",
+      "company": "Apple Inc.",
+      "form": "SYNTHETIC FIXTURE",
+      "section": "Modeled on 10-Q · Income statement (XBRL fact)",
+      "header": "Apple Inc. | SYNTHETIC FIXTURE | Modeled on 10-Q · Income statement (XBRL fact)",
+      "snippet": "Illustrative fixture — revenue Q2 2025",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10"
+     },
+     {
+      "n": "F3",
+      "ticker": "AAPL",
+      "company": "Apple Inc.",
+      "form": "SYNTHETIC FIXTURE",
+      "section": "Modeled on 10-Q · Income statement (XBRL fact)",
+      "header": "Apple Inc. | SYNTHETIC FIXTURE | Modeled on 10-Q · Income statement (XBRL fact)",
+      "snippet": "Illustrative fixture — net income Q2 2026",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10"
+     },
+     {
+      "n": "F5",
+      "ticker": "AAPL",
+      "company": "Apple Inc.",
+      "form": "SYNTHETIC FIXTURE",
+      "section": "Modeled on 10-Q · Income statement (XBRL fact)",
+      "header": "Apple Inc. | SYNTHETIC FIXTURE | Modeled on 10-Q · Income statement (XBRL fact)",
+      "snippet": "Illustrative fixture — diluted EPS Q2 2026",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10"
+     },
+     {
+      "n": "D1",
+      "ticker": "AAPL",
+      "company": "Apple Inc.",
+      "form": "SYNTHETIC FIXTURE",
+      "section": "Modeled on derived · computed from the cells above",
+      "header": "Apple Inc. | SYNTHETIC FIXTURE | Modeled on derived · computed from the cells above",
+      "snippet": "Illustrative fixture — gross margin Q2 2026",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10"
+     },
+     {
+      "n": "D2",
+      "ticker": "AAPL",
+      "company": "Apple Inc.",
+      "form": "SYNTHETIC FIXTURE",
+      "section": "Modeled on derived · computed from the cells above",
+      "header": "Apple Inc. | SYNTHETIC FIXTURE | Modeled on derived · computed from the cells above",
+      "snippet": "Illustrative fixture — gross margin Q2 2025",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10"
+     },
+     {
+      "n": "D3",
+      "ticker": "AAPL",
+      "company": "Apple Inc.",
+      "form": "SYNTHETIC FIXTURE",
+      "section": "Modeled on derived · computed from the cells above",
+      "header": "Apple Inc. | SYNTHETIC FIXTURE | Modeled on derived · computed from the cells above",
+      "snippet": "Illustrative fixture — revenue growth, year over year",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10"
+     }
+    ],
+    "latency_ms": 1122,
+    "answer": "Synthetic demo fixture — not company-reported or SEC-sourced.\n\nHeadline:\nApple Inc. turned 6.5% revenue growth in Q2 2026 [D3] into a widened gross margin, so more of each dollar of sales reached profit.\n\nIs it growing?:\nRevenue was $96.5B in Q2 2026 [F1], up from $90.6B a year earlier [F2]. Net income came to $23.9B [F3] and diluted EPS to $1.67 [F5]. The growth is broad rather than a single quarter's spike.\n\nIs growth turning into profit?:\nGross margin was 45.8% in Q2 2026 [D1], widened by 0.0 percentage points from a year earlier [D2]. That move, not volume alone, is what carried net income ahead of revenue.\n\nData notes:\nSynthetic demo fixture: every figure is generated for design work, not taken from a filing.",
+    "report": {
+     "company": "Apple Inc.",
+     "ticker": "AAPL",
+     "statements": [
+      "income"
+     ],
+     "horizon": {
+      "quarters": 8,
+      "years": 0
+     },
+     "periods": [
+      "Q3 2024",
+      "Q4 2024",
+      "Q1 2025",
+      "Q2 2025",
+      "Q3 2025",
+      "Q4 2025",
+      "Q1 2026",
+      "Q2 2026"
+     ],
+     "latest_label": "Q2 2026",
+     "headline": [
+      {
+       "key": "revenue",
+       "label": "Revenue",
+       "latest": {
+        "value": 96500000000.0,
+        "unit": "USD",
+        "period_label": "Q2 2026",
+        "evidence_id": "F1"
+       },
+       "prior": {
+        "value": 90600000000.0,
+        "unit": "USD",
+        "period_label": "Q2 2025",
+        "evidence_id": "F2"
+       },
+       "change": {
+        "value": 0.06512141280353201,
+        "unit": "ratio"
+       }
+      },
+      {
+       "key": "gross_margin",
+       "label": "Gross margin",
+       "latest": {
+        "value": 0.458,
+        "unit": "ratio",
+        "period_label": "Q2 2026",
+        "evidence_id": "D1"
+       },
+       "prior": {
+        "value": 0.458,
+        "unit": "ratio",
+        "period_label": "Q2 2025",
+        "evidence_id": "D2"
+       },
+       "change": {
+        "value": 0.0,
+        "unit": "pp"
+       }
+      },
+      {
+       "key": "net_income",
+       "label": "Net income",
+       "latest": {
+        "value": 23900000000.0,
+        "unit": "USD",
+        "period_label": "Q2 2026",
+        "evidence_id": "F3"
+       },
+       "prior": {
+        "value": 24600000000.0,
+        "unit": "USD",
+        "period_label": "Q2 2025",
+        "evidence_id": "F4"
+       },
+       "change": {
+        "value": -0.028455284552845517,
+        "unit": "ratio"
+       }
+      },
+      {
+       "key": "eps_diluted",
+       "label": "Diluted EPS",
+       "latest": {
+        "value": 1.67,
+        "unit": "USD/shares",
+        "period_label": "Q2 2026",
+        "evidence_id": "F5"
+       },
+       "prior": {
+        "value": 1.61,
+        "unit": "USD/shares",
+        "period_label": "Q2 2025",
+        "evidence_id": "F6"
+       },
+       "change": {
+        "value": 0.03726708074534146,
+        "unit": "ratio"
+       }
+      }
+     ],
+     "series": {
+      "income": {
+       "periods": [
+        "Q3 2024",
+        "Q4 2024",
+        "Q1 2025",
+        "Q2 2025",
+        "Q3 2025",
+        "Q4 2025",
+        "Q1 2026",
+        "Q2 2026"
+       ],
+       "lines": [
+        {
+         "key": "revenue",
+         "label": "Revenue",
+         "unit": "USD",
+         "values": [
+          89700000000.0,
+          87700000000.0,
+          85700000000.0,
+          90600000000.0,
+          93800000000.0,
+          90400000000.0,
+          90500000000.0,
+          96500000000.0
+         ]
+        },
+        {
+         "key": "net_income",
+         "label": "Net income",
+         "unit": "USD",
+         "values": [
+          24500000000.0,
+          22200000000.0,
+          22000000000.0,
+          24600000000.0,
+          23300000000.0,
+          23900000000.0,
+          24100000000.0,
+          23900000000.0
+         ]
+        }
+       ]
+      },
+      "margins": {
+       "periods": [
+        "Q3 2024",
+        "Q4 2024",
+        "Q1 2025",
+        "Q2 2025",
+        "Q3 2025",
+        "Q4 2025",
+        "Q1 2026",
+        "Q2 2026"
+       ],
+       "lines": [
+        {
+         "key": "gross_margin",
+         "label": "gross margin",
+         "unit": "ratio",
+         "values": [
+          0.473,
+          0.468,
+          0.459,
+          0.458,
+          0.468,
+          0.473,
+          0.467,
+          0.458
+         ]
+        }
+       ]
+      }
+     },
+     "frame": {
+      "key": "income_statement",
+      "title": "Income statement",
+      "question": "What do the income statement's numbers say?"
+     },
+     "headings": [
+      "Headline",
+      "Is it growing?",
+      "Is growth turning into profit?",
+      "Data notes"
+     ],
+     "notes": [
+      "Synthetic demo fixture: every figure is generated for design work, not taken from a filing."
+     ],
+     "sources": [
+      {
+       "evidence_id": "F1",
+       "label": "Revenue",
+       "period_label": "Q2 2026",
+       "value": 96500000000.0,
+       "unit": "USD",
+       "form": "SYNTHETIC",
+       "filed": "",
+       "accession": "",
+       "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10"
+      },
+      {
+       "evidence_id": "F2",
+       "label": "Revenue",
+       "period_label": "Q2 2025",
+       "value": 90600000000.0,
+       "unit": "USD",
+       "form": "SYNTHETIC",
+       "filed": "",
+       "accession": "",
+       "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10"
+      },
+      {
+       "evidence_id": "F3",
+       "label": "Net income",
+       "period_label": "Q2 2026",
+       "value": 23900000000.0,
+       "unit": "USD",
+       "form": "SYNTHETIC",
+       "filed": "",
+       "accession": "",
+       "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10"
+      }
+     ],
+     "fact_count": 3,
+     "filing_count": 1
+    },
+    "is_synthetic": true,
+    "query_id": null,
+    "can_rate": false,
+    "tickers": [
+     "AAPL"
+    ]
+   },
+   "presentation": {
+    "trust_line": "Demo answer on synthetic data · not company-reported",
+    "badge": {
+     "label": "STATEMENT ANALYSIS",
+     "tone": "analysis"
+    },
+    "route_tone": "analysis",
+    "tier_chip": null,
+    "ticker_chips": [
+     "AAPL"
+    ],
+    "withheld_summary": null,
+    "withheld_title": null,
+    "withheld_items": [],
+    "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
+    "withheld_none": "Every sentence shown was verified against its cited passage.",
+    "sources_title": "Illustrative demo fixtures",
+    "sources_count": "7 passages from 7 filings",
+    "sources_hide_facts": false,
+    "citations": [
+     {
+      "n": "F1",
+      "kind": "fact",
+      "company": "Apple Inc.",
+      "ticker": "AAPL",
+      "form": "SYNTHETIC FIXTURE",
+      "filed": "Not provided",
+      "period": "Not provided",
+      "section": "Modeled on 10-Q · Income statement (XBRL fact)",
+      "accession": "",
+      "heading": "Apple Inc. (AAPL) · SYNTHETIC FIXTURE",
+      "same_as": null,
+      "meta": "Illustrative fixture · not SEC-sourced",
+      "details": null,
+      "details_label": null,
+      "fact_line": null,
+      "snippet": "Illustrative fixture — revenue Q2 2026",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10",
+      "is_deep_link": false,
+      "link_label": "Browse real SEC filings (separate from this demo fixture)",
+      "link_aria": "Browse real SEC filings (separate from this demo fixture) in a new tab",
+      "synthetic_note": "Illustrative fixture only. The excerpt is generated demo content, and the SEC browse link does not support the claim."
+     },
+     {
+      "n": "F2",
+      "kind": "fact",
+      "company": "Apple Inc.",
+      "ticker": "AAPL",
+      "form": "SYNTHETIC FIXTURE",
+      "filed": "Not provided",
+      "period": "Not provided",
+      "section": "Modeled on 10-Q · Income statement (XBRL fact)",
+      "accession": "",
+      "heading": "Apple Inc. (AAPL) · SYNTHETIC FIXTURE",
+      "same_as": null,
+      "meta": "Illustrative fixture · not SEC-sourced",
+      "details": null,
+      "details_label": null,
+      "fact_line": null,
+      "snippet": "Illustrative fixture — revenue Q2 2025",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10",
+      "is_deep_link": false,
+      "link_label": "Browse real SEC filings (separate from this demo fixture)",
+      "link_aria": "Browse real SEC filings (separate from this demo fixture) in a new tab",
+      "synthetic_note": "Illustrative fixture only. The excerpt is generated demo content, and the SEC browse link does not support the claim."
+     },
+     {
+      "n": "F3",
+      "kind": "fact",
+      "company": "Apple Inc.",
+      "ticker": "AAPL",
+      "form": "SYNTHETIC FIXTURE",
+      "filed": "Not provided",
+      "period": "Not provided",
+      "section": "Modeled on 10-Q · Income statement (XBRL fact)",
+      "accession": "",
+      "heading": "Apple Inc. (AAPL) · SYNTHETIC FIXTURE",
+      "same_as": null,
+      "meta": "Illustrative fixture · not SEC-sourced",
+      "details": null,
+      "details_label": null,
+      "fact_line": null,
+      "snippet": "Illustrative fixture — net income Q2 2026",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10",
+      "is_deep_link": false,
+      "link_label": "Browse real SEC filings (separate from this demo fixture)",
+      "link_aria": "Browse real SEC filings (separate from this demo fixture) in a new tab",
+      "synthetic_note": "Illustrative fixture only. The excerpt is generated demo content, and the SEC browse link does not support the claim."
+     },
+     {
+      "n": "F5",
+      "kind": "fact",
+      "company": "Apple Inc.",
+      "ticker": "AAPL",
+      "form": "SYNTHETIC FIXTURE",
+      "filed": "Not provided",
+      "period": "Not provided",
+      "section": "Modeled on 10-Q · Income statement (XBRL fact)",
+      "accession": "",
+      "heading": "Apple Inc. (AAPL) · SYNTHETIC FIXTURE",
+      "same_as": null,
+      "meta": "Illustrative fixture · not SEC-sourced",
+      "details": null,
+      "details_label": null,
+      "fact_line": null,
+      "snippet": "Illustrative fixture — diluted EPS Q2 2026",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10",
+      "is_deep_link": false,
+      "link_label": "Browse real SEC filings (separate from this demo fixture)",
+      "link_aria": "Browse real SEC filings (separate from this demo fixture) in a new tab",
+      "synthetic_note": "Illustrative fixture only. The excerpt is generated demo content, and the SEC browse link does not support the claim."
+     },
+     {
+      "n": "D1",
+      "kind": "derived",
+      "company": "Apple Inc.",
+      "ticker": "AAPL",
+      "form": "SYNTHETIC FIXTURE",
+      "filed": "Not provided",
+      "period": "Not provided",
+      "section": "Modeled on derived · computed from the cells above",
+      "accession": "",
+      "heading": "Apple Inc. (AAPL) · SYNTHETIC FIXTURE",
+      "same_as": null,
+      "meta": "Illustrative fixture · not SEC-sourced",
+      "details": null,
+      "details_label": null,
+      "fact_line": null,
+      "snippet": "Illustrative fixture — gross margin Q2 2026",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10",
+      "is_deep_link": false,
+      "link_label": "Browse real SEC filings (separate from this demo fixture)",
+      "link_aria": "Browse real SEC filings (separate from this demo fixture) in a new tab",
+      "synthetic_note": "Illustrative fixture only. The excerpt is generated demo content, and the SEC browse link does not support the claim."
+     },
+     {
+      "n": "D2",
+      "kind": "derived",
+      "company": "Apple Inc.",
+      "ticker": "AAPL",
+      "form": "SYNTHETIC FIXTURE",
+      "filed": "Not provided",
+      "period": "Not provided",
+      "section": "Modeled on derived · computed from the cells above",
+      "accession": "",
+      "heading": "Apple Inc. (AAPL) · SYNTHETIC FIXTURE",
+      "same_as": null,
+      "meta": "Illustrative fixture · not SEC-sourced",
+      "details": null,
+      "details_label": null,
+      "fact_line": null,
+      "snippet": "Illustrative fixture — gross margin Q2 2025",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10",
+      "is_deep_link": false,
+      "link_label": "Browse real SEC filings (separate from this demo fixture)",
+      "link_aria": "Browse real SEC filings (separate from this demo fixture) in a new tab",
+      "synthetic_note": "Illustrative fixture only. The excerpt is generated demo content, and the SEC browse link does not support the claim."
+     },
+     {
+      "n": "D3",
+      "kind": "derived",
+      "company": "Apple Inc.",
+      "ticker": "AAPL",
+      "form": "SYNTHETIC FIXTURE",
+      "filed": "Not provided",
+      "period": "Not provided",
+      "section": "Modeled on derived · computed from the cells above",
+      "accession": "",
+      "heading": "Apple Inc. (AAPL) · SYNTHETIC FIXTURE",
+      "same_as": null,
+      "meta": "Illustrative fixture · not SEC-sourced",
+      "details": null,
+      "details_label": null,
+      "fact_line": null,
+      "snippet": "Illustrative fixture — revenue growth, year over year",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=&dateb=&owner=include&count=10",
+      "is_deep_link": false,
+      "link_label": "Browse real SEC filings (separate from this demo fixture)",
+      "link_aria": "Browse real SEC filings (separate from this demo fixture) in a new tab",
+      "synthetic_note": "Illustrative fixture only. The excerpt is generated demo content, and the SEC browse link does not support the claim."
+     }
+    ],
+    "actions": [],
+    "actions_note": null,
+    "web": null,
+    "rating": {
+     "helpful": "Helpful",
+     "not_helpful": "Not helpful",
+     "thanks": "Thanks for the feedback.",
+     "error": "Feedback could not be saved. Please retry.",
+     "reason_label": "What went wrong?",
+     "reason_placeholder": "Choose a reason",
+     "comment_label": "Anything else? (optional)",
+     "comment_placeholder": "Tell us what would have made the answer more useful.",
+     "submit": "Send feedback",
+     "reason_required": "Choose a reason before sending feedback.",
+     "reasons": [
+      {
+       "code": "incorrect",
+       "label": "Incorrect answer"
+      },
+      {
+       "code": "missing_or_wrong_source",
+       "label": "Missing or wrong source"
+      },
+      {
+       "code": "incomplete",
+       "label": "Incomplete answer"
+      },
+      {
+       "code": "unclear",
+       "label": "Hard to understand"
+      },
+      {
+       "code": "outdated",
+       "label": "Outdated information"
+      },
+      {
+       "code": "other",
+       "label": "Something else"
+      }
+     ],
+     "comment_max": 1000,
+     "enabled": false
+    },
+    "report": {
+     "headline_title": "Headline · Q2 2026 vs Q2 2025",
+     "facts_summary": null,
+     "peer_title": null,
+     "table_titles": [],
+     "chart_titles": {
+      "income": "Income statement (US$ billions)",
+      "margins": "Margins"
+     },
+     "notes_label": "Data notes",
+     "show_notes": false,
+     "derived_tag": "derived",
+     "missing_value": "—"
+    }
+   }
+  },
+  {
+   "name": "demo refusal",
+   "result": {
+    "route": "refusal",
+    "tier": null,
+    "citations": [],
+    "latency_ms": 1235,
+    "answer": "Synthetic demo fixture — not company-reported or SEC-sourced.\n\nFilings Analyst explains what companies file with the SEC. It does not give investment advice, price targets, or predictions. Ask about revenue, risk factors, segments, or guidance language in a 10-K, 10-Q, or 8-K instead.",
+    "is_synthetic": true,
+    "query_id": null,
+    "can_rate": false,
+    "tickers": [
+     "AAPL"
+    ]
+   },
+   "presentation": {
+    "trust_line": "Demo answer on synthetic data · not company-reported",
+    "badge": {
+     "label": "DECLINED · NOT ADVICE",
+     "tone": "refusal"
+    },
+    "route_tone": "refusal",
+    "tier_chip": null,
+    "ticker_chips": [
+     "AAPL"
+    ],
+    "withheld_summary": null,
+    "withheld_title": null,
+    "withheld_items": [],
+    "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
+    "withheld_none": "Every sentence shown was verified against its cited passage.",
+    "sources_title": "Illustrative demo fixtures",
+    "sources_count": null,
+    "sources_hide_facts": false,
+    "citations": [],
+    "actions": [],
+    "actions_note": null,
+    "web": null,
+    "rating": {
+     "helpful": "Helpful",
+     "not_helpful": "Not helpful",
+     "thanks": "Thanks for the feedback.",
+     "error": "Feedback could not be saved. Please retry.",
+     "reason_label": "What went wrong?",
+     "reason_placeholder": "Choose a reason",
+     "comment_label": "Anything else? (optional)",
+     "comment_placeholder": "Tell us what would have made the answer more useful.",
+     "submit": "Send feedback",
+     "reason_required": "Choose a reason before sending feedback.",
+     "reasons": [
+      {
+       "code": "incorrect",
+       "label": "Incorrect answer"
+      },
+      {
+       "code": "missing_or_wrong_source",
+       "label": "Missing or wrong source"
+      },
+      {
+       "code": "incomplete",
+       "label": "Incomplete answer"
+      },
+      {
+       "code": "unclear",
+       "label": "Hard to understand"
+      },
+      {
+       "code": "outdated",
+       "label": "Outdated information"
+      },
+      {
+       "code": "other",
+       "label": "Something else"
+      }
+     ],
+     "comment_max": 1000,
+     "enabled": false
+    },
+    "report": null
+   }
+  },
+  {
+   "name": "error result: service busy",
+   "result": {
+    "answer": "The answer service is handling its maximum number of questions. Retry shortly.",
+    "route": "service_busy",
+    "tier": null,
+    "citations": [],
+    "suggestions": [],
+    "enrichment": null,
+    "latency_ms": 0,
+    "query_id": null,
+    "can_rate": false,
+    "source_state": "unavailable",
+    "verification_failed": false,
+    "evidence_unavailable": false,
+    "outside_corpus_transcript": false,
+    "error_code": "concurrency_limit",
+    "usage": {
+     "input_tokens": 0,
+     "output_tokens": 0,
+     "total_tokens": 0
+    },
+    "next_actions": [
+     {
+      "kind": "retry"
+     }
+    ]
+   },
+   "presentation": {
+    "trust_line": "The service is busy; try again shortly",
+    "badge": {
+     "label": "SERVICE BUSY",
+     "tone": "refusal"
+    },
+    "route_tone": "refusal",
+    "tier_chip": null,
+    "ticker_chips": [],
+    "withheld_summary": null,
+    "withheld_title": null,
+    "withheld_items": [],
+    "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
+    "withheld_none": "Every sentence shown was verified against its cited passage.",
+    "sources_title": "Sources",
+    "sources_count": null,
+    "sources_hide_facts": false,
+    "citations": [],
+    "actions": [
+     {
+      "kind": "retry",
+      "label": "Retry this question",
+      "caption": null,
+      "charge": false
+     }
+    ],
+    "actions_note": null,
+    "web": null,
+    "rating": {
+     "helpful": "Helpful",
+     "not_helpful": "Not helpful",
+     "thanks": "Thanks for the feedback.",
+     "error": "Feedback could not be saved. Please retry.",
+     "reason_label": "What went wrong?",
+     "reason_placeholder": "Choose a reason",
+     "comment_label": "Anything else? (optional)",
+     "comment_placeholder": "Tell us what would have made the answer more useful.",
+     "submit": "Send feedback",
+     "reason_required": "Choose a reason before sending feedback.",
+     "reasons": [
+      {
+       "code": "incorrect",
+       "label": "Incorrect answer"
+      },
+      {
+       "code": "missing_or_wrong_source",
+       "label": "Missing or wrong source"
+      },
+      {
+       "code": "incomplete",
+       "label": "Incomplete answer"
+      },
+      {
+       "code": "unclear",
+       "label": "Hard to understand"
+      },
+      {
+       "code": "outdated",
+       "label": "Outdated information"
+      },
+      {
+       "code": "other",
+       "label": "Something else"
+      }
+     ],
+     "comment_max": 1000,
+     "enabled": false
+    },
+    "report": null
+   }
+  },
+  {
+   "name": "partial narrative answer before the web background",
+   "result": {
+    "answer": "Overnight trades are routed primarily through one liquidity provider, Virtu. [1] If Virtu becomes unwilling or unable to do business with the company, it may be unable to support Robinhood 24 Hour Market. [1]",
+    "route": "narrative",
+    "tier": null,
+    "citations": [
+     {
+      "n": 1,
+      "header": "Robinhood Markets, Inc. | 10-Q (period ended 2026-06-30) | 1A: Risk Factors",
+      "snippet": "Sentence 0 explains how overnight orders are routed through one liquidity provider. Sentence 1 explains how overnight orders are routed through one liquidity provider. Sentence 2 e...",
+      "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm#:~:text=Sentence%200%20explains",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm#:~:text=Sentence%200%20explains",
+      "cik": 1783879,
+      "ticker": "HOOD",
+      "company": "Robinhood Markets, Inc.",
+      "form": "10-Q",
+      "filed_date": "2026-08-05",
+      "period": "2026-06-30",
+      "period_end": "2026-06-30",
+      "accession": "0001783879-26-000041",
+      "section": "1A: Risk Factors",
+      "evidence_span": {
+       "kind": "filing_text",
+       "start": 0,
+       "end": 1009,
+       "text": "Sentence 0 explains how overnight orders are routed through one liquidity provider. Sentence 1 explains how overnight orders are routed through one liquidity provider. Sentence 2 explains how overnight orders are routed through one liquidity provider. Sentence 3 explains how overnight orders are routed through one liquidity provider. Sentence 4 explains how overnight orders are routed through one liquidity provider. Sentence 5 explains how overnight orders are routed through one liquidity provider. Sentence 6 explains how overnight orders are routed through one liquidity provider. Sentence 7 explains how overnight orders are routed through one liquidity provider. Sentence 8 explains how overnight orders are routed through one liquidity provider. Sentence 9 explains how overnight orders are routed through one liquidity provider. Sentence 10 explains how overnight orders are routed through one liquidity provider. Sentence 11 explains how overnight orders are routed through one liquidity provider.",
+       "chunk_ids": [
+        1
+       ]
+      }
+     }
+    ],
+    "suggestions": [
+     "List every risk factor in HOOD's latest filing",
+     "What litigation does HOOD disclose, and what exposure is described?"
+    ],
+    "enrichment": null,
+    "tickers": [
+     "HOOD"
+    ],
+    "latency_ms": 8421,
+    "can_rate": true,
+    "verification_failed": false,
+    "evidence_unavailable": false,
+    "outside_corpus_transcript": false,
+    "error_code": null,
+    "source_state": "sec_filing_text",
+    "usage": {
+     "input_tokens": 9120,
+     "output_tokens": 410,
+     "total_tokens": 9530
+    },
+    "cache_hit": false,
+    "conversation_continuable": true,
+    "omitted_sentences": 1,
+    "omitted_details": [
+     {
+      "sentence": "Virtu handled 60% of the flow.",
+      "reasons": [
+       "60% is not present in its cited filing block (closest evidence: period)"
+      ],
+      "quote_covered": false,
+      "figures_present": false
+     }
+    ],
+    "citations_repaired": 1,
+    "next_actions": [],
+    "report": null
+   },
+   "presentation": {
+    "trust_line": "From Robinhood Markets, Inc.'s filings · 1 passage verified",
+    "badge": {
+     "label": "NARRATIVE · RETRIEVAL",
+     "tone": "narrative"
+    },
+    "route_tone": "narrative",
+    "tier_chip": null,
+    "ticker_chips": [
+     "HOOD"
+    ],
+    "withheld_summary": "1 sentence withheld · 1 citation corrected",
+    "withheld_title": "1 sentence withheld · 1 citation corrected · why",
+    "withheld_items": [
+     {
+      "sentence": "Virtu handled 60% of the flow.",
+      "reason": "a figure could not be matched to the cited passage"
+     }
+    ],
+    "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
+    "withheld_none": "Every sentence shown was verified against its cited passage.",
+    "sources_title": "Sources",
+    "sources_count": "1 passage from 1 filing",
+    "sources_hide_facts": false,
+    "citations": [
+     {
+      "n": "1",
+      "kind": "passage",
+      "company": "Robinhood Markets, Inc.",
+      "ticker": "HOOD",
+      "form": "10-Q",
+      "filed": "2026-08-05",
+      "period": "2026-06-30",
+      "section": "1A: Risk Factors",
+      "accession": "0001783879-26-000041",
+      "heading": "Robinhood Markets, Inc. (HOOD) · 10-Q",
+      "same_as": null,
+      "meta": "10-Q · period ended 2026-06-30 · 1A: Risk Factors",
+      "details": "Filed 2026-08-05 · Accession 0001783879-26-000041",
+      "details_label": "Filing details",
+      "fact_line": null,
+      "snippet": "Sentence 0 explains how overnight orders are routed through one liquidity provider. Sentence 1 explains how overnight orders are routed through one liquidity provider. Sentence 2 e...",
+      "show_passage": true,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm#:~:text=Sentence%200%20explains",
+      "is_deep_link": true,
+      "link_label": "Open cited passage",
+      "link_aria": "Open cited passage in a new tab",
+      "synthetic_note": null
+     }
+    ],
+    "actions": [],
+    "actions_note": null,
+    "web": null,
+    "rating": {
+     "helpful": "Helpful",
+     "not_helpful": "Not helpful",
+     "thanks": "Thanks for the feedback.",
+     "error": "Feedback could not be saved. Please retry.",
+     "reason_label": "What went wrong?",
+     "reason_placeholder": "Choose a reason",
+     "comment_label": "Anything else? (optional)",
+     "comment_placeholder": "Tell us what would have made the answer more useful.",
+     "submit": "Send feedback",
+     "reason_required": "Choose a reason before sending feedback.",
+     "reasons": [
+      {
+       "code": "incorrect",
+       "label": "Incorrect answer"
+      },
+      {
+       "code": "missing_or_wrong_source",
+       "label": "Missing or wrong source"
+      },
+      {
+       "code": "incomplete",
+       "label": "Incomplete answer"
+      },
+      {
+       "code": "unclear",
+       "label": "Hard to understand"
+      },
+      {
+       "code": "outdated",
+       "label": "Outdated information"
+      },
+      {
+       "code": "other",
+       "label": "Something else"
+      }
+     ],
+     "comment_max": 1000,
+     "enabled": false
+    },
+    "report": null
+   }
+  },
+  {
+   "name": "same filing pair",
+   "result": {
+    "answer": "Routing is concentrated. [1] Revenue still grew. [2]",
+    "route": "narrative",
+    "tier": null,
+    "citations": [
+     {
+      "n": 1,
+      "header": "Robinhood Markets, Inc. | 10-Q (period ended 2026-06-30) | 1A: Risk Factors",
+      "snippet": "Overnight trades are routed through one provider.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm#:~:text=Overnight%20trades",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm#:~:text=Overnight%20trades",
+      "cik": 1783879,
+      "ticker": "HOOD",
+      "company": "Robinhood Markets, Inc.",
+      "form": "10-Q",
+      "filed_date": "2026-08-05",
+      "period": "2026-06-30",
+      "period_end": "2026-06-30",
+      "accession": "0001783879-26-000041",
+      "section": "1A: Risk Factors",
+      "evidence_span": {
+       "kind": "filing_text",
+       "start": 0,
+       "end": 49,
+       "text": "Overnight trades are routed through one provider.",
+       "chunk_ids": [
+        1
+       ]
+      }
+     },
+     {
+      "n": 2,
+      "header": "Robinhood Markets, Inc. | 10-Q (period ended 2026-06-30) | 7: MD&A",
+      "snippet": "Transaction-based revenues increased in the quarter.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm",
+      "cik": 1783879,
+      "ticker": "HOOD",
+      "company": "Robinhood Markets, Inc.",
+      "form": "10-Q",
+      "filed_date": "2026-08-05",
+      "period": "2026-06-30",
+      "period_end": "2026-06-30",
+      "accession": "0001783879-26-000041",
+      "section": "7: MD&A",
+      "evidence_span": {
+       "kind": "filing_text",
+       "start": 0,
+       "end": 52,
+       "text": "Transaction-based revenues increased in the quarter.",
+       "chunk_ids": [
+        2
+       ]
+      }
+     }
+    ],
+    "suggestions": [],
+    "enrichment": null,
+    "tickers": [
+     "HOOD"
+    ],
+    "latency_ms": 5210,
+    "can_rate": true,
+    "verification_failed": false,
+    "evidence_unavailable": false,
+    "outside_corpus_transcript": false,
+    "error_code": null,
+    "source_state": "sec_filing_text",
+    "usage": {
+     "input_tokens": 4000,
+     "output_tokens": 120,
+     "total_tokens": 4120
+    },
+    "cache_hit": false,
+    "conversation_continuable": true,
+    "omitted_sentences": 0,
+    "omitted_details": [],
+    "next_actions": [],
+    "report": null,
+    "query_id": 91
+   },
+   "presentation": {
+    "trust_line": "From Robinhood Markets, Inc.'s filings · 2 passages verified",
+    "badge": {
+     "label": "NARRATIVE · RETRIEVAL",
+     "tone": "narrative"
+    },
+    "route_tone": "narrative",
+    "tier_chip": null,
+    "ticker_chips": [
+     "HOOD"
+    ],
+    "withheld_summary": null,
+    "withheld_title": null,
+    "withheld_items": [],
+    "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
+    "withheld_none": "Every sentence shown was verified against its cited passage.",
+    "sources_title": "Sources",
+    "sources_count": "2 passages from 1 filing",
+    "sources_hide_facts": false,
+    "citations": [
+     {
+      "n": "1",
+      "kind": "passage",
+      "company": "Robinhood Markets, Inc.",
+      "ticker": "HOOD",
+      "form": "10-Q",
+      "filed": "2026-08-05",
+      "period": "2026-06-30",
+      "section": "1A: Risk Factors",
+      "accession": "0001783879-26-000041",
+      "heading": "Robinhood Markets, Inc. (HOOD) · 10-Q",
+      "same_as": null,
+      "meta": "10-Q · period ended 2026-06-30 · 1A: Risk Factors",
+      "details": "Filed 2026-08-05 · Accession 0001783879-26-000041",
+      "details_label": "Filing details",
+      "fact_line": null,
+      "snippet": "Overnight trades are routed through one provider.",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm#:~:text=Overnight%20trades",
+      "is_deep_link": true,
+      "link_label": "Open cited passage",
+      "link_aria": "Open cited passage in a new tab",
+      "synthetic_note": null
+     },
+     {
+      "n": "2",
+      "kind": "passage",
+      "company": "Robinhood Markets, Inc.",
+      "ticker": "HOOD",
+      "form": "10-Q",
+      "filed": "2026-08-05",
+      "period": "2026-06-30",
+      "section": "7: MD&A",
+      "accession": "0001783879-26-000041",
+      "heading": "Same filing as [1]",
+      "same_as": "1",
+      "meta": "Section 7: MD&A",
+      "details": null,
+      "details_label": null,
+      "fact_line": null,
+      "snippet": "Transaction-based revenues increased in the quarter.",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm",
+      "is_deep_link": false,
+      "link_label": "Open filing",
+      "link_aria": "Open filing in a new tab",
+      "synthetic_note": null
+     }
+    ],
+    "actions": [],
+    "actions_note": null,
+    "web": null,
+    "rating": {
+     "helpful": "Helpful",
+     "not_helpful": "Not helpful",
+     "thanks": "Thanks for the feedback.",
+     "error": "Feedback could not be saved. Please retry.",
+     "reason_label": "What went wrong?",
+     "reason_placeholder": "Choose a reason",
+     "comment_label": "Anything else? (optional)",
+     "comment_placeholder": "Tell us what would have made the answer more useful.",
+     "submit": "Send feedback",
+     "reason_required": "Choose a reason before sending feedback.",
+     "reasons": [
+      {
+       "code": "incorrect",
+       "label": "Incorrect answer"
+      },
+      {
+       "code": "missing_or_wrong_source",
+       "label": "Missing or wrong source"
+      },
+      {
+       "code": "incomplete",
+       "label": "Incomplete answer"
+      },
+      {
+       "code": "unclear",
+       "label": "Hard to understand"
+      },
+      {
+       "code": "outdated",
+       "label": "Outdated information"
+      },
+      {
+       "code": "other",
+       "label": "Something else"
+      }
+     ],
+     "comment_max": 1000,
+     "enabled": true
+    },
+    "report": null
+   }
+  },
+  {
+   "name": "tier 2 press release fact",
+   "result": {
+    "answer": "Data Center revenue was $41.1 billion, up 56% from a year ago. [F1]",
+    "route": "recent",
+    "tier": 2,
+    "citations": [
+     {
+      "n": "F1",
+      "evidence_id": "F1",
+      "header": "NVIDIA Corporation | 8-K press release | provisional Tier 2",
+      "snippet": "Data Center revenue of $41.1 billion, up 56% from a year ago.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000123/ex99-1.htm",
+      "cik": 1045810,
+      "ticker": "NVDA",
+      "company": "NVIDIA Corporation",
+      "metric": "data_center_revenue",
+      "period": "Q2 FY2027",
+      "period_end": "2026-07-26",
+      "filed_date": "2026-08-27",
+      "form": "8-K",
+      "accession": "0001045810-26-000123",
+      "section": "EX-99.1",
+      "value": 41100000000,
+      "unit": "USD",
+      "tier": 2,
+      "period_label": "Q2 FY2027",
+      "evidence_span": {
+       "kind": "filing_text",
+       "start": 0,
+       "end": 61,
+       "text": "Data Center revenue of $41.1 billion, up 56% from a year ago.",
+       "chunk_ids": [
+        77
+       ]
+      }
+     }
+    ],
+    "suggestions": [],
+    "enrichment": null,
+    "tickers": [
+     "NVDA"
+    ],
+    "latency_ms": 3900,
+    "can_rate": true,
+    "verification_failed": false,
+    "evidence_unavailable": false,
+    "outside_corpus_transcript": false,
+    "error_code": null,
+    "source_state": "tier_2_press_release",
+    "usage": {
+     "input_tokens": 3000,
+     "output_tokens": 60,
+     "total_tokens": 3060
+    },
+    "cache_hit": false,
+    "conversation_continuable": true,
+    "omitted_sentences": 0,
+    "omitted_details": [],
+    "next_actions": [],
+    "report": null,
+    "query_id": 92
+   },
+   "presentation": {
+    "trust_line": "From NVIDIA Corporation's latest filing",
+    "badge": {
+     "label": "LATEST FILING",
+     "tone": "recent"
+    },
+    "route_tone": "recent",
+    "tier_chip": "press release · pre-XBRL",
+    "ticker_chips": [
+     "NVDA"
+    ],
+    "withheld_summary": null,
+    "withheld_title": null,
+    "withheld_items": [],
+    "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
+    "withheld_none": "Every sentence shown was verified against its cited passage.",
+    "sources_title": "Sources",
+    "sources_count": "1 passage from 1 filing",
+    "sources_hide_facts": false,
+    "citations": [
+     {
+      "n": "F1",
+      "kind": "fact",
+      "company": "NVIDIA Corporation",
+      "ticker": "NVDA",
+      "form": "8-K",
+      "filed": "2026-08-27",
+      "period": "Q2 FY2027",
+      "section": "EX-99.1",
+      "accession": "0001045810-26-000123",
+      "heading": "NVIDIA Corporation (NVDA) · 8-K",
+      "same_as": null,
+      "meta": "8-K · period ended Q2 FY2027 · EX-99.1",
+      "details": "Filed 2026-08-27 · Accession 0001045810-26-000123",
+      "details_label": "Filing details",
+      "fact_line": null,
+      "snippet": "Data Center revenue of $41.1 billion, up 56% from a year ago.",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000123/ex99-1.htm",
+      "is_deep_link": false,
+      "link_label": "Open filing",
+      "link_aria": "Open filing in a new tab",
+      "synthetic_note": null
+     }
+    ],
+    "actions": [],
+    "actions_note": null,
+    "web": null,
+    "rating": {
+     "helpful": "Helpful",
+     "not_helpful": "Not helpful",
+     "thanks": "Thanks for the feedback.",
+     "error": "Feedback could not be saved. Please retry.",
+     "reason_label": "What went wrong?",
+     "reason_placeholder": "Choose a reason",
+     "comment_label": "Anything else? (optional)",
+     "comment_placeholder": "Tell us what would have made the answer more useful.",
+     "submit": "Send feedback",
+     "reason_required": "Choose a reason before sending feedback.",
+     "reasons": [
+      {
+       "code": "incorrect",
+       "label": "Incorrect answer"
+      },
+      {
+       "code": "missing_or_wrong_source",
+       "label": "Missing or wrong source"
+      },
+      {
+       "code": "incomplete",
+       "label": "Incomplete answer"
+      },
+      {
+       "code": "unclear",
+       "label": "Hard to understand"
+      },
+      {
+       "code": "outdated",
+       "label": "Outdated information"
+      },
+      {
+       "code": "other",
+       "label": "Something else"
+      }
+     ],
+     "comment_max": 1000,
+     "enabled": true
+    },
+    "report": null
+   }
+  },
+  {
+   "name": "web background with a who-is line, dates and follow-ups",
+   "result": {
+    "answer": "Routing is concentrated. [1] Revenue still grew. [2]",
+    "route": "narrative",
+    "tier": null,
+    "citations": [
+     {
+      "n": 1,
+      "header": "Robinhood Markets, Inc. | 10-Q (period ended 2026-06-30) | 1A: Risk Factors",
+      "snippet": "Overnight trades are routed through one provider.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm#:~:text=Overnight%20trades",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm#:~:text=Overnight%20trades",
+      "cik": 1783879,
+      "ticker": "HOOD",
+      "company": "Robinhood Markets, Inc.",
+      "form": "10-Q",
+      "filed_date": "2026-08-05",
+      "period": "2026-06-30",
+      "period_end": "2026-06-30",
+      "accession": "0001783879-26-000041",
+      "section": "1A: Risk Factors",
+      "evidence_span": {
+       "kind": "filing_text",
+       "start": 0,
+       "end": 49,
+       "text": "Overnight trades are routed through one provider.",
+       "chunk_ids": [
+        1
+       ]
+      }
+     },
+     {
+      "n": 2,
+      "header": "Robinhood Markets, Inc. | 10-Q (period ended 2026-06-30) | 7: MD&A",
+      "snippet": "Transaction-based revenues increased in the quarter.",
+      "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm",
+      "cik": 1783879,
+      "ticker": "HOOD",
+      "company": "Robinhood Markets, Inc.",
+      "form": "10-Q",
+      "filed_date": "2026-08-05",
+      "period": "2026-06-30",
+      "period_end": "2026-06-30",
+      "accession": "0001783879-26-000041",
+      "section": "7: MD&A",
+      "evidence_span": {
+       "kind": "filing_text",
+       "start": 0,
+       "end": 52,
+       "text": "Transaction-based revenues increased in the quarter.",
+       "chunk_ids": [
+        2
+       ]
+      }
+     }
+    ],
+    "suggestions": [],
+    "enrichment": {
+     "text": "- Who is Virtu: Virtu Financial is a wholesale market maker. [W1]\n- 2025-01-13 · SEC settlement: The broker-dealers paid $45 million. [W2]\n- Community view: Users on r/investing argue the venue is fragile. [W3]",
+     "sources": [
+      {
+       "n": 1,
+       "title": "Virtu Financial",
+       "url": "https://en.wikipedia.org/wiki/Virtu_Financial",
+       "domain": "wikipedia.org",
+       "tier": "press"
+      },
+      {
+       "n": 2,
+       "title": "SEC press release",
+       "url": "https://www.sec.gov/newsroom/press-releases/2025-5",
+       "domain": "sec.gov",
+       "tier": "official"
+      },
+      {
+       "n": 3,
+       "title": "r/investing",
+       "url": "https://www.reddit.com/r/investing/comments/a/",
+       "domain": "reddit.com",
+       "tier": "community"
+      }
+     ],
+     "tiers": [
+      "official",
+      "press",
+      "community"
+     ],
+     "followups": [
+      {
+       "text": "What does the 10-K say about liquidity providers?",
+       "kind": "filings"
+      },
+      {
+       "text": "How did Virtu respond to the outage?",
+       "kind": "web"
+      }
+     ],
+     "dropped_units": 0
+    },
+    "tickers": [
+     "HOOD"
+    ],
+    "latency_ms": 5210,
+    "can_rate": true,
+    "verification_failed": false,
+    "evidence_unavailable": false,
+    "outside_corpus_transcript": false,
+    "error_code": null,
+    "source_state": "filings_plus_web_background",
+    "usage": {
+     "input_tokens": 4000,
+     "output_tokens": 120,
+     "total_tokens": 4120
+    },
+    "cache_hit": false,
+    "conversation_continuable": true,
+    "omitted_sentences": 0,
+    "omitted_details": [],
+    "next_actions": [],
+    "report": null,
+    "query_id": 93
+   },
+   "presentation": {
+    "trust_line": "From Robinhood Markets, Inc.'s filings · 2 passages verified",
+    "badge": {
+     "label": "NARRATIVE · RETRIEVAL",
+     "tone": "narrative"
+    },
+    "route_tone": "narrative",
+    "tier_chip": null,
+    "ticker_chips": [
+     "HOOD"
+    ],
+    "withheld_summary": null,
+    "withheld_title": null,
+    "withheld_items": [],
+    "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
+    "withheld_none": "Every sentence shown was verified against its cited passage.",
+    "sources_title": "Sources",
+    "sources_count": "2 passages from 1 filing",
+    "sources_hide_facts": false,
+    "citations": [
+     {
+      "n": "1",
+      "kind": "passage",
+      "company": "Robinhood Markets, Inc.",
+      "ticker": "HOOD",
+      "form": "10-Q",
+      "filed": "2026-08-05",
+      "period": "2026-06-30",
+      "section": "1A: Risk Factors",
+      "accession": "0001783879-26-000041",
+      "heading": "Robinhood Markets, Inc. (HOOD) · 10-Q",
+      "same_as": null,
+      "meta": "10-Q · period ended 2026-06-30 · 1A: Risk Factors",
+      "details": "Filed 2026-08-05 · Accession 0001783879-26-000041",
+      "details_label": "Filing details",
+      "fact_line": null,
+      "snippet": "Overnight trades are routed through one provider.",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm#:~:text=Overnight%20trades",
+      "is_deep_link": true,
+      "link_label": "Open cited passage",
+      "link_aria": "Open cited passage in a new tab",
+      "synthetic_note": null
+     },
+     {
+      "n": "2",
+      "kind": "passage",
+      "company": "Robinhood Markets, Inc.",
+      "ticker": "HOOD",
+      "form": "10-Q",
+      "filed": "2026-08-05",
+      "period": "2026-06-30",
+      "section": "7: MD&A",
+      "accession": "0001783879-26-000041",
+      "heading": "Same filing as [1]",
+      "same_as": "1",
+      "meta": "Section 7: MD&A",
+      "details": null,
+      "details_label": null,
+      "fact_line": null,
+      "snippet": "Transaction-based revenues increased in the quarter.",
+      "show_passage": false,
+      "passage_label": "Show the full passage",
+      "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387926000041/hood-20260630.htm",
+      "is_deep_link": false,
+      "link_label": "Open filing",
+      "link_aria": "Open filing in a new tab",
+      "synthetic_note": null
+     }
+    ],
+    "actions": [],
+    "actions_note": null,
+    "web": {
+     "label": "Background from the web · not from filings",
+     "streaming": false,
+     "legend_tiers": [
+      "official",
+      "press",
+      "community"
+     ],
+     "tier_labels": {
+      "official": "Official",
+      "press": "Press",
+      "community": "Community",
+      "web": "Web"
+     },
+     "who_is": {
+      "date": null,
+      "label": "Who is Virtu",
+      "body": "Virtu Financial is a wholesale market maker. [W1]",
+      "markers": [
+       1
+      ],
+      "tier": "press"
+     },
+     "units": [
+      {
+       "date": "2025-01-13",
+       "label": "SEC settlement",
+       "body": "The broker-dealers paid $45 million. [W2]",
+       "markers": [
+        2
+       ],
+       "tier": "official"
+      },
+      {
+       "date": null,
+       "label": "Community view",
+       "body": "Users on r/investing argue the venue is fragile. [W3]",
+       "markers": [
+        3
+       ],
+       "tier": "community"
+      }
+     ],
+     "sources": [
+      {
+       "n": 1,
+       "label": "[W1] wikipedia.org",
+       "url": "https://en.wikipedia.org/wiki/Virtu_Financial",
+       "tier": "press",
+       "aria": "Open web source W1 in a new tab",
+       "title": "Virtu Financial",
+       "domain": "wikipedia.org"
+      },
+      {
+       "n": 2,
+       "label": "[W2] sec.gov",
+       "url": "https://www.sec.gov/newsroom/press-releases/2025-5",
+       "tier": "official",
+       "aria": "Open web source W2 in a new tab",
+       "title": "SEC press release",
+       "domain": "sec.gov"
+      },
+      {
+       "n": 3,
+       "label": "[W3] reddit.com",
+       "url": "https://www.reddit.com/r/investing/comments/a/",
+       "tier": "community",
+       "aria": "Open web source W3 in a new tab",
+       "title": "r/investing",
+       "domain": "reddit.com"
+      }
+     ],
+     "followups": {
+      "filings": [
+       "What does the 10-K say about liquidity providers?"
+      ],
+      "web": [
+       {
+        "text": "How did Virtu respond to the outage?",
+        "url": "https://www.google.com/search?q=How+did+Virtu+respond+to+the+outage%3F",
+        "aria": "Search the web for: How did Virtu respond to the outage?"
+       }
+      ]
+     },
+     "followups_label": "People also ask",
+     "beyond_label": "Beyond the filings",
+     "empty_note": null,
+     "thumbs": {
+      "prompt": "Was this background useful?",
+      "thanks": "Thanks for the feedback.",
+      "up_help": "This background was useful",
+      "down_help": "This background was not useful"
+     },
+     "can_rate": true
+    },
+    "rating": {
+     "helpful": "Helpful",
+     "not_helpful": "Not helpful",
+     "thanks": "Thanks for the feedback.",
+     "error": "Feedback could not be saved. Please retry.",
+     "reason_label": "What went wrong?",
+     "reason_placeholder": "Choose a reason",
+     "comment_label": "Anything else? (optional)",
+     "comment_placeholder": "Tell us what would have made the answer more useful.",
+     "submit": "Send feedback",
+     "reason_required": "Choose a reason before sending feedback.",
+     "reasons": [
+      {
+       "code": "incorrect",
+       "label": "Incorrect answer"
+      },
+      {
+       "code": "missing_or_wrong_source",
+       "label": "Missing or wrong source"
+      },
+      {
+       "code": "incomplete",
+       "label": "Incomplete answer"
+      },
+      {
+       "code": "unclear",
+       "label": "Hard to understand"
+      },
+      {
+       "code": "outdated",
+       "label": "Outdated information"
+      },
+      {
+       "code": "other",
+       "label": "Something else"
+      }
+     ],
+     "comment_max": 1000,
+     "enabled": true
+    },
+    "report": null
+   }
+  },
+  {
+   "name": "verification failed with restated questions",
+   "result": {
+    "answer": "I could not verify every factual sentence against its cited SEC passage, so no unsupported answer was returned.",
+    "route": "narrative",
+    "tier": null,
+    "citations": [],
+    "suggestions": [],
+    "enrichment": null,
+    "tickers": [
+     "HOOD"
+    ],
+    "latency_ms": 12000,
+    "can_rate": true,
+    "verification_failed": true,
+    "evidence_unavailable": true,
+    "outside_corpus_transcript": false,
+    "error_code": "verification_failed",
+    "source_state": "unavailable",
+    "usage": {
+     "input_tokens": 9000,
+     "output_tokens": 300,
+     "total_tokens": 9300
+    },
+    "cache_hit": false,
+    "conversation_continuable": true,
+    "omitted_sentences": 0,
+    "omitted_details": [],
+    "next_actions": [
+     {
+      "kind": "retry"
+     },
+     {
+      "kind": "ask_instead",
+      "question": "What was Robinhood's revenue last quarter?"
+     },
+     {
+      "kind": "ask_instead",
+      "question": "List every risk factor in HOOD's latest filing"
+     }
+    ],
+    "report": null,
+    "query_id": 94
+   },
+   "presentation": {
+    "trust_line": "The indexed filings do not contain the evidence for this",
+    "badge": {
+     "label": "VERIFICATION FAILED",
+     "tone": "refusal"
+    },
+    "route_tone": "refusal",
+    "tier_chip": null,
+    "ticker_chips": [
+     "HOOD"
+    ],
+    "withheld_summary": null,
+    "withheld_title": null,
+    "withheld_items": [],
+    "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
+    "withheld_none": "Every sentence shown was verified against its cited passage.",
+    "sources_title": "Sources",
+    "sources_count": null,
+    "sources_hide_facts": false,
+    "citations": [],
+    "actions": [
+     {
+      "kind": "retry",
+      "label": "Retry this question",
+      "caption": null,
+      "charge": false
+     },
+     {
+      "kind": "ask_instead",
+      "label": "What was Robinhood's revenue last quarter?",
+      "caption": null,
+      "question": "What was Robinhood's revenue last quarter?",
+      "charge": true
+     },
+     {
+      "kind": "ask_instead",
+      "label": "List every risk factor in HOOD's latest filing",
+      "caption": null,
+      "question": "List every risk factor in HOOD's latest filing",
+      "charge": true
+     }
+    ],
+    "actions_note": "If you meant one of these, click it to ask; or restate the question with the line, the period, and the filing you have in mind.",
+    "web": null,
+    "rating": {
+     "helpful": "Helpful",
+     "not_helpful": "Not helpful",
+     "thanks": "Thanks for the feedback.",
+     "error": "Feedback could not be saved. Please retry.",
+     "reason_label": "What went wrong?",
+     "reason_placeholder": "Choose a reason",
+     "comment_label": "Anything else? (optional)",
+     "comment_placeholder": "Tell us what would have made the answer more useful.",
+     "submit": "Send feedback",
+     "reason_required": "Choose a reason before sending feedback.",
+     "reasons": [
+      {
+       "code": "incorrect",
+       "label": "Incorrect answer"
+      },
+      {
+       "code": "missing_or_wrong_source",
+       "label": "Missing or wrong source"
+      },
+      {
+       "code": "incomplete",
+       "label": "Incomplete answer"
+      },
+      {
+       "code": "unclear",
+       "label": "Hard to understand"
+      },
+      {
+       "code": "outdated",
+       "label": "Outdated information"
+      },
+      {
+       "code": "other",
+       "label": "Something else"
+      }
+     ],
+     "comment_max": 1000,
+     "enabled": true
+    },
+    "report": null
+   }
+  },
+  {
+   "name": "evidence unavailable with a pending filing",
+   "result": {
+    "answer": "The newest requested HOOD 10-Q filing, accession 0001783879-26-000041, is registered with ingestion status pending, so its SEC passages are not available yet. No older filing was substituted.",
+    "route": "narrative",
+    "tier": null,
+    "citations": [],
+    "suggestions": [],
+    "enrichment": null,
+    "tickers": [
+     "HOOD"
+    ],
+    "latency_ms": 2100,
+    "can_rate": true,
+    "verification_failed": false,
+    "evidence_unavailable": true,
+    "outside_corpus_transcript": false,
+    "error_code": "evidence_unavailable",
+    "source_state": "unavailable",
+    "usage": {
+     "input_tokens": 1200,
+     "output_tokens": 80,
+     "total_tokens": 1280
+    },
+    "cache_hit": false,
+    "conversation_continuable": true,
+    "omitted_sentences": 0,
+    "omitted_details": [],
+    "next_actions": [
+     {
+      "kind": "pending_filing",
+      "accession": "0001783879-26-000041",
+      "status": "pending"
+     },
+     {
+      "kind": "ask_instead",
+      "question": "What was Robinhood's revenue last quarter?"
+     }
+    ],
+    "report": null,
+    "query_id": 95
+   },
+   "presentation": {
+    "trust_line": "The indexed filings do not contain the evidence for this",
+    "badge": {
+     "label": "EVIDENCE NOT AVAILABLE",
+     "tone": "refusal"
+    },
+    "route_tone": "refusal",
+    "tier_chip": null,
+    "ticker_chips": [
+     "HOOD"
+    ],
+    "withheld_summary": null,
+    "withheld_title": null,
+    "withheld_items": [],
+    "withheld_note_intro": "Sentences whose figures, names, or quotes could not be matched to the cited passage are left out rather than shown unverified. Corrected citations point to the passage that actually supports the sentence.",
+    "withheld_none": "Every sentence shown was verified against its cited passage.",
+    "sources_title": "Sources",
+    "sources_count": null,
+    "sources_hide_facts": false,
+    "citations": [],
+    "actions": [
+     {
+      "kind": "pending_filing",
+      "label": null,
+      "caption": "The newest requested filing (0001783879-26-000041) is pending in the index and becomes answerable when ingestion finishes.",
+      "accession": "0001783879-26-000041",
+      "status": "pending"
+     },
+     {
+      "kind": "ask_instead",
+      "label": "What was Robinhood's revenue last quarter?",
+      "caption": null,
+      "question": "What was Robinhood's revenue last quarter?",
+      "charge": true
+     }
+    ],
+    "actions_note": "If you meant one of these, click it to ask; or restate the question with the line, the period, and the filing you have in mind.",
+    "web": null,
+    "rating": {
+     "helpful": "Helpful",
+     "not_helpful": "Not helpful",
+     "thanks": "Thanks for the feedback.",
+     "error": "Feedback could not be saved. Please retry.",
+     "reason_label": "What went wrong?",
+     "reason_placeholder": "Choose a reason",
+     "comment_label": "Anything else? (optional)",
+     "comment_placeholder": "Tell us what would have made the answer more useful.",
+     "submit": "Send feedback",
+     "reason_required": "Choose a reason before sending feedback.",
+     "reasons": [
+      {
+       "code": "incorrect",
+       "label": "Incorrect answer"
+      },
+      {
+       "code": "missing_or_wrong_source",
+       "label": "Missing or wrong source"
+      },
+      {
+       "code": "incomplete",
+       "label": "Incomplete answer"
+      },
+      {
+       "code": "unclear",
+       "label": "Hard to understand"
+      },
+      {
+       "code": "outdated",
+       "label": "Outdated information"
+      },
+      {
+       "code": "other",
+       "label": "Something else"
+      }
+     ],
+     "comment_max": 1000,
+     "enabled": true
+    },
+    "report": null
+   }
+  }
+ ]
+}

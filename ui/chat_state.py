@@ -1,9 +1,22 @@
-"""Pure chat-session transitions used by the Streamlit shell and tests."""
+"""Pure chat-session transitions used by the Streamlit shell and tests.
+
+The constants and helpers the HTTP API also needs (refund routes, status
+labels) live in ``fa.present.chat``; they are re-exported here so the shell
+and the existing tests keep their import paths."""
 from __future__ import annotations
 
 import uuid
 from collections.abc import Callable, MutableMapping
 
+from fa.present.chat import (  # noqa: F401
+    ANSWER_READY_LABEL,
+    DRAFT_EVENT,
+    REDRAFT_LABEL,
+    REFUNDABLE_ROUTES,
+    should_refund,
+    stage_label,
+    writing_pulse,
+)
 from ui.data import QueryReadiness
 
 
@@ -17,14 +30,6 @@ def reset_conversation(
     state["session_id"] = session_id_factory()
     state.pop("pending_question", None)
     state.pop("answer_error", None)
-
-
-# Outcomes that gave the user no answer and cost no answer work worth
-# metering: the session counter gives the question back.
-REFUNDABLE_ROUTES = frozenset({
-    "out_of_scope", "service_busy", "service_error", "setup_required",
-    "invalid_request",
-})
 
 
 def queue_question(
@@ -60,33 +65,5 @@ def queue_question(
     return True
 
 
-def should_refund(result: MutableMapping) -> bool:
-    return str(result.get("route") or "") in REFUNDABLE_ROUTES
-
-
 def refund_question(state: MutableMapping) -> None:
     state["questions_asked"] = max(0, int(state.get("questions_asked", 0)) - 1)
-
-
-# ----------------------------------------------------------- answer progress --
-
-DRAFT_EVENT = "Drafting with citations"
-REDRAFT_LABEL = "Verifier flagged an issue · redrafting"
-# Shown once the verified answer is on screen and only the optional web
-# background is still running.
-ANSWER_READY_LABEL = "Answer ready · searching the web for background"
-
-
-def stage_label(event_label: str, drafts_seen: int) -> str:
-    """The status line narrates the pipeline honestly: a second draft only
-    ever happens because verification sent feedback, so say that instead of
-    silently restarting. The draft text itself is never shown until every
-    check passes - words that could be retracted create anxiety, not trust."""
-    if event_label == DRAFT_EVENT and drafts_seen > 1:
-        return REDRAFT_LABEL
-    return event_label
-
-
-def writing_pulse(word_count: int) -> str:
-    """A liveness signal for the longest stage, without exposing the draft."""
-    return f"{DRAFT_EVENT} · about {word_count} words"

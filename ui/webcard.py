@@ -1,20 +1,23 @@
 """HTML for the web-background card: tiered bullets, dates, a who-is line.
 
-Pure functions (no Streamlit) so the rendering can be tested directly."""
+Pure functions (no Streamlit) so the rendering can be tested directly. The
+parsing lives in ``fa.present.webcard`` so the HTTP API presents the same
+units; this module only turns those units into the Streamlit markup."""
 from __future__ import annotations
 
-import re
-from urllib.parse import quote_plus
-
+from fa.present.webcard import (  # noqa: F401
+    NUMBER_RE as _NUMBER_RE,
+    TIER_LABELS,
+    _DATE_RE,
+    _LABEL_RE,
+    _MARKER_RE,
+    _WHO_RE,
+    _unit_tier,
+    legend_tiers,
+    split_units,
+    web_search_url,
+)
 from ui import safety
-
-TIER_LABELS = {"official": "Official", "press": "Press", "community": "Community",
-               "web": "Web"}
-_NUMBER_RE = re.compile(r"(\$[\d,]+(?:\.\d+)?[BMK]?|[+\-]?\d+(?:\.\d+)?%)")
-_MARKER_RE = re.compile(r"\[W(\d+)\]")
-_DATE_RE = re.compile(r"^(?P<date>(?:19|20)\d{2}(?:-\d{2}(?:-\d{2})?)?)\s*[\u00b7|:\-]\s*")
-_LABEL_RE = re.compile(r"^(?P<label>[^:]{2,60}?):\s+(?P<rest>.+)$", re.S)
-_WHO_RE = re.compile(r"^(?:who|what)\s+(?:is|are|was)\b", re.I)
 
 
 def tier_badge(tier: str) -> str:
@@ -31,39 +34,23 @@ def _inline(text: str, anchor_prefix: str) -> str:
         escaped)
 
 
-def _unit_tier(unit: str, tier_by_marker: dict[int, str]) -> str:
-    order = ["official", "press", "community", "web"]
-    tiers = [tier_by_marker.get(int(n), "web") for n in _MARKER_RE.findall(unit)]
-    return min(tiers, key=order.index) if tiers else "web"
+def _unit_html(unit: dict, anchor_prefix: str) -> str:
+    if unit["label"] is not None:
+        return f'<b>{safety.escape(unit["label"])}:</b> {_inline(unit["body"], anchor_prefix)}'
+    return _inline(unit["body"], anchor_prefix)
 
 
 def card_body_html(enrichment: dict, anchor_prefix: str) -> str:
     """Bullets as a list with a date, bold label, citation links, and a tier
     badge each; a leading who-is bullet becomes its own line above."""
-    tier_by_marker = {int(s.get("n", 0)): str(s.get("tier") or "web")
-                      for s in enrichment.get("sources", []) if s.get("n")}
-    text = str(enrichment.get("text") or "")
-    lines = [line.strip() for line in text.split("\n") if line.strip()]
-    who_html = ""
+    who, units = split_units(enrichment)
+    who_html = (f'<div class="fa-web-who">{_unit_html(who, anchor_prefix)} {tier_badge(who["tier"])}</div>'
+                if who else "")
     items: list[str] = []
-    for line in lines:
-        unit = re.sub(r"^(?:[-*\u2022]|\d+[.)])\s+", "", line)
-        tier = _unit_tier(unit, tier_by_marker)
-        date_match = _DATE_RE.match(unit)
-        date_html = ""
-        if date_match:
-            date_html = f'<span class="fa-web-date">{safety.escape(date_match.group("date"))}</span> '
-            unit = unit[date_match.end():]
-        label_match = _LABEL_RE.match(unit)
-        if label_match and not _MARKER_RE.search(label_match.group("label")):
-            label, rest = label_match.group("label"), label_match.group("rest")
-            body = f'<b>{safety.escape(label)}:</b> {_inline(rest, anchor_prefix)}'
-            if _WHO_RE.match(label) and not who_html:
-                who_html = (f'<div class="fa-web-who">{body} {tier_badge(tier)}</div>')
-                continue
-        else:
-            body = _inline(unit, anchor_prefix)
-        items.append(f'<li>{date_html}{body} {tier_badge(tier)}</li>')
+    for unit in units:
+        date_html = (f'<span class="fa-web-date">{safety.escape(unit["date"])}</span> '
+                     if unit["date"] else "")
+        items.append(f'<li>{date_html}{_unit_html(unit, anchor_prefix)} {tier_badge(unit["tier"])}</li>')
     if len(items) == 1 and not who_html:
         return f'<p>{items[0][4:-5]}</p>'
     return who_html + ("<ul>" + "".join(items) + "</ul>" if items else "")
@@ -85,12 +72,7 @@ def sources_html(enrichment: dict, anchor_prefix: str) -> str:
 
 
 def legend_html(enrichment: dict) -> str:
-    tiers = enrichment.get("tiers") or sorted(
-        {str(s.get("tier") or "web") for s in enrichment.get("sources", [])})
+    tiers = legend_tiers(enrichment)
     if not tiers:
         return ""
     return '<span class="fa-web-legend">' + " ".join(tier_badge(t) for t in tiers) + "</span>"
-
-
-def web_search_url(question: str) -> str:
-    return "https://www.google.com/search?q=" + quote_plus(question)
