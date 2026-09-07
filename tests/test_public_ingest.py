@@ -23,7 +23,7 @@ def test_ingest_click_covers_every_discovered_filing_by_default(monkeypatch):
 
     assert captured["limit"] is None
     assert captured["since"] == (
-        date.today() - timedelta(days=3 * 366)).isoformat()
+        date.today() - timedelta(days=5 * 366)).isoformat()
 
 
 def test_ingest_click_honors_a_configured_shared_deployment_cap(monkeypatch):

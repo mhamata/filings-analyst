@@ -11,6 +11,7 @@ import hashlib
 import logging
 import math
 from collections.abc import Sequence
+from datetime import date, timedelta
 
 from urllib.parse import urlparse
 
@@ -43,6 +44,12 @@ PRESS_RELEASE_NOT_FOUND_ERROR_CODE = "PressReleaseExhibitNotFound"
 PRESS_RELEASE_NOT_FOUND_ERROR_DETAIL = (
     "No indexable HTML earnings-release exhibit matched the SEC filing index"
 )
+DEFAULT_LOOKBACK_YEARS = 5
+
+
+def default_ingestion_since() -> str:
+    """Return the standard historical boundary for a complete corpus load."""
+    return (date.today() - timedelta(days=DEFAULT_LOOKBACK_YEARS * 366)).isoformat()
 
 
 class IngestionIntegrityError(ValueError):
@@ -273,7 +280,7 @@ def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
     return len(documents)
 
 
-def ingest_ticker(ticker: str, since: str = "2024-01-01",
+def ingest_ticker(ticker: str, since: str | None = None,
                   limit: int | None = None, api_key: str | None = None) -> dict:
     """The lazy-ingestion entry point: everything for one company, cached forever.
 
@@ -281,6 +288,7 @@ def ingest_ticker(ticker: str, since: str = "2024-01-01",
     calls; it is used for this run only and never stored.
     """
     normalized_ticker = facts.normalize_ticker(ticker)
+    since = since or default_ingestion_since()
     client = EdgarClient()
     embedder = get_embeddings(api_key=api_key)
     splitter = SectionAwareSplitter()

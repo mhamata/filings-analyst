@@ -208,6 +208,30 @@ not a public UI capability:
 make ingest TICKER=AAPL SINCE=2024-01-01 LIMIT=4
 ```
 
+To populate the shared corpus with the current S&P 500, run the resumable
+operator batch. With no options it resolves the 500 current constituents and
+uses a five-year lookback; re-running it is safe because filing registration,
+document storage, chunks, and facts are idempotent:
+
+```bash
+make ingest-sp500
+```
+
+Validate the constituent-to-SEC mapping before spending embedding credits:
+
+```bash
+make ingest-sp500 DRY_RUN=1
+```
+
+The batch uses the existing SEC EDGAR client, including its declared
+`SEC_USER_AGENT`, shared request limiter, immutable response cache, bounded
+retry policy, and CIK-based filing identities. It ingests the same supported
+forms as a ticker load: 10-K, 10-Q, amendments, and Item 2.02 earnings-release
+8-K exhibits. The command prints per-company results and leaves failures or
+unsupported exhibits visible for retry and operator review. Set `COMPANY_LIMIT`
+or `LIMIT` only for a deliberate test or staged run; the default is all
+constituents and all discovered filings since the five-year boundary.
+
 The watcher remains disabled unless the operator enables it for the command:
 
 ```bash

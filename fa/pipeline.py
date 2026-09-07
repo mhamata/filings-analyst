@@ -1463,12 +1463,11 @@ def ingest(ticker: str, api_key: str | None = None) -> dict:
                            "own OpenAI key; add one in the sidebar first.")
     from fa.ingest import ingest_ticker
     # Complete by default: a user who clicks ingest must end up able to ask
-    # about every discovered filing, not a four-filing sample stranded as
-    # pending. A shared deployment that needs a per-click cost bound sets
-    # PUBLIC_INGEST_FILING_LIMIT. At least three years of history, so
-    # multi-year questions work; the marginal embedding cost is under a cent
-    # per company.
-    since = (date.today() - timedelta(days=3 * 366)).isoformat()
+    # about every discovered filing, not a sample stranded as pending. A
+    # shared deployment that needs a per-click cost bound sets
+    # PUBLIC_INGEST_FILING_LIMIT. Five years supports the product's historical
+    # analysis window and matches the operator S&P 500 backfill.
+    since = (date.today() - timedelta(days=5 * 366)).isoformat()
     limit = settings.public_ingest_filing_limit or None
     return ingest_ticker(ticker, since=since, limit=limit, api_key=key)
 

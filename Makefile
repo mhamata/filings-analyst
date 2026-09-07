@@ -1,25 +1,6 @@
 PYTHON ?= .venv/bin/python
 
-.PHONY: api web demo-api build-web e2e types bootstrap db-up db-wait up migrate health run test test-unit test-integration check golden-check ingest watch-once
-
-api:
-	$(PYTHON) -m uvicorn api.main:app --reload --port 8530
-
-demo-api:
-	APP_MODE=demo $(PYTHON) -m uvicorn api.main:app --port 8530
-
-web:
-	cd web && npm run dev
-
-build-web:
-	cd web && npm ci && npm run build
-
-# Playwright against the demo API serving the built app; needs `npm run e2e:install` once.
-e2e:
-	cd web && npm run build && PYTHON=$(PYTHON) npm run e2e
-
-types:
-	$(PYTHON) -m api.openapi > web/openapi.json && cd web && npm run types
+.PHONY: api web demo-api build-web e2e types bootstrap db-up db-wait up migrate health run test test-unit test-integration check golden-check ingest ingest-sp500 watch-ingestion watch-once
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -41,6 +22,25 @@ health:
 run:
 	$(PYTHON) -m uvicorn api.main:app --port 8530
 
+api:
+	$(PYTHON) -m uvicorn api.main:app --reload --port 8530
+
+demo-api:
+	APP_MODE=demo $(PYTHON) -m uvicorn api.main:app --port 8530
+
+web:
+	cd web && npm run dev
+
+build-web:
+	cd web && npm ci && npm run build
+
+# Playwright against the demo API serving the built app; needs `npm run e2e:install` once.
+e2e:
+	cd web && npm run build && PYTHON=$(PYTHON) npm run e2e
+
+types:
+	$(PYTHON) -m api.openapi > web/openapi.json && cd web && npm run types
+
 test: test-unit test-integration
 
 test-unit:
@@ -57,8 +57,14 @@ check: golden-check test
 	$(PYTHON) -m pip check
 
 ingest:
-	@test -n "$(TICKER)" || (echo "Usage: make ingest TICKER=AAPL [SINCE=2024-01-01] [LIMIT=4]"; exit 2)
-	$(PYTHON) scripts/ingest_ticker.py --ticker "$(TICKER)" --since "$(or $(SINCE),2024-01-01)" $(if $(LIMIT),--limit "$(LIMIT)",)
+	@test -n "$(TICKER)" || (echo "Usage: make ingest TICKER=AAPL [SINCE=YYYY-MM-DD] [LIMIT=4]"; exit 2)
+	$(PYTHON) scripts/ingest_ticker.py --ticker "$(TICKER)" $(if $(SINCE),--since "$(SINCE)",) $(if $(LIMIT),--limit "$(LIMIT)",)
+
+ingest-sp500:
+	$(PYTHON) scripts/ingest_sp500.py $(if $(SINCE),--since "$(SINCE)",) $(if $(COMPANY_LIMIT),--company-limit "$(COMPANY_LIMIT)",) $(if $(LIMIT),--filing-limit "$(LIMIT)",) $(if $(DRY_RUN),--dry-run,)
+
+watch-ingestion:
+	$(PYTHON) scripts/watch_ingestion_progress.py
 
 watch-once:
 	@echo "Operator-only: the watcher must be enabled explicitly for this command."

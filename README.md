@@ -146,10 +146,17 @@ and set `APP_MODE=live`.
 make up                          # start Postgres, wait, and migrate
 make migrate                     # apply the immutable migration ledger
 make health                      # readiness and corpus health as JSON
+make api                         # FastAPI with reload on http://localhost:8530
+make demo-api                    # the same API in APP_MODE=demo: no keys, no database
+make web                         # Vite dev server on http://localhost:5173, proxying /api to 8530
+make build-web                   # npm ci and a production build into web/dist
+make types                       # regenerate web/src/api/types.ts from the OpenAPI document
 make test                        # unit and opt-in DB integration tests
-make check                       # tests, golden IDs, compilation, dependency checks
+make check                       # tests, golden IDs, compilation of api/fa/eval/tests/scripts, dependency checks
 make e2e                         # Playwright against the demo API (web/e2e; run `cd web && npm run e2e:install` once)
 make ingest TICKER=AAPL LIMIT=4  # explicit bounded operator ingestion
+make ingest-sp500                 # current S&P 500, five-year SEC backfill
+make ingest-sp500 DRY_RUN=1       # resolve and validate membership only
 make watch-once                  # one operator-only watcher pass
 .venv/bin/python -m fa.operations freshness --json
 .venv/bin/python -m fa.privacy cleanup
