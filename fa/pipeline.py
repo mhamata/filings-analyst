@@ -36,7 +36,7 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
 from fa import analytics, db, facts, fiscal, model_budget, operations, privacy, rule_events, statements
-from fa import clarify
+from fa import clarify, filing_scope as scopes
 from fa.config import settings
 from fa.edgar_client import EdgarClient
 from fa.feedback import RATING_COMMENT_MAX_CHARS, RATING_REASONS
@@ -681,7 +681,7 @@ def _response_cache_requested(
 
 
 def _response_cache_key(
-    question: str, context_ticker: str | None, corpus_version: int
+    question: str, context_ticker: str | None, corpus_version: int, filing_scope: dict | None = None
 ) -> str:
     payload = {
         "question": " ".join(question.split()),
@@ -695,6 +695,8 @@ def _response_cache_key(
         "context_budget_tokens": settings.context_budget_tokens,
         "use_rerank": settings.use_rerank,
     }
+    if filing_scope is not None:
+        payload["filing_scope"] = scopes.identity(filing_scope)
     encoded = json.dumps(
         payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
     ).encode("utf-8", errors="surrogatepass")
@@ -735,7 +737,7 @@ def _cleanup_response_cache(connection) -> None:
 
 
 def _lookup_response_cache(
-    question: str, context_ticker: str | None
+    question: str, context_ticker: str | None, filing_scope: dict | None = None
 ) -> _CacheLookup:
     """Fail open: cache/schema trouble must never make answering unavailable."""
     connection = None
@@ -744,7 +746,7 @@ def _lookup_response_cache(
         corpus_version = operations.current_corpus_version(connection)
         if corpus_version is None:
             return _CacheLookup()
-        cache_key = _response_cache_key(question, context_ticker, corpus_version)
+        cache_key = _response_cache_key(question, context_ticker, corpus_version, filing_scope)
         _cleanup_response_cache(connection)
         row = connection.execute(
             """select response
@@ -819,6 +821,7 @@ def _cacheable_response(result: dict[str, Any]) -> dict[str, Any] | None:
         "selected_accessions": result.get("selected_accessions", []),
         "tickers": result.get("tickers", []),
         "source_state": result["source_state"],
+        "filing_scope": result.get("filing_scope"),
     }
 
 
@@ -958,7 +961,7 @@ def _public_result(merged: dict, *, context_ticker: str | None, started: float,
     """
     latency_ms = int((time.perf_counter() - started) * 1000)
     error_code = _graph_error_code(merged)
-    return {
+    result = {
         "answer": merged.get("answer") or merged.get("draft") or
                   "No answer was produced. Try rephrasing the question.",
         "route": merged.get("route", "narrative"),
@@ -990,7 +993,9 @@ def _public_result(merged: dict, *, context_ticker: str | None, started: float,
         # Statement analysis: headline rows, chart series, data notes, and
         # the facts the report used, for the report card in the UI.
         "report": merged.get("report") if not error_code else None,
+        "filing_scope_violation": bool(merged.get("filing_scope_violation")),
     }
+    return scopes.guard_result(result, merged.get("filing_scope"))
 
 
 def answer(question: str, session_id: str = "", api_key: str | None = None,
@@ -999,7 +1004,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
            context_ticker: str | None = None,
            standalone: bool = False, on_answer=None,
            web_tiers: str | tuple[str, ...] | None = None,
-           on_background=None) -> dict:
+           on_background=None, filing_scope: dict | None = None) -> dict:
     """on_event receives node labels; on_token receives generation text deltas
     (from the generate node only), so the UI can stream the draft as it forms.
     on_answer receives the complete grounded result (answer, citations, route,
@@ -1019,6 +1024,17 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
     reuse; ordinary chat is never cached.
     """
     started = time.perf_counter()
+    scope_state = None
+    if filing_scope is not None:
+        try:
+            scope_request = scopes.request_scope(filing_scope, context_ticker)
+            validated_scope = scopes.validate_live(scope_request)
+            scope_state = validated_scope.state()
+            context_ticker = scope_request.ticker
+        except scopes.ScopeUnavailable as error:
+            return _error_result(str(error), "invalid_request" if error.status < 500 else "service_error", error.code)
+        except (ValueError, TypeError):
+            return _error_result("Choose one company's one or two valid exact filing IDs.", "invalid_request", "invalid_filing_scope")
     key = _effective_key(api_key)
     if not key:
         message = (_BYOK_REQUIRED_ANSWER if settings.require_user_key
@@ -1041,7 +1057,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
     usage_identity = _usage_identity(
         key, operator_funded=operator_funded, session_id=session_id
     )
-    enrichment_enabled = settings.web_enrich if enrich is None else enrich
+    enrichment_enabled = False if scope_state else settings.web_enrich if enrich is None else enrich
     enrichment_paused_reason: str | None = None
     if (enrichment_enabled and operator_funded
             and settings.operator_daily_spend_limit_usd > 0):
@@ -1058,9 +1074,13 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         on_token=on_token,
     )
     cache_lookup = (
-        _lookup_response_cache(question, context_ticker)
+        (_lookup_response_cache(question, context_ticker, scope_state) if scope_state else _lookup_response_cache(question, context_ticker))
         if cache_enabled else _CacheLookup()
     )
+    if cache_lookup.response is not None and scope_state:
+        checked_cache = scopes.guard_result(cache_lookup.response, scope_state)
+        cache_lookup = _CacheLookup(cache_lookup.cache_key, cache_lookup.corpus_version,
+            None if checked_cache.get("filing_scope_violation") else checked_cache)
     if cache_lookup.response is not None:
         try:
             reservation = _reserve_question(
@@ -1089,6 +1109,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
     node_timings: dict[str, int] = defaultdict(int)
     first_token_ms: int | None = None
     merged: dict = {"question": question, "context_ticker": context_ticker,
+                    "filing_scope": scope_state,
                     "history": [{"role": "user", "content": question}]}
     token = BYOK_KEY.set(key)  # ContextVar, never near the checkpoint
     enrich_token = ENRICH_ENABLED.set(enrichment_enabled)
@@ -1130,7 +1151,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         budget_token = model_budget.set_budget(request_budget)
 
         config = {"configurable": {
-            "thread_id": privacy.stable_session_identifier(session_id)
+            "thread_id": privacy.stable_session_identifier(f"{session_id}:filing:{scopes.identity(scope_state)}" if scope_state else session_id)
         }}
         if request_budget is not None:
             config["callbacks"] = [_ProviderBudgetCallback()]
@@ -1148,6 +1169,11 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
                             on_event(_EVENT_LABELS.get(node, node))
                         if values:
                             merged.update(values)
+                        if node == "finish" and scope_state:
+                            merged.update(scopes.guard_result(merged, scope_state))
+                            # Public scope omits trusted ownership. The local
+                            # state retains it for later frame checks.
+                            merged["filing_scope"] = scope_state
                         if node == "finish" and on_answer:
                             # Answer, citations, route, and suggestions are
                             # final here; only the optional web background
@@ -1203,7 +1229,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         collected_events = rule_events.drain(events_token)
         _answer_slots.release()
 
-    if merged.get("route") == "out_of_scope":
+    if merged.get("route") == "out_of_scope" or merged.get("filing_scope_violation"):
         # A scope or advice refusal is a redirect, not an answer; it must not
         # cost the user one of the session's questions.
         _refund_question(usage_identity)

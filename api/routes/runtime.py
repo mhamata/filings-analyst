@@ -26,4 +26,5 @@ def runtime_info() -> RuntimeOut:
         ingest_unavailable_reason=runtime.ingestion_unavailable_reason(),
         web_enrich_default=runtime.web_enrichment_default(),
         watcher_enabled=runtime.watcher_enabled(),
+        filing_scope_supported=True,
     )

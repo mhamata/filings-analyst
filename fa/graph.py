@@ -38,6 +38,7 @@ from fa.config import settings
 from fa import evidence as evnorm
 from fa import numbers as numkinds
 from fa import rule_events
+from fa import filing_scope as scopes
 from fa.embeddings import get_embeddings
 from pgvector import Vector
 from fa.model_budget import provider_max_retries
@@ -49,6 +50,8 @@ from fa.retrievers import (LexicalFilingRetriever, build_hybrid_retriever,
 class AnswerState(TypedDict, total=False):
     question: str
     context_ticker: str | None
+    filing_scope: dict | None
+    filing_scope_violation: bool
     history: Annotated[list[dict], operator.add]   # checkpointed conversation
     standalone_question: str
     analysis: dict
@@ -1244,6 +1247,20 @@ def analyze(state: AnswerState) -> dict:
     analysis["company_names"] = [
         companies[ticker][1] for ticker in analysis["tickers"]
     ]
+    exact_scope = state.get("filing_scope")
+    if exact_scope:
+        # A validated filing identity is stronger than model-selected dates,
+        # forms or company guesses. Scoped numeric questions read quoted
+        # passages; the companyfacts/report paths are not accession-bounded.
+        if analysis.get("route") != "out_of_scope" or analysis.get("console_redirect") or analysis.get("not_ingested_ticker"):
+            analysis["route"] = "narrative"
+        analysis.update(tickers=[exact_scope["ticker"]], ciks=[exact_scope["cik"]],
+            company_names=[next((name for cik, name in companies.values() if cik == exact_scope["cik"]), exact_scope["ticker"])],
+            filing_scope=exact_scope, latest=False, fiscal_year=None, period_end=None, calendar_frame=None,
+            forms=list(dict.fromkeys(filing["form"] for filing in exact_scope["filings"])),
+            compare_filings=None, extract_table=None, deterministic_delivery_breakdown=False)
+        analysis.pop("console_redirect", None)
+        analysis.pop("not_ingested_ticker", None)
     if not analysis["tickers"] and analysis["route"] not in ("out_of_scope",):
         analysis["route"] = "out_of_scope"
     # Reset every per-turn field. The checkpointer persists state across turns
@@ -1258,6 +1275,7 @@ def analyze(state: AnswerState) -> dict:
             "selected_accessions": [], "verification_failed": False,
             "evidence_unavailable": False,
             "outside_corpus_transcript": call_only,
+            "filing_scope_violation": False,
             "latest_filing_status": None}
 
 
@@ -2006,6 +2024,8 @@ def _resolve_by_period_end(ciks: list[int], forms: list[str], period_end: str):
 
 def _resolve_filing_accessions(analysis: dict) -> list[str] | None:
     """Resolve date language to filing identities before semantic retrieval."""
+    if analysis.get("filing_scope"):
+        return _ResolvedAccessions(analysis["filing_scope"]["accessions"])
     ciks = analysis.get("ciks") or []
     latest = analysis.get("latest") or analysis.get("route") == "recent"
     fiscal_year = analysis.get("fiscal_year")
@@ -2248,10 +2268,12 @@ def _entity_guarantee(question: str, analysis: dict, ciks: list[int] | None,
         conn = db.connect()
         try:
             for term in unseen:
+                strict = bool(analysis.get("filing_scope"))
+                accession_filter = " and accession = any(%s)" if strict else ""
                 count = conn.execute(
                     """select count(*) from chunks
-                       where cik = any(%s) and tsv @@ plainto_tsquery('english', %s)""",
-                    (ciks, term)).fetchone()[0]
+                       where cik = any(%s) and tsv @@ plainto_tsquery('english', %s)""" + accession_filter,
+                    (ciks, term, accessions or []) if strict else (ciks, term)).fetchone()[0]
                 if count == 0:
                     absent.append(term)
                 elif count <= _ENTITY_MAX_CHUNKS:
@@ -2269,7 +2291,8 @@ def _entity_guarantee(question: str, analysis: dict, ciks: list[int] | None,
     }
     for term in rare[:2]:
         documents = []
-        for scope in ((accessions,) if accessions else ()) + (None,):
+        source_options = (accessions or [],) if analysis.get("filing_scope") else ((accessions,) if accessions else ()) + (None,)
+        for scope in source_options:
             try:
                 documents = LexicalFilingRetriever(
                     k=20, ciks=ciks, accessions=scope).invoke(term)
@@ -2344,7 +2367,8 @@ def _auditor_guarantee(analysis: dict, ciks: list[int] | None, accessions: list[
     if any(review.CAM_DESCRIPTION_RE.search(str(block.get("text") or "")) for block in blocks):
         return []
     documents: list = []
-    for scope in ((accessions,) if accessions else ()) + (None,):
+    source_options = (accessions or [],) if analysis.get("filing_scope") else ((accessions,) if accessions else ()) + (None,)
+    for scope in source_options:
         try:
             documents = [d for d in LexicalFilingRetriever(k=20, ciks=ciks, accessions=scope).invoke("critical audit matter")
                          if review.CAM_DESCRIPTION_RE.search(d.page_content or "")]
@@ -2400,7 +2424,52 @@ def _entity_hints(terms: list[str], blocks: list[dict]) -> list[str]:
     return hints
 
 
+def _scoped_retrieve(state: AnswerState) -> dict:
+    """Read each selected filing with bounded retrieval and no latest fallback."""
+    scope = state["filing_scope"]
+    analysis = state["analysis"]
+    accessions = scope["accessions"]
+    ciks = [scope["cik"]]
+    sections = analysis.get("target_sections") or None
+    budget = max(512, settings.context_budget_tokens // len(accessions))
+    queries = (analysis.get("search_queries") or [])[:2] + [state["standalone_question"]]
+    blocks, embeddings = [], None
+    for accession in accessions:
+        found = fetch_section_blocks(ciks[0], sections, budget_tokens=budget, accessions=[accession]) if analysis.get("enumerate") and sections else []
+        if not found:
+            if embeddings is None:
+                embeddings = get_embeddings(api_key=BYOK_KEY.get())
+            seen, documents = set(), []
+            if sections:
+                scoped = build_hybrid_retriever(embeddings, ciks=ciks, accessions=[accession], section_labels=sections,
+                    top_n=20, use_rerank=settings.use_rerank, rerank_top_n=6)
+                _run_queries(scoped, queries, seen, documents)
+            if len(documents) < 3:
+                broad = build_hybrid_retriever(embeddings, ciks=ciks, accessions=[accession],
+                    top_n=20, use_rerank=settings.use_rerank, rerank_top_n=6)
+                _run_queries(broad, queries, seen, documents)
+            found = expand_parents(documents[:6], budget_tokens=budget)
+        for block in _block_dicts(found):
+            block["n"] = len(blocks) + 1
+            block["header"] = f"{block['header']} | indexed passages from selected filing {accession}"
+            blocks.append(block)
+    additions, missing, hints = _entity_guarantee(state["standalone_question"], analysis, ciks, accessions, blocks, next_n=len(blocks) + 1)
+    blocks.extend(additions)
+    blocks.extend(_auditor_guarantee(analysis, ciks, accessions, blocks, next_n=len(blocks) + 1))
+    # Enrichment reads actual stored chunk ownership; a malformed mixed
+    # parent window loses its identity and is withheld before generation.
+    enriched = _enrich_narrative_blocks(blocks)
+    if any(not scopes.block_in_scope(block, scope) for block in enriched):
+        return {"blocks": [], "selected_accessions": accessions, "filing_scope_violation": True, "evidence_unavailable": True}
+    if {block["accession"] for block in enriched} != set(accessions):
+        return {"blocks": [], "selected_accessions": accessions, "evidence_unavailable": True}
+    return {"blocks": enriched, "selected_accessions": accessions, "missing_entities": missing, "entity_hints": hints,
+            "deltas": "", "latest_filing_status": None}
+
+
 def retrieve(state: AnswerState) -> dict:
+    if state.get("filing_scope"):
+        return _scoped_retrieve(state)
     analysis = state["analysis"]
     ciks = analysis.get("ciks") or None
     sections = analysis.get("target_sections") or None
@@ -2810,7 +2879,7 @@ def _extract_tables_step(state: AnswerState) -> dict | None:
 
 
 def generate(state: AnswerState) -> dict:
-    extracted = _extract_tables_step(state)
+    extracted = None if state.get("filing_scope") else _extract_tables_step(state)
     if extracted is not None:
         state = {**state, **extracted}
     analysis = state["analysis"]
@@ -2823,6 +2892,8 @@ def generate(state: AnswerState) -> dict:
     if deterministic_delivery is not None:
         return {"draft": deterministic_delivery}
     parts = [f"QUESTION: {state['standalone_question']}"]
+    if state.get("filing_scope"):
+        parts.append("EXACT FILING SCOPE: " + ", ".join(state["filing_scope"]["accessions"]) + ". " + scopes.COVERAGE_NOTE + " Do not describe these excerpts as a complete filing or infer that an unmentioned risk is absent. A comparison must cite evidence from each selected filing; otherwise explain the evidence gap.")
     is_analysis = analysis.get("route") == "analysis" and bool(state.get("facts_payload"))
     covered = session_memory.merge(state.get("history") or [])
     already_said = session_memory.already_said_block(covered)
@@ -7952,6 +8023,8 @@ def _route_after_analyze(state: AnswerState) -> str:
     if state["analysis"].get("outside_corpus_transcript"):
         return "refuse"
     route = state["analysis"]["route"]
+    if state.get("filing_scope") and route != "out_of_scope":
+        return "retrieve"
     if route in ("numeric", "comparison"):
         return "facts"
     if route == "analysis":
@@ -8395,7 +8468,7 @@ def finish(state: AnswerState) -> dict:
         if state.get("report"):
             report_update["report"] = {**state["report"],
                                        "sources": report_sources(used_fact_ids, evidence)}
-    return {"citations": citations, "tier": tier, **report_update,
+    output = {"citations": citations, "tier": tier, **report_update,
             "route": state["analysis"]["route"],
             "suggestions": (state.get("suggestions_override")
                             or suggested_followups(state["analysis"],
@@ -8406,6 +8479,13 @@ def finish(state: AnswerState) -> dict:
                              answer_text, state.get("blocks") or [], payload,
                              report_update.get("report") or state.get("report"),
                              state.get("analysis") or {})}]}
+    if state.get("filing_scope"):
+        checked = scopes.guard_result({**state, **output}, state["filing_scope"])
+        if checked.get("filing_scope_violation"):
+            output.update(scopes.withheld_result(state["filing_scope"]))
+            output.pop("filing_scope", None)
+            output["history"] = [{"role": "assistant", "content": output["answer"]}]
+    return output
 
 
 def build_graph(checkpointer=None):

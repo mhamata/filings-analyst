@@ -7,7 +7,8 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from fa.filing_scope import FilingScope, FilingScopeOut
 
 # The pipeline's own cap (``settings.question_max_chars``) defaults to the
 # same figure; the request model rejects longer questions before any work.
@@ -52,6 +53,7 @@ class RuntimeOut(BaseModel):
     ingest_unavailable_reason: str | None = None
     web_enrich_default: bool
     watcher_enabled: bool
+    filing_scope_supported: bool = Field(default=False, description="True only when this server enforces validated exact filing scope throughout the answer pipeline.")
 
 
 class CoverageOut(BaseModel):
@@ -166,6 +168,7 @@ class AnswerRequest(BaseModel):
     enrich: bool | None = Field(default=None, description="Web background on or off; null means "
                                                           "the deployment default.")
     web_tiers: Literal["all", "press", "official"] = "all"
+    filing_scope: FilingScope | None = Field(default=None, description="Optional exact filing scope. One company's one or two indexed filings; primary documents and exhibits are included. No latest filing substitution or web background.")
     charge: bool = Field(default=True, description="False for a retry or a console switch, which "
                                                    "do not count against the session quota.")
 
@@ -182,6 +185,14 @@ class AnswerRequest(BaseModel):
         if isinstance(value, str):
             return value.upper() or None
         return value
+
+    @model_validator(mode="after")
+    def _match_filing_company(self):
+        if self.filing_scope:
+            if self.context_ticker and self.context_ticker != self.filing_scope.ticker:
+                raise ValueError("The filing scope must match the question's company.")
+            self.context_ticker = self.filing_scope.ticker
+        return self
 
 
 class RatingIn(BaseModel):
@@ -407,6 +418,7 @@ class AnswerResult(BaseModel):
     questions_asked: int = 0
     question_limit: int = 0
     presentation: Presentation | None = None
+    filing_scope: FilingScopeOut | None = None
 
 
 # -------------------------------------------------------- stream frames --
