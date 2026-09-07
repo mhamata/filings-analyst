@@ -448,3 +448,8 @@ plan lands in about a week.
 recommended (or: change decision X to Y). Build Phase 0 and Phase 1 in small
 conventional commits, gate every commit on pytest's exit code, and stop for
 review when `tests/test_ui_runtime_contract.py` passes against `api/runtime.py`."
+
+## 13. Build log
+
+- **2026-09-06, Phase 0 and 1 landed** (commits 7edf498, e0cf09e, 06c84e7). `fa/demo_data.py` and `fa/present/safety.py` moved out of the Streamlit package (shims remain). `api/` serves runtime, symbols, companies, filings and market context with TTL caches and the trust modes from section 3; 24 API tests run under TestClient in demo mode. `web/` is the Vite React app with the command bar, navigator and company console reading those endpoints; symbol ranking parity with `ui/search.py` is pinned by `tests/fixtures/symbol_ranking.json` in both pytest and Vitest. Dev loop: `make demo-api` (or the `filings-analyst-api-demo` launch config) plus `make web`.
+- **Next: Phase 2**, the answer stream (section 6 SSE protocol), the Ask composer and the evidence pane. Generated OpenAPI types live in `web/src/api/types.ts` (`make types`); a CI drift check for them is still to do.
