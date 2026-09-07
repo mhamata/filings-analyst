@@ -1,11 +1,21 @@
 # Shipped implementation ledger
 
-This ledger records the completed local-product units on
-`codex/end-to-end-hardening`. “Shipped” here means checked into the branch with
+This ledger records completed local-product units, originally on
+`codex/end-to-end-hardening` and now continued on `codex/full-workspace`.
+“Shipped” here means checked into the branch with
 automated coverage; it does not mean cloud-deployed or paid-benchmarked.
+
+The September 7 full-workspace continuation is recorded in detail in
+[HANDOFF-full-workspace.md](HANDOFF-full-workspace.md), including earlier source,
+calendar, reader, financials, chart, ownership, research and export increments.
+The latest assembled local build passes 2,538 backend tests (11 database
+integration tests excluded), 706 interface tests and 45 browser workflows.
+Production deployment and paid corpus recovery have not run during this build.
 
 | Date | Commit | Unit | Evidence |
 |---|---|---|---|
+| 2026-09-07 | `03f5e96`, `d9e0bef` | Company-specific demo disclosures | All eleven prototype companies have clearly fictional revenue categories tied to shared financial statements, native KPI units, readable titles and explicit annual-only/discontinued examples; exact Reader identities preserved |
+| 2026-09-07 | `5677954`, `a37c677` | Filing-version comparison and Financials integration | Four exact tables and eight observed period keys at most; separate duration/instant groups; original-table fallback; raw values with explicit normalized amounts, per-cell evidence and source CSV; independent review and assembled browser coverage |
 | 2026-08-30 | `7a4ed5a` | Operations and provenance foundation | Corpus versions, query/source telemetry, durable job schema |
 | 2026-08-30 | `71e14ef` | Source-bound Tier 2 facts | Exact press-release facts and reconciliation path |
 | 2026-08-30 | `4c40f1e` | SEC safety and retry | Shared limiter, bounded backoff, retryable ingestion claims |

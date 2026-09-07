@@ -717,3 +717,44 @@ revisions side by side. Unknown or ambiguous columns stay in the original view.
 The read-only live audit found some normalized Apple cells labelled only
 "reported dollars" and no normalized cells in the sampled HOOD/MSFT tables;
 do not promise USD or eight consecutive observed quarters from that coverage.
+
+### Eighth continuation checkpoint — September 7, 2026
+
+The full-prototype goal remains active. The historical disclosure comparison is
+now locally implemented and verified; the source coverage limits described in
+the seventh checkpoint still apply.
+
+- `03f5e96` and `d9e0bef`: all eleven companies now have distinct synthetic
+  revenue groups and operating metrics in the existing Reader disclosure chunks.
+  Printed revenue categories close exactly to shared quarterly/annual books.
+  Rows retain their own units and duration/instant basis, including annual-only
+  installed-base examples and explicitly discontinued fictional memberships.
+  No live data, actual company classification or fiscal calendar is implied.
+  Browser inspection caught long context notes being selected as titles; source
+  text now places readable headings beside the printed columns.
+- `5677954`: comparison selects at most four exact filing tables and eight
+  observed period keys. Three/six/nine/twelve-month flows and instant readings
+  stay separate. Equal labels in different versions remain separate rows.
+  Invalid dates, ambiguous alignment and repeated period keys route to the
+  original source. Each cell opens its own bundle and evidence ID; each table
+  exports its original CSV. Raw figures retain full normalized amounts where
+  valid, preventing a printed value in millions from being labelled as base
+  dollars. Independent adversarial review and 53 focused disclosure tests pass.
+- `a37c677`: Financials → Filing tables opens historical disclosures when the
+  legacy statement response has no tables; existing supplied legacy tables are
+  retained. A browser workflow selects the exact table and follows its value
+  through evidence into the original document without spending a question.
+
+The assembled build and type checks pass. Complete validation: **2,538 backend
+checks**, 11 database integration checks excluded; **706 interface checks**;
+**45 browser workflows**. The live and demo preview servers on 8533/8532 were
+restarted with current source/ownership/disclosure code; the prototype remains
+on 8590. No paid/model calls, ingestion/corpus writes, recovery execution,
+optional migration application, external notifications or deployment occurred.
+
+A fresh parity audit found three remaining demo Report blueprint gaps:
+Analytical review, Peer comparison and What changed still produce generic or
+single-company fallbacks. This is active next work with independent source and
+financial review. The broader scope and UI audits continue; earlier unchecked
+baseline rows are historical, not a current assertion that every listed feature
+is absent. Preserve pre-existing untracked handoff drafts and local PDF QA files.

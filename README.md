@@ -60,6 +60,12 @@ populate income, balance-sheet and cash-flow statements, eight quarters, five
 annual periods and statement-specific reports. Cash, equity, annual totals and
 ownership cash returns reconcile across panels. Unsupported sample measures,
 including Robinhood's gross margin, remain unavailable.
+Company-specific demo revenue categories reconcile to those same statement totals;
+operating metrics keep their own units, annual-only and discontinued examples.
+Filing tables also open the historical disclosure workspace. Its comparison view
+keeps up to four exact tables separate, aligns only observed dates and period
+lengths, preserves printed values and opens each cell's original filing source.
+Ambiguous columns remain available in the original table and CSV export.
 The demo Settings reset first lists its affected data and preserves personal
 notes, live research, credentials, pending questions and the question allowance.
 Calendar reported history opens exact earnings exhibits independently of the
