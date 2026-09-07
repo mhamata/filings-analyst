@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import pytest
+import anyio
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
+from starlette.middleware.base import BaseHTTPMiddleware
 
 from api import session
 
@@ -73,3 +75,40 @@ def test_quota_charges_to_the_limit_and_refunds_one_at_a_time():
 def test_only_well_formed_hex_ids_are_accepted(bad):
     assert session._valid_session_id(bad) is False
     assert session._valid_session_id(session.new_session_id()) is True
+
+
+def _run_without_response(*, disconnected: bool, error: Exception | None = None):
+    """Exercise Starlette's actual middleware boundary when a browser leaves early."""
+    messages = []
+
+    async def downstream(scope, receive, send):
+        if error:
+            raise error
+        if disconnected:
+            await receive()
+
+    async def receive():
+        return {"type": "http.disconnect"} if disconnected else {"type": "http.request", "body": b""}
+
+    async def send(message):
+        messages.append(message)
+
+    app = BaseHTTPMiddleware(downstream, dispatch=session.session_middleware)
+    scope = {"type": "http", "method": "GET", "path": "/", "headers": [], "scheme": "http", "query_string": b""}
+    anyio.run(app, scope, receive, send)
+    return messages
+
+
+def test_a_confirmed_disconnected_reader_can_finish_without_a_response():
+    messages = _run_without_response(disconnected=True)
+    assert next(message for message in messages if message["type"] == "http.response.start")["status"] == 204
+
+
+def test_a_connected_route_returning_no_response_still_raises():
+    with pytest.raises(RuntimeError, match="No response returned"):
+        _run_without_response(disconnected=False)
+
+
+def test_a_real_route_error_is_not_hidden_by_a_disconnected_browser():
+    with pytest.raises(ValueError, match="broken route"):
+        _run_without_response(disconnected=True, error=ValueError("broken route"))
