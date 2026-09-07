@@ -69,6 +69,25 @@ PDF. An unreachable, changed or unsupported source produces an explicit
 unavailable reading rather than guessed values. This reader makes no model
 calls and does not write to the filing corpus.
 
+Employment Situation readings use the fixed official BLS current PDF at
+`https://www.bls.gov/news.release/pdf/empsit.pdf`. Its reader shares the same
+single-PDF admission slot and decoder/process protections as claims, with
+source-specific limits of 45 pages and 400,000 extracted characters; DOL's
+12-page/150,000-character limits are unchanged. Plain extraction preserves
+the BLS PDF's number spacing. Payroll and unemployment headlines must reconcile
+with the dated, seasonally adjusted summary tables and printed prior revisions.
+The reference month does not establish identical measurement intervals for
+the two surveys. The PDF URL is mutable; snapshots retain its digest, retrieval
+time and actual release embargo time separately from HTTP metadata.
+
+Only network/HTTP retrieval outages permit the narrower official BLS Atom feed
+fallback. This fallback is marked degraded, retains its feed timestamp and
+leaves unstated reference years, adjustment bases and priors absent. A fetched
+but malformed, corrected, ambiguous or conflicting PDF is withheld, with no
+feed substitution. Changed unsupported source wording/layout also withholds
+readings until reviewed; do not weaken source checks just to fill a card.
+There is no consensus feed or complete historical release archive in this view.
+
 ### How the workspace is served
 
 One process, one origin. `api/main.py` mounts `web/dist/assets` under

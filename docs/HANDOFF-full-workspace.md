@@ -80,7 +80,7 @@ Paths beginning `features/` are under `web/src/`. Prototype line anchors refer t
 | Partial live | Narrow/wide Reader, exact filing/document/Item identity, anchors and cited highlights, Item search, passage ask/pin/copy and comparison navigation | `ITEM_TITLES`, 1556; `fullItem`, 1575; `documentHTML`, 1608; `openDoc`, 1627 | `features/documents`, `api/services/documents.py`; one Reader moves between side pane and workbench, retaining exact source and Find state. Literal Find searches the available whole Item and navigates original blocks across pages; newer page/source intent cancels an older jump. Cached complete documents and partial indexed-passage fallbacks remain distinct. |
 | Partial live | Company/watchlist/all-indexed Search, form/Item filters, highlighted results and exact-source Open/Ask/Pin | `renderSearch`, 1178 | `features/documents/SearchTab.tsx`; searches the available local corpus, not every SEC filing or an unconnected external search service. |
 | Partial live | Exact latest/prior annual identities, added/removed/reworded/unchanged heading counts, show unchanged, source quotes and follow-up questions | `renderChanges`, 1190; reader redline 1612 | `features/changes`, `ReaderComparison.tsx`, `fa/deltas.py`; bounded heading comparison is labelled as such, not a complete redline or proof that an underlying business risk appeared/disappeared. Grounded summary requests retain the exact filing pair. |
-| Partial live | Income/Balance/Cash flow, quarterly and annual+TTM, horizontal tables, cell evidence, derived/missing treatment, coverage, Report and CSV actions | `STMTS`, 1438; `renderFinancials`, 1450; `openFinCell`, 1463 | `features/financials`, `fa/statements.py`; all eleven demo companies share coherent books. Live cells require compatible tagged periods/units; unsupported EPS/share derivations stay missing. Filing tables opens source disclosures. Known correctness issue from the twelfth checkpoint: LULU's issuer fiscal-year names differ from the engine's ending-calendar-year assumption; dates and sampled revenue match, but labels and explicit fiscal-period matching require a shared source-backed correction. |
+| Partial live | Income/Balance/Cash flow, quarterly and annual+TTM, horizontal tables, cell evidence, derived/missing treatment, coverage, Report and CSV actions | `STMTS`, 1438; `renderFinancials`, 1450; `openFinCell`, 1463 | `features/financials`, `fa/statements.py`; all eleven demo companies share coherent books. Live cells require compatible tagged periods/units; unsupported EPS/share derivations stay missing. Filing tables opens source disclosures. The thirteenth checkpoint corrected issuer fiscal identity from source metadata: LULU Q2 FY2026 and NVIDIA Q2 FY2027 retain their different conventions, explicit questions enforce the requested period, and all 581 LULU cells preserve their complete numerical/source values. Unsupported fiscal identities remain exact-date labels. |
 | Partial live | Segment/KPI source history, Values/Share/Growth where supported, source drill-in and comparison matrix, native units, annual-only/discontinued examples | `segSeries`, 1631; `KPIS`, 1635; `renderSegments`, 1652 | `features/company-disclosures`; compare at most four exact filing tables and eight observed period keys. Versions and duration/instant bases stay separate: this does not promise eight consecutive quarters or inferred cross-filing restatements. Synthetic revenue groups close to shared books. |
 | Partial live | Nineteen metrics in six groups, Quarterly/TTM, YoY, sparklines, qualified watchlist ratio medians, definitions, evidence, flags and revenue-mix links | `METRICS`, 1311; `metricAt`, 1332; `renderMetrics`, 1376 | `features/company-metrics`; missing/incomparable filed inputs and incomplete peer populations are explained rather than substituted. |
 | Complete locally | Five chart styles, nine ranges, supported intervals, technical overlays/subpanes, compare, keyboard/crosshair inspection, log, filing/transaction markers, wide/fullscreen and compact Company chart | `RANGES`, 1825; indicators 1835–1840; `chartSVG`, 1848; toolbar 1906 | `features/charts`; shared settings, bounded OHLCV reads, explicit price adjustment, warm-up and source dates. Provider history and indexed event coverage constrain available intervals/markers. |
@@ -89,7 +89,7 @@ Paths beginning `features/` are under `web/src/`. Prototype line anchors refer t
 | Partial live | Disclosed beneficial-holder summary with literal classes/footnotes and exact-row jump; sourced authorization, dividends, repurchases and share-count change | `ownership`, 1955; extras 1969 | `features/ownership`, ownership services; available proxy tables and direct financial disclosures are supported. A complete ranked 13F census and aggregate institutional/insider percentages are not asserted from partial holdings; remaining authorization needs an explicit source. |
 | Partial live | News/Events/Insiders panels, filters, dated publishers/source tiers, external bookmarks, Check against filings, actual 8-K Items and Form 4 transactions | `newsFor`, 1392; `ITEMS8K`, 1405; `renderCoPanel`, 1423 | `features/activity`; bounded provider metadata and available SEC sources. Article bodies are not scraped; headlines are external context, and awards/exercises are not relabelled purchases or sales. |
 | Partial live | Earnings week/list views, tracked/watchlist selection, estimates/ranges and source-backed confirmations, reported history, fiscal/context periods and source/Brief actions | `EARN`, 1667; `earningsRows`, 1668; `renderCalendar`, 1701 | `features/calendar`, `reported-earnings`; at most twenty selected companies, not whole-market coverage. Reported dates require printed release wording; otherwise SEC filing dates remain separately labelled. Per-metric evidence, strict growth streaks and lazy added-heading wording context are implemented. |
-| Partial live | Economic week/list and importance filters, known ET times, agency/source status, dated published readings and neutral filing mentions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | Official BEA/BLS/Census/Fed schedules, BEA GDP/Income/PCE snapshots, the latest BLS CPI feed summary and DOL initial-claims PDF readings are connected. CPI retains feed provenance, SA/NSA bases and an unstated measured year without inferred dates/priors. DOL readings preserve exact week-ending dates and prior revisions; its schedule covers explicit dated holiday exceptions only, with no inferred regular Thursdays. Michigan's next-notice and ISM annual-table adapters are implemented; ISM fetching currently encounters a publisher verification page. Ambiguous schedule clocks stay unverified with all-day export. Other prior/actual readings and broader schedule coverage remain limited. |
+| Partial live | Economic week/list and importance filters, known ET times, agency/source status, dated published readings and neutral filing mentions | `ECON`, 1674; `EXPOSURE`, 1697; `renderCalendar`, 1701 | Official BEA/BLS/Census/Fed schedules, BEA GDP/Income/PCE snapshots, the latest BLS CPI feed summary, DOL initial-claims PDF and BLS Employment Situation PDF readings are connected. Employment binds monthly payroll jobs and unemployment levels to printed month/year, seasonal adjustment and same-release revised priors; only PDF transport outages permit a clearly degraded feed fallback. CPI retains feed provenance, SA/NSA bases and an unstated measured year without inferred dates/priors. DOL readings preserve exact week-ending dates and prior revisions; its schedule covers explicit dated holiday exceptions only, with no inferred regular Thursdays. Michigan's next-notice and ISM annual-table adapters are implemented; ISM fetching currently encounters a publisher verification page. Ambiguous schedule clocks stay unverified with all-day export. Other prior/actual readings and broader schedule coverage remain limited. |
 | Complete locally | Prev/Today/Next, next event, selected week, mixed preview, event jump and company switch | `mondayOf`, 1699; `calendarPreview`, 1724; handlers 2099–2103 | `features/calendar/CalendarTab.tsx`, `CalendarPreview.tsx`; published readings and reported earnings remain reachable independently of upcoming schedule outages. |
 | Complete locally | Filing, risk-heading, watchlist-keyword and large insider-sale rule checks; source notices and calendar reminder downloads | `ALERT_DEFS`, 1473; reminder handler 2103 | `features/alerts`, `CalendarDownload.tsx`; checks establish a baseline and run while the app is open. Calendar files must be imported; their dates do not update automatically. |
 | Complete locally | Per-company notes, source-bound pins and external headline bookmarks; reopen/remove/copy, save/conflict state and memo export | `renderAlertsNotes`, 1474; `addPin`, 1990; notes handler 2175 | `features/research`, activity bookmarks; browser-local persistence retains company, exact source and creation time, with cross-tab record protection. Notes and headlines remain distinct from filing evidence. |
@@ -1117,3 +1117,79 @@ Local evidence: `/tmp/fiscal-live-verification.json`,
 objective; do not mark it complete. Next coverage work remains the bounded
 Employment Situation source audit described above and remaining prototype
 acceptance gaps. Preserve pre-existing `docs/handoff-full/` and `tmp/` drafts.
+
+## Fourteenth continuation checkpoint — verified Employment Situation readings
+
+`d2173a6` adds the official Employment Situation PDF reader/parser and transport-only
+feed fallback. `ee15f45` adds the Employment family to published readings, signed
+monthly job counts, unemployment-rate levels, monthly prior revisions and the
+calendar event shortcut. No additional credentials or model calls are needed.
+The successful `.env` LULU retry in the twelfth checkpoint remains the completed
+single-filing operation; this stage made no further recovery or corpus changes.
+
+The ordinary backend can now retrieve the official current BLS PDF, although
+the HTML summary/archive endpoints still returned HTTP 403 in the source audit.
+The exact PDF was 585,655 bytes, 39 pages and 173,188 plain-text characters,
+SHA-256 `3307e36fa600e4f9ade4eb61d60b34814d6547d3e5c7533cda7221babb7ae10c`.
+Visual checks of pages 1, 3, 4 and 5 independently verified the source contract:
+
+- August 2026 total nonfarm payroll change: **+162,000 jobs**, seasonally adjusted,
+  preliminary. Summary B prints 162 in thousands in its monthly-change section;
+  the separate three-month average and private-payroll rows cannot substitute.
+- July 2026 payroll change: **+21,000**, revised and still preliminary, formerly
+  **−23,000**. The same PDF's June +11,000 and July +44,000 revisions reconcile
+  to its combined +55,000 revision. The prior original value is quoted from this
+  release, not fetched from an older feed or treated as an earlier August estimate.
+- August unemployment rate: **4.1%**, a seasonally adjusted monthly level. Its
+  July prior is also 4.1%. Summary A's rate rows and printed 0.0 percentage-point
+  difference reconcile; its thousands heading does not scale percentages.
+- Publication is **September 4, 2026, 08:30 EDT / 12:30 UTC**, from the actual
+  embargo. HTTP Last-Modified and the feed's 11:51:08.695 UTC timestamp remain
+  separate provenance. August 2026 is an explicit reference month with null
+  interval boundaries: household and establishment surveys use different periods.
+
+The current PDF URL is mutable. The UI identifies the retrieved dated snapshot,
+links the publisher's current PDF and preserves its fingerprint, retrieval time,
+preliminary status, source excerpts and same-release priors. No consensus forecast
+or complete historical release series is supplied. The transport fallback retains
+only the latest official Atom entry: this actual feed omits measured year,
+seasonal adjustment and revised priors. It therefore has a visibly degraded state,
+feed-specific clock and literal month with those missing fields left absent.
+Malformed, corrected, conflicting or unsupported fetched PDFs cannot trigger the
+feed fallback; changed source wording/layout is withheld pending review.
+
+The Employment reader shares one PDF admission slot with claims and retains
+process isolation, 18-second wall/8-second CPU bounds, 2 MB input and decoder
+limits, no nested helpers, and 512 MiB memory limits where supported. Its 45-page,
+400,000-character plain-text bounds are source-specific. Existing DOL defaults
+remain 12 pages, 150,000 characters and layout extraction. Independent review
+caught and closed qualified row-label, late conflicting headline/revision,
+case-normalization and wrapped adjustment-note gaps; all eight adversarial probes
+now reject, while the unchanged actual document still parses correctly.
+
+Final validation: **3,305 backend tests passed**, with the integration directory
+excluded and one opt-in corpus-anchor test skipped; **789 interface tests** passed;
+generated API types, production web build, all **165 golden IDs**, compilation
+and dependency checks passed. The current live :8533 API is healthy and the actual
+Calendar → Economic → Published readings → Employment screen visibly matches
+the source, including both July payroll versions and zero questions used.
+The final local Linux image `filings-analyst:employment-qa-20260907`, image
+`sha256:cade65252afb9c224d5b43fe61dd5938ece90616c7d5282d246fdd7a675c74cc`,
+passed offline extraction plus parsing of the exact read-only mounted PDF under
+Python 3.12.10 in 0.854 seconds; all six checked packaged source hashes match
+the workspace. This was a local image check, not a deployment. Earlier 55 browser
+workflows and disposable-database/optional corpus checks were not rerun here.
+
+Local evidence: `/tmp/employment-source-review-20260907.md`,
+`/tmp/employment-source-pdf-20260907.pdf`, `/tmp/employment-pdf-pages/`,
+`/tmp/employment-final-live-api.json`, `/tmp/employment-final-complete-tests.log`,
+`/tmp/employment-web-tests.log`, and `/tmp/employment-linux-qa-20260907/`.
+The final live process on :8533 continues to explicitly select the local file
+credential; demo :8532 and prototype :8590 remain available. No broad recovery,
+reembedding, Tier 2, generated acceptance answer, notification or deployment ran.
+
+Continue the active full-workspace objective; this checkpoint does not declare
+the entire program complete. Remaining coverage work includes other prototype
+economic actual/prior readings and broader external-source acceptance, preserving
+the explicit unavailable states when a source does not support the requested data.
+Preserve the pre-existing untracked `docs/handoff-full/` and `tmp/` drafts.
