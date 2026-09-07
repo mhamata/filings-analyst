@@ -232,93 +232,154 @@ def _latency(question: str) -> int:
 
 _ANALYSIS_RE = re.compile(
     r"\banaly[sz]|\banalyst\b|\btrends?\b|\bover time\b|\bbalance sheet strength\b|"
-    r"\bcash generation\b|\bcost structure\b|\bhow has\b|\bprofitability\b",
+    r"\bcash generation\b|\bcost structure\b|\bhow has\b|\bprofitability\b|\bbalance\s+sheet\b",
     re.IGNORECASE)
 
 
-def _analysis_report(company: Company) -> tuple[str, dict, list[dict]]:
-    """A synthetic statement report: the same shape the live pipeline
-    returns (headline rows, chart series, notes, sources, F and D markers)
-    so the report card can be designed and checked without a database."""
-    ticker = company.ticker
-    revenue = [value * 1e9 for value in series(ticker, "revenue")]
-    net_income = [value * 1e9 for value in series(ticker, "net_income")]
-    eps = series(ticker, "eps")
-    margin = series(ticker, "gross_margin")
-    latest, prior = QUARTERS[-1], QUARTERS[-5]
+# The former income-only report is replaced by the shared statement books.
+# Its current/prior cells and formulas now have complete synthetic evidence.
+_REPORT_SCOPES = {
+    "income": {"title": "Income statement", "frame": "income_statement",
+        "keys": ("revenue", "gross_margin", "operating_income", "net_income", "eps_diluted"),
+        "charts": ("income", "margins")},
+    "balance": {"title": "Balance sheet", "frame": "balance_sheet",
+        "keys": ("cash_and_securities", "total_debt", "net_cash", "net_debt", "stockholders_equity"),
+        "charts": ("balance",)},
+    "cash_flow": {"title": "Cash flow statement", "frame": "cash_flow",
+        "keys": ("operating_cash_flow", "capex", "free_cash_flow", "capital_returned"),
+        "charts": ("cash_flow",)},
+}
+_REPORT_NOTE = ("Synthetic demo fixture: every figure comes from fictional calendar-quarter books, "
+    "not a company filing. The eight-quarter window and fiscal labels are illustrative. "
+    "Calculations use the linked sample inputs; no management explanation or investment conclusion is inferred.")
 
-    def cell(evidence_id, value, unit, label):
-        return {"value": value, "unit": unit, "period_label": label, "evidence_id": evidence_id}
 
-    growth = revenue[-1] / revenue[-5] - 1
-    margin_move = (margin[-1] - margin[-5]) * 100
-    headline = [
-        {"key": "revenue", "label": "Revenue", "latest": cell("F1", revenue[-1], "USD", latest),
-         "prior": cell("F2", revenue[-5], "USD", prior), "change": {"value": growth, "unit": "ratio"}},
-        {"key": "gross_margin", "label": "Gross margin", "latest": cell("D1", margin[-1], "ratio", latest),
-         "prior": cell("D2", margin[-5], "ratio", prior), "change": {"value": margin_move, "unit": "pp"}},
-        {"key": "net_income", "label": "Net income", "latest": cell("F3", net_income[-1], "USD", latest),
-         "prior": cell("F4", net_income[-5], "USD", prior),
-         "change": {"value": net_income[-1] / net_income[-5] - 1, "unit": "ratio"}},
-        {"key": "eps_diluted", "label": "Diluted EPS", "latest": cell("F5", eps[-1], "USD/shares", latest),
-         "prior": cell("F6", eps[-5], "USD/shares", prior),
-         "change": {"value": eps[-1] / eps[-5] - 1, "unit": "ratio"}},
-    ]
-    chart_series = {
-        "income": {"periods": list(QUARTERS), "lines": [
-            {"key": "revenue", "label": "Revenue", "unit": "USD", "values": revenue},
-            {"key": "net_income", "label": "Net income", "unit": "USD", "values": net_income}]},
-        "margins": {"periods": list(QUARTERS), "lines": [
-            {"key": "gross_margin", "label": "gross margin", "unit": "ratio", "values": margin}]},
-    }
-    sources = [
-        {"evidence_id": "F1", "label": "Revenue", "period_label": latest, "value": revenue[-1],
-         "unit": "USD", "form": "SYNTHETIC", "filed": "", "accession": "", "url": edgar_url(company.cik)},
-        {"evidence_id": "F2", "label": "Revenue", "period_label": prior, "value": revenue[-5],
-         "unit": "USD", "form": "SYNTHETIC", "filed": "", "accession": "", "url": edgar_url(company.cik)},
-        {"evidence_id": "F3", "label": "Net income", "period_label": latest, "value": net_income[-1],
-         "unit": "USD", "form": "SYNTHETIC", "filed": "", "accession": "", "url": edgar_url(company.cik)},
-    ]
-    direction = "widened" if margin_move >= 0 else "narrowed"
-    text = "\n".join([
-        "Headline:",
-        f"{company.name} turned {growth * 100:.1f}% revenue growth in {latest} [D3] into a "
-        f"{direction} gross margin, so more of each dollar of sales reached profit.",
-        "",
-        "Is it growing?:",
-        f"Revenue was {_fmt_b(revenue[-1] / 1e9)} in {latest} [F1], up from "
-        f"{_fmt_b(revenue[-5] / 1e9)} a year earlier [F2]. Net income came to "
-        f"{_fmt_b(net_income[-1] / 1e9)} [F3] and diluted EPS to ${eps[-1]:.2f} [F5]. "
-        "The growth is broad rather than a single quarter's spike.",
-        "",
-        "Is growth turning into profit?:",
-        f"Gross margin was {margin[-1] * 100:.1f}% in {latest} [D1], {direction} by "
-        f"{abs(margin_move):.1f} percentage points from a year earlier [D2]. "
-        "That move, not volume alone, is what carried net income ahead of revenue.",
-        "",
-        "Data notes:",
-        "Synthetic demo fixture: every figure is generated for design work, not taken from a filing.",
-    ])
-    report = {"company": company.name, "ticker": ticker, "statements": ["income"],
-              "horizon": {"quarters": 8, "years": 0}, "periods": list(QUARTERS),
-              "latest_label": latest, "headline": headline, "series": chart_series,
-              "frame": {"key": "income_statement", "title": "Income statement",
-                        "question": "What do the income statement's numbers say?"},
-              "headings": ["Headline", "Is it growing?", "Is growth turning into profit?",
-                           "Data notes"],
-              "notes": ["Synthetic demo fixture: every figure is generated for design work, "
-                        "not taken from a filing."],
-              "sources": sources, "fact_count": len(sources), "filing_count": 1}
-    citations = [
-        _cite(marker, company, "10-Q", "Income statement (XBRL fact)", note)
-        for marker, note in (("F1", f"revenue {latest}"), ("F2", f"revenue {prior}"),
-                             ("F3", f"net income {latest}"), ("F5", f"diluted EPS {latest}"))
-    ] + [
-        _cite(marker, company, "derived", "computed from the cells above", note)
-        for marker, note in (("D1", f"gross margin {latest}"), ("D2", f"gross margin {prior}"),
-                             ("D3", "revenue growth, year over year"))
-    ]
-    return text, report, citations
+def _report_statement(question: str) -> str:
+    if re.search(r"\bbalance\s+sheet\b", question, re.I):
+        return "balance"
+    if re.search(r"\bcash[ -]+flow|\bcash generation\b", question, re.I):
+        return "cash_flow"
+    return "income"
+
+
+def _report_source(company: Company, entry: dict) -> dict:
+    cell, period = entry["cell"], entry["period"]
+    return {"evidence_id": cell["evidence_id"], "key": entry["line"], "label": entry["label"],
+        "statement": entry["statement"], "period_label": period["label"], "period_key": period["key"],
+        "value": cell["value"], "unit": entry["unit"], "concept": cell["concept"],
+        "start": cell["start"] or None, "end": cell["end"], "derived": False,
+        "form": "SYNTHETIC", "filed": None, "accession": None, "url": None,
+        "ticker": company.ticker, "company": company.name, "is_synthetic": True}
+
+
+def _report_rows(scope: dict, index: dict, latest: str, prior: str, derived: list[dict]) -> list[dict]:
+    rows = []
+    for key in scope["keys"]:
+        current, previous = index.get((key, latest)), index.get((key, prior))
+        if current is None:
+            continue
+        def summary(source):
+            return {name: source[name] for name in ("value", "unit", "period_label", "evidence_id")} if source else None
+        change = None
+        if previous is not None and (previous["value"] != 0 or current["unit"] == "ratio"):
+            points = current["unit"] == "ratio"
+            value = ((current["value"] - previous["value"]) * 100 if points
+                else (current["value"] - previous["value"]) / abs(previous["value"]))
+            identifier = f"D{max((int(fact['evidence_id'][1:]) for fact in derived), default=0) + 1}"
+            inputs = [current["evidence_id"], previous["evidence_id"]]
+            formula = f"({inputs[0]} − {inputs[1]}) × 100" if points else f"({inputs[0]} − {inputs[1]}) ÷ abs({inputs[1]})"
+            change = {"value": value, "unit": "pp" if points else "ratio", "evidence_id": identifier}
+            derived.append({**change, "key": key + "_report_change", "label": current["label"] + " year-over-year change",
+                "period_label": latest, "period_key": current["period_key"], "end": current["end"],
+                "start": current.get("start"), "derived": True, "op": "pp_change" if points else "growth",
+                "inputs": inputs, "formula": formula, "params": {}})
+        rows.append({"key": key, "label": current["label"].capitalize() if current["label"].islower() else current["label"],
+            "latest": summary(current), "prior": summary(previous), "change": change})
+    return rows
+
+
+def _report_citations(company: Company, evidence: dict[str, dict], roots: set[str]) -> tuple[list[dict], list[dict]]:
+    # Keep every transitive input, including prior periods and intermediate
+    # calculations. Unused analytical facts do not inflate the demo response.
+    required = set()
+    def include(identifier):
+        if identifier in required:
+            return
+        node = evidence[identifier]
+        required.add(identifier)
+        for child in node.get("inputs", []):
+            include(child)
+    for root in roots:
+        include(root)
+    citations, sources = [], []
+    for identifier, node in evidence.items():
+        if identifier not in required:
+            continue
+        derived = node.get("derived", False)
+        span = {"kind": "derived_fact" if derived else "structured_fact", "value": node["value"], "unit": node["unit"],
+            "period_start": node.get("start"), "period_end": node["end"],
+            "start_date": node.get("start"), "end_date": node["end"]}
+        if derived:
+            span.update({"formula": node["formula"], "inputs": node["inputs"], "op": node["op"], "params": node.get("params", {})})
+        else:
+            span["concept"] = node["concept"]
+            sources.append(node)
+        citations.append({**node, "n": identifier, "ticker": company.ticker, "company": company.name,
+            "is_synthetic": True, "url": None, "source_url": None, "accession": None, "form": "SYNTHETIC",
+            "header": f"Synthetic {'calculation' if derived else 'input'} · {node['label']} · {node['period_label']}",
+            "snippet": f"Synthetic example: {node['label']} = {node['value']} {node['unit']} for {node['period_label']}. Not an SEC-filed figure.",
+            "period_start": node.get("start"), "period_end": node["end"], "evidence_span": span})
+    return citations, sources
+
+
+def _report_text(company: Company, scope: dict, rows: list[dict]) -> str:
+    from fa.present.report_text import format_value
+    lines = [scope["title"] + ":", f"Synthetic {scope['title'].lower()} example for {company.name.rstrip('.')}.", "", "Year-over-year comparison:"]
+    for row in rows:
+        current, prior, change = row["latest"], row["prior"], row["change"]
+        line = f"{row['label']}: {format_value(current['value'], current['unit'])} in {current['period_label']} [{current['evidence_id']}]"
+        if prior:
+            line += f", compared with {format_value(prior['value'], prior['unit'])} in {prior['period_label']} [{prior['evidence_id']}]"
+        line += "."
+        if change:
+            magnitude = abs(change["value"]) * (100 if change["unit"] == "ratio" else 1)
+            unit = "%" if change["unit"] == "ratio" else " percentage points"
+            direction = "increase" if change["value"] > 0 else "decrease" if change["value"] < 0 else "change"
+            line += f" Year-over-year {direction}: {magnitude:.1f}{unit} [{change['evidence_id']}]."
+        lines.append(line)
+    return "\n".join(lines + ["", "Data notes:", _REPORT_NOTE])
+
+
+def _analysis_report(company: Company, question: str) -> tuple[str, dict, list[dict]]:
+    """Statement-specific synthetic reports using the same books as Financials."""
+    from fa import analytics, demo_financials, statements
+    statement = _report_statement(question)
+    scope = _REPORT_SCOPES[statement]
+    horizon = statements.Horizon(quarters=8, years=0)
+    tables = demo_financials.built_statements(company.ticker, horizon)
+    sources = [_report_source(company, entry) for entry in statements.number_cells(tables)]
+    computed = analytics.analyze(tables)
+    evidence = {source["evidence_id"]: source for source in sources}
+    evidence.update({fact["evidence_id"]: fact for fact in computed.derived})
+    index = {(source["key"], source["period_label"]): source for source in evidence.values()}
+    periods = [period["label"] for period in tables[statement]["periods"]]
+    latest, prior = periods[-1], analytics.year_ago_label(periods[-1])
+    rows = _report_rows(scope, index, latest, prior, computed.derived)
+    evidence.update({fact["evidence_id"]: fact for fact in computed.derived})
+    roots = {cell["evidence_id"] for row in rows for cell in (row["latest"], row["prior"], row["change"]) if cell}
+    charts = {key: computed.series[key] for key in scope["charts"] if key in computed.series}
+    for chart in charts.values():
+        for line in chart["lines"]:
+            identifiers = [index.get((line["key"], period), {}).get("evidence_id") for period in chart["periods"]]
+            line["evidence_ids"] = identifiers
+            roots.update(identifier for identifier in identifiers if identifier)
+    citations, retained_sources = _report_citations(company, evidence, roots)
+    report = {"company": company.name, "ticker": company.ticker, "statements": [statement], "is_synthetic": True,
+        "horizon": {"quarters": 8, "years": 0}, "periods": periods, "latest_label": latest, "headline": rows,
+        "series": charts, "frame": {"key": scope["frame"], "title": scope["title"], "question": question},
+        "headings": [scope["title"], "Year-over-year comparison", "Data notes"], "notes": [_REPORT_NOTE],
+        "sources": retained_sources, "fact_count": len(retained_sources), "filing_count": 0}
+    return _report_text(company, scope, rows), report, citations
 
 
 def answer(question: str) -> dict:
@@ -334,9 +395,9 @@ def answer(question: str) -> dict:
 
     if tickers and _ANALYSIS_RE.search(lowered):
         company = COMPANIES[tickers[0]]
-        text, report, citations = _analysis_report(company)
+        text, report, citations = _analysis_report(company, question)
         return {**result, "route": "analysis", "tier": 1, "citations": citations,
-                "answer": text, "report": report}
+                "answer": text, "report": report, "is_synthetic": True}
 
     if not tickers:
         return {**result, "route": "out_of_scope", "answer": (
