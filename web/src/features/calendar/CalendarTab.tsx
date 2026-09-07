@@ -28,6 +28,7 @@ const signed = (value: number) => `${value > 0 ? "+" : ""}${number.format(value 
 function publishedReadingFamily(event: EconomicEvent, synthetic: boolean): ReleaseFamily | null {
   if (synthetic) return null;
   if (event.agency === "DOL" && /(?:jobless|unemployment insurance).*claims/i.test(event.title)) return "jobless_claims";
+  if (event.agency === "University of Michigan" && /^Consumer sentiment\b/i.test(event.title)) return "michigan_sentiment";
   if (event.agency === "BLS") {
     if (/^Consumer Price Index\b/i.test(event.title)) return "cpi";
     if (/^Employment Situation\b/i.test(event.title)) return "employment";

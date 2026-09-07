@@ -24,7 +24,7 @@
 .economic-reading { padding: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; min-width: 0; }
 /* A single policy band uses the available width for its prior source context. */
 .economic-reading:only-child { grid-column: 1 / -1; }
-.economic-reading-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.economic-reading-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
 .economic-reading-heading h4 { margin: 0; font-size: 13px; }
 .economic-reading-heading > strong { font-size: 21px; font-variant-numeric: tabular-nums; }
 .economic-reading p { font-size: 12px; line-height: 1.6; }
@@ -33,6 +33,8 @@
 .economic-reading-excerpt, .economic-release-provenance { font-size: 11px; color: var(--muted); line-height: 1.6; }
 .economic-reading-excerpt summary, .economic-release-provenance summary { cursor: pointer; }
 .economic-release-provenance > summary { padding: 6px 0; }
+.economic-release-provenance code { overflow-wrap: anywhere; }
+.economic-retrieval-cue { display: block; margin-top: 4px; color: var(--muted); }
 .economic-coverage-details { margin-top: 8px; }
 .economic-reading-excerpt pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; color: var(--text); }
 .economic-release-notes { font-size: 11px; color: var(--muted); line-height: 1.6; padding-left: 18px; }
