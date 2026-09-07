@@ -1,18 +1,26 @@
-import type { FormEvent } from "react";
+import { useEffect, type FormEvent } from "react";
 import { useAppStore } from "../../state/store";
 import { useFilingSearch } from "./queries";
 import { openDocument, useSearchStore, type SearchScope } from "./state";
 import { SourceLink } from "./SourceLink";
 import { PassageActions, searchCitation } from "./PassageActions";
 import { LiteralHighlights, literalQueryTerms } from "./LiteralHighlights";
+import { searchResponseMatches, searchScopeIdentity } from "./searchScope";
 import "./documents.css";
 
 export function SearchTab() {
   const { ticker, watchlist } = useAppStore();
-  const { text, query, scope, form, item, offset } = useSearchStore();
+  const { text, query, scope, form, item, offset: savedOffset, scopeIdentity } = useSearchStore();
   const tickers = scope === "all" ? null : scope === "watchlist" ? watchlist : [ticker];
+  const currentScope = searchScopeIdentity(scope, tickers);
+  // Apply the reset before querying or rendering: an effect alone would issue
+  // one request for the new company at the old company's page offset.
+  const offset = scopeIdentity === currentScope ? savedOffset : 0;
+  useEffect(() => {
+    if (scopeIdentity !== currentScope) useSearchStore.setState({ scopeIdentity: currentScope, offset: 0 });
+  }, [currentScope, scopeIdentity]);
   const search = useFilingSearch(query, tickers, form, item, offset);
-  const data = search.isError ? undefined : search.data;
+  const data = !search.isError && search.data && searchResponseMatches(search.data, query, tickers, form, item, offset) ? search.data : undefined;
   const submit = (event: FormEvent) => {
     event.preventDefault();
     useSearchStore.setState({ query: text.trim(), offset: 0 });
@@ -44,5 +52,6 @@ export function SearchTab() {
         </article>)}</div>
         {(offset > 0 || data.has_more) && <div className="document-controls pagination"><button disabled={!offset} onClick={() => useSearchStore.setState({ offset: Math.max(0, offset - data.limit) })}>Previous results</button><span>Results {offset + (data.results.length ? 1 : 0)}–{offset + data.results.length}</span><button disabled={!data.has_more} onClick={() => useSearchStore.setState({ offset: offset + data.limit })}>Next results</button></div>}
       </>}
+    {query && !search.isLoading && !search.isError && !data && <p role="status">Waiting for results matching this search. <button type="button" onClick={() => void search.refetch()}>Retry current search</button></p>}
   </div>;
 }

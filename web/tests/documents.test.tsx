@@ -36,7 +36,7 @@ beforeEach(() => {
   useDocumentFindStore.setState({ searches: {} });
   mocks.find.mockReturnValue(ready(undefined));
   mocks.document.mockReturnValue(ready(documentData));
-  mocks.search.mockReturnValue(ready(searchData));
+  mocks.search.mockImplementation((query, tickers, form, item, offset) => ready({ ...searchData, query, tickers, form: form || null, item: item || null, offset }));
   HTMLElement.prototype.scrollIntoView = vi.fn();
 });
 afterEach(cleanup);

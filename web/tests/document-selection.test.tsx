@@ -140,6 +140,9 @@ describe("literal Search highlighting", () => {
     expect(literalQueryTerms('tariffs OR costs -excluded -"supply chain"')).toEqual(["tariffs", "costs"]);
   });
   it("highlights the submitted query while an unsubmitted edit leaves results and source snapshots intact", () => {
+    // This search result belongs to the active company; Reader tests above
+    // intentionally keep a different company selected beside an exact source.
+    useAppStore.setState({ ticker: "AAPL" });
     const hit = { filing, section_label: "1A", section_title: "Risk factors", chunk_id: 80, anchor: "chunk-80", snippet: "Tariffs may raise costs.", score: 1 };
     const result: FilingSearchOut = { results: [hit], query: "tariffs", tickers: ["AAPL"], form: "", item: "", offset: 0, limit: 20, has_more: false, source: "filing_chunks", is_synthetic: false, availability: "healthy", message: "" };
     mocks.search.mockReturnValue(ready(result)); useSearchStore.setState({ text: "tariffs", query: "tariffs", scope: "company", form: "", item: "", offset: 0 });

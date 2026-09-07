@@ -67,5 +67,5 @@ export function openDocument(target: DocumentTarget): void {
 
 export type SearchScope = "company" | "watchlist" | "all";
 export const useSearchStore = create<{
-  text: string; query: string; scope: SearchScope; form: string; item: string; offset: number;
-}>()(() => ({ text: "", query: "", scope: "company", form: "", item: "", offset: 0 }));
+  text: string; query: string; scope: SearchScope; form: string; item: string; offset: number; scopeIdentity: string | null;
+}>()(() => ({ text: "", query: "", scope: "company", form: "", item: "", offset: 0, scopeIdentity: null }));
