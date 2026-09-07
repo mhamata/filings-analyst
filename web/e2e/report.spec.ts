@@ -20,7 +20,11 @@ test("a statement analysis shows the headline table, a derived tag and charts", 
   await expect(chart).toBeVisible();
   await expect(chart.locator("svg").first()).toBeVisible();
 
-  await table.getByRole("button", { name: "Go to source F1", exact: true }).click();
+  // Source numbering follows the complete books; bind the selected revenue
+  // cell instead of assuming that the first source is the latest quarter.
+  const source = table.getByRole("row").filter({ has: page.getByRole("cell", { name: "Revenue", exact: true }) }).getByRole("button", { name: /^Go to source F/ }).first();
+  const marker = (await source.getAttribute("aria-label"))!.replace("Go to source ", "");
+  await source.click();
   await expect(evidenceTab(page)).toHaveAttribute("aria-selected", "true");
-  await expect(evidencePane(page)).toContainText("Binding · [F1]");
+  await expect(evidencePane(page)).toContainText(`Binding · [${marker}]`);
 });

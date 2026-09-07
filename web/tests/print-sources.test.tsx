@@ -35,12 +35,19 @@ it("prints full passage text, exact zeroes, formulas and source identities", () 
 });
 
 it("supplements sparse demo facts and includes headline cells omitted from narrative citations", () => {
-  const references = printReferences(demo.citations, demo.report);
-  expect(references.filter((entry) => entry.citation.n === "F1")).toHaveLength(1);
-  expect(references.find((entry) => entry.citation.n === "F1")?.citation).toMatchObject({ value: 96500000000, unit: "USD", form: "SYNTHETIC FIXTURE" });
-  render(<PrintSources citations={demo.citations} report={demo.report} synthetic />);
-  expect(screen.getByText("[F4] Net income").parentElement).toHaveTextContent("Exact value: 24600000000 USD");
-  expect(screen.getByText("[F6] Diluted EPS").parentElement).toHaveTextContent("Exact value: 1.61 USD/shares");
+  // Construct omissions explicitly now that the actual demo has complete sources.
+  const sample = structuredClone(demo.report!);
+  const revenue = sample.headline!.find((row) => row.key === "revenue")!.latest!;
+  const net = sample.headline!.find((row) => row.key === "net_income")!.prior!;
+  const eps = sample.headline!.find((row) => row.key === "eps_diluted")!.prior!;
+  sample.sources = sample.sources?.filter((row) => ![net.evidence_id, eps.evidence_id].includes(row.evidence_id));
+  const sparse = [{ n: revenue.evidence_id!, ticker: "AAPL", form: "SYNTHETIC" }];
+  const references = printReferences(sparse, sample);
+  expect(references.filter((entry) => entry.citation.n === revenue.evidence_id)).toHaveLength(1);
+  expect(references.find((entry) => entry.citation.n === revenue.evidence_id)?.citation).toMatchObject({ value: revenue.value, unit: "USD", form: "SYNTHETIC" });
+  render(<PrintSources citations={sparse} report={sample} synthetic />);
+  expect(screen.getByText(`[${net.evidence_id}] Net income`).parentElement).toHaveTextContent(`Exact value: ${net.value} USD`);
+  expect(screen.getByText(`[${eps.evidence_id}] Diluted EPS`).parentElement).toHaveTextContent(`Exact value: ${eps.value} USD/shares`);
 });
 
 it("keeps zero and the exact source period when supplementing a compatible source", () => {

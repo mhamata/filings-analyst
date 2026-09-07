@@ -61,10 +61,12 @@ def test_a_demo_narrative_answer_lists_three_fixture_cards():
 
 
 def test_a_demo_report_keeps_its_cards_and_titles():
-    presentation = build(_demo("Analyze Apple's income statement and create an analyst report"))
+    result = _demo("Analyze Apple's income statement and create an analyst report")
+    presentation = build(result)
     assert presentation["badge"] == {"label": "STATEMENT ANALYSIS", "tone": "analysis"}
     assert presentation["sources_hide_facts"] is False
-    assert [card["n"] for card in presentation["citations"]] == ["F1", "F2", "F3", "F5", "D1", "D2", "D3"]
+    # The full sample books replaced the seven incomplete placeholder cards.
+    assert {card["n"] for card in presentation["citations"]} == {str(citation["n"]) for citation in result["citations"]}
     report = presentation["report"]
     assert report["headline_title"] == "Headline · Q2 2026 vs Q2 2025"
     assert list(report["chart_titles"]) == ["income", "margins"]

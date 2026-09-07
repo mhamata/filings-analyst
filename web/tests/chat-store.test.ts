@@ -329,22 +329,25 @@ describe("chat store", () => {
   });
 
   it("opens a report cell the narrative never cited, asks the pane to take focus, and refuses an id no cell carries", async () => {
-    const { result, presentation } = fixtureCase("demo analysis report");
+    const { result, presentation } = structuredClone(fixtureCase("demo analysis report"));
+    const identifier = result.report!.headline!.find((row) => row.key === "net_income")!.prior!.evidence_id!;
+    // Keep an explicit incomplete-source case now that the demo graph is complete.
+    result.citations = result.citations.filter((citation) => String(citation.n) !== identifier);
+    result.report!.sources = result.report!.sources?.filter((row) => row.evidence_id !== identifier);
     streamMock.mockImplementation(async function* () {
       yield { event: "done", data: { ...result, presentation } };
     });
     await useChatStore.getState().ask("q");
     const message = assistant();
-    // F4 is the year-ago net income: neither a citation of the answer nor a facts row.
-    expect(result.citations.some((citation) => String(citation.n) === "F4")).toBe(false);
-    expect(result.report?.sources?.some((row) => row.evidence_id === "F4")).toBe(false);
+    expect(result.citations.some((citation) => String(citation.n) === identifier)).toBe(false);
+    expect(result.report?.sources?.some((row) => row.evidence_id === identifier)).toBe(false);
 
-    useChatStore.getState().openEvidence(message.id, "F4");
-    expect(useChatStore.getState()).toMatchObject({ evidence: { answerId: message.id, n: "F4" }, etab: "evidence", evidenceFocusPending: true });
+    useChatStore.getState().openEvidence(message.id, identifier);
+    expect(useChatStore.getState()).toMatchObject({ evidence: { answerId: message.id, n: identifier }, etab: "evidence", evidenceFocusPending: true });
     useChatStore.getState().consumeEvidenceFocus();
     expect(useChatStore.getState().evidenceFocusPending).toBe(false);
 
-    useChatStore.getState().openEvidence(message.id, "F99");
-    expect(useChatStore.getState()).toMatchObject({ evidence: { answerId: message.id, n: "F4" }, evidenceFocusPending: false });
+    useChatStore.getState().openEvidence(message.id, "F999999");
+    expect(useChatStore.getState()).toMatchObject({ evidence: { answerId: message.id, n: identifier }, evidenceFocusPending: false });
   });
 });

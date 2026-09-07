@@ -283,14 +283,15 @@ describe("evidence pane", () => {
   });
 
   it("uses the facts table as the navigator when the answer carries a report", () => {
-    seed(["demo", demoReport()]);
+    const result = demoReport();
+    seed(["demo", result]);
     render(<EvidencePane />);
     act(() => useChatStore.getState().openEvidence("demo", "F1"));
     const facts = screen.getByTestId("facts");
     expect(facts).toHaveAttribute("open");
-    expect(within(facts).getByText("Facts used · 3 statement cells")).toBeInTheDocument();
+    expect(within(facts).getByText(`Facts used · ${result.report!.sources!.length} statement cells`)).toBeInTheDocument();
     const rows = within(facts).getAllByRole("row").slice(1);
-    expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual(["F1", "F2", "F3"]);
+    expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual(result.report!.sources!.map((source) => source.evidence_id));
     expect(rows[0]).toHaveClass("hl");
     expect(rows[0]).toHaveAttribute("aria-current", "true");
     // The navigator carries no anchors: those belong to the answer card's table.

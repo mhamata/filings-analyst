@@ -11,7 +11,7 @@ from api import runtime
 from api.main import create_app
 from api.routes.grid import router
 from api.services import changes, financials, grid
-from fa import statements
+from fa import demo_data, statements
 
 
 @pytest.fixture
@@ -34,13 +34,13 @@ def test_empty_grid_does_not_expand_to_all_companies_or_load_data(grid_client, m
     assert grid_client.get("/api/grid").json()["rows"] == []
 
 
-def test_demo_grid_labels_synthetic_data_and_keeps_missing_figures_missing(grid_client):
+def test_demo_grid_uses_the_shared_sample_margin_and_balance_figures(grid_client):
     result = grid_client.get("/api/grid", params={"tickers": "AAPL"}).json()
     row = result["rows"][0]
 
     assert (result["is_synthetic"], _cell(row, "revenue")["status"], _cell(row, "gross_margin")["value"],
             _cell(row, "net_cash_debt")["status"], _cell(row, "added_risk")["kind"]) == (
-        True, "available", None, "unavailable", "passage")
+        True, "available", demo_data.overview("AAPL")["gross_margin"], "available", "passage")
 
 
 def test_symbol_normalization_preserves_watchlist_order_and_removes_duplicates(grid_client):
