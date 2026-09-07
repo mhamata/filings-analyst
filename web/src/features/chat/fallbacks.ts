@@ -111,8 +111,12 @@ function fallbackCitation(citation: Citation): PresentationCitation {
   const company = citation.company || "Company unavailable";
   const ticker = citation.ticker || "Ticker unavailable";
   const form = citation.form || "Form unavailable";
-  const period = citation.period_label || citation.period_end || citation.period || "";
-  const meta = [form, period ? `period ended ${period}` : "", citation.section || ""].filter(Boolean).join(" · ");
+  // Source dates take precedence over short fiscal labels. Derived trailing
+  // values retain the complete window supplied with their formula inputs.
+  const period = citation.period_end || citation.period_label || citation.period || "";
+  const start = citation.evidence_span?.start_date;
+  const periodText = typeof start === "string" && start && citation.period_end ? `period ${start} to ${citation.period_end}` : period ? `period ended ${period}` : "";
+  const meta = [form, periodText, citation.section || ""].filter(Boolean).join(" · ");
   return {
     n,
     kind: citationKind(n),

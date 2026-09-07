@@ -168,6 +168,14 @@ describe("evidence copy", () => {
     expect(highlight("Nothing here.", "missing")).toBeNull();
   });
 
+  it("keeps the full trailing-year dates when a shorter fiscal label is also supplied", () => {
+    const presentation = fallbackPresentation({ route: "narrative", tickers: ["AAPL"], citations: [{
+      n: "D1", ticker: "AAPL", company: "Apple", form: "derived", period_label: "Q3 2026", period_end: "2026-06-27",
+      evidence_span: { kind: "derived_fact", start_date: "2025-06-29", period_end: "2026-06-27" },
+    }] });
+    expect(presentation.citations[0].meta).toBe("derived · period 2025-06-29 to 2026-06-27");
+  });
+
   it("spells the filing out for a compact card on the clipboard, with its section and accession", () => {
     const cards = passages().presentation?.citations ?? [];
     expect(copyIdentity(cards[0])).toBe("Robinhood Markets, Inc. (HOOD) · 10-Q · 10-Q · period ended 2026-06-30 · 1A: Risk Factors · Filed 2026-08-05 · Accession 0001783879-26-000041");
