@@ -120,16 +120,34 @@ def create_app() -> FastAPI:
 
     app.openapi = openapi_with_event_streams  # type: ignore[method-assign]
 
-    index = STATIC_DIR / "index.html"
+    # Normalize the configured root once; relative WEB_DIST values otherwise
+    # cannot match the absolute parents used by the file containment check.
+    static_root = STATIC_DIR.resolve()
+    index = static_root / "index.html"
     if index.is_file():
-        assets = STATIC_DIR / "assets"
+        assets = static_root / "assets"
         if assets.is_dir():
             app.mount("/assets", StaticFiles(directory=assets), name="assets")
 
         @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str) -> FileResponse:
-            candidate = STATIC_DIR / path
-            if path and candidate.is_file() and STATIC_DIR in candidate.resolve().parents:
+            # History fallback belongs to browser pages. Unknown API paths
+            # must keep a JSON failure instead of masquerading as healthy HTML.
+            if path == "api" or path.startswith("api/"):
+                raise StarletteHTTPException(404, detail={"error": {
+                    "code": "not_found", "message": "API route not found."}})
+            try:
+                candidate = (static_root / path).resolve(strict=True)
+                within_root = static_root in candidate.parents and candidate.is_file()
+            except FileNotFoundError:
+                # A browser history URL normally has no physical file.
+                return FileResponse(index)
+            except (ValueError, OSError, RuntimeError):
+                # Invalid filenames and symlink loops are missing resources,
+                # not server errors; never echo the requested filesystem path.
+                raise StarletteHTTPException(404, detail={"error": {
+                    "code": "not_found", "message": "Resource not found."}}) from None
+            if path and within_root:
                 return FileResponse(candidate)
             return FileResponse(index)
 
