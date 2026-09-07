@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GridCell, GridOut } from "../src/features/grid/models";
 
@@ -10,6 +10,7 @@ import { gridValue } from "../src/features/grid/models";
 import { useAppStore } from "../src/state/store";
 import { useChatStore } from "../src/state/chat";
 import { useEvidenceStore } from "../src/state/evidence";
+import { useGridSelection } from "../src/features/grid/state";
 
 const cell: GridCell = {
   key: "revenue", label: "Revenue, latest quarter", status: "available", kind: "filed", value: 0,
@@ -24,6 +25,7 @@ const data: GridOut = { tickers: ["AAPL"], columns: [{ key: "revenue", label: "R
 const ready = (value: GridOut = data) => ({ data: value, isLoading: false, isError: false, error: null, refetch: vi.fn() });
 
 beforeEach(() => {
+  useGridSelection.setState({ selected: null });
   useChatStore.getState().reset(); useEvidenceStore.setState({ bundle: null });
   useAppStore.setState({ ticker: "MSFT", watchlist: ["AAPL"] }); mocks.grid.mockReturnValue(ready());
 });
@@ -46,10 +48,68 @@ describe("Verified Grid", () => {
     expect(mocks.grid).toHaveBeenLastCalledWith([]);
     expect(screen.getByRole("button", { name: "Export grid CSV" })).toBeDisabled();
   });
-  it("explicitly shows which first five watchlist companies are included", () => {
+  it("starts with five watched companies and offers the full watchlist for comparison", () => {
     useAppStore.setState({ watchlist: ["AAPL", "MSFT", "NVDA", "TSLA", "HOOD", "AMZN"] }); render(<GridTab />);
     expect(mocks.grid).toHaveBeenLastCalledWith(["AAPL", "MSFT", "NVDA", "TSLA", "HOOD"]);
-    expect(screen.getByText(/Showing the first 5 of 6 watchlist companies/)).toBeVisible();
+    expect(screen.getByText(/Comparing 5 of 6 watchlist companies/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Choose companies" }));
+    expect(screen.getByRole("checkbox", { name: "Include AMZN" })).toBeVisible();
+  });
+  it("loads a company beyond the first five only after applying the comparison", () => {
+    const watchlist = ["AAPL", "MSFT", "NVDA", "TSLA", "HOOD", "AMZN"];
+    useAppStore.setState({ watchlist }); render(<GridTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Choose companies" }));
+    expect(screen.getByRole("checkbox", { name: "Include AMZN" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Include AAPL" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Include AMZN" }));
+    expect(mocks.grid).toHaveBeenLastCalledWith(watchlist.slice(0, 5));
+    fireEvent.click(screen.getByRole("button", { name: "Apply comparison" }));
+    expect(mocks.grid).toHaveBeenLastCalledWith(watchlist.slice(1));
+    expect(useAppStore.getState().watchlist).toEqual(watchlist);
+    expect(screen.getByRole("button", { name: "Choose companies" })).toHaveFocus();
+  });
+  it("cancelling a draft keeps the current comparison and source cells", () => {
+    render(<GridTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Choose companies" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(mocks.grid).toHaveBeenLastCalledWith(["AAPL"]);
+    expect(screen.getByRole("button", { name: "Open AAPL Revenue, latest quarter source" })).toBeVisible();
+  });
+  it("keeps chosen companies when returning from another workspace", () => {
+    useAppStore.setState({ watchlist: ["AAPL", "MSFT"] });
+    const view = render(<GridTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Choose companies" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Include AAPL" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply comparison" }));
+    view.unmount(); render(<GridTab />);
+    expect(mocks.grid).toHaveBeenLastCalledWith(["MSFT"]);
+  });
+  it("an intentionally empty comparison never silently selects companies or enables export", () => {
+    render(<GridTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Choose companies" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply comparison" }));
+    expect(mocks.grid).toHaveBeenLastCalledWith([]);
+    expect(screen.getByText(/No companies selected/)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Export grid CSV" })).toBeDisabled();
+  });
+  it("does not expose old source cells or export while a new selection is loading", () => {
+    useAppStore.setState({ watchlist: ["AAPL", "MSFT"] }); render(<GridTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Choose companies" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Include AAPL" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply comparison" }));
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Export grid CSV" })).toBeDisabled();
+  });
+  it("removing a watched company while choosing frees its place and excludes it from the request", () => {
+    useAppStore.setState({ watchlist: ["AAPL", "MSFT", "NVDA", "TSLA", "HOOD", "AMZN"] }); render(<GridTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Choose companies" }));
+    act(() => useAppStore.getState().unwatch("AAPL"));
+    expect(screen.getByRole("checkbox", { name: "Include AMZN" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Include AMZN" }));
+    fireEvent.click(screen.getByRole("button", { name: "Apply comparison" }));
+    expect(mocks.grid).toHaveBeenLastCalledWith(["MSFT", "NVDA", "TSLA", "HOOD", "AMZN"]);
   });
   it("does not show a cached grid for a different watchlist", () => {
     useAppStore.setState({ watchlist: ["MSFT"] }); render(<GridTab />);

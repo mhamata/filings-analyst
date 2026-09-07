@@ -7,6 +7,9 @@ import { useHeadlineBookmarks } from "../activity/bookmarks";
 import { DEFAULT_CHART_SETTINGS, useChartSettings } from "../charts/state";
 import { DEFAULT_CALENDAR_VIEW, useCalendarView } from "../calendar/viewState";
 import { useDocumentFindStore } from "../documents/state";
+import { DEFAULT_FINANCIAL_VIEW, useFinancialView } from "../financials/state";
+import { useGridSelection } from "../grid/state";
+import { useDisclosureNavigation } from "../company-disclosures/state";
 
 function protectedConversation(state: ReturnType<typeof useChatStore.getState>): boolean {
   return Boolean(state.heldQuestion || state.heldOptions || state.setupNotice || state.setupCode
@@ -30,6 +33,9 @@ export function resetDemoWorkspace(): boolean {
     useChartSettings.setState(structuredClone(DEFAULT_CHART_SETTINGS));
     useCalendarView.setState({ ...DEFAULT_CALENDAR_VIEW });
     useDocumentFindStore.getState().clearSynthetic();
+    useDisclosureNavigation.getState().clearSynthetic();
+    useFinancialView.setState({ ...DEFAULT_FINANCIAL_VIEW });
+    useGridSelection.setState({ selected: null });
     return true;
   } catch {
     // A blocked preference write must not be reported as a fully saved reset.
@@ -52,7 +58,7 @@ export function DemoReset() {
     <h3>Demo workspace</h3>
     {review ? <>
       <p>Reset the following in this browser:</p>
-      <ul><li>The five default watched companies, appearance and chart/calendar controls.</li><li>{pins} synthetic evidence pins, {answers} synthetic saved answers and {bookmarks} synthetic headline bookmarks.</li><li>Saved Find searches in synthetic demo filings.</li><li>{mixedConversation ? "Keep the current conversation and any pending question." : "Clear the current demo conversation."}</li></ul>
+      <ul><li>The five default watched companies, appearance and chart/calendar controls.</li><li>Financial statement display controls and Grid company choices.</li><li>{pins} synthetic evidence pins, {answers} synthetic saved answers and {bookmarks} synthetic headline bookmarks.</li><li>Saved Find searches and historical disclosure selections in synthetic demo filings.</li><li>{mixedConversation ? "Keep the current conversation and any pending question." : "Clear the current demo conversation."}</li></ul>
       <p className="hint">Personal notes, live saved research, alert rules, saved calendar events and your API key are kept. Appearance and watchlist preferences are shared by this browser's workspace modes. Your question allowance is unchanged.</p>
       <button type="button" disabled={streaming} onClick={() => { setSaveFailed(!resetDemoWorkspace()); setReview(false); setDone(true); }}>Confirm demo reset</button>{" "}<button type="button" onClick={() => setReview(false)}>Cancel reset</button>
     </> : <button type="button" disabled={streaming} onClick={() => { setReview(true); setDone(false); }}>Reset demo data</button>}

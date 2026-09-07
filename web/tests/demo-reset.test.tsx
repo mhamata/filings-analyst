@@ -11,6 +11,9 @@ import { useHeadlineBookmarks } from "../src/features/activity/bookmarks";
 import type { NewsItem } from "../src/features/activity/models";
 import { useSavedEvents } from "../src/features/calendar/savedEvents";
 import { useDocumentFindStore, useDocumentStore } from "../src/features/documents/state";
+import { DEFAULT_FINANCIAL_VIEW, useFinancialView } from "../src/features/financials/state";
+import { useGridSelection } from "../src/features/grid/state";
+import { disclosureScopeKey, emptyDisclosureNavigation, useDisclosureNavigation } from "../src/features/company-disclosures/state";
 
 beforeEach(() => {
   localStorage.clear(); useResearchStore.getState().hydrate(); useHeadlineBookmarks.getState().hydrate();
@@ -46,6 +49,30 @@ it("restores the reviewed defaults while preserving credentials and question all
   fireEvent.click(screen.getByRole("button", { name: "Reset demo data" }));
   fireEvent.click(screen.getByRole("button", { name: "Confirm demo reset" }));
   expect([useAppStore.getState().watchlist, useChatStore.getState().questionsAsked, useSettingsStore.getState().apiKey]).toEqual([DEFAULT_WORKSPACE_PREFERENCES.watchlist, 7, "sk-test-placeholder-not-a-real-key"]);
+});
+it("reviews statement and Grid controls before clearing those presentation choices", () => {
+  useFinancialView.setState({ kind: "balance", periodKind: "annual", scale: "raw" });
+  useGridSelection.setState({ selected: ["F"] });
+  render(<SettingsDrawer open isDemo onClose={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Reset demo data" }));
+  expect(screen.getByText("Financial statement display controls and Grid company choices.")).toBeVisible();
+  expect(useGridSelection.getState().selected).toEqual(["F"]);
+  fireEvent.click(screen.getByRole("button", { name: "Confirm demo reset" }));
+  expect(useFinancialView.getState()).toEqual(DEFAULT_FINANCIAL_VIEW);
+  expect(useGridSelection.getState().selected).toBeNull();
+});
+it("clears only synthetic historical disclosure choices after the reviewed reset", () => {
+  const liveKey = disclosureScopeKey({ ticker: "AAPL", is_synthetic: false });
+  const demoKey = disclosureScopeKey({ ticker: "AAPL", is_synthetic: true });
+  useDisclosureNavigation.setState({ views: {
+    [liveKey]: { ...emptyDisclosureNavigation, accession: "exact-live-annual" },
+    [demoKey]: { ...emptyDisclosureNavigation, accession: "demo-annual" },
+  } });
+  render(<SettingsDrawer open isDemo onClose={() => {}} />);
+  fireEvent.click(screen.getByRole("button", { name: "Reset demo data" }));
+  expect(screen.getByText(/historical disclosure selections in synthetic demo filings/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Confirm demo reset" }));
+  expect(useDisclosureNavigation.getState().views).toEqual({ [liveKey]: { ...emptyDisclosureNavigation, accession: "exact-live-annual" } });
 });
 it("removes only synthetic saved sources and keeps personal notes and calendar bookmarks", () => {
   const root = { n: "F1", ticker: "AAPL", value: 10, unit: "USD" };

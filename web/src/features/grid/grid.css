@@ -21,4 +21,14 @@
 .grid-missing { background: var(--panel-soft); }
 .grid-missing strong { color: var(--amber); font-size: 11px; font-weight: 500; }
 .grid-empty { padding: 22px 12px; color: var(--muted); line-height: 1.7; }
+.grid-selection { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 12px; }
+.grid-selection .grid-note { margin: 0; }
+.grid-picker { border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; background: var(--panel-soft); }
+.grid-picker fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.grid-picker legend { color: var(--strong); font-size: 13px; }
+.grid-picker fieldset p { color: var(--muted); font-size: 12px; line-height: 1.7; }
+.grid-picker-options { display: flex; flex-wrap: wrap; gap: 8px; }
+.grid-picker-options label { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 6px; padding: 10px; min-height: 44px; font-size: 12px; }
+.grid-picker-options label:has(input:disabled) { color: var(--muted); }
+.grid-picker-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 960px) { .grid-view { padding: 16px; } .grid-view button { min-height: 44px; } }

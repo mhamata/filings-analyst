@@ -10,6 +10,7 @@ import { CompanyDisclosures } from "../company-disclosures/CompanyDisclosures";
 import { downloadFinancials } from "./export";
 import { financialStatementForView, periodViewLabel, visibleFinancialPeriods, statementUnit, statementValue, type FinancialCalculation, type FinancialPeriodView, type FinancialScale, type FinancialStatement, type FinancialsOut, type StatementKind } from "./models";
 import { useFinancials } from "./useFinancials";
+import { useFinancialView } from "./state";
 import "./financials.css";
 
 export interface FinancialsTabProps {
@@ -58,9 +59,10 @@ function StatementTable({ statement, periodKind, scale, lineFilter, availableOnl
 
 function FinancialWorkspace({ data, onOpenEvidence }: FinancialsTabProps & { data: FinancialsOut }) {
   const streaming = useChatStore((state) => state.streaming);
-  const [kind, setKind] = useState<StatementKind | "disclosures">("income");
-  const [periodKind, setPeriodKind] = useState<FinancialPeriodView>("quarter");
-  const [scale, setScale] = useState<FinancialScale>("millions");
+  const { kind, periodKind, scale } = useFinancialView();
+  const setKind = (kind: StatementKind | "disclosures") => useFinancialView.setState({ kind });
+  const setPeriodKind = (periodKind: FinancialPeriodView) => useFinancialView.setState({ periodKind });
+  const setScale = (scale: FinancialScale) => useFinancialView.setState({ scale });
   const [lineFilter, setLineFilter] = useState("");
   const [availableOnly, setAvailableOnly] = useState(false);
   const [allCalculations, setAllCalculations] = useState(false);

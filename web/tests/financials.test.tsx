@@ -1,6 +1,6 @@
 // Source-bearing statement cells, period selection, honest gaps, and exports
 // are useful without starting a model-backed question.
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { financialStatementForView, type FinancialCell, type FinancialLine, type FinancialsOut } from "../src/features/financials/models";
 
@@ -17,6 +17,7 @@ import * as exports from "../src/features/financials/export";
 import { useAppStore } from "../src/state/store";
 import { useChatStore } from "../src/state/chat";
 import { useCompanyView } from "../src/features/console/state";
+import { DEFAULT_FINANCIAL_VIEW, useFinancialView } from "../src/features/financials/state";
 
 const openEvidence = vi.fn();
 
@@ -80,6 +81,7 @@ function withTrailing(data = fixture()): FinancialsOut {
 }
 
 beforeEach(() => {
+  useFinancialView.setState({ ...DEFAULT_FINANCIAL_VIEW });
   useAppStore.setState({ ticker: "AAPL", workTab: "financials" });
   useChatStore.getState().reset();
   useCompanyView.setState({ section: "overview" });
@@ -93,6 +95,29 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("Financials workspace", () => {
+  it("restores statement period and amount choices after visiting another workspace", () => {
+    const view = render(<FinancialsTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Cash flow" }));
+    fireEvent.change(screen.getByRole("combobox", { name: "Period view" }), { target: { value: "annual" } });
+    fireEvent.change(screen.getByRole("combobox", { name: "Amount display" }), { target: { value: "raw" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Filter line items" }), { target: { value: "cash" } });
+    view.unmount(); render(<FinancialsTab />);
+    expect(screen.getByRole("button", { name: "Cash flow" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("combobox", { name: "Period view" })).toHaveValue("annual");
+    expect(screen.getByRole("combobox", { name: "Amount display" })).toHaveValue("raw");
+    expect(screen.getByRole("textbox", { name: "Filter line items" })).toHaveValue("");
+  });
+  it("carries display choices to the next company while clearing the previous source view", () => {
+    const view = render(<FinancialsTab />);
+    fireEvent.click(screen.getByRole("button", { name: /^Revenue, Q2 2026:.*Open source$/ }));
+    expect(screen.getByRole("complementary", { name: "Financial source" })).toBeVisible();
+    fireEvent.change(screen.getByRole("combobox", { name: "Amount display" }), { target: { value: "raw" } });
+    financialQuery.value = { ...financialQuery.value, data: { ...fixture(), ticker: "MSFT", company: "Microsoft example", citations: [] } };
+    act(() => useAppStore.setState({ ticker: "MSFT" })); view.rerender(<FinancialsTab />);
+    expect(screen.getByRole("combobox", { name: "Amount display" })).toHaveValue("raw");
+    expect(screen.queryByRole("complementary", { name: "Financial source" })).not.toBeInTheDocument();
+    expect(useChatStore.getState().questionsAsked).toBe(0);
+  });
   it("runs the selected statement's existing report blueprint with company context", () => {
     const ask = vi.spyOn(useChatStore.getState(), "ask").mockResolvedValue(undefined);
     render(<FinancialsTab />);
