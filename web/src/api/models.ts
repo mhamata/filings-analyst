@@ -68,6 +68,7 @@ export interface OverviewOut {
   gross_margin: number | null;
   gross_margin_pp: number | null;
   metric_provenance?: Record<string, MetricProvenance | null>;
+  metric_unavailable_reasons?: Record<string, string>;
 }
 
 export interface MetricPoint {

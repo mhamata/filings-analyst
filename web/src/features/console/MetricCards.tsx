@@ -33,8 +33,11 @@ export function cardsFor(overview: OverviewOut): Card[] {
       value: margin == null ? "Unavailable" : fmtPct(margin),
       delta: margin == null || overview.gross_margin_pp == null ? "Comparison unavailable" : fmtPoints(overview.gross_margin_pp),
       up: margin == null ? null : direction(overview.gross_margin_pp),
-      // Missing coverage does not establish that the issuer never tagged it.
-      provenance: margin == null ? "Matching gross profit and revenue are unavailable" : source("gross_margin"),
+      // Explain a supplied source limitation only while the value is withheld.
+      // Missing coverage alone does not establish that the issuer never tagged it.
+      provenance: margin == null
+        ? overview.metric_unavailable_reasons?.gross_margin?.trim() || "Matching gross profit and revenue are unavailable"
+        : source("gross_margin"),
     },
   ];
 }
