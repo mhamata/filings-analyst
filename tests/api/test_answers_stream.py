@@ -354,11 +354,17 @@ def test_demo_questions_are_scoped_to_the_console_symbol(demo_client):
 
 
 def test_demo_refunds_by_route_like_live(demo_client):
+    # The demo's advice refusal is the twin of a live out_of_scope refusal:
+    # neither answered anything, so neither costs a question.
     (refused,) = only(ask(demo_client, "Should I buy Apple before earnings?"), "done")
-    assert refused["route"] == "refusal" and refused["charged"] is True
+    assert refused["route"] == "refusal" and refused["charged"] is False
 
     (unknown,) = only(ask(demo_client, "What is the weather like?"), "done")
     assert unknown["route"] == "out_of_scope" and unknown["charged"] is False
+    assert session.quota.asked(_session_id(demo_client)) == 0
+
+    (answered,) = only(ask(demo_client, "What was Apple's revenue last quarter?"), "done")
+    assert answered["charged"] is True
     assert session.quota.asked(_session_id(demo_client)) == 1
 
 
