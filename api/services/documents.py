@@ -315,7 +315,7 @@ def _demo_sources() -> list[tuple[dict, dict, str, list[dict]]]:
             # the section to preserve existing document/chunk identities.
             if form in {"10-K", "10-Q"}:
                 from api.services.disclosure_demo import disclosure_text
-                descriptions.append(("DISCLOSURES", "Synthetic Disclosure History", disclosure_text(period)))
+                descriptions.append(("DISCLOSURES", "Synthetic Disclosure History", disclosure_text(period, ticker=ticker)))
             chunks = []
             pieces = []
             for ordinal, (label, title, body) in enumerate(descriptions):

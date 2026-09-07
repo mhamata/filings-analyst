@@ -48,7 +48,7 @@ def test_demo_tables_are_explicitly_synthetic_and_reader_sources_match(client):
     result = client.get("/api/companies/AAPL/disclosures").json()
     table = result["tables"][0]
     source = client.get(f"/api/documents/AAPL/{table['filing']['accession']}", params={"item": "DISCLOSURES"}).json()
-    assert result["is_synthetic"] and table["bundle"]["is_synthetic"] and any("Example platform" in block["text"] for block in source["blocks"])
+    assert result["is_synthetic"] and table["bundle"]["is_synthetic"] and any("Products |" in block["text"] for block in source["blocks"])
 
 
 def test_an_unknown_demo_company_has_no_invented_history(client):
