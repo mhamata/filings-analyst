@@ -4,6 +4,7 @@ import { create } from "zustand";
 import type { Citation } from "../../api/answers";
 import type { EvidenceBundle } from "../../state/evidence";
 import { normalizeSavedAnswer, type SavedAnswer } from "./answerSnapshot";
+import { conflictingCitationFields } from "../chat/printReferences";
 
 const LEGACY_KEY = "fa-research-v1";
 export const NOTE_PREFIX = "fa-research-note-v2:";
@@ -21,6 +22,14 @@ export { normalizeCitation } from "./citations";
 import { normalizeCitation } from "./citations";
 type JsonObject = Record<string, unknown>;
 const isObject = (value: unknown): value is JsonObject => Boolean(value && typeof value === "object" && !Array.isArray(value));
+
+function normalizePinCitation(value: unknown): Citation | null {
+  const citation = normalizeCitation(value);
+  // A pin must not choose between two supplied values or source identities.
+  // Check the untouched input before span-first normalization can hide that
+  // conflict. Hydration leaves rejected saved records intact for recovery.
+  return citation && !conflictingCitationFields(value as Citation) ? citation : null;
+}
 
 export interface ResearchPin {
   id: string; ticker: string; savedAt: string; rootId: string; bundle: EvidenceBundle;
@@ -49,7 +58,7 @@ function normalizePin(value: unknown): ResearchPin | null {
   if (!isObject(value) || typeof value.id !== "string" || !idPattern.test(value.id) || typeof value.ticker !== "string" || !tickerPattern.test(value.ticker) || typeof value.rootId !== "string" || !idPattern.test(value.rootId) || typeof value.savedAt !== "string" || !Number.isFinite(Date.parse(value.savedAt))) return null;
   const bundle = value.bundle;
   if (!isObject(bundle) || bundle.id !== value.id || bundle.ticker !== value.ticker || typeof bundle.title !== "string" || typeof bundle.is_synthetic !== "boolean" || !Array.isArray(bundle.citations) || !bundle.citations.length || bundle.citations.length > 256) return null;
-  const citations = bundle.citations.map(normalizeCitation);
+  const citations = bundle.citations.map(normalizePinCitation);
   if (citations.some((citation) => citation === null)) return null;
   const valid = citations as Citation[];
   const byId = new Map(valid.map((citation) => [String(citation.n), citation]));
@@ -359,7 +368,7 @@ if (typeof window !== "undefined") window.addEventListener("storage", (event) =>
 });
 
 export function createResearchPin(root: Citation, resolve: (id: string) => Citation | null | undefined, synthetic: boolean): ResearchPin | null {
-  const normalizedRoot = normalizeCitation(root);
+  const normalizedRoot = normalizePinCitation(root);
   if (!normalizedRoot?.ticker) return null;
   const citations: Citation[] = [];
   const seen = new Set<string>();
@@ -369,7 +378,7 @@ export function createResearchPin(root: Citation, resolve: (id: string) => Citat
     if (seen.has(id)) continue;
     if (citations.length >= 256) return null;
     seen.add(id);
-    const citation = id === String(normalizedRoot.n) ? normalizedRoot : normalizeCitation(resolve(id));
+    const citation = id === String(normalizedRoot.n) ? normalizedRoot : normalizePinCitation(resolve(id));
     if (!citation || String(citation.n) !== id) return null;
     citations.push(citation); remaining.push(...(citation.inputs ?? []));
   }

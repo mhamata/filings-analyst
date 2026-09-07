@@ -203,6 +203,30 @@ describe("research persistence", () => {
 });
 
 describe("saved source validation", () => {
+  it("withholds a conflicting saved figure before normalization and leaves its original record untouched", () => {
+    const storage = memoryStorage(), source = pin();
+    source.bundle.citations[0].evidence_span = { kind: "company_fact", value: 20, unit: "USD" };
+    const raw = JSON.stringify({ version: 2, id: source.id, pin: source });
+    storage.setItem(PIN_PREFIX + source.id, raw);
+    storage.setItem(NOTE_PREFIX + "AAPL", noteRecord("AAPL", "My personal notes"));
+    const state = createResearchStore(() => storage).getState();
+    expect([state.pins, state.notes.AAPL, state.storageError, storage.getItem(PIN_PREFIX + source.id)]).toEqual([
+      [], "My personal notes", expect.stringContaining("unreadable and has been left untouched"), raw,
+    ]);
+  });
+  it("does not create a pin by choosing a conflicting root or formula input value", () => {
+    const conflicting = { ...fact(), evidence_span: { kind: "structured_fact", value: 20, unit: "USD" } };
+    const derived: Citation = { n: "D1", ticker: "AAPL", inputs: ["F1"], formula: "F1" };
+    expect([createResearchPin(conflicting, () => null, false), createResearchPin(derived, () => conflicting, false)]).toEqual([null, null]);
+  });
+  it("restores a legitimate span-only zero without treating an absent top-level value as a conflict", () => {
+    const storage = memoryStorage(), source = pin();
+    delete source.bundle.citations[0].value;
+    source.bundle.citations[0].evidence_span = { kind: "company_fact", value: 0, unit: "USD" };
+    storage.setItem(PIN_PREFIX + source.id, JSON.stringify({ version: 2, id: source.id, pin: source }));
+    const state = createResearchStore(() => storage).getState();
+    expect([state.pins[0].bundle.citations[0].value, state.storageError]).toEqual([0, null]);
+  });
   it.each([
     { header: { invalid: true } }, { snippet: [] }, { inputs: {} }, { chunk_ids: ["wrong"] },
     { evidence_span: { inputs: "F1" } }, { evidence_span: { value: "zero" } },

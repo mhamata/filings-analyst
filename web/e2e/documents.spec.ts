@@ -56,7 +56,7 @@ test("company notes and an evidence pin survive reload and reopen the saved sour
   await page.reload();
   await page.getByRole("tab", { name: "Notes & pins", exact: true }).click();
   await expect(page.getByLabel("Notes for AAPL")).toHaveValue("Verify the revenue mix next quarter.");
-  await page.getByRole("button", { name: "Open saved source", exact: true }).click();
+  await page.getByRole("tabpanel", { name: "Notes & pins", exact: true }).getByRole("button", { name: "Open saved source", exact: true }).click();
   await expect(evidence).toContainText("AAPL saved source");
   await expect(evidence).toContainText("Synthetic demo data");
   await expect(page.locator("footer.status")).toContainText("Questions 0 / 40");

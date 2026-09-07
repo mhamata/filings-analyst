@@ -131,7 +131,7 @@ export function answerText(answer: SavedAnswer): string {
 
 /** Only a unique, complete graph can open as evidence. Conflicting records
  * stay readable/copyable in the saved snapshot without choosing a winner. */
-export function savedAnswerEvidence(answer: SavedAnswer, rootId: string): EvidenceBundle | null {
+export function savedAnswerEvidence(answer: Pick<SavedAnswer, "id" | "ticker" | "isSynthetic" | "references">, rootId: string): EvidenceBundle | null {
   const groups = new Map<string, PrintReference[]>();
   for (const entry of answer.references) {
     const id = String(entry.citation.n).toUpperCase(); groups.set(id, [...(groups.get(id) ?? []), entry]);
