@@ -1,0 +1,82 @@
+"""Typed calendar data with provenance separate from filing-database health."""
+from __future__ import annotations
+
+from datetime import date as CalendarDate, datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from api.runtime import Availability
+
+EarningsTime = Literal["Before open", "After close", "Reported", "Time unannounced"]
+EarningsStatus = Literal["confirmed", "expected", "reported"]
+
+
+class EarningsEvent(BaseModel):
+    id: str
+    ticker: str
+    company: str
+    date: CalendarDate
+    time: EarningsTime
+    fiscal_period: str
+    context_period: str | None = Field(description="Quarter described by revenue and EPS context; may differ from the scheduled fiscal period.")
+    status: EarningsStatus
+    revenue_b: float | None = Field(description="Latest quarter revenue in US$ billions; not a forecast.")
+    revenue_yoy: float | None = Field(description="Latest quarter revenue growth as a fraction; 0.1 means 10%.")
+    eps: float | None
+    growth_streak: int | None = Field(ge=0, description="Consecutive quarters with positive revenue growth y/y.")
+    new_risks: int | None = Field(ge=0, description="Null until risk-change data is available.")
+    expected_filings: str | None
+    source_url: str | None
+    source_name: str | None = None
+    retrieved_at: datetime | None = None
+    data_note: str | None = None
+    date_end: CalendarDate | None = Field(default=None, description="Last possible date when the provider publishes an earnings-date range.")
+    context_source_url: str | None = None
+    context_source_name: str | None = None
+
+
+class EconomicEvent(BaseModel):
+    id: str
+    date: CalendarDate
+    time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
+    title: str
+    agency: str
+    importance: Literal["high", "medium", "low"]
+    previous: str | None
+    description: str
+    topic: str
+    exposed_tickers: list[str]
+    source_url: str | None
+    source_name: str | None = None
+    retrieved_at: datetime | None = None
+    data_note: str | None = None
+    importance_basis: Literal["editorial"] = "editorial"
+    previous_reason: str | None = None
+    actual: str | None = None
+    actual_reason: str | None = None
+
+
+class CalendarFeedStatus(BaseModel):
+    id: str
+    name: str
+    source_url: str
+    availability: Availability
+    event_count: int = Field(ge=0)
+    checked_at: datetime
+    message: str
+    source_updated_at: str | None = None
+
+
+class CalendarOut(BaseModel):
+    earnings: list[EarningsEvent]
+    economic: list[EconomicEvent]
+    source: str
+    availability: Availability
+    is_synthetic: bool
+    message: str
+    as_of: CalendarDate = Field(description="The demo reference date, or live response date; not a feed verification timestamp.")
+    timezone: Literal["America/New_York"] = "America/New_York"
+    feeds: list[CalendarFeedStatus] = Field(default_factory=list)
+    coverage_start: CalendarDate | None = None
+    coverage_end: CalendarDate | None = None
