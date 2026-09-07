@@ -32,7 +32,11 @@ function publishedReadingFamily(event: EconomicEvent, synthetic: boolean): Relea
     if (/^Consumer Price Index\b/i.test(event.title)) return "cpi";
     if (/^Employment Situation\b/i.test(event.title)) return "employment";
   }
-  if (event.agency === "Census" && /^Advance Monthly Sales for Retail and Food Services\b/i.test(event.title)) return "retail_sales";
+  if (event.agency === "Census") {
+    if (/^Advance Monthly Sales for Retail and Food Services\b/i.test(event.title)) return "retail_sales";
+    if (/^New Residential Construction\b/i.test(event.title)) return "housing_starts";
+    if (/^Advance Report on Durable Goods\b/i.test(event.title)) return "durable_goods";
+  }
   // Minutes and other Fed releases are separate from the committee decision.
   if (event.agency === "Federal Reserve" && /^FOMC (?:Meeting|decision)\b/i.test(event.title) && !/minutes/i.test(event.title)) return "fomc";
   if (event.agency === "BEA") {

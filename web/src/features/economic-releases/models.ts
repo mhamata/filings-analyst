@@ -1,11 +1,11 @@
-export type ReleaseFamily = "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment" | "retail_sales" | "fomc";
-export type ChangeBasis = "annualized_qoq" | "mom" | "yoy" | "weekly_level" | "four_week_average" | "monthly_level" | "monthly_total" | "target_range";
+export type ReleaseFamily = "gdp" | "personal_income" | "cpi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods";
+export type ChangeBasis = "annualized_qoq" | "mom" | "yoy" | "weekly_level" | "four_week_average" | "monthly_level" | "monthly_total" | "target_range" | "annualized_monthly_level";
 export interface EconomicComparison {
   value: number; period_label: string; estimate_stage: string | null; note: string;
   upper_value?: number | null; source_url?: string | null; published_at?: string | null;
 }
 export interface EconomicReading {
-  id: string; label: string; value: number | null; unit: "percent" | "claims" | "jobs" | "USD"; change_basis: ChangeBasis;
+  id: string; label: string; value: number | null; unit: "percent" | "claims" | "jobs" | "USD" | "housing_units"; change_basis: ChangeBasis;
   seasonal_adjustment: "seasonally_adjusted" | "not_seasonally_adjusted" | "unspecified"; prior_period: EconomicComparison | null;
   prior_estimate: EconomicComparison | null; source_excerpt: string; reason: string | null;
   prior_period_unrevised?: EconomicComparison | null;
@@ -31,8 +31,9 @@ export interface EconomicReleasesOut {
 export const BASIS_LABELS: Record<ChangeBasis, string> = {
   annualized_qoq: "Quarter over quarter · annualized", mom: "Month over month · not annualized", yoy: "Year over year",
   monthly_level: "Monthly rate", weekly_level: "Weekly count", four_week_average: "Four-week moving average",
-  monthly_total: "Monthly sales total · not annualized",
+  monthly_total: "Monthly total · not annualized",
   target_range: "Policy target range",
+  annualized_monthly_level: "Annualized housing rate",
 };
 // Counts keep their printed precision; monthly payroll changes also carry a
 // sign and their own unit so they cannot be mistaken for a percentage rate.
@@ -46,6 +47,12 @@ export const readingValue = (value: number | null, unit: EconomicReading["unit"]
     return `${rate.format(value)}–${rate.format(upperValue)}%`;
   }
   if (upperValue != null) return "Unavailable";
+  // Housing levels are full annualized units already. Never multiply by
+  // twelve or display this pace as homes actually started during the month.
+  if (basis === "annualized_monthly_level" || unit === "housing_units") {
+    if (basis !== "annualized_monthly_level" || unit !== "housing_units" || value < 0 || !Number.isSafeInteger(value)) return "Unavailable";
+    return `${new Intl.NumberFormat("en-US").format(value)} housing units/year`;
+  }
   // The API sends full nominal dollars. Compact currency retains the
   // source's million-dollar precision without annualizing or scaling twice.
   if (unit === "USD") return `${new Intl.NumberFormat("en-US", {

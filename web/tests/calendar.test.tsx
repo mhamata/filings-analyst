@@ -418,15 +418,19 @@ it("opens published employment from a live BLS Employment Situation schedule wit
   expect(ask).not.toHaveBeenCalled();
 });
 
-it("opens published retail readings only for the matching live Census release", () => {
+it.each([
+  ["Advance Monthly Sales for Retail and Food Services", "retail_sales"],
+  ["New Residential Construction", "housing_starts"],
+  ["Advance Report on Durable Goods", "durable_goods"],
+])("opens the matching Census release family for %s without a question", (title, family) => {
   calendarQuery.value.data = { ...calendar(), is_synthetic: false, economic: [{
-    ...economic("retail-schedule", "2026-09-09", "Advance Monthly Sales for Retail and Food Services · August 2026", "high"),
+    ...economic("census-schedule", "2026-09-09", `${title} · August 2026`, "high"),
     agency: "Census", topic: "consumer", exposed_tickers: [], previous: null,
   }] };
   useCalendarView.setState({ kind: "economic" });
   render(<CalendarTab />);
   fireEvent.click(screen.getByRole("button", { name: "Inspect earlier published readings" }));
-  expect(useEconomicReleaseState.getState().family).toBe("retail_sales");
+  expect(useEconomicReleaseState.getState().family).toBe(family);
   expect(ask).not.toHaveBeenCalled();
 });
 

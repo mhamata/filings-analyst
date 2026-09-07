@@ -100,7 +100,7 @@ it("shows nominal monthly retail totals separately from adjusted changes and sam
   expect(screen.getByRole("button", { name: "Retail sales" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByText("$763.602B USD")).toBeVisible();
   expect(screen.getByText("$768.072B USD")).toBeVisible();
-  expect(screen.getByText("Monthly sales total · not annualized · seasonally adjusted")).toBeVisible();
+  expect(screen.getByText("Monthly total · not annualized · seasonally adjusted")).toBeVisible();
   expect(screen.getByText(/Nominal sales, not adjusted for price changes/)).toBeVisible();
   expect(screen.getByText(/Unrevised change; 90% sampling margin ±0.3 percentage points includes zero/)).toBeVisible();
   expect(screen.getByText("-0.6%")).toBeVisible();

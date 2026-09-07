@@ -1,8 +1,22 @@
 import { SourceLink } from "../documents/SourceLink";
-import { BASIS_LABELS, readingValue, releaseTime, stageLabel, type EconomicReading, type EconomicRelease } from "./models";
+import { BASIS_LABELS, readingValue, releaseTime, stageLabel, type EconomicReading, type EconomicRelease, type ReleaseFamily } from "./models";
 import { useEconomicReleases } from "./useEconomicReleases";
 import { useEconomicReleaseState } from "./state";
 import "./economic-releases.css";
+
+// One labelled picker keeps each release family independently selectable,
+// including when an unrelated schedule or publisher is unavailable.
+const RELEASE_FAMILIES: Array<[ReleaseFamily, string]> = [
+  ["gdp", "GDP"], ["personal_income", "Income & PCE"], ["cpi", "CPI"],
+  ["employment", "Employment"], ["jobless_claims", "Jobless claims"],
+  ["retail_sales", "Retail sales"], ["housing_starts", "Housing starts"],
+  ["durable_goods", "Durable goods"], ["fomc", "FOMC"],
+];
+const CENSUS_CURRENT_PDFS = [
+  "https://www.census.gov/retail/marts/www/marts_current.pdf",
+  "https://www.census.gov/construction/nrc/pdf/newresconst.pdf",
+  "https://www.census.gov/manufacturing/m3/adv/pdf/durgd.pdf",
+];
 
 function Reading({ reading }: { reading: EconomicReading }) {
   const policy = reading.change_basis === "target_range";
@@ -10,6 +24,7 @@ function Reading({ reading }: { reading: EconomicReading }) {
   return <article className="economic-reading" aria-label={`${reading.label} ${BASIS_LABELS[reading.change_basis]}`}>
     <div className="economic-reading-heading"><h4>{reading.label}</h4><strong>{readingValue(reading.value, reading.unit, reading.change_basis, reading.upper_value)}</strong></div>
     <p className="economic-reading-basis">{BASIS_LABELS[reading.change_basis]}{policy ? "" : reading.seasonal_adjustment === "seasonally_adjusted" ? " · seasonally adjusted" : reading.seasonal_adjustment === "not_seasonally_adjusted" ? " · not seasonally adjusted" : " · seasonal adjustment not stated"}</p>
+    {reading.change_basis === "annualized_monthly_level" && <p>This is the month's seasonally adjusted pace expressed as an annual rate, not the number of homes started during that month.</p>}
     {reading.reason && <p>{reading.reason}</p>}
     {reading.change_from_prior_period != null && <p><span>Change from prior {weekly ? "week" : "period"}: </span><strong>{reading.change_from_prior_period > 0 ? "+" : ""}{readingValue(reading.change_from_prior_period, reading.unit)}{reading.unit === "claims" ? " claims" : ""}</strong></p>}
     {reading.prior_period && <p><span>Prior {policy ? "decision" : "period"} · {reading.prior_period.period_label}: </span><strong>{readingValue(reading.prior_period.value, reading.unit, reading.change_basis, reading.prior_period.upper_value)}</strong><small>{reading.prior_period.note}</small>{reading.prior_period.source_url && reading.prior_period.published_at && <small>Published {releaseTime(reading.prior_period.published_at)} · <SourceLink url={reading.prior_period.source_url} label="Prior decision source ↗" /></small>}</p>}
@@ -24,7 +39,7 @@ function ReleaseDetail({ release }: { release: EconomicRelease }) {
   const fromFeed = release.publication_basis === "feed_entry";
   const currentPdfPublisher = !fromFeed && release.source_url === "https://www.dol.gov/ui/data.pdf" ? "DOL"
     : !fromFeed && ["https://www.bls.gov/news.release/pdf/empsit.pdf", "https://www.bls.gov/news.release/pdf/cpi.pdf"].includes(release.source_url) ? "BLS"
-    : !fromFeed && release.source_url === "https://www.census.gov/retail/marts/www/marts_current.pdf" ? "Census" : null;
+    : !fromFeed && CENSUS_CURRENT_PDFS.includes(release.source_url) ? "Census" : null;
   return <article className="economic-release-detail" aria-label="Selected published release"><header><h3>{release.title}</h3><span className="badge">{stageLabel(release.estimate_stage)}</span></header>
     <dl className="economic-release-dates"><div><dt>{fromFeed ? "Feed entry published" : "Published"}</dt><dd>{releaseTime(release.published_at)}</dd></div><div><dt>{policy ? "Decision date" : release.reference_period_basis === "reference_month" ? "Reference month" : "Period measured"}</dt><dd>{release.reference_period_label}{policy || release.reference_period_basis === "reference_month" ? "" : release.reference_period_basis === "week_ending" ? release.reference_period_end ? "" : " · exact week ending unverified" : release.reference_period_start && release.reference_period_end ? ` · ${release.reference_period_start} to ${release.reference_period_end}` : " · exact period dates unverified"}</dd></div></dl>
     {policy && release.effective_date && <p className="source-note">Effective date stated in the source: {release.effective_date}.</p>}
@@ -44,7 +59,7 @@ export function EconomicReleaseHistory() {
   const feedOnly = Boolean(data?.releases.length && data.releases.every((release) => release.publication_basis === "feed_entry"));
   const current = data?.releases.find((release) => release.id === selected[family]) ?? data?.releases[0];
   return <section className="economic-release-history" aria-label="Published economic readings"><header className="economic-release-header"><div><h2>Published economic readings</h2><p>Inspect agency figures, with earlier estimates and prior periods where the source supplies them.</p></div>
-    <div role="group" aria-label="Economic release family"><button type="button" aria-pressed={family === "gdp"} onClick={() => useEconomicReleaseState.setState({ family: "gdp" })}>GDP</button><button type="button" aria-pressed={family === "personal_income"} onClick={() => useEconomicReleaseState.setState({ family: "personal_income" })}>Income & PCE</button><button type="button" aria-pressed={family === "cpi"} onClick={() => useEconomicReleaseState.setState({ family: "cpi" })}>CPI</button><button type="button" aria-pressed={family === "employment"} onClick={() => useEconomicReleaseState.setState({ family: "employment" })}>Employment</button><button type="button" aria-pressed={family === "jobless_claims"} onClick={() => useEconomicReleaseState.setState({ family: "jobless_claims" })}>Jobless claims</button><button type="button" aria-pressed={family === "retail_sales"} onClick={() => useEconomicReleaseState.setState({ family: "retail_sales" })}>Retail sales</button><button type="button" aria-pressed={family === "fomc"} onClick={() => useEconomicReleaseState.setState({ family: "fomc" })}>FOMC</button></div></header>
+    <div role="group" aria-label="Economic release family">{RELEASE_FAMILIES.map(([value, label]) => <button key={value} type="button" aria-pressed={family === value} onClick={() => useEconomicReleaseState.setState({ family: value })}>{label}</button>)}</div></header>
     {query.isLoading ? <p role="status">Loading published agency readings…</p> : query.isError ? <div role="alert"><p>{query.error instanceof Error ? query.error.message : "Release sources are unavailable."}</p><button type="button" onClick={() => void query.refetch()}>Retry release sources</button></div> : !data ? <p role="status">Waiting for this release family's sources.</p> : <>
       <div className="economic-release-coverage" role="note"><strong>{data.source}</strong><span>{feedOnly ? "Latest publisher feed summary" : "Release snapshots"}</span>{data.availability !== "healthy" && <><p>{data.message}</p>{data.notes.length > 0 && <ul>{data.notes.map((note) => <li key={note}>{note}</li>)}</ul>}</>}</div>
       {data.releases.length > 0 ? <><div className="economic-release-list" role="group" aria-label="Release publication history">{data.releases.map((release) => <button key={release.id} type="button" aria-pressed={current?.id === release.id}
