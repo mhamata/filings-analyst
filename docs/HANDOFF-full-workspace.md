@@ -82,7 +82,7 @@ Paths beginning `features/` are under `web/src/`. Prototype line anchors refer t
 | Partial live | Exact latest/prior annual identities, added/removed/reworded/unchanged heading counts, show unchanged, source quotes and follow-up questions | `renderChanges`, 1190; reader redline 1612 | `features/changes`, `ReaderComparison.tsx`, `fa/deltas.py`; bounded heading comparison is labelled as such, not a complete redline or proof that an underlying business risk appeared/disappeared. Grounded summaries and individual wording questions retain both exact filing identities, including added/removed rows and historical Reader comparisons. Missing or conflicting pair identities disable the question. |
 | Partial live | Income/Balance/Cash flow, quarterly and annual+TTM, horizontal tables, cell evidence, derived/missing treatment, coverage, Report and CSV actions | `STMTS`, 1438; `renderFinancials`, 1450; `openFinCell`, 1463 | `features/financials`, `fa/statements.py`; all eleven demo companies share coherent books. Live cells require compatible tagged periods/units; unsupported EPS/share derivations stay missing. Filing tables opens source disclosures. The thirteenth checkpoint corrected issuer fiscal identity from source metadata: LULU Q2 FY2026 and NVIDIA Q2 FY2027 retain their different conventions, explicit questions enforce the requested period, and all 581 LULU cells preserve their complete numerical/source values. Unsupported fiscal identities remain exact-date labels. Statement, period and scale choices survive workbench/company changes; exact cell-source selections remain local to their company and view. |
 | Partial live | Segment/KPI source history, Values/Share/Growth where supported, source drill-in and comparison matrix, native units, annual-only/discontinued examples; bounded Meta narrative observations | `segSeries`, 1631; `KPIS`, 1635; `renderSegments`, 1652 | `features/company-disclosures`; compare at most four exact filing tables and eight observed period keys. Versions and duration/instant bases stay separate: this does not promise eight consecutive quarters or inferred cross-filing restatements. Synthetic revenue groups close to shared books. Historical selections survive evidence visits and are revalidated. `api/services/disclosure_meta.py` adds monthly-average DAP and separately reported quarterly/annual ad-impression and price-per-ad YoY changes from indexed Meta primary periodic filings, with literal quotes, exact sources and CSV. Ambiguous or unsupported clauses stay unavailable; other issuers' narrative KPIs and normalized cross-version comparisons remain outside this slice. |
-| Partial live | Nineteen metrics in six groups, Quarterly/TTM, YoY, sparklines, qualified watchlist ratio medians, definitions, evidence, flags and revenue-mix links | `METRICS`, 1311; `metricAt`, 1332; `renderMetrics`, 1376 | `features/company-metrics`; missing/incomparable filed inputs and incomplete peer populations are explained rather than substituted. The current median still considers only the first four other watched companies; expansion to the complete eligible watched population with explicit capacity/coverage is the next identified parity correction (checkpoint 19). |
+| Partial live | Nineteen metrics in six groups, Quarterly/TTM, YoY, sparklines, qualified watchlist ratio medians, definitions, evidence, flags and revenue-mix links | `METRICS`, 1311; `metricAt`, 1332; `renderMetrics`, 1376 | `features/company-metrics`; missing/incomparable filed inputs and incomplete peer populations are explained rather than substituted. Every other watched company is assessed in sequential batches of twenty with no total population cap. Medians use eligible raw values from unique verified issuers, retain exact sources and the 45-day fiscal-end rule, and expose pending/excluded peers and retry controls. Read timestamps remain separate from filing periods (checkpoint 20). |
 | Complete locally | Five chart styles, nine ranges, supported intervals, technical overlays/subpanes, compare, keyboard/crosshair inspection, log, filing/transaction markers, wide/fullscreen and compact Company chart | `RANGES`, 1825; indicators 1835–1840; `chartSVG`, 1848; toolbar 1906 | `features/charts`; shared settings, bounded OHLCV reads, explicit price adjustment, warm-up and source dates. Provider history and indexed event coverage constrain available intervals/markers. |
 | Complete locally | Company sections and quote extras: observed/retrieved times, day/52-week range positions, prior-20-session average/relative volume, beta, dated short interest, earnings range and ex-dividend/after-hours context | `renderCompany`, 1113; `quoteStats`, 1938; `renderCompanyExtras`, 1956 | `features/console/MarketOverview.tsx`, market service; quote/statistics/history timestamps are distinct. Missing currency, session history, release confirmation or observation times remain unavailable/qualified. |
 | Partial live | Source-aware valuation arithmetic, window returns and benchmark-relative percentage points | `valuationCite`, 1944; `performanceRows`, 1949 | `features/company-metrics/CompanyMetrics.tsx`; formulas retain price/filing inputs, currencies, dates and adjustment basis. Incompatible denominators or missing history are withheld; no targets or investment opinions. |
@@ -1804,7 +1804,9 @@ Evidence: `/tmp/housing-source-20260907-audit.md`,
 Temporary artifacts may be removed by the operating system; source-shaped
 fixtures and regression tests are committed.
 
-**Next concrete parity correction: the Metrics peer population.** The saved
+**Next concrete parity correction at checkpoint 19: the Metrics peer population.**
+This proposal is superseded by checkpoint 20: twenty is a request batch size,
+not a total watchlist capacity. The saved
 prototype computes its ratio medians across all other eligible watched
 companies. The current `CompanyMetrics.tsx`, route and `metrics_view` truncate
 that population to four. A picker for four companies would not close this gap.
@@ -1835,3 +1837,138 @@ prototype :8590 remain available. No broader corpus recovery, reembedding, paid
 generation, new provider purchase, database mutation, notification or production
 deployment ran in this stage. Preserve pre-existing `docs/handoff-full/` and
 `tmp/` drafts. Continue the full-workspace goal; this checkpoint is not completion.
+
+### Twentieth continuation checkpoint — September 7, 2026
+
+The active full-workspace goal continues. The local `.env` LULU retry remains
+completed: one filing, one document and 178 verified passages. Do not repeat
+that paid pilot or extend its scope. This stage changes local metric comparisons
+and uses only existing indexed statements, isolated demo data and read-only
+source checks.
+
+**Whole-watchlist comparisons.** The prototype median uses every other eligible
+watched company. The previous four-peer truncation is removed. Twenty is now
+only a request batch size; the frontend continues sequentially through the
+entire watchlist. Each ratio median is recomputed from eligible raw member
+values, never from batch medians. Verified issuer CIKs deduplicate share classes
+across all batches and exclude aliases of the selected company. Zero remains a
+valid observation when the metric permits it; missing inputs and invalid
+positive-denominator requirements remain unavailable. Compatible periods retain
+the existing 45-calendar-day fiscal-end rule.
+
+The UI counts assessed companies against the complete peer population, labels
+unfinished comparisons as partial, lists company and per-metric exclusions,
+retries only unassessed companies, and supports reloading the whole comparison.
+The first accepted company snapshot owns the primary figures while later
+batches arrive. Later batches must preserve company, issuer, mode, comparison
+end and metric definitions. Every member preserves its original full source
+graph and separate read timestamp. Source clicks can open another company's
+filing without changing the active company. Browser reads share cancellable
+requests; StrictMode remounts and concurrent readers are explicitly covered.
+Live evidence requires complete issuer-bound, conflict-free, acyclic source
+graphs. Explicitly synthetic leaves retain their honest demo identity rather
+than claiming a real SEC accession.
+
+**Bounded shared statements.** `statement_snapshot` reuses the established
+normalized Financials core while omitting unused disclosure queries and eager
+TTM display columns. The normal Financials response retains both. Each caller
+gets a fresh value builder and private graph. The shared loader uses three
+workers, at most six pending jobs including readiness, a twelve-second total
+source-wait deadline, and at most 64 snapshots reused for sixty seconds. A
+request may load one selected company and twenty peers. Overlapping requests
+reuse pending reads; timed-out work remains registered instead of spawning
+replacement jobs. Mode and configured database identity isolate cached data.
+Malformed identities and source changes withhold results; retryable admission
+or timeout failures are distinguished from missing statements. The generated
+API contract records positive CIKs, read times, reference ends, per-company
+status and per-metric exclusions. Derived formula citations now retain their
+verified issuer CIK throughout the graph.
+
+**Actual filing acceptance.** Six real indexed companies—AAPL, MSFT, NVDA,
+META, TSLA and LULU—were compared against captured pre-change Financials
+responses. Core statement values, calculations, fiscal identities and exact
+source leaves agree. The audit covers 228 latest points, 1,824 history points,
+6,747 filed-leaf comparisons and 108 independently calculated medians with no
+mismatches. Read-only live API responses additionally passed eighteen AAPL
+quarterly/TTM median checks and the strict frontend graph validator. The fifth
+requested peer, LULU, participates. Gross-margin medians for AAPL are
+0.6385721704500824 quarterly and 0.6202561279404037 TTM, each with four eligible
+issuers; META is excluded by the current directly tagged gross-profit rule.
+This proves consistency with indexed sources, not completeness against a new
+external corpus download or a controlled performance speedup.
+
+Live visual acceptance also covered META with all five existing watched peers,
+then NVIDIA gross margin → its formula → filed GrossProfit F34: 10-Q accession
+0001045810-26-000075, April 27–July 26, 2026, filed August 26. The active company
+remained META and the question counter stayed zero. Original user watchlists
+were not changed.
+
+**Saved implementation and checks.** Backend/types are committed as
+`5c145bb`; frontend/source guards/phone acceptance as `8ab0dcd`. The complete
+backend check passes 4,159 tests with one opt-in corpus-anchor skip, all 165
+golden IDs, compilation and dependency validation. Its separate integration
+phase skips ten database tests because TEST_DATABASE_URL is unset; this is not
+a new disposable-database acceptance. All 1,045 interface tests across seventy
+files, TypeScript and the production build pass. All 67 browser workflows pass.
+The new 45-peer case proves 20/20/5 sequential reads, a cross-batch issuer
+alias, valid zero, explicit partial coverage, retry of only the unresolved last
+peer, retained first company figures and exact formula-to-source navigation.
+It also checks 390px and 320px controls with table-local horizontal scrolling
+and no page overflow. Both screenshots were inspected. A browser-discovered
+demo-accession mismatch was fixed with the narrow synthetic-source exception;
+the actual demo API response and all eighteen actual live median rows pass the
+final frontend validator. The final demo preview was also visually verified.
+
+The final local image `filings-analyst:metric-peer-qa-20260907` is
+`sha256:d3dc8b5a6f2e35f4a7348a0489843c8516fef8f05a4c34330b9309d9ab1ec438`.
+All 37 checked runtime/lock hashes and five final web assets match the workspace,
+including `index-Du9cCgoq.js`. Linux/Python 3.12.10 replays all 108 actual median
+and complete-source cases from six captured books with one read per company,
+while preserving core Financials equality and source immutability. The same
+network-disabled, read-only package passes twelve official PDF cases (eleven
+accepted and one correctly withheld exceptional Housing release), three FOMC
+HTML sources and 225 Meta passage rows yielding 33 observations, 31 available
+and two unsupported. No credentials or database were supplied. This replaces
+the earlier package proof and is not deployment.
+
+Source evidence is in `/tmp/metric-peer-live-sources-20260907/RESULT.md`;
+package evidence is `/tmp/metric-peer-linux-qa-20260907/RESULT.md`. The final
+backend log is `/tmp/peer-population-backend-complete-20260907.log`; interface,
+web and browser logs are `/tmp/metric-peer-ui-final-20260907.log`,
+`/tmp/metric-peer-web-build-final-20260907.log` and
+`/tmp/metric-peer-browser-final-20260907.log`. Phone screenshots are
+`/tmp/metric-peer-browser-20260907/watchlist-390.png` and `watchlist-320.png`.
+The source artifact manifest binds 23 captured inputs with SHA256
+`d000f469c13672f245b5232d9ace9f92bc85c76e6bb39051f25ac63eed368ed7`.
+
+
+**Next concrete accuracy correction.** Live inspection found a pre-existing
+shared-definition gap: META Overview correctly derives gross margin from filed
+revenue minus cost of revenue, while Metrics requires a directly tagged
+GrossProfit value. The exact cached Q2 filing supplies USD60.801B revenue and
+USD11.330B cost for April 1–June 30, 2026; the resulting ratio is
+0.8136543806845282. The complete compatible TTM inputs are USD228.248B revenue
+and USD41.660B cost. Add an explicitly derived gross-profit resolver to the
+shared value builder, preserving both filed leaves, separate subtraction and
+division nodes, issuer/unit/period compatibility and existing Q4/TTM rules.
+Never forge a filed GrossProfit tag or overwrite original statement cells.
+Recheck affected metrics, medians and source paths after that distinct change.
+Evidence: `/tmp/meta-gross-margin-audit-20260907/DIAGNOSIS.md`.
+
+Michigan published sentiment is another feasible next increment, with a source
+precision requirement. Ordinary public homepage and linked PDFs verify August
+final sentiment 51.7, July 55.2, August 2025 58.2 and printed changes. The annual
+calendar lists an August 28 final date, but the accessible current snapshot has
+no publication clock. Its September 11, 10am notice applies only to the next
+preliminary release. The official news page returned 403 to an ordinary backend
+read, which was preserved without bypass. Support honest index units and
+publication-date/clock precision before using this snapshot; do not invent an
+August clock or preliminary value. Exact source audit:
+`/tmp/michigan-source-20260907/AUDIT.md`. PPI and ISM published readings, wider
+filing coverage and other issuers' narrative metrics remain partial.
+
+No broader recovery, embedding, generated answer, paid provider purchase,
+database mutation, notification or production deployment ran in this stage.
+Demo :8532 and live :8533 serve the current build; the recovered prototype is
+still :8590. Preserve pre-existing `docs/handoff-full/` and `tmp/` drafts. This
+checkpoint records progress, not completion of the full app.

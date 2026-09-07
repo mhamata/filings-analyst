@@ -8,10 +8,22 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 The September 7 full-workspace continuation is recorded in detail in
 [HANDOFF-full-workspace.md](HANDOFF-full-workspace.md), including earlier source,
 calendar, reader, financials, chart, ownership, research and export increments.
-The latest backend passes 4,079 tests (integration directory excluded and one
-opt-in corpus-anchor test skipped), with all 165 golden IDs, compilation and
-dependency checks passing. All 996 interface tests, all 66 browser workflows
-and the current production web build pass; generated API types are current.
+The latest backend passes 4,159 tests with one opt-in corpus-anchor skip. The
+separate ten database integration tests are skipped without TEST_DATABASE_URL.
+All 165 golden IDs, compilation and dependency checks pass. All 1,045 interface
+tests, all 67 browser workflows and the current production web build pass;
+generated API types are current.
+Metrics now compares the complete watchlist through sequential twenty-peer
+requests. Raw eligible values determine the median across unique issuer CIKs;
+partial coverage, per-metric exclusions, source read times and targeted retries
+remain visible. A shared bounded loader reuses lean normalized statements while
+preserving full Financials behavior. Six actual companies pass 108 independent
+median comparisons, 1,824 metric-history comparisons and 6,747 filed-leaf
+comparisons. The live interface opens a peer calculation and its exact filing
+without changing the active company or consuming a question. The current
+metric contract still requires tagged gross profit; adding the explicit
+revenue-minus-cost derivation already used in Overview is the next accuracy
+correction for issuers such as META.
 CPI and Employment Situation read official BLS PDFs, reconcile six headline
 readings and supported priors against the dated narrative/tables, and expose
 reference months, embargo times and source provenance. Transport-only feed
@@ -58,15 +70,18 @@ All 581 LULU statement cells preserve their complete values, dates and source
 fields. Independent source/table/query reviews passed. See the
 [fiscal identity audit](FISCAL-IDENTITY-2026-09-07.md).
 
-The current local image `filings-analyst:census-housing-durable-qa-20260907` verifies 225
+The current local image `filings-analyst:metric-peer-qa-20260907` verifies 225
 actual indexed Meta rows, three actual Fed HTML sources and twelve actual PDF
 cases: eleven accepted CPI/Employment/Retail/Housing/Durable snapshots and the
 correctly withheld special combined-month Housing release, under
 Python 3.12.10 with network disabled and read-only source/filesystem mounts.
-Its 30 checked runtime/lock hashes and all five built web assets match the
+Its 37 checked runtime/lock hashes and all five built web assets match the
 final workspace. Image identity is
-`sha256:411e2e95b13e71f1888a8ff66e033f02fe11d940bb7d8d42df07bca19af7b3b8`.
-The complete browser suite includes narrative metrics, historical exports,
+`sha256:d3dc8b5a6f2e35f4a7348a0489843c8516fef8f05a4c34330b9309d9ab1ec438`.
+The package also replays six captured company statement books through all 108
+peer comparisons, reusing each source once and preserving full evidence.
+The complete browser suite includes a 45-peer comparison with scoped retry and
+390/320px controls, narrative metrics, historical exports,
 cross-company pins, exact disclosure restoration and both phone widths.
 Narrative browser fixtures are isolated synthetic contracts; actual extraction
 is separately verified against indexed passages and the live API/UI.
@@ -85,6 +100,7 @@ was not retrieved. No broader recovery or generation was run.
 
 | Date | Commit | Unit | Evidence |
 |---|---|---|---|
+| 2026-09-07 | `5c145bb`, `8ab0dcd` | Complete watchlist metric medians with bounded source loading | Sequential twenty-peer batches, raw-value medians and unique CIKs; partial coverage/exclusions/retries and full source graphs; 108 actual-source medians, 67 browser workflows and matching offline package pass |
 | 2026-09-07 | `0a992f6`, `a6e1271` | Verified Housing Starts and Durable Goods readings | Exact source units, publication/reference identities, revised priors and uncertainty; generic qualification and copied-model failures withhold; independent source review, actual live API/UI and twelve-PDF packaged proof pass |
 | 2026-09-07 | `e90603a` | Company-scope-aware Search pagination | Company/watchlist membership changes request page one before rendering; submitted filters and unsent draft retained, stale responses withheld; 12 focused interface tests and complete browser workflow pass |
 | 2026-09-07 | `886cb14`, `452a1b8` | Source-bound Meta narrative operating metrics | Bounded primary filing passages retain literal values, periods and source identities; 33 actual observations, two explicitly unavailable; independent source/UI review, live filing navigation, historical CSV and packaged replay pass |

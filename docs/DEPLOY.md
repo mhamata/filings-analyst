@@ -143,18 +143,43 @@ its published qualification. This survey does not establish a sampling interval.
 Both parsers bind the complete supported source layout and explanatory notes;
 unrecognized changes to units, adjustment or population withhold the snapshot.
 
-The September 7 local image `filings-analyst:census-housing-durable-qa-20260907` passed
+The September 7 local image `filings-analyst:metric-peer-qa-20260907` passed
 225 actual indexed Meta rows, twelve actual PDF cases and three actual
 FOMC HTML sources under Linux/Python
 3.12.10 with network disabled, a read-only root and source mounts, and no
 credentials or database. The PDF cases include eleven parsed snapshots and
 the correctly withheld exceptional combined-month Housing release.
-All 30 checked runtime/lock hashes and five final
+All 37 checked runtime/lock hashes and five final
 web asset hashes matched the workspace. This checks the packaged reader/parser
 and build; it is not a production deployment or acceptance of every future
 publisher layout.
 The image identity is
-`sha256:411e2e95b13e71f1888a8ff66e033f02fe11d940bb7d8d42df07bca19af7b3b8`.
+`sha256:d3dc8b5a6f2e35f4a7348a0489843c8516fef8f05a4c34330b9309d9ab1ec438`.
+
+Metrics accepts twenty peers per request, with the frontend loading the whole
+watchlist sequentially and recomputing medians from eligible raw member values.
+The selected company and its peers share lean normalized statement snapshots;
+normal Financials retains disclosure and trailing-column presentation. Per API
+process, the loader admits at most six pending jobs, runs three workers and
+bounds source waiting to twelve seconds including readiness. It caches at most
+64 validated snapshots for sixty seconds, partitioned by mode and configured
+filing database identity. Timed-out reads remain registered for reuse; retries
+do not create duplicate pending work. Caller graphs are private copies.
+Verified CIKs deduplicate issuers across every batch. Missing sources, invalid
+denominators and incompatible fiscal ends remain excluded, and unresolved reads
+remain visibly partial with targeted retries. These requests perform no model
+calls or database writes. Browser requests cancel only when their last reader
+leaves. Explicitly marked demo source leaves may lack a SEC accession; live
+source graphs retain full issuer and filing requirements.
+
+The final package additionally replays six actual captured Financials books
+through 108 quarterly/TTM median comparisons, proving source identity, complete
+formula dependencies, core statement equality and one snapshot read per company.
+It runs with no database or credentials and rejects accidental DB connections.
+The final five assets include `index-Du9cCgoq.js`; the earlier package before the
+demo-source validator correction is superseded. Full UI validation passes
+1,045 tests and 67 browser workflows, including 45 peers and both phone widths.
+No schema migration or new runtime dependency is needed for this metric stage.
 
 Meta narrative operating metrics read only existing indexed passages from at
 most 12 selected primary periodic filings. Each version requires a unique
