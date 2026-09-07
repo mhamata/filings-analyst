@@ -6,6 +6,7 @@ import { useAppStore } from "../../state/store";
 import { useChatStore } from "../../state/chat";
 import { blueprintQuestion } from "../report-tab/ReportTab";
 import { openCompanySection } from "../console/state";
+import { CompanyDisclosures } from "../company-disclosures/CompanyDisclosures";
 import { downloadFinancials } from "./export";
 import { financialStatementForView, periodViewLabel, visibleFinancialPeriods, statementUnit, statementValue, type FinancialCalculation, type FinancialPeriodView, type FinancialScale, type FinancialStatement, type FinancialsOut, type StatementKind } from "./models";
 import { useFinancials } from "./useFinancials";
@@ -115,9 +116,11 @@ function FinancialWorkspace({ data, onOpenEvidence }: FinancialsTabProps & { dat
         <code>{calculation.formula}</code>{calculation.note && <small>{calculation.note}</small>}
       </article>)}</div>}
     </details>}
-    {kind === "disclosures" && <>
+    {/* The versioned source reader replaces the empty legacy-table placeholder
+        when disclosures are available through the broader history endpoint. */}
+    {kind === "disclosures" && !data.disclosed_tables.length && <CompanyDisclosures ticker={data.ticker} />}
+    {kind === "disclosures" && data.disclosed_tables.length > 0 && <>
       <p className="financials-note">Original tables found in segment and operating-disclosure passages from the latest indexed annual and quarterly filings. Cells keep the filing’s printed text; periods and units are not guessed.</p>
-      {!data.disclosed_tables.length && <p className="financials-empty" role="status">Segment and operating-metric tables are unavailable in the readable filing passages.</p>}
       {data.disclosed_tables.map((table) => <section className="financials-disclosure" key={table.key}>
         <h2>{table.form} · Period ended {table.period_end}</h2><p className="financials-note">Filed {table.filed} · {table.accession} · Scale: {table.scale}</p>
         <button type="button" onClick={() => open(table.evidence_id)}>Open filing table source</button>

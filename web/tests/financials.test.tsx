@@ -9,6 +9,8 @@ const financialQuery = vi.hoisted(() => ({ value: {
   error: null as Error | null, refetch: vi.fn().mockResolvedValue(undefined),
 } }));
 vi.mock("../src/features/financials/useFinancials", () => ({ useFinancials: () => financialQuery.value }));
+const disclosureQuery = vi.hoisted(() => vi.fn());
+vi.mock("../src/features/company-disclosures/queries", () => ({ useCompanyDisclosures: disclosureQuery }));
 
 import { FinancialsTab } from "../src/features/financials/FinancialsTab";
 import * as exports from "../src/features/financials/export";
@@ -82,6 +84,9 @@ beforeEach(() => {
   useChatStore.getState().reset();
   useCompanyView.setState({ section: "overview" });
   financialQuery.value = { data: fixture(), isLoading: false, isError: false, error: null, refetch: vi.fn().mockResolvedValue(undefined) };
+  disclosureQuery.mockReturnValue({ data: { ticker: "AAPL", company: "Apple example", source: "Indexed disclosures", is_synthetic: false,
+    availability: "degraded", coverage: "indexed_passages", message: "Historical source passages are available separately from statements.",
+    versions: [], tables: [], notes: [] }, isLoading: false, isError: false, error: null, refetch: vi.fn() });
   openEvidence.mockClear();
 });
 
@@ -251,6 +256,16 @@ describe("Financials workspace", () => {
     expect(screen.getByRole("region", { name: "Filing table t0" })).toHaveTextContent("Cloud1,2001,000");
     fireEvent.click(screen.getByRole("button", { name: "Open filing table source" }));
     expect(openEvidence).toHaveBeenCalledWith("T1", financialQuery.value.data);
+  });
+
+  it("opens the historical source workspace when statements contain no legacy tables", () => {
+    const ask = vi.spyOn(useChatStore.getState(), "ask").mockResolvedValue(undefined);
+    render(<FinancialsTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Filing tables" }));
+    const history = screen.getByRole("region", { name: "AAPL historical segments and operating metrics" });
+    expect(history).toHaveTextContent("Historical source passages are available separately from statements.");
+    expect(within(history).getByRole("button", { name: "Compare filing versions" })).toBeVisible();
+    expect(ask).not.toHaveBeenCalled();
   });
 
   it("suppresses cached values on a transport error and offers retry", () => {

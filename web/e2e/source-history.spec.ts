@@ -79,3 +79,24 @@ test("financial research links reach historical disclosures and export the selec
   expect((await download).suggestedFilename()).toMatch(/AAPL.*\.csv$/);
   await expect(page.locator("footer.status")).toContainText("Questions 0 / 40");
 });
+
+test("filing tables compare exact source versions from the Financials workspace", async ({ page, request }) => {
+  const data = await (await request.get("/api/companies/AAPL/disclosures")).json();
+  const table = data.tables.find((entry: { category: string; layout_verified: boolean }) => entry.category === "segments" && entry.layout_verified);
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Financials", exact: true }).click();
+  const financials = page.getByRole("tabpanel", { name: "Financials", exact: true });
+  await financials.getByRole("button", { name: "Filing tables", exact: true }).click();
+  const disclosures = financials.getByRole("region", { name: "AAPL historical segments and operating metrics", exact: true });
+  await expect(disclosures).toContainText("Products");
+  await disclosures.getByRole("button", { name: "Compare filing versions", exact: true }).click();
+  const comparison = disclosures.getByRole("region", { name: "Compare filing versions", exact: true });
+  await comparison.locator("label").filter({ hasText: table.title }).filter({ hasText: table.filing.accession }).getByRole("checkbox").check();
+  await expect(comparison).toContainText(table.filing.accession);
+  await comparison.getByRole("button", { name: new RegExp(`^Open ${table.filing.accession} · .*Products`) }).first().click();
+  const evidence = page.getByRole("tabpanel", { name: "Evidence", exact: true });
+  await expect(evidence).toContainText(table.filing.accession);
+  await evidence.getByRole("button", { name: "Read document", exact: true }).click();
+  await expect(page.getByRole("tabpanel", { name: "Document", exact: true })).toContainText(table.filing.accession);
+  await expect(page.locator("footer.status")).toContainText("Questions 0 / 40");
+});
