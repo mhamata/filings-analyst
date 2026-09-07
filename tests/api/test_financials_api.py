@@ -70,11 +70,12 @@ def test_demo_financials_are_explicitly_synthetic_and_have_no_filing_links(demo_
         True, "DEMO · SYNTHETIC", {None})
 
 
-def test_missing_demo_statements_and_annual_figures_are_not_manufactured(demo_client):
+def test_shared_demo_books_populate_all_three_statements_and_five_annual_periods(demo_client):
     body = demo_client.get("/api/companies/AAPL/financials").json()
 
-    assert (_statement(body, "balance")["periods"], _statement(body, "cash_flow")["periods"],
-            [period for period in _statement(body)["periods"] if period["kind"] == "annual"]) == ([], [], [])
+    assert [(table["statement"], sum(period["kind"] == "quarter" for period in table["periods"]),
+             sum(period["kind"] == "annual" for period in table["periods"])) for table in body["statements"]] == [
+                 ("income", 8, 5), ("balance", 8, 5), ("cash_flow", 8, 5)]
 
 
 def test_an_unknown_demo_symbol_returns_404(demo_client):
@@ -257,11 +258,11 @@ def test_trailing_calculations_recompute_from_the_same_complete_public_evidence(
         assert analytics.recompute(calculation, values) == pytest.approx(calculation["value"])
 
 
-def test_demo_trailing_flows_reuse_fixtures_without_manufacturing_annual_eps_or_balances(demo_client):
+def test_demo_trailing_flows_reuse_shared_books_without_manufacturing_trailing_eps(demo_client):
     body = demo_client.get("/api/companies/AAPL/financials").json()
     expected = sum(demo_data.series("AAPL", "revenue")[-4:]) * 1e9
     assert _trailing_line(body, "revenue")["cells"]["TTM:2026-06-30"]["value"] == pytest.approx(expected)
-    assert [table["statement"] for table in body["ttm_statements"]] == ["income"]
+    assert [table["statement"] for table in body["ttm_statements"]] == ["income", "balance", "cash_flow"]
     assert _trailing_line(body, "eps_diluted")["cells"]["TTM:2026-06-30"] is None
 
 

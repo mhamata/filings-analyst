@@ -6,7 +6,6 @@ This adapter only attaches navigable evidence and the explicit runtime mode.
 """
 from __future__ import annotations
 
-import calendar
 from copy import deepcopy
 from datetime import date
 from typing import Any
@@ -14,7 +13,7 @@ from typing import Any
 from api import runtime
 from api.financial_schemas import FinancialCalculation, FinancialCell, FinancialLine, FinancialPeriod, FinancialSource, FinancialStatement, FinancialsOut
 from api.services.financial_values import FinancialValueBuilder
-from fa import analytics, db, demo_data, facts, fiscal, statements, tables
+from fa import analytics, db, demo_data, demo_financials, facts, fiscal, statements, tables
 from fa.edgar_client import EdgarClient
 from fa.present.safety import safe_https_url
 
@@ -33,24 +32,9 @@ def _demo_tables(ticker: str) -> tuple[dict, dict[str, dict]]:
     company = demo_data.COMPANIES.get(ticker)
     if company is None:
         raise LookupError(f"No synthetic financials are available for {ticker}.")
-    rows = []
-    # Demo labels already use calendar quarters. Reuse these existing series,
-    # leaving every unsupported line and annual period genuinely unavailable.
-    for metric, line in (("revenue", "revenue"), ("net_income", "net_income"), ("eps", "eps_diluted")):
-        item = statements.line_item(line)
-        for label, value in zip(demo_data.QUARTERS, demo_data.series(ticker, metric)):
-            quarter, year = int(label[1]), int(label.split()[1])
-            month = quarter * 3
-            rows.append({
-                "concept": item.concepts[0], "unit": item.unit,
-                "val": value * 1e9 if item.unit == "USD" else value,
-                "start_date": date(year, month - 2, 1),
-                "end_date": date(year, month, calendar.monthrange(year, month)[1]),
-                "frame": None, "form": "SYNTHETIC", "filed": None,
-                "accession": None, "primary_doc": None,
-            })
-    built = {kind: statements.build_from_rows(rows, kind, HORIZON, cik=company.cik, year_end_month=12)
-             for kind in statements.STATEMENTS}
+    # Shared sample books replace the three-line placeholder so reports and
+    # all three statement tabs use the same explicit synthetic source values.
+    built = demo_financials.built_statements(ticker, HORIZON)
     return {"ticker": ticker, "company": company.name, "cik": company.cik}, built
 
 
@@ -382,7 +366,7 @@ def financials_view(ticker: str) -> FinancialsOut:
     if not disclosures:
         notes.append("Segment and operating-metric tables are unavailable in the readable filing passages for this company.")
     if synthetic:
-        notes.append("The existing demo supplies quarterly revenue, net income and EPS only. Annual, balance-sheet and cash-flow fixtures have not been supplied.")
+        notes.append("Synthetic sample books supply eight calendar quarters and five calendar years across income, balance sheet and cash flow. These illustrative calendars and amounts are not the issuers' reported fiscal results. Industry-specific lines without an example remain unavailable.")
     data = FinancialsOut(
         **company, source="DEMO · SYNTHETIC" if synthetic else "SEC XBRL · FILED FACTS",
         is_synthetic=synthetic, availability=runtime.Availability.HEALTHY if entries else runtime.Availability.UNAVAILABLE,
