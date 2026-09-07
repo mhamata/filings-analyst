@@ -8,11 +8,12 @@
 .charts-workspace button:disabled { opacity: .45; cursor: default; }
 .charts-workspace a { color: var(--accent); }
 .chart-controls { display: flex; align-items: end; flex-wrap: wrap; gap: 8px 12px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
-.chart-controls > label { display: grid; gap: 5px; font-size: 11px; color: var(--muted); }
+.chart-controls > label, .chart-advanced-options > label { display: grid; gap: 5px; font-size: 11px; color: var(--muted); }
+.chart-control-details:not(.compact-options), .chart-advanced-options { display: contents; }
 .chart-ranges { display: flex; gap: 3px; align-self: end; flex-wrap: wrap; }
 .chart-ranges button { background: transparent; border-color: transparent; min-width: 32px; padding: 7px; }
 .chart-ranges button[aria-pressed="true"] { background: var(--raised); color: var(--accent); border-color: var(--border); }
-.chart-controls > .chart-check { display: flex; align-items: center; gap: 5px; min-height: 30px; }
+.chart-controls > .chart-check, .chart-advanced-options > .chart-check { display: flex; align-items: center; gap: 5px; min-height: 30px; }
 .chart-indicators { position: relative; font-size: 12px; }
 .chart-indicators summary, .chart-method summary, .chart-marker-list summary { cursor: pointer; padding: 8px 0; color: var(--muted); }
 .chart-indicators > div { position: absolute; z-index: 5; top: 35px; left: 0; width: 236px; background: var(--raised); border: 1px solid var(--border); padding: 12px; box-shadow: 0 8px 24px #0003; display: grid; gap: 10px; }
@@ -70,6 +71,35 @@
 .chart-method { margin-top: 16px; border-top: 1px solid var(--border); font-size: 12px; }
 .chart-empty { padding: 55px 20px; text-align: center; color: var(--muted); }
 .charts-fullscreen { position: fixed; inset: 0; z-index: 150; overflow-y: auto; background: var(--bg, #111419); padding: 24px clamp(16px, 4vw, 60px); }
+.charts-compact { padding: 10px 0; }
+.charts-compact .charts-header { margin-bottom: 6px; gap: 8px; }
+.charts-compact .charts-header h2 { font-size: 13px; }
+.charts-compact button, .charts-compact select { font-size: 10px; padding: 5px 6px; }
+.charts-compact .chart-controls { gap: 3px; padding-bottom: 5px; }
+.charts-compact .chart-ranges { gap: 0; }
+.charts-compact .chart-ranges button { min-width: 28px; padding: 5px; }
+.charts-compact .compact-options { width: 100%; font-size: 11px; color: var(--muted); }
+.charts-compact .compact-options > summary { padding: 5px 0; cursor: pointer; }
+.charts-compact .compact-options .chart-advanced-options { display: flex; align-items: end; flex-wrap: wrap; gap: 7px; padding: 8px 0; }
+.charts-compact .chart-indicators > div { left: auto; right: 0; }
+.charts-compact .chart-context-options > summary { padding: 5px 0; }
+.charts-compact .chart-source { padding: 5px 7px; font-size: 9px; }
+.charts-compact .chart-source-line { gap: 3px 7px; }
+.charts-compact .chart-readout { font-size: 10px; gap: 6px 10px; margin: 8px 0 6px; }
+.charts-compact .chart-readout dt { font-size: 8px; margin-bottom: 2px; }
+.charts-compact .chart-readout div:first-child { min-width: 95px; }
+.charts-compact .chart-inspect { flex-wrap: wrap; gap: 5px; padding: 6px 0; }
+.charts-compact .chart-inspect label { order: -1; flex-basis: 100%; }
+.charts-compact .chart-indicator-readout { margin: 5px 0; font-size: 10px; }
+.charts-compact .chart-method { margin-top: 8px; }
+.charts-compact .chart-method p, .charts-compact .chart-notice, .charts-compact .chart-comparison-source { font-size: 10px; }
+.charts-compact .chart-empty { padding: 25px 10px; }
+.charts-compact .chart-canvas svg { min-width: 0; min-height: 150px; }
+.chart-compact-source { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; margin: 3px 0; color: var(--muted); font-size: 9px; line-height: 1.4; }
+.chart-compact-source strong { color: var(--text); }
+.chart-compact-provenance { font-size: 10px; margin-top: 5px; }
+.chart-compact-provenance > summary { color: var(--muted); cursor: pointer; padding: 5px 0; }
+.charts-compact .chart-controls-below { border-bottom: 0; border-top: 1px solid var(--border); margin-top: 8px; }
 @media (max-width: 700px) {
   .charts-workspace { padding: 16px 12px; }
   .charts-header h2 { font-size: 22px; }
@@ -79,4 +109,6 @@
   .chart-inspect label { order: -1; flex-basis: 100%; }
   .chart-canvas { overflow-x: auto; }
   .chart-canvas svg { min-width: 580px; }
+  .charts-compact { padding: 10px 0; }
+  .charts-compact .chart-canvas svg { min-width: 0; }
 }

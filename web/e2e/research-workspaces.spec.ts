@@ -59,7 +59,7 @@ test("the chart supports inspection, comparison and fullscreen without attaching
   await page.goto("/");
   await page.getByRole("tab", { name: "Chart", exact: true }).click();
   const chart = page.getByRole("region", { name: "Chart workspace", exact: true });
-  const canvas = page.getByRole("group", { name: "AAPL price chart. Use left and right arrows to inspect bars." });
+  const canvas = chart.getByRole("group", { name: "AAPL price chart. Use left and right arrows to inspect bars." });
   await expect(canvas).toBeVisible();
   const latestBar = await chart.getByRole("slider", { name: "Inspect price bar" }).inputValue();
   await canvas.focus();

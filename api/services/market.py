@@ -74,25 +74,41 @@ def price_history(ticker: str, range_key: str) -> list[dict] | None:
     return fetch(ticker, period, interval)
 
 
-@cached(ttl=120)
 def live_quote(ticker: str) -> dict | None:
-    """Delayed price and day change, or None if unavailable."""
-    if not HAVE_YFINANCE:
+    """Quote price, currency and observation time from the same bounded response."""
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9.\-]{0,11}", ticker):
         return None
     try:
-        info = _yf.Ticker(ticker).fast_info
-        price = float(info.last_price)
-        previous_close = float(info.previous_close)
-        return {
-            "price": price,
-            "previous_close": previous_close,
-            "change": price - previous_close,
-            "change_pct": (price / previous_close - 1) * 100 if previous_close else 0.0,
-            "currency": str(getattr(info, "currency", "USD") or "USD"),
-            "live": True,
-        }
+        # Reuse the chart cache's two-minute lifetime, single-flight reads,
+        # four download slots and byte/time limits. A local import avoids the
+        # chart service's existing dependency on this module's demo fixtures.
+        from api.services import charts
+        payload, retrieved_at, error = charts._intraday(ticker, "1D", "5m")
+        results = (payload or {}).get("chart", {}).get("result") or []
+        if error or (payload or {}).get("chart", {}).get("error") or len(results) != 1:
+            return None
+        return quote_from_metadata(results[0].get("meta") or {}, ticker, retrieved_at)
     except Exception:
         return None
+
+
+def quote_from_metadata(metadata: dict, ticker: str, retrieved_at: datetime) -> dict | None:
+    """Never assign USD or a bar timestamp when the quote source omits them."""
+    symbol = metadata.get("symbol")
+    if not isinstance(symbol, str) or symbol.upper().replace(".", "-") != ticker.upper().replace(".", "-"):
+        return None
+    observation = _raw_observation(metadata, ticker, retrieved_at)
+    price = observation["price"]
+    previous = metadata.get("previousClose")
+    previous_close = _positive_number(previous if previous is not None else metadata.get("chartPreviousClose"))
+    if price is None or previous_close is None or observation["currency"] is None:
+        return None
+    change, change_pct = price - previous_close, (price / previous_close - 1) * 100
+    if not math.isfinite(change) or not math.isfinite(change_pct):
+        return None
+    return {"price": price, "previous_close": previous_close, "change": change, "change_pct": change_pct,
+            "currency": observation["currency"], "observed_at": observation["observed_at"],
+            "retrieved_at": observation["retrieved_at"], "live": True}
 
 
 def _epoch_to_date(value) -> str | None:

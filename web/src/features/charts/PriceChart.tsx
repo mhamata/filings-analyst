@@ -2,9 +2,8 @@ import { useId, useMemo, useState } from "react";
 import { bollinger, canUseLog, comparePrices, ema, macd, rsi, sessionVwap, sma, type Series } from "./indicators";
 import { INDICATOR_LABELS, isIntraday, type ChartMarker, type ChartOut, type ChartStyle, type Indicator } from "./models";
 
-const WIDTH = 1000, LEFT = 16, RIGHT = 86, TOP = 26, PRICE_HEIGHT = 290;
-const plotWidth = WIDTH - LEFT - RIGHT;
-const format = (value: number | null | undefined) => value == null ? "Unavailable" : value.toLocaleString("en-US", { maximumFractionDigits: 2 });
+const LEFT = 16, RIGHT = 86, TOP = 26;
+const format = (value: number | null | undefined) => value == null ? "Unavailable" : value.toLocaleString("en-US", Math.abs(value) > 0 && Math.abs(value) < 1 ? { maximumSignificantDigits: 5 } : { maximumFractionDigits: 2 });
 const colors: Record<string, string> = { sma20: "#b990d9", sma50: "#deaa5c", sma200: "#e77d91", ema21: "#67b3dd", vwap: "#7abb9b", bollinger: "#899baa" };
 
 function pathOf(values: Series, x: (index: number) => number, y: (value: number) => number): string {
@@ -31,17 +30,19 @@ function scale(values: Series, top: number, height: number, logarithmic = false)
   }) };
 }
 
-function Grid({ ticks, y, percent = false }: { ticks: number[]; y: (value: number) => number; percent?: boolean }) {
+function Grid({ ticks, y, width, percent = false }: { ticks: number[]; y: (value: number) => number; width: number; percent?: boolean }) {
   return <g className="chart-grid">{ticks.map((value, index) => <g key={index}>
-    <line x1={LEFT} x2={WIDTH - RIGHT} y1={y(value)} y2={y(value)} />
-    <text x={WIDTH - RIGHT + 8} y={y(value) + 4}>{format(value)}{percent ? "%" : ""}</text>
+    <line x1={LEFT} x2={width - RIGHT} y1={y(value)} y2={y(value)} />
+    <text x={width - RIGHT + 8} y={y(value) + 4}>{format(value)}{percent ? "%" : ""}</text>
   </g>)}</g>;
 }
 
-export function PriceChart({ data, peer, style, indicators, crosshair, logarithmic, markers, onMarker }: {
+export function PriceChart({ data, peer, style, indicators, crosshair, logarithmic, markers, onMarker, compact = false }: {
   data: ChartOut; peer?: ChartOut; style: ChartStyle; indicators: Indicator[];
-  crosshair: boolean; logarithmic: boolean; markers: ChartMarker[]; onMarker: (marker: ChartMarker) => void;
+  crosshair: boolean; logarithmic: boolean; markers: ChartMarker[]; onMarker: (marker: ChartMarker) => void; compact?: boolean;
 }) {
+  const WIDTH = compact ? 600 : 1000, PRICE_HEIGHT = compact ? 220 : 290;
+  const plotWidth = WIDTH - LEFT - RIGHT;
   const bars = data.bars;
   const [inspection, setInspection] = useState<{ identity: string; index: number } | null>(null);
   const identity = `${data.ticker}/${data.range}/${data.interval}/${data.adjustment}/${bars.at(-1)?.timestamp}`;
@@ -79,15 +80,17 @@ export function PriceChart({ data, peer, style, indicators, crosshair, logarithm
     return 0;
   };
   const closePath = pathOf(primary, x, priceScale.y);
-  return <div className="price-chart">
-    {logarithmic && !logAllowed && <p className="chart-notice">Log scale is unavailable for {comparison ? "percentage comparisons" : "zero or negative prices"}. Showing a linear scale.</p>}
-    {comparison && <p className="chart-notice">{comparison.start ? `Price change from ${timeLabel(comparison.start)} · ${data.ticker} (${data.currency}) and ${peer!.ticker} (${peer!.currency}) in their own currencies. Shared timestamps only; no currency conversion or filled gaps.` : "These sources have no shared timestamp with a positive starting price. Comparison is unavailable."} Price overlays are hidden during comparison.</p>}
-    <dl className="chart-readout" id={`${id}-readout`} aria-live="polite">
+  const readout = (<dl className="chart-readout" id={`${id}-readout`} aria-live="polite">
       <div><dt>{selected === bars.length - 1 ? "Latest bar" : "Inspecting bar"}</dt><dd>{timeLabel(bar.timestamp)}</dd></div>
       {(["open", "high", "low", "close", "volume"] as const).map((key) => <div key={key}><dt>{key}</dt><dd>{format(bar[key])}</dd></div>)}
       <div><dt>Change vs prior bar</dt><dd>{selected > 0 ? `${bar.close - bars[selected - 1].close >= 0 ? "+" : ""}${format(bar.close - bars[selected - 1].close)}${bars[selected - 1].close > 0 ? ` (${format((bar.close / bars[selected - 1].close - 1) * 100)}%)` : ""}` : "Unavailable"}</dd></div>
       {comparison && <><div><dt>{data.ticker} change</dt><dd>{primary[selected] === null ? "Unavailable" : `${format(primary[selected])}%`}</dd></div><div><dt>{peer!.ticker} change</dt><dd>{comparison.comparison[selected] === null ? "Unavailable" : `${format(comparison.comparison[selected])}%`}</dd></div></>}
-    </dl>
+    </dl>);
+  const notices = <>{logarithmic && !logAllowed && <p className="chart-notice">Log scale is unavailable for {comparison ? "percentage comparisons" : "zero or negative prices"}. Showing a linear scale.</p>}
+    {comparison && <p className="chart-notice">{comparison.start ? `Price change from ${timeLabel(comparison.start)} · ${data.ticker} (${data.currency}) and ${peer!.ticker} (${peer!.currency}) in their own currencies. Shared timestamps only; no currency conversion or filled gaps.` : "These sources have no shared timestamp with a positive starting price. Comparison is unavailable."} Price overlays are hidden during comparison.</p>}</>;
+  return <div className="price-chart">
+    {!compact && notices}
+    {!compact && readout}
     <div className="chart-canvas" tabIndex={0} role="group" aria-label={`${data.ticker} price chart. Use left and right arrows to inspect bars.`} aria-describedby={`${id}-readout`}
       onKeyDown={(event) => {
         const movement = event.key === "ArrowLeft" ? selected - 1 : event.key === "ArrowRight" ? selected + 1 : event.key === "Home" ? 0 : event.key === "End" ? bars.length - 1 : null;
@@ -99,7 +102,7 @@ export function PriceChart({ data, peer, style, indicators, crosshair, logarithm
         if (bounds.width) inspect(Math.floor(((event.clientX - bounds.left) / bounds.width * WIDTH - LEFT) / plotWidth * bars.length));
       }}>
         <defs><clipPath id={`${id}-price`}><rect x={LEFT} y={TOP} width={plotWidth} height={PRICE_HEIGHT} /></clipPath></defs>
-        <Grid {...priceScale} percent={Boolean(comparison)} />
+        <Grid {...priceScale} width={WIDTH} percent={Boolean(comparison)} />
         <text x={LEFT} y={15} className="chart-panel-label">{comparison ? "PRICE CHANGE %" : `${data.currency ?? "CURRENCY UNKNOWN"} · ${logarithmic && logAllowed ? "LOG" : "LINEAR"}`}</text>
         <g clipPath={`url(#${id}-price)`}>
           {!comparison && (style === "candles" || style === "ohlc") ? bars.map((item, index) => <g key={item.timestamp} className={item.close >= item.open ? "chart-up" : "chart-down"}>
@@ -124,7 +127,7 @@ export function PriceChart({ data, peer, style, indicators, crosshair, logarithm
           const series = key === "volume" ? bars.map((item) => item.volume) : key === "rsi" ? values.rsi : values.macd.line;
           const all = key === "rsi" ? [0, 100] : key === "macd" ? [...values.macd.line, ...values.macd.signal, ...values.macd.histogram, 0] : [...series, 0];
           const panel = scale(all, top, panelHeight);
-          return <g key={key}><text x={LEFT} y={top - 7} className="chart-panel-label">{INDICATOR_LABELS[key]}</text><Grid {...panel} />
+          return <g key={key}><text x={LEFT} y={top - 7} className="chart-panel-label">{INDICATOR_LABELS[key]}</text><Grid {...panel} width={WIDTH} />
             {key === "volume" ? <>
               {bars.map((item, index) => item.volume === null ? null : <rect key={item.timestamp} x={x(index) - width / 2} y={panel.y(item.volume)} width={width} height={Math.max(0, panel.y(0) - panel.y(item.volume))} className={item.close >= item.open ? "chart-up chart-volume" : "chart-down chart-volume"} />)}
               <path d={pathOf(values.volume, x, panel.y)} className="chart-volume-average" />
@@ -140,6 +143,7 @@ export function PriceChart({ data, peer, style, indicators, crosshair, logarithm
         {crosshair && <g className="chart-crosshair"><line x1={x(selected)} x2={x(selected)} y1={TOP} y2={height - 20} />{primary[selected] !== null && <line x1={LEFT} x2={WIDTH - RIGHT} y1={priceScale.y(primary[selected]!)} y2={priceScale.y(primary[selected]!)} />}</g>}
       </svg>
     </div>
+    {compact && <>{readout}{notices}</>}
     <div className="chart-inspect"><button type="button" onClick={() => inspect(selected - 1)} disabled={selected === 0}>Previous bar</button><label>Inspect bar<input aria-label="Inspect price bar" type="range" min={0} max={bars.length - 1} value={selected} onChange={(event) => inspect(Number(event.target.value))} /></label><button type="button" onClick={() => inspect(selected + 1)} disabled={selected === bars.length - 1}>Next bar</button><button type="button" onClick={() => inspect(bars.length - 1)}>Latest</button></div>
     <dl className="chart-indicator-readout">{indicators.map((key) => {
       const entries: [string, number | null][] = key === "bollinger" ? [["BB lower", values.bollinger.lower[selected]], ["BB middle", values.bollinger.middle[selected]], ["BB upper", values.bollinger.upper[selected]]] : key === "macd" ? [["MACD", values.macd.line[selected]], ["Signal", values.macd.signal[selected]], ["Histogram", values.macd.histogram[selected]]] : [[key === "volume" ? "Volume SMA 20" : INDICATOR_LABELS[key], values[key][selected]]];

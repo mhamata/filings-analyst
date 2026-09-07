@@ -5,6 +5,7 @@ the event shapes reach the generated types even though the route returns
 """
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -129,6 +130,8 @@ class QuoteOut(BaseModel):
     currency: str
     live: bool
     is_synthetic: bool
+    observed_at: datetime | None = None
+    retrieved_at: datetime | None = None
 
 
 class HistoryOut(BaseModel):

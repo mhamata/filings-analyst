@@ -114,6 +114,8 @@ export interface QuoteOut {
   currency: string;
   live: boolean;
   is_synthetic: boolean;
+  observed_at?: string | null;
+  retrieved_at?: string | null;
 }
 
 export interface HistoryPoint {

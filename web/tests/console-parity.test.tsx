@@ -22,6 +22,8 @@ const feed: FilingsOut = {
 };
 const ok = <T,>(data: T) => ({ data, isLoading: false, isError: false });
 
+vi.mock("../src/features/charts/useCharts", () => ({ useCharts: () => ({ isLoading: true, isError: false }) }));
+
 vi.mock("../src/api/queries", () => ({
   useRuntime: () => ok(runtime),
   useQuote: () => ok(quote),
