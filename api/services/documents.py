@@ -310,6 +310,12 @@ def _demo_sources() -> list[tuple[dict, dict, str, list[dict]]]:
                                 ("PII-1A", "Risk Factors", descriptions[1][2])]
             elif form == "8-K":
                 descriptions = [("PR-0", "Earnings Release", descriptions[-1][2] + "\n\n" + descriptions[2][2])]
+            # Historical disclosure examples live in the reader too, so every
+            # synthetic table source opens the exact fixture it quotes. Append
+            # the section to preserve existing document/chunk identities.
+            if form in {"10-K", "10-Q"}:
+                from api.services.disclosure_demo import disclosure_text
+                descriptions.append(("DISCLOSURES", "Synthetic Disclosure History", disclosure_text(period)))
             chunks = []
             pieces = []
             for ordinal, (label, title, body) in enumerate(descriptions):
