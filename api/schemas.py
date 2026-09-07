@@ -98,6 +98,7 @@ class OverviewOut(BaseModel):
     eps_yoy: float | None = None
     gross_margin: float | None = None
     gross_margin_pp: float | None = None
+    metric_unavailable_reasons: dict[str, str] = Field(default_factory=dict)
 
 
 class MetricPoint(BaseModel):

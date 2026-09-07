@@ -23,7 +23,7 @@ from fa import analytics
 DEFINITIONS = [
     ("revenue", "Revenue", "Growth and scale", "amount", "Revenue for the selected period, in filed currency units."),
     ("net_income", "Net income", "Growth and scale", "amount", "Net income attributable to the company for the selected period."),
-    ("gross_margin", "Gross margin", "Profitability", "percent", "Gross profit divided by revenue; TTM uses sums of compatible flows, not an average of quarterly margins."),
+    ("gross_margin", "Gross margin", "Profitability", "percent", "Gross profit divided by positive revenue. If a subtotal is absent, matching revenue less cost of revenue can supply an explicit calculation; separately reported financial activity prevents that fallback. Issuers classify costs differently, so this is a descriptive comparison. TTM sums compatible quarterly subtotals and revenue rather than averaging margins."),
     ("op_margin", "Operating margin", "Profitability", "percent", "Operating income divided by revenue for the same period."),
     ("net_margin", "Net margin", "Profitability", "percent", "Net income divided by revenue for the same period."),
     ("ocf", "Operating cash flow", "Cash generation", "amount", "Net cash from operating activities for the selected period."),

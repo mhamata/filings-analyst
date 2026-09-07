@@ -13,6 +13,7 @@ from api.financial_schemas import FinancialCalculation, FinancialCell, Financial
 from api.grid_schemas import GridCell, GridColumn, GridEvidenceBundle, GridOut, GridRow
 from api.schemas import Citation
 from api.services import changes, financials
+from api.services.financial_values import FinancialValueBuilder
 from fa import analytics
 
 COLUMNS = [GridColumn(key="revenue", label="Revenue, latest quarter"),
@@ -102,6 +103,56 @@ def _revenue_verified(cell: FinancialCell, bundle: GridEvidenceBundle) -> bool:
     return math.isclose(inputs[0] - sum(inputs[1:]), cell.value, rel_tol=1e-9, abs_tol=1e-6)
 
 
+def _gross_margin_cell(data: FinancialsOut, period: FinancialPeriod) -> GridCell:
+    """Use the same sourced margin as Metrics without fabricating a filed subtotal."""
+    builder = FinancialValueBuilder(data)
+    point = builder.point("gross_margin", period.label, "quarterly")
+    if (point.value is None or not point.evidence_id or point.kind != "derived"
+            or point.unit != "ratio" or point.period_start != period.start
+            or point.period_end != period.end):
+        return _missing("gross_margin", point.reason or "Compatible gross-profit or revenue-and-cost sources are unavailable.", period)
+
+    # A missing presentation calculation can be rebuilt from verified inputs.
+    # A present contradictory calculation remains a source-integrity failure.
+    calculations = [item for item in data.calculations
+                    if item.key == "gross_margin" and item.period_key == period.key]
+    if len(calculations) > 1:
+        return _missing("gross_margin", "The source contains ambiguous gross-margin calculations for this period.", period)
+    if calculations:
+        calculation = calculations[0]
+        root = builder.citations.get(calculation.evidence_id)
+        span = (root.evidence_span or {}) if root else {}
+        expected_span = {"kind": "derived_fact", "value": calculation.value, "unit": calculation.unit,
+                         "formula": calculation.formula, "inputs": calculation.inputs}
+        optional_span = {"ticker": data.ticker, "cik": data.cik, "start_date": calculation.start,
+                         "period_end": calculation.end, "op": calculation.op}
+        if (root is None or root.derived is not True or root.form != "derived"
+                or root.formula != calculation.formula or root.inputs != calculation.inputs
+                or root.period_label != calculation.period_label or calculation.op != "ratio"
+                or calculation.inputs != builder.citations[point.evidence_id].inputs
+                or builder.sources([calculation.evidence_id]) is None
+                or isinstance(root.value, bool) or isinstance(span.get("value"), bool)
+                or isinstance(span.get("cik"), bool)
+                or any(span.get(key) != value for key, value in expected_span.items())
+                or any(key in span and span[key] != value for key, value in optional_span.items())):
+            return _missing("gross_margin", "The existing gross-margin source has conflicting calculation or issuer details.", period)
+        existing = _calculation_cell(data, "gross_margin", calculation, period, "Gross margin is unavailable.")
+        if existing.status != "available":
+            return existing
+        if ((existing.unit, existing.period_start, existing.period_end) != (point.unit, point.period_start, point.period_end)
+                or not math.isclose(existing.value, point.value, rel_tol=1e-9, abs_tol=1e-6)):
+            return _missing("gross_margin", "The existing gross-margin calculation disagrees with its verified inputs.", period)
+
+    bundle = builder.bundle([point.evidence_id], f"{data.ticker} · Gross margin")
+    if not bundle.citations:
+        return _missing("gross_margin", "The complete gross-margin source chain is unavailable.", period)
+    root = builder.citations[point.evidence_id]
+    return GridCell(key="gross_margin", label=LABELS["gross_margin"], status="available", kind="derived",
+                    value=point.value, unit=point.unit, period_start=point.period_start,
+                    period_end=point.period_end, period_label=point.period_label,
+                    note=root.formula, evidence_id=point.evidence_id, bundle=bundle)
+
+
 def _financial_cells(data: FinancialsOut) -> list[GridCell]:
     quarter = _period(data, "income")
     if quarter is None:
@@ -119,11 +170,9 @@ def _financial_cells(data: FinancialsOut) -> list[GridCell]:
                 value=cell.value, unit=cell.unit, period_start=cell.start, period_end=cell.end, period_label=quarter.label,
                 note=f"Derived from {cell.derived_from} source periods." if cell.derived else None,
                 evidence_id=cell.evidence_id, bundle=bundle)
-        calculation = next((item for item in data.calculations if item.key == "gross_margin" and item.period_key == quarter.key), None)
-        gross_profit = next((line for line in income.lines if line.key == "gross_profit"), None)
-        reason = ("No tagged gross profit is available for the latest quarter." if gross_profit is None or gross_profit.cells.get(quarter.key) is None else
-                  "Gross margin is unavailable without compatible revenue and gross-profit inputs and a nonzero revenue denominator.")
-        margin = _calculation_cell(data, "gross_margin", calculation, quarter, reason)
+        # The shared resolver replaces the tagged-subtotal-only path so a
+        # source-backed revenue-minus-cost margin agrees with Company Metrics.
+        margin = _gross_margin_cell(data, quarter)
     balance_date = _period(data, "balance", quarterly=False)
     if balance_date is None:
         net = _missing("net_cash_debt", "No indexed balance-sheet date is available.")

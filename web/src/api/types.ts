@@ -3088,6 +3088,10 @@ export interface components {
             gross_margin?: number | null;
             /** Gross Margin Pp */
             gross_margin_pp?: number | null;
+            /** Metric Unavailable Reasons */
+            metric_unavailable_reasons?: {
+                [key: string]: string;
+            };
         } & {
             [key: string]: unknown;
         };

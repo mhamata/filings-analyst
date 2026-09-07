@@ -94,6 +94,16 @@ class LineItem:
     bridge: str = ""
 
 
+# These income lines identify financial activity whose costs may be reported
+# outside the ordinary cost-of-revenue subtotal. An absent GrossProfit tag
+# cannot safely be reconstructed across those scopes from only two amounts.
+GROSS_PROFIT_SCOPE_LINES = ("net_interest_income", "noninterest_expense", "provision_for_credit_losses")
+GROSS_PROFIT_SCOPE_REASON = (
+    "A comparable gross-profit subtotal is not established: financial activity is reported "
+    "separately from the available revenue and cost lines."
+)
+
+
 def _item(key, statement, label, concepts, *, kind="duration", unit="USD",
           flow="neutral", aliases=(), spine=False, optional=False, bridge="") -> LineItem:
     return LineItem(key, statement, label, tuple(concepts), kind, unit, flow,

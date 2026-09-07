@@ -3,16 +3,17 @@
 Normalization stays in the statement engine. This adapter validates source
 closure and compatible dates before using its existing analytics operations.
 """
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 import hashlib
 import json
 import math
+import re
 
 from api.financial_schemas import FinancialsOut
 from api.grid_schemas import GridEvidenceBundle
 from api.metrics_schemas import MetricChange, MetricPoint
 from api.schemas import Citation
-from fa import analytics
+from fa import analytics, statements
 
 
 def trailing_year_start(ranges: list[tuple[str | None, str | None]]) -> str | None:
@@ -163,6 +164,203 @@ class FinancialValueBuilder:
             return self.missing("USD", label, "The available quarter dates do not form a complete compatible trailing year.")
         return self.derive(f"{line}-sum", label, mode, "USD", f"Sum of four normalized {line.replace('_', ' ')} quarters", "sum", points, start=start)
 
+    def _income_quarter(self, label: str):
+        """A derived subtotal requires an unambiguous actual quarterly spine."""
+        tables = [table for table in self.data.statements if table.statement == "income"]
+        if (len(tables) != 1 or isinstance(self.data.cik, bool)
+                or not isinstance(self.data.cik, int) or self.data.cik <= 0
+                or tables[0].cik != self.data.cik):
+            return None
+        periods = [period for period in tables[0].periods if period.label == label]
+        if len(periods) != 1:
+            return None
+        period = periods[0]
+        try:
+            duration = (date.fromisoformat(period.end) - date.fromisoformat(period.start)).days
+        except (ValueError, TypeError):
+            return None
+        if (period.kind != "quarter" or not 80 <= duration <= 100
+                or sum(other.key == period.key for other in tables[0].periods) != 1
+                or self.periods.get(label) is not period):
+            return None
+        return period
+
+    def _income_line(self, key: str):
+        lines = [(table, line) for table in self.data.statements for line in table.lines if line.key == key]
+        if (len(lines) != 1 or lines[0][0].statement != "income"
+                or lines[0][1].kind != "duration" or lines[0][1].unit != "USD"):
+            return None
+        return lines[0][1]
+
+    def _currency_source_graph(self, identifier: str) -> bool:
+        """Verify normalized flow roots without mistaking a Q4 for its annual input.
+
+        Existing statement quarters may contain cumulative subtraction nodes.
+        Their leaves have different dates, but must exactly partition the
+        aggregate into the displayed residual quarter, with one concept/unit.
+        The new cross-concept gross-profit subtraction is created only after
+        these original statement graphs have passed this check.
+        """
+        sources = self.sources([identifier])
+        if not sources or len(sources) > 256:
+            return False
+        original_ids = [str(source.n) for source in self.data.citations]
+        known, bounds = {}, {}
+        for source in sources:
+            key, span = str(source.n), source.evidence_span or {}
+            inputs = span.get("inputs", [])
+            if (original_ids.count(key) != 1 or source.unit != "USD" or span.get("unit") != "USD"
+                    or source.value is None or isinstance(source.value, bool) or not math.isfinite(source.value)
+                    or isinstance(span.get("value"), bool) or span.get("value") != source.value
+                    or not span.get("concept") or source.period_end != span.get("period_end")
+                    or "ticker" in span and span["ticker"] != source.ticker
+                    or "cik" in span and (isinstance(span["cik"], bool) or span["cik"] != source.cik)
+                    or not isinstance(inputs, list) or inputs != (source.inputs or [])
+                    or len(set(inputs)) != len(inputs)):
+                return False
+            try:
+                start, end = date.fromisoformat(span.get("start_date")), date.fromisoformat(source.period_end)
+            except (TypeError, ValueError):
+                return False
+            if start > end:
+                return False
+            if source.derived:
+                if (span.get("kind") != "derived_fact" or span.get("op") != "subtract"
+                        or len(inputs) < 2 or any(child not in known for child in inputs)
+                        or source.formula != span.get("formula") or source.formula != " − ".join(inputs)
+                        or any((known[child].evidence_span or {}).get("concept") != span["concept"] for child in inputs)):
+                    return False
+                aggregate_start, aggregate_end = bounds[inputs[0]]
+                cursor = aggregate_start
+                for child in inputs[1:]:
+                    child_start, child_end = bounds[child]
+                    if child_start != cursor or child_end >= aggregate_end:
+                        return False
+                    cursor = child_end + timedelta(days=1)
+                values = [known[child].value for child in inputs]
+                if ((start, end) != (cursor, aggregate_end) or not 80 <= (end - start).days <= 100
+                        or not math.isclose(values[0] - sum(values[1:]), source.value, rel_tol=1e-9, abs_tol=1e-6)):
+                    return False
+            elif span.get("kind") != "structured_fact" or inputs:
+                return False
+            elif not self.data.is_synthetic:
+                try:
+                    filed = date.fromisoformat(source.filed_date)
+                except (TypeError, ValueError):
+                    return False
+                if (not source.accession or not re.fullmatch(r"\d{10}-\d{2}-\d{6}", source.accession)
+                        or source.form not in {"10-K", "10-Q", "10-K/A", "10-Q/A"}
+                        or not end <= filed <= datetime.now(timezone.utc).date()):
+                    return False
+                url = source.source_url or source.url
+                prefix = f"https://www.sec.gov/Archives/edgar/data/{self.data.cik}/{source.accession.replace('-', '')}/"
+                if (not isinstance(url, str) or not url.startswith(prefix)
+                        or source.url and source.source_url and source.url != source.source_url):
+                    return False
+                document = url[len(prefix):]
+                if (document in {"", ".", ".."} or any(character in document for character in "/\\?#")
+                        or any(character.isspace() for character in document)):
+                    return False
+            known[key], bounds[key] = source, (start, end)
+        return True
+
+    def _currency_quarter(self, key: str, label: str) -> MetricPoint:
+        period, line = self._income_quarter(label), self._income_line(key)
+        missing = self.missing("USD", label, "The quarter's exact currency period and complete filing sources could not be verified.")
+        if (period is None or line is None or period.key not in line.cells
+                or line.missing_reasons.get(period.key)):
+            return missing
+        cell = line.cells.get(period.key)
+        if cell is None or self.cells.get((key, label)) is not cell:
+            return missing
+        point = self.field(key, label)
+        source = self.citations.get(point.evidence_id)
+        span = (source.evidence_span or {}) if source else {}
+        if (point.value is None or point.unit != "USD" or source is None
+                or (point.period_start, point.period_end) != (period.start, period.end)
+                or (span.get("start_date"), span.get("period_end")) != (period.start, period.end)
+                or span.get("concept") != cell.concept or bool(source.derived) != cell.derived
+                or cell.concept not in statements.line_item(key).concepts
+                or not self._currency_source_graph(point.evidence_id)):
+            return missing
+        if cell.derived:
+            if (cell.inputs != source.inputs or cell.formula != source.formula
+                    or cell.derived_from not in {"annual", "year_to_date"}):
+                return missing
+        elif (cell.accession, cell.form, cell.filed) != (source.accession, source.form, source.filed_date):
+            return missing
+        elif not self.data.is_synthetic:
+            document = cell.primary_doc or f"{cell.accession}-index.htm"
+            expected_url = f"https://www.sec.gov/Archives/edgar/data/{self.data.cik}/{cell.accession.replace('-', '')}/{document}"
+            if ((source.source_url or source.url) != expected_url
+                    or cell.source_url is not None and cell.source_url != expected_url):
+                return missing
+        return point
+
+    def _gross_profit_scope_reason(self, period) -> str | None:
+        """Financing activity can make total revenue and sales costs differ in scope.
+
+        A zero reported credit amount still identifies a separate activity.
+        Absent markers do not prove universal comparability; the resulting
+        subtotal remains explicitly calculated using the issuer's categories.
+        """
+        for key in statements.GROSS_PROFIT_SCOPE_LINES:
+            line = self._income_line(key)
+            if line is None or period.key not in line.cells:
+                return "The statement's financing-activity scope could not be verified."
+            if line.missing_reasons.get(period.key):
+                return "The statement's financing-activity scope could not be verified."
+            if line.cells[period.key] is not None:
+                if self._currency_quarter(key, period.label).value is None:
+                    return "The statement's financing-activity scope could not be verified."
+                return statements.GROSS_PROFIT_SCOPE_REASON
+        return None
+
+    def gross_profit(self, label: str, mode: str) -> MetricPoint:
+        """Prefer filed subtotals; only genuine absence permits revenue less cost.
+
+        Resolve each quarter first so a TTM window can mix filed subtotals and
+        explicit calculations without replacing available filed values. This
+        never adds a fabricated GrossProfit fact to the statement cells.
+        """
+        if mode == "quarterly":
+            period, line = self._income_quarter(label), self._income_line("gross_profit")
+            if period is None or line is None or period.key not in line.cells:
+                return self.missing("USD", label, "An unambiguous quarterly gross-profit line is unavailable.")
+            if line.cells.get(period.key) is not None or line.missing_reasons.get(period.key):
+                return self._currency_quarter("gross_profit", label)
+            scope_reason = self._gross_profit_scope_reason(period)
+            if scope_reason:
+                return self.missing("USD", label, scope_reason)
+            revenue, cost = [self._currency_quarter(key, label) for key in ("revenue", "cost_of_revenue")]
+            return self.derive("gross-profit-from-cost", label, mode, "USD", "Revenue − cost of revenue", "diff",
+                               [revenue, cost], start=period.start)
+        labels = self.window(label) if mode == "ttm" else None
+        if labels is None:
+            return self.missing("USD", label, "Four consecutive compatible gross-profit quarters are unavailable.")
+        points = [self.gross_profit(quarter, "quarterly") for quarter in labels]
+        start = trailing_year_start([(point.period_start, point.period_end) for point in points])
+        unavailable = next((point for point in points if point.value is None), None)
+        if unavailable is not None:
+            return self.missing("USD", label, f"{unavailable.period_label}: {unavailable.reason}")
+        if any(point.unit != "USD" for point in points) or start is None:
+            return self.missing("USD", label, "Four verified contiguous gross-profit quarters are required; missing inputs are not estimated.")
+        return self.derive("gross_profit-sum", label, mode, "USD", "Sum of four verified gross-profit quarters", "sum", points, start=start)
+
+    def _gross_margin(self, label: str, mode: str) -> MetricPoint:
+        gross = self.gross_profit(label, mode)
+        if gross.value is None:
+            return self.missing("ratio", label, gross.reason or "A verified gross-profit subtotal is unavailable.")
+        labels = [label] if mode == "quarterly" else self.window(label) if mode == "ttm" else None
+        revenues = [self._currency_quarter("revenue", quarter) for quarter in labels or []]
+        if not revenues or any(point.value is None for point in revenues):
+            return self.missing("ratio", label, "The matching revenue quarters and filing sources are unavailable.")
+        revenue = self.flow("revenue", label, mode)
+        if (gross.period_start, gross.period_end) != (revenue.period_start, revenue.period_end):
+            return self.missing("ratio", label, "Gross profit and revenue must cover the same exact period.")
+        return self.derive("gross_margin", label, mode, "ratio", f"{mode.upper() if mode == 'ttm' else 'Quarterly'} gross profit ÷ revenue",
+                           "ratio", [gross, revenue], positive_denominator=True, start=gross.period_start)
+
     def existing(self, key: str, label: str) -> MetricPoint:
         calculation = self.calculations.get((key, label))
         if calculation is None or label not in self.periods or calculation.end != self.periods[label].end:
@@ -187,6 +385,8 @@ class FinancialValueBuilder:
         return point
 
     def _point(self, key: str, label: str, mode: str) -> MetricPoint:
+        if key == "gross_margin":
+            return self._gross_margin(label, mode)
         if key in {"revenue", "net_income", "ocf"}:
             return self.flow("operating_cash_flow" if key == "ocf" else key, label, mode)
         if key == "eps":

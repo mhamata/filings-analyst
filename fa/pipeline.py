@@ -1781,7 +1781,20 @@ def _metric_provenance(
     }
 
 
-def _margin_series(conn, cik: int, n: int = 8) -> list[dict[str, Any]]:
+def _financial_activity_ends(conn, cik: int, revenue_ends: set[date]) -> set[date]:
+    """Match the selected revenue dates before limiting financing observations."""
+    matched: set[date] = set()
+    for key in statements.GROSS_PROFIT_SCOPE_LINES:
+        item = statements.line_item(key)
+        rows = statements.fetch_rows(conn, cik, list(item.concepts))
+        # Each bounded source may have newer quarters than the revenue source.
+        # Slicing it independently could conceal an older matching activity.
+        matched.update(row["end_date"] for row in statements.canonical_series(item, rows)["quarter"]
+                       if row["end_date"] in revenue_ends)
+    return matched
+
+
+def _margin_series(conn, cik: int, n: int = 8, *, unavailable_reasons: dict | None = None) -> list[dict[str, Any]]:
     """Gross margin with the exact numerator and denominator facts retained."""
     revenue = {row["end_date"]: row for row in _series(conn, cik, "revenue", n)}
     gross = {row["end_date"]: row for row in _series(conn, cik, "gross_profit", n)}
@@ -1789,15 +1802,31 @@ def _margin_series(conn, cik: int, n: int = 8) -> list[dict[str, Any]]:
         row["end_date"]: row for row in _series(conn, cik, "cost_of_revenue", n)
     }
     points: list[dict[str, Any]] = []
+    financial_activity = None
     for end, revenue_row in revenue.items():
         revenue_value = float(revenue_row["val"])
-        if not revenue_value:
+        if revenue_value <= 0:
+            if unavailable_reasons is not None:
+                unavailable_reasons[end] = "A positive revenue denominator is required for gross margin."
             continue
-        if end in gross and gross[end].get("start_date") == revenue_row.get("start_date"):
+        if end in gross:
+            if gross[end].get("start_date") != revenue_row.get("start_date"):
+                if unavailable_reasons is not None:
+                    unavailable_reasons[end] = "The filed gross-profit subtotal does not match the revenue period."
+                continue
             numerator = float(gross[end]["val"])
             source_rows = [gross[end], revenue_row]
             formula = "gross profit ÷ revenue"
         elif end in cost and cost[end].get("start_date") == revenue_row.get("start_date"):
+            # Matching dates do not establish matching economic scope. Read
+            # the bounded source once, only when a missing subtotal needs
+            # reconstruction, and retain genuine zero financial-activity rows.
+            if financial_activity is None:
+                financial_activity = _financial_activity_ends(conn, cik, set(revenue))
+            if end in financial_activity:
+                if unavailable_reasons is not None:
+                    unavailable_reasons[end] = statements.GROSS_PROFIT_SCOPE_REASON
+                continue
             numerator = revenue_value - float(cost[end]["val"])
             source_rows = [revenue_row, cost[end]]
             formula = "(revenue − cost of revenue) ÷ revenue"
@@ -1841,7 +1870,8 @@ def overview(ticker: str) -> dict:
         identities = fiscal_identity.load_identities(conn, cik)
         series = {key: _series(conn, cik, metric, 8) for key, metric in (
             ("revenue", "revenue"), ("net_income", "net_income"), ("eps", "eps_diluted"))}
-        margins = _margin_series(conn, cik, 8)
+        margin_reasons: dict = {}
+        margins = _margin_series(conn, cik, 8, unavailable_reasons=margin_reasons)
         candidates = [row for rows in series.values() for row in rows]
         anchor = series["revenue"][-1] if series["revenue"] else max(candidates, key=lambda row: row["end_date"], default=None)
         current = {key: _aligned_row(rows, anchor) for key, rows in series.items()}
@@ -1882,6 +1912,8 @@ def overview(ticker: str) -> dict:
             "filed_date": primary_source["filed_date"] if primary_source else "",
             "source": primary_source["source"] if primary_source else "SEC XBRL",
             "metric_provenance": metric_provenance,
+            "metric_unavailable_reasons": ({"gross_margin": margin_reasons[anchor["end_date"]]}
+                                          if anchor and anchor["end_date"] in margin_reasons else {}),
             "revenue_b": float(current["revenue"]["val"]) / 1e9 if current["revenue"] else None,
             "net_income_b": float(current["net_income"]["val"]) / 1e9 if current["net_income"] else None,
             "eps": float(current["eps"]["val"]) if current["eps"] else None,

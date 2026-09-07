@@ -142,6 +142,10 @@ def _dashboard(monkeypatch, rows, year_end_month=12):
     identities = _identities(ends, 12 - year_end_month) if year_end_month else {}
     monkeypatch.setattr(pipeline.fiscal_identity, "load_identities", lambda *_args: identities)
     monkeypatch.setattr(pipeline, "_series", lambda _conn, _cik, metric, _n=8: rows.get(metric, []))
+    monkeypatch.setattr(pipeline, "_financial_activity_ends",
+                        lambda _conn, _cik, revenue_ends: {
+                            row["end_date"] for key in pipeline.statements.GROSS_PROFIT_SCOPE_LINES
+                            for row in rows.get(key, []) if row["end_date"] in revenue_ends})
     return pipeline.overview("AAPL")
 
 
@@ -217,6 +221,87 @@ def test_gross_margin_uses_costs_for_a_period_missing_a_gross_profit_fact(monkey
     })
 
     assert overview["gross_margin"] == 0.2
+
+
+def _margin_rows(*, revenue=100, gross=None, activity=None, activity_value=10, activity_end=None):
+    end = date(2026, 6, 30)
+    rows = {key: [_fact(concept, value, end, key, filed=date(2026, 7, 31))]
+            for key, concept, value in (("revenue", "Revenues", revenue),
+                                        ("cost_of_revenue", "CostOfRevenue", 80))}
+    if gross is not None:
+        rows["gross_profit"] = [_fact("GrossProfit", gross, end, "gross", filed=date(2026, 7, 31))]
+    if activity:
+        rows[activity] = [_fact(activity, activity_value, activity_end or end, "finance", filed=date(2026, 7, 31))]
+    return rows
+
+
+@pytest.mark.parametrize("activity", pipeline.statements.GROSS_PROFIT_SCOPE_LINES)
+@pytest.mark.parametrize("value", [0, 10])
+def test_overview_explains_why_separate_financial_activity_prevents_a_reconstructed_margin(monkeypatch, activity, value):
+    overview = _dashboard(monkeypatch, _margin_rows(activity=activity, activity_value=value))
+
+    assert (overview["gross_margin"], overview["metric_provenance"]["gross_margin"],
+            overview["metric_unavailable_reasons"]) == (
+        None, None, {"gross_margin": pipeline.statements.GROSS_PROFIT_SCOPE_REASON})
+
+
+@pytest.mark.parametrize("gross", [0, 25])
+def test_a_filed_gross_profit_subtotal_takes_precedence_over_reconstruction_scope_limits(monkeypatch, gross):
+    overview = _dashboard(monkeypatch, _margin_rows(gross=gross, activity="net_interest_income"))
+
+    assert (overview["gross_margin"], overview["metric_unavailable_reasons"]) == (gross / 100, {})
+
+
+def test_financial_activity_in_another_quarter_does_not_block_the_current_margin(monkeypatch):
+    overview = _dashboard(monkeypatch, _margin_rows(activity="net_interest_income", activity_end=date(2026, 3, 31)))
+
+    assert (overview["gross_margin"], overview["metric_unavailable_reasons"]) == (0.2, {})
+
+
+def test_margin_history_omits_financially_incompatible_periods(monkeypatch):
+    rows = _margin_rows(activity="provision_for_credit_losses")
+    _dashboard(monkeypatch, rows)
+
+    assert pipeline.metric_series("AAPL", "gross_margin") == []
+
+
+def test_newer_financing_rows_do_not_hide_activity_in_the_selected_revenue_period(monkeypatch):
+    end = date(2024, 3, 31)
+    rows = [_fact(concept, value, end, key, filed=date(2026, 7, 31))
+            for key, concept, value in (("revenue", "Revenues", 100),
+                                       ("cost", "CostOfRevenue", 80))]
+    # Keep the real canonical period selection: an independently capped marker
+    # series would discard this revenue quarter behind nine newer finance rows.
+    finance_ends = [end, date(2024, 6, 30), date(2024, 9, 30), date(2024, 12, 31),
+                    date(2025, 3, 31), date(2025, 6, 30), date(2025, 9, 30), date(2025, 12, 31),
+                    date(2026, 3, 31), date(2026, 6, 30)]
+    rows.extend(_fact("ProvisionForCreditLosses", 10, quarter, f"finance-{index}", filed=date(2026, 7, 31))
+                for index, quarter in enumerate(finance_ends))
+    rows = [{**row, "unit": "USD"} for row in rows]
+    monkeypatch.setattr(pipeline.statements, "fetch_rows",
+                        lambda _conn, _cik, concepts: [row for row in rows if row["concept"] in concepts])
+    reasons = {}
+
+    points = pipeline._margin_series(_Connection(), 37996, 8, unavailable_reasons=reasons)
+
+    assert (points, reasons) == ([], {end: pipeline.statements.GROSS_PROFIT_SCOPE_REASON})
+
+
+@pytest.mark.parametrize("revenue", [0, -100])
+def test_overview_withholds_gross_margin_when_revenue_is_not_positive(monkeypatch, revenue):
+    overview = _dashboard(monkeypatch, _margin_rows(revenue=revenue, gross=20))
+
+    assert (overview["gross_margin"], overview["metric_unavailable_reasons"]["gross_margin"]) == (
+        None, "A positive revenue denominator is required for gross margin.")
+
+
+def test_a_mismatched_present_gross_profit_is_not_silently_replaced_with_a_cost_calculation(monkeypatch):
+    rows = _margin_rows(gross=20)
+    rows["gross_profit"][0]["start_date"] = date(2026, 1, 1)
+    overview = _dashboard(monkeypatch, rows)
+
+    assert (overview["gross_margin"], overview["metric_unavailable_reasons"]["gross_margin"]) == (
+        None, "The filed gross-profit subtotal does not match the revenue period.")
 
 
 def test_unknown_fiscal_calendars_use_exact_dates_without_guessing_growth(monkeypatch):
