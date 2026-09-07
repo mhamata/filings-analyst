@@ -80,7 +80,7 @@ Paths beginning `features/` are under `web/src/`. Prototype line anchors refer t
 | Partial live | Narrow/wide Reader, exact filing/document/Item identity, anchors and cited highlights, Item search, passage ask/pin/copy and comparison navigation | `ITEM_TITLES`, 1556; `fullItem`, 1575; `documentHTML`, 1608; `openDoc`, 1627 | `features/documents`, `api/services/documents.py`; one Reader moves between side pane and workbench, retaining exact source and Find state. Literal Find searches the available whole Item and navigates original blocks across pages; newer page/source intent cancels an older jump. Cached complete documents and partial indexed-passage fallbacks remain distinct. |
 | Partial live | Company/watchlist/all-indexed Search, form/Item filters, highlighted results and exact-source Open/Ask/Pin | `renderSearch`, 1178 | `features/documents/SearchTab.tsx`; searches the available local corpus, not every SEC filing or an unconnected external search service. |
 | Partial live | Exact latest/prior annual identities, added/removed/reworded/unchanged heading counts, show unchanged, source quotes and follow-up questions | `renderChanges`, 1190; reader redline 1612 | `features/changes`, `ReaderComparison.tsx`, `fa/deltas.py`; bounded heading comparison is labelled as such, not a complete redline or proof that an underlying business risk appeared/disappeared. Grounded summary requests retain the exact filing pair. |
-| Partial live | Income/Balance/Cash flow, quarterly and annual+TTM, horizontal tables, cell evidence, derived/missing treatment, coverage, Report and CSV actions | `STMTS`, 1438; `renderFinancials`, 1450; `openFinCell`, 1463 | `features/financials`, `fa/statements.py`; all eleven demo companies share coherent books. Live cells require compatible tagged periods/units; unsupported EPS/share derivations stay missing. Filing tables opens source disclosures. |
+| Partial live | Income/Balance/Cash flow, quarterly and annual+TTM, horizontal tables, cell evidence, derived/missing treatment, coverage, Report and CSV actions | `STMTS`, 1438; `renderFinancials`, 1450; `openFinCell`, 1463 | `features/financials`, `fa/statements.py`; all eleven demo companies share coherent books. Live cells require compatible tagged periods/units; unsupported EPS/share derivations stay missing. Filing tables opens source disclosures. Known correctness issue from the twelfth checkpoint: LULU's issuer fiscal-year names differ from the engine's ending-calendar-year assumption; dates and sampled revenue match, but labels and explicit fiscal-period matching require a shared source-backed correction. |
 | Partial live | Segment/KPI source history, Values/Share/Growth where supported, source drill-in and comparison matrix, native units, annual-only/discontinued examples | `segSeries`, 1631; `KPIS`, 1635; `renderSegments`, 1652 | `features/company-disclosures`; compare at most four exact filing tables and eight observed period keys. Versions and duration/instant bases stay separate: this does not promise eight consecutive quarters or inferred cross-filing restatements. Synthetic revenue groups close to shared books. |
 | Partial live | Nineteen metrics in six groups, Quarterly/TTM, YoY, sparklines, qualified watchlist ratio medians, definitions, evidence, flags and revenue-mix links | `METRICS`, 1311; `metricAt`, 1332; `renderMetrics`, 1376 | `features/company-metrics`; missing/incomparable filed inputs and incomplete peer populations are explained rather than substituted. |
 | Complete locally | Five chart styles, nine ranges, supported intervals, technical overlays/subpanes, compare, keyboard/crosshair inspection, log, filing/transaction markers, wide/fullscreen and compact Company chart | `RANGES`, 1825; indicators 1835–1840; `chartSVG`, 1848; toolbar 1906 | `features/charts`; shared settings, bounded OHLCV reads, explicit price adjustment, warm-up and source dates. Provider history and indexed event coverage constrain available intervals/markers. |
@@ -966,3 +966,95 @@ Remaining work is still bounded by real source access, corpus coverage and the
 pending authentication correction described in the tenth checkpoint. There is
 no authorization for another paid recovery attempt or broader backlog run.
 Preserve the pre-existing untracked handoff drafts and local QA files.
+
+### Twelfth continuation checkpoint — September 7, 2026
+
+**The newly authorized LULU retry succeeded.** The user specifically asked to
+retry with `OPENAI_API_KEY` from `.env`. A private equality check showed that a
+different inherited process key took precedence; selecting the local key before
+settings import fixed authentication. An official model-metadata request passed.
+No key value or identifying fragment was printed, recorded or committed, and
+no credential file or global loading rule changed.
+
+The fresh one-accession manifest and preview revalidated the failed 4/4 state,
+same cached source, same exact payload, 178 passages and 59,717 input tokens.
+Plan `14fa3e116222c5c22941cd18079e25d21803f0d15fe22526447f5aebdcb7ebe6`
+ran as `lulu-retry-20260907-envkey`: one dispatch, $0.00119434 reserved within
+the $0.002 cap, successful at 15:36:37 UTC. The exact filing is now ingested at
+5/5 attempts with automatic retry disabled. No new migration, backlog run,
+fact refresh, Tier 2 work, generated answer or deployment occurred. Settled
+provider billing was not retrieved. The old failed record remains preserved;
+no old recovery/entry/plan identity was replayed.
+
+Read-only checks confirm one new document, 178 distinct passages with contiguous
+ordinals 0–177, 1,536-dimensional finite nonzero vectors, source fingerprint
+`d82ac26825a36d3ad843baa47cfa2b2b68a46fcaeb5e8669dfe17f411645ec6d`,
+and exact source/form/report/filing identities. Stored text and headers reproduce
+the approved payload hash and token count. The document and passages use corpus
+version 13022. Unrelated filing rows and all existing LULU facts are unchanged;
+filing and fact counts did not change. See the fresh manifest, preview and
+successful retry result under `docs/INGESTION-RECOVERY-*-LULU-retry-2026-09-07.json`.
+
+The exact Reader serves the integrity-checked complete source. Its revenue table
+prints 2,415,631 in thousands of USD, matching the Financials cell of
+2,415,631,000 USD for May 4–August 2, 2026. The live Search screen returned the
+recovered filing and opened a selected passage in its exact document with zero
+model questions used. The live preview on :8533 now explicitly uses the local
+file key (`env -u OPENAI_API_KEY` before startup); demo :8532 and prototype :8590
+were preserved.
+
+`eb67df9` fixes an existing All-forms Search timeout found during that UI check.
+Filtering only the joined company could scan/rank roughly 127,458 corpus phrase
+matches before restricting LULU. Selected primary/alias tickers now resolve once
+on the same read-only connection, and the existing chunk CIK index restricts
+ranking. Unknown selections remain empty; form/Item filters, exact source
+identity, ordering and limit-plus-one pagination are preserved. Original All
+forms timed out at five seconds; the candidate query completed in 349 ms, the
+final service check in 106 ms and the final HTTP check in 92 ms. Its ranked IDs
+and scores matched the original working 10-Q query. These are local observations,
+not general latency guarantees. No database schema or timeout was changed.
+
+Verification: **2,919 backend tests passed**, with 11 integration-marked tests
+excluded; **38 focused Reader/Search checks passed**, with independent review.
+The real corpus/API/browser path passed after restarting the live preview.
+The eleventh checkpoint's 780 interface tests, 55 browser workflows and Docker
+image remain historical evidence; the interface was unchanged, those suites
+were not repeated, and that image predates this server-only search fix.
+
+**Next priority: source-backed issuer fiscal-year identity.** The pilot uncovered
+an existing correctness defect: LULU's quarter ending August 2, 2026 is Q2 FY2026,
+but Financials displays Q2 2027. Its year ending February 1, 2026 is FY2025,
+displayed as FY2026. Exact document 11767 from filing accession
+`0001397187-26-000127`, Item PI-2 block
+`document-11767-4-8100803a4e38`, states that fiscal 2026 ends January 31, 2027.
+Verified cached inline DEI says fiscal-year focus 2026, fiscal-period focus Q2
+and period end August 2, 2026. Sampled amounts and exact date keys agree with
+the filing. The root error is `fa/fiscal.py`'s universal ending-calendar-year
+naming assumption, used by statements, contextual labels and explicit Ask
+period matching. NVIDIA's January-ending fiscal-year naming differs from
+LULU's, so a global one-year subtraction or ticker-specific string fix is unsafe.
+
+Use a shared identity resolver keyed by CIK and exact report-period end, backed
+by consistent own-filing fiscal-year/period metadata and, where available,
+verified DEI. A fact's `fy`/`fp` identify its containing filing, not necessarily
+its measured period: both current and prior-year comparative facts in this LULU
+filing carry `fy=2026`. Do not use that value for a comparative period unless
+an exact own-period anchor proves it. Preserve keys, dates, values and formulas;
+show an exact-date label when issuer identity cannot be verified. Carry the same
+contract through statements/calculations/citations, Console/Calendar context,
+explicit fiscal-period matching and future ingestion headers. Review existing
+legacy headers without silently rewriting or reembedding the corpus. Cover
+LULU current/prior/Q4/FY, NVIDIA, Apple, Microsoft, calendar issuers, missing or
+conflicting anchors and fiscal-calendar changes. The initial correction can be
+read-time code with no corpus rewrite, paid call or DB migration. Detailed
+read-only evidence is also retained in `/tmp/lulu-fiscal-label-audit-20260907.md`.
+
+A separate bounded calendar source audit reached the official BLS Employment
+Situation feed at `https://www.bls.gov/feed/empsit.rss`; the full summary and exact
+archive return HTTP 403 through the app's reader. Its latest feed supports only
+payroll change and unemployment-rate level, month without year, unspecified
+seasonal adjustment, and feed-entry timing distinct from embargo time. Older
+feed values cannot stand in for revised priors. No employment adapter was added;
+prioritize the confirmed fiscal-identity defect before this next coverage slice.
+The full goal remains active. Broader recovery and generation still require
+their own concrete approved scope. Preserve pre-existing untracked drafts/QA files.

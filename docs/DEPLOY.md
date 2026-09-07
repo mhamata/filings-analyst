@@ -50,6 +50,13 @@ keeps `web/node_modules` and a local `web/dist` out of the build context, so
 the image always builds its own bundle. `compose.yaml` waits for Postgres
 health before starting the app.
 
+Local settings load `.env` without overriding existing process variables. If a
+launcher supplies a different `OPENAI_API_KEY`, that inherited value takes
+precedence. To deliberately use the local file for a development API process,
+start it with `env -u OPENAI_API_KEY` before the normal command. The September 7
+LULU retry verified this exact credential-precedence issue. Never print the key
+or place it in command arguments, logs or committed audit artifacts.
+
 The live jobless-claims reader uses the fixed official DOL PDF URL and the
 hash-pinned `pypdf` dependency. Extraction and download run in an isolated child
 with one concurrent read per API process, an 18-second wall deadline, an eight-second CPU

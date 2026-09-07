@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "audit_id": "lulu-retry-20260907-envkey",
+  "scope": "latest registered original 10-K and 10-Q per CIK; status other than ingested",
+  "read_only": true,
+  "execution_authorized": false,
+  "settings": {
+    "embedding_provider": "openai",
+    "embedding_model": "text-embedding-3-small",
+    "dimensions": 1536,
+    "tokenizer": "cl100k_base",
+    "child_tokens": 350,
+    "overlap_tokens": 50,
+    "parent_tokens": 1500,
+    "parser_sha256": "522b2f5ba79abc6f04bc76d5dc1f4608977fb66a6b66a3bbf383ff06bd5be9ac",
+    "splitter_sha256": "ee82b801ba939aff0c4c94df4f786ae66af75452232cf04e856d0e6b9b7d8776"
+  },
+  "summary": {
+    "filings": 1,
+    "companies": 1,
+    "tokenized_filings": 1,
+    "unavailable_token_counts": 0,
+    "known_embedding_input_tokens": 59717,
+    "total_embedding_input_tokens": 59717
+  },
+  "entries": [
+    {
+      "cik": 1397187,
+      "ticker": "LULU",
+      "name": "lululemon athletica inc.",
+      "fiscal_year_end": "0202",
+      "accession": "0001397187-26-000127",
+      "form": "10-Q",
+      "filing_date": "2026-09-03",
+      "report_date": "2026-08-02",
+      "primary_doc": "lulu-20260802.htm",
+      "status": "failed",
+      "attempt_count": 4,
+      "max_attempts": 4,
+      "retryable": false,
+      "next_retry_at": null,
+      "last_attempt_at": "2026-09-07 14:51:58.482545+00:00",
+      "error_code": "AuthenticationError",
+      "corpus_version_id": 6806,
+      "has_facts": true,
+      "has_indexed_prose": false,
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1397187/000139718726000127/lulu-20260802.htm",
+      "cache_present": true,
+      "metadata_present": true,
+      "cache_bytes": 1771354,
+      "content_sha256": "d82ac26825a36d3ad843baa47cfa2b2b68a46fcaeb5e8669dfe17f411645ec6d",
+      "source_verified": true,
+      "chunks": 178,
+      "embedding_input_tokens": 59717,
+      "unavailable_reason": null,
+      "entry_id": "dce532d8a7f385bcf8da844e1800f4f9bb005f38388fd713bf1dbd25262592ba"
+    }
+  ],
+  "manifest_id": "f5eb5aa6320347abfee4f0d688e47b0c99332badf1b7e4c9994866614894f650",
+  "generated_at": "2026-09-07T15:34:24.366468+00:00"
+}

@@ -8,20 +8,26 @@ automated coverage; it does not mean cloud-deployed or paid-benchmarked.
 The September 7 full-workspace continuation is recorded in detail in
 [HANDOFF-full-workspace.md](HANDOFF-full-workspace.md), including earlier source,
 calendar, reader, financials, chart, ownership, research and export increments.
-The latest assembled local build passes 2,914 backend tests (11 tests marked
-integration excluded), 780 interface tests and 55 browser workflows. The current
-production image builds, passes a local demo smoke check and parses the official
-DOL PDF in its isolated Linux worker. Generated API types, the interface build
-and dependency checks pass locally. The ninth continuation checkpoint separately
+The latest backend passes 2,919 tests (11 marked integration excluded), including
+38 focused Reader/Search checks. The server-only search correction was also
+verified against the real corpus, live API and screen. The eleventh checkpoint
+passed 780 interface tests and 55 browser workflows; those suites were not rerun
+for this server-only correction. Its production image builds, passes a local demo
+smoke check and parses the official DOL PDF in its isolated Linux worker; that
+image predates the search correction. Generated API types, the interface build
+and dependency checks passed at that checkpoint. The ninth checkpoint separately
 passed 10 disposable-database tests and 30 read-only corpus-anchor checks; those
-checks were not rerun for this calendar increment, which changes no corpus schema.
-Production deployment has not run. The separately approved single-filing LULU
-recovery pilot ran once and stopped on provider authentication, with zero
-documents/chunks written; see [its result](INGESTION-RECOVERY-result-LULU-2026-09-07.json).
-Its recovery ledger is applied. No broader recovery or generation was run.
+checks were not rerun after these subsequent changes. The search fix adds no
+schema change; the optional recovery ledger was applied for the approved pilot.
+Production deployment has not run. After the initial authentication failure,
+the user authorized one fresh LULU retry using the local `.env` credential.
+It succeeded with one document and 178 passages; see [its result](INGESTION-RECOVERY-result-LULU-retry-2026-09-07.json).
+Its durable reservation was $0.00119434 within the $0.002 limit; settled billing
+was not retrieved. No broader recovery or generation was run.
 
 | Date | Commit | Unit | Evidence |
 |---|---|---|---|
+| 2026-09-07 | `eb67df9` | Company-scoped filing search before passage ranking | Resolves primary and alternate tickers once, filters through the existing chunk company index and preserves source/rank/page identity; repeated live LULU timeout reduced to a healthy 20-result response in 92 ms; 38 focused checks and independent review passed |
 | 2026-09-07 | `29896e3`, `a280339` | Verified DOL readings and dated schedule exceptions | Latest official PDF reconciles initial claims, four-week average, exact measured dates and prior revisions across narrative and tables; bounded isolated extraction; only explicit holiday exception dates enter the schedule; independent source review, live screen and packaged Linux worker verified |
 | 2026-09-07 | `7b2ca11` | Predictable local browser-test concurrency | Local runs use the same two-worker limit as CI; all 55 workflows pass without relaxing assertions |
 | 2026-09-07 | `1f112b2` | Six complete demo Report blueprints | Shared financial books, analytical tie-outs, all ordered peer pairs and exact annual risk-heading sources; independent financial/source review |

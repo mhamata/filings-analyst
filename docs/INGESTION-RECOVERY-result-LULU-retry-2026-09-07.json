@@ -1,0 +1,186 @@
+{
+  "schema_version": 1,
+  "authorization": {
+    "source": "User explicitly requested retry using local .env OPENAI_API_KEY in this task on 2026-09-07",
+    "scope": "One fresh single-filing LULU embedding-only retry, 59717 input tokens, USD 0.002 maximum; no backlog or Tier 2"
+  },
+  "credential_resolution": {
+    "local_env_key_present": true,
+    "inherited_process_key_differed": true,
+    "local_key_selected_before_settings_import": true,
+    "official_model_metadata_authentication": "successful",
+    "key_material_recorded": false
+  },
+  "execution": {
+    "recovery_id": "lulu-retry-20260907-envkey",
+    "plan_id": "14fa3e116222c5c22941cd18079e25d21803f0d15fe22526447f5aebdcb7ebe6",
+    "accession": "0001397187-26-000127",
+    "status": "succeeded",
+    "chunks": 178,
+    "embedding_budget": {
+      "model": "text-embedding-3-small",
+      "provider": "openai",
+      "max_input_tokens": 59717,
+      "max_usd": "0.002",
+      "input_usd_per_million": "0.02",
+      "reserved_input_tokens": 59717,
+      "reserved_usd": "0.00119434",
+      "dispatches": 1,
+      "scope": "embedding input only; reservations are not settled provider charges"
+    }
+  },
+  "verification": {
+    "checked_at": "2026-09-07T15:37:18.511609+00:00",
+    "counts": {
+      "filings": 20175,
+      "documents": 11362,
+      "chunks": 1827516,
+      "facts": 12724432
+    },
+    "count_changes": {
+      "filings": 0,
+      "documents": 1,
+      "chunks": 178,
+      "facts": 0
+    },
+    "unrelated_filings_unchanged": true,
+    "lulu_facts_unchanged": true,
+    "selected": {
+      "accession": "0001397187-26-000127",
+      "cik": 1397187,
+      "form": "10-Q",
+      "filing_date": "2026-09-03",
+      "report_date": "2026-08-02",
+      "status": "ingested",
+      "attempt_count": 5,
+      "max_attempts": 5,
+      "retryable": false,
+      "next_retry_at": null,
+      "error_code": null,
+      "corpus_version_id": 13022
+    },
+    "documents": [
+      {
+        "id": 11767,
+        "accession": "0001397187-26-000127",
+        "filename": "lulu-20260802.htm",
+        "doc_type": "primary",
+        "url": "https://www.sec.gov/Archives/edgar/data/1397187/000139718726000127/lulu-20260802.htm",
+        "content_sha256": "d82ac26825a36d3ad843baa47cfa2b2b68a46fcaeb5e8669dfe17f411645ec6d",
+        "char_len": 193717,
+        "corpus_version_id": 13022
+      }
+    ],
+    "chunks": {
+      "chunks": 178,
+      "distinct_ordinals": 178,
+      "min_ordinal": 0,
+      "max_ordinal": 177,
+      "minimum_dimension": 1536,
+      "maximum_dimension": 1536,
+      "documents": 1,
+      "corpus_versions": 1,
+      "corpus_version_id": 13022,
+      "exact_company": true
+    },
+    "ledger": {
+      "recovery_id": "lulu-retry-20260907-envkey",
+      "status": "succeeded",
+      "reservation": {
+        "model": "text-embedding-3-small",
+        "scope": "embedding input only; reservations are not settled provider charges",
+        "max_usd": "0.002",
+        "provider": "openai",
+        "dispatches": 1,
+        "reserved_usd": "0.00119434",
+        "max_input_tokens": 59717,
+        "input_usd_per_million": "0.02",
+        "reserved_input_tokens": 59717
+      },
+      "chunks_written": 178,
+      "error_code": null,
+      "created_at": "2026-09-07 15:36:19.670734+00:00",
+      "reserved_at": "2026-09-07 15:36:20.793079+00:00",
+      "finished_at": "2026-09-07 15:36:37.555000+00:00"
+    },
+    "test_evidence": {
+      "backend_tests_passed": 2919,
+      "integration_tests_deselected": 11,
+      "focused_reader_search_tests_passed": 38,
+      "scope": "Current backend regression suite and real local corpus/API/UI; previous interface/browser suites were not rerun for this server-only search fix."
+    }
+  },
+  "payload_verification": {
+    "payload_hash_matches_preview": true,
+    "header_inclusive_token_count": 59717,
+    "all_vectors_finite": true,
+    "all_vectors_nonzero": true,
+    "all_filing_periods_match": true,
+    "section_labels": [
+      "PI-1",
+      "PI-2",
+      "PI-3",
+      "PI-4",
+      "PII-1",
+      "PII-1A",
+      "PII-2",
+      "PII-5",
+      "PII-6"
+    ]
+  },
+  "read_only_app_checks": {
+    "exact_reader": {
+      "availability": "healthy",
+      "is_synthetic": false,
+      "coverage": {
+        "kind": "full_source",
+        "detail": "Integrity-checked cached SEC document, normalized to text. Tables preserve text rows; original layout is available at the source. Item boundaries are detected, not supplied by the SEC.",
+        "source_verified": true
+      },
+      "accession": "0001397187-26-000127",
+      "selected_section": "PI-2",
+      "total_blocks": 223
+    },
+    "quarterly_search": {
+      "query": "\"net revenue\"",
+      "form": "10-Q",
+      "results_returned": 20,
+      "all_results_from_selected_accession": true
+    },
+    "revenue": {
+      "metric": "Revenue",
+      "value_usd": 2415631000.0,
+      "reference_start": "2026-05-04",
+      "reference_end": "2026-08-02",
+      "source_accession": "0001397187-26-000127",
+      "source_block_id": "document-11767-51-ce4c2eaa8fa8",
+      "source_table_value_in_thousands": "2,415,631",
+      "structured_value_matches_printed_table": true,
+      "note": "Period dates and amount checked directly; fiscal-year display naming is being separately audited."
+    },
+    "all_form_search": {
+      "status": 200,
+      "availability": "healthy",
+      "is_synthetic": false,
+      "form": null,
+      "results": 20,
+      "has_more": true,
+      "exact_accessions": [
+        "0001397187-26-000127"
+      ],
+      "elapsed_ms": 91.92,
+      "implementation_check": {
+        "all_forms_ms": 106.21,
+        "lookahead_hits": 21,
+        "identities_and_scores_match_original_quarterly_query": true,
+        "unknown_company_does_not_widen": true
+      },
+      "live_ui_search_and_exact_passage_open": "verified",
+      "question_allowance_used": 0
+    },
+    "fiscal_year_label": "Existing financials display Q2 2027 for period ending 2026-08-02 while the exact filing identifies Q2 fiscal 2026. Separate source-backed label correction pending."
+  },
+  "provider_settled_cost_usd": null,
+  "provider_cost_note": "The durable USD 0.00119434 reservation is within the USD 0.002 limit. No settled provider billing record was retrieved.",
+  "scope_note": "One new document and 178 chunks; unchanged unrelated filings and existing LULU facts. No generation, Tier 2, backlog execution or deployment."
+}

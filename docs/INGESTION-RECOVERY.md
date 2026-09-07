@@ -1,13 +1,15 @@
 # Ingestion coverage audit and recovery plan
 
-**Current pilot status — September 7, 2026, 14:53 UTC:** the user approved the
-reviewed single-filing LULU pilot and ledger setup. The ledger was applied and
-one embedding attempt ran, but the provider returned `AuthenticationError`.
-No documents or chunks were written. The selected filing is stopped at 4/4
-attempts with automatic retries disabled; unrelated filings and LULU facts are
-unchanged. See the [recorded result](INGESTION-RECOVERY-result-LULU-2026-09-07.json)
-and execution section below. Earlier statements about unapplied setup and no
-authorization describe the preparation checkpoint, not the current state.
+**Current pilot status — September 7, 2026, 15:37 UTC:** the newly authorized
+single-filing LULU retry succeeded using the local `.env` credential. An inherited
+process key had taken precedence during the first attempt. The retry stored
+one document and all 178 approved passages, with one embedding dispatch and a
+$0.00119434 reservation within its $0.002 limit. The filing is ingested at 5/5
+attempts, with automatic retries disabled. Unrelated filings and existing LULU
+facts are unchanged. See the [successful retry result](INGESTION-RECOVERY-result-LULU-retry-2026-09-07.json).
+The [first authentication failure](INGESTION-RECOVERY-result-LULU-2026-09-07.json)
+remains preserved. Earlier audit counts, failure causes and preparation statuses
+below describe their stated checkpoints, not the current retry outcome.
 
 Audit date: **2026-09-07**, finalized at **09:23 UTC**. Scope: the existing local Postgres corpus and local SEC cache. All database queries ran in read-only transactions. No retries, ingestion, model calls, cache repair, database changes, or credential/billing checks were performed.
 
@@ -268,9 +270,57 @@ changed attempt state and review a fresh plan before a separately approved
 attempt. Do not replay the used approval ID or old audited entry, reset the
 backlog, or assume that fixing credentials authorizes more filings.
 
-## Recovery sequence — pilot attempted; later steps remain pending
+### Authorized LULU retry — September 7, 2026; succeeded
 
-1. **Prepare controls without spending.** Generate and review the read-only manifest and single-entry preview above, including source gaps and exact token counts. The cap, quota stop, durable pilot executor and atomic retry guard are implemented and tested with fake providers/storage. Its ledger migration remains unapplied.
+The user explicitly requested a retry using `OPENAI_API_KEY` from the local
+`.env`. A private presence/equality check found that the inherited process key
+was different and took precedence under the existing dotenv loading rules.
+Selecting the local key before importing settings resolved authentication; an
+OpenAI model-metadata request confirmed access to `text-embedding-3-small`.
+No credential contents or identifying key fragments were printed or retained.
+
+A fresh read-only one-accession manifest and preview bound the current failed
+4/4 state. The source fingerprint, exact embedding payload, parser/splitter
+settings, 178 passages and 59,717 input tokens matched the originally reviewed
+workload. The new plan is
+`14fa3e116222c5c22941cd18079e25d21803f0d15fe22526447f5aebdcb7ebe6`.
+The previously used manifest entry and recovery ID were not replayed.
+
+Recovery `lulu-retry-20260907-envkey` claimed at 15:36:19 UTC, reserved at
+15:36:20 UTC and succeeded at 15:36:37 UTC. It made one embedding dispatch,
+reserved $0.00119434 within the $0.002 cap and stored one document with 178
+passages. Settled provider billing was not retrieved. No further migration,
+backlog reset, fact refresh, Tier 2 extraction or generated answer ran.
+
+Post-run checks confirm attempt 5/5, `status=ingested`, `retryable=false`, no
+next retry and a successful durable ledger. Each of the 178 vectors has 1,536
+finite values and a nonzero norm; stored headers and passage text reproduce the exact
+approved payload hash and token count. The document and every passage share
+corpus version 13022, the exact company/form/filing/report dates, and the cached
+SEC source fingerprint. Total changes are one document and 178 chunks; total
+filing/fact counts, unrelated filing fingerprints and LULU fact fingerprints
+are unchanged.
+
+The exact Reader opens an integrity-checked full source; quarterly passage
+search returns results from this accession. The current-quarter revenue of
+2,415,631,000 USD matches the filing's 2,415,631 thousand-dollar table cell and
+its May 4–August 2, 2026 reporting period. UI checking also uncovered an existing
+all-form search timeout and a fiscal-year naming error: the company calls the
+quarter Q2 FY2026, while Financials labels it Q2 2027. These are separate app
+correctness findings, not failed ingestion or altered financial facts. Their
+follow-up status is recorded in the full-workspace handoff.
+
+The [fresh manifest](INGESTION-RECOVERY-manifest-LULU-retry-2026-09-07.json),
+[reviewed preview](INGESTION-RECOVERY-pilot-LULU-retry-2026-09-07.json) and
+[successful result](INGESTION-RECOVERY-result-LULU-retry-2026-09-07.json) preserve
+the new execution evidence. The local live preview now explicitly loads the
+local file's API credential; no global dotenv precedence or credential file
+was changed. Broader recovery and paid generation still need their own concrete
+scope and authorization.
+
+## Recovery sequence — single-filing pilot recovered; broader work pending
+
+1. **Prepare controls without spending.** Generate and review the read-only manifest and single-entry preview above, including source gaps and exact token counts. The cap, quota stop, durable pilot executor and atomic retry guard are implemented and tested with fake providers/storage. The approved ledger migration is applied; the single-filing pilot also has real execution evidence.
 2. **Choose a small explicit scope.** Start with one cached latest 10-K or 10-Q for a company with facts but no prose. Then consider the 339 latest failed reports across 172 companies. Review the manifest before any provider dispatch. Separate historical filings, amendments, skipped exhibits, and Tier 2 extraction into later scopes.
 3. **Resolve provider access and obtain approval for the concrete pilot.** Record the verified model, price, token allowance, request-rate limit, maximum attempts, and total spend ceiling. An account check is still needed; the September 4 failure ledger cannot establish today's quota. Do not include chat-based extraction in an embedding-only approval.
 4. **Re-arm only the approved accession with an audit trail.** The single-entry executor records the original failure/attempt values and approval reference, preserving lifetime attempts and using at most one new allowance. Applying its migration and running `--execute` are separate operator actions after approval. Never reset attempt counts or raise the global limit to revive the backlog.
@@ -299,4 +349,4 @@ The new Documents/Search surfaces already distinguish cached source text from in
 
 The read-only audit grouped `filings` by status/form/error class/attempt state; checked company-level `EXISTS` queries against `facts`, `chunks`, and ingested/failed filings; selected latest exact-form registrations with `DISTINCT ON (cik, form)`; inspected `ingestion_jobs`; and aggregated `chunks.token_count` per ingested accession. Raw errors were classified in SQL without being printed. Cache presence used the existing SHA-256-of-document-URL naming convention and filesystem metadata only. The bounded tokenizer sample used existing chunk text locally.
 
-Relevant implementation: `fa/ingest.py`, `fa/ingestion_jobs.py`, `fa/ingestion_budget.py`, `fa/ingestion_recovery.py`, `fa/job_queue.py`, `fa/watcher.py`, `fa/edgar_client.py`, `fa/chunking.py`, `fa/embeddings.py`, `fa/model_budget.py`, `api/services/console.py`, and the operator scripts listed above. The manifest and pilot preview are read-only; the separately gated executor and its unapplied ledger migration do not constitute approval to recover or spend.
+Relevant implementation: `fa/ingest.py`, `fa/ingestion_jobs.py`, `fa/ingestion_budget.py`, `fa/ingestion_recovery.py`, `fa/job_queue.py`, `fa/watcher.py`, `fa/edgar_client.py`, `fa/chunking.py`, `fa/embeddings.py`, `fa/model_budget.py`, `api/services/console.py`, and the operator scripts listed above. The manifests and pilot previews are read-only; the executor and its now-applied ledger do not authorize additional recovery or spending beyond the recorded user-approved attempts.
