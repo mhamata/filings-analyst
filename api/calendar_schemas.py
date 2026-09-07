@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import date as CalendarDate, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, FiniteFloat
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat
 
 from api.runtime import Availability
 from api.workspace_schemas import FilingIdentity
@@ -61,10 +61,39 @@ class EarningsDateEstimate(BaseModel):
 
 
 class EarningsAnnouncement(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source_kind: Literal["indexed_sec"] = "indexed_sec"
     source: FilingIdentity
     chunk_id: int = Field(gt=0)
     source_excerpt: str = Field(max_length=1400)
     source_sha256: str = Field(pattern=r"^[a-f0-9]{64}$", description="SHA-256 of the exact inspected indexed passage.")
+    release_date: CalendarDate
+    release_session: Literal["Before open", "After close", "Time unannounced"]
+    fiscal_period: str | None
+    checked_at: datetime
+    date_note: str
+
+
+class CompanyAnnouncementSource(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    ticker: str
+    company: str
+    article_url: str
+    index_url: str
+    press_release_id: str
+    headline: str
+    published_date: CalendarDate
+    raw_publication_time: str
+    publication_timezone_note: str
+    source_sha256: str = Field(pattern=r"^[a-f0-9]{64}$", description="SHA-256 of the inspected decoded article HTML.")
+    index_sha256: str = Field(pattern=r"^[a-f0-9]{64}$", description="SHA-256 of the inspected decoded index JSON.")
+    source_excerpt: str = Field(max_length=2500)
+
+
+class CompanyEarningsAnnouncement(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    source_kind: Literal["company_ir"] = "company_ir"
+    source: CompanyAnnouncementSource
     release_date: CalendarDate
     release_session: Literal["Before open", "After close", "Time unannounced"]
     fiscal_period: str | None
@@ -97,7 +126,7 @@ class EarningsEvent(BaseModel):
     context_evidence: list[CalendarMetricEvidence] = Field(default_factory=list, max_length=4)
     growth_streak_basis: Literal["exact", "at_least", "unavailable"] = "unavailable"
     growth_streak_note: str | None = None
-    announcement: EarningsAnnouncement | None = None
+    announcement: EarningsAnnouncement | CompanyEarningsAnnouncement | None = Field(default=None, discriminator="source_kind")
     provider_estimate: EarningsDateEstimate | None = None
 
 
@@ -131,6 +160,8 @@ class CalendarFeedStatus(BaseModel):
     checked_at: datetime
     message: str
     source_updated_at: str | None = None
+    confirmation_conflicts: list[str] = Field(default_factory=list, max_length=20,
+        description="Selected companies with a sourced changed or conflicting upcoming announcement, distinct from missing data or source outages.")
 
 
 class CalendarOut(BaseModel):

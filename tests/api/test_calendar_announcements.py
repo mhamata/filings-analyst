@@ -132,6 +132,11 @@ def test_changed_date_notices_use_the_same_results_qualification_as_announcement
     assert announcements._events([block(), changed], TODAY, CHECKED) == ([], ["TSLA"])
 
 
+def test_a_cancellation_only_source_keeps_a_cross_feed_review_flag():
+    changed = block("Tesla has cancelled its second-quarter financial results release on July 22, 2026.")
+    assert announcements._events([changed], TODAY, CHECKED) == ([], ["TSLA"])
+
+
 def test_an_unambiguous_new_date_does_not_silently_override_a_previous_announcement():
     changed = block(RELEASE.replace("July 22", "July 23").replace("Wednesday", "Thursday"), chunk_id=109973, filing_date=TODAY)
     assert announcements._events([block(), changed], TODAY, CHECKED) == ([], ["TSLA"])
@@ -249,4 +254,4 @@ def test_calendar_keeps_independent_provider_and_indexed_announcement_status(mon
     body = calendar_service.calendar_view(("TSLA",)).model_dump(mode="json")
     assert (body["earnings"][0]["status"], body["earnings"][0]["announcement"]["chunk_id"],
         body["earnings"][0]["revenue_b"], [(feed["id"], feed["availability"]) for feed in body["feeds"]]) == (
-        "confirmed", 109970, None, [("yahoo-earnings", "unavailable"), ("indexed-earnings-announcements", "healthy"), ("bea", "healthy")])
+        "confirmed", 109970, None, [("yahoo-earnings", "unavailable"), ("indexed-earnings-announcements", "healthy"), ("micron-company-announcements", "healthy"), ("bea", "healthy")])

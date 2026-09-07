@@ -10,7 +10,7 @@ from fastapi.testclient import TestClient
 from api import deps
 from api.main import app
 from api.calendar_schemas import CalendarFeedStatus
-from api.services import calendar_announcements, calendar_earnings, calendar_sources
+from api.services import calendar_announcements, calendar_company_ir, calendar_earnings, calendar_sources
 from api.runtime import Availability
 from fa import demo_data
 
@@ -124,6 +124,7 @@ def test_effective_live_mode_keeps_calendars_unavailable_without_leaking_fixture
     monkeypatch.setattr(calendar_sources, "economic_calendar", lambda _today: ([], [failed_feed]))
     monkeypatch.setattr(calendar_earnings, "earnings_calendar", lambda _tickers, _today: ([], failed_feed))
     monkeypatch.setattr(calendar_announcements, "confirmed_earnings", lambda _tickers, _today: ([], failed_feed))
+    monkeypatch.setattr(calendar_company_ir, "official_earnings", lambda _tickers, _today: ([], failed_feed))
     with TestClient(app) as client:
         response = client.get("/api/calendar")
         body = response.json()
@@ -172,4 +173,4 @@ def test_live_calendars_work_independently_of_filing_database_health(monkeypatch
 
     assert (body["availability"], body["is_synthetic"], body["economic"][0]["source_url"],
             [feed["availability"] for feed in body["feeds"]]) == (
-        "degraded", False, calendar_sources.BEA_URL, ["unavailable", "unavailable", "healthy"])
+        "degraded", False, calendar_sources.BEA_URL, ["unavailable", "unavailable", "healthy", "healthy"])

@@ -2,11 +2,7 @@
 import type { CalendarMetricEvidence } from "./CalendarContextDetails";
 import type { components } from "../../api/types";
 
-export interface EarningsAnnouncement {
-  source: components["schemas"]["FilingIdentity"]; chunk_id: number; source_excerpt: string; source_sha256: string;
-  release_date: string; release_session: "Before open" | "After close" | "Time unannounced";
-  fiscal_period: string | null; checked_at: string; date_note: string;
-}
+export type EarningsAnnouncement = components["schemas"]["EarningsAnnouncement"] | components["schemas"]["CompanyEarningsAnnouncement"];
 
 export interface EarningsEvent {
   id: string;

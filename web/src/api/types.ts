@@ -967,6 +967,11 @@ export interface components {
             message: string;
             /** Source Updated At */
             source_updated_at?: string | null;
+            /**
+             * Confirmation Conflicts
+             * @description Selected companies with a sourced changed or conflicting upcoming announcement, distinct from missing data or source outages.
+             */
+            confirmation_conflicts?: string[];
         };
         /** CalendarMetricEvidence */
         CalendarMetricEvidence: {
@@ -1251,6 +1256,42 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** CompanyAnnouncementSource */
+        CompanyAnnouncementSource: {
+            /** Ticker */
+            ticker: string;
+            /** Company */
+            company: string;
+            /** Article Url */
+            article_url: string;
+            /** Index Url */
+            index_url: string;
+            /** Press Release Id */
+            press_release_id: string;
+            /** Headline */
+            headline: string;
+            /**
+             * Published Date
+             * Format: date
+             */
+            published_date: string;
+            /** Raw Publication Time */
+            raw_publication_time: string;
+            /** Publication Timezone Note */
+            publication_timezone_note: string;
+            /**
+             * Source Sha256
+             * @description SHA-256 of the inspected decoded article HTML.
+             */
+            source_sha256: string;
+            /**
+             * Index Sha256
+             * @description SHA-256 of the inspected decoded index JSON.
+             */
+            index_sha256: string;
+            /** Source Excerpt */
+            source_excerpt: string;
+        };
         /** CompanyDisclosuresOut */
         CompanyDisclosuresOut: {
             /** Ticker */
@@ -1275,6 +1316,34 @@ export interface components {
             message: string;
             /** Notes */
             notes: string[];
+        };
+        /** CompanyEarningsAnnouncement */
+        CompanyEarningsAnnouncement: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source_kind: "company_ir";
+            source: components["schemas"]["CompanyAnnouncementSource"];
+            /**
+             * Release Date
+             * Format: date
+             */
+            release_date: string;
+            /**
+             * Release Session
+             * @enum {string}
+             */
+            release_session: "Before open" | "After close" | "Time unannounced";
+            /** Fiscal Period */
+            fiscal_period: string | null;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Date Note */
+            date_note: string;
         };
         /** CompanyMetricRow */
         CompanyMetricRow: {
@@ -1375,6 +1444,29 @@ export interface components {
             newest: string;
             /** Years */
             years: number;
+        };
+        /** DisclosedHolder */
+        DisclosedHolder: {
+            /** Id */
+            id: string;
+            /** Disclosure Id */
+            disclosure_id: string;
+            /** Row Index */
+            row_index: number;
+            /** Holder Name As Printed */
+            holder_name_as_printed: string;
+            /** Share Class As Printed */
+            share_class_as_printed?: string | null;
+            /** Interest Label As Printed */
+            interest_label_as_printed: string;
+            /** Shares As Printed */
+            shares_as_printed?: string | null;
+            /** Ownership As Printed */
+            ownership_as_printed?: string | null;
+            /** Footnote Markers */
+            footnote_markers?: string[];
+            /** Observation Text */
+            observation_text?: string | null;
         };
         /** DisclosedRow */
         DisclosedRow: {
@@ -1595,6 +1687,59 @@ export interface components {
             /** Block Count */
             block_count: number;
         };
+        /** EarningsAnnouncement */
+        EarningsAnnouncement: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source_kind: "indexed_sec";
+            source: components["schemas"]["FilingIdentity"];
+            /** Chunk Id */
+            chunk_id: number;
+            /** Source Excerpt */
+            source_excerpt: string;
+            /**
+             * Source Sha256
+             * @description SHA-256 of the exact inspected indexed passage.
+             */
+            source_sha256: string;
+            /**
+             * Release Date
+             * Format: date
+             */
+            release_date: string;
+            /**
+             * Release Session
+             * @enum {string}
+             */
+            release_session: "Before open" | "After close" | "Time unannounced";
+            /** Fiscal Period */
+            fiscal_period: string | null;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Date Note */
+            date_note: string;
+        };
+        /** EarningsDateEstimate */
+        EarningsDateEstimate: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Date End */
+            date_end?: string | null;
+            /** Source Url */
+            source_url: string | null;
+            /** Source Name */
+            source_name: string | null;
+            /** Retrieved At */
+            retrieved_at: string | null;
+        };
         /** EarningsEvent */
         EarningsEvent: {
             /** Id */
@@ -1676,6 +1821,9 @@ export interface components {
             growth_streak_basis: "exact" | "at_least" | "unavailable";
             /** Growth Streak Note */
             growth_streak_note?: string | null;
+            /** Announcement */
+            announcement?: (components["schemas"]["EarningsAnnouncement"] | components["schemas"]["CompanyEarningsAnnouncement"]) | null;
+            provider_estimate?: components["schemas"]["EarningsDateEstimate"] | null;
         };
         /** EconomicComparison */
         EconomicComparison: {
@@ -2764,7 +2912,7 @@ export interface components {
              */
             filed: string;
             /** Source Url */
-            source_url: string;
+            source_url: string | null;
             /**
              * Source Fetched At
              * Format: date-time
@@ -2843,6 +2991,10 @@ export interface components {
             citations?: components["schemas"]["Citation"][];
             /** Notes */
             notes?: string[];
+            /** Holders */
+            holders?: components["schemas"]["DisclosedHolder"][];
+            /** Holder Notes */
+            holder_notes?: string[];
         };
         /** PerformanceRow */
         PerformanceRow: {

@@ -216,8 +216,20 @@ def _events(rows: list[dict], today: date, checked: datetime) -> tuple[list[Earn
         by_ticker[row["ticker"]].append(row)
     output, conflicts = [], []
     for ticker, blocks in by_ticker.items():
+        valid_blocks = []
+        for row in blocks:
+            try:
+                if _source_identity(row, today) is not None:
+                    valid_blocks.append(row)
+            except (KeyError, TypeError, ValueError):
+                continue
+        blocks = valid_blocks
         found = [item for row in blocks for item in parse_announcements(row, today, checked)]
         if not found:
+            # A cancellation may be the only indexed passage. Keep its review
+            # flag so an older positive from another source cannot revive it.
+            if _cancelled(blocks):
+                conflicts.append(ticker)
             continue
         newest = max(item.source.filing_date for item in found)
         relevant = [row for row in blocks if row["filing_date"] >= newest]
@@ -259,7 +271,7 @@ def _live(tickers: tuple[str, ...], today: date) -> tuple[list[EarningsEvent], C
         message += f" Conflicting or changed announcement dates require source review for {', '.join(sorted(conflicts))}; confirmation withheld."
     return events, CalendarFeedStatus(id="indexed-earnings-announcements", name="Indexed company announcements", source_url="https://www.sec.gov/edgar/search/",
         availability=runtime.Availability.DEGRADED if missing or conflicts else runtime.Availability.HEALTHY,
-        event_count=len(events), checked_at=checked, message=message)
+        event_count=len(events), checked_at=checked, message=message, confirmation_conflicts=conflicts)
 
 
 def confirmed_earnings(tickers: tuple[str, ...], today: date) -> tuple[list[EarningsEvent], CalendarFeedStatus]:
