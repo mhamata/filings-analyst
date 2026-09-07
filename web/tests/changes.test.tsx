@@ -28,6 +28,7 @@ const ready = (value: ChangesOut = data) => ({ data: value, isLoading: false, is
 
 beforeEach(() => {
   useChatStore.getState().reset();
+  useChatStore.setState({ filingScopeSupported: true });
   useAppStore.setState({ ticker: "AAPL", workTab: "ask" });
   useDocumentStore.setState({ target: null });
   useChangesView.setState({ showUnchanged: false, text: "" });
@@ -71,7 +72,7 @@ describe("filing changes", () => {
     const ask = vi.spyOn(useChatStore.getState(), "ask").mockResolvedValue();
     render(<ChangesTab />);
     fireEvent.click(screen.getByRole("button", { name: "Ask for a verified summary" }));
-    expect(ask).toHaveBeenCalledWith(expect.stringContaining(prior.accession), { ticker: "AAPL" });
+    expect(ask).toHaveBeenCalledWith(expect.stringContaining(prior.accession), { ticker: "AAPL", filingScope: { ticker: "AAPL", accessions: [prior.accession, latest.accession] } });
     expect(useAppStore.getState().workTab).toBe("ask");
   });
   it("disables summary requests while an answer is streaming", () => {

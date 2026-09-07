@@ -80,6 +80,41 @@ beforeEach(() => {
 });
 
 describe("chat store", () => {
+  it("keeps selected filing IDs and disables web background through a retry", async () => {
+    const filingScope = { ticker: "AAPL", accessions: ["0000320193-26-000001"] };
+    useChatStore.setState({ filingScopeSupported: true });
+    streamMock.mockImplementation(async function* () { yield { event: "done", data: { ...grounded, filing_scope: { ...filingScope, coverage: "indexed_passages", message: "Selected indexed source", filings: [] } } }; });
+    await useChatStore.getState().ask("Brief this filing", { filingScope });
+    await useChatStore.getState().retry(assistant().id);
+    expect(streamMock.mock.calls.map(([request]) => [request.filing_scope, request.enrich, request.charge])).toEqual([[filingScope, false, true], [filingScope, false, false]]);
+  });
+  it("preserves exact filing scope when a held key question is released after changing company", async () => {
+    const filingScope = { ticker: "AAPL", accessions: ["0000320193-26-000001"] };
+    useChatStore.setState({ filingScopeSupported: true, requireUserKey: true });
+    await useChatStore.getState().ask("Brief this filing", { filingScope });
+    useAppStore.getState().setTicker("MSFT"); useSettingsStore.setState({ apiKey: "test-key" });
+    streamMock.mockImplementation(async function* () { yield { event: "error", data: { route: "service_error", error_code: "offline", message: "Offline" } }; });
+    await useChatStore.getState().askHeld();
+    expect(streamMock.mock.calls[0][0]).toMatchObject({ context_ticker: "AAPL", filing_scope: filingScope, enrich: false });
+  });
+  it("withholds an answer frame that does not retain requested filing scope", async () => {
+    useChatStore.setState({ filingScopeSupported: true });
+    streamMock.mockImplementation(async function* () { yield { event: "answer", data: grounded }; });
+    await useChatStore.getState().ask("Brief this filing", { filingScope: { ticker: "AAPL", accessions: ["0000320193-26-000001"] } });
+    expect(assistant().result?.error_code).toBe("filing_scope_mismatch");
+  });
+  it("does not spend a question on an older server without exact-scope support", async () => {
+    await useChatStore.getState().ask("Brief this filing", { filingScope: { ticker: "AAPL", accessions: ["0000320193-26-000001"] } });
+    expect([streamMock.mock.calls.length, useChatStore.getState().questionsAsked, useChatStore.getState().setupCode]).toEqual([0, 0, "filing_scope_unsupported"]);
+  });
+  it("clears filing scope for an ordinary question after a scoped answer", async () => {
+    const filingScope = { ticker: "AAPL", accessions: ["0000320193-26-000001"] };
+    useChatStore.setState({ filingScopeSupported: true });
+    streamMock.mockImplementation(async function* () { yield { event: "done", data: { ...grounded, filing_scope: { ...filingScope, coverage: "indexed_passages", message: "Indexed", filings: [] } } }; });
+    await useChatStore.getState().ask("Brief", { filingScope });
+    await useChatStore.getState().ask("What is the latest revenue?");
+    expect(streamMock.mock.calls[1][0].filing_scope).toBeUndefined();
+  });
   it("narrates the stages, the redraft and the word pulse, and shows the answer before done", async () => {
     let onAnswer: AssistantMessage | null = null;
     let onBackground: AssistantMessage | null = null;

@@ -412,6 +412,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ticker}/ownership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Company Ownership */
+        get: operations["company_ownership_api_companies__ticker__ownership_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/answers": {
         parameters: {
             query?: never;
@@ -621,6 +638,8 @@ export interface components {
              * @enum {string}
              */
             web_tiers: "all" | "press" | "official";
+            /** @description Optional exact filing scope. One company's one or two indexed filings; primary documents and exhibits are included. No latest filing substitution or web background. */
+            filing_scope?: components["schemas"]["FilingScope"] | null;
             /**
              * Charge
              * @description False for a retry or a console switch, which do not count against the session quota.
@@ -736,6 +755,7 @@ export interface components {
              */
             question_limit: number;
             presentation?: components["schemas"]["Presentation"] | null;
+            filing_scope?: components["schemas"]["FilingScopeOut"] | null;
         } & {
             [key: string]: unknown;
         };
@@ -1491,6 +1511,33 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** FilingScope */
+        FilingScope: {
+            /** Ticker */
+            ticker: string;
+            /** Accessions */
+            accessions: string[];
+        };
+        /** FilingScopeOut */
+        FilingScopeOut: {
+            /** Ticker */
+            ticker: string;
+            /** Accessions */
+            accessions: string[];
+            /**
+             * Coverage
+             * @default indexed_passages
+             * @constant
+             */
+            coverage: "indexed_passages";
+            /**
+             * Message
+             * @default Answers are limited to indexed passages in these exact filings, including indexed primary documents and exhibits. Indexed passages may omit parts of a filing; this is not a completeness claim.
+             */
+            message: string;
+            /** Filings */
+            filings: components["schemas"]["ScopedFiling"][];
+        };
         /** FilingSearchHit */
         FilingSearchHit: {
             filing: components["schemas"]["FilingIdentity"];
@@ -2198,6 +2245,102 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** OwnershipDisclosure */
+        OwnershipDisclosure: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Form */
+            form: string;
+            /** Accession */
+            accession: string;
+            /**
+             * Filed
+             * Format: date
+             */
+            filed: string;
+            /** Source Url */
+            source_url: string;
+            /**
+             * Source Fetched At
+             * Format: date-time
+             */
+            source_fetched_at: string;
+            /** As Of Text */
+            as_of_text: string;
+            /** Currency */
+            currency?: string | null;
+            /** Rows */
+            rows: string[][];
+            /** Colspans */
+            colspans?: number[][];
+            /** Rowspans */
+            rowspans?: number[][];
+            /** Header Cells */
+            header_cells?: boolean[][];
+            /** Context */
+            context: string;
+            /** Footnotes */
+            footnotes: string;
+            /** Can Read */
+            can_read: boolean;
+            /**
+             * Limited
+             * @default false
+             */
+            limited: boolean;
+        };
+        /** OwnershipMetric */
+        OwnershipMetric: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value?: number | null;
+            /** Display Value */
+            display_value?: string | null;
+            /** Unit */
+            unit: string;
+            /** Period Label */
+            period_label?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Evidence Id */
+            evidence_id?: string | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** OwnershipOut */
+        OwnershipOut: {
+            /** Ticker */
+            ticker: string;
+            /** Company */
+            company: string;
+            /** Cik */
+            cik: number | null;
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /** Message */
+            message: string;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Metrics */
+            metrics: components["schemas"]["OwnershipMetric"][];
+            /** Disclosures */
+            disclosures?: components["schemas"]["OwnershipDisclosure"][];
+            /** Citations */
+            citations?: components["schemas"]["Citation"][];
+            /** Notes */
+            notes?: string[];
+        };
         /** PerformanceRow */
         PerformanceRow: {
             /** Label */
@@ -2491,6 +2634,19 @@ export interface components {
         SavedOut: {
             /** Saved */
             saved: boolean;
+        };
+        /** ScopedFiling */
+        ScopedFiling: {
+            /** Accession */
+            accession: string;
+            /** Form */
+            form: string;
+            /** Filing Date */
+            filing_date?: string | null;
+            /** Report Date */
+            report_date?: string | null;
+            /** Indexed Passages */
+            indexed_passages: number;
         };
         /** StatsOut */
         StatsOut: {
@@ -3389,6 +3545,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ValuationPerformanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_ownership_api_companies__ticker__ownership_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnershipOut"];
                 };
             };
             /** @description Validation Error */

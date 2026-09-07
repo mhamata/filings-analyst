@@ -403,3 +403,11 @@ span.cref { cursor: default; }
 .bp span { font-size: 11.5px; color: var(--muted); }
 .bp .run { align-self: flex-start; margin-top: 4px; font-size: 12px; }
 .bp-note { font-size: 11.5px; margin-bottom: 8px; }
+.etabs .expand-pane { margin-left: auto; padding: 4px 7px; flex-shrink: 0; }
+.etabs .expand-pane + .close { margin-left: 0; }
+@media (min-width: 961px) {
+  .panes.evidence-expanded { grid-template-columns: 248px minmax(0, 1fr); }
+  .panes.evidence-expanded .work { display: none; }
+  .panes.evidence-expanded .evid { grid-column: 2; }
+}
+@media (max-width: 960px) { .etabs .expand-pane { display: none; } }

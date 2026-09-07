@@ -19,6 +19,7 @@ interface AppState {
   range: RangeKey;
   metric: MetricKey;
   evidenceOpen: boolean;
+  evidenceExpanded: boolean;
   settingsOpen: boolean;
   helpOpen: boolean;
   workTab: WorkTab;
@@ -33,6 +34,7 @@ interface AppState {
   setMetric: (metric: MetricKey) => void;
   toggleEvidence: () => void;
   setEvidenceOpen: (open: boolean) => void;
+  setEvidenceExpanded: (expanded: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   toggleSettings: () => void;
   setHelpOpen: (open: boolean) => void;
@@ -50,6 +52,7 @@ export const useAppStore = create<AppState>()(
       range: "1M",
       metric: "revenue",
       evidenceOpen: true,
+      evidenceExpanded: false,
       settingsOpen: false,
       helpOpen: false,
       workTab: "ask",
@@ -65,13 +68,16 @@ export const useAppStore = create<AppState>()(
       toggleDensity: () => set({ density: get().density === "compact" ? "comfortable" : "compact" }),
       setRange: (range) => set({ range }),
       setMetric: (metric) => set({ metric }),
-      toggleEvidence: () => set({ evidenceOpen: !get().evidenceOpen }),
-      setEvidenceOpen: (open) => set({ evidenceOpen: open }),
+      toggleEvidence: () => set({ evidenceOpen: !get().evidenceOpen, evidenceExpanded: false }),
+      setEvidenceOpen: (open) => set({ evidenceOpen: open, ...(!open ? { evidenceExpanded: false } : {}) }),
+      setEvidenceExpanded: (expanded) => set({ evidenceExpanded: expanded, evidenceOpen: true }),
       setSettingsOpen: (open) => set({ settingsOpen: open }),
       toggleSettings: () => set({ settingsOpen: !get().settingsOpen }),
       setHelpOpen: (open) => set({ helpOpen: open }),
       toggleHelp: () => set({ helpOpen: !get().helpOpen }),
-      setWorkTab: (tab) => set({ workTab: tab }),
+      // An explicit workbench destination restores that pane, including opening
+      // an exact source while the company or research pane is expanded.
+      setWorkTab: (tab) => set({ workTab: tab, evidenceExpanded: false }),
     }),
     {
       name: "fa-web-v1",

@@ -45,6 +45,7 @@ function FilingPair({ data }: { data: ChangesOut }) {
 function Comparison({ data }: { data: ChangesOut }) {
   const { showUnchanged, text } = useChangesView();
   const streaming = useChatStore((state) => state.streaming);
+  const filingScopeSupported = useChatStore((state) => state.filingScopeSupported);
   const normalizedFilter = text.trim().toLowerCase();
   const visibleRows = data.rows.filter((row) => (showUnchanged || row.status !== "unchanged") &&
     (!normalizedFilter || `${row.latest?.text ?? ""} ${row.prior?.text ?? ""}`.toLowerCase().includes(normalizedFilter)));
@@ -55,7 +56,7 @@ function Comparison({ data }: { data: ChangesOut }) {
     useChatStore.getState().setMobile("work");
     void useChatStore.getState().ask(`What changed in ${data.ticker}'s risk factors between its two latest 10-Ks? ` +
       `The comparison shows periods ended ${data.prior?.report_date} (${data.prior?.accession}) and ${data.latest?.report_date} (${data.latest?.accession}).`,
-      { ticker: data.ticker });
+      { ticker: data.ticker, filingScope: { ticker: data.ticker, accessions: [data.prior!.accession, data.latest!.accession] } });
   };
   return <>
     <dl className="changes-counts" aria-label="Extracted heading counts">{(Object.keys(changeLabels) as ChangeStatus[]).map((status) =>
@@ -67,8 +68,8 @@ function Comparison({ data }: { data: ChangesOut }) {
       <label className="changes-toggle"><input type="checkbox" checked={showUnchanged}
         onChange={(event) => useChangesView.setState({ showUnchanged: event.target.checked })} /> Show similar / unchanged</label>
     </div>
-    <div className="changes-summary"><button type="button" disabled={streaming} onClick={askSummary}>Ask for a verified summary</button>
-      <span>{streaming ? "Available when the current answer finishes." : "Uses the normal question allowance."}</span></div>
+    <div className="changes-summary"><button type="button" disabled={streaming || !filingScopeSupported} onClick={askSummary}>Ask for a verified summary</button>
+      <span>{!filingScopeSupported ? "Selected-filing summaries require the updated server." : streaming ? "Available when the current answer finishes." : "Uses the normal question allowance and these exact filing IDs."}</span></div>
     <p className="changes-note" role="status">Showing {visibleRows.length} of {data.rows.length} heading comparisons.</p>
     {!visibleRows.length ? <p className="changes-empty" role="status">{normalizedFilter ? "No headings match this wording filter." : "No added, removed or reworded headings were detected. Show similar / unchanged to inspect the matched wording."}</p> :
       <div className="changes-list">{visibleRows.map((row) => <ChangeCard key={row.id} row={row} ticker={data.ticker} />)}</div>}

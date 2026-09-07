@@ -10,6 +10,8 @@ import { MessageList } from "./features/chat/MessageList";
 import { printConversation } from "./features/chat/print";
 import { CalendarTab } from "./features/calendar/CalendarTab";
 import { CalendarPreview } from "./features/calendar/CalendarPreview";
+import { AlertPreview } from "./features/alerts/AlertsPane";
+import { useAlertMonitoring } from "./features/alerts/monitor";
 import { ChangesTab } from "./features/changes/ChangesTab";
 import { ChartsTab } from "./features/charts/ChartsTab";
 import { DocumentTab } from "./features/documents/DocumentTab";
@@ -55,8 +57,9 @@ const WORK_TABS: { tab: WorkTab; label: string }[] = [
 ];
 
 export default function App() {
-  const { ticker, theme, density, evidenceOpen, settingsOpen, helpOpen, workTab, toggleTheme, toggleDensity, toggleEvidence, toggleSettings, setSettingsOpen, setHelpOpen, setWorkTab } = useAppStore();
+  const { ticker, theme, density, evidenceOpen, evidenceExpanded, setEvidenceExpanded, settingsOpen, helpOpen, workTab, toggleTheme, toggleDensity, toggleEvidence, toggleSettings, setSettingsOpen, setHelpOpen, setWorkTab } = useAppStore();
   const runtime = useRuntime();
+  useAlertMonitoring(runtime.data?.is_synthetic);
   const mobile = useChatStore((state) => state.mobile);
   const setMobile = useChatStore((state) => state.setMobile);
   const etab = useChatStore((state) => state.etab);
@@ -82,11 +85,12 @@ export default function App() {
   const requireUserKey = mode?.require_user_key;
   const limit = mode?.question_limit;
   const webDefault = mode?.web_enrich_default;
+  const filingScopeSupported = mode?.filing_scope_supported === true;
   useEffect(() => {
     if (requireUserKey === undefined || limit === undefined || webDefault === undefined) return;
-    configure({ requireUserKey, questionLimit: limit });
+    configure({ requireUserKey, questionLimit: limit, filingScopeSupported });
     setWebDefault(webDefault);
-  }, [requireUserKey, limit, webDefault, configure, setWebDefault]);
+  }, [requireUserKey, limit, webDefault, filingScopeSupported, configure, setWebDefault]);
 
   // Read the stores at key time so the handler never closes over stale state.
   useEffect(
@@ -142,8 +146,8 @@ export default function App() {
         </div>
       </header>
 
-      <main className={`panes ${evidenceOpen ? "" : "evidence-closed"} mobile-${mobile}`}>
-        <Navigator calendarPreview={runtime.data ? <CalendarPreview /> : null} />
+      <main className={`panes ${evidenceOpen ? "" : "evidence-closed"} ${evidenceExpanded ? "evidence-expanded" : ""} mobile-${mobile}`}>
+        <Navigator calendarPreview={runtime.data ? <CalendarPreview /> : null} alertPreview={runtime.data ? <AlertPreview /> : null} />
         <section className="pane work" aria-label="Workbench">
           {/* A tablist holds tabs only; the actions beside the tabs sit outside it. */}
           <div className="tabs">
@@ -196,10 +200,11 @@ export default function App() {
                   onClick={() => setEtab(tab)}
                 >
                   {label}
-                  {tab === "evidence" && evidence && <span className="badge">{evidence.n}</span>}
+                  {tab === "evidence" && evidence && <span className="badge" aria-hidden="true">{evidence.n}</span>}
                 </button>
               ))}
             </div>
+            <button type="button" className="expand-pane" aria-label={evidenceExpanded ? "Restore workspace panes" : "Expand company and research pane"} aria-pressed={evidenceExpanded} title={evidenceExpanded ? "Restore workspace panes" : "Expand company and research pane"} onClick={() => setEvidenceExpanded(!evidenceExpanded)}>⤢</button>
             <button type="button" className="close" onClick={toggleEvidence} title="Hide pane (E)">Hide</button>
           </div>
           <div className="etab-panel" role="tabpanel" id={etabPanelId(etab)} aria-labelledby={etabId(etab)}>

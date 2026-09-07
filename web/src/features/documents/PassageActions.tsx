@@ -4,6 +4,7 @@ import { openStandaloneEvidence } from "../evidence/open";
 import { createResearchPin, useResearchStore } from "../research/store";
 import { safeSourceUrl } from "./SourceLink";
 import type { DocumentOut, DocumentBlock, FilingSearchHit } from "./models";
+import { FilingQuestions } from "./FilingQuestions";
 
 export function readerCitation(data: DocumentOut, block: DocumentBlock): Citation {
   const filing = data.filing;
@@ -40,5 +41,5 @@ export function PassageActions({ citation, synthetic }: { citation: Citation; sy
   };
   return <details className="passage-actions"><summary>Passage actions</summary><div className="document-controls">
     <button type="button" onClick={open}>Open evidence</button><button type="button" onClick={pin}>Pin passage</button><button type="button" onClick={() => void copy()}>Copy with citation</button>
-  </div>{notice && <p className="source-note" role="status">{notice}</p>}</details>;
+  </div>{citation.ticker && citation.accession && <FilingQuestions ticker={citation.ticker} accessions={[citation.accession]} passage={citation.evidence_span?.text ?? citation.snippet ?? undefined} />}{notice && <p className="source-note" role="status">{notice}</p>}</details>;
 }

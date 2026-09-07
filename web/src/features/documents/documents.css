@@ -37,3 +37,8 @@
 .passage-actions { font-size:11px; margin:6px 0; color:var(--muted); }
 .passage-actions summary { cursor:pointer; }
 .passage-actions .document-controls { margin:6px 0; }
+.filing-questions { margin: 10px 0; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; }
+.filing-questions summary { cursor: pointer; color: var(--accent); }
+.filing-questions label { display: grid; gap: 7px; }
+.filing-questions textarea { width: 100%; min-height: 80px; padding: 9px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 5px; resize: vertical; }
+.filing-questions .mono { overflow-wrap: anywhere; }

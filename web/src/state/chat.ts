@@ -4,7 +4,7 @@
 // step that decides every status-line label, and tests exercise it directly.
 import { create } from "zustand";
 
-import { askStream, type AnswerRequest, type AnswerResult, type AnswerStreamEvent, type Enrichment, type ErrorEvent } from "../api/answers";
+import { askStream, type AnswerRequest, type AnswerResult, type AnswerStreamEvent, type Enrichment, type ErrorEvent, type FilingScope } from "../api/answers";
 import { KEY_REQUIRED_NOTICE, REFUNDABLE_ROUTES, UNEXPECTED_ERROR_MESSAGE, clientErrorResult, limitReachedMessage } from "../features/chat/fallbacks";
 import { ANSWER_READY_LABEL, DONE_LABEL, INITIAL_LABEL, SERVICE_UNAVAILABLE_LABEL, STEP_COUNT, stageLabel, stepForNode, writingPulse } from "../features/chat/stages";
 import { evidenceCitation } from "../lib/report";
@@ -40,6 +40,7 @@ export interface AssistantMessage {
   ticker: string;
   charge: boolean;
   enrich: boolean;
+  filingScope?: FilingScope;
 }
 
 export type ChatMessage = UserMessage | AssistantMessage;
@@ -54,6 +55,7 @@ export interface EvidenceRef {
 export interface AskOptions {
   charge?: boolean;
   ticker?: string;
+  filingScope?: FilingScope;
 }
 
 const MOBILE_BREAKPOINT = 960;
@@ -147,7 +149,9 @@ interface ChatData {
   questionsAsked: number;
   questionLimit: number;
   requireUserKey: boolean;
+  filingScopeSupported: boolean;
   heldQuestion: string | null;
+  heldOptions: AskOptions | null;
   setupNotice: string | null;
   /** Why the question is held (api_key_required, backend_unavailable), so a
    *  saved key can release a key hold and nothing else. */
@@ -161,7 +165,7 @@ interface ChatData {
 }
 
 interface ChatState extends ChatData {
-  configure: (runtime: { requireUserKey: boolean; questionLimit: number }) => void;
+  configure: (runtime: { requireUserKey: boolean; questionLimit: number; filingScopeSupported?: boolean }) => void;
   ask: (question: string, options?: AskOptions) => Promise<void>;
   applyEvent: (id: string, event: AnswerStreamEvent) => void;
   newConversation: () => void;
@@ -191,7 +195,9 @@ const initialData = (): ChatData => ({
   questionsAsked: 0,
   questionLimit: DEFAULT_QUESTION_LIMIT,
   requireUserKey: false,
+  filingScopeSupported: false,
   heldQuestion: null,
+  heldOptions: null,
   setupNotice: null,
   setupCode: null,
   limitNotice: null,
@@ -214,30 +220,38 @@ export const useChatStore = create<ChatState>()((set, get) => {
   return {
     ...initialData(),
 
-    configure: ({ requireUserKey, questionLimit }) =>
-      set({ requireUserKey, questionLimit: questionLimit > 0 ? questionLimit : get().questionLimit }),
+    configure: ({ requireUserKey, questionLimit, filingScopeSupported = false }) =>
+      set({ requireUserKey, questionLimit: questionLimit > 0 ? questionLimit : get().questionLimit, filingScopeSupported,
+        ...(filingScopeSupported && get().setupCode === "filing_scope_unsupported" ? { setupNotice: null, setupCode: null } : {}) }),
 
     ask: async (question, options = {}) => {
       const text = question.trim();
       if (!text || get().streaming) return;
       const charge = options.charge ?? true;
+      const ticker = (options.filingScope?.ticker ?? options.ticker ?? useAppStore.getState().ticker).toUpperCase();
+      const requestOptions = { ...options, ticker, ...(options.filingScope ? { filingScope: structuredClone(options.filingScope) } : {}) };
+      if (options.filingScope && !get().filingScopeSupported) {
+        set({ heldQuestion: text, heldOptions: requestOptions, setupNotice: "This server does not yet support questions limited to selected filings. Refresh after updating the app.", setupCode: "filing_scope_unsupported" });
+        return;
+      }
       const settings = useSettingsStore.getState();
       if (get().requireUserKey && !settings.apiKey) {
-        set({ heldQuestion: text, setupNotice: KEY_REQUIRED_NOTICE, setupCode: "api_key_required" });
+        set({ heldQuestion: text, heldOptions: requestOptions, setupNotice: KEY_REQUIRED_NOTICE, setupCode: "api_key_required" });
         return;
       }
       if (charge && get().questionsAsked >= get().questionLimit) {
         set({ limitNotice: limitReachedMessage(get().questionLimit) });
         return;
       }
-      const ticker = (options.ticker ?? useAppStore.getState().ticker).toUpperCase();
-      const enrich = webEnabledOf(settings);
+      const enrich = options.filingScope ? false : webEnabledOf(settings);
       const user: UserMessage = { id: newId(), role: "user", text };
       const assistant = pendingMessage(text, ticker, charge, enrich);
+      assistant.filingScope = requestOptions.filingScope;
       set((state) => ({
         messages: [...state.messages, user, assistant],
         streaming: true,
         heldQuestion: null,
+        heldOptions: null,
         setupNotice: null,
         setupCode: null,
         limitNotice: null,
@@ -253,6 +267,7 @@ export const useChatStore = create<ChatState>()((set, get) => {
         enrich,
         web_tiers: settings.webTiers,
         charge,
+        ...(requestOptions.filingScope ? { filing_scope: requestOptions.filingScope } : {}),
       };
       // Readiness refusal (409): keep the question, show the notice, give the
       // counter back; the composer offers "Ask now" once a key is saved.
@@ -260,6 +275,7 @@ export const useChatStore = create<ChatState>()((set, get) => {
         set((state) => ({
           messages: state.messages.filter((message) => message.id !== user.id && message.id !== assistant.id),
           heldQuestion: text,
+          heldOptions: requestOptions,
           setupNotice: error.message,
           setupCode: error.error_code,
           questionsAsked: charge ? Math.max(0, state.questionsAsked - 1) : state.questionsAsked,
@@ -270,6 +286,17 @@ export const useChatStore = create<ChatState>()((set, get) => {
           if (event.event === "error" && isReadinessRefusal(event.data)) {
             hold(event.data);
             return;
+          }
+          if (requestOptions.filingScope && (event.event === "answer" || event.event === "done")) {
+            const returned = event.data.filing_scope;
+            const expected = requestOptions.filingScope;
+            if (!returned || returned.ticker !== ticker || [...returned.accessions].sort().join(",") !== [...expected.accessions].sort().join(",")) {
+              // An older or incompatible server must never turn an exact-source
+              // question into a silently broadened answer on this client.
+              get().applyEvent(assistant.id, { event: "error", data: { route: "service_error", error_code: "filing_scope_mismatch", message: "The answer did not retain the selected filing scope and was withheld. Refresh the app before retrying." } });
+              if (typeof event.data.questions_asked === "number") set({ questionsAsked: Math.max(0, event.data.questions_asked) });
+              controller.abort(); return;
+            }
           }
           get().applyEvent(assistant.id, event);
         }
@@ -327,12 +354,12 @@ export const useChatStore = create<ChatState>()((set, get) => {
       activeStream = null;
       useEvidenceStore.getState().setBundle(null);
       // The question count carries over: the limit is per browser session.
-      set({ conversationId: newId(), messages: [], streaming: false, evidence: null, evidenceFocusPending: false, etab: "company", heldQuestion: null, setupNotice: null, setupCode: null, limitNotice: null });
+      set({ conversationId: newId(), messages: [], streaming: false, evidence: null, evidenceFocusPending: false, etab: "company", heldQuestion: null, heldOptions: null, setupNotice: null, setupCode: null, limitNotice: null });
     },
 
     retry: async (messageId) => {
       const message = findAssistant(get().messages, messageId);
-      if (message) await get().ask(message.question, { charge: false, ticker: message.ticker });
+      if (message) await get().ask(message.question, { charge: false, ticker: message.ticker, ...(message.filingScope ? { filingScope: message.filingScope } : {}) });
     },
 
     switchTicker: async (ticker, messageId) => {
@@ -343,15 +370,16 @@ export const useChatStore = create<ChatState>()((set, get) => {
       if (message) await get().ask(message.question, { charge: false, ticker: symbol });
     },
 
-    holdQuestion: (question, notice, code = null) => set({ heldQuestion: question.trim() || null, setupNotice: notice, setupCode: code }),
+    holdQuestion: (question, notice, code = null) => set({ heldQuestion: question.trim() || null, heldOptions: null, setupNotice: notice, setupCode: code }),
 
     askHeld: async () => {
       const held = get().heldQuestion;
+      const options = get().heldOptions;
       // ask() returns early while a question streams; the held question must
       // survive that so the button still works once the stream ends.
       if (!held || get().streaming) return;
-      set({ heldQuestion: null, setupNotice: null, setupCode: null });
-      await get().ask(held);
+      set({ heldQuestion: null, heldOptions: null, setupNotice: null, setupCode: null });
+      await get().ask(held, options ?? {});
     },
 
     dismissLimitNotice: () => set({ limitNotice: null }),

@@ -4,6 +4,10 @@
 // carries a word count only.
 import { paths, postJson } from "./client";
 import { postStream, type StreamEvent } from "./stream";
+import type { components } from "./types";
+
+export type FilingScope = components["schemas"]["FilingScope"];
+export type FilingScopeOut = components["schemas"]["FilingScopeOut"];
 
 export type WebTiers = "all" | "press" | "official";
 
@@ -14,6 +18,7 @@ export interface AnswerRequest {
   enrich: boolean | null;
   web_tiers: WebTiers;
   charge: boolean;
+  filing_scope?: FilingScope | null;
 }
 
 export type AnswerRoute =
@@ -404,6 +409,7 @@ export interface Presentation {
 // ---- AnswerResult (contract section 3) ----
 
 export interface AnswerResult {
+  filing_scope?: FilingScopeOut | null;
   answer: string;
   route: AnswerRoute | string;
   tier: number | null;

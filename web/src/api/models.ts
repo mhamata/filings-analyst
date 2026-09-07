@@ -16,6 +16,7 @@ export interface RuntimeOut {
   ingest_unavailable_reason?: string | null;
   web_enrich_default: boolean;
   watcher_enabled: boolean;
+  filing_scope_supported?: boolean;
 }
 
 export interface CoverageOut {

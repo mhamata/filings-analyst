@@ -50,6 +50,7 @@ export function AnswerCard({ message, isLast }: { message: AssistantMessage; isL
         {presentation.ticker_chips.map((ticker) => <span className="chip" key={ticker}>{ticker}</span>)}
         {presentation.tier_chip && <span className="chip subtle">{presentation.tier_chip}</span>}
       </div>
+      {result.filing_scope && <div className="source-note" role="note"><strong>Selected filing scope · {result.filing_scope.ticker}</strong><p>{result.filing_scope.accessions.join(" · ")}</p><p>{result.filing_scope.message}</p></div>}
       <AnswerBody text={result.answer} answerId={message.id} markers={citations.map((citation) => String(citation.n))} />
       {showReport && result.report && <ReportCard report={result.report} presentation={presentation} answerId={message.id} />}
       <WithheldNote presentation={presentation} />
@@ -62,7 +63,7 @@ export function AnswerCard({ message, isLast }: { message: AssistantMessage; isL
       <PrintSources citations={citations} synthetic={Boolean(result.is_synthetic)} />
       {canRate && queryId !== null && <Feedback message={message} queryId={queryId} rating={presentation.rating} />}
       {!pending && isLast && suggestions.length > 0 && (
-        <SuggestionChips questions={suggestions} disabled={streaming} onPick={(question) => void ask(question)} label="Follow-up questions" />
+        <SuggestionChips questions={suggestions} disabled={streaming} onPick={(question) => { if (message.filingScope) void ask(question, { ticker: message.ticker, filingScope: message.filingScope }); else void ask(question); }} label="Follow-up questions" />
       )}
     </article>
   );
