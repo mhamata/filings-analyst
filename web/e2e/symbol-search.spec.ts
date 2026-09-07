@@ -5,7 +5,7 @@ import { expect, test } from "@playwright/test";
 
 test("the / hotkey focuses the symbol search and the keyboard picks a company", async ({ page }) => {
   await page.goto("/");
-  const search = page.getByPlaceholder("Ticker or company name");
+  const search = page.getByRole("combobox", { name: "Search companies by ticker or name" });
   await expect(search).toHaveRole("combobox");
   const listbox = page.getByRole("listbox", { name: "Matching companies" });
   const status = page.getByRole("contentinfo");

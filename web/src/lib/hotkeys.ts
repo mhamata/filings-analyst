@@ -10,6 +10,7 @@ export interface HotkeyActions {
   stepEvidence: (delta: 1 | -1) => void;
   toggleHelp: () => void;
   escape: () => void;
+  selectWorkTab?: (index: number) => void;
 }
 
 export function isTypingTarget(target: EventTarget | null): boolean {
@@ -20,7 +21,7 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 
 /** Returns true when the key was handled. */
 export function handleHotkey(event: KeyboardEvent, actions: HotkeyActions): boolean {
-  if (event.metaKey || event.ctrlKey || event.altKey) return false;
+  if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return false;
   const typing = isTypingTarget(event.target);
   if (event.key === "Escape") {
     actions.escape();
@@ -28,6 +29,10 @@ export function handleHotkey(event: KeyboardEvent, actions: HotkeyActions): bool
     return true;
   }
   if (typing) return false;
+  if (/^[1-9]$/.test(event.key) && actions.selectWorkTab && !event.shiftKey) {
+    actions.selectWorkTab(Number(event.key) - 1);
+    return true;
+  }
   switch (event.key) {
     case "?":
       actions.toggleHelp();

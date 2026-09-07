@@ -7,15 +7,26 @@ import { useEffect } from "react";
 import { useRuntime } from "./api/queries";
 import { Composer } from "./features/chat/Composer";
 import { MessageList } from "./features/chat/MessageList";
+import { printConversation } from "./features/chat/print";
+import { CalendarTab } from "./features/calendar/CalendarTab";
+import { CalendarPreview } from "./features/calendar/CalendarPreview";
+import { ChangesTab } from "./features/changes/ChangesTab";
+import { ChartsTab } from "./features/charts/ChartsTab";
+import { DocumentTab } from "./features/documents/DocumentTab";
+import { SearchTab } from "./features/documents/SearchTab";
+import { FinancialsTab } from "./features/financials/FinancialsTab";
+import { GridTab } from "./features/grid/GridTab";
+import { openStandaloneEvidence } from "./features/evidence/open";
 import { Console } from "./features/console/Console";
 import { Navigator } from "./features/console/Navigator";
 import { EvidencePane } from "./features/evidence/EvidencePane";
 import { ReportTab } from "./features/report-tab/ReportTab";
+import { ResearchPane } from "./features/research/ResearchPane";
 import { HelpOverlay } from "./features/settings/HelpOverlay";
 import { SettingsDrawer } from "./features/settings/SettingsDrawer";
 import { SymbolSearch } from "./features/symbols/SymbolSearch";
 import { bindHotkeys } from "./lib/hotkeys";
-import { useChatStore, type EvidenceTab, type MobilePane } from "./state/chat";
+import { isAssistant, useChatStore, type EvidenceTab, type MobilePane } from "./state/chat";
 import { keyChipLabel, useSettingsStore } from "./state/settings";
 import { resolvedTheme, useAppStore, type WorkTab } from "./state/store";
 
@@ -28,11 +39,20 @@ const MOBILE_PANES: { pane: MobilePane; label: string }[] = [
 const EVIDENCE_TABS: { tab: EvidenceTab; label: string }[] = [
   { tab: "company", label: "Company" },
   { tab: "evidence", label: "Evidence" },
+  { tab: "research", label: "Notes & pins" },
 ];
 const etabId = (tab: EvidenceTab): string => `etab-${tab}`;
 const etabPanelId = (tab: EvidenceTab): string => `etab-panel-${tab}`;
 const wtabId = (tab: WorkTab): string => `wtab-${tab}`;
 const wtabPanelId = (tab: WorkTab): string => `wtab-panel-${tab}`;
+const WORK_TABS: { tab: WorkTab; label: string }[] = [
+  { tab: "ask", label: "Ask" }, { tab: "search", label: "Search" },
+  { tab: "document", label: "Document" }, { tab: "report", label: "Report" },
+  { tab: "financials", label: "Financials" }, { tab: "calendar", label: "Calendar" },
+  { tab: "changes", label: "Changes" },
+  { tab: "chart", label: "Chart" },
+  { tab: "grid", label: "Grid" },
+];
 
 export default function App() {
   const { ticker, theme, density, evidenceOpen, settingsOpen, helpOpen, workTab, toggleTheme, toggleDensity, toggleEvidence, toggleSettings, setSettingsOpen, setHelpOpen, setWorkTab } = useAppStore();
@@ -43,6 +63,7 @@ export default function App() {
   const setEtab = useChatStore((state) => state.setEtab);
   const evidence = useChatStore((state) => state.evidence);
   const newConversation = useChatStore((state) => state.newConversation);
+  const canPrint = useChatStore((state) => !state.streaming && state.messages.some((message) => isAssistant(message) && Boolean(message.result)));
   const questionsAsked = useChatStore((state) => state.questionsAsked);
   const questionLimit = useChatStore((state) => state.questionLimit);
   const configure = useChatStore((state) => state.configure);
@@ -77,6 +98,10 @@ export default function App() {
         newConversation: () => useChatStore.getState().newConversation(),
         stepEvidence: (delta) => useChatStore.getState().stepEvidence(delta),
         toggleHelp: () => useAppStore.getState().toggleHelp(),
+        selectWorkTab: (index) => {
+          const selected = WORK_TABS[index];
+          if (selected) { useAppStore.getState().setWorkTab(selected.tab); useChatStore.getState().setMobile("work"); }
+        },
         escape: () => {
           const app = useAppStore.getState();
           app.setSettingsOpen(false);
@@ -118,18 +143,18 @@ export default function App() {
       </header>
 
       <main className={`panes ${evidenceOpen ? "" : "evidence-closed"} mobile-${mobile}`}>
-        <Navigator />
+        <Navigator calendarPreview={runtime.data ? <CalendarPreview /> : null} />
         <section className="pane work" aria-label="Workbench">
           {/* A tablist holds tabs only; the actions beside the tabs sit outside it. */}
           <div className="tabs">
             <div className="tablist" role="tablist" aria-label="Workbench">
-              <button type="button" role="tab" id={wtabId("ask")} aria-selected={workTab === "ask"} aria-controls={wtabPanelId("ask")} className={workTab === "ask" ? "active" : ""} onClick={() => setWorkTab("ask")}>Ask</button>
-              <button type="button" role="tab" aria-selected="false" disabled title="Not available yet">Search</button>
-              <button type="button" role="tab" id={wtabId("report")} aria-selected={workTab === "report"} aria-controls={wtabPanelId("report")} className={workTab === "report" ? "active" : ""} onClick={() => setWorkTab("report")}>Report</button>
+              {/* The initial disabled Search placeholder is replaced by source browsing. */}
+              {WORK_TABS.map(({ tab, label }) => <button key={tab} type="button" role="tab" id={wtabId(tab)} aria-selected={workTab === tab} aria-controls={wtabPanelId(tab)} className={workTab === tab ? "active" : ""} onClick={() => setWorkTab(tab)}>{label}</button>)}
             </div>
-            <div className="right">
+            {workTab === "ask" && <div className="right">
+              <button type="button" disabled={!canPrint} title="Print the conversation or save it as a PDF with source references" onClick={printConversation}>Print / PDF</button>
               <button type="button" title="New conversation (Shift+N)" onClick={newConversation}>New conversation</button>
-            </div>
+            </div>}
           </div>
           <div className="wtab-panel" role="tabpanel" id={wtabPanelId(workTab)} aria-labelledby={wtabId(workTab)}>
             {workTab === "ask" ? (
@@ -137,6 +162,20 @@ export default function App() {
                 <MessageList />
                 <Composer />
               </>
+            ) : workTab === "calendar" ? (
+              <CalendarTab />
+            ) : workTab === "search" ? (
+              <SearchTab />
+            ) : workTab === "document" ? (
+              <DocumentTab />
+            ) : workTab === "financials" ? (
+              <FinancialsTab onOpenEvidence={(citationId, data) => openStandaloneEvidence({ id: `financials:${data.ticker}:${data.is_synthetic ? "demo" : "live"}`, title: `${data.ticker} financial statements`, ticker: data.ticker, is_synthetic: data.is_synthetic, citations: data.citations }, citationId)} />
+            ) : workTab === "changes" ? (
+              <ChangesTab />
+            ) : workTab === "chart" ? (
+              <ChartsTab />
+            ) : workTab === "grid" ? (
+              <GridTab />
             ) : (
               <ReportTab />
             )}
@@ -164,7 +203,7 @@ export default function App() {
             <button type="button" className="close" onClick={toggleEvidence} title="Hide pane (E)">Hide</button>
           </div>
           <div className="etab-panel" role="tabpanel" id={etabPanelId(etab)} aria-labelledby={etabId(etab)}>
-            {etab === "company" ? <Console /> : <EvidencePane />}
+            {etab === "company" ? <Console /> : etab === "research" ? <ResearchPane /> : <EvidencePane />}
           </div>
         </aside>
       </main>

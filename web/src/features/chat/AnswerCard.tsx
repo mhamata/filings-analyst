@@ -11,6 +11,7 @@ import { NextActions } from "./NextActions";
 import { SourcesList } from "./SourcesList";
 import { SuggestionChips } from "./SuggestionChips";
 import { WithheldNote } from "./WithheldNote";
+import { PrintSources } from "./PrintSources";
 import { presentationOf } from "./fallbacks";
 
 /** The token behind a route tone; the trust dot and the card edge share it. */
@@ -56,13 +57,9 @@ export function AnswerCard({ message, isLast }: { message: AssistantMessage; isL
       {showStreamingWeb && <WebCard enrichment={message.background} presentation={presentation} answerId={message.id} queryId={null} streaming />}
       {showFinalWeb && <WebCard enrichment={result.enrichment} presentation={presentation} answerId={message.id} queryId={queryId} streaming={false} />}
       <SourcesList result={result} presentation={presentation} answerId={message.id} />
-      {presentation.citations.length > 0 && (
-        <div className="footnotes">
-          {presentation.citations.map((card) => (
-            <div key={card.n}>[{card.n}] {card.heading} · {card.meta}{card.details ? ` · ${card.details}` : ""}</div>
-          ))}
-        </div>
-      )}
+      {/* Printed references retain all raw facts and formula inputs, including
+          cells hidden from the compact on-screen source list. */}
+      <PrintSources citations={citations} synthetic={Boolean(result.is_synthetic)} />
       {canRate && queryId !== null && <Feedback message={message} queryId={queryId} rating={presentation.rating} />}
       {!pending && isLast && suggestions.length > 0 && (
         <SuggestionChips questions={suggestions} disabled={streaming} onPick={(question) => void ask(question)} label="Follow-up questions" />

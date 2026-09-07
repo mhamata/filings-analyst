@@ -1,0 +1,40 @@
+import { useAppStore } from "../../state/store";
+import { useChatStore } from "../../state/chat";
+import { dateLabel, mondayOf, type CalendarKind, type CalendarOut } from "./models";
+import { useCalendar } from "./useCalendar";
+import { useCalendarView } from "./viewState";
+
+interface PreviewEvent { id: string; kind: CalendarKind; title: string; date: string; dateEnd?: string | null; time: string; status: string; ticker?: string }
+
+export function upcomingPreview(data: CalendarOut, watchlist: string[]): PreviewEvent[] {
+  const earnings: PreviewEvent[] = data.earnings.filter((event) => watchlist.includes(event.ticker) && event.status !== "reported" && (event.date_end ?? event.date) >= data.as_of)
+    .map((event) => ({ id: event.id, kind: "earnings", title: `${event.ticker} earnings`, ticker: event.ticker, date: event.date, dateEnd: event.date_end, time: event.time, status: event.status }));
+  const economic: PreviewEvent[] = data.economic.filter((event) => event.date >= data.as_of)
+    .map((event) => ({ id: event.id, kind: "economic", title: event.title, date: event.date, time: event.time, status: event.agency }));
+  return [...earnings, ...economic].sort((left, right) => left.date.localeCompare(right.date) || left.title.localeCompare(right.title)).slice(0, 4);
+}
+
+export function CalendarPreview() {
+  const query = useCalendar();
+  const watchlist = useAppStore((state) => state.watchlist);
+  const data = !query.isError && query.data?.availability !== "unavailable" ? query.data : undefined;
+  const events = data ? upcomingPreview(data, watchlist) : [];
+  const open = (event?: PreviewEvent) => {
+    if (event && data) {
+      if (event.ticker) useAppStore.getState().setTicker(event.ticker);
+      useCalendarView.setState({ kind: event.kind, scope: "watchlist", highOnly: false, savedOnly: false, period: "upcoming",
+        selectedWeek: mondayOf(event.date < data.as_of ? data.as_of : event.date), focusEventId: event.id });
+    }
+    useAppStore.getState().setWorkTab("calendar");
+    useChatStore.getState().setMobile("work");
+  };
+  return <section className="sec calendar-preview" aria-label="Upcoming calendar preview">
+    <div className="sec-h">Coming up <button type="button" onClick={() => open()}>Calendar</button></div>
+    {data?.is_synthetic && <p className="faint">Synthetic demo schedule</p>}
+    {events.map((event) => <button type="button" key={event.id} className="calendar-preview-event" onClick={() => open(event)}>
+      <strong>{event.title}</strong><span>{dateLabel(event.date, true)}{event.dateEnd ? `–${dateLabel(event.dateEnd, true)}` : ""} · {event.time}</span><small>{event.status}{event.kind === "economic" ? " · Eastern Time" : ""}</small>
+    </button>)}
+    {!events.length && <p className="faint">{query.isLoading ? "Loading schedules…" : !data ? "Schedules unavailable. Open Calendar for source status." : "No upcoming events in the connected schedules."}</p>}
+    {data?.availability === "degraded" && <p className="faint">Some sources are unavailable. See Calendar for coverage.</p>}
+  </section>;
+}

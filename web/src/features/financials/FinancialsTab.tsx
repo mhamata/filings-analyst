@@ -1,0 +1,128 @@
+// Read-only financial research. Cells open the evidence bundle without
+// spending a question or inserting generated prose into the conversation.
+import { useState } from "react";
+import { formatValue } from "../../lib/report";
+import { useAppStore } from "../../state/store";
+import { downloadFinancials } from "./export";
+import { statementUnit, statementValue, type FinancialCalculation, type FinancialPeriodKind, type FinancialScale, type FinancialStatement, type FinancialsOut, type StatementKind } from "./models";
+import { useFinancials } from "./useFinancials";
+import "./financials.css";
+
+export interface FinancialsTabProps {
+  onOpenEvidence?: (citationId: string, data: FinancialsOut) => void;
+}
+
+const labels: Record<StatementKind, string> = { income: "Income", balance: "Balance sheet", cash_flow: "Cash flow" };
+const metricKeys: Record<StatementKind, string[]> = {
+  income: ["revenue_yoy", "gross_margin", "operating_margin", "net_margin", "eps_diluted_yoy", "revenue_ttm"],
+  balance: ["current_ratio", "total_debt", "net_debt", "cash_to_debt", "debt_to_equity", "return_on_equity"],
+  cash_flow: ["free_cash_flow", "cash_conversion", "capex_to_revenue", "operating_cash_flow_yoy", "free_cash_flow_ttm"],
+};
+
+function calculationValue(calculation: FinancialCalculation): string {
+  if (calculation.display === "multiple" && calculation.unit === "ratio") return `${calculation.value.toFixed(2)}×`;
+  return formatValue(calculation.value, calculation.unit);
+}
+
+function StatementTable({ statement, periodKind, scale, lineFilter, availableOnly, open }: {
+  statement: FinancialStatement; periodKind: FinancialPeriodKind; scale: FinancialScale;
+  lineFilter: string; availableOnly: boolean; open: (id: string) => void;
+}) {
+  const periods = statement.periods.filter((period) => period.kind === periodKind).slice().reverse();
+  const lines = statement.lines.filter((line) => line.label.toLowerCase().includes(lineFilter.toLowerCase()) &&
+    (!availableOnly || periods.some((period) => line.cells[period.key] !== null && line.cells[period.key] !== undefined)));
+  if (!periods.length) return <p className="financials-empty" role="status">{periodKind === "quarter" ? "Quarterly" : "Annual"} {statement.label.toLowerCase()} values are unavailable for this company.</p>;
+  if (!lines.length) return <p className="financials-empty" role="status">No line items match these filters.</p>;
+  return <div className="financials-scroll" role="region" aria-label={`${statement.label} table`} tabIndex={0}>
+    <table className="financials-table">
+      <caption>{statement.label} · {periodKind === "quarter" ? "Quarterly" : "Annual"}. {scale === "millions" ? "USD amounts in millions; per-share values and share counts are unscaled." : "Exact amounts in the unit shown for each row."}</caption>
+      <thead><tr><th scope="col">Line item</th>{periods.map((period) => <th scope="col" key={period.key}>{period.label}<small>{period.start ? `${period.start} to ` : "As of "}{period.end}</small></th>)}</tr></thead>
+      <tbody>{lines.map((line) => <tr key={line.key}><th scope="row">{line.label}<small>{statementUnit(line.unit, scale)}</small></th>
+        {periods.map((period) => {
+          const cell = line.cells[period.key];
+          if (!cell) return <td key={period.key}><span className="financials-missing">Unavailable</span></td>;
+          const value = statementValue(cell.value, cell.unit, scale);
+          return <td key={period.key}><button type="button" className="financials-value" onClick={() => open(cell.evidence_id)}
+            aria-label={`${line.label}, ${period.label}: ${value}. Open source`}
+            title={`${statementValue(cell.value, cell.unit, "raw")} ${cell.unit} · ${cell.start ? `${cell.start} to ` : "As of "}${cell.end}${cell.filed ? ` · Filed ${cell.filed}` : ""}`}>
+            {value}{cell.derived && <small>Derived</small>}
+          </button></td>;
+        })}</tr>)}</tbody>
+    </table>
+  </div>;
+}
+
+function FinancialWorkspace({ data, onOpenEvidence }: FinancialsTabProps & { data: FinancialsOut }) {
+  const [kind, setKind] = useState<StatementKind | "disclosures">("income");
+  const [periodKind, setPeriodKind] = useState<FinancialPeriodKind>("quarter");
+  const [scale, setScale] = useState<FinancialScale>("millions");
+  const [lineFilter, setLineFilter] = useState("");
+  const [availableOnly, setAvailableOnly] = useState(false);
+  const [allCalculations, setAllCalculations] = useState(false);
+  const [sourceId, setSourceId] = useState<string | null>(null);
+  const [exportNote, setExportNote] = useState<string | null>(null);
+  const statement = data.statements.find((candidate) => candidate.statement === kind);
+  const selectedPeriods = new Set(statement?.periods.filter((period) => period.kind === periodKind).map((period) => period.key));
+  const calculations = data.calculations.filter((calculation) => selectedPeriods.has(calculation.period_key) &&
+    (allCalculations || (kind !== "disclosures" && metricKeys[kind].includes(calculation.key)))).slice().reverse();
+  const selectedSource = data.citations.find((citation) => String(citation.n) === sourceId);
+  const open = (id: string) => {
+    if (onOpenEvidence) onOpenEvidence(id, data);
+    else setSourceId(id);
+  };
+  const exportCsv = () => {
+    if (!statement) return;
+    try { downloadFinancials(data, statement, periodKind); setExportNote("CSV downloaded with exact values, units and source details."); }
+    catch { setExportNote("The CSV could not be downloaded. Please retry."); }
+  };
+  return <>
+    <div className="financials-toolbar">
+      <div className="seg" role="group" aria-label="Financial statement">{(Object.keys(labels) as StatementKind[]).map((value) => <button key={value} type="button" aria-pressed={kind === value} onClick={() => setKind(value)}>{labels[value]}</button>)}
+        <button type="button" aria-pressed={kind === "disclosures"} onClick={() => setKind("disclosures")}>Filing tables</button>
+      </div>
+      {statement && <>
+        <label>Periods <select aria-label="Period view" value={periodKind} onChange={(event) => setPeriodKind(event.target.value as FinancialPeriodKind)}><option value="quarter">Quarterly</option><option value="annual">Annual</option></select></label>
+        <label>Amounts <select aria-label="Amount display" value={scale} onChange={(event) => setScale(event.target.value as FinancialScale)}><option value="millions">USD millions</option><option value="raw">Exact units</option></select></label>
+        <button type="button" disabled={!selectedPeriods.size} onClick={exportCsv}>Export CSV</button>
+      </>}
+    </div>
+    {statement && <div className="financials-filters"><input aria-label="Filter line items" placeholder="Find a line item" value={lineFilter} onChange={(event) => setLineFilter(event.target.value)} /><label><input type="checkbox" checked={availableOnly} onChange={(event) => setAvailableOnly(event.target.checked)} /> Available rows only</label></div>}
+    {exportNote && <p role="status" className="financials-note">{exportNote}</p>}
+    {statement && <StatementTable statement={statement} periodKind={periodKind} scale={scale} lineFilter={lineFilter} availableOnly={availableOnly} open={open} />}
+    {statement && <details className="financials-calculations" open><summary>Calculated metrics and formulas</summary>
+      <label><input type="checkbox" checked={allCalculations} onChange={(event) => setAllCalculations(event.target.checked)} /> Show all calculations</label>
+      {!calculations.length ? <p className="financials-note">Calculated metrics are unavailable without the required source inputs.</p> : <div className="financials-metrics">{calculations.map((calculation) => <article key={calculation.evidence_id}>
+        <span>{calculation.label}</span><small>{calculation.period_label}</small>
+        <button type="button" onClick={() => open(calculation.evidence_id)} aria-label={`Open ${calculation.label}, ${calculation.period_label} formula`}>{calculationValue(calculation)}</button>
+        <code>{calculation.formula}</code>{calculation.note && <small>{calculation.note}</small>}
+      </article>)}</div>}
+    </details>}
+    {kind === "disclosures" && <>
+      <p className="financials-note">Original tables found in segment and operating-disclosure passages from the latest indexed annual and quarterly filings. Cells keep the filing’s printed text; periods and units are not guessed.</p>
+      {!data.disclosed_tables.length && <p className="financials-empty" role="status">Segment and operating-metric tables are unavailable in the readable filing passages.</p>}
+      {data.disclosed_tables.map((table) => <section className="financials-disclosure" key={table.key}>
+        <h2>{table.form} · Period ended {table.period_end}</h2><p className="financials-note">Filed {table.filed} · {table.accession} · Scale: {table.scale}</p>
+        <button type="button" onClick={() => open(table.evidence_id)}>Open filing table source</button>
+        <div className="financials-scroll" role="region" aria-label={`Filing table ${table.key}`} tabIndex={0}><table className="financials-table"><thead><tr><th scope="col">Line item</th>{table.columns.map((column, index) => <th scope="col" key={index}>{column}{table.column_periods[index] && <small>{table.column_periods[index]}</small>}</th>)}</tr></thead><tbody>{table.rows.map((row, index) => <tr key={index}><th scope="row">{row.label}</th>{row.cells.map((cell, column) => <td key={column}>{cell ?? "Unavailable"}</td>)}</tr>)}</tbody></table></div>
+      </section>)}
+    </>}
+    {selectedSource && <aside className="financials-source" aria-label="Financial source"><button type="button" onClick={() => setSourceId(null)}>Close source</button><h2>{selectedSource.header}</h2><p>{selectedSource.snippet}</p>
+      {selectedSource.formula && <code>{selectedSource.formula}</code>}<div>{selectedSource.inputs?.map((input) => <button key={input} type="button" onClick={() => open(input)}>Open input {input}</button>)}</div>
+      <p>Exact value: {selectedSource.value ?? "Unavailable"} {selectedSource.unit} · Period ended {selectedSource.period_end}</p>
+    </aside>}
+    <details className="financials-notes"><summary>Coverage and data notes</summary><ul>{data.notes.map((note, index) => <li key={index}>{note}</li>)}</ul></details>
+  </>;
+}
+
+export function FinancialsTab({ onOpenEvidence }: FinancialsTabProps) {
+  const ticker = useAppStore((state) => state.ticker);
+  const query = useFinancials(ticker);
+  const data = query.data;
+  return <section className="view financials-view" aria-label="Financials workspace">
+    <header className="financials-header"><div><span className="financials-eyebrow">FILED FINANCIALS</span><h1>Financials <span className="mono">{ticker}</span></h1><p>{data?.ticker === ticker ? data.company : "Income, balance sheet and cash flow, with their sources."}</p></div><span className="badge">No question used</span></header>
+    {query.isLoading ? <p className="financials-empty" role="status">Loading financial statements…</p> : query.isError ? <div className="financials-empty" role="alert"><h2>Financial statements unavailable</h2><p>{query.error instanceof Error ? query.error.message : "The filing data could not be loaded."}</p><button type="button" onClick={() => void query.refetch()}>Retry financials</button></div> : !data || data.ticker !== ticker ? <p className="financials-empty" role="status">Waiting for company financial data.</p> : <>
+      <div className="financials-notice" role="note"><strong>{data.source}</strong><span>{data.message}</span></div>
+      {data.availability === "unavailable" ? <p className="financials-empty" role="status">No structured financial statements are available for this company yet.</p> : <FinancialWorkspace key={`${data.ticker}-${data.is_synthetic}`} data={data} onOpenEvidence={onOpenEvidence} />}
+    </>}
+  </section>;
+}

@@ -1,0 +1,10 @@
+.research-pane { padding: var(--pad); overflow: auto; font-size: 12px; }
+.research-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.research-heading h2 { margin: 8px 0; color: var(--strong); font-size: 20px; }
+.research-notes { display: grid; gap: 8px; margin-top: 20px; color: var(--strong); font-weight: 500; }
+.research-notes textarea { width: 100%; min-height: 220px; resize: vertical; background: var(--raised); border: 1px solid var(--border); border-radius: 8px; padding: 12px; line-height: 1.75; font-weight: 400; }
+.research-saved { color: var(--muted); font-size: 10px; }
+.research-pin { padding: 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-soft); margin: 12px 0; }
+.research-pin h4 { margin: 10px 0; color: var(--strong); }
+.research-pin p { color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
+@media (max-width: 960px) { .research-pane button { min-height: 44px; } }

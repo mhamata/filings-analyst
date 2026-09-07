@@ -10,6 +10,8 @@ import { fallbackPresentation } from "../src/features/chat/fallbacks";
 import { EvidenceBadge, EvidencePane } from "../src/features/evidence/EvidencePane";
 import { EMPTY_COPY, copyIdentity, evidenceKind, factLine, highlight, passageBinding } from "../src/features/evidence/copy";
 import { useChatStore, type AssistantMessage } from "../src/state/chat";
+import { openStandaloneEvidence } from "../src/features/evidence/open";
+import { useDocumentStore } from "../src/features/documents/state";
 
 interface FixtureCase {
   name: string;
@@ -174,6 +176,31 @@ describe("evidence copy", () => {
 });
 
 describe("evidence pane", () => {
+  it("opens financial sources without creating an answer or charging a question", () => {
+    const citations = factAnswer().citations;
+    openStandaloneEvidence({ id: "financials:AAPL", title: "AAPL financial statements", ticker: "AAPL", is_synthetic: false, citations }, "F1");
+    render(<EvidencePane />);
+    expect(screen.getByText("AAPL financial statements · Filing sources")).toBeInTheDocument();
+    expect(useChatStore.getState().messages).toEqual([]);
+    expect(useChatStore.getState().questionsAsked).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Read document" }));
+    expect(useDocumentStore.getState().target?.accession).toBe(citations[0].accession);
+  });
+
+  it("keeps bracket navigation in the selected older answer", () => {
+    const older = passages();
+    seed(["older", older], ["newer", factAnswer()]);
+    useChatStore.getState().openEvidence("older", String(older.citations[0].n));
+    useChatStore.getState().stepEvidence(1);
+    expect(useChatStore.getState().evidence).toEqual({ answerId: "older", n: String(older.citations[1].n) });
+  });
+
+  it("follows the input citation within a standalone formula bundle", () => {
+    const fact = factAnswer().citations[0];
+    openStandaloneEvidence({ id: "financials:AAPL", title: "AAPL financial statements", ticker: "AAPL", is_synthetic: true, citations: [fact, { ...fact, n: "F2" }] }, "F1");
+    useChatStore.getState().stepEvidence(1);
+    expect(useChatStore.getState().evidence).toEqual({ answerId: "financials:AAPL", n: "F2" });
+  });
   it("rests on the empty copy until a chip opens a citation", () => {
     seed(["a1", passages()]);
     render(<><EvidenceBadge /><EvidencePane /></>);

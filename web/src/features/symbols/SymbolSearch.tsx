@@ -5,6 +5,9 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 
 import { useIngested, useSymbols } from "../../api/queries";
 import { useAppStore } from "../../state/store";
+import { useChatStore } from "../../state/chat";
+import { isTypingTarget } from "../../lib/hotkeys";
+import { matchingCommands, showWorkbench, type WorkspaceCommand } from "./commands";
 import { rankSymbols, topIsConfident, type SymbolMatch } from "./rank";
 
 export function SymbolSearch() {
@@ -23,11 +26,15 @@ export function SymbolSearch() {
     () => (symbols.data ? rankSymbols(query, symbols.data, ingestedSet) : []),
     [query, symbols.data, ingestedSet],
   );
+  const commandMode = query.trimStart().startsWith(">");
+  const commands = commandMode ? matchingCommands(query) : [];
+  const question = query.trim();
+  const offerQuestion = !commandMode && question.length > 0 && (question.includes(" ") || question.endsWith("?"));
+  const itemCount = commandMode ? commands.length : matches.length + Number(offerQuestion);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const typing = target && /INPUT|TEXTAREA|SELECT/.test(target.tagName);
+      const typing = isTypingTarget(event.target);
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         inputRef.current?.focus();
@@ -48,16 +55,26 @@ export function SymbolSearch() {
     inputRef.current?.blur();
   };
 
+  const runCommand = (command: WorkspaceCommand) => {
+    setQuery(""); setOpen(false); inputRef.current?.blur(); command.run();
+  };
+  const askQuestion = () => {
+    setQuery(""); setOpen(false); inputRef.current?.blur(); showWorkbench("ask");
+    void useChatStore.getState().ask(question, { ticker: useAppStore.getState().ticker });
+  };
+
   const onKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActive((index) => Math.min(index + 1, Math.max(matches.length - 1, 0)));
+      setActive((index) => Math.min(index + 1, Math.max(itemCount - 1, 0)));
       setOpen(true);
     } else if (event.key === "ArrowUp") {
       event.preventDefault();
       setActive((index) => Math.max(index - 1, 0));
     } else if (event.key === "Enter") {
       event.preventDefault();
+      if (commandMode) { if (commands[active]) runCommand(commands[active]); return; }
+      if (offerQuestion && active >= matches.length) { askQuestion(); return; }
       if (!matches.length) return;
       if (topIsConfident(matches) || open) pick(matches[Math.min(active, matches.length - 1)]);
     } else if (event.key === "Escape") {
@@ -67,6 +84,12 @@ export function SymbolSearch() {
   };
 
   const showList = open && query.trim().length > 0;
+  const selectedId = commandMode ? commands[active] && `${listId}-command-${active}` :
+    matches[active] ? `${listId}-opt-${matches[active].ticker}` : offerQuestion ? `${listId}-ask` : undefined;
+
+  useEffect(() => {
+    if (showList && selectedId) document.getElementById(selectedId)?.scrollIntoView?.({ block: "nearest" });
+  }, [showList, selectedId]);
 
   return (
     <div className="cmd">
@@ -78,12 +101,12 @@ export function SymbolSearch() {
         type="text"
         autoComplete="off"
         spellCheck={false}
-        placeholder="Ticker or company name"
+        placeholder="Company, question, or > command"
         role="combobox"
         aria-expanded={showList}
         aria-controls={`${listId}-list`}
         aria-autocomplete="list"
-        aria-activedescendant={showList && matches[active] ? `${listId}-opt-${matches[active].ticker}` : undefined}
+        aria-activedescendant={showList ? selectedId : undefined}
         value={query}
         onFocus={() => { setFocused(true); setOpen(true); }}
         onBlur={() => setTimeout(() => setOpen(false), 120)}
@@ -92,8 +115,10 @@ export function SymbolSearch() {
       />
       <span className="kbd" aria-hidden="true">⌘K</span>
       {showList && (
-        <ul id={`${listId}-list`} className="menu" role="listbox" aria-label="Matching companies">
-          {matches.map((match, index) => (
+        <ul id={`${listId}-list`} className="menu" role="listbox" aria-label={commandMode ? "Workspace commands" : "Matching companies"}>
+          {commands.map((command, index) => <li key={command.key} id={`${listId}-command-${index}`} role="option" aria-selected={active === index}
+            onMouseDown={(event) => { event.preventDefault(); runCommand(command); }} onMouseEnter={() => setActive(index)}><span className="t">&gt;</span><span className="n">{command.label}</span></li>)}
+          {!commandMode && matches.map((match, index) => (
             <li
               key={match.ticker}
               id={`${listId}-opt-${match.ticker}`}
@@ -114,19 +139,22 @@ export function SymbolSearch() {
               )}
             </li>
           ))}
-          {!matches.length && symbols.data && <li className="hint">No company matches.</li>}
-          {symbols.isLoading && <li className="hint">Loading the EDGAR directory…</li>}
-          {matches.length > 0 && (
+          {offerQuestion && <li id={`${listId}-ask`} role="option" aria-selected={active === matches.length}
+            onMouseEnter={() => setActive(matches.length)} onMouseDown={(event) => { event.preventDefault(); askQuestion(); }}><span className="t">Ask</span><span className="n">{question}</span><span className="tag">Uses a question</span></li>}
+          {!itemCount && <li className="hint">{commandMode ? "No command matches." : "No company matches. Use > to find tools."}</li>}
+          {!commandMode && symbols.isLoading && <li className="hint">Loading the EDGAR directory…</li>}
+          {itemCount > 0 && (
             <li className="hint" aria-hidden="true">
               <span><span className="kbd">↑↓</span> move</span>
               <span><span className="kbd">Enter</span> open</span>
               <span><span className="kbd">Esc</span> close</span>
+              <span><span className="kbd">&gt;</span> commands</span>
             </li>
           )}
         </ul>
       )}
       <div className="sr-only" role="status" aria-live="polite">
-        {showList ? `${matches.length} matching companies` : ""}
+        {showList ? `${itemCount} ${commandMode ? "matching commands" : "results"}` : ""}
       </div>
     </div>
   );

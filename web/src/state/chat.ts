@@ -10,6 +10,7 @@ import { ANSWER_READY_LABEL, DONE_LABEL, INITIAL_LABEL, SERVICE_UNAVAILABLE_LABE
 import { evidenceCitation } from "../lib/report";
 import { useSettingsStore, webEnabledOf } from "./settings";
 import { useAppStore } from "./store";
+import { useEvidenceStore } from "./evidence";
 
 export type Rating = 0 | 1 | -1;
 
@@ -42,7 +43,7 @@ export interface AssistantMessage {
 }
 
 export type ChatMessage = UserMessage | AssistantMessage;
-export type EvidenceTab = "company" | "evidence";
+export type EvidenceTab = "company" | "evidence" | "research";
 export type MobilePane = "nav" | "work" | "evid";
 
 export interface EvidenceRef {
@@ -324,6 +325,7 @@ export const useChatStore = create<ChatState>()((set, get) => {
     newConversation: () => {
       activeStream?.abort();
       activeStream = null;
+      useEvidenceStore.getState().setBundle(null);
       // The question count carries over: the limit is per browser session.
       set({ conversationId: newId(), messages: [], streaming: false, evidence: null, evidenceFocusPending: false, etab: "company", heldQuestion: null, setupNotice: null, setupCode: null, limitNotice: null });
     },
@@ -366,24 +368,34 @@ export const useChatStore = create<ChatState>()((set, get) => {
     // the pane then takes focus once, so keyboard and screen-reader users
     // land on what they opened.
     openEvidence: (answerId, n) => {
+      const bundle = useEvidenceStore.getState().bundle;
       const result = findAssistant(get().messages, answerId)?.result;
-      if (!result || !evidenceCitation(result, n)) return;
+      const standalone = bundle?.id === answerId && bundle.citations.some((citation) => String(citation.n) === n);
+      if (!standalone && (!result || !evidenceCitation(result, n))) return;
+      if (!standalone) useEvidenceStore.getState().setBundle(null);
       useAppStore.getState().setEvidenceOpen(true);
       set({ evidence: { answerId, n }, evidenceFocusPending: true, etab: "evidence", mobile: isMobileViewport() ? "evid" : get().mobile });
     },
 
-    closeEvidence: () => set({ evidence: null, evidenceFocusPending: false, etab: "company" }),
+    closeEvidence: () => {
+      useEvidenceStore.getState().setBundle(null);
+      set({ evidence: null, evidenceFocusPending: false, etab: "company" });
+    },
 
     consumeEvidenceFocus: () => set({ evidenceFocusPending: false }),
 
     stepEvidence: (delta) => {
-      const latest = latestAnswer(get().messages);
-      const citations = latest?.result?.citations ?? [];
-      if (!latest || !citations.length) return;
       const current = get().evidence;
-      const index = current && current.answerId === latest.id ? citations.findIndex((citation) => String(citation.n) === current.n) : -1;
+      const bundle = useEvidenceStore.getState().bundle;
+      // Stay with the selected source collection, including older answers.
+      const answer = (current ? findAssistant(get().messages, current.answerId) : null) ?? latestAnswer(get().messages);
+      const standalone = bundle && current?.answerId === bundle.id;
+      const citations = standalone ? bundle.citations : answer?.result?.citations ?? [];
+      const answerId = standalone ? bundle.id : answer?.id;
+      if (!answerId || !citations.length) return;
+      const index = current?.answerId === answerId ? citations.findIndex((citation) => String(citation.n) === current.n) : -1;
       const next = (index + delta + citations.length) % citations.length;
-      get().openEvidence(latest.id, String(citations[next].n));
+      get().openEvidence(answerId, String(citations[next].n));
     },
 
     setEtab: (etab) => set({ etab }),
@@ -392,6 +404,7 @@ export const useChatStore = create<ChatState>()((set, get) => {
     reset: () => {
       activeStream?.abort();
       activeStream = null;
+      useEvidenceStore.getState().setBundle(null);
       set(initialData());
     },
   };

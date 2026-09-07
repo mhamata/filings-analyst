@@ -1,11 +1,13 @@
 // The left rail: watchlist, the console symbol's filings, the what's-new feed.
+import type { ReactNode } from "react";
 import { useCompany, useFeed, useFilings, useIngested } from "../../api/queries";
 import { formPillClass, shortCompanyName } from "../../lib/format";
 import { useAppStore } from "../../state/store";
+import { openDocument } from "../documents/state";
 
 export const FRESHNESS_UNMEASURED = "Freshness unmeasured";
 
-export function Navigator() {
+export function Navigator({ calendarPreview }: { calendarPreview?: ReactNode } = {}) {
   const { ticker, watchlist, setTicker, unwatch } = useAppStore();
   const ingested = useIngested();
   const company = useCompany(ticker);
@@ -33,14 +35,18 @@ export function Navigator() {
           {!watchlist.length && <div className="empty">Search a company and choose Watch.</div>}
         </div>
       </div>
+      {calendarPreview}
       <div className="sec">
         <div className="sec-h">Filings · {ticker}</div>
+        <div className="document-controls"><button type="button" onClick={() => openDocument({ ticker, form: "10-K" })}>Read latest 10-K</button><button type="button" onClick={() => openDocument({ ticker, form: "10-Q" })}>10-Q</button></div>
+        <div className="document-controls">{[["1A", "Risk factors"], ["7", "MD&A"], ["8", "Statements"]].map(([item, label]) => <button key={item} type="button" title={`Latest 10-K Item ${item}`} onClick={() => openDocument({ ticker, form: "10-K", item })}>{label}</button>)}</div>
         <div className="fl">
           {filings.data?.filings.slice(0, 5).map((filing, index) => (
             <div className="row" key={`${filing.form}-${filing.filed ?? index}`}>
               <span className={`fpill ${formPillClass(filing.form)}`}>{filing.form}</span>
               <span className="what">{filing.title?.split(" ·")[0] ?? "Filing"}</span>
               <span className="when">{filing.date?.replace(", 2026", "") ?? ""}</span>
+              {filing.accession && <button type="button" aria-label={`Read ${ticker} ${filing.form} filed ${filing.filed ?? filing.date}`} onClick={() => openDocument({ ticker, accession: filing.accession })}>Read</button>}
             </div>
           )) ?? <div className="empty">Loading filings…</div>}
           {filings.data && !filings.data.filings.length && <div className="empty">{filings.data.message || "No filings available."}</div>}

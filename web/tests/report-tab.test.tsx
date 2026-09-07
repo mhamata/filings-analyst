@@ -109,13 +109,13 @@ describe("ReportTab", () => {
 });
 
 describe("workbench tabs", () => {
-  it("opens the Report tab, keeps Search unavailable, and Run switches back to Ask", () => {
+  it("opens the Report tab alongside Search, and Run switches back to Ask", () => {
     useAppStore.setState({ workTab: "ask" });
     render(<App />);
     const report = screen.getByRole("tab", { name: "Report" });
     expect(report).toBeEnabled();
-    expect(screen.getByRole("tab", { name: "Search" })).toBeDisabled();
-    expect(screen.getByRole("tab", { name: "Search" })).toHaveAttribute("title", "Not available yet");
+    expect(screen.getByRole("tab", { name: "Search" })).toBeEnabled();
+    expect(screen.getByRole("tab", { name: "Search" })).toHaveAttribute("aria-controls", "wtab-panel-search");
     expect(screen.getByRole("tabpanel", { name: "Ask" })).toContainElement(screen.getByRole("textbox", { name: "Ask a question" }));
 
     fireEvent.click(report);

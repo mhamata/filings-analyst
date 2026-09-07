@@ -8,8 +8,8 @@ import type { MetricKey, RangeKey } from "../api/models";
 
 export type Theme = "dark" | "light" | "system";
 export type Density = "comfortable" | "compact";
-/** The workbench tab: the conversation, or the report blueprints. */
-export type WorkTab = "ask" | "report";
+/** Extend the existing conversation/report workbench as prototype stages land. */
+export type WorkTab = "ask" | "search" | "document" | "report" | "calendar" | "financials" | "changes" | "chart" | "grid";
 
 interface AppState {
   ticker: string;

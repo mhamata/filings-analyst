@@ -35,12 +35,13 @@ describe("workspace shell", () => {
   it("keeps the Hide button and New conversation outside the tablists", () => {
     render(<App />);
     const evidenceTabs = screen.getByRole("tablist", { name: "Evidence pane" });
-    expect(within(evidenceTabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Company", "Evidence"]);
+    expect(within(evidenceTabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Company", "Evidence", "Notes & pins"]);
     expect(within(evidenceTabs).queryByRole("button", { name: "Hide" })).toBeNull();
     expect(screen.getByRole("button", { name: "Hide" })).toBeInTheDocument();
 
     const workTabs = screen.getByRole("tablist", { name: "Workbench" });
-    expect(within(workTabs).getAllByRole("tab")).toHaveLength(3);
+    // Source tools extend the workbench; surrounding actions stay outside it.
+    expect(within(workTabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Ask", "Search", "Document", "Report", "Financials", "Calendar", "Changes", "Chart", "Grid"]);
     expect(within(workTabs).queryByRole("button", { name: "New conversation" })).toBeNull();
     expect(screen.getByRole("button", { name: "New conversation" })).toBeInTheDocument();
   });
