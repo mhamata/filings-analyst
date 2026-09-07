@@ -24,7 +24,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.body_limit import RequestBodyLimitMiddleware
 
 from api import redaction, runtime, session, sse
-from api.routes import (activity, answers, calendar, changes, charts, companies, company_metrics, console, documents, filings, financials, grid, health, ingest, keys, market,
+from api.routes import (activity, answers, calendar, changes, charts, companies, company_metrics, console, documents, filings, financials, grid, health, ingest, keys, market, ownership,
                         runtime as runtime_routes, symbols)
 
 log = logging.getLogger(__name__)
@@ -106,7 +106,7 @@ def create_app() -> FastAPI:
             content = {"error": {"code": "http_error", "message": str(detail)}}
         return JSONResponse(status_code=error.status_code, content=content, headers=error.headers)
 
-    for module in (health, runtime_routes, symbols, companies, filings, market, calendar, documents, financials, changes, charts, grid, activity, company_metrics,
+    for module in (health, runtime_routes, symbols, companies, filings, market, calendar, documents, financials, changes, charts, grid, activity, company_metrics, ownership,
                    answers, keys, console, ingest):
         app.include_router(module.router)
 

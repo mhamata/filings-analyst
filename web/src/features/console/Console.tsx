@@ -12,8 +12,9 @@ import { TrendChart } from "./TrendChart";
 import { useConsoleView } from "./useConsoleView";
 import { CompanyActivity } from "../activity/CompanyActivity";
 import { CompanyMetrics } from "../company-metrics/CompanyMetrics";
+import { CompanyOwnership } from "../ownership/CompanyOwnership";
 
-const companySections = ["overview", "metrics", "activity"] as const;
+const companySections = ["overview", "metrics", "ownership", "activity"] as const;
 type CompanySection = typeof companySections[number];
 
 export function Console() {
@@ -54,9 +55,9 @@ export function Console() {
         const direction = event.key === "ArrowLeft" ? -1 : 1;
         const next = event.key === "Home" ? companySections[0] : event.key === "End" ? companySections.at(-1)! : companySections[(companySections.indexOf(section) + direction + companySections.length) % companySections.length];
         setSection(next); document.getElementById(`company-section-${next}`)?.focus();
-      }}>{companySections.map((value) => <button key={value} type="button" role="tab" id={`company-section-${value}`} aria-controls={`company-content-${value}`} aria-selected={section === value} tabIndex={section === value ? 0 : -1} onClick={() => setSection(value)}>{value === "overview" ? "Overview" : value === "metrics" ? "Metrics" : "News & activity"}</button>)}</div>
+      }}>{companySections.map((value) => <button key={value} type="button" role="tab" id={`company-section-${value}`} aria-controls={`company-content-${value}`} aria-selected={section === value} tabIndex={section === value ? 0 : -1} onClick={() => setSection(value)}>{value === "overview" ? "Overview" : value === "metrics" ? "Metrics" : value === "ownership" ? "Ownership" : "News & activity"}</button>)}</div>
       <div role="tabpanel" id={`company-content-${section}`} aria-labelledby={`company-section-${section}`}>
-      {section === "activity" ? <CompanyActivity ticker={c.ticker} /> : section === "metrics" ? <CompanyMetrics ticker={c.ticker} /> : <>
+      {section === "activity" ? <CompanyActivity ticker={c.ticker} /> : section === "metrics" ? <CompanyMetrics ticker={c.ticker} /> : section === "ownership" ? <CompanyOwnership ticker={c.ticker} /> : <>
       <MarketOverview ticker={c.ticker} name={c.name} />
       <div className="divider" />
       {c.error ? (

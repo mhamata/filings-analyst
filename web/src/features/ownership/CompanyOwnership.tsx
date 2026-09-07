@@ -1,0 +1,57 @@
+import { openStandaloneEvidence } from "../evidence/open";
+import { SourceLink } from "../documents/SourceLink";
+import { openDocument } from "../documents/state";
+import { ownershipBundle, ownershipValue, type OwnershipDisclosure, type OwnershipOut } from "./models";
+import { useOwnership } from "./useOwnership";
+import "./ownership.css";
+
+function Disclosure({ disclosure, ticker }: { disclosure: OwnershipDisclosure; ticker: string }) {
+  return <details className="ownership-disclosure"><summary>{disclosure.title}<small>{disclosure.form} · filed {disclosure.filed}</small></summary>
+    <p className="ownership-observation">{disclosure.as_of_text}</p>
+    <p className="ownership-qualification">Holder-specific observation dates and share-class qualifications can differ. Read the context and footnotes with the table.</p>
+    <div className="ownership-source-actions"><SourceLink url={disclosure.source_url} />
+      {disclosure.can_read && <button type="button" onClick={() => openDocument({ ticker, accession: disclosure.accession, form: disclosure.form })}>Read exact {disclosure.form}</button>}
+    </div>
+    <details className="ownership-context"><summary>Source context excerpt</summary><p>{disclosure.context || "No surrounding context extracted; consult the original filing."}</p></details>
+    {disclosure.limited && <p role="note">This table exceeds the display limits. Some rows are omitted; consult the complete original source.</p>}
+    <div className="ownership-table-scroll" tabIndex={0} role="region" aria-label={`${disclosure.title} source table`}>
+      <table className="ownership-source-table"><caption>{disclosure.title} · cells and column spans as printed</caption><tbody>
+        {disclosure.rows.map((row, rowIndex) => <tr key={rowIndex}>{row.map((cell, columnIndex) => {
+          const Cell = disclosure.header_cells[rowIndex]?.[columnIndex] ? "th" : "td";
+          return <Cell key={columnIndex} colSpan={disclosure.colspans[rowIndex]?.[columnIndex] ?? 1} rowSpan={disclosure.rowspans[rowIndex]?.[columnIndex] ?? 1}>{cell}</Cell>;
+        })}</tr>)}
+      </tbody></table>
+    </div>
+    <details className="ownership-context"><summary>Source footnotes and following text excerpt</summary><p>{disclosure.footnotes || "No following text extracted; consult the original filing."}</p></details>
+    <small>Source retrieved: {disclosure.source_fetched_at} · {disclosure.accession}. Excerpts can end before the complete source text.</small>
+  </details>;
+}
+
+function OwnershipContent({ data }: { data: OwnershipOut }) {
+  const bundle = ownershipBundle(data);
+  return <><div className="ownership-source-notice" role="note"><strong>{data.source}</strong><p>{data.message}</p></div>
+    <div className="ownership-metrics">{data.metrics.map((metric) => <article key={metric.id}>
+      <h3>{metric.label}</h3>
+      {metric.evidence_id && data.citations.some((citation) => String(citation.n) === metric.evidence_id) && (metric.value !== null || metric.display_value !== null)
+        ? <button type="button" className="ownership-figure" aria-label={`Open ${metric.label} source`} title={metric.value === null ? undefined : `${metric.value} ${metric.unit}`}
+            onClick={() => openStandaloneEvidence(bundle, metric.evidence_id!)}>{ownershipValue(metric)}</button>
+        : <strong className="ownership-figure">{ownershipValue(metric)}</strong>}
+      {metric.period_label && <small>{metric.period_label}</small>}
+      {metric.period_end && !metric.period_label?.includes(metric.period_end) && <small>Period ended {metric.period_end}</small>}
+      {metric.reason && <p>{metric.reason}</p>}
+    </article>)}</div>
+    {data.notes.length > 0 && <ul className="ownership-source-notes">{data.notes.map((note) => <li key={note}>{note}</li>)}</ul>}
+    {data.disclosures.map((disclosure) => <Disclosure key={disclosure.id} disclosure={disclosure} ticker={data.ticker} />)}
+    <p className="ownership-check-time">Sources checked: {data.checked_at}. Cash-return totals use filed fiscal periods; ownership and authorization amounts retain their separate observation dates.</p>
+  </>;
+}
+
+export function CompanyOwnership({ ticker }: { ticker: string }) {
+  const query = useOwnership(ticker);
+  const data = query.data?.ticker === ticker ? query.data : null;
+  return <section className="company-ownership" aria-label={`${ticker} ownership and capital returns`}>
+    <h2>Ownership & capital returns</h2>
+    {query.isLoading ? <p role="status">Loading filed ownership and capital returns…</p> : query.isError ? <div role="alert"><p>{query.error instanceof Error ? query.error.message : "Ownership sources are unavailable."}</p><button type="button" onClick={() => void query.refetch()}>Retry ownership sources</button></div>
+      : data ? <OwnershipContent data={data} /> : <p role="status">Waiting for the selected company's sources.</p>}
+  </section>;
+}
