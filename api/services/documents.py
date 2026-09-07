@@ -476,8 +476,14 @@ def _live_search(connection, query: str, tickers: list[str] | None, form: str | 
         where.append("ch.tsv @@ websearch_to_tsquery('english', %s)")
         parameters.append(query)
     if tickers is not None:
-        where.append("(co.ticker = any(%s) or exists (select 1 from company_tickers ct where ct.cik = co.cik and ct.ticker = any(%s)))")
-        parameters.extend([tickers, tickers])
+        # Resolve aliases once on this read-only connection, then apply the
+        # existing chunk CIK index before ranking. Filtering only through the
+        # company join can scan broad phrase matches and time out for All forms.
+        ciks = _search_company_ciks(connection, tickers)
+        if not ciks:
+            return []
+        where.append("ch.cik = any(%s)")
+        parameters.append(ciks)
     if form:
         where.append("f.form = %s")
         parameters.append(form)
@@ -492,7 +498,8 @@ def _live_search(connection, query: str, tickers: list[str] | None, form: str | 
                ch.section_title, ch.content,
                ts_rank_cd(ch.tsv, websearch_to_tsquery('english', %s), 1) as score
         from chunks ch join documents d on d.id = ch.document_id
-        join filings f on f.accession = d.accession join companies co on co.cik = f.cik
+        join filings f on f.accession = d.accession and f.cik = ch.cik
+        join companies co on co.cik = f.cik
         where {' and '.join(where)}
         order by score desc, f.filing_date desc, ch.id asc limit %s offset %s
     """, parameters)
@@ -505,6 +512,17 @@ def _live_search(connection, query: str, tickers: list[str] | None, form: str | 
             chunk_id=row["chunk_id"], anchor=f"chunk-{row['chunk_id']}",
             snippet=_snippet(row["content"], query), score=float(row["score"])))
     return hits
+
+
+def _search_company_ciks(connection, tickers: list[str]) -> list[int]:
+    """Keep primary-ticker and alias scope identical to the existing search."""
+    if not tickers:
+        return []
+    rows = _query(connection, """
+        select co.cik from companies co where co.ticker = any(%s)
+        union select ct.cik from company_tickers ct where ct.ticker = any(%s)
+    """, (tickers, tickers))
+    return sorted({row["cik"] for row in rows})
 
 
 def search_view(query: str, *, tickers: list[str] | None = None, form: str | None = None,

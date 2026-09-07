@@ -203,6 +203,87 @@ def test_live_search_retains_source_and_chunk_identity(workspace_client, live_so
                 False, live_source.filing["accession"], 77, 901, "1A", live_source.document["url"])
 
 
+def test_scoped_all_forms_search_keeps_ranking_pagination_and_exact_sources(workspace_client, live_source, monkeypatch):
+    annual = {**live_source.filing, "document_id": 77, "filename": "aapl.htm", "doc_type": "primary",
+              "url": live_source.document["url"], "chunk_id": 901, "section_label": "1A",
+              "section_title": "Risk Factors", "content": 'Net revenue and export controls.', "score": 0.9}
+    quarterly = {**annual, "accession": "0000320193-25-000090", "form": "10-Q", "document_id": 78,
+                 "filename": "aapl-quarter.htm", "chunk_id": 902, "score": 0.8,
+                 "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000090/aapl-quarter.htm"}
+    calls = []
+
+    def query(connection, sql, parameters):
+        calls.append((connection, sql, parameters))
+        if len(calls) == 1:
+            # Primary and alternate symbols resolve to the same company.
+            return [{"cik": 320193}, {"cik": 320193}]
+        return [annual, quarterly, {**annual, "chunk_id": 903, "score": 0.7}]
+
+    monkeypatch.setattr(documents, "_query", query)
+    result = workspace_client.get('/api/search', params={
+        'q': '"net revenue"', 'tickers': 'aapl-old,AAPL', 'limit': 2}).json()
+
+    assert [(hit['filing']['accession'], hit['filing']['document_id'], hit['filing']['form'],
+             hit['chunk_id'], hit['score'], hit['filing']['source_url']) for hit in result['results']] == [
+        (annual['accession'], 77, '10-K', 901, 0.9, annual['url']),
+        (quarterly['accession'], 78, '10-Q', 902, 0.8, quarterly['url']),
+    ]
+    assert result['form'] is None and result['has_more'] is True and result['is_synthetic'] is False
+    assert len(calls) == 2 and calls[0][0] is calls[1][0]
+    assert calls[0][2] == (['AAPL-OLD', 'AAPL'], ['AAPL-OLD', 'AAPL'])
+    assert calls[1][2] == ['"net revenue"', '"net revenue"', [320193], 3, 0]
+    # This is a query-plan invariant: filtering only the company join caused
+    # the real All-forms LULU search to scan broadly and exceed its time limit.
+    assert 'ch.cik = any(%s)' in calls[1][1] and 'f.cik = ch.cik' in calls[1][1]
+
+
+def test_unknown_selected_company_returns_no_hits_without_searching_the_corpus(workspace_client, live_source, monkeypatch):
+    calls = []
+
+    def query(connection, sql, parameters):
+        calls.append(sql)
+        assert 'from chunks ch' not in sql
+        return []
+
+    monkeypatch.setattr(documents, '_query', query)
+    result = workspace_client.get('/api/search', params={'q': 'revenue', 'tickers': 'UNKNOWN'}).json()
+
+    assert (result['results'], result['availability'], result['has_more'], len(calls)) == ([], 'healthy', False, 1)
+
+
+def test_unscoped_live_search_does_not_resolve_or_add_a_company_filter(workspace_client, live_source, monkeypatch):
+    calls = []
+    monkeypatch.setattr(documents, '_search_company_ciks', lambda *_args: pytest.fail('Unscoped search resolved a company'))
+    monkeypatch.setattr(documents, '_query', lambda connection, sql, parameters: calls.append((sql, parameters)) or [])
+    result = workspace_client.get('/api/search', params={'q': 'revenue'}).json()
+
+    assert result['tickers'] is None and result['availability'] == 'healthy'
+    assert len(calls) == 1 and calls[0][1] == ['revenue', 'revenue', 21, 0]
+    assert 'ch.cik = any(%s)' not in calls[0][0]
+
+
+def test_selected_company_search_preserves_form_item_and_requested_page(monkeypatch):
+    connection = object()
+    calls = []
+
+    def query(selected_connection, sql, parameters):
+        assert selected_connection is connection
+        calls.append((sql, parameters))
+        return [{'cik': 789019}, {'cik': 320193}, {'cik': 320193}] if len(calls) == 1 else []
+
+    monkeypatch.setattr(documents, '_query', query)
+    documents._live_search(connection, 'tariffs', ['AAPL', 'MSFT', 'AAPL-OLD'], '10-K', '1A', 20, 7)
+
+    assert calls[1][1] == ['tariffs', 'tariffs', [320193, 789019], '10-K', '1A', '%-1A', 8, 20]
+    assert "f.status = 'ingested'" in calls[1][0] and 'f.form = %s' in calls[1][0]
+
+
+def test_empty_company_resolution_does_not_access_the_database(monkeypatch):
+    monkeypatch.setattr(documents, '_query', lambda *_args: pytest.fail('An empty company selection accessed the database'))
+
+    assert documents._live_search(object(), 'revenue', [], None, None, 0, 20) == []
+
+
 def test_empty_live_watchlist_never_queries_the_whole_corpus(workspace_client, live_source, monkeypatch):
     monkeypatch.setattr(documents, "_live_search", lambda *args: pytest.fail("Empty scope widened to the corpus"))
 
