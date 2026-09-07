@@ -141,6 +141,33 @@ class HistoryOut(BaseModel):
     is_synthetic: bool
 
 
+class MarketRangeOut(BaseModel):
+    label: str
+    low: float
+    high: float
+    value: float
+    currency: str
+
+
+class EarningsEstimateOut(BaseModel):
+    date: str
+    date_end: str | None = None
+    note: str
+
+
+class VolumeContextOut(BaseModel):
+    average: float | None = None
+    current: float | None = None
+    relative: float | None = None
+    session_date: str | None = None
+    from_date: str | None = None
+    to_date: str | None = None
+    sessions: int = 0
+    history_retrieved_at: datetime | None = None
+    history_source_url: str | None = None
+    note: str
+
+
 class StatsOut(BaseModel):
     ticker: str
     rows: list[dict[str, Any]] = Field(default_factory=list)
@@ -149,6 +176,13 @@ class StatsOut(BaseModel):
     exchange: str | None = None
     profile: dict[str, Any] = Field(default_factory=dict)
     is_synthetic: bool
+    retrieved_at: datetime | None = None
+    quote_observed_at: datetime | None = None
+    currency: str | None = None
+    source_url: str | None = None
+    earnings_estimate: EarningsEstimateOut | None = None
+    ranges: list[MarketRangeOut] = Field(default_factory=list)
+    volume_context: VolumeContextOut | None = None
 
 
 # ------------------------------------------------------------ answers, in --

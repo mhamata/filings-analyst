@@ -112,6 +112,8 @@ def quote_from_metadata(metadata: dict, ticker: str, retrieved_at: datetime) -> 
 
 
 def _epoch_to_date(value) -> str | None:
+    if _positive_number(value) is None:
+        return None
     try:  # Yahoo date epochs are midnight UTC; local conversion shifts the day
         return datetime.fromtimestamp(int(value), tz=timezone.utc).strftime("%b %-d, %Y")
     except Exception:
@@ -119,9 +121,13 @@ def _epoch_to_date(value) -> str | None:
 
 
 def _humanize(value) -> str | None:
+    if isinstance(value, bool):
+        return None
     try:
         value = float(value)
     except Exception:
+        return None
+    if not math.isfinite(value):
         return None
     for threshold, suffix in ((1e12, "T"), (1e9, "B"), (1e6, "M"), (1e3, "K")):
         if abs(value) >= threshold:
@@ -175,34 +181,44 @@ def stats(ticker: str) -> dict | None:
         return None
     if not info:
         return None
+    symbol = info.get("symbol")
+    if not isinstance(symbol, str) or symbol.upper().replace(".", "-") != ticker.upper().replace(".", "-"):
+        return None
+    from api.services import market_context
+    retrieved_at = datetime.now(timezone.utc)
+    observation = _raw_observation(info, ticker, retrieved_at)
+
+    def finite(key):
+        value = info.get(key)
+        return value if not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value) else None
 
     def fmt_price(key):
-        value = info.get(key)
-        return f"{value:,.2f}" if isinstance(value, (int, float)) else None
+        value = finite(key)
+        return f"{value:,.2f}" if value is not None else None
 
     def fmt_range(low_key, high_key):
-        low, high = info.get(low_key), info.get(high_key)
-        if isinstance(low, (int, float)) and isinstance(high, (int, float)):
+        low, high = finite(low_key), finite(high_key)
+        if low is not None and high is not None and 0 < low <= high:
             return f"{low:,.2f} - {high:,.2f}"
         return None
 
-    bid, ask = info.get("bid"), info.get("ask")
-    bid_size, ask_size = info.get("bidSize"), info.get("askSize")
-    dividend_rate = info.get("dividendRate")
-    regular_price = info.get("regularMarketPrice")
+    bid, ask = finite("bid"), finite("ask")
+    bid_size, ask_size = finite("bidSize"), finite("askSize")
+    dividend_rate = finite("dividendRate")
+    regular_price = market_context.number(info.get("regularMarketPrice"), positive=True)
     dividend = None
-    if isinstance(dividend_rate, (int, float)):
+    if dividend_rate is not None and dividend_rate >= 0:
         # Yield units drift across yfinance versions; derive it like Yahoo does.
         if isinstance(regular_price, (int, float)) and regular_price:
-            dividend = f"{dividend_rate:,.2f} ({dividend_rate / regular_price * 100:,.2f}%)"
+            yield_percent = dividend_rate / regular_price * 100
+            if math.isfinite(yield_percent):
+                dividend = f"{dividend_rate:,.2f} ({yield_percent:,.2f}%)"
         else:
             dividend = f"{dividend_rate:,.2f}"
 
-    earnings = None
-    for key in ("earningsTimestampStart", "earningsTimestamp"):
-        earnings = _epoch_to_date(info.get(key))
-        if earnings:
-            break
+    # The old single earnings-date row discarded the end of estimated ranges.
+    # A separate typed record now preserves both endpoints and estimate status.
+    earnings = market_context.estimated_earnings(info, retrieved_at)
 
     rows = [
         ("Previous close", fmt_price("previousClose")),
@@ -211,27 +227,46 @@ def stats(ticker: str) -> dict | None:
         ("Ask", f"{ask:,.2f} x {ask_size:,.0f}" if isinstance(ask, (int, float)) and ask_size else fmt_price("ask")),
         ("Day's range", fmt_range("dayLow", "dayHigh")),
         ("52 week range", fmt_range("fiftyTwoWeekLow", "fiftyTwoWeekHigh")),
-        ("Volume", f"{info['volume']:,.0f}" if isinstance(info.get("volume"), (int, float)) else None),
-        ("Avg. volume", f"{info['averageVolume']:,.0f}" if isinstance(info.get("averageVolume"), (int, float)) else None),
+        ("Volume", f"{finite('volume'):,.0f}" if market_context.number(info.get("volume")) is not None else None),
+        ("Provider avg. volume (window unspecified)", f"{finite('averageVolume'):,.0f}" if market_context.number(info.get("averageVolume")) is not None else None),
         ("Market cap", _humanize(info.get("marketCap"))),
-        ("Beta (5Y monthly)", f"{info['beta']:,.2f}" if isinstance(info.get("beta"), (int, float)) else None),
-        ("PE ratio (TTM)", f"{info['trailingPE']:,.2f}" if isinstance(info.get("trailingPE"), (int, float)) else None),
+        ("Beta (provider methodology)", f"{finite('beta'):,.2f}" if finite("beta") is not None else None),
+        ("PE ratio (TTM)", f"{finite('trailingPE'):,.2f}" if finite("trailingPE") is not None else None),
         ("EPS (TTM)", fmt_price("trailingEps")),
-        ("Earnings date", earnings),
         ("Fwd dividend & yield", dividend),
         ("Ex-dividend date", _epoch_to_date(info.get("exDividendDate"))),
         # The full workspace excludes analyst forecasts and price targets.
         # Keep observed market context and filed research in this panel.
     ]
 
-    after_hours = None
-    post_price = info.get("postMarketPrice")
-    if isinstance(post_price, (int, float)) and isinstance(regular_price, (int, float)) and regular_price:
-        after_hours = {"price": post_price, "change_pct": (post_price / regular_price - 1) * 100}
+    short_date = market_context.observation_time(info.get("dateShortInterest"), retrieved_at)
+    if short_date:
+        dated = short_date.date().isoformat()
+        shares_short = market_context.number(info.get("sharesShort"))
+        short_float = market_context.number(info.get("shortPercentOfFloat"))
+        if shares_short is not None:
+            rows.append((f"Shares short · as of {dated}", f"{shares_short:,.0f}"))
+        if short_float is not None and math.isfinite(short_float * 100):
+            rows.append((f"Short interest / float · as of {dated}", f"{short_float * 100:,.2f}%"))
 
-    employees = info.get("fullTimeEmployees")
+    after_hours = None
+    post_price = market_context.number(info.get("postMarketPrice"), positive=True)
+    if post_price is not None and regular_price:
+        post_time = market_context.observation_time(info.get("postMarketTime"), retrieved_at)
+        change_pct = (post_price / regular_price - 1) * 100
+        if math.isfinite(change_pct):
+            after_hours = {"price": post_price, "change_pct": change_pct, "observed_at": post_time.isoformat() if post_time else None}
+
+    employees = market_context.number(info.get("fullTimeEmployees"))
     return {
-        "observation": _raw_observation(info, ticker, datetime.now(timezone.utc)),
+        "observation": observation,
+        "retrieved_at": retrieved_at,
+        "quote_observed_at": observation["observed_at"],
+        "currency": observation["currency"],
+        "source_url": observation["source_url"],
+        "earnings_estimate": earnings,
+        "ranges": market_context.quote_ranges(info, observation["currency"]),
+        "current_volume": market_context.number(info.get("regularMarketVolume") if info.get("regularMarketVolume") is not None else info.get("volume")),
         "rows": [{"label": label, "value": value} for label, value in rows if value],
         "after_hours": after_hours,
         "as_of": _epoch_to_date(info.get("regularMarketTime")),
@@ -251,6 +286,8 @@ def demo_quote(ticker: str) -> dict:
     seed = sum(ord(ch) for ch in ticker)
     price = 40 + (seed * 7.3) % 400
     change_pct = 2.4 * math.sin(seed * 1.3)
-    return {"price": price, "previous_close": price / (1 + change_pct / 100),
-            "change": price * change_pct / 100, "change_pct": change_pct,
+    previous_close = price / (1 + change_pct / 100)
+    # Dollar change uses the same prior close as the percentage change.
+    return {"price": price, "previous_close": previous_close,
+            "change": price - previous_close, "change_pct": change_pct,
             "currency": "USD", "live": False}

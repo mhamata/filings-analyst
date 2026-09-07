@@ -1740,6 +1740,15 @@ export interface components {
             /** Retrieved At */
             retrieved_at: string | null;
         };
+        /** EarningsEstimateOut */
+        EarningsEstimateOut: {
+            /** Date */
+            date: string;
+            /** Date End */
+            date_end?: string | null;
+            /** Note */
+            note: string;
+        };
         /** EarningsEvent */
         EarningsEvent: {
             /** Id */
@@ -2746,6 +2755,19 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** MarketRangeOut */
+        MarketRangeOut: {
+            /** Label */
+            label: string;
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
+            /** Value */
+            value: number;
+            /** Currency */
+            currency: string;
+        };
         /** MetricChange */
         MetricChange: {
             /** Value */
@@ -3408,6 +3430,18 @@ export interface components {
             };
             /** Is Synthetic */
             is_synthetic: boolean;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            /** Quote Observed At */
+            quote_observed_at?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            earnings_estimate?: components["schemas"]["EarningsEstimateOut"] | null;
+            /** Ranges */
+            ranges?: components["schemas"]["MarketRangeOut"][];
+            volume_context?: components["schemas"]["VolumeContextOut"] | null;
         };
         /** StatusEvent */
         StatusEvent: {
@@ -3534,6 +3568,32 @@ export interface components {
             availability: components["schemas"]["Availability"];
             /** Message */
             message: string;
+        };
+        /** VolumeContextOut */
+        VolumeContextOut: {
+            /** Average */
+            average?: number | null;
+            /** Current */
+            current?: number | null;
+            /** Relative */
+            relative?: number | null;
+            /** Session Date */
+            session_date?: string | null;
+            /** From Date */
+            from_date?: string | null;
+            /** To Date */
+            to_date?: string | null;
+            /**
+             * Sessions
+             * @default 0
+             */
+            sessions: number;
+            /** History Retrieved At */
+            history_retrieved_at?: string | null;
+            /** History Source Url */
+            history_source_url?: string | null;
+            /** Note */
+            note: string;
         };
         /** WatchlistFeedOut */
         WatchlistFeedOut: {

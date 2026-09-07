@@ -1,0 +1,26 @@
+/* Statistics retain their own snapshot identities beside the compact chart. */
+.market-extras { display: grid; gap: 8px; margin: 8px 0; font-size: 11px; }
+.market-ranges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px 16px; }
+.market-range { min-width: 0; }
+.market-range strong, .market-statistics-quote, .market-range small { display: block; }
+.market-range strong { font-weight: 500; color: var(--text); }
+.market-statistics-quote, .market-range small { color: var(--muted); margin-top: 3px; overflow-wrap: anywhere; }
+.market-range-track { height: 5px; position: relative; margin: 9px 3px 7px; border-radius: 4px; background: var(--border); }
+.market-range-track span { position: absolute; width: 3px; height: 11px; top: -3px; transform: translateX(-50%); border-radius: 2px; background: var(--accent); }
+.market-range-ends { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-family: var(--mono, monospace); font-size: 10px; }
+.market-range-ends span { overflow-wrap: anywhere; }
+.market-earnings { display: flex; flex-wrap: wrap; gap: 3px 10px; border-top: 1px solid var(--border-soft); padding-top: 8px; }
+.market-earnings strong { font-weight: 500; }
+.market-earnings small { flex-basis: 100%; color: var(--muted); line-height: 1.5; }
+.market-volume { border-top: 1px solid var(--border-soft); padding-top: 7px; }
+.market-volume dl { display: grid; gap: 4px; margin: 0; }
+.market-volume dl > div { display: flex; justify-content: space-between; gap: 8px; }
+.market-volume dt { color: var(--muted); }
+.market-volume dd { margin: 0; font-family: var(--mono, monospace); overflow-wrap: anywhere; }
+.market-volume-note, .market-volume details p { color: var(--muted); font-size: 10px; line-height: 1.5; margin: 5px 0; }
+.market-volume summary { cursor: pointer; color: var(--muted); font-size: 10px; }
+.market-provenance { overflow-wrap: anywhere; }
+.market-provenance p { font-size: 11px; }
+.market-provenance .stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.market-provenance .stats .v { white-space: normal; text-align: right; }
+@media (max-width: 960px) { .market-volume summary, .market-provenance > summary { min-height: 44px; padding: 13px 0; box-sizing: border-box; } }

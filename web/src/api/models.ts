@@ -133,11 +133,20 @@ export interface HistoryOut {
 export interface StatsOut {
   ticker: string;
   rows: { label: string; value: string }[];
-  after_hours: { price: number; change_pct: number } | null;
+  after_hours: { price: number; change_pct: number; observed_at?: string | null } | null;
   as_of: string | null;
   exchange: string | null;
   profile: { sector?: string | null; industry?: string | null; employees?: string | null; website?: string | null; summary?: string | null };
   is_synthetic: boolean;
+  retrieved_at?: string | null;
+  quote_observed_at?: string | null;
+  currency?: string | null;
+  source_url?: string | null;
+  earnings_estimate?: { date: string; date_end: string | null; note: string } | null;
+  ranges?: { label: string; low: number; high: number; value: number; currency: string }[];
+  volume_context?: { average: number | null; current: number | null; relative: number | null; session_date: string | null;
+    from_date: string | null; to_date: string | null; sessions: number; note: string;
+    history_retrieved_at?: string | null; history_source_url?: string | null } | null;
 }
 
 export type SymbolRow = [string, string];
