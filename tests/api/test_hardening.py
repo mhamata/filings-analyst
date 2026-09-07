@@ -12,6 +12,8 @@ from api import session
 from api.limits import RateLimiter
 from api.services import answers as answer_service
 from api.services import console, ingest as ingest_service, keys
+from fa import config
+from tests.ingestion_helpers import budget_settings
 from tests.api.conftest import (CSRF, FakeAnswerBackend, ask, only, own_query, parse_frames,
                                 session_id_of, stream_text)
 
@@ -140,6 +142,9 @@ def test_key_checks_share_a_process_wide_ceiling(demo_client, monkeypatch):
 @pytest.fixture
 def public(live, monkeypatch):
     monkeypatch.setenv("ALLOW_PUBLIC_INGEST", "1")
+    # Key/slot checks run after the explicit ingestion budget prerequisite.
+    # This fixture exercises those gates with a fake backend, never a provider.
+    monkeypatch.setattr(config, "settings", budget_settings(config.settings))
     return live
 
 
