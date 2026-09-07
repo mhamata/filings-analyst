@@ -6,6 +6,12 @@ export type MetricPoint = CompanyMetricRow["latest"];
 export type MetricDisplay = CompanyMetricRow["display"];
 export type ValuationPerformanceOut = components["schemas"]["ValuationPerformanceOut"];
 
+export function metricReadTime(value: string | null | undefined): string {
+  if (!value || !Number.isFinite(Date.parse(value))) return "time unavailable";
+  return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "short", day: "numeric",
+    hour: "numeric", minute: "2-digit", second: "2-digit", timeZoneName: "short" }).format(new Date(value));
+}
+
 export function metricValue(value: number | null | undefined, display: MetricDisplay): string {
   if (value === null || value === undefined || !Number.isFinite(value)) return "Unavailable";
   const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: display === "shares" ? 3 : display === "amount" ? 2 : 6 });

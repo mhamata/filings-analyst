@@ -4,8 +4,12 @@ import type { CompanyMetricsOut, MetricPoint, ValuationPerformanceOut } from "..
 
 const queries = vi.hoisted(() => ({ rows: vi.fn(), market: vi.fn() }));
 vi.mock("../src/features/company-metrics/queries", () => ({ useCompanyMetricRows: queries.rows, useValuationPerformance: queries.market }));
+vi.mock("../src/features/company-metrics/useMetricComparison", () => ({ useMetricComparison: (ticker: string, mode: string, watchlist: string[], enabled: boolean) => {
+  const peers = [...new Set(watchlist.filter((symbol) => symbol !== ticker))];
+  return { peers, assessed: peers.length, unassessed: 0, isFetching: false, restart: vi.fn(), ...queries.rows(ticker, mode, watchlist, enabled) };
+} }));
 import { CompanyMetrics } from "../src/features/company-metrics/CompanyMetrics";
-import { metricValue, sparkPaths } from "../src/features/company-metrics/models";
+import { metricReadTime, metricValue, sparkPaths } from "../src/features/company-metrics/models";
 import { useCompanyMetricsState } from "../src/features/company-metrics/state";
 import { useAppStore } from "../src/state/store";
 import { useChatStore } from "../src/state/chat";
@@ -13,13 +17,15 @@ import { useEvidenceStore } from "../src/state/evidence";
 
 const point: MetricPoint = { value: 0, unit: "USD", evidence_id: "F1", period_label: "Q3 2026", period_start: "2026-03-29", period_end: "2026-06-27", kind: "filed" };
 const data: CompanyMetricsOut = {
-  ticker: "AAPL", company: "Apple", mode: "quarterly", peer_tickers: ["MSFT"], source: "SEC · FILED FACTS", is_synthetic: false,
+  ticker: "AAPL", company: "Apple", cik: 320193, snapshot_at: "2026-09-07T12:00:00Z", peer_reference_period_end: "2026-06-27",
+  peer_statuses: [{ ticker: "MSFT", cik: 789019, status: "available", reason: null, snapshot_at: "2026-09-07T12:00:00Z" }],
+  mode: "quarterly", peer_tickers: ["MSFT"], source: "SEC · FILED FACTS", is_synthetic: false,
   availability: "degraded", message: "Missing inputs stay unavailable.", notes: ["TTM does not add per-share facts."],
   bundle: { id: "metrics-aapl-1", ticker: "AAPL", title: "AAPL filed metrics", is_synthetic: false, citations: [{ n: "F1", ticker: "AAPL", value: 0, unit: "USD", accession: "filed-exact-2026", period_end: "2026-06-27" }] },
   rows: [{ key: "revenue", label: "Revenue", group: "Growth and scale", definition: "Revenue for the exact filed period.", display: "amount", latest: point,
     prior: { ...point, value: 10, evidence_id: "F2", period_end: "2025-06-28" }, yoy: { value: -1, unit: "ratio", evidence_id: "D1" }, history: [{ ...point, period_end: "2025-06-28" }, point] },
   { key: "gross_margin", label: "Gross margin", group: "Profitability", definition: "Gross profit divided by revenue.", display: "percent", latest: { ...point, value: null, evidence_id: null, reason: "Gross profit is not available for this period." }, yoy: { unit: "pp", reason: "No comparison period." }, history: [],
-    median: { value: 0.5, count: 1, convention: "Other watchlist peers within 45 days.", members: [{ ticker: "MSFT", value: 0.5, period_end: "2026-06-30", evidence_id: "P1", bundle: { id: "peer-msft-1", ticker: "MSFT", title: "MSFT margin", is_synthetic: false, citations: [{ n: "P1", ticker: "MSFT", value: 0.5, unit: "ratio" }] } }] } }],
+    median: { value: 0.5, count: 1, excluded: [], convention: "Other watchlist peers within 45 days.", members: [{ ticker: "MSFT", cik: 789019, snapshot_at: "2026-09-07T12:00:00Z", value: 0.5, period_end: "2026-06-30", evidence_id: "P1", bundle: { id: "peer-msft-1", ticker: "MSFT", title: "MSFT margin", is_synthetic: false, citations: [{ n: "P1", ticker: "MSFT", value: 0.5, unit: "ratio" }] } }] } }],
 };
 const market: ValuationPerformanceOut = {
   ticker: "AAPL", is_synthetic: false, availability: "degraded", message: "Delayed market context is separate from filing evidence.",
@@ -54,7 +60,7 @@ describe("company metrics", () => {
   });
   it("changes period mode while suppressing cached figures from the old mode", () => {
     render(<CompanyMetrics ticker="AAPL" />); fireEvent.click(screen.getByRole("button", { name: "TTM" }));
-    expect(queries.rows).toHaveBeenLastCalledWith("AAPL", "ttm", ["MSFT"], true);
+    expect(queries.rows).toHaveBeenLastCalledWith("AAPL", "ttm", ["AAPL", "MSFT"], true);
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
   it("shows the selected peer's source identity and date", () => {
@@ -63,11 +69,38 @@ describe("company metrics", () => {
     fireEvent.click(screen.getByRole("button", { name: "Open MSFT Gross margin peer source" }));
     expect(useEvidenceStore.getState().bundle?.ticker).toBe("MSFT");
   });
-  it("explicitly bounds peer comparisons to four other watchlist companies", () => {
+  it("requests every other watchlist company without retaining the former four-peer cap", () => {
     useAppStore.setState({ watchlist: ["AAPL", "MSFT", "NVDA", "TSLA", "HOOD", "AMZN"] });
     render(<CompanyMetrics ticker="AAPL" />);
-    expect(queries.rows).toHaveBeenLastCalledWith("AAPL", "quarterly", ["MSFT", "NVDA", "TSLA", "HOOD"], true);
-    expect(screen.getByText(/Showing the first 4 of 5/)).toBeVisible();
+    expect(queries.rows).toHaveBeenLastCalledWith("AAPL", "quarterly", ["AAPL", "MSFT", "NVDA", "TSLA", "HOOD", "AMZN"], true);
+    expect(screen.getByText(/All watchlist peers have been assessed/)).toBeVisible();
+  });
+  it("shows partial coverage and readable source clocks, then explicitly retries unassessed peers", () => {
+    const partial = structuredClone(data), refetch = vi.fn();
+    partial.peer_statuses = [
+      ...partial.peer_statuses,
+      { ticker: "GOOG", cik: 1652044, status: "duplicate", reason: "Same issuer as GOOGL.", snapshot_at: partial.snapshot_at },
+      { ticker: "WAIT", cik: null, status: "unassessed", reason: "Reader busy.", snapshot_at: null },
+      { ticker: "NONE", cik: null, status: "unavailable", reason: "No filed statements.", snapshot_at: null },
+    ];
+    useAppStore.setState({ watchlist: ["AAPL", "MSFT", "GOOG", "WAIT", "NONE"] });
+    queries.rows.mockReturnValue({ ...ready(partial), assessed: 3, unassessed: 1, refetch });
+    render(<CompanyMetrics ticker="AAPL" />);
+    expect(screen.getByRole("status")).toHaveTextContent("3 of 4 other watched companies assessed. Comparison is partial.");
+    expect(screen.getByRole("columnheader", { name: /Watchlist median/ })).toHaveTextContent("Partial · peers remain unassessed");
+    fireEvent.click(screen.getByText("Inspect comparison coverage"));
+    expect(screen.getByText(/Company figures read Sep 7, 2026, 8:00:00 AM EDT/)).toBeVisible();
+    for (const label of ["Statements available", "Statements unavailable", "Same company", "Not yet assessed"]) expect(screen.getByText(new RegExp(`: ${label}`))).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Retry unassessed peers" }));
+    expect(refetch).toHaveBeenCalledOnce();
+  });
+
+  it("keeps pending comparison values visible while describing progress without request implementation terms", () => {
+    queries.rows.mockReturnValue({ ...ready(data), assessed: 0, unassessed: 1, isFetching: true });
+    render(<CompanyMetrics ticker="AAPL" />);
+    expect(screen.getByRole("status")).toHaveTextContent("Reading more companies");
+    expect(screen.getByRole("table")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Retry unassessed peers" })).toBeDisabled();
   });
   it("does not display another company's cached source values", () => {
     render(<CompanyMetrics ticker="MSFT" />);
@@ -108,6 +141,9 @@ describe("market context", () => {
 });
 
 describe("metric presentation", () => {
+  it("labels a read time in its actual Eastern timezone instead of presenting it as a filing period", () => {
+    expect([metricReadTime("2026-01-07T00:30:00Z"), metricReadTime(null)]).toEqual(["Jan 6, 2026, 7:30:00 PM EST", "time unavailable"]);
+  });
   it("preserves genuine zero instead of treating it as missing", () => {
     expect([metricValue(0, "percent"), metricValue(null, "percent"), metricValue(-1, "multiple")]).toEqual(["0%", "Unavailable", "-1×"]);
   });

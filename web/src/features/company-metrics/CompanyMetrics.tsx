@@ -1,10 +1,13 @@
 import { useAppStore } from "../../state/store";
 import { openStandaloneEvidence } from "../evidence/open";
 import { SourceLink } from "../documents/SourceLink";
-import { metricDates, metricValue, sparkPaths, type CompanyMetricRow, type CompanyMetricsOut, type MetricPoint, type ValuationPerformanceOut } from "./models";
-import { useCompanyMetricRows, useValuationPerformance } from "./queries";
+import { metricDates, metricReadTime, metricValue, sparkPaths, type CompanyMetricRow, type CompanyMetricsOut, type MetricPoint, type ValuationPerformanceOut } from "./models";
+import { useValuationPerformance } from "./queries";
+import { useMetricComparison } from "./useMetricComparison";
 import { useCompanyMetricsState } from "./state";
 import "./company-metrics.css";
+
+const peerStatusLabel = { available: "Statements available", unavailable: "Statements unavailable", duplicate: "Same company", unassessed: "Not yet assessed" };
 
 function SourceValue({ point, row, data }: { point: MetricPoint; row: CompanyMetricRow; data: CompanyMetricsOut }) {
   if (point.value === null || point.value === undefined || !point.evidence_id) return <><span>Unavailable</span><small>{point.reason}</small></>;
@@ -23,16 +26,18 @@ function MetricRow({ row, data }: { row: CompanyMetricRow; data: CompanyMetricsO
       <small>{row.prior?.period_end ? `Compared with ${row.prior.period_end}` : change.reason}</small></td>
     <td><details className="metric-history"><summary aria-label={`Inspect ${row.label} history`}>{paths.length ? <svg viewBox="0 0 90 34" aria-hidden="true">{paths.map((path, index) => <path key={index} d={path} />)}</svg> : <span>History</span>}</summary>
       <ul>{row.history.map((point, index) => <li key={`${point.period_label}-${index}`}><span>{point.period_label} · {metricDates(point)}</span><SourceValue point={point} row={row} data={data} /></li>)}</ul></details></td>
-    <td>{row.median?.count ? <details className="metric-peers"><summary>{metricValue(row.median.value, row.display)} <small>{row.median.count} peer{row.median.count === 1 ? "" : "s"}</small></summary>
-      <p>{row.median.convention}</p><ul>{row.median.members.map((peer) => <li key={peer.ticker}><button type="button" className="metric-source" aria-label={`Open ${peer.ticker} ${row.label} peer source`} onClick={() => openStandaloneEvidence(peer.bundle, peer.evidence_id)}>{peer.ticker}: {metricValue(peer.value, row.display)}</button><small>Period ended {peer.period_end}</small></li>)}</ul></details> : <span>{row.median ? "No eligible peers" : "—"}</span>}</td>
+    <td>{row.median ? <details className="metric-peers"><summary>{row.median.count ? metricValue(row.median.value, row.display) : "No eligible peers"} <small>{row.median.count} peer{row.median.count === 1 ? "" : "s"}</small></summary>
+      <p>{row.median.convention}</p><ul>{row.median.members.map((peer) => <li key={peer.ticker}><button type="button" className="metric-source" aria-label={`Open ${peer.ticker} ${row.label} peer source`} onClick={() => openStandaloneEvidence(peer.bundle, peer.evidence_id)}>{peer.ticker}: {metricValue(peer.value, row.display)}</button><small>Period ended {peer.period_end}</small><small>Source snapshot read {metricReadTime(peer.snapshot_at)}</small></li>)}</ul>
+      {Boolean(row.median.excluded?.length) && <><p>Excluded from this metric</p><ul>{row.median.excluded?.map((peer) => <li key={peer.ticker}>{peer.ticker}: {peer.reason}</li>)}</ul></>}
+      </details> : <span>—</span>}</td>
   </tr>;
 }
 
-function MetricsTable({ data }: { data: CompanyMetricsOut }) {
+function MetricsTable({ data, partial }: { data: CompanyMetricsOut; partial: boolean }) {
   const groups = [...new Set(data.rows.map((row) => row.group))];
   return <><div className="company-metric-notice" role="note"><strong>{data.source}</strong><p>{data.message}</p></div>
     <div className="company-metric-scroll" tabIndex={0} role="region" aria-label="Key metrics table"><table className="company-metric-table"><caption>Filed metrics. Select a value for its sources, a metric name for its definition, or a trend for period history.</caption>
-      <thead><tr><th scope="col">Metric</th><th scope="col">Latest</th><th scope="col">Year over year</th><th scope="col">History</th><th scope="col">Watchlist median</th></tr></thead>
+      <thead><tr><th scope="col">Metric</th><th scope="col">Latest</th><th scope="col">Year over year</th><th scope="col">History</th><th scope="col">Watchlist median{partial && <small>Partial · peers remain unassessed</small>}</th></tr></thead>
       {groups.map((group) => <tbody key={group}><tr className="metric-group"><th scope="rowgroup" colSpan={5}>{group}</th></tr>{data.rows.filter((row) => row.group === group).map((row) => <MetricRow key={row.key} row={row} data={data} />)}</tbody>)}
     </table></div><details className="metric-method"><summary>Periods and comparison methods</summary><ul>{data.notes?.map((note) => <li key={note}>{note}</li>)}</ul></details></>;
 }
@@ -57,17 +62,19 @@ function Performance({ data }: { data: ValuationPerformanceOut }) {
 export function CompanyMetrics({ ticker }: { ticker: string }) {
   const watchlist = useAppStore((state) => state.watchlist);
   const { view, mode, setView, setMode } = useCompanyMetricsState();
-  const others = [...new Set(watchlist.map((symbol) => symbol.toUpperCase()).filter((symbol) => symbol !== ticker))];
-  const peers = others.slice(0, 4);
-  const metrics = useCompanyMetricRows(ticker, mode, peers, view === "metrics");
+  const metrics = useMetricComparison(ticker, mode, watchlist, view === "metrics");
   const market = useValuationPerformance(ticker, view !== "metrics");
   const query = view === "metrics" ? metrics : market;
-  const currentMetrics = metrics.data?.ticker === ticker && metrics.data.mode === mode && metrics.data.peer_tickers.join(",") === peers.join(",") ? metrics.data : null;
+  const currentMetrics = metrics.data?.ticker === ticker && metrics.data.mode === mode ? metrics.data : null;
   const currentMarket = market.data?.ticker === ticker ? market.data : null;
   return <section className="company-metrics" aria-label={`${ticker} metrics and market context`}><div className="company-metric-controls" role="group" aria-label="Company metric panels">
     {(["metrics", "valuation", "performance"] as const).map((panel) => <button type="button" key={panel} aria-pressed={view === panel} onClick={() => setView(panel)}>{panel === "metrics" ? "Key metrics" : panel === "valuation" ? "Valuation" : "Performance"}</button>)}</div>
     {view === "metrics" && <><div className="company-metric-controls" role="group" aria-label="Metric periods"><button type="button" aria-pressed={mode === "quarterly"} onClick={() => setMode("quarterly")}>Quarterly</button><button type="button" aria-pressed={mode === "ttm"} onClick={() => setMode("ttm")}>TTM</button></div>
-      <p className="metric-scope">Other watchlist peers: {peers.join(", ") || "none"}.{others.length > 4 && ` Showing the first 4 of ${others.length}; change your watchlist to compare another set.`}</p></>}
-    {query.isLoading ? <p role="status">Loading {view === "metrics" ? "filed metrics" : "market context"}…</p> : query.isError ? <div role="alert"><p>{query.error instanceof Error ? query.error.message : "This company's sources are unavailable."}</p><button type="button" onClick={() => void query.refetch()}>Retry {view === "metrics" ? "metrics" : "market context"}</button></div> : view === "metrics" && currentMetrics ? <MetricsTable data={currentMetrics} /> : view !== "metrics" && currentMarket ? view === "valuation" ? <Valuation data={currentMarket} /> : <Performance data={currentMarket} /> : <p role="status">Waiting for this company's current sources.</p>}
+      <div className="metric-scope" aria-label="Watchlist comparison coverage"><p role="status">{metrics.peers.length ? `${metrics.assessed} of ${metrics.peers.length} other watched companies assessed.${metrics.unassessed ? " Comparison is partial." : " All watchlist peers have been assessed."}` : "No other watched companies. Add companies to compare eligible metrics."}{metrics.isFetching && " Reading more companies…"}</p>
+        {currentMetrics && <><small>Company figures read {metricReadTime(currentMetrics.snapshot_at)}. These figures stay on this snapshot while peer comparisons load.</small>
+          <details><summary>Inspect comparison coverage</summary><ul>{currentMetrics.peer_statuses.map((peer) => <li key={peer.ticker}><strong>{peer.ticker}</strong>: {peerStatusLabel[peer.status]}{peer.reason && ` · ${peer.reason}`}{peer.snapshot_at && <small>Source snapshot read {metricReadTime(peer.snapshot_at)}</small>}</li>)}</ul></details></>}
+        <div className="company-metric-controls">{metrics.unassessed > 0 && <button type="button" disabled={metrics.isFetching} onClick={metrics.refetch}>Retry unassessed peers</button>}{currentMetrics && <button type="button" disabled={metrics.isFetching} onClick={metrics.restart}>Reload comparison</button>}</div>
+      </div></>}
+    {query.isLoading ? <p role="status">Loading {view === "metrics" ? "filed metrics" : "market context"}…</p> : query.isError ? <div role="alert"><p>{query.error instanceof Error ? query.error.message : "This company's sources are unavailable."}</p><button type="button" onClick={() => void query.refetch()}>Retry {view === "metrics" ? "metrics" : "market context"}</button></div> : view === "metrics" && currentMetrics ? <MetricsTable data={currentMetrics} partial={metrics.unassessed > 0} /> : view !== "metrics" && currentMarket ? view === "valuation" ? <Valuation data={currentMarket} /> : <Performance data={currentMarket} /> : <p role="status">Waiting for this company's current sources.</p>}
   </section>;
 }
