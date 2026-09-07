@@ -76,9 +76,9 @@ class EconomicRelease(BaseModel):
         # weaken the existing exact-period contract for dated release pages.
         weekly = self.reference_period_basis == "week_ending"
         monthly_reference = self.reference_period_basis == "reference_month"
-        if monthly_reference and (self.family != "employment" or self.estimate_stage != "monthly_release"
+        if monthly_reference and (self.family not in ("employment", "cpi") or self.estimate_stage != "monthly_release"
                                   or self.reference_period_start is not None or self.reference_period_end is not None):
-            raise ValueError("Employment reference months do not establish exact survey measurement boundaries.")
+            raise ValueError("Survey reference months do not establish exact observation boundaries.")
         if weekly and (self.reference_period_start is not None or self.reference_period_end is None
                        or self.family != "jobless_claims" or self.estimate_stage != "weekly_release"
                        or self.publication_basis != "official_release"):

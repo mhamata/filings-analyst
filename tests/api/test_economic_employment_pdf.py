@@ -210,7 +210,7 @@ def test_schema_rejects_fractional_job_counts_and_mislabeled_monthly_levels(upda
 
 @pytest.mark.parametrize("updates", [
     {"reference_period_start": "2026-08-01", "reference_period_end": "2026-08-31"},
-    {"family": "cpi"}, {"estimate_stage": "weekly_release"}, {"vintage": "feed_snapshot"},
+    {"family": "gdp"}, {"estimate_stage": "weekly_release"}, {"vintage": "feed_snapshot"},
 ])
 def test_schema_rejects_an_invented_survey_interval_or_conflicting_monthly_provenance(updates):
     with pytest.raises(ValueError):

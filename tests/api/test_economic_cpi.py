@@ -10,6 +10,7 @@ from api import runtime
 from api.economic_release_schemas import EconomicRelease
 from api.routes.economic_releases import router
 from api.services import economic_cpi as cpi, economic_releases as service
+from api.services import economic_cpi_pdf_reader as pdf_reader
 from api.services.economic_release_sources import ReleaseDocument
 
 NOW = datetime(2026, 9, 7, 12, tzinfo=timezone.utc)
@@ -37,7 +38,11 @@ def parse(html=None, now=NOW):
 
 
 @pytest.fixture(autouse=True)
-def clean_cpi_cache():
+def clean_cpi_cache(monkeypatch):
+    # These feed fixtures exercise transport fallback, never a real PDF fetch.
+    def unavailable():
+        raise pdf_reader.CpiSourceUnavailable("Offline feed test")
+    monkeypatch.setattr(pdf_reader, "read_cpi_pdf", unavailable)
     service._cpi_live.clear()
     yield
     service._cpi_live.clear()
@@ -174,7 +179,7 @@ def test_a_source_access_denial_remains_unavailable(monkeypatch):
         cpi.read_cpi_feed()
 
 
-def test_live_route_returns_one_official_feed_snapshot_without_bea_or_release_page_reads(monkeypatch):
+def test_pdf_outage_route_returns_a_degraded_official_feed_snapshot_without_bea_reads(monkeypatch):
     monkeypatch.setattr(runtime, "runtime_status", lambda: SimpleNamespace(effective_mode=runtime.AppMode.LIVE))
     monkeypatch.setattr(cpi, "read_cpi_feed", lambda: ReleaseDocument(feed(), NOW, None))
     monkeypatch.setattr(service, "_live", lambda *_: pytest.fail("CPI must not fetch BEA or a full release"))
@@ -182,12 +187,13 @@ def test_live_route_returns_one_official_feed_snapshot_without_bea_or_release_pa
     with TestClient(app) as client:
         result = client.get("/api/calendar/economic/releases?family=cpi").json()
     assert (result["family"], result["availability"], len(result["releases"]), result["releases"][0]["publication_basis"]) == (
-        "cpi", "healthy", 1, "feed_entry")
+        "cpi", "degraded", 1, "feed_entry")
 
 
 def test_cpi_demo_remains_offline_without_recasting_synthetic_calendar_values(monkeypatch):
     monkeypatch.setattr(runtime, "runtime_status", lambda: SimpleNamespace(effective_mode=runtime.AppMode.DEMO))
     monkeypatch.setattr(cpi, "read_cpi_feed", lambda: pytest.fail("Demo cannot read a live feed"))
+    monkeypatch.setattr(pdf_reader, "read_cpi_pdf", lambda: pytest.fail("Demo cannot read a live PDF"))
     result = service.economic_releases_view("cpi")
     assert (result.is_synthetic, result.releases, result.availability) == (True, [], runtime.Availability.UNAVAILABLE)
 

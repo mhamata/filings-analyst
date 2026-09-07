@@ -85,19 +85,61 @@ def _claims_live() -> EconomicReleasesOut:
         notes=notes)
 
 
-@cached_calendar_read(lambda result: result.availability is runtime.Availability.HEALTHY, maxsize=1)
-def _cpi_live() -> EconomicReleasesOut:
+def _cpi_response(*, releases, source_url: str, from_feed: bool,
+                  availability: runtime.Availability, notes: list[str]) -> EconomicReleasesOut:
+    return EconomicReleasesOut(family="cpi", releases=releases,
+        source=("U.S. Bureau of Labor Statistics · CPI feed summary" if from_feed
+                else "U.S. Bureau of Labor Statistics · CPI PDF"),
+        source_url=source_url, is_synthetic=False, checked_at=datetime.now(timezone.utc),
+        availability=availability,
+        message=("The official PDF could not be retrieved. These narrower readings come from the latest official CPI feed summary. Its timestamp is not a verified release time; a missing measured year remains unknown. No prior readings or consensus forecasts are supplied." if from_feed
+                 else "Readings come from the latest available official CPI PDF. National CPI-U all-items and core monthly changes are seasonally adjusted; 12-month changes are unadjusted. Prior readings come from this same release. No consensus forecasts are supplied."),
+        coverage_note=("Transport-outage fallback only: one latest feed snapshot, with at most four printed CPI-U headline/core changes. The dated release is linked separately; the feed is not a historical archive or revised time series." if from_feed
+                       else "One latest PDF snapshot, limited to four national CPI-U changes. The reference month does not establish exact observation dates for every price. The mutable source URL is not a historical archive or the latest revised time series."),
+        notes=notes)
+
+
+def _cpi_feed_fallback() -> EconomicReleasesOut:
     try:
         release = cpi.parse_cpi_feed(cpi.read_cpi_feed(), now=datetime.now(timezone.utc))
-        records, notes = [release], []
+        if (release.family != "cpi" or release.publication_basis != "feed_entry"
+                or release.vintage != "feed_snapshot" or release.source_url != cpi.CPI_FEED_URL):
+            raise ValueError("The feed parser did not preserve its source identity.")
     except Exception:
-        records, notes = [], ["The official CPI feed was unavailable or its latest entry could not be verified within this view's source limits."]
-    return EconomicReleasesOut(family="cpi", releases=records, source="U.S. Bureau of Labor Statistics · CPI feed summary",
-        source_url=cpi.CPI_FEED_URL, is_synthetic=False, checked_at=datetime.now(timezone.utc),
-        availability=runtime.Availability.HEALTHY if records and len(records[0].readings) == 4 else runtime.Availability.DEGRADED if records else runtime.Availability.UNAVAILABLE,
-        message="Readings come from the latest available official CPI feed entry. Feed publication time is distinct from release time; a missing measured year remains unknown. No consensus forecasts or prior-vintage comparisons are supplied.",
-        coverage_note="One latest feed summary, with at most four printed CPI-U headline/core monthly and yearly changes. The full dated release is linked but not fetched; this is not historical release coverage.",
-        notes=notes)
+        return _cpi_response(releases=[], source_url=cpi.CPI_FEED_URL, from_feed=True,
+            availability=runtime.Availability.UNAVAILABLE,
+            notes=["The official PDF could not be retrieved, and the fallback feed's latest entry could not be verified. No CPI readings are available."])
+    return _cpi_response(releases=[release], source_url=cpi.CPI_FEED_URL, from_feed=True,
+        availability=runtime.Availability.DEGRADED,
+        notes=["The official PDF could not be retrieved. Feed coverage is narrower: its timestamp, measured-year precision and missing prior readings remain explicit."])
+
+
+@cached_calendar_read(lambda result: result.availability is runtime.Availability.HEALTHY, maxsize=1)
+def _cpi_live() -> EconomicReleasesOut:
+    from api.services import economic_cpi_pdf as pdf
+    from api.services import economic_cpi_pdf_reader as reader
+
+    # Replace the former feed-only route with a verified PDF snapshot. Only
+    # transport unavailability permits the narrower feed, never invalid evidence.
+    try:
+        document = reader.read_cpi_pdf()
+    except reader.CpiSourceUnavailable:
+        return _cpi_feed_fallback()
+    except Exception:
+        return _cpi_response(releases=[], source_url=reader.CPI_PDF_URL, from_feed=False,
+            availability=runtime.Availability.UNAVAILABLE,
+            notes=["The official PDF could not be verified within its source limits. The feed was not substituted for an unverified PDF."])
+    try:
+        release = pdf.parse_cpi_pdf(document, now=datetime.now(timezone.utc))
+        if (release.family != "cpi" or release.publication_basis != "official_release"
+                or release.vintage != "release_snapshot" or release.source_url != reader.CPI_PDF_URL):
+            raise ValueError("The PDF parser did not preserve its source identity.")
+    except Exception:
+        return _cpi_response(releases=[], source_url=reader.CPI_PDF_URL, from_feed=False,
+            availability=runtime.Availability.UNAVAILABLE,
+            notes=["The retrieved official PDF's release identity, reference month or readings could not be verified. The feed was not substituted for a malformed or conflicting PDF."])
+    return _cpi_response(releases=[release], source_url=reader.CPI_PDF_URL, from_feed=False,
+        availability=runtime.Availability.HEALTHY, notes=[])
 
 
 @cached_calendar_read(lambda result: result[1] is None, maxsize=1)

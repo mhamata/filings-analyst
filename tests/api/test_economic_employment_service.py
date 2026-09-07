@@ -138,7 +138,11 @@ def test_repeated_employment_requests_share_one_bounded_source_result(sources):
 
 
 def test_employment_cache_does_not_reuse_or_replace_the_cpi_family(sources, monkeypatch):
+    from api.services import economic_cpi_pdf_reader as cpi_reader
     from tests.api.test_economic_cpi import parse
+    def unavailable():
+        raise cpi_reader.CpiSourceUnavailable("Offline family-isolation test")
+    monkeypatch.setattr(cpi_reader, "read_cpi_pdf", unavailable)
     cpi_release = parse()
     monkeypatch.setattr(service.cpi, "read_cpi_feed", lambda: object())
     monkeypatch.setattr(service.cpi, "parse_cpi_feed", lambda *_args, **_kwargs: cpi_release)
