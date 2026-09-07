@@ -20,11 +20,13 @@ from typing import Literal
 
 from api.services import economic_claims as claims
 
-Source = Literal["employment", "cpi", "retail_sales"]
+Source = Literal["employment", "cpi", "retail_sales", "durable_goods", "housing_starts"]
 SOURCE_URLS = MappingProxyType({
     "employment": "https://www.bls.gov/news.release/pdf/empsit.pdf",
     "cpi": "https://www.bls.gov/news.release/pdf/cpi.pdf",
     "retail_sales": "https://www.census.gov/retail/marts/www/marts_current.pdf",
+    "durable_goods": "https://www.census.gov/manufacturing/m3/adv/pdf/durgd.pdf",
+    "housing_starts": "https://www.census.gov/construction/nrc/pdf/newresconst.pdf",
 })
 MAX_PDF_BYTES = 2_000_000
 MAX_PAGES = 45

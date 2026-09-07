@@ -7,9 +7,9 @@ from pydantic import BaseModel, Field, FiniteFloat, model_validator
 
 from api.runtime import Availability
 
-ReleaseFamily = Literal["gdp", "personal_income", "cpi", "jobless_claims", "employment", "retail_sales", "fomc"]
+ReleaseFamily = Literal["gdp", "personal_income", "cpi", "jobless_claims", "employment", "retail_sales", "fomc", "housing_starts", "durable_goods"]
 EstimateStage = Literal["advance", "second", "third", "monthly_release", "weekly_release", "policy_decision", "other"]
-ChangeBasis = Literal["annualized_qoq", "mom", "yoy", "weekly_level", "four_week_average", "monthly_level", "monthly_total", "target_range"]
+ChangeBasis = Literal["annualized_qoq", "mom", "yoy", "weekly_level", "four_week_average", "monthly_level", "monthly_total", "target_range", "annualized_monthly_level"]
 
 
 class EconomicComparison(BaseModel):
@@ -37,7 +37,7 @@ class EconomicReading(BaseModel):
     label: str
     value: FiniteFloat | None = None
     upper_value: FiniteFloat | None = None
-    unit: Literal["percent", "claims", "jobs", "USD"] = "percent"
+    unit: Literal["percent", "claims", "jobs", "USD", "housing_units"] = "percent"
     change_basis: ChangeBasis
     seasonal_adjustment: Literal["seasonally_adjusted", "not_seasonally_adjusted", "unspecified"] = "unspecified"
     prior_period: EconomicComparison | None = None
@@ -70,15 +70,24 @@ class EconomicReading(BaseModel):
                 raise ValueError("Monthly payroll changes require whole job counts.")
         if self.change_basis == "monthly_level" and self.unit != "percent":
             raise ValueError("A monthly unemployment rate level must use percent.")
-        # Retail sales totals are nominal dollars for one month. Keep them
+        # Retail sales and new orders are nominal dollars for one month. Keep them
         # distinct from both monthly percentage changes and annualized totals.
         if (self.change_basis == "monthly_total") != (self.unit == "USD"):
-            raise ValueError("Monthly sales totals require USD, separate from percentage changes.")
+            raise ValueError("Monthly dollar totals require USD, separate from percentage changes.")
         if self.unit == "USD":
             totals = [self.value] + [comparison.value for comparison in (
                 self.prior_period, self.prior_estimate, self.prior_period_unrevised) if comparison]
             if any(value is not None and (value < 0 or not float(value).is_integer()) for value in totals):
-                raise ValueError("Monthly sales totals require nonnegative whole dollars.")
+                raise ValueError("Monthly dollar totals require nonnegative whole dollars.")
+        # A published housing rate estimates a full year's pace; it is not
+        # the number of homes actually started in the reference month.
+        if (self.change_basis == "annualized_monthly_level") != (self.unit == "housing_units"):
+            raise ValueError("Annualized housing levels require their own housing-unit basis.")
+        if self.unit == "housing_units":
+            values = [self.value] + [comparison.value for comparison in comparisons]
+            if (self.seasonal_adjustment != "seasonally_adjusted" or self.change_from_prior_period is not None
+                    or any(value is not None and (value < 0 or not float(value).is_integer()) for value in values)):
+                raise ValueError("Annualized housing rates require adjusted nonnegative whole units, separate from monthly changes.")
         return self
 
 
@@ -128,8 +137,16 @@ class EconomicRelease(BaseModel):
             raise ValueError("Policy dates and target ranges cannot relabel other economic series.")
         weekly = self.reference_period_basis == "week_ending"
         monthly_reference = self.reference_period_basis == "reference_month"
-        supported_monthly_reference = ((self.family in ("employment", "cpi") and self.estimate_stage == "monthly_release")
-                                       or (self.family == "retail_sales" and self.estimate_stage == "advance"))
+        # New Census series are dated monthly snapshots. Their publication
+        # does not create survey boundaries or permit a feed substitution.
+        if self.family in ("housing_starts", "durable_goods") and (
+                not monthly_reference or self.publication_basis != "official_release"
+                or self.estimate_stage != ("monthly_release" if self.family == "housing_starts" else "advance")):
+            raise ValueError("Census housing and orders require their official monthly snapshot identity.")
+        if self.family != "housing_starts" and any(value.unit == "housing_units" for value in self.readings):
+            raise ValueError("Housing rates cannot relabel another release family.")
+        supported_monthly_reference = ((self.family in ("employment", "cpi", "housing_starts") and self.estimate_stage == "monthly_release")
+                                       or (self.family in ("retail_sales", "durable_goods") and self.estimate_stage == "advance"))
         if monthly_reference and (not supported_monthly_reference
                                   or self.reference_period_start is not None or self.reference_period_end is not None):
             raise ValueError("Survey reference months do not establish exact observation boundaries.")

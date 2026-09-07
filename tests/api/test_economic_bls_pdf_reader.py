@@ -18,11 +18,15 @@ from api.services import economic_retail_pdf_reader as retail
 from api.services import economic_claims as claims
 from api.services import economic_cpi_pdf_reader as cpi
 from api.services import economic_employment_pdf_reader as employment
+from api.services import economic_housing_pdf_reader as housing
+from api.services import economic_durable_pdf_reader as durable
 
 READERS = [
     ("employment", employment.read_employment_pdf, employment.EmploymentSourceUnavailable),
     ("cpi", cpi.read_cpi_pdf, cpi.CpiSourceUnavailable),
     ("retail_sales", retail.read_retail_pdf, retail.RetailSourceUnavailable),
+    ("housing_starts", housing.read_housing_pdf, housing.HousingSourceUnavailable),
+    ("durable_goods", durable.read_durable_pdf, durable.DurableSourceUnavailable),
 ]
 
 
@@ -36,6 +40,8 @@ def result(source, content=None, **changes):
     ("employment", "https://www.bls.gov/news.release/pdf/empsit.pdf"),
     ("cpi", "https://www.bls.gov/news.release/pdf/cpi.pdf"),
     ("retail_sales", "https://www.census.gov/retail/marts/www/marts_current.pdf"),
+    ("housing_starts", "https://www.census.gov/construction/nrc/pdf/newresconst.pdf"),
+    ("durable_goods", "https://www.census.gov/manufacturing/m3/adv/pdf/durgd.pdf"),
 ])
 def test_each_source_downloads_only_its_fixed_official_url_without_redirects(monkeypatch, source, url):
     calls = []
@@ -152,7 +158,7 @@ def test_real_worker_rejects_unknown_source_or_operation_before_any_read(argumen
     assert outcome.returncode != 0 and b"Unsupported official agency PDF" in outcome.stderr
 
 
-@pytest.mark.parametrize("source", ["retail_sales", "https://www.census.gov/retail/marts/www/marts_current.pdf"])
+@pytest.mark.parametrize("source", ["retail_sales", "housing_starts", "durable_goods", "https://www.census.gov/retail/marts/www/marts_current.pdf"])
 def test_legacy_bls_interface_does_not_expand_to_census_or_caller_urls(monkeypatch, source):
     monkeypatch.setattr(shared, "read_official_pdf", lambda *args: pytest.fail("BLS wrapper widened its source set"))
     with pytest.raises(ValueError, match="Unsupported"):
