@@ -44,3 +44,20 @@ test("the bottom pane bar switches between navigator, workbench and evidence", a
   await expect(composer(page)).toBeVisible();
   await expect(evidencePane).toBeHidden();
 });
+
+test("phone evidence Hide and the header toggle return to the selected workbench", async ({ page }) => {
+  await page.goto("/");
+  const workbench = page.getByRole("region", { name: "Workbench" });
+  const pane = page.getByRole("complementary", { name: "Evidence pane" });
+  const toggle = page.getByRole("button", { name: "Show or hide the evidence pane", exact: true });
+  await toggle.click();
+  await expect(pane).toBeVisible();
+  await pane.getByRole("button", { name: "Hide", exact: true }).click();
+  await expect(workbench).toBeVisible();
+  await expect(pane).toBeHidden();
+  await toggle.click();
+  await expect(pane).toBeVisible();
+  await toggle.click();
+  await expect(workbench).toBeVisible();
+  await expect(pane).toBeHidden();
+});

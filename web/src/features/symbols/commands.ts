@@ -4,6 +4,7 @@ import { openDocument } from "../documents/state";
 import { useCalendarView } from "../calendar/viewState";
 import { canPrintConversation, printConversation } from "../chat/print";
 import { openCompanySection } from "../console/state";
+import { toggleEvidencePane } from "../../lib/panes";
 
 export interface WorkspaceCommand { key: string; label: string; run: () => void }
 
@@ -38,7 +39,7 @@ const COMMANDS: WorkspaceCommand[] = [
   } },
   { key: "theme", label: "Toggle theme", run: () => useAppStore.getState().toggleTheme() },
   { key: "compact density", label: "Toggle density", run: () => useAppStore.getState().toggleDensity() },
-  { key: "evidence", label: "Show or hide evidence pane", run: () => useAppStore.getState().toggleEvidence() },
+  { key: "evidence", label: "Show or hide evidence pane", run: toggleEvidencePane },
   { key: "settings", label: "Open settings", run: () => useAppStore.getState().setSettingsOpen(true) },
   { key: "help", label: "Show keyboard shortcuts", run: () => useAppStore.getState().setHelpOpen(true) },
   { key: "export pdf print", label: "Print conversation / save PDF", run: printConversation },

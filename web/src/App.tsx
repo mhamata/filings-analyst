@@ -28,6 +28,7 @@ import { HelpOverlay } from "./features/settings/HelpOverlay";
 import { SettingsDrawer } from "./features/settings/SettingsDrawer";
 import { SymbolSearch } from "./features/symbols/SymbolSearch";
 import { bindHotkeys } from "./lib/hotkeys";
+import { hideEvidencePane, toggleEvidencePane } from "./lib/panes";
 import { navigateTablist } from "./lib/tabs";
 import { isAssistant, useChatStore, type EvidenceTab, type MobilePane } from "./state/chat";
 import { keyChipLabel, useSettingsStore } from "./state/settings";
@@ -59,7 +60,7 @@ const WORK_TABS: { tab: WorkTab; label: string }[] = [
 ];
 
 export default function App() {
-  const { ticker, theme, density, evidenceOpen, evidenceExpanded, setEvidenceExpanded, settingsOpen, helpOpen, workTab, toggleTheme, toggleDensity, toggleEvidence, toggleSettings, setSettingsOpen, setHelpOpen, setWorkTab } = useAppStore();
+  const { ticker, theme, density, evidenceOpen, evidenceExpanded, setEvidenceExpanded, settingsOpen, helpOpen, workTab, toggleTheme, toggleDensity, toggleSettings, setSettingsOpen, setHelpOpen, setWorkTab } = useAppStore();
   const runtime = useRuntime();
   useAlertMonitoring(runtime.data?.is_synthetic);
   const mobile = useChatStore((state) => state.mobile);
@@ -95,7 +96,7 @@ export default function App() {
   useEffect(
     () =>
       bindHotkeys({
-        toggleEvidence: () => useAppStore.getState().toggleEvidence(),
+        toggleEvidence: toggleEvidencePane,
         toggleTheme: () => useAppStore.getState().toggleTheme(),
         toggleDensity: () => useAppStore.getState().toggleDensity(),
         newConversation: () => useChatStore.getState().newConversation(),
@@ -140,7 +141,7 @@ export default function App() {
           <button type="button" className="keychip" title="OpenAI key (bring your own key)" aria-expanded={settingsOpen} onClick={toggleSettings}>{keyChip}</button>
           <button type="button" className="iconbtn" title="Toggle theme (T)" aria-label="Toggle theme" onClick={toggleTheme}>◐</button>
           <button type="button" className="iconbtn" title="Toggle density (D)" aria-label="Toggle density" onClick={toggleDensity}>▤</button>
-          <button type="button" className="iconbtn" title="Show or hide the evidence pane (E)" aria-label="Show or hide the evidence pane" onClick={toggleEvidence}>▥</button>
+          <button type="button" className="iconbtn" title="Show or hide the evidence pane (E)" aria-label="Show or hide the evidence pane" onClick={toggleEvidencePane}>▥</button>
           <button type="button" className="iconbtn" title="Settings" aria-label="Settings" aria-expanded={settingsOpen} onClick={toggleSettings}>⚙</button>
           <button type="button" className="iconbtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" aria-expanded={helpOpen} onClick={() => setHelpOpen(true)}>?</button>
         </div>
@@ -206,7 +207,7 @@ export default function App() {
               ))}
             </div>
             <button type="button" className="expand-pane" aria-label={evidenceExpanded ? "Restore workspace panes" : "Expand company and research pane"} aria-pressed={evidenceExpanded} title={evidenceExpanded ? "Restore workspace panes" : "Expand company and research pane"} onClick={() => setEvidenceExpanded(!evidenceExpanded)}>⤢</button>
-            <button type="button" className="close" onClick={toggleEvidence} title="Hide pane (E)">Hide</button>
+            <button type="button" className="close" onClick={hideEvidencePane} title="Hide pane (E)">Hide</button>
           </div>
           <div className="etab-panel" role="tabpanel" id={etabPanelId(etab)} aria-labelledby={etabId(etab)}>
             {etab === "company" ? <Console /> : etab === "research" ? <ResearchPane /> : <EvidencePane />}

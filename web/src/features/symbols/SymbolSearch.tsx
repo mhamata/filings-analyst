@@ -94,7 +94,11 @@ export function SymbolSearch() {
   }, [showList, selectedId]);
 
   return (
-    <div className="cmd">
+    <div className="cmd" onBlurCapture={(event) => {
+      // Keep results open while keyboard focus moves into a Watch control.
+      // Leaving this search replaces the previous delayed input-only dismissal.
+      if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
+    }}>
       <span className="lens" aria-hidden="true">⌕</span>
       <label htmlFor={`${listId}-input`} className="sr-only">Search companies by ticker or name</label>
       <input
@@ -111,7 +115,6 @@ export function SymbolSearch() {
         aria-activedescendant={showList ? selectedId : undefined}
         value={query}
         onFocus={() => { setFocused(true); setOpen(true); }}
-        onBlur={() => setTimeout(() => setOpen(false), 120)}
         onChange={(event) => { setQuery(event.target.value); setActive(0); setOpen(true); }}
         onKeyDown={onKeyDown}
       />
@@ -135,7 +138,8 @@ export function SymbolSearch() {
               {watchlist.includes(match.ticker) ? (
                 <span className="tag off">watching</span>
               ) : (
-                <button type="button" className="watch" onMouseDown={(event) => { event.preventDefault(); event.stopPropagation(); watch(match.ticker); }}>
+                <button type="button" className="watch" onMouseDown={(event) => { event.preventDefault(); event.stopPropagation(); }}
+                  onClick={(event) => { event.stopPropagation(); watch(match.ticker); inputRef.current?.focus(); }}>
                   Watch
                 </button>
               )}
