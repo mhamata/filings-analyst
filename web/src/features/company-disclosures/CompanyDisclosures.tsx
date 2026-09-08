@@ -7,6 +7,7 @@ import { downloadDisclosure } from "./export";
 import { DisclosureComparison } from "./DisclosureComparison";
 import { comparisonTableKey } from "./comparison";
 import { NarrativeMetrics } from "./NarrativeMetrics";
+import { NarrativeHistory } from "./NarrativeHistory";
 import { narrativeBelongsToResponse } from "./narrative";
 import { disclosureScopeKey, disclosureTableChoice, emptyDisclosureNavigation, reconcileDisclosureNavigation, supportsDisclosureView, useDisclosureNavigation, type DisclosureNavigation } from "./state";
 import "./company-disclosures.css";
@@ -73,9 +74,9 @@ function DisclosuresView({ data }: { data: CompanyDisclosuresOut }) {
   return <><div className="disclosure-notice" role="note"><strong>{data.source}</strong><p>{data.message}</p><small>{data.versions.length} filing versions inspected · {data.tables.length} table candidates{data.narrative_metrics?.length ? ` · ${data.narrative_metrics.length} metrics from filing text` : ""} · {data.coverage === "synthetic" ? "Synthetic fixtures" : "Partial indexed-passage coverage"}</small></div>
     {navigation.notice && <p className="source-note" role="status">{navigation.notice}</p>}
     <div className="disclosure-controls" role="group" aria-label="Disclosure workspace view"><button type="button" aria-pressed={mode === "original"} onClick={() => update({ mode: "original" })}>Reported disclosures</button><button type="button" aria-pressed={mode === "comparison"} onClick={() => update({ mode: "comparison" })}>Compare filing versions</button></div>
-    {mode === "comparison" ? <DisclosureComparison data={data} selected={navigation.selectedTables.map((choice) => choice.key)} onSelection={(keys) => update({ selectedTables: keys.flatMap((key) => {
+    {mode === "comparison" ? <><NarrativeHistory data={data} /><DisclosureComparison data={data} selected={navigation.selectedTables.map((choice) => choice.key)} onSelection={(keys) => update({ selectedTables: keys.flatMap((key) => {
       const selected = data.tables.find((candidate) => comparisonTableKey(candidate) === key); return selected ? [disclosureTableChoice(selected)] : [];
-    }) })} onOpenOriginal={openOriginal} /> : <div ref={original} tabIndex={-1}>
+    }) })} onOpenOriginal={openOriginal} /></> : <div ref={original} tabIndex={-1}>
     {data.versions.length > 0 && <div className="disclosure-selectors"><label htmlFor={`${id}-version`}>Filing version<select id={`${id}-version`} value={version?.accession ?? ""} onChange={(event) => update({ accession: event.target.value, table: null, needsTableChoice: false, valueView: "printed" })}>{!version && <option value="" disabled>Choose a filing version</option>}{data.versions.map((entry) => <option key={entry.accession} value={entry.accession}>{entry.form} · filed {entry.filing_date} · {entry.tables} table{entry.tables === 1 ? "" : "s"}{entry.narrative_metrics ? ` · ${entry.narrative_metrics} metric${entry.narrative_metrics === 1 ? "" : "s"} from text` : ""} · {entry.accession}</option>)}</select></label>
       <label htmlFor={`${id}-category`}>Disclosure type<select id={`${id}-category`} value={category} onChange={(event) => update({ category: event.target.value as DisclosureNavigation["category"], table: null, needsTableChoice: false, valueView: "printed" })}><option value="all">All disclosures</option><option value="segments">Segments and geography</option><option value="operating_metrics">Operating metrics</option></select></label>
       {candidates.length > 0 && <label htmlFor={`${id}-table`}>Table<select id={`${id}-table`} value={table?.id ?? ""} onChange={(event) => {

@@ -107,6 +107,42 @@ test("filing-text metrics keep explicit bases, exact sources and historical sele
   await expect(narrative.getByRole("article").first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.screenshot({ path: "/tmp/narrative-metrics-phone-20260907.png" });
+
+  // History keeps each observed basis and source version inspectable after the
+  // original filing view has been narrowed and reopened from its evidence.
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await disclosures.getByRole("button", { name: "Compare filing versions", exact: true }).click();
+  const history = disclosures.getByRole("region", { name: "Operating metric history", exact: true });
+  await expect(history).toContainText("June 2026");
+  await expect(history).toContainText("December 2025");
+  const quarterly = history.getByRole("region", { name: "Quarterly year-over-year change history", exact: true });
+  const annual = history.getByRole("region", { name: "Annual year-over-year change history", exact: true });
+  await expect(quarterly).toContainText("Second quarter of 2026");
+  await expect(quarterly).not.toContainText(older[0].filing.accession);
+  await expect(annual).toContainText(older[0].filing.accession);
+  await expect(annual).not.toContainText(latest[0].filing.accession);
+  const historyDownloadEvent = page.waitForEvent("download");
+  await history.getByRole("button", { name: "Export full metric history CSV", exact: true }).click();
+  const historyCsv = await readFile((await (await historyDownloadEvent).path())!, "utf8");
+  for (const metric of metrics) {
+    expect(historyCsv).toContain(metric.filing.accession);
+    expect(historyCsv).toContain(metric.source_quote);
+    expect(historyCsv).toContain(`"${metric.period_basis}"`);
+  }
+  await annual.getByRole("button", { name: `Open ${older[1].label} ${older[1].period_label} ${older[1].filing.accession} filing source`, exact: true }).click();
+  await expect(evidencePane(page)).toContainText(older[1].source_quote);
+  await evidencePane(page).getByRole("button", { name: "Read document", exact: true }).click();
+  await expect(page.getByLabel("Filing content", { exact: true })).toContainText(older[1].source_quote);
+  expect(documentRequests.at(-1)?.searchParams.get("chunk_id")).toBe(String(older[1].bundle.citations[0].chunk_ids));
+  await page.getByRole("tablist", { name: "Evidence pane", exact: true }).getByRole("tab", { name: "Company", exact: true }).click();
+  await expect(disclosures.getByRole("button", { name: "Compare filing versions", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(history).toBeVisible();
+  await page.screenshot({ path: "/tmp/narrative-history-wide-20260907.png" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("navigation", { name: "Panes" }).getByRole("button", { name: "Evidence", exact: true }).click();
+  await expect(history).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: "/tmp/narrative-history-phone-20260907.png" });
   await expect(counter(page)).toHaveText("Questions 0 / 40");
   expect(answerRequests).toBe(0);
 });
