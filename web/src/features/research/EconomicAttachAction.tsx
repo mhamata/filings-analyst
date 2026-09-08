@@ -34,7 +34,7 @@ export function EconomicAttachAction({ release, data }: { release: EconomicRelea
   const sourceSave = useEconomicSourceSave(economicSourceSaveContext([release, data, company, investigationId, target, title, question, destinationSignature]), () => {
     useInvestigationStore.getState().hydrate();
     return destinationSignature === investigationDestinationSignature(useInvestigationStore.getState(), investigationId);
-  }, setNotice);
+  }, setNotice, economicSourceSaveContext([release, data, company, investigationId, target, title, question]));
   const hasOriginals = Boolean(release.original_sources?.captures.length);
 
   function openDraft(draft: InvestigationDraft) {
@@ -71,6 +71,19 @@ export function EconomicAttachAction({ release, data }: { release: EconomicRelea
       baseVersionIds: selected ? "baseVersionIds" in selected ? selected.baseVersionIds : [selected.id] : [], content };
     if (!normalizeInvestigationDraft(candidate)) {
       setNotice("The complete snapshot exceeds this investigation's limits or has incomplete linked research. Your title and question remain here; no investigation was created or changed."); return;
+    }
+    if (hasOriginals) {
+      const existingEditor = selected && current.sourceSaveTarget(selected.id).reviewDraft;
+      if (existingEditor) {
+        setTarget(`draft:${existingEditor.id}`);
+        setNotice("This editor already has a working draft with later edits. That draft is now selected; review its question, then attach if it is the target you intend. No release was attached yet."); return;
+      }
+      sourceSave.runIntent({ kind: "economic_attachment", source: economic, target: selected ?? null, content,
+        ticker: company, investigationId: candidate.investigationId, baselineSignature: current.sourceSaveSignature(candidate.investigationId) }, keepWithoutOriginals, (result) => {
+        if (!result.draft) return;
+        setAttachedDraft(result.draft); setNotice(result.message); openDraft(result.draft);
+      });
+      return;
     }
     sourceSave.run(economic, keepWithoutOriginals, (frozen, sourceStatus) => {
       if (!frozen) return;
@@ -126,7 +139,7 @@ export function EconomicAttachAction({ release, data }: { release: EconomicRelea
       {investigation.versions.map((version, index) => <option key={version.id} value={`version:${version.id}`} disabled={state.persistence[version.id] !== "saved"}>New draft from update {version.generation} · history entry {index + 1} · {version.createdAt}</option>)}
     </select></label>}
     {targetValid && targetRecord && <p className="economic-attach-question"><strong>Selected question:</strong> {targetRecord.content.question || "No question recorded in this target."}</p>}
-    {hasOriginals && <p>The exact archived source files will be saved in this browser with this snapshot.</p>}
+    {hasOriginals && <p>The exact save attempt is retained before copying original files. The selected record is a starting point; a separate complete draft opens, with earlier work retained. Interrupted source saves are available in the research library.</p>}
     <button type="button" disabled={!canAttach || Boolean(attachedDraft)} onClick={() => attach()}>{sourceSave.failed ? "Retry saving originals" : hasOriginals ? "Attach research and save originals" : "Attach economic snapshot and open draft"}</button>
     {sourceSave.failed && <button type="button" onClick={() => attach(true)}>Keep readings without originals</button>}
     </fieldset>

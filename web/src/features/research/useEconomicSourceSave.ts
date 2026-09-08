@@ -3,6 +3,9 @@ import type { EconomicSnapshot } from "./economicSnapshot";
 import { saveEconomicSourceAssets } from "./economicSourceAssets";
 import type { InvestigationState } from "./investigationStore";
 import { canonicalEconomicSourceJson } from "./economicSourceModels";
+import { createEconomicSourceSaveIntent, type EconomicSourceSaveIntent, type EconomicSourceSaveIntentInput } from "./economicSourceSaveIntent";
+import { saveEconomicSourceSaveIntent } from "./economicSourceSaveJournal";
+import { reviewEconomicSourceSave, commitEconomicSourceSave, keepEconomicSourceSaveReadings, type EconomicSourceSaveResult } from "./economicSourceSaveRecovery";
 
 export function economicSourceSaveContext(value: unknown): string {
   try { return canonicalEconomicSourceJson(value); }
@@ -19,13 +22,46 @@ export function investigationDestinationSignature(state: InvestigationState, inv
 
 /** File copying precedes metadata changes. Failure keeps the exact attempted
  * snapshot retryable, while an explicit choice can retain useful readings alone. */
-export function useEconomicSourceSave(context: string, revalidate: () => boolean, notice: (message: string) => void) {
+export function useEconomicSourceSave(context: string, revalidate: () => boolean, notice: (message: string) => void, formContext = context) {
   const [pending, setPending] = useState(false);
   const [failedContext, setFailedContext] = useState<string | null>(null);
   const active = useRef(false), mounted = useRef(true), latestContext = useRef(context);
   const failed = useRef<{ context: string; economic: EconomicSnapshot } | null>(null);
+  const attempted = useRef<{ context: string; intent: Promise<EconomicSourceSaveIntent>; journaled: boolean } | null>(null);
   latestContext.current = context;
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
+
+  function runIntent(input: EconomicSourceSaveIntentInput, keepWithoutOriginals: boolean, commit: (result: EconomicSourceSaveResult) => void) {
+    if (active.current) return;
+    // Keep the very first complete proposal, including all semantic IDs and
+    // entered text, across retries of this unchanged form.
+    if (attempted.current?.context !== formContext) attempted.current = { context: formContext, intent: createEconomicSourceSaveIntent(input), journaled: false };
+    const attempt = attempted.current, expectedContext = context;
+    const isCurrent = () => mounted.current && latestContext.current === expectedContext && revalidate();
+    active.current = true; setPending(true); notice("Retaining the exact save attempt before checking or copying original files…");
+    void (async () => {
+      try {
+        const intent = await attempt.intent;
+        if (!isCurrent()) { if (mounted.current) notice("The source or destination changed before the attempt was retained. Review the current selection."); return; }
+        let result: EconomicSourceSaveResult;
+        if (keepWithoutOriginals && !attempt.journaled) result = await keepEconomicSourceSaveReadings(intent, undefined, isCurrent);
+        else {
+          await saveEconomicSourceSaveIntent(intent); attempt.journaled = true;
+          if (!isCurrent()) { if (mounted.current) notice("The source or destination changed. The exact attempt is retained in Interrupted source saves; no research was attached."); return; }
+          const review = await reviewEconomicSourceSave(intent.id);
+          if (!isCurrent() || review.destinationChanged) { if (mounted.current) notice("The source or destination changed while originals were saving. Review the retained attempt in Interrupted source saves before continuing. No research was attached."); return; }
+          result = await commitEconomicSourceSave(review, { mode: keepWithoutOriginals ? "readings_only" : "with_originals", allowArchive: !keepWithoutOriginals, isCurrent });
+        }
+        if (!mounted.current) return;
+        if (result.status === "saved" || result.draft) { setFailedContext(null); commit(result); }
+        else { setFailedContext(formContext); notice(result.message + " Your research has not been attached unless the exact saved draft is explicitly reported. The same attempt remains available for review."); }
+      } catch (error) {
+        if (!mounted.current) return;
+        setFailedContext(formContext);
+        notice(`${error instanceof Error ? error.message : "This source save could not be confirmed."} ${attempt.journaled ? "The exact attempt is retained in Interrupted source saves." : "No durable recovery attempt was confirmed."} Your research has not been attached. Retry saving originals or explicitly keep readings without originals.`);
+      } finally { active.current = false; if (mounted.current) setPending(false); }
+    })();
+  }
 
   function run(economic: EconomicSnapshot | null, keepWithoutOriginals: boolean,
     commit: (snapshot: EconomicSnapshot | null, sourceStatus: string) => void) {
@@ -62,5 +98,5 @@ export function useEconomicSourceSave(context: string, revalidate: () => boolean
       }
     })();
   }
-  return { pending, failed: failedContext === context, run };
+  return { pending, failed: failedContext === context || failedContext === formContext, run, runIntent };
 }

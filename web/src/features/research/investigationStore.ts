@@ -31,6 +31,14 @@ interface ReadSnapshot {
   invalid: Set<string>;
   readable: boolean;
 }
+export interface InvestigationSourceSavePreview {
+  candidate: InvestigationDraft;
+  currentTarget: InvestigationDraft | InvestigationVersion | null;
+  canCommit: boolean; alreadySaved: boolean; message: string;
+}
+export interface InvestigationSourceSaveResult {
+  status: "saved" | "unconfirmed" | "review" | "invalid"; message: string; draft?: InvestigationDraft;
+}
 export interface InvestigationState {
   drafts: Record<string, InvestigationDraft>;
   versions: Record<string, InvestigationVersion>;
@@ -47,6 +55,11 @@ export interface InvestigationState {
   discardDraft: (draftId: string) => boolean;
   hydrate: () => void;
   retryPersistence: () => void;
+  sourceSaveTarget: (id: string) => { record: InvestigationDraft | InvestigationVersion | null; reviewDraft?: InvestigationDraft };
+  sourceSaveSignature: (investigationId: string) => string;
+  previewSourceSave: (candidate: InvestigationDraft, target: InvestigationDraft | InvestigationVersion | null) => InvestigationSourceSavePreview;
+  commitSourceSave: (preview: InvestigationSourceSavePreview) => InvestigationSourceSaveResult;
+  confirmSourceSave: (preview: InvestigationSourceSavePreview) => InvestigationSourceSaveResult;
   previewRestore: (backup: InvestigationBackup, investigationIds: string[], sourceReceipt?: InvestigationSourceReceiptBinding) => InvestigationRestorePreview;
   restoreBackup: (preview: InvestigationRestorePreview) => InvestigationRestoreResult;
 }
@@ -139,6 +152,7 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
     const pendingVersions = new Map<string, PendingVersion>();
     const problems = new Map<string, string>();
     const restoreReviews = new WeakMap<InvestigationRestorePreview, { signature: string; batch: InvestigationRestoreBatch; attempted: boolean }>();
+    const sourceSaveReviews = new WeakMap<InvestigationSourceSavePreview, { signature: string }>();
     if (!snapshot.readable) problems.set("read", storageWarning);
     else if (snapshot.invalid.size) problems.set("read", recoveryWarning);
     const publish = (patch: Partial<InvestigationState> = {}) => set({ ...patch, issues: [...new Set(problems.values())] });
@@ -252,6 +266,77 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
       }
       return blocked;
     };
+    const sourceSaveTarget = (id: string) => {
+      hydrate();
+      const record = get().drafts[id] ?? get().versions[id] ?? null;
+      const resumed = resumedDrafts.get(id), editor = resumed && get().drafts[resumed.draftId];
+      // A source action must expose later edits in an already resumed editor,
+      // without writing an empty clone simply to discover those edits.
+      return { record, ...(editor && record && !sameInvestigationJson(editor.content, record.content) ? { reviewDraft: editor } : {}) };
+    };
+    const sourceSaveSignature = (investigationId: string) => { hydrate(); return restoreSignature([investigationId]); };
+    const sourceReviewSignature = (candidate: InvestigationDraft) => {
+      const value = JSON.parse(restoreSignature([candidate.investigationId]));
+      value.records = value.records.filter((item: InvestigationBackupRecord) => item.record.id !== candidate.id);
+      return JSON.stringify(value);
+    };
+    const previewSourceSave = (value: InvestigationDraft, target: InvestigationDraft | InvestigationVersion | null): InvestigationSourceSavePreview => {
+      hydrate();
+      const candidate = normalizeInvestigationDraft(value);
+      if (!candidate || !sameInvestigationJson(candidate, value)) throw new Error("The complete proposed draft is invalid. No research was changed.");
+      const currentTarget = target ? get().drafts[target.id] ?? get().versions[target.id] ?? null : null;
+      const existing = get().drafts[candidate.id], blocked = blockedRestoreIds();
+      const alreadySaved = !!snapshot.drafts[candidate.id] && sameInvestigationJson(snapshot.drafts[candidate.id], candidate)
+        && get().persistence[candidate.id] === "saved" && !blocked.has(candidate.id);
+      const parents = candidate.baseVersionIds.every((id) => get().versions[id]?.investigationId === candidate.investigationId
+        && get().versions[id]?.ticker === candidate.ticker && get().persistence[id] === "saved");
+      const validTarget = target ? !!currentTarget && currentTarget.investigationId === candidate.investigationId
+        && currentTarget.ticker === candidate.ticker && get().persistence[target.id] === "saved" && !blocked.has(target.id)
+        : !transferRecords().some((item) => item.record.investigationId === candidate.investigationId && item.record.id !== candidate.id);
+      const canCommit = snapshot.readable && !blocked.has(candidate.id) && !get().versions[candidate.id]
+        && (!existing || alreadySaved) && validTarget && parents && historyAvailable(candidate.investigationId);
+      const preview = freeze({ candidate: structuredClone(candidate), currentTarget: currentTarget ? structuredClone(currentTarget) : null,
+        canCommit, alreadySaved, message: canCommit ? alreadySaved ? "This exact complete draft is already saved. Its original files still need a fresh check."
+          : "This saves a separate complete draft from the selected starting point. Earlier work stays available."
+          : "The destination, result identity or parent history cannot be confirmed. Existing research and the proposed draft remain unchanged." });
+      sourceSaveReviews.set(preview, { signature: sourceReviewSignature(candidate) });
+      return preview;
+    };
+    const commitSourceSave = (preview: InvestigationSourceSavePreview): InvestigationSourceSaveResult => {
+      const review = sourceSaveReviews.get(preview);
+      if (!review || !preview.canCommit) return { status: "invalid", message: "Review a valid complete proposed draft before saving it." };
+      hydrate();
+      const candidate = preview.candidate, existing = snapshot.drafts[candidate.id];
+      // The operation's own result is excluded from the review fingerprint;
+      // changes to its starting record, parents or siblings still require a
+      // fresh review, including during final source readback after the write.
+      if (review.signature !== sourceReviewSignature(candidate)) return { status: "review", message: "Research changed after review. Review the retained proposal and current destination again before saving." };
+      if (existing && sameInvestigationJson(existing, candidate) && get().persistence[candidate.id] === "saved") return { status: "saved", draft: existing, message: "The exact complete draft was already saved and has been checked again." };
+      try {
+        const saved = storage(), key = INVESTIGATION_DRAFT_PREFIX + candidate.id, raw = JSON.stringify(candidate), previous = saved.getItem(key);
+        if (previous !== null && previous !== raw) return { status: "invalid", message: "The proposed result identity already has different research. It was left unchanged." };
+        // A stable operation-derived identity makes a lost acknowledgement
+        // retry idempotent. Never overwrite another editor's mutable key.
+        if (previous === null) saved.setItem(key, raw);
+        if (saved.getItem(key) !== raw) throw new Error("Source-save readback failed");
+        ownedDrafts.add(candidate.id); hydrate();
+        if (!sameInvestigationJson(snapshot.drafts[candidate.id], candidate) || get().persistence[candidate.id] !== "saved") throw new Error("Complete result not confirmed");
+        return { status: "saved", draft: get().drafts[candidate.id], message: "The complete separate draft was saved and read back. Earlier work is retained." };
+      } catch { return { status: "unconfirmed", message: "The browser did not confirm this draft save. The retained proposal keeps the same result identity; review it and retry without creating a duplicate." }; }
+    };
+    const confirmSourceSave = (preview: InvestigationSourceSavePreview): InvestigationSourceSaveResult => {
+      const review = sourceSaveReviews.get(preview);
+      if (!review || !preview.canCommit) return { status: "invalid", message: "Review the exact proposed draft before confirming its save." };
+      hydrate();
+      const candidate = preview.candidate;
+      if (review.signature !== sourceReviewSignature(candidate)) return { status: "review", message: "Research changed during source readback. Review the retained proposal and current destination again before confirming this save." };
+      const existing = snapshot.drafts[candidate.id];
+      // Confirmation never calls the append path. A deleted or altered result
+      // stays deleted/altered even if source readback yielded or its view closed.
+      if (!snapshot.readable || !existing || !sameInvestigationJson(existing, candidate)
+        || get().persistence[candidate.id] !== "saved" || blockedRestoreIds().has(candidate.id)) return { status: "unconfirmed", message: "The exact result draft is missing, changed or unreadable after source checks. It was not recreated. The original save attempt remains available for fresh review." };
+      return { status: "saved", draft: existing, message: "The exact complete draft was read back without changing research." };
+    };
     const previewRestore = (candidate: InvestigationBackup, investigationIds: string[], suppliedReceipt?: InvestigationSourceReceiptBinding): InvestigationRestorePreview => {
       hydrate();
       const sourceReceipt = suppliedReceipt === undefined ? undefined : normalizeInvestigationSourceReceiptBinding(suppliedReceipt);
@@ -364,6 +449,7 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
     }
     return {
       drafts: snapshot.drafts, versions: snapshot.versions, persistence: initialPersistence, issues: [...new Set(problems.values())],
+      sourceSaveTarget, sourceSaveSignature, previewSourceSave, commitSourceSave, confirmSourceSave,
       createInvestigation: (ticker, initial = {}) => {
         if (!validInvestigationTicker(ticker)) { fail("identity", "This company identity cannot be saved."); return null; }
         return newDraft({ investigationId: uuid("investigation"), ticker, baseVersionIds: [], content: { ...emptyInvestigationContent(), ...initial } });

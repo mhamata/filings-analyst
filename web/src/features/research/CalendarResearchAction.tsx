@@ -57,7 +57,7 @@ export function CalendarResearchAction({ source }: { source: CalendarResearchSou
   const sourceSave = useEconomicSourceSave(economicSourceSaveContext([source, company, investigationId, target, preparationId, title, question, note, destinationSignature]), () => {
     useInvestigationStore.getState().hydrate();
     return destinationSignature === investigationDestinationSignature(useInvestigationStore.getState(), investigationId);
-  }, setNotice);
+  }, setNotice, economicSourceSaveContext([source, company, investigationId, target, preparationId, title, question, note]));
   const hasOriginals = source.kind === "economic" && Boolean(source.release.original_sources?.captures.length);
 
   function resetTarget() { setTarget(""); setPreparationId(""); setNotice(null); setCompleted(null); }
@@ -110,6 +110,19 @@ export function CalendarResearchAction({ source }: { source: CalendarResearchSou
     }
     const content = candidateContent(newInvestigation ? { ...emptyInvestigationContent(), title: title.trim(), question } : selected!.content, event, publication);
     if (!content || !preflight(content, selected)) return;
+    if (hasOriginals && economic && selected) {
+      const existingEditor = current.sourceSaveTarget(selected.id).reviewDraft;
+      if (existingEditor) {
+        setTarget(`draft:${existingEditor.id}`);
+        setNotice("This editor already has a working draft with later edits. It is now selected. Review its question and preparation, then use the action again to add this source. Nothing was added yet."); return;
+      }
+      sourceSave.runIntent({ kind: "calendar_publication", source: economic, target: selected, content,
+        ticker: company, investigationId: selected.investigationId, baselineSignature: current.sourceSaveSignature(selected.investigationId) }, keepWithoutOriginals, (result) => {
+        if (!result.draft) return;
+        setCompleted(result.draft); setNotice(result.message + " Associations and review remain your judgment."); openDraft(result.draft);
+      });
+      return;
+    }
     sourceSave.run(economic, keepWithoutOriginals, (frozen, sourceStatus) => {
       const current = useInvestigationStore.getState();
       // A retry retains its original snapshot identity and capture time.
@@ -176,7 +189,7 @@ export function CalendarResearchAction({ source }: { source: CalendarResearchSou
       <small>{question.length.toLocaleString("en-US")} of {CALENDAR_RESEARCH_TEXT_LIMIT.toLocaleString("en-US")} characters; optional, more questions can follow.</small></>
       : <><label>{scheduleMode ? "My schedule observation explanation" : "My publication association explanation"}<textarea rows={3} value={note} maxLength={CALENDAR_RESEARCH_TEXT_LIMIT} onChange={(event) => setNote(event.target.value)} /></label>
         <small>{note.length.toLocaleString("en-US")} of {CALENDAR_RESEARCH_TEXT_LIMIT.toLocaleString("en-US")} characters; an explanation is required.</small></>}
-    {hasOriginals && <p>The exact archived source files will be saved in this browser with this publication.</p>}
+    {hasOriginals && <p>The exact save attempt and your explanation are retained before copying original files. The selected record is a starting point; a separate complete draft opens, with earlier work retained. Interrupted source saves are available in the research library.</p>}
     <button type="button" disabled={!canAttach || Boolean(completed)} onClick={() => attach()}>{sourceSave.failed ? "Retry saving originals" : hasOriginals ? "Associate publication and save originals" : actionLabel}</button>
     {sourceSave.failed && <button type="button" onClick={() => attach(true)}>Keep readings without originals</button>}
     </fieldset>
