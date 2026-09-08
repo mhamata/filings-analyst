@@ -8,9 +8,9 @@ import {
 } from "./investigationModels";
 import {
   INVESTIGATION_RESTORE_PREFIX, INVESTIGATION_BACKUP_LIMIT, normalizeInvestigationBackup, normalizeInvestigationRestoreBatch, parseInvestigationJson,
-  sameInvestigationJson, investigationAncestryProblems, restoreRows,
+  sameInvestigationJson, investigationAncestryProblems, restoreRows, normalizeInvestigationSourceReceiptBinding,
   type InvestigationBackup, type InvestigationBackupRecord, type InvestigationRestoreBatch,
-  type InvestigationRestorePreview, type InvestigationRestoreResult,
+  type InvestigationRestorePreview, type InvestigationRestoreResult, type InvestigationSourceReceiptBinding,
 } from "./investigationTransfer";
 
 // Key names remain stable across envelope versions. Reading old records never
@@ -47,7 +47,7 @@ export interface InvestigationState {
   discardDraft: (draftId: string) => boolean;
   hydrate: () => void;
   retryPersistence: () => void;
-  previewRestore: (backup: InvestigationBackup, investigationIds: string[]) => InvestigationRestorePreview;
+  previewRestore: (backup: InvestigationBackup, investigationIds: string[], sourceReceipt?: InvestigationSourceReceiptBinding) => InvestigationRestorePreview;
   restoreBackup: (preview: InvestigationRestorePreview) => InvestigationRestoreResult;
 }
 
@@ -252,8 +252,10 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
       }
       return blocked;
     };
-    const previewRestore = (candidate: InvestigationBackup, investigationIds: string[]): InvestigationRestorePreview => {
+    const previewRestore = (candidate: InvestigationBackup, investigationIds: string[], suppliedReceipt?: InvestigationSourceReceiptBinding): InvestigationRestorePreview => {
       hydrate();
+      const sourceReceipt = suppliedReceipt === undefined ? undefined : normalizeInvestigationSourceReceiptBinding(suppliedReceipt);
+      if (sourceReceipt === null) throw new Error("The original-source recovery binding is invalid. Review the recovery file again.");
       const backup = normalizeInvestigationBackup(candidate), ids = [...new Set(investigationIds)].sort();
       if (!backup || !ids.length || ids.some((id) => !validInvestigationId(id) || !backup.records.some((item) => item.record.investigationId === id))) throw new Error("Choose readable investigations from the recovery file before reviewing a restore.");
       const selected = { ...backup, records: backup.records.filter((item) => ids.includes(item.record.investigationId)) };
@@ -272,13 +274,16 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
       if (!snapshot.readable) warnings.push("Browser storage cannot be read. Restore is unavailable until storage can be checked.");
       if (snapshot.invalid.size) warnings.push("Some existing browser records are unreadable. Their original data will remain untouched.");
       const preview = freeze({ id: uuid("restore-review"), backup: selected, investigationIds: ids, rows, warnings,
+        ...(sourceReceipt ? { sourceReceipt } : {}),
         canRestore: snapshot.readable && !ancestry.invalid.length && rows.every((row) => !row.conflicts.length) });
       const records = selected.records.filter((item) => {
         const existing = item.kind === "draft" ? snapshot.drafts[item.record.id] : snapshot.versions[item.record.id];
         return !existing || !sameInvestigationJson(existing, item.record);
       });
-      restoreReviews.set(preview, { signature: restoreSignature(ids), attempted: false,
-        batch: { schemaVersion: 1, id: uuid("restore"), restoredAt: new Date().toISOString(), backup: { ...selected, records } } });
+      const batch: InvestigationRestoreBatch = sourceReceipt
+        ? { schemaVersion: 2, id: sourceReceipt.attemptId, restoredAt: new Date().toISOString(), backup: { ...selected, records }, sourceReceipt }
+        : { schemaVersion: 1, id: uuid("restore"), restoredAt: new Date().toISOString(), backup: { ...selected, records } };
+      restoreReviews.set(preview, { signature: restoreSignature(ids), attempted: false, batch });
       return preview;
     };
     const restoreBackup = (preview: InvestigationRestorePreview): InvestigationRestoreResult => {

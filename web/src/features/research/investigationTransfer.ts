@@ -45,6 +45,13 @@ export interface InvestigationRestorePreview {
   rows: InvestigationRestoreRow[];
   warnings: string[];
   canRestore: boolean;
+  sourceReceipt?: InvestigationSourceReceiptBinding;
+}
+export interface InvestigationSourceReceiptBinding {
+  schemaVersion: 1;
+  attemptId: string;
+  metadataSha256: string;
+  assetSetSha256: string;
 }
 export interface InvestigationRestoreResult {
   status: "restored" | "incomplete" | "review" | "conflict" | "unconfirmed" | "invalid";
@@ -55,12 +62,11 @@ export interface InvestigationRestoreResult {
 export const INVESTIGATION_BACKUP_LIMIT = 25_000_000;
 export const INVESTIGATION_BACKUP_RECORD_LIMIT = 10_000;
 export const INVESTIGATION_RESTORE_PREFIX = "fa-investigation-restore-v1:";
-export interface InvestigationRestoreBatch {
-  schemaVersion: 1;
+export type InvestigationRestoreBatch = {
   id: string;
   restoredAt: string;
   backup: InvestigationBackup;
-}
+} & ({ schemaVersion: 1 } | { schemaVersion: 2; sourceReceipt: InvestigationSourceReceiptBinding });
 const object = (value: unknown): value is Record<string, unknown> => Boolean(value && typeof value === "object" && !Array.isArray(value));
 const keys = (value: Record<string, unknown>, allowed: string[]) => Object.keys(value).every((key) => allowed.includes(key));
 const clock = (value: unknown): value is string => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value));
@@ -248,10 +254,27 @@ export function downloadInvestigationBackup(backup: InvestigationBackup): void {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+export function normalizeInvestigationSourceReceiptBinding(value: unknown): InvestigationSourceReceiptBinding | null {
+  if (!object(value) || !losslessJson(value) || Object.keys(value).length !== 4
+    || !keys(value, ["schemaVersion", "attemptId", "metadataSha256", "assetSetSha256"])
+    || value.schemaVersion !== 1 || !validInvestigationId(value.attemptId)
+    || typeof value.metadataSha256 !== "string" || value.metadataSha256.length !== 64 || !/^[0-9a-f]{64}$/.test(value.metadataSha256)
+    || typeof value.assetSetSha256 !== "string" || value.assetSetSha256.length !== 64 || !/^[0-9a-f]{64}$/.test(value.assetSetSha256)) return null;
+  return { schemaVersion: 1, attemptId: value.attemptId, metadataSha256: value.metadataSha256, assetSetSha256: value.assetSetSha256 };
+}
+
 export function normalizeInvestigationRestoreBatch(value: unknown): InvestigationRestoreBatch | null {
-  if (!object(value) || !keys(value, ["schemaVersion", "id", "restoredAt", "backup"]) || value.schemaVersion !== 1 || !validInvestigationId(value.id) || !clock(value.restoredAt)) return null;
+  if (!object(value) || !losslessJson(value) || !keys(value, value.schemaVersion === 2
+    ? ["schemaVersion", "id", "restoredAt", "backup", "sourceReceipt"] : ["schemaVersion", "id", "restoredAt", "backup"])
+    || value.schemaVersion !== 1 && value.schemaVersion !== 2 || !validInvestigationId(value.id) || !clock(value.restoredAt)) return null;
   const backup = normalizeInvestigationBackup(value.backup);
-  return backup ? { schemaVersion: 1, id: value.id, restoredAt: value.restoredAt, backup } : null;
+  if (!backup) return null;
+  if (value.schemaVersion === 1) return { schemaVersion: 1, id: value.id, restoredAt: value.restoredAt, backup };
+  const sourceReceipt = normalizeInvestigationSourceReceiptBinding(value.sourceReceipt);
+  // The asynchronous recovery service verifies the hashes against its complete
+  // frozen selection. A stored binding alone never proves file availability.
+  return value.schemaVersion === 2 && sourceReceipt?.attemptId === value.id
+    ? { schemaVersion: 2, id: value.id, restoredAt: value.restoredAt, backup, sourceReceipt } : null;
 }
 
 export function restoreRows(backup: InvestigationBackup, source: InvestigationTransferSource, blockedIds: Set<string>): InvestigationRestoreRow[] {
