@@ -49,7 +49,7 @@ def test_actual_four_versions_produce_twelve_distinct_native_period_observations
 def test_dap_preserves_billion_precision_month_average_and_reported_growth_context():
     metric = build()[0]
     assert (metric.printed, metric.unit, metric.period_label, "3% year-over-year" in metric.source_quote,
-            "period_end" in metric.model_dump()) == ("3.60 billion", "people", "June 2026", True, False)
+            metric.period_end) == ("3.60 billion", "people", "June 2026", True, None)
 
 
 def test_worldwide_dap_error_margin_is_not_the_reported_level_or_a_derived_growth_rate():

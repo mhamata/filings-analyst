@@ -18,7 +18,7 @@ from api.disclosures_schemas import (CompanyDisclosuresOut, DisclosureCalculatio
     DisclosureCell, DisclosurePeriod, DisclosureRow, DisclosureTable, DisclosureVersion)
 from api.grid_schemas import GridEvidenceBundle
 from api.schemas import Citation
-from api.services import documents, disclosure_meta, disclosure_hood
+from api.services import documents, disclosure_meta, disclosure_hood, disclosure_msft
 from fa import tables
 
 MAX_REPORTS = 12
@@ -507,6 +507,12 @@ def disclosures_view(ticker: str) -> CompanyDisclosuresOut:
         except runtime.DataUnavailable:
             narrative_notes.append("The additional indexed narrative passages could not be read; existing tables remain available. Retry to inspect narrative metrics.")
         narrative_notes.append("Meta narrative coverage: at most 12 selected periodic versions, one uniquely identified primary document per version, 24 matching MD&A passages plus immediate neighbors, and 20,000 characters per passage. Single-period printed DAP and advertising measures only; no table delimiter is required.")
+    if not synthetic and ticker == "MSFT":
+        try:
+            narrative = disclosure_msft.build_metrics(ticker, company, versions, disclosure_msft.read_sources(ticker, versions))
+        except runtime.DataUnavailable:
+            narrative_notes.append("The additional Microsoft narrative sources could not be read; existing indexed tables remain available.")
+        narrative_notes.append("Microsoft narrative coverage: at most 18 selected annual or earnings-release versions, one unique primary or EX-99 document per version, 32 matching passages plus immediate neighbors, 20,000 characters per passage and integrity-checked cached HTML up to 12 MB. Reviewed Cloud revenue, Azure and other cloud services reported YoY, and dated commercial backlog source shapes only. Missing or conflicting source context keeps the printed observation unverified; the undated exhibit backlog cannot borrow the annual date.")
     counts = Counter(table.filing.accession for table in output)
     narrative_counts = Counter(metric.filing.accession for metric in narrative)
     version_rows = [DisclosureVersion(accession=version["accession"], form=version["form"],
