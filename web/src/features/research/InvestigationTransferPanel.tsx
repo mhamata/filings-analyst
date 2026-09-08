@@ -4,6 +4,7 @@ import { useInvestigationStore } from "./investigationStore";
 import { openInvestigation } from "./investigationNavigation";
 import { CalendarPreparationSection } from "./CalendarPreparationSection";
 import { EconomicAttachment } from "./EconomicAttachment";
+import { ResearchReadingView } from "./ResearchReadingView";
 import type { EconomicOriginalAccess } from "./EconomicOriginalSources";
 import type { EconomicSourceAsset } from "./economicSourceModels";
 import { ECONOMIC_RESEARCH_ONLY_WARNING, economicSnapshotsInContent, hasEconomicOriginalReferences } from "./economicSourceReferences";
@@ -65,13 +66,23 @@ function RecordsReview({ records, onOpen, originalSourceAccess }: {
           <p className="investigation-transfer-text">{record.content.workingView || "No conclusion recorded."}</p>
           <ul>{record.content.attachments.map(({ id, snapshot }) => <li key={id}>
             {snapshot.kind === "economic" ? <><strong>{snapshot.economic.release.title}</strong><p>Economic publisher: {snapshot.economic.provenance.source} · {snapshot.economic.release.reference_period_label}</p><p>Snapshot {snapshot.economic.id} · Captured {snapshot.economic.savedAt}</p>
+              <ResearchReadingView title={snapshot.economic.release.title} buttonLabel={`Open publication reading view: ${snapshot.economic.release.title}`}>
+                <p>{record.ticker} · {record.content.title || "Untitled investigation"} · Captured {snapshot.economic.savedAt}</p>
+                <EconomicAttachment economic={snapshot.economic} originalSourceAccess={originalSourceAccess} />
+              </ResearchReadingView>
               <details><summary>Inspect saved economic publication</summary><EconomicAttachment economic={snapshot.economic} originalSourceAccess={originalSourceAccess} /></details></>
               : snapshot.kind === "answer" ? <><strong>{snapshot.answer.question}</strong><p>{snapshot.answer.ticker} · Answer {snapshot.answer.id} · Saved {snapshot.answer.savedAt} · {snapshot.answer.references.length} references</p></>
                 : <><strong>{snapshot.pin.ticker} · Filing evidence {snapshot.pin.id}</strong><p>Saved {snapshot.pin.savedAt} · {snapshot.pin.bundle.citations.length} source references</p></>}
             <p>Attachment ID: <code>{id}</code></p>
           </li>)}</ul>
         </details>
-        {Boolean(record.content.calendarPreparations?.length) && <details><summary>Inspect calendar preparation and review</summary><CalendarPreparationSection content={record.content} originalSourceAccess={originalSourceAccess} /></details>}
+        {Boolean(record.content.calendarPreparations?.length) && <>
+          <ResearchReadingView title={`Calendar preparation · ${record.content.title || "Untitled investigation"}`} buttonLabel={`Open calendar reading view: ${record.id}`}>
+            <p>{record.ticker} · {recordTime(item)} · {record.id}</p>
+            <CalendarPreparationSection content={record.content} originalSourceAccess={originalSourceAccess} />
+          </ResearchReadingView>
+          <details><summary>Inspect calendar preparation and review</summary><CalendarPreparationSection content={record.content} originalSourceAccess={originalSourceAccess} /></details>
+        </>}
         {onOpen && <button type="button" onClick={() => onOpen(item)}>Inspect recovered {item.kind === "draft" ? "draft" : "update"}: {record.id}</button>}
       </li>;
     })}</ul>
