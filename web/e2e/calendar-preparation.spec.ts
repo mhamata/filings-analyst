@@ -220,7 +220,10 @@ for (const journey of ["confirmed earnings", "estimated earnings", "producer pri
     expect(exportedRecord((await downloaded(page, "Export this update")).text)).toStrictEqual(first);
     const transfer = await openDetails(index, "Back up or restore investigations"), backupPanel = transfer.getByRole("region", { name: "Back up selected investigations", exact: true });
     await backupPanel.getByRole("checkbox", { name: new RegExp(`${ticker} · ${title}`) }).check();
-    await backupPanel.getByRole("button", { name: "Prepare selected backup", exact: true }).click();
+    // These older economic fixtures have saved readings without original-file
+    // references. Exercise their explicit research-only recovery path.
+    await backupPanel.getByRole("button", { name: isEconomic ? "Prepare research-only backup" : "Prepare selected backup", exact: true }).click();
+    if (isEconomic) await expect(backupPanel).toContainText("Separate original source files are not included");
     const backup = await downloaded(page, "Download prepared backup"), parsed = JSON.parse(backup.text) as InvestigationBackup;
     expect(parsed.records.filter((entry) => entry.kind === "version").map((entry) => entry.record).sort((a, b) => a.id.localeCompare(b.id)))
       .toStrictEqual((await versions(page)).sort((a, b) => a.id.localeCompare(b.id)));

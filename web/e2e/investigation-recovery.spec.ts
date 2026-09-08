@@ -93,7 +93,7 @@ async function download(page: Page, buttonName: string) {
   return { text: await readFile((await item.path())!, "utf8"), name: item.suggestedFilename() };
 }
 
-test("a selected complete backup survives browser loss with original sources, old exact export and explicit continuation", async ({ page }) => {
+test("a selected research-only backup survives browser loss with embedded source snapshots, old exact export and explicit continuation", async ({ page }) => {
   test.setTimeout(90_000);
   const fixture = records(), requests: Array<{ method: string; path: string; content: string }> = [];
   page.on("request", (request) => requests.push({ method: request.method(), path: new URL(request.url()).pathname, content: `${request.url()} ${request.postData() ?? ""}` }));
@@ -104,7 +104,10 @@ test("a selected complete backup survives browser loss with original sources, ol
   for (const title of ["MSFT · Recovery Cloud", "MSFT · Recovery Backlog", "AAPL · Recovery Apple"]) {
     await backupPanel.getByRole("checkbox", { name: new RegExp(title) }).check();
   }
-  await backupPanel.getByRole("button", { name: "Prepare selected backup", exact: true }).click();
+  // The older economic fixture never recorded original-file identities. Its
+  // exact embedded sources remain recoverable without an original-file claim.
+  await backupPanel.getByRole("button", { name: "Prepare research-only backup", exact: true }).click();
+  await expect(backupPanel).toContainText("Separate original source files are not included");
   await expect(backupPanel).toContainText("3 investigations · 5 records");
   const downloaded = await download(page, "Download prepared backup"), expected = [fixture.first, fixture.second, fixture.working, fixture.backlog, fixture.apple];
   const parsed = JSON.parse(downloaded.text) as InvestigationBackup;

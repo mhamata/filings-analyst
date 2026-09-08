@@ -4,6 +4,7 @@ import { openDocument } from "../documents/state";
 import { useAppStore } from "../../state/store";
 import { useChatStore } from "../../state/chat";
 import { EconomicAttachment } from "./EconomicAttachment";
+import type { EconomicOriginalAccess } from "./EconomicOriginalSources";
 import { attachmentTitle } from "./InvestigationAttachment";
 import type { InvestigationContent } from "./investigationModels";
 import type { CalendarEventSnapshot, ReportedPublicationSnapshot } from "./calendarSnapshot";
@@ -142,7 +143,9 @@ function PreparationQuestions({ preparation, content, onChange }: {
   </div>;
 }
 
-export function CalendarPreparationSection({ content, onChange }: { content: InvestigationContent; onChange?: (patch: Partial<InvestigationContent>) => void }) {
+export function CalendarPreparationSection({ content, onChange, originalSourceAccess }: {
+  content: InvestigationContent; onChange?: (patch: Partial<InvestigationContent>) => void; originalSourceAccess?: EconomicOriginalAccess;
+}) {
   const preparations = content.calendarPreparations ?? [];
   const [notice, setNotice] = useState<string | null>(null);
   function changePreparation(next: CalendarPreparation) {
@@ -167,7 +170,7 @@ export function CalendarPreparationSection({ content, onChange }: { content: Inv
         <p className="source-note">Client association selected {publication.selectedAt}. Event-publication correspondence is not verified.</p>
         <QuestionText label="My association explanation" value={publication.note} onChange={onChange && ((note) => changePreparation({ ...preparation,
           publications: preparation.publications.map((entry) => entry.id === publication.id ? { ...entry, note } : entry) }))} />
-        {publication.snapshot.kind === "economic" ? <EconomicAttachment economic={publication.snapshot.economic} /> : <ReportedPublicationView reported={publication.snapshot.reported} />}
+        {publication.snapshot.kind === "economic" ? <EconomicAttachment economic={publication.snapshot.economic} originalSourceAccess={originalSourceAccess} /> : <ReportedPublicationView reported={publication.snapshot.reported} />}
       </details>)}
       {preparation.scheduleObservations.length > 0 && <><h5>Later schedule observations · {preparation.scheduleObservations.length}</h5>
         {preparation.scheduleObservations.map((observation, observationIndex) => <details key={observation.id}><summary>Schedule observation {observationIndex + 1} · {observation.snapshot.event.date}</summary>
