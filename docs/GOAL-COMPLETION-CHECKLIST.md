@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-09-08T05:01:54Z · **1 of 15 checklist items complete** · 14 verified milestones recorded.
+**Snapshot:** 2026-09-08T05:41:50Z · **1 of 15 checklist items complete** · 15 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -37,15 +37,15 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 2. [ ] **Preserve complete original economic sources.** Status: In progress. Retain the original supported PDF, HTML or feed behind newly saved readings, together with its identity, retrieval metadata and integrity information. Allow original-source inspection after the publisher changes the URL's contents, the app restarts, and a backup is restored. Completion evidence: two different vintages from the same URL reopen correctly; complete tables and footnotes remain available; missing, altered, unsafe or oversized assets fail clearly without losing research. Feed retention must not imply that a linked full release was archived. Older excerpt-only records remain explicitly incomplete.
 
-   **Latest update — 2026-09-08T05:01:54Z:** Reader/archive/API milestones verified and committed (88614d9, 1791027, a495a00). All 1,606 economic checks passed after fixing missing header metadata, absent optional parser hashes and interrupted-write recovery. Actual retained inputs passed 13 replay cases: 14 releases, 40 readings and 15 exact captures reopened/downloaded in a fresh process, with no HTTP requests. Browser original saving and portable recovery remain open.
+   **Latest update — 2026-09-08T05:41:50Z:** Browser originals are now implemented and verified locally (22482e9, 6bcda6b, 7c18294). All 1,788 UI tests and 109 browser checks passed on the final production build. The browser retained exact bodies/views, reopened two different vintages from one URL, preserved separate FOMC originals, rejected altered files, and handled quota/interruptions/retries. Desktop and phone journeys reopened and downloaded exact sources after reload with archive requests blocked. Independent review found and fixed a readings-only fallback history race. Portable asset backups and persistent cross-store operation receipts remain unfinished; item 2 stays open.
 
-   **Next action:** Validate source references and save/reopen original files in browser storage, then preserve those files through portable investigation recovery.
+   **Next action:** Implement and verify portable original-file bundles, interrupted-operation receipts, and recovery across browser file storage and research metadata within the existing 25 MB transfer limit.
 
    **Dependency:** Local retention and asset-bundle contract. No new paid provider is needed for the design and offline implementation.
 
    - [x] Exact original body continuity through supported readers
    - [x] Bounded immutable archive and exact-source reader
-   - [ ] Complete originals retained and reopened in the browser
+   - [x] Complete originals retained and reopened in the browser
    - [ ] Portable recovery preserves all original source dependencies
    - [ ] Complete original-source workflow independently verified
 
@@ -57,6 +57,14 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Actual retained-source replay across all 11 supported families](</tmp/source-preservation-stage32-replay/REPORT.md>)
    - Evidence: [Independent archive ownership and crash-recovery review](</tmp/source-preservation-stage32-acceptance/archive-review/REVIEW.md>)
    - Evidence: [Final economic regression: 1,606 passed](</tmp/goal-stage32-economic-verified.log>)
+   - Evidence: [Cross-language source-reference acceptance: 64 passed](</tmp/source-manifest-stage33-acceptance/final-model-tests.log>)
+   - Evidence: [Independent reference, save-boundary and backup-disclosure review](</tmp/source-manifest-stage33-acceptance/REVIEW.md>)
+   - Evidence: [Actual retained originals through browser models across all 11 families](</tmp/source-browser-stage33-all-family/REPORT.md>)
+   - Evidence: [Final UI regression: 1,788 passed](</tmp/goal-stage33-ui-final.log>)
+   - Evidence: [Final browser regression: 109 passed](</tmp/goal-stage33-browser-final.log>)
+   - Evidence: [Real browser file storage and failure acceptance](</tmp/economic-source-assets-stage33/REPORT.md>)
+   - Evidence: [Desktop and phone original-source journeys](</tmp/goal-stage33-original-viewer/REPORT.md>)
+   - Evidence: [Independent browser source persistence review](</tmp/source-manifest-stage33-acceptance/service-review.md>)
 
 3. [ ] **Complete and measure company, source and historical coverage.** Status: In progress. Build a company-by-period-by-source matrix, map real client tasks to required sources, and resolve prioritized gaps in filings, statements, operating disclosures, earnings publications and supported economic releases. Refresh ingestion previews before any approved execution. Completion evidence: representative supported histories, including eight observed quarters and three annual periods where applicable for the benchmark; source opening and retrieval work across the declared scope. Publish supported, unsupported, unavailable, stale, conflicting and unassessed coverage. Latest-report counts alone do not satisfy historical coverage.
 

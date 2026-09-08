@@ -3371,3 +3371,156 @@ deliverables, permissioned review, persistent monitoring, client studies and all
 benchmark/efficiency/competitive gates remain open. No deployment, paid provider,
 external communication or original financial-database mutation occurred.
 Pre-existing `docs/handoff-full/` and `tmp/` remain outside commits.
+
+### Thirty-third continuation checkpoint — September 8, 2026
+
+**Client outcome and status.** An analyst or advisor can now explicitly save the
+exact original economic source files while attaching a release or associating a
+publication with a calendar preparation. Saved research can reopen inert source
+text and download exact original bytes after a browser reload with archive API
+requests blocked. Primary and separately sourced comparison inputs remain distinct.
+This is verified local browser behavior, not complete portable recovery, deployment,
+institutional durability or acceptance of the full original-source workflow.
+
+The preceding link-only response verified the checklist URL and answered the user
+but made no product progress. This continuation re-read the objective, inspected
+the clean authoritative worktree and advanced the available browser work. There
+was no genuine blocker. The full goal and all fifteen checklist requirements are
+preserved; one whole item and fifteen narrower milestones are now checked.
+
+**Source identity and storage.** `economicSourceModels.ts` adds strict optional
+reference validation, complete reading/comparison dependency closure, exact release
+ownership and primary-source provenance. Retrieval comparisons preserve microseconds
+and equivalent timezone offsets. Canonical JSON agrees with the Python archive,
+including literal Unicode and code-point key order. Synchronous record validation
+establishes structure and relationships; asynchronous file operations verify the
+manifest, exact body and inert-view digests. Original file identity remains separate
+from decoded parser fingerprints and publisher authenticity.
+
+`economicSourceAssets.ts` keeps bodies, views and capture manifests in separate
+IndexedDB stores. Reads are local only. Explicit saving requests only exact
+same-origin capture-ID endpoints, with bounded decoded responses, duplicate-key
+rejection, no redirects, no private research payload and no publisher fallback.
+The service validates complete sets before one add-only transaction, checks
+concurrent objects and the capture count inside that transaction, and verifies
+readback. It preserves corrupted objects for recovery rather than overwriting them.
+Limits are 128 distinct capture IDs and 25,000,000 unique payload bytes per
+operation, 5,000 retained captures, and the actual browser byte quota. Request
+arrays also have a 5,000-entry bound before deduplication. There is no eviction or
+claim of a separate fixed total-byte ledger. Open/storage confirmation waits are
+bounded to five seconds and each exact-source request to fifteen seconds.
+
+**Research flow and a repaired defect.** Both save forms preflight the complete
+prospective record and preserve entered text. They freeze source and destination
+context, copy exact originals, then re-read the whole investigation/history/save
+state before creating or resuming research. Failure offers a retry of the original
+snapshot or an explicit keep-readings choice. Independent testing reproduced a
+race in that latter choice: a sibling draft acquired a saved update during a
+failed copy, but the unchanged target alone passed validation. Both actions now
+also compare the complete displayed destination signature at click time, so this
+fallback requires review before any new draft or source association. The failure
+log retains the original two failures; corrected tests confirm no unintended
+attachment, clone or navigation.
+
+`EconomicOriginalSources` is reused by ordinary attachments, calendar publications,
+saved versions and recovered records. Mounting research performs no original-file
+request. An explicit read checks local files; a missing file offers exact archived
+retrieval. Literal extracted pages/text cannot execute HTML or load embedded remote
+content. Original downloads use an octet-stream blob and fixed safe filename.
+Publisher links are separately labelled current sources. The interface distinguishes
+archive references, local verified files and the research record's save status.
+Root inspected desktop Michigan and 360-pixel FOMC comparison screenshots.
+
+**Exports and remaining recovery gap.** Existing version-1 backups and Markdown
+do not carry the separate original files. Reference-bearing selections now require
+explicit research-only preparation/download controls and retain that warning in
+the backup. Restore previews derive missing-file disclosure from actual content,
+even when an imported warning is absent. Both direct attachments and calendar
+publications contribute to this check. Existing snapshot bytes and legacy-only
+export behavior remain intact. A failed source-copy attempt retains its exact
+snapshot in the mounted form; durable interrupted-operation receipts, source
+bundles and two-store recovery are still unfinished.
+
+**Verification.** Root ran the complete UI suite: **1,788 tests across 98 files
+passed** in 15.02 seconds (`/tmp/goal-stage33-ui-final.log`). The final production
+build passed with 925 modules (`/tmp/goal-stage33-build-verified.log`), producing
+`index-DlTOrJVw.js` and unchanged `index-LAPZkV3E.css`; the existing bundle-size
+advisory remains. Root then ran the complete browser suite with two workers and
+no retries: **109 passed** in 54.9 seconds
+(`/tmp/goal-stage33-browser-final.log`). These are process measurements, not
+client-efficiency or usefulness evidence. The earlier 1,764-test run and intermediate
+builds are not additional independent acceptance counts.
+
+The passing totals include 64 independent model cases, 21 save-action cases,
+nine backup-disclosure cases, 19 viewer cases and 15 source-parser cases. Independent
+model/action/backup evidence, golden-generation details and static persistence
+review are in `/tmp/source-manifest-stage33-acceptance/`. Six Python-produced
+golden assets include five explicitly generated documents and the complete
+previously retained 7,135-byte Michigan HTML, with its original microsecond clock.
+Generated documents are not evidence for actual financial values.
+
+Real IndexedDB acceptance adds 24 browser cases: six golden originals across
+reload/API outage, different original bodies at the same URL, distinct observations
+sharing bytes, concurrent tabs, full-set quota abort, lost acknowledgement and
+retry, failed readback, corruption, missing objects, ownership, UTF-8/decoded-stream
+limits, unsupported/blocked storage and bounded requests. These cases are included
+in the final 109-test run. `/tmp/economic-source-assets-stage33/REPORT.md` records
+the independent 23-plus-one focused runs and explicitly labels their retained logs
+as transcript-derived; root's full-suite log is raw redirected output. An initial
+test-collection JSON-import error was a harness issue, corrected before browser
+execution.
+
+Two assembled browser journeys cover desktop Michigan and 360-pixel FOMC. They
+save sources, download byte-identical originals, save an immutable update, reload
+with publication responses removed and archive requests blocked, and reopen/download
+locally without source API or private question requests. Final network checks allow
+only local application requests and the application's existing Google Fonts domains;
+all other external requests fail. The initial final assertion mistakenly rejected
+the existing fonts after the source journey had passed; the corrected check retains
+all source/privacy assertions. Focused reports and immutable screenshots are in
+`/tmp/goal-stage33-original-viewer/focused-index-DlTOrJVw/`, with the report one level
+above. The final full suite also repeats these journeys. This is injected archive
+unavailability, not a physical API-process shutdown or portable-browser restoration.
+
+Root additionally replayed all 15 actual checkpoint-32 original assets through
+the browser models using Node WebCrypto. All 16 retained release records (14
+distinct release IDs; the FOMC pair occurs separately and in its service response)
+passed source-graph and snapshot validation across all eleven supported families.
+All other release fields remain unchanged. The 42 reading occurrences include two
+repeated FOMC observations and are not distinct benchmark tasks. Constructed test
+provenance is explicitly synthetic. Evidence and source hashes are in
+`/tmp/source-browser-stage33-all-family/`; this checks data/identity compatibility,
+not browser storage. The first exploratory runner misread the FOMC response as one
+release; the saved runner traverses its actual release array without a product change.
+
+**Commits and next work.** Product commits are `22482e9` (source references),
+`6bcda6b` (browser storage) and `7c18294` (save/view flows and honest research-only
+exports). No dependency, backend financial/parser, paid provider, deployment,
+external communication or original financial-database change was made. Earlier
+backend evidence remains checkpoint 32; it was not rerun or claimed as a new result.
+
+Continue item 2 with bounded portable original-file bundles and durable operation
+receipts. Freeze the selected complete source graph, verify all assets during
+preview, retain the 25 MB encoded transfer and existing record limits, and preserve
+both FOMC dependencies. Store verified assets before the metadata restore batch;
+never put binary payloads into its localStorage envelope. Bind attempts and asset
+receipts, revalidate the selected restore plan, and read back both stores before
+claiming complete recovery. Exercise interruption/retry, duplicate/conflicting
+imports, quota, missing originals and actual API shutdown with portable recovery.
+Keep existing legacy and explicitly incomplete research-only recovery useful.
+
+The browser-originals milestone is checked; portable-originals and complete
+original-workflow acceptance remain unchecked. Keep the issuer/source-period
+matrix and benchmark preparation moving alongside dependent work. Full prototype,
+professional deliverables, permissioned review, persistent monitoring, representative
+client studies, 100-task/20-issuer audience benchmarks, efficiency and dated
+competitive evidence remain open. Pre-existing `docs/handoff-full/` and `tmp/`
+remain outside commits. The goal remains active.
+
+The checklist state is recorded at `2026-09-08T05:41:50Z`. Root regenerated the
+Markdown, inline and linked browser views and passed their consistency check.
+`/tmp/goal-progress-stage33-qa/` records six 320/360/736-pixel light/dark layouts
+and all thirty stubbed follow-up controls, with zero findings, source requests or
+storage use. Root inspected the final 320-pixel screenshot. The board displays
+one of fifteen whole items complete and fifteen verified milestones; it requires
+refresh and is available locally at `http://127.0.0.1:8536/filings-analyst-checklist.html`.

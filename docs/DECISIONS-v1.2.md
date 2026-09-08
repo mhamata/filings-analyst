@@ -792,3 +792,48 @@ and [workflow proposal](SOURCE-PRESERVATION-WORKFLOW.md); they are not yet accep
 client capabilities. This does not establish server disaster recovery, account
 synchronization, shared access, authenticated imported authorship, redistribution
 rights, institutional retention or deployment.
+
+## September 8, 2026 — browser original files and explicit source saving
+
+Optional original-source references are validated as a complete reading dependency
+graph when a snapshot is captured or normalized. Release ownership, separately
+sourced comparisons, primary provenance and microsecond retrieval precision remain
+intact. Synchronous record validation checks structure and relationships; it does
+not establish that a source file exists or that its digest is valid. Browser file
+operations verify canonical manifest identity and exact body/view hashes before
+using or retaining their copied inputs. Imported file integrity does not establish
+publisher authenticity.
+
+Public original bytes, inert extracted views and complete manifests use separate
+content-addressed stores in `fa-economic-source-assets-v1` IndexedDB. The browser's
+quota governs total bytes; each explicit copy is bounded to 25,000,000 unique
+payload bytes and 128 requested capture identities, with 5,000 retained captures
+per database. This copy limit differs from the eventual encoded portable-file
+ceiling. There is no automatic eviction. Complete sets commit in one transaction,
+deduplicate only verified equal objects, and require readback. Missing or altered
+objects never authorize a current publisher fetch or overwrite corrupt data.
+
+Attaching a release or associating a publication explicitly copies exact archived
+files before updating research metadata. Both forms freeze their source and
+destination and recheck the complete investigation, history and save state after
+asynchronous copying. A changed destination requires review even when a failed
+copy is followed by the explicit keep-readings choice. Failed attempts retain the
+exact snapshot in the mounted form for retry; persistent interrupted-operation
+receipts remain unfinished. Existing research and any verified shared files remain
+available if metadata saving fails.
+
+Reading a retained original checks local storage first. A missing file offers an
+explicit exact-archive retrieval. Rendering a saved record alone makes no source
+request. Text is inert; original HTML is never rendered as an executable page.
+Original downloads use a fixed filename and an octet-stream blob. Publisher links
+remain separately labelled as current sources. Local availability, original
+server capture status and research-save status are distinct.
+
+Existing version-1 backups and Markdown remain research-only. New reference-bearing
+selections expose an explicit research-only backup action and carry a missing-file
+warning; restore previews derive that limitation from record content even if a
+supplied warning is absent. These formats keep references, readings and prior
+record bytes, but do not carry IndexedDB assets. Portable source bundles and
+two-store recovery remain unfinished under the standing source-preservation
+contract. Implementation, test evidence and remaining gaps belong in checkpoint 33;
+these decisions do not establish deployment or the complete item-2 workflow.

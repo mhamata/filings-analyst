@@ -1,6 +1,14 @@
 # Original economic source workflow — proposal, September 8, 2026
 
-**Status: proposed client/storage contract, not implemented or accepted.** The client is an analyst or advisor reopening the table, footnote or surrounding text behind an earlier conclusion after its publisher changes the page. Completion means that exact retained source remains inspectable after API shutdown and portable recovery, without replacing the earlier investigation or its financial meaning.
+**Status: browser saving and reopening verified; complete workflow not accepted.**
+The archive/API foundation is verified at checkpoint 32. Browser reference
+validation, local file retention, explicit saving and original-source viewing are
+verified at checkpoint 33. Durable interrupted-operation receipts and the
+portable asset/recovery flow below remain proposed and unfinished. The client is
+an analyst or advisor reopening the table, footnote or surrounding text behind an
+earlier conclusion after its publisher changes the page. Completion means that
+exact retained source remains inspectable after API shutdown and portable recovery,
+without replacing the earlier investigation or its financial meaning.
 
 ## Current foundation and gap
 
