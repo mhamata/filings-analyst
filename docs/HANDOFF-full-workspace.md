@@ -2828,3 +2828,122 @@ Local validation server `127.0.0.1:8535` continues to serve the current built ap
 and unchanged API. Earlier local servers were not restarted. No provider purchase,
 new ingestion, paid model call, external notification or deployment ran.
 Pre-existing `docs/handoff-full/` and `tmp/` remain outside product commits.
+
+### Twenty-ninth continuation checkpoint — September 7, 2026
+
+**Implemented and verified locally; not deployed.** The client outcome is to
+preserve the published economic context that informed a company investigation,
+then reopen the exact earlier view after later releases and conclusions change.
+An analyst can retain distinct producer-price vintages; an advisor can retain
+survey and employment observations without confusing their populations, units or
+publication clocks. The baseline required manually copying release cards into
+notes and separately retaining their source context. No client timing improvement
+has been measured. The full standing goal remains active.
+
+Implementation commit is `9860286`; independent acceptance tests are `fba4632`.
+
+- Published economic readings now offer an explicit attachment action. The client
+  chooses the company, named investigation and exact working draft or saved update,
+  or creates a named investigation with its research question. The complete release
+  is attached as Context and the selected draft opens. Save update preserves it as
+  a dated immutable version. Supporting/opposing labels remain personal judgment.
+- An economic attachment copies one exact release and its response provenance.
+  It preserves readings, native units, basis, seasonal adjustment, prior-period
+  and prior-estimate values, revisions, range endpoints, source excerpts, URLs,
+  supplied hashes, coverage notes and synthetic flags. Publication timestamp,
+  date-only or unknown publication, retrieval/check times, policy decision and
+  effective date remain distinct. Saving does not calculate new economic changes.
+- Source identity remains economic publisher context under the chosen research
+  company. It does not become a SEC citation or verified filing answer. Saved
+  inspection reads the embedded release; later queries cannot substitute a newer
+  vintage. Capture-time latest/availability flags do not claim current freshness.
+  Mutable publisher links and the absence of a complete original-document archive
+  are explicit limitations.
+- Local cross-company search and exact-draft/update exports include the original
+  readings, source text, coverage and limitations. Markdown retains readable
+  financial meaning and the complete original JSON record. Existing company memo,
+  filing pin and saved-answer workflows remain available.
+- Schema 2 admits economic attachments. Original schema-1 pin/answer records stay
+  readable and their stored bytes are unchanged by hydration. New explicit edits
+  and updates use schema 2 under the stable key namespace. Unknown schemas remain
+  untouched and visibly unavailable. Invalid, inconsistent or oversized snapshots
+  are rejected without shortening existing research.
+- Final review corrected two attachment boundaries: a rejected aggregate size
+  must not leave an empty new investigation, and a destination whose question or
+  content changed after display must be reviewed before attaching. Both repairs
+  have focused regressions. Complete source rendering is shared with the calendar
+  so saved and currently displayed readings preserve the same interpretation.
+
+**Independent acceptance and actual sources.** All 65 independent economic
+investigation checks pass. They cover all eleven supported families, immutable
+V1/V2 behavior after source replacement/reload, unknown clocks, original source
+ownership, financial bases, revisions, malformed/oversized records, unknown schemas
+and failed-save recovery. Shared automated fixtures are explicitly synthetic;
+their retained API/parser/test origins and hashes are recorded. An additional
+four-case replay executes the prior checkpoint's schema-1 store alongside the new
+store: old clients preserve unreadable new records, concurrent UUID writes retain
+both histories, new clients require review of competing updates, and unknown
+future schemas remain untouched. This replay uses isolated in-memory Storage;
+artifacts are in `/tmp/economic-investigations-stage29-schema-compatibility/`.
+
+The root actual-source replay preserves seven economic snapshots and sixteen
+readings from six previously captured API responses alongside the eight actual
+Microsoft filing snapshots retained in checkpoint 28. It starts with the original
+schema-1 investigation, creates a schema-2 update, saves a later changed view and
+reloads the store. Original schema-1 bytes, complete publisher payloads and exact
+historical search/export remain intact. This is preservation evidence using prior
+captures, not a new source fetch, source coverage assessment or database write.
+Artifacts in `/tmp/economic-investigations-stage29-acceptance/` include
+`verify-actual-sources.ts`, `captured-actual-responses.json`,
+`actual-source-validation.json`, `economic-context-investigation-v2.md` and its
+JSON record. The independent agent checked the input and exported-file hashes.
+
+**Final verification.** All 1,404 UI tests pass across 86 files, including 142
+additional checks. Production types/build pass. Both new browser journeys pass:
+an analyst preserves January and July PPI separately, searches the original
+Microsoft update from another company on a phone after current data is cleared,
+and exports that exact snapshot; an advisor retains Michigan's unknown publication
+clock alongside employment's revised job counts and unemployment rate. The tests
+confirm that reopening retained economic research makes no publisher/economic
+query or answer request and sends no private question text. The retained phone
+screenshot is `/tmp/economic-investigations-stage29-ppi-phone-20260907.png`;
+root and independent visual inspection found readable values with no overflow.
+
+The complete browser run exited successfully across 77 scenarios: 75 passed on
+their first attempt and two existing metrics/report-reuse scenarios passed on
+retry after five-second waits. Both new journeys passed on their first attempt.
+A subsequent run of all four scenarios in the two affected files, repeated five
+times each with retries disabled, passed all 20 checks without code or timeout
+changes. Bounded review identified no concrete product defect; the cause remains
+unestablished. Original failure logs remain, but the subsequent Playwright run
+cleared the original failure artifacts. Preserve first-attempt traces and request
+timings if it recurs; do not describe this as a clean 77-first-attempt pass.
+
+Logs are `/tmp/goal-stage29-ui-tests-final.log`,
+`/tmp/goal-stage29-economic-browser.log`, `/tmp/goal-stage29-browser-final.log`,
+`/tmp/goal-stage29-browser-timing-check.log` and
+`/tmp/goal-stage29-build-final.log`. Independent acceptance, baseline and file
+hashes are in `/tmp/economic-investigations-stage29-acceptance/ACCEPTANCE.md`
+and `acceptance-manifest.json`. Final app asset is `index-CKXySkXQ.js`;
+stylesheet is `index-BPM27Rq6.css`. This is a frontend slice. Checkpoint 27's
+backend checks and Linux package were not rerun or presented as a new package;
+the current build was verified through local FastAPI static serving.
+
+**Limits and next planned work.** Research remains personal and browser-local.
+Account sync, complete source-document archives, restore/import, team permissions,
+authenticated authorship, reviewer handoffs and persistent background monitoring
+remain open. No representative-client usefulness study, 100-task/20-issuer
+benchmark, 50% efficiency result or dated competitive advantage is established.
+The next bounded audit recommends portable backup and reviewed local restoration
+of whole selected investigations, including all available history, drafts and
+embedded sources. Current single-record Markdown exports do not contain complete
+ancestry, so importing a later update alone cannot establish a recovered working
+investigation. The proposed acceptance is recover, inspect and continue after
+browser loss without overwriting existing or concurrent work. The audit is
+`/tmp/goal-stage29-next-workflow-audit.md`; this remains prospective work. Preserve
+both calendars, all prototype capabilities and the remaining full-goal scope.
+
+Local preview `127.0.0.1:8535` continues to serve the current build and unchanged
+API; older local servers were not restarted. No provider purchase, ingestion,
+paid model call, external notification or deployment ran. Pre-existing
+`docs/handoff-full/` and `tmp/` remain outside product commits.

@@ -601,3 +601,45 @@ failure recovery and portable Markdown snapshots. It does not establish account
 sync, a server backup, import restoration, team access control, authorship
 authentication, reviewer approval, background monitoring or institutional
 durability. Those remain separate acceptance work under the standing mandate.
+
+## September 7, 2026 — retained economic context in investigations
+
+Published economic releases can be attached to a deliberately selected company
+investigation. They are economic publisher snapshots, separate from SEC evidence
+pins and saved filing answers. The company owns the research question; it does
+not become the publisher of the economic readings. An attachment begins as
+Context, and any supporting/opposing classification remains the client's judgment.
+
+An economic snapshot copies one exact release together with its original response
+provenance: publisher, source status, check time, coverage explanation, notes and
+synthetic flag. It preserves all available readings, units, adjustment/basis,
+prior-period and prior-estimate observations, revision notes, excerpts, source
+links and supplied fingerprints. Missing fingerprints stay absent or null as
+originally supplied. Publication timestamp, date-only publication, unstated
+publication, retrieval time, source update time, policy decision date and effective
+date retain separate meanings. No revision or percentage change is recalculated
+while saving, searching, reopening or exporting an investigation.
+
+The selected release must match a unique member of its supplied response. The
+complete copied JSON must satisfy the supported economic release contract; an
+incomplete or inconsistent snapshot is rejected without shortening it. Opening
+saved economic research reads the embedded snapshot, without fetching a newer
+publisher response or sending an answer request. Current-PDF, homepage and feed
+links may point to changed material. Saved readings/excerpts are retained; this
+feature does not promise an archive of the complete original source document.
+Latest/healthy coverage flags describe the response at capture, not current
+freshness or a new source verification. Search and exact-version exports include
+the preserved economic content and these limitations.
+
+Investigation envelope schema 2 admits economic attachments. Schema 1 remains
+readable for its original pin/answer records, and economic content in a schema-1
+record is invalid. New drafts, explicit updates and deliberate draft edits use
+schema 2; hydration never migrates or rewrites earlier stored bytes. The existing
+storage key namespace remains stable, and unsupported schemas remain untouched
+with recovery status. Original immutable versions, failed-write recovery and
+concurrent-update ancestry retain the previous investigation guarantees.
+
+This connection uses existing supported release families and browser-local
+research. It does not expand source coverage, change the filing-answer verifier,
+create an economic forecast, infer an event-to-release match, schedule monitoring,
+or establish account sync, team permissions or reviewer approval.
