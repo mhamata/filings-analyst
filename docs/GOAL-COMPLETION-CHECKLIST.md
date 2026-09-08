@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-09-08T05:41:50Z · **1 of 15 checklist items complete** · 15 verified milestones recorded.
+**Snapshot:** 2026-09-08T06:50:01Z · **1 of 15 checklist items complete** · 16 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -37,16 +37,16 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 2. [ ] **Preserve complete original economic sources.** Status: In progress. Retain the original supported PDF, HTML or feed behind newly saved readings, together with its identity, retrieval metadata and integrity information. Allow original-source inspection after the publisher changes the URL's contents, the app restarts, and a backup is restored. Completion evidence: two different vintages from the same URL reopen correctly; complete tables and footnotes remain available; missing, altered, unsafe or oversized assets fail clearly without losing research. Feed retention must not imply that a linked full release was archived. Older excerpt-only records remain explicitly incomplete.
 
-   **Latest update — 2026-09-08T05:41:50Z:** Browser originals are now implemented and verified locally (22482e9, 6bcda6b, 7c18294). All 1,788 UI tests and 109 browser checks passed on the final production build. The browser retained exact bodies/views, reopened two different vintages from one URL, preserved separate FOMC originals, rejected altered files, and handled quota/interruptions/retries. Desktop and phone journeys reopened and downloaded exact sources after reload with archive requests blocked. Independent review found and fixed a readings-only fallback history race. Portable asset backups and persistent cross-store operation receipts remain unfinished; item 2 stays open.
+   **Latest update — 2026-09-08T06:39:37Z:** Portable-originals milestone verified: 1,949 interface checks and all 143 browser cases pass. The actual downloaded 8.42 MB backup restored three exact research records and all 15 original capture owners across 11 families in a fresh browser after the owned API process exited. All 40 readings, source fields, body hashes and extracted views were preserved; representative PDF, HTML, feed and both FOMC originals were read and downloaded through the interface. Reload and interrupted-recovery receipts were verified. Two generated vintages of one URL also survived portable recovery separately. Initial save-operation receipts and desktop recovery-preview readability remain open; no deployment or broad client acceptance is claimed.
 
-   **Next action:** Implement and verify portable original-file bundles, interrupted-operation receipts, and recovery across browser file storage and research metadata within the existing 25 MB transfer limit.
+   **Next action:** Add durable recovery for interrupted initial attachment/calendar-publication saves. Improve cramped source inspection in the desktop transfer preview, while the full prototype and issuer/source benchmark work continue independently.
 
    **Dependency:** Local retention and asset-bundle contract. No new paid provider is needed for the design and offline implementation.
 
    - [x] Exact original body continuity through supported readers
    - [x] Bounded immutable archive and exact-source reader
    - [x] Complete originals retained and reopened in the browser
-   - [ ] Portable recovery preserves all original source dependencies
+   - [x] Portable recovery preserves all original source dependencies
    - [ ] Complete original-source workflow independently verified
 
    - Evidence: [Next-workflow source audit](</tmp/goal-stage31-next-workflow-audit.md>)
@@ -65,12 +65,14 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Real browser file storage and failure acceptance](</tmp/economic-source-assets-stage33/REPORT.md>)
    - Evidence: [Desktop and phone original-source journeys](</tmp/goal-stage33-original-viewer/REPORT.md>)
    - Evidence: [Independent browser source persistence review](</tmp/source-manifest-stage33-acceptance/service-review.md>)
+   - Evidence: [Portable format acceptance](</tmp/source-portable-stage34-acceptance/REVIEW.md>)
+   - Evidence: [Verified portable recovery and limitations](</tmp/goal-stage34-source-recovery-evidence/REPORT.md>)
 
 3. [ ] **Complete and measure company, source and historical coverage.** Status: In progress. Build a company-by-period-by-source matrix, map real client tasks to required sources, and resolve prioritized gaps in filings, statements, operating disclosures, earnings publications and supported economic releases. Refresh ingestion previews before any approved execution. Completion evidence: representative supported histories, including eight observed quarters and three annual periods where applicable for the benchmark; source opening and retrieval work across the declared scope. Publish supported, unsupported, unavailable, stale, conflicting and unassessed coverage. Latest-report counts alone do not satisfy historical coverage.
 
-   **Latest update — 2026-09-08T05:01:54Z:** Coverage baseline committed in 1f803a0; all 69 referenced file hashes independently rechecked without mismatches. The current corpus evidence still does not establish 20 complete legal issuers or the required quarterly/annual histories.
+   **Latest update — 2026-09-08T06:50:01Z:** The reconciled prototype inventory identifies HPE as the next independent source task. Its dated 10-Q period ended July 31, 2026 and was filed September 3, 2026; its 10-K period ended October 31, 2025 and was filed December 18, 2025. Missing indexed prose is a recorded obstacle to revalidate, not a fresh corpus finding or authorization to execute the old ingestion manifest.
 
-   **Next action:** Resolve the 20 nominated legal issuer identities and fill exact source-period slots, preserving missing or unassessed coverage.
+   **Next action:** Resolve the 20 nominated legal issuer identities and exact source-period slots. Begin with a bounded HPE source pack: revalidate cached quarterly/annual identities and hashes, inspect eight-quarter/three-annual availability, and refresh a read-only recovery preview before any approved execution.
 
    **Dependency:** No external dependency for matrix preparation. Any embedding recovery needs fresh source previews and approved provider scope and spending.
 
@@ -93,13 +95,14 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 5. [ ] **Finish and connect the entire agreed prototype.** Status: Partial foundation. Verify company discovery and overview, statements, operating metrics, charts, filings and reading, search, comparisons, both calendars, notes, monitoring and reports as complete research journeys. Preserve company, document, period, question, evidence and unfinished work between views. Completion evidence: a reconciled prototype inventory with no silently omitted capability, supported live desktop and mobile journeys, and useful recovery when one source fails.
 
-   **Latest update — 2026-09-08T04:12:27Z:** The working prototype includes company research, source reading, comparisons, both calendars and saved research. The full supported live workflow inventory has not been reconciled and accepted as one scope.
+   **Latest update — 2026-09-08T06:50:01Z:** Reconciled 27 prototype workflows against current implementation, dated acceptance evidence and remaining limits. Both calendars, all eleven company KPI families and staged spreadsheet output remain visible. The next independent task is HPE source readiness: the dated record has cached quarterly/annual filings but missing indexed prose; current availability needs revalidation. The complete live-workflow requirement remains open.
 
-   **Next action:** Reconcile every prototype capability with current code, declared source coverage and desktop/mobile acceptance evidence.
+   **Next action:** Verify a source-complete HPE quarterly investigation across financial change, exact filing inspection, search, a dated saved explanation and desktop/phone recovery. Preserve every remaining workflow in the 27-row prototype matrix.
 
    **Dependency:** No external dependency for the local inventory. Live verification depends on the stated source coverage.
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
+   - Evidence: [Complete prototype workflow inventory and remaining acceptance gaps](</Users/zazu/Desktop/Projects/Stock Filing app/docs/PROTOTYPE-CAPABILITY-MATRIX.md>)
 
 6. [ ] **Complete evidence-based investigation and thesis workflows.** Status: Partial foundation. Support follow-up research, cross-document and peer investigation, competing explanations, assumptions, supporting and opposing evidence, unresolved questions and reconsideration triggers. Keep reported facts, calculations, guidance, estimates, assistant interpretation and client judgment distinct. Completion evidence: predefined investigations produce source-supported answers and useful next questions; unsupported claims and unnecessary refusals are measured separately; context survives follow-up and new evidence.
 

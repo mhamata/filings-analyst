@@ -3,7 +3,10 @@
 September 8, 2026. This defines the next implementation slice for checklist item 2.
 The reader/archive/API foundation is implemented and verified at checkpoint 32;
 browser file saving and reopening are implemented and verified at checkpoint 33.
-Portable recovery and persistent interrupted-operation receipts remain unfinished. Existing returned
+Portable backup, restore and persistent restore receipts are verified at checkpoint
+34, including fresh-browser recovery after an owned API process was stopped.
+Durable receipts for the initial attachment/publication save operations remain
+unfinished; the complete original-source workflow is still open. Existing returned
 readings and financial interpretation remain under
 [DECISIONS-v1.2.md](DECISIONS-v1.2.md).
 

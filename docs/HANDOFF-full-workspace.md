@@ -3524,3 +3524,145 @@ and all thirty stubbed follow-up controls, with zero findings, source requests o
 storage use. Root inspected the final 320-pixel screenshot. The board displays
 one of fifteen whole items complete and fifteen verified milestones; it requires
 refresh and is available locally at `http://127.0.0.1:8536/filings-analyst-checklist.html`.
+
+## Checkpoint 34 — September 8, 2026: portable originals and reviewed recovery
+
+**Client outcome and status.** Selected personal research and every referenced
+economic original can now travel together in one bounded recovery file. A fresh
+browser verifies the complete file, previews the exact selected research and
+originals, persists a recovery intent, retains the originals, restores the research
+and reads both parts back before acknowledging success. This slice is implemented
+and verified locally. It has not been deployed. The broader goal remains active.
+The earlier checklist-link reply made no product progress; this implementation
+checkpoint is substantive progress, with no current blocker or repeated dead end.
+
+**Portable contract.** Version 2 retains the existing research envelope plus
+capture, body and extracted-view tables. The complete UTF-8 encoded file, including
+base64, is bounded to 25 MB; existing record limits remain. Shared payloads are
+encoded once, with at most 5,000 unique captures, bodies and views. Strict parsing
+checks the full direct/calendar source closure, both FOMC dependencies, canonical
+base64, ownership, media type, byte counts and cryptographic hashes before review.
+Missing, extra, duplicate, conflicting or altered assets fail visibly. Older
+excerpt-only research remains useful through an explicit research-only backup;
+its missing-original disclosure is derived even when imported warnings are absent.
+Integrity verifies consistency, not the author's identity or financial truth.
+
+Offline imports validate the entire selected asset set and commit it in one
+append-only IndexedDB transaction. Existing corruption is not overwritten. Binary
+payloads remain outside research localStorage. A separate bounded receipt database
+retains immutable selected metadata, its digest and its source-set digest; the
+only acknowledgement transition is pending to complete. Receipt listing reads
+bounded headers, while explicit review validates the full saved intent. At most
+256 receipts are retained without eviction. Restore batches bind the attempt and
+digests, preserve existing records and concurrent-review guards, and contain only
+new research records. Reload requires a fresh review; neither a stored binding
+nor a historical completed receipt proves that the files remain available now.
+
+The coordinator writes intent, imports verified originals, revalidates the review,
+restores research, reads the originals back, checks the resulting research and
+then acknowledges completion. Failed metadata persistence leaves reusable files
+and the pending intent. Repeated acknowledgements preserve the original completion
+clock. A matching uploaded file can supply missing originals during explicit
+recovery; stale or mismatched selections are rejected. Preview reads use detached
+verified bytes without source API requests or storage writes. Retained text is
+inert; original files are separate downloads.
+
+**Verification.** The final complete interface suite passed **1,949 tests across
+103 files** in 20.31 seconds (`/tmp/goal-stage34-ui-final.log`). The complete browser
+suite passed **143 scenarios, no retries**, in approximately 1.2 minutes
+(`/tmp/goal-stage34-browser-verified.log`). The production build passed with 928
+modules, producing `index-CFHZtkAp.js` and unchanged `index-LAPZkV3E.css`
+(`/tmp/goal-stage34-build-final.log`); the existing bundle-size advisory remains.
+The final TypeScript check passed (`/tmp/goal-stage34-types-verified.log`). These
+measurements are not client-efficiency evidence. No dependencies or backend
+financial/source parsers changed; checkpoint 32's backend evidence was not rerun
+or counted as a new result.
+
+The final totals include 51 independently authored portable-format cases, 34
+independent coordinator cases and 74 focused UI boundary checks. The coordinator
+cases use real research persistence and cryptography with explicitly mocked
+receipt/asset I/O; real IndexedDB is separately exercised by 35 asset cases and
+19 receipt cases. Four assembled recovery journeys cover file preview without
+writes, fresh-browser restore, metadata-quota interruption followed by reload and
+receipt review, altered-file refusal, and two generated vintages of one URL with
+distinct exact downloads. Generated vintages establish identity continuity, not
+actual economic-revision correctness. Reports are in
+`/tmp/source-portable-stage34-acceptance/`,
+`/tmp/source-recovery-stage34-acceptance/`, and the consolidated
+`/tmp/goal-stage34-source-recovery-evidence/REPORT.md`.
+
+The first broad browser run had 139 passes and three timeouts: older economic
+fixtures still selected the previous generic backup label. They now explicitly
+exercise research-only backup and assert missing-original disclosure; their exact
+record/source checks remain. All 143 passed after that correction. Earlier new
+probes corrected test-only viewer selectors. The actual-shutdown replay preserves
+two harness failures: an app preference key mistaken for research, and an omitted
+mobile pane switch. These failures were not erased or represented as product fixes.
+
+**Actual API shutdown.** `/tmp/goal-stage34-api-shutdown/REPORT.md` and its evidence
+files retain an actual downloaded **8,424,779-byte** backup, owned-process health
+and exit records, hashes, screenshots and original downloads. The owned API child
+exited at `2026-09-08T06:29:50.747Z`; a static-only server on the same port returned
+404 for API health. A fresh browser restored the unchanged downloaded file through
+the normal interface and reopened it after reload. All three research records,
+14 unique releases, 40 readings, 15 capture owners and 14 original bodies across
+all eleven supported economic families matched. Every capture, body hash and full
+extracted view was checked; all 31 input files stayed unchanged.
+
+The publication records and original bytes came from retained checkpoint-32
+sources; research/provenance envelopes are constructed acceptance fixtures.
+There were no fresh publisher checks. Actual interface reads/downloads covered
+the employment PDF, Michigan HTML, CPI feed and both FOMC roles. No source archive
+or publisher requests, private test-question transport or page errors occurred;
+existing Google Fonts requests were blocked and separately disclosed. The ordinary
+**Inspect recovered update** path also worked with the API absent through
+Evidence → Notes & pins on desktop and a 360px phone. Its desktop reading width
+was 323px. Root inspected that view and the separately rendered original PDF,
+whose original layout, tables and footnotes remain available by download. This
+does not establish a spacious desktop reader: transfer previews in Navigator
+remain cramped. All test-owned processes stopped; port 8558 was released. The
+ordinary local application preview on 8535 was not restarted or redeployed.
+
+**Commits.** `9e50e68` adds verified offline original import; `b9711b0` adds the
+complete portable format; `3c8a436` adds bound durable restore receipts and
+coordination; `2b74a21` connects complete backups, reviewed recovery and previews;
+`5a01639` retains the all-family shutdown harness. Existing source data,
+pre-existing untracked `docs/handoff-full/` and `tmp/`, provider access, spending,
+external communication and deployment were left outside this slice.
+
+**Independent full-scope progress.** [The prototype capability matrix](PROTOTYPE-CAPABILITY-MATRIX.md)
+reconciles 27 workflows with implementation, dated evidence, limits and next
+actions. Both calendars, all eleven company KPI families, professional gaps and
+unimplemented native spreadsheet export remain visible. Item 5 stays open.
+The next independent source task is an HPE investigation connecting a financial
+change to exact MD&A, annual risk context and a dated saved explanation. The dated
+ingestion record identifies 10-Q `0001645590-26-000080` (period ended July 31,
+2026; filed September 3, 2026) and 10-K `0001645590-25-000130` (period ended
+October 31, 2025; filed December 18, 2025), CIK 1645590, with facts/cached originals
+but missing indexed prose. Revalidate current identities, hashes and availability,
+freeze eight-quarter/three-annual slots and a source-checkable rubric, and refresh
+a bounded read-only ingestion preview. The old manifest grants no execution or
+new-spend authorization; one issuer cannot close the 20-issuer benchmark.
+
+**Next acceptance.** Portable-originals is checked. Item 2 and its complete-workflow
+milestone stay open because initial attachment/calendar-publication save hooks
+still lose their in-memory attempt context on unmount. Implement durable initial
+save recovery next, and improve cramped desktop transfer inspection. Keep the
+independent HPE/source population and benchmark preparation moving. No full-goal,
+professional collaboration, reviewed-deliverable, closed-app monitoring,
+organizational, representative-client, 100-task/20-issuer/three-audience, 90%
+correct-and-useful, 50% effort-reduction or competitive gate is claimed complete.
+
+The checklist records `2026-09-08T06:50:01Z`, **one of fifteen whole items complete
+and sixteen verified milestones**. Markdown, inline and linked views are generated
+from the same progress record; refresh is required. The user-facing link was
+verified HTTP 200 and opened in the app:
+`http://127.0.0.1:8536/filings-analyst-checklist.html`.
+
+`/tmp/goal-progress-stage34-qa/REPORT.md` records six 320/360/736px light/dark
+layouts, all thirty stubbed inline follow-up controls and zero findings. Source
+requests, browser storage and page errors remained absent. Root inspected the
+final 320px screenshot; consistency checks passed. The consolidated evidence
+directory also retains `evidence-manifest.json` with hashes of twelve final
+reports/logs and the capability matrix. UI interactions do not alter acceptance
+status, and the host stub does not establish actual follow-up delivery.
