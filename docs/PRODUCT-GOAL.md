@@ -1,16 +1,16 @@
 **Filings Analyst — Combined Product Goal and Vision**
 
-Updated September 7, 2026 at the user's request, combining the full Filings Analyst vision with the connected research approach described by AlphaSense. This document defines the product direction and prospective acceptance goals. It does not assert that every capability is implemented, available for every company, or deployed.
+Updated September 7, 2026 at the user's request, combining the full Filings Analyst vision with the connected research approach described by AlphaSense. The audience includes investment professionals, institutions, and individual investors, as clarified by the user. This document defines the product direction and prospective acceptance goals. It does not assert that every capability is implemented, available for every company, or deployed.
 
-**Our goal is to make rigorous company and market research practical for an individual investor: help them discover relevant information, understand a business, test their assumptions, recognize meaningful changes, and turn their work into a lasting research record—with material factual claims traceable to evidence, calculations that preserve financial meaning, and uncertainty explained clearly.**
+**Our goal is to build a trusted investment research and market intelligence workspace for hedge funds, financial advisors, asset managers, research teams, family offices, and individual investors: help them discover relevant information, understand businesses and markets, test investment theses, monitor meaningful changes, and turn evidence into clear analysis, durable research records, and reviewable communications—with material factual claims traceable to sources, calculations that preserve financial meaning, and uncertainty explained clearly.**
 
-Filings Analyst should connect the full journey from a question or upcoming event to verified facts, thoughtful analysis, a saved conclusion, and subsequent review. It should reduce the time spent collecting and reconciling information while increasing the user's ability to examine the reasoning behind a decision.
+Filings Analyst should connect the full journey from a question or upcoming event to verified facts, thoughtful analysis, a saved conclusion, and subsequent review. It should reduce the time spent collecting and reconciling information while increasing an individual's or team's ability to examine, discuss, and communicate the reasoning behind a decision.
 
-Professional research depth should be accessible through a clear, approachable workspace. A useful first answer, company overview, or calendar should lead naturally to deeper comparisons, original documents, definitions, calculations, and contrary evidence. The product should remain useful with supported public sources and a small watchlist; broader content and team capabilities can extend that foundation.
+Professional research depth should be accessible through a clear, approachable workspace. A useful first answer, company overview, or calendar should lead naturally to deeper comparisons, original documents, definitions, calculations, and contrary evidence. The same evidence foundation should support an individual reviewing a few companies, an advisor preparing a client discussion, and an institutional team maintaining a coverage universe. Workflow depth, collaboration, and administration can scale with those needs while preserving a usable starting experience.
 
 **The user outcome that organizes the product**
 
-After using Filings Analyst, a person should be able to explain what a company does, how it performs, what changed, which assumptions matter, what supports or challenges their view, and what they need to investigate next. They should be able to reopen the evidence later and understand how their view evolved.
+After using Filings Analyst, a person or team should be able to explain what a company does, how it performs, what changed, which assumptions matter, what supports or challenges their view, and what they need to investigate next. They should be able to reopen the evidence later, understand how their view evolved, and communicate the analysis appropriately to a colleague, portfolio manager, investment committee, or client.
 
 The research record must preserve both what the evidence supports and what remains unresolved. An understandable partial result with a clear next step is useful. A confident but unsupported conclusion, an unexplained missing value, or an unnecessary refusal to use available evidence is a product failure.
 
@@ -18,12 +18,26 @@ The research record must preserve both what the evidence supports and what remai
 
 | Audience | Outcome the product should support |
 |---|---|
+| Hedge funds and investment research teams | Investigate investment theses, compare companies and sectors, prepare for catalysts, track changing disclosures, and produce source-backed analyst and portfolio-manager briefs. |
+| Financial advisors and wealth managers | Research companies relevant to client discussions, explain developments clearly, prepare reviewable client briefs, and preserve the evidence and context behind those communications. |
+| Asset managers and institutional investment teams | Maintain a research coverage universe, compare investment candidates, review existing theses, coordinate analyst work, and prepare investment-committee materials. |
+| Family offices | Maintain durable research across watched public companies, preserve decision history, and share appropriately scoped findings with investment stakeholders. |
+| Independent analysts and research firms | Repeat company and sector reviews, compare evidence consistently, and produce defensible reports with less manual assembly. |
 | Individual investors | Research watched companies with professional depth, clear explanations, and inspectable sources. |
-| Independent analysts and small research teams | Repeat company reviews, compare evidence consistently, and produce defensible reports with less manual assembly. |
+| Corporate finance, strategy, and investor-relations teams | Investigate public peers and competitors, follow disclosures and market developments, and prepare evidence-backed internal briefs. |
 | Financially curious users developing their skills | Understand terminology, financial relationships, and source limitations while retaining access to the full underlying detail. |
-| Future corporate or collaborative users | Reuse approved internal research, follow competitors, and work together under appropriate access and attribution controls. |
 
-The first product emphasis remains public-company research. Broader enterprise intelligence, private-market diligence, licensed research libraries, and specialized professional workflows are expansion areas that require their own sources and acceptance criteria.
+These are intended audiences within the core product vision. Their needs should inform priorities, design, and evaluation from the beginning. Delivery remains staged around a shared research foundation, with distinct workflows for individual investigation, institutional review, and advisor communication.
+
+The first source emphasis remains public-company research. Private-market diligence, licensed research libraries, and broader internal knowledge require additional sources and acceptance criteria. The value of professional workflows should be assessed separately from purchasing more content.
+
+**What serving professionals adds to the goal**
+
+Professional users need repeatable coverage workflows, appropriate scale, collaboration, and outputs suited to the people reviewing their work. Organize research by company, sector, user-defined investment universe, or a supplied holdings list with a clear as-of date. Preserve the distinction between a watchlist and actual positions; portfolio exposure calculations require suitable holdings and pricing inputs.
+
+Institutional research should support reusable investigation templates, named coverage responsibilities, analyst-to-reviewer handoffs, opposing views, and versioned investment-committee briefs. Advisor workflows should support clear client-facing explanations derived from reviewed research, with private working notes kept distinct from the material selected for sharing. Review status should be explicit, and a later edit should create a new version requiring review.
+
+Shared research should retain authorship, source attribution, access boundaries, and a history of substantive edits and reviews. Restricted client or firm material must remain within its permitted workspace through search, generated answers, exports, and integrations. These are product requirements for the relevant shared capabilities; the implementation status remains tracked separately.
 
 **What the combined direction brings together**
 
@@ -32,7 +46,7 @@ The first product emphasis remains public-company research. Broader enterprise i
 | Exact filing and financial evidence | Connected research across different sources | A coherent investigation whose facts retain their original identities. |
 | Reader, search, statements, metrics, and comparisons | Multi-step research and synthesis | Questions develop into supported explanations and reusable research outputs. |
 | Earnings and economic calendars | Ongoing monitoring and repeatable workflows | Preparation, publication, analysis, and follow-up stay connected. |
-| Personal notes, pins, and saved answers | Searchable institutional knowledge | A personal research history that becomes more useful over time. |
+| Notes, pins, and saved answers | Searchable individual and institutional knowledge | A durable research history that becomes more useful to its owner or permitted team over time. |
 | Clear demo/live and reported/derived distinctions | Auditable analytical deliverables | Reports preserve source context, assumptions, uncertainty, and revision history. |
 
 The borrowed principle is a connected research process. Content access, workflow automation, and analytical depth must each earn the same evidence and usability standards as the existing filing features.
@@ -44,7 +58,7 @@ The borrowed principle is a connected research process. Content access, workflow
 3. **Verify.** Open the exact source, confirm the period and definition, and reproduce a calculation when applicable.
 4. **Compare and challenge.** Examine earlier periods, suitable peers, alternative explanations, conflicting evidence, and gaps in the available record.
 5. **Record.** Save the user's observations, assumptions, questions, and interpretation alongside the supporting and opposing evidence.
-6. **Communicate.** Produce a clear brief, comparison, research memo, or export that another person can review without reconstructing the investigation.
+6. **Communicate.** Produce a clear brief, comparison, research memo, investment-committee paper, or client-facing explanation that its intended audience can review without reconstructing the investigation. Preserve review state and source context when work passes between people.
 7. **Maintain.** Follow new evidence, identify changes relevant to the user's questions, and create a new research version while preserving the original record.
 
 The workspace should preserve company, filing, period, selected evidence, and unfinished research intent across these transitions. Browsing a source must not silently switch it to a newer document or consume a generated-answer request.
@@ -95,9 +109,11 @@ The workspace should preserve company, filing, period, selected evidence, and un
 
    Users should move from an event to preparation, source inspection, research notes, and later review. Explain the basis of event importance. Relate economic developments to a company through supported disclosures or explicitly labelled analysis rather than invented exposure mappings.
 
-7. **A personal research record that grows in value.**
+7. **Individual and shared research records that grow in value.**
 
    Connect notes, evidence pins, saved answers, source bookmarks, research questions, and thesis updates. Let users search and revisit earlier work, identify the evidence behind an observation, and see what has changed since it was recorded.
+
+   Support private working notes and, as collaboration is implemented, permissioned firm research, named contributors, assigned follow-up questions, comments, and reviewer handoffs. Access and edit history should remain understandable when an analyst changes responsibilities or a colleague revisits earlier work.
 
    Preserve original snapshots and create explicit refreshed versions. A thesis should separate the user's conclusion, sourced observations, assumptions, opposing evidence, and unresolved questions. Users should remain able to edit their own thinking without rewriting a source or confusing personal commentary with published information.
 
@@ -105,7 +121,7 @@ The workspace should preserve company, filing, period, selected evidence, and un
 
 8. **Monitoring that respects attention and explains its evidence.**
 
-   Let users follow a watchlist, research question, topic, or explicit rule. A useful update should say what changed, when it became available, why it matched the user's interest, where the evidence is, and which sources or periods were actually covered.
+   Let users follow a watchlist, coverage universe, research question, topic, or explicit rule. Team workflows should support named research responsibilities and permitted recipients. A useful update should say what changed, when it became available, why it matched the user's interest, where the evidence is, and which sources or periods were actually covered.
 
    Provide deduplication, readable history, pause controls, and clear distinction between a genuinely new development and a repeated or revised source. Measure whether updates are useful and whether supported events are missed. More notifications is not a success criterion.
 
@@ -113,7 +129,7 @@ The workspace should preserve company, filing, period, selected evidence, and un
 
 9. **Deliverables that retain the work behind them.**
 
-   Turn an investigation into a company brief, earnings review, peer comparison, thesis update, or research memo. Outputs should carry the question, scope, dates, findings, contrary evidence, limitations, and next questions as appropriate.
+   Turn an investigation into a company brief, earnings review, peer comparison, thesis update, research memo, investment-committee paper, or advisor client brief. Outputs should carry the question, scope, dates, findings, contrary evidence, limitations, and next questions as appropriate. Adapt detail to the intended reader while retaining source accuracy. Support reusable templates, authorship, versioned review, and a clear boundary between internal working material and approved material for sharing.
 
    Saved and exported tables must preserve exact values, units, periods, source references, and formulas. Clearly distinguish a frozen research snapshot from a live view that will refresh. A person reviewing an export should be able to understand and check its important claims without access to the originating conversation.
 
@@ -135,18 +151,20 @@ After results are published, the investor opens the actual release, compares the
 
 The investor saves a dated research memo with the evidence, assumptions, contrary signals, and unresolved questions. Later monitoring brings relevant new sources to their attention. Reviewing those sources creates an updated view without erasing the earlier record. Success is a completed, inspectable research cycle.
 
+For a hedge fund, the same investigation can become an analyst brief reviewed by a portfolio manager, with a recorded contrary view and assigned follow-up before the next catalyst. For a financial advisor, reviewed findings can become a clear client update explaining the company's developments, while internal notes and other clients' information remain private. An asset manager can reuse the analysis in a sector comparison or investment-committee review. Each workflow draws on the same evidence while preserving its audience, ownership, and review context.
+
 **Build order and scope**
 
 | Stage | Intended outcome | Completion boundary |
 |---|---|---|
 | 1. Complete the trusted public-company workspace | Finish and verify the full saved prototype's useful workflows, financial meaning, calendars, sources, and personal research features. | Existing interactions work with supported live evidence; source and corpus gaps remain explicit. Current partial implementation is not relabelled complete by this vision. |
-| 2. Connect research into durable investigations | Add linked questions, evidence, thesis records, cross-document synthesis, versioned research updates, and stronger cited deliverables. | A user completes the research journey without losing context; factual answers remain compatible with the existing evidence contract. |
+| 2. Connect individual and professional investigations | Add linked questions, evidence, thesis records, cross-document synthesis, versioned updates, reusable deliverables, and initial permissioned collaboration and review. | Individual, analyst-to-reviewer, and advisor-brief journeys preserve context and evidence. Shared features pass access, attribution, isolation, revocation, and review-version checks before release. |
 | 3. Add persistent research monitoring | Evaluate supported user-defined rules reliably while the app is closed, with an auditable inbox and authorized delivery. | Scheduling, deduplication, retries, missed-run recovery, pause state, and delivery status are tested end to end. |
-| 4. Expand approved knowledge and collaboration | Add user-imported research and selected licensed sources, then shared workspaces and integrations where justified by user value. | Source access, retention/export rights, permissions, tenant separation, attribution, and revocation are established for each connector and shared feature. |
+| 4. Expand approved knowledge and organizational scale | Extend firm administration, approved internal knowledge, selected licensed sources, and integrations where justified by user value. | Source access, retention/export rights, permissions, tenant separation, attribution, revocation, and representative organization-scale performance are established for each extension. |
 
 These stages preserve the full-prototype objective while making the broader direction concrete. They are not an instruction to postpone current unfinished source work in favor of a new architecture.
 
-Advanced scenario modeling, analyst-consensus comparisons, licensed earnings-call transcripts or expert libraries, private-company diligence, and team-managed workflows are separate expansion decisions. User-defined scenarios would require labelled assumptions, sourced starting values, reproducible formulas, and a separate result type. They must not overwrite historical facts or appear as verified forecasts. Until those product/source contracts change explicitly, existing exclusions on consensus, price targets, transcripts, and generated investment opinions remain in force.
+Advanced scenario modeling, analyst-consensus comparisons, licensed earnings-call transcripts or expert libraries, and private-company diligence are separate expansion decisions. User-defined scenarios would require labelled assumptions, sourced starting values, reproducible formulas, and a separate result type. They must not overwrite historical facts or appear as verified forecasts. Professional research and communication workflows retain the distinction between source-backed analysis and the professional's own judgment. Until those product/source contracts change explicitly, existing exclusions on consensus, price targets, transcripts, and generated investment opinions remain in force.
 
 **How we will judge progress**
 
@@ -154,8 +172,8 @@ The principal success measure is the proportion of representative research tasks
 
 | Dimension | Prospective acceptance measure |
 |---|---|
-| End-to-end usefulness | Test company understanding, earnings preparation/review, historical comparison, peer comparison, evidence inspection, saved research, and supported monitoring as complete journeys on desktop and mobile. |
-| Research quality | Establish a versioned benchmark of at least 100 tasks across at least 20 issuers, eight observed quarters and three annual periods where applicable. Include irregular fiscal years, industry differences, changed definitions, conflicts, and genuinely unanswerable cases. An initial target is at least 90% of predefined answerable tasks independently judged both correct and useful; report false refusals separately. This is a future target, not a current measured score. |
+| End-to-end usefulness | Test company understanding, earnings preparation/review, historical comparison, peer comparison, evidence inspection, saved research, and supported monitoring as complete journeys on desktop and mobile. Include individual investigation, hedge-fund analyst-to-reviewer handoff, asset-manager committee preparation, and advisor client-brief preparation as the corresponding workflows become available; report results by audience. |
+| Research quality | Establish a versioned benchmark of at least 100 tasks across at least 20 issuers, eight observed quarters and three annual periods where applicable. Include at least 20 distinct tasks for each of individual research, institutional research, and advisor research/communication, with the remaining tasks covering additional or shared workflows. Include irregular fiscal years, industry differences, changed definitions, conflicts, and genuinely unanswerable cases. An initial target is at least 90% of predefined answerable tasks independently judged both correct and useful, both overall and within each audience subset; report false refusals separately. This is a future target, not a current measured score. |
 | Critical correctness | Require every mandatory identity, unit, period, source-location, and arithmetic acceptance case to pass. Any known material wrong-company, wrong-period, wrong-unit, unsupported-number, or misleading-comparison defect blocks acceptance of the affected feature. Passing a sample is not a guarantee of universal accuracy. |
 | Evidence continuity | Verify that opening, saving, refreshing, and exporting results preserves the original source and any complete calculation dependencies. Check both immutable snapshots and intentionally refreshed views. |
 | Coverage honesty | Publish a measured company-by-period-by-source-family view. Distinguish supported, unsupported, unavailable, stale, and unassessed coverage. Empty or withheld outputs do not count as completed coverage. |
@@ -163,7 +181,9 @@ The principal success measure is the proportion of representative research tasks
 | Responsiveness | Establish repeatable latency baselines for cached views, searches, source opening, and generated work. Long tasks provide progress and accurately described stop controls; verify whether work continues and how usage is handled. Report latency and completion failures separately from source availability. |
 | Monitoring quality | Replay known eligible events and revisions; verify useful matching, source explanations, deduplication, recovery after missed runs, and no delivery after pause or permission withdrawal. |
 | Research durability | Exercise reload, restart, interrupted save, retry, concurrent edit, export, restore, and deletion. Add cross-device and shared-access tests before making corresponding product claims. |
-| Human usability | Observe representative users completing the journeys without developer assistance. Record confusion about figures, periods, evidence, controls, and missing information, then resolve material obstacles. |
+| Professional collaboration | Verify private/shared boundaries through search, generation, caches, and export; preserve author and reviewer attribution; verify revocation and that changed content does not retain approval from an earlier version. No known cross-client or cross-firm disclosure defect may remain in an accepted shared feature. |
+| Professional scale | Establish representative coverage-universe sizes, concurrent users, document volumes, and recurring workload profiles before evaluation. Measure task completion, latency, recovery, and resource use under those profiles instead of inferring institutional readiness from a small watchlist demo. Preserve stated resource limits and report incomplete evaluation explicitly. |
+| Human usability | Observe representative individual investors, hedge-fund or institutional analysts, and financial advisors completing their supported journeys without developer assistance. Record confusion about figures, periods, evidence, controls, review state, and missing information, then resolve material obstacles. |
 
 Benchmark populations, source snapshots, grading criteria, and exclusions must be set before evaluation. Scores cannot improve by silently removing difficult cases or treating unnecessary refusals as successful research. Production availability and recovery targets must be established for the actual deployed service and measured there.
 

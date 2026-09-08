@@ -6,9 +6,11 @@ every supported claim keeps the identity of the filing evidence behind it.
 When the selected corpus cannot support an answer, the product says so.
 
 The [updated product goal](docs/PRODUCT-GOAL.md) defines the broader direction:
-connected company research, evidence inspection, hypothesis testing, durable
-personal research, and useful monitoring and deliverables. It distinguishes
-future goals from the current implementation.
+investment research for hedge funds, financial advisors, asset managers,
+research teams, family offices, and individual investors. It connects evidence
+inspection, hypothesis testing, durable research, professional review workflows,
+monitoring, and deliverables, while distinguishing future goals from the current
+implementation.
 
 The corpus covers SEC-filed 10-K, 10-Q, and eligible 8-K material, including
 indexable earnings-release exhibits. It does not contain earnings-call
