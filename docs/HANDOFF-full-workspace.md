@@ -2471,3 +2471,125 @@ publisher's explicit content-use notice requires a separate source/product
 decision before enabling a reusable connector. Its future-date calendar still
 redirects to SSO. No ISM connector, paid provider, deployment or corpus recovery
 was enabled. Preserve pre-existing `docs/handoff-full/` and `tmp/`.
+
+### Twenty-sixth continuation checkpoint — September 7, 2026
+
+**Implemented and verified locally: reviewed Robinhood KPIs and Meta narrative history.** The expanded
+client-value goal remains active; this slice completes identified public-company
+source and workflow gaps rather than declaring the full program complete.
+
+Client outcome: individual investors, analysts and advisors can inspect the four
+Robinhood operating measures in their exact reported table, and compare Meta's
+already-extracted observations across filing versions without repeatedly changing
+the selected filing. The expected benefit is less manual source assembly while
+preserving the definitions, original periods and limitations behind each value.
+No timed efficiency or independent client-usefulness score is established here.
+
+Acceptance for this slice: preserve Robinhood's current/prior amounts and printed
+changes, mixed stock/flow bases and native units; reject changed definitions or
+conflicting source identity; preserve definition and limitation evidence through
+source navigation and export. For Meta, keep monthly averages, quarterly YoY and
+annual YoY in separate history groups, retain repeated source versions and
+unverified readings, disclose the eight-period display bound, and export every
+selected source record. Desktop/phone source visits must return to history without
+using a generated-answer request. Integration requires focused regression checks,
+the full offline backend/UI suites, built-app browser checks, actual bounded
+read-only source selection, and the prepared local Linux source replay. Those
+checks passed as recorded below. No deployment is claimed by this checkpoint.
+
+Commit `1e5a4a6` integrates the reviewed Robinhood adapter from `295e34a`. Its four
+measures retain the June 2026 filing's exact DOM column ownership, matching
+indexed passages, explicit scales and printed prior/current changes. It does not
+infer USD from a dollar symbol or map Total Platform Assets back to the older
+Assets Under Custody definition. Source review found and fixed a changed Gold
+definition still being treated as an instant count, conflicting Ending Funded
+Customers rows being ignored, and insufficient cached-document DEI validation.
+Normalization requires the four full definitions independently reviewed in this
+filing. Changed definitions leave the affected printed row readable with an
+unavailable normalized value and unknown stock/flow basis. Other supported rows
+remain useful; unsupported layouts retain the existing generic source fallback.
+
+Every value/change citation retains its definition and the issuer's measurement
+limitations. Its explicit navigation chunk remains `112748` so the richer source
+bundle cannot redirect the Reader to an earlier definition passage. Instant
+citations say As of June 30; the printed table's three-month column headings stay
+intact, and the row cells identify period-end stocks separately from Net Deposits.
+The bounded selector gives the verified summary priority within the existing four
+tables per filing and 48-table response cap. Actual source selection took 44 ms;
+the cold local parser took about 5 seconds in this run. This is one developer
+machine observation, not an institutional load or latency guarantee.
+
+Commit `19e3324` adds Meta's source-version history inside Compare filing versions.
+Monthly-average DAP, quarterly YoY and annual YoY occupy separate groups, each
+limited to its latest eight exact reported period labels. Repeated observations
+retain their filing versions; unfamiliar periods remain explicit outside the
+tables. The original filing views and clearly labelled full-history CSV retain
+older records. No missing quarter, cross-version growth or discontinuation is
+inferred. Independent review found no actionable correctness issue in this view.
+
+Verification evidence:
+
+- 4,648 offline backend tests passed, with one opt-in corpus-anchor audit skipped.
+  1,124 UI tests across 75 files passed, as did TypeScript and the production build.
+  All 71 built-app browser scenarios passed. Compilation, 165 golden IDs and
+  dependency consistency also passed. Logs are `/tmp/goal-stage26-backend-20260907.log`,
+  `/tmp/goal-stage26-ui-20260907.log`, `/tmp/goal-stage26-build-20260907.log` and
+  `/tmp/goal-stage26-browser-20260907.log`. Disposable-database integration and a
+  paid answer benchmark were not rerun; this slice adds no database writes.
+- Actual bounded SQL, cache parsing and assembled API acceptance passed in
+  `/tmp/goal-stage26-live-hood-20260907/live-validation.json`. The source is HOOD
+  CIK 1783879, accession `0001783879-26-000114`, document 656. All eight current/prior
+  amounts, native units, dates, mixed bases, printed 7/32/NM/39 changes and 17
+  citations agree with the independent source contract. Full 475-chunk and actual
+  19-candidate fixture replays are also retained under `/tmp/hood-review-20260907/`.
+- Root inspected the actual live UI: the four reviewed Robinhood rows are selected
+  first; Gold source inspection retains definitions/limitations and opens document
+  656 at chunk 112748 with HTTP 200. Returning to the table shows the printed
+  changes and explicit NM limitation. Meta history reports 33 retained records,
+  with three older DAP periods outside the displayed groups; its 2025 annual ad observation opens the
+  exact `0001628280-26-003942` source and returning restores history. Questions
+  remain 0/40. Phone and wide browser fixture screenshots are
+  `/tmp/narrative-history-phone-20260907.png` and
+  `/tmp/narrative-history-wide-20260907.png`.
+- Production CSV helpers were replayed over the saved actual live responses.
+  `/tmp/goal-stage26-live-hood-20260907/export-validation.json` verifies all eight
+  Robinhood cells, complete definitions and 17 unchanged source records, plus all
+  33 Meta observations and their full original citations: 31 available and two
+  unverified. Three older DAP periods omitted from the visible history remain in
+  the full export. The first temporary vite-node attempt could not resolve an
+  external script; the successful serializer replay used the installed bundler
+  without changing application sources.
+- The prepared Stage25 Linux package runner was completed against this final
+  checkpoint. Image `filings-analyst:source-notices-hood-qa-20260907`, ID
+  `sha256:b2f6874e6a251e41244d342950b6b931379bdc712faa9a9e9d8beb42e1c6022a`,
+  passes all 20 replay entries, including the fourteen PDF cases, Meta, FOMC,
+  Michigan, financial comparisons, empty calendar company scope and Robinhood.
+  Its 47 checked source/lock files and all five built assets match the workspace.
+  Replay ran with network disabled and read-only inputs/root. Results and final
+  hashes are in `/tmp/source-notices-hood-linux-qa-20260907/`; final application
+  asset is `index-7TPAYVlY.js`, stylesheet `index-DU91WkNG.css`.
+
+Root executed the previously reviewed Microsoft capture, without source fetches,
+ingestion or model calls. `/tmp/msft-narrative-source-20260907/indexed-original-chunks.json`
+contains 39 original rows from 19 bounded candidates in the two exact audited
+documents; SHA-256 `06a94fdf61ccac22d5a7b13d8d71556dd63e986d8d81b0d2f8eaac2a2cc51ad5`.
+Independent mapping of quote/period/unit/definition ownership passed and is saved
+in `/tmp/msft-narrative-source-20260907/INDEXED-ACCEPTANCE.md` and
+`indexed-acceptance-contract.json`. Five supported observations map to exact
+indexed owners; dated commercial RPO is in chunk `102507`, offsets `[870,1068)`.
+The exhibit's undated RPO stays separate. Raw annual USD contexts remain raw-source
+proof and must not become invented indexed citation spans.
+
+Next bounded source work: implement Microsoft Cloud revenue, Azure and other
+cloud services reported growth, and dated commercial RPO using that reviewed
+contract. Extend the explicitly Meta-only narrative schema deliberately for
+quarterly/annual revenue, quarterly/annual reported YoY, and instant backlog;
+preserve exact source, period, unit and definition owners. The Microsoft parser
+is not implemented at this checkpoint. Broader source recovery, supported
+monitoring, professional collaboration, measured client outcomes and competitive
+evaluation remain open under the standing mandate. The full goal remains active.
+
+The separate local validation server on `127.0.0.1:8534` serves this integrated
+checkpoint; the pre-existing `:8533` process was not restarted. No provider
+purchase, new ingestion, model call, external notification or deployment ran.
+Pre-existing `docs/handoff-full/` and `tmp/` remain untouched by product commits.
