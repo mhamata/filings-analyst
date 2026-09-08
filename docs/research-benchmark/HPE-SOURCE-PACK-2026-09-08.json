@@ -1,0 +1,3247 @@
+{
+  "schema_version": 1,
+  "id": "HPE-source-pack-2026-09-08",
+  "observed_at": "2026-09-08T06:58:29.515783+00:00",
+  "status": "local_source_preparation_verified_client_task_unexecuted",
+  "authority": "BUILD-MANDATE / PRODUCT-GOAL / DECISIONS-v1.2; no change to source access or execution authorization",
+  "issuer": {
+    "cik": 1645590,
+    "ticker": "HPE",
+    "name": "Hewlett Packard Enterprise Co",
+    "fiscal_year_end": "1031"
+  },
+  "identity_checks": {
+    "companies": [
+      {
+        "cik": 1645590,
+        "ticker": "HPE",
+        "name": "Hewlett Packard Enterprise Co",
+        "fiscal_year_end": "1031"
+      },
+      {
+        "cik": 47217,
+        "ticker": "HPQ",
+        "name": "HP INC",
+        "fiscal_year_end": "1031"
+      }
+    ],
+    "ticker_aliases": [
+      {
+        "ticker": "HPE",
+        "cik": 1645590,
+        "is_primary": true
+      },
+      {
+        "ticker": "HPQ",
+        "cik": 47217,
+        "is_primary": true
+      }
+    ],
+    "retained_company_sources": [
+      {
+        "source_url": "https://data.sec.gov/submissions/CIK0001645590.json",
+        "cache_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/3ba4442e5d76c712274631b3399ed0f0020bc80fc8018684905257f48e56113a",
+        "metadata_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/3ba4442e5d76c712274631b3399ed0f0020bc80fc8018684905257f48e56113a.meta.json",
+        "body_present": true,
+        "metadata_present": true,
+        "byte_length": 177821,
+        "sha256": "b90bedc0bdce8b8842b39876dc5fcb1a5a9be301379bd2223e485f2c4c75b8d1",
+        "metadata_sha256": "80dc80d09543c277d0c27d61b8a698807820dc4d09fb30ecb21e14b7f3eb90a0",
+        "metadata": {
+          "fetched_at": "2026-09-08T05:48:44.572761+00:00",
+          "sha256": "b90bedc0bdce8b8842b39876dc5fcb1a5a9be301379bd2223e485f2c4c75b8d1",
+          "status": 200,
+          "url": "https://data.sec.gov/submissions/CIK0001645590.json",
+          "validators": {
+            "content_length": "23434",
+            "content_type": "application/json"
+          }
+        },
+        "verified": true,
+        "identity": {
+          "cik": "0001645590",
+          "name": "Hewlett Packard Enterprise Co",
+          "tickers": [
+            "HPE",
+            "HPE-PC"
+          ],
+          "fiscalYearEnd": "1031"
+        }
+      },
+      {
+        "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001645590.json",
+        "cache_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/53199fe423d96aa697e9d24ff5485ae052c737c57632f6af417359e61c823cf7",
+        "metadata_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/53199fe423d96aa697e9d24ff5485ae052c737c57632f6af417359e61c823cf7.meta.json",
+        "body_present": true,
+        "metadata_present": true,
+        "byte_length": 3535948,
+        "sha256": "e2800dcac4b3530c289f7494e3fcf9be38378fba1ef9172483f50976ae0568d1",
+        "metadata_sha256": "1f644b38f6b8b6f64bd76a84386244e8d45339f52b73f85d08009d97f942502a",
+        "metadata": {
+          "fetched_at": "2026-09-04T14:01:55.701009+00:00",
+          "sha256": "e2800dcac4b3530c289f7494e3fcf9be38378fba1ef9172483f50976ae0568d1",
+          "status": 200,
+          "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001645590.json",
+          "validators": {
+            "content_length": "227023",
+            "content_type": "application/json"
+          }
+        },
+        "verified": true,
+        "identity": {
+          "cik": 1645590,
+          "entityName": "HEWLETT PACKARD ENTERPRISE COMPANY"
+        }
+      }
+    ],
+    "inline_all_selected_filings_consistent": true
+  },
+  "current_database": {
+    "scope": "configured loopback database; read-only transaction",
+    "transaction_read_only": "on",
+    "counts": {
+      "filings": 46,
+      "facts": 23212,
+      "chunks": 0,
+      "documents": 0
+    },
+    "filing_status": [
+      {
+        "form": "10-K",
+        "status": "failed",
+        "count": 5
+      },
+      {
+        "form": "10-Q",
+        "status": "failed",
+        "count": 16
+      },
+      {
+        "form": "8-K",
+        "status": "failed",
+        "count": 25
+      }
+    ],
+    "reader_probes": [
+      {
+        "accession": "0001645590-26-000080",
+        "unavailable": "That indexed filing is not available for this company."
+      },
+      {
+        "accession": "0001645590-25-000130",
+        "unavailable": "That indexed filing is not available for this company."
+      }
+    ],
+    "literal_Juniper_search_count": 0
+  },
+  "core_question_dependencies": [
+    {
+      "accession": "0001645590-26-000080",
+      "role": "current quarter financial observations and MD&A; incorporates two risk sources"
+    },
+    {
+      "accession": "0001645590-25-000130",
+      "role": "annual observations and original annual risk context"
+    },
+    {
+      "accession": "0001645590-26-000055",
+      "role": "explicitly incorporated modified cybersecurity risk and six-month cash-flow input"
+    }
+  ],
+  "filing_sources": [
+    {
+      "accession": "0001645590-26-000080",
+      "cik": 1645590,
+      "form": "10-Q",
+      "filing_date": "2026-09-03",
+      "report_date": "2026-07-31",
+      "primary_doc": "hpe-20260731.htm",
+      "status": "failed",
+      "attempt_count": 3,
+      "max_attempts": 3,
+      "retryable": true,
+      "error_code": "RateLimitError",
+      "corpus_version_id": 6682,
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/hpe-20260731.htm",
+      "cache_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/9960ee7ff4fbb863be5dd6196ab4b7f604c461506322d8e2e15cb64d1d898540",
+      "metadata_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/9960ee7ff4fbb863be5dd6196ab4b7f604c461506322d8e2e15cb64d1d898540.meta.json",
+      "body_present": true,
+      "metadata_present": true,
+      "byte_length": 2870422,
+      "sha256": "b7b3c51586a132ea9a80a1e0240395eeb64c9584cbd4b0f6b4f376380a7d0bb7",
+      "metadata_sha256": "4ef8954034d453817d35500bd9f34cc4a8c07bd4dc825fe6cd35e31a3acc106f",
+      "metadata": {
+        "fetched_at": "2026-09-04T07:40:19.613959+00:00",
+        "sha256": "b7b3c51586a132ea9a80a1e0240395eeb64c9584cbd4b0f6b4f376380a7d0bb7",
+        "status": 200,
+        "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/hpe-20260731.htm",
+        "validators": {
+          "content_length": "164233",
+          "content_type": "text/html",
+          "last_modified": "Thu, 03 Sep 2026 12:21:19 GMT"
+        }
+      },
+      "verified": true,
+      "inline_identity": {
+        "EntityRegistrantName": [
+          "HEWLETT PACKARD ENTERPRISE COMPANY"
+        ],
+        "EntityCentralIndexKey": [
+          "0001645590"
+        ],
+        "DocumentType": [
+          "10-Q"
+        ],
+        "DocumentPeriodEndDate": [
+          "July 31, 2026"
+        ],
+        "DocumentFiscalYearFocus": [
+          "2026"
+        ],
+        "DocumentFiscalPeriodFocus": [
+          "Q3"
+        ],
+        "CurrentFiscalYearEndDate": [
+          "10/31"
+        ]
+      },
+      "normalized_text": {
+        "path": "/tmp/goal-stage35-hpe-source-pack/0001645590-26-000080.txt",
+        "sha256": "dc5502d60e988726c66e81cb66feb06caaf2b17d46742eaa81fd7eef4b739072",
+        "characters": 248083
+      },
+      "sections": [
+        {
+          "label": "PI-1",
+          "title": "Financial Statements",
+          "ordinal": 0,
+          "characters": 111342,
+          "normalized_start": 11860,
+          "sha256": "280bb43deb749f5f6789e69bb7f3067d234dd697ad4d3f525a807061ce97cd57"
+        },
+        {
+          "label": "PI-2",
+          "title": "Management's Discussion and Analysis of Financial Condition and Results of Operations",
+          "ordinal": 1,
+          "characters": 89527,
+          "normalized_start": 123204,
+          "sha256": "80063c231ba9c6587eb544005ec0a2298e9e0df13253681a5ef4141aa8dd8ed4"
+        },
+        {
+          "label": "PI-3",
+          "title": "Quantitative and Qualitative Disclosures About Market Risk",
+          "ordinal": 2,
+          "characters": 400,
+          "normalized_start": 212733,
+          "sha256": "a98350fe79a16676a9fecaab04729539ea750ee2b8f8a6419a3ad34f9d403b03"
+        },
+        {
+          "label": "PI-4",
+          "title": "Controls and Procedures",
+          "ordinal": 3,
+          "characters": 1454,
+          "normalized_start": 213135,
+          "sha256": "07a08c9ecc3fb092fcba2265950ef5981b42cd10d1a43a6aa185bcd422ab8988"
+        },
+        {
+          "label": "PII-1A",
+          "title": "Risk Factors",
+          "ordinal": 5,
+          "characters": 509,
+          "normalized_start": 214729,
+          "sha256": "86deb8705b787638d83410a86989f58bdf5b3a91f845b5c53dcc9c1c1317864a"
+        },
+        {
+          "label": "PII-2",
+          "title": "Unregistered Sales of Equity Securities and Use of Proceeds",
+          "ordinal": 6,
+          "characters": 1778,
+          "normalized_start": 215240,
+          "sha256": "71e84564c5a2e2c4361914dadac7cd266e76634de59e89cb0c9bb6de8f3a39c6"
+        },
+        {
+          "label": "PII-5",
+          "title": "Other Information",
+          "ordinal": 7,
+          "characters": 2734,
+          "normalized_start": 217020,
+          "sha256": "52d830b73973d077cf193a5424c8ecd2783dd110a6248c3a61b202b00f67b43f"
+        },
+        {
+          "label": "PII-6",
+          "title": "Exhibits",
+          "ordinal": 8,
+          "characters": 28327,
+          "normalized_start": 219756,
+          "sha256": "9b411a622cf365662a071ef37379b6c9caebbac7f7c91e6eb942a926d6f33afa"
+        }
+      ]
+    },
+    {
+      "accession": "0001645590-26-000055",
+      "cik": 1645590,
+      "form": "10-Q",
+      "filing_date": "2026-06-02",
+      "report_date": "2026-04-30",
+      "primary_doc": "hpe-20260430.htm",
+      "status": "failed",
+      "attempt_count": 3,
+      "max_attempts": 3,
+      "retryable": true,
+      "error_code": "RateLimitError",
+      "corpus_version_id": 6682,
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000055/hpe-20260430.htm",
+      "cache_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/8e86a497ae297af4716da2952f06a4912687c22caa7d4872e3ccdb1c2d1ac24b",
+      "metadata_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/8e86a497ae297af4716da2952f06a4912687c22caa7d4872e3ccdb1c2d1ac24b.meta.json",
+      "body_present": true,
+      "metadata_present": true,
+      "byte_length": 2844646,
+      "sha256": "176f77580fafbfb13cb62f1e15fa0bcf24d7d5b59a59fbd36b4f256386daf7ad",
+      "metadata_sha256": "c4d5498f55dc393f42622563fb3967c8574af383aff7821482c32c0692be3025",
+      "metadata": {
+        "fetched_at": "2026-09-04T07:40:24.829856+00:00",
+        "sha256": "176f77580fafbfb13cb62f1e15fa0bcf24d7d5b59a59fbd36b4f256386daf7ad",
+        "status": 200,
+        "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000055/hpe-20260430.htm",
+        "validators": {
+          "content_length": "166286",
+          "content_type": "text/html",
+          "last_modified": "Tue, 02 Jun 2026 12:24:31 GMT"
+        }
+      },
+      "verified": true,
+      "inline_identity": {
+        "EntityRegistrantName": [
+          "HEWLETT PACKARD ENTERPRISE COMPANY"
+        ],
+        "EntityCentralIndexKey": [
+          "0001645590"
+        ],
+        "DocumentType": [
+          "10-Q"
+        ],
+        "DocumentPeriodEndDate": [
+          "April 30, 2026"
+        ],
+        "DocumentFiscalYearFocus": [
+          "2026"
+        ],
+        "DocumentFiscalPeriodFocus": [
+          "Q2"
+        ],
+        "CurrentFiscalYearEndDate": [
+          "10/31"
+        ]
+      },
+      "normalized_text": {
+        "path": "/tmp/goal-stage35-hpe-source-pack/0001645590-26-000055.txt",
+        "sha256": "266e5ea70be09aee78189d8922f775c0f445d19b7f970eae704f7c05ba2bd867",
+        "characters": 257332
+      },
+      "sections": [
+        {
+          "label": "PI-1",
+          "title": "Financial Statements",
+          "ordinal": 0,
+          "characters": 111192,
+          "normalized_start": 12103,
+          "sha256": "df980dfd975c4e9c4e6dfd27798f1c27d9ff13b58c6d2fd0b8eed35cbaf558ab"
+        },
+        {
+          "label": "PI-2",
+          "title": "Management's Discussion and Analysis of Financial Condition and Results of Operations",
+          "ordinal": 1,
+          "characters": 88658,
+          "normalized_start": 123297,
+          "sha256": "830b4e9d0c432eeb661235a848e01b54f7f8143f4ebe71f612de60315cbcefa2"
+        },
+        {
+          "label": "PI-3",
+          "title": "Quantitative and Qualitative Disclosures About Market Risk",
+          "ordinal": 2,
+          "characters": 400,
+          "normalized_start": 211957,
+          "sha256": "a98350fe79a16676a9fecaab04729539ea750ee2b8f8a6419a3ad34f9d403b03"
+        },
+        {
+          "label": "PI-4",
+          "title": "Controls and Procedures",
+          "ordinal": 3,
+          "characters": 1455,
+          "normalized_start": 212359,
+          "sha256": "8e11cd0ef6eac29df1095af837ec4250b1c095606ee61c27759ae05fc5f3c581"
+        },
+        {
+          "label": "PII-1A",
+          "title": "Risk Factors",
+          "ordinal": 5,
+          "characters": 11921,
+          "normalized_start": 213954,
+          "sha256": "b1ae4569c4f64cde631e984e98b9ab169a48ffd9257d613e6a25c9742541d1c3"
+        },
+        {
+          "label": "PII-2",
+          "title": "Unregistered Sales of Equity Securities and Use of Proceeds",
+          "ordinal": 6,
+          "characters": 885,
+          "normalized_start": 225877,
+          "sha256": "b9d5b7c38de4d3389d14b06ad32d89440912198922868635b57a4bdd35d3874d"
+        },
+        {
+          "label": "PII-5",
+          "title": "Other Information",
+          "ordinal": 7,
+          "characters": 1907,
+          "normalized_start": 226764,
+          "sha256": "02af6f20b165a9e9a7884c323feb3c276a4f27bccfab33a340bd7094b74d9d5e"
+        },
+        {
+          "label": "PII-6",
+          "title": "Exhibits",
+          "ordinal": 8,
+          "characters": 28659,
+          "normalized_start": 228673,
+          "sha256": "e9c3a3eab2872200351408155550dfa272bb0a37b2841763f0a95d304d411892"
+        }
+      ]
+    },
+    {
+      "accession": "0001645590-26-000032",
+      "cik": 1645590,
+      "form": "10-Q",
+      "filing_date": "2026-03-10",
+      "report_date": "2026-01-31",
+      "primary_doc": "hpe-20260131.htm",
+      "status": "failed",
+      "attempt_count": 3,
+      "max_attempts": 3,
+      "retryable": true,
+      "error_code": "RateLimitError",
+      "corpus_version_id": 6682,
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000032/hpe-20260131.htm",
+      "cache_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/47613252943e964d1d47e9c3831fb3d9002ecdb201ed5a66187b59c7d1878def",
+      "metadata_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/47613252943e964d1d47e9c3831fb3d9002ecdb201ed5a66187b59c7d1878def.meta.json",
+      "body_present": true,
+      "metadata_present": true,
+      "byte_length": 2322194,
+      "sha256": "ed4a96c6a819c86298ab15130012748d68fb4d1e400fe71c8c61e5625a506104",
+      "metadata_sha256": "56edf41c57857740d723c273548b69288e84c4ec9f7794c2009a47b0a679e70c",
+      "metadata": {
+        "fetched_at": "2026-09-04T07:40:29.113110+00:00",
+        "sha256": "ed4a96c6a819c86298ab15130012748d68fb4d1e400fe71c8c61e5625a506104",
+        "status": 200,
+        "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000032/hpe-20260131.htm",
+        "validators": {
+          "content_length": "142381",
+          "content_type": "text/html",
+          "last_modified": "Tue, 10 Mar 2026 12:23:08 GMT"
+        }
+      },
+      "verified": true,
+      "inline_identity": {
+        "EntityRegistrantName": [
+          "HEWLETT PACKARD ENTERPRISE COMPANY"
+        ],
+        "EntityCentralIndexKey": [
+          "0001645590"
+        ],
+        "DocumentType": [
+          "10-Q"
+        ],
+        "DocumentPeriodEndDate": [
+          "January 31, 2026"
+        ],
+        "DocumentFiscalYearFocus": [
+          "2026"
+        ],
+        "DocumentFiscalPeriodFocus": [
+          "Q1"
+        ],
+        "CurrentFiscalYearEndDate": [
+          "10/31"
+        ]
+      }
+    },
+    {
+      "accession": "0001645590-25-000130",
+      "cik": 1645590,
+      "form": "10-K",
+      "filing_date": "2025-12-18",
+      "report_date": "2025-10-31",
+      "primary_doc": "hpe-20251031.htm",
+      "status": "failed",
+      "attempt_count": 3,
+      "max_attempts": 3,
+      "retryable": true,
+      "error_code": "RateLimitError",
+      "corpus_version_id": 6682,
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559025000130/hpe-20251031.htm",
+      "cache_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/1283aa5a2db23c7be621630f0003ff1187c6da8470d347222d702ecefe1402b7",
+      "metadata_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/1283aa5a2db23c7be621630f0003ff1187c6da8470d347222d702ecefe1402b7.meta.json",
+      "body_present": true,
+      "metadata_present": true,
+      "byte_length": 4814483,
+      "sha256": "8188b88b16d1e2194f5b7ab174ae193d878847f776c23517947850eef7a3a04e",
+      "metadata_sha256": "50c6f4fc4a89f78afea7b642a53cb81bb014b09fe67b03e3335f2f7bc5950bb9",
+      "metadata": {
+        "fetched_at": "2026-09-04T07:40:33.465872+00:00",
+        "sha256": "8188b88b16d1e2194f5b7ab174ae193d878847f776c23517947850eef7a3a04e",
+        "status": 200,
+        "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559025000130/hpe-20251031.htm",
+        "validators": {
+          "content_length": "354615",
+          "content_type": "text/html",
+          "last_modified": "Thu, 18 Dec 2025 13:23:58 GMT"
+        }
+      },
+      "verified": true,
+      "inline_identity": {
+        "EntityRegistrantName": [
+          "HEWLETT PACKARD ENTERPRISE COMPANY"
+        ],
+        "EntityCentralIndexKey": [
+          "0001645590"
+        ],
+        "DocumentType": [
+          "10-K"
+        ],
+        "DocumentPeriodEndDate": [
+          "October 31 , 2025"
+        ],
+        "DocumentFiscalYearFocus": [
+          "2025"
+        ],
+        "DocumentFiscalPeriodFocus": [
+          "FY"
+        ],
+        "CurrentFiscalYearEndDate": [
+          "October 31"
+        ]
+      },
+      "normalized_text": {
+        "path": "/tmp/goal-stage35-hpe-source-pack/0001645590-25-000130.txt",
+        "sha256": "2bea530b1357aeec2943231fd3867614505b2e8d20ee6aacddae459244d60bb9",
+        "characters": 682482
+      },
+      "sections": [
+        {
+          "label": "16",
+          "title": "| Form 10-K Summary | 163",
+          "ordinal": 0,
+          "characters": 8313,
+          "normalized_start": 6039,
+          "sha256": "b379594b2cde91a99717f6d3372c0ca110eab0d7c3a7a3170f40092d931fcdb0"
+        },
+        {
+          "label": "1",
+          "title": "Business",
+          "ordinal": 1,
+          "characters": 74730,
+          "normalized_start": 14354,
+          "sha256": "80a3acc8cf123b17e462917c3477e0bde57f336975ed6b8e9a754f0230688381"
+        },
+        {
+          "label": "1A",
+          "title": "Risk Factors",
+          "ordinal": 2,
+          "characters": 139805,
+          "normalized_start": 89086,
+          "sha256": "fbc834aa1d77bcf2a3016adc9920e8bad6da0771b15d40ae23ba64f7eb7404f4"
+        },
+        {
+          "label": "1C",
+          "title": "Cybersecurity",
+          "ordinal": 4,
+          "characters": 8589,
+          "normalized_start": 228937,
+          "sha256": "4135ddd44db9b175117f1ceeaba01d90daac218f8313f46cdffecb7548bd4d7d"
+        },
+        {
+          "label": "2",
+          "title": "Properties",
+          "ordinal": 5,
+          "characters": 1672,
+          "normalized_start": 237528,
+          "sha256": "5334fb5a8e06618468e3f745f66befbb23f701866c1477685e91ebcb37bd58c2"
+        },
+        {
+          "label": "3",
+          "title": "Legal Proceedings",
+          "ordinal": 6,
+          "characters": 242,
+          "normalized_start": 239202,
+          "sha256": "70e9e49035202335fd6a92ce8eaa99bc068de272625d86c5e03f8278185e3e9e"
+        },
+        {
+          "label": "5",
+          "title": "Market for Registrant's Common Equity, Related Stockholder Matters and Issuer Purchases of Equity Securities",
+          "ordinal": 8,
+          "characters": 4590,
+          "normalized_start": 239524,
+          "sha256": "a433feb5ca7135db06ce936b5b2161114e83fdba5f0876cdbd3ca8f49c198dff"
+        },
+        {
+          "label": "7",
+          "title": "Management's Discussion and Analysis of Financial Condition and Results of Operations",
+          "ordinal": 10,
+          "characters": 110557,
+          "normalized_start": 244154,
+          "sha256": "80c2331489a0f60556cd4c16088d03ac648c7ee191ed87db64acbe1efe741568"
+        },
+        {
+          "label": "7A",
+          "title": "Quantitative and Qualitative Disclosures About Market Risk",
+          "ordinal": 11,
+          "characters": 5687,
+          "normalized_start": 354713,
+          "sha256": "dc53e060d62077292bf12f1f567a8cce1ff4d7d1b55684f9a764fb61f27d9583"
+        },
+        {
+          "label": "8",
+          "title": "Financial Statements and Supplementary Data",
+          "ordinal": 12,
+          "characters": 279581,
+          "normalized_start": 360402,
+          "sha256": "3ae9b496b83faa68e0dbe5e1a3a580db4c150d6f82c84355015279fb53a496c0"
+        },
+        {
+          "label": "9A",
+          "title": "Controls and Procedures",
+          "ordinal": 14,
+          "characters": 2204,
+          "normalized_start": 640087,
+          "sha256": "7f0c2aa03bdc551e86603d19e4b513fbb285521294321702c87d83b23c5dc362"
+        },
+        {
+          "label": "9B",
+          "title": "Other Information",
+          "ordinal": 15,
+          "characters": 2241,
+          "normalized_start": 642293,
+          "sha256": "7e2804d6d89052287e77826c09c36fd5e13c0ecb79b6529c8d64118af5dfd21e"
+        },
+        {
+          "label": "10",
+          "title": "Directors, Executive Officers and Corporate Governance",
+          "ordinal": 17,
+          "characters": 2739,
+          "normalized_start": 644642,
+          "sha256": "4959a3872b367d03bbd2ab2453ae7f3d759c2c0b7b4754b58aa494bba2c888d4"
+        },
+        {
+          "label": "11",
+          "title": "Executive Compensation",
+          "ordinal": 18,
+          "characters": 861,
+          "normalized_start": 647383,
+          "sha256": "c040e3c92cde815b86e3731ff12d58ad41677cec95ac67a0995680af93f5432c"
+        },
+        {
+          "label": "12",
+          "title": "Security Ownership of Certain Beneficial Owners and Management and Related Stockholder Matters",
+          "ordinal": 19,
+          "characters": 681,
+          "normalized_start": 648246,
+          "sha256": "a8f23ec31b2eab695160299b2416b2a7f1a263f13603286694027e5113b6e56b"
+        },
+        {
+          "label": "13",
+          "title": "Certain Relationships and Related Transactions, and Director Independence",
+          "ordinal": 20,
+          "characters": 436,
+          "normalized_start": 648929,
+          "sha256": "978c2d35aa73852dd00802dbc9a2fe4131f443f36fd170abb6f5247a21b9ad35"
+        },
+        {
+          "label": "14",
+          "title": "Principal Accounting Fees and Services",
+          "ordinal": 21,
+          "characters": 449,
+          "normalized_start": 649367,
+          "sha256": "ac287e3e5f4185db25ae631da4e560a6714f2307888f05e06135bd216063ea5a"
+        },
+        {
+          "label": "15",
+          "title": "Exhibits, Financial Statement Schedules",
+          "ordinal": 22,
+          "characters": 29528,
+          "normalized_start": 649818,
+          "sha256": "f5911dd8d02b0f1998eaef138981083f5b8a66403eb4247fae94647df9ec7320"
+        }
+      ]
+    },
+    {
+      "accession": "0001645590-25-000101",
+      "cik": 1645590,
+      "form": "10-Q",
+      "filing_date": "2025-09-04",
+      "report_date": "2025-07-31",
+      "primary_doc": "hpe-20250731.htm",
+      "status": "failed",
+      "attempt_count": 3,
+      "max_attempts": 3,
+      "retryable": true,
+      "error_code": "RateLimitError",
+      "corpus_version_id": 6682,
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559025000101/hpe-20250731.htm",
+      "cache_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/27a9bdaeda64d7a667797c528c89d8205d904f56192ee7d51a8bc94bb85454e1",
+      "metadata_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/27a9bdaeda64d7a667797c528c89d8205d904f56192ee7d51a8bc94bb85454e1.meta.json",
+      "body_present": true,
+      "metadata_present": true,
+      "byte_length": 3145478,
+      "sha256": "785c0dcafd84a0eed57d837b61f449fa7e0622475e58cf576886f78f4eb44344",
+      "metadata_sha256": "9ae006a326bef3f16990a08644a449683c9f48d294fcef68820f487a9658500b",
+      "metadata": {
+        "fetched_at": "2026-09-04T07:40:41.897246+00:00",
+        "sha256": "785c0dcafd84a0eed57d837b61f449fa7e0622475e58cf576886f78f4eb44344",
+        "status": 200,
+        "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559025000101/hpe-20250731.htm",
+        "validators": {
+          "content_length": "182660",
+          "content_type": "text/html",
+          "last_modified": "Thu, 04 Sep 2025 12:27:34 GMT"
+        }
+      },
+      "verified": true,
+      "inline_identity": {
+        "EntityRegistrantName": [
+          "HEWLETT PACKARD ENTERPRISE COMPANY"
+        ],
+        "EntityCentralIndexKey": [
+          "0001645590"
+        ],
+        "DocumentType": [
+          "10-Q"
+        ],
+        "DocumentPeriodEndDate": [
+          "July 31, 2025"
+        ],
+        "DocumentFiscalYearFocus": [
+          "2025"
+        ],
+        "DocumentFiscalPeriodFocus": [
+          "Q3"
+        ],
+        "CurrentFiscalYearEndDate": [
+          "10/31"
+        ]
+      }
+    },
+    {
+      "accession": "0001645590-25-000068",
+      "cik": 1645590,
+      "form": "10-Q",
+      "filing_date": "2025-06-04",
+      "report_date": "2025-04-30",
+      "primary_doc": "hpe-20250430.htm",
+      "status": "failed",
+      "attempt_count": 3,
+      "max_attempts": 3,
+      "retryable": true,
+      "error_code": "RateLimitError",
+      "corpus_version_id": 6682,
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559025000068/hpe-20250430.htm",
+      "cache_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/cc17cd0d3fc88daa4fa4a5557a8cfbb91aaaf3dbc4040b51789b5fd072615390",
+      "metadata_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/cc17cd0d3fc88daa4fa4a5557a8cfbb91aaaf3dbc4040b51789b5fd072615390.meta.json",
+      "body_present": true,
+      "metadata_present": true,
+      "byte_length": 2906822,
+      "sha256": "2d0607775980656b118a706cdeb1179a288e44ba8242a14e7b7592ce553ac34d",
+      "metadata_sha256": "5ea1b3e15fbc0dcd693269fb216682639b01b7f27f6ed03417522c2d167a7981",
+      "metadata": {
+        "fetched_at": "2026-09-04T07:40:46.917209+00:00",
+        "sha256": "2d0607775980656b118a706cdeb1179a288e44ba8242a14e7b7592ce553ac34d",
+        "status": 200,
+        "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559025000068/hpe-20250430.htm",
+        "validators": {
+          "content_length": "177130",
+          "content_type": "text/html",
+          "last_modified": "Wed, 04 Jun 2025 12:35:17 GMT"
+        }
+      },
+      "verified": true,
+      "inline_identity": {
+        "EntityRegistrantName": [
+          "HEWLETT PACKARD ENTERPRISE COMPANY"
+        ],
+        "EntityCentralIndexKey": [
+          "0001645590"
+        ],
+        "DocumentType": [
+          "10-Q"
+        ],
+        "DocumentPeriodEndDate": [
+          "April 30, 2025"
+        ],
+        "DocumentFiscalYearFocus": [
+          "2025"
+        ],
+        "DocumentFiscalPeriodFocus": [
+          "Q2"
+        ],
+        "CurrentFiscalYearEndDate": [
+          "10/31"
+        ]
+      }
+    },
+    {
+      "accession": "0001645590-25-000039",
+      "cik": 1645590,
+      "form": "10-Q",
+      "filing_date": "2025-03-07",
+      "report_date": "2025-01-31",
+      "primary_doc": "hpe-20250131.htm",
+      "status": "failed",
+      "attempt_count": 3,
+      "max_attempts": 3,
+      "retryable": true,
+      "error_code": "RateLimitError",
+      "corpus_version_id": 6682,
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559025000039/hpe-20250131.htm",
+      "cache_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/21a07af621baa6a9e35f148af543d0884a2aa594aa7ebb0acbfcd43ea2a45c68",
+      "metadata_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/21a07af621baa6a9e35f148af543d0884a2aa594aa7ebb0acbfcd43ea2a45c68.meta.json",
+      "body_present": true,
+      "metadata_present": true,
+      "byte_length": 2254294,
+      "sha256": "aa8ac4a219c9582f2c4bd4bed0b23a5a4dbb7bcb7efba05e03a4f0ce3e74fee2",
+      "metadata_sha256": "4ba6e4bb4c25475b2df9dbe1b083b485cc89a84aa5bab135aba76b940df47d20",
+      "metadata": {
+        "fetched_at": "2026-09-04T07:40:51.349482+00:00",
+        "sha256": "aa8ac4a219c9582f2c4bd4bed0b23a5a4dbb7bcb7efba05e03a4f0ce3e74fee2",
+        "status": 200,
+        "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559025000039/hpe-20250131.htm",
+        "validators": {
+          "content_length": "147488",
+          "content_type": "text/html",
+          "last_modified": "Fri, 07 Mar 2025 13:23:35 GMT"
+        }
+      },
+      "verified": true,
+      "inline_identity": {
+        "EntityRegistrantName": [
+          "HEWLETT PACKARD ENTERPRISE COMPANY"
+        ],
+        "EntityCentralIndexKey": [
+          "0001645590"
+        ],
+        "DocumentType": [
+          "10-Q"
+        ],
+        "DocumentPeriodEndDate": [
+          "January 31, 2025"
+        ],
+        "DocumentFiscalYearFocus": [
+          "2025"
+        ],
+        "DocumentFiscalPeriodFocus": [
+          "Q1"
+        ],
+        "CurrentFiscalYearEndDate": [
+          "10/31"
+        ]
+      }
+    },
+    {
+      "accession": "0001645590-24-000139",
+      "cik": 1645590,
+      "form": "10-K",
+      "filing_date": "2024-12-19",
+      "report_date": "2024-10-31",
+      "primary_doc": "hpe-20241031.htm",
+      "status": "failed",
+      "attempt_count": 3,
+      "max_attempts": 3,
+      "retryable": true,
+      "error_code": "RateLimitError",
+      "corpus_version_id": 6682,
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000139/hpe-20241031.htm",
+      "cache_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/ac6a26464c3d76f29aace2b01b26e3e80aab1158fd3eac97b89fe6a250206eb0",
+      "metadata_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/ac6a26464c3d76f29aace2b01b26e3e80aab1158fd3eac97b89fe6a250206eb0.meta.json",
+      "body_present": true,
+      "metadata_present": true,
+      "byte_length": 4464684,
+      "sha256": "45067db8e876ff83efc116b02e240dd06bb197acc699e9905d598b2dda51562c",
+      "metadata_sha256": "451d495057273d14fef30b704bd56a7c5829e8e17efce25e1fa8d6d3ffbf9f56",
+      "metadata": {
+        "fetched_at": "2026-09-04T07:40:56.623647+00:00",
+        "sha256": "45067db8e876ff83efc116b02e240dd06bb197acc699e9905d598b2dda51562c",
+        "status": 200,
+        "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000139/hpe-20241031.htm",
+        "validators": {
+          "content_length": "331541",
+          "content_type": "text/html",
+          "last_modified": "Thu, 19 Dec 2024 13:22:08 GMT"
+        }
+      },
+      "verified": true,
+      "inline_identity": {
+        "EntityRegistrantName": [
+          "HEWLETT PACKARD ENTERPRISE COMPANY"
+        ],
+        "EntityCentralIndexKey": [
+          "0001645590"
+        ],
+        "DocumentType": [
+          "10-K"
+        ],
+        "DocumentPeriodEndDate": [
+          "October 31 , 2024"
+        ],
+        "DocumentFiscalYearFocus": [
+          "2024"
+        ],
+        "DocumentFiscalPeriodFocus": [
+          "FY"
+        ],
+        "CurrentFiscalYearEndDate": [
+          "October 31"
+        ]
+      }
+    },
+    {
+      "accession": "0001645590-24-000119",
+      "cik": 1645590,
+      "form": "10-Q",
+      "filing_date": "2024-09-05",
+      "report_date": "2024-07-31",
+      "primary_doc": "hpe-20240731.htm",
+      "status": "failed",
+      "attempt_count": 3,
+      "max_attempts": 3,
+      "retryable": true,
+      "error_code": "RateLimitError",
+      "corpus_version_id": 6682,
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000119/hpe-20240731.htm",
+      "cache_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/a95f561aec5e76197d3038b9c998b5469e852ac04260feedad8fdd7d121baf43",
+      "metadata_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/a95f561aec5e76197d3038b9c998b5469e852ac04260feedad8fdd7d121baf43.meta.json",
+      "body_present": true,
+      "metadata_present": true,
+      "byte_length": 2734429,
+      "sha256": "29dbec774cabab6c1f60d56b7ce82e8730166004c701fb9eda6d359efb32eb21",
+      "metadata_sha256": "f050724dbeb5ea7c9cc3ace2f6f1bd357e0f157f59ad98fb995b2e51b50cc4b7",
+      "metadata": {
+        "fetched_at": "2026-09-04T07:41:03.710400+00:00",
+        "sha256": "29dbec774cabab6c1f60d56b7ce82e8730166004c701fb9eda6d359efb32eb21",
+        "status": 200,
+        "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000119/hpe-20240731.htm",
+        "validators": {
+          "content_length": "159520",
+          "content_type": "text/html",
+          "last_modified": "Thu, 05 Sep 2024 20:28:57 GMT"
+        }
+      },
+      "verified": true,
+      "inline_identity": {
+        "EntityRegistrantName": [
+          "HEWLETT PACKARD ENTERPRISE COMPANY"
+        ],
+        "EntityCentralIndexKey": [
+          "0001645590"
+        ],
+        "DocumentType": [
+          "10-Q"
+        ],
+        "DocumentPeriodEndDate": [
+          "July 31, 2024"
+        ],
+        "DocumentFiscalYearFocus": [
+          "2024"
+        ],
+        "DocumentFiscalPeriodFocus": [
+          "Q3"
+        ],
+        "CurrentFiscalYearEndDate": [
+          "10/31"
+        ]
+      }
+    },
+    {
+      "accession": "0001645590-24-000098",
+      "cik": 1645590,
+      "form": "10-Q",
+      "filing_date": "2024-06-05",
+      "report_date": "2024-04-30",
+      "primary_doc": "hpe-20240430.htm",
+      "status": "failed",
+      "attempt_count": 3,
+      "max_attempts": 3,
+      "retryable": true,
+      "error_code": "RateLimitError",
+      "corpus_version_id": 6682,
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000098/hpe-20240430.htm",
+      "cache_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/7d81a97555941975e25162488e4d53527df2d313c51245c8a7b91f540d8426cd",
+      "metadata_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/7d81a97555941975e25162488e4d53527df2d313c51245c8a7b91f540d8426cd.meta.json",
+      "body_present": true,
+      "metadata_present": true,
+      "byte_length": 2702638,
+      "sha256": "5e1a056ab6c4d8c3ce6bcce6cf137e3a780ff5ab485e6a49eaef844a130cccc7",
+      "metadata_sha256": "9d8b307e31f31a22cc789e27fb91c6a44104af268fd5e733b6d48cfd3bce4f19",
+      "metadata": {
+        "fetched_at": "2026-09-04T07:41:08.875807+00:00",
+        "sha256": "5e1a056ab6c4d8c3ce6bcce6cf137e3a780ff5ab485e6a49eaef844a130cccc7",
+        "status": 200,
+        "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000098/hpe-20240430.htm",
+        "validators": {
+          "content_length": "157233",
+          "content_type": "text/html",
+          "last_modified": "Wed, 05 Jun 2024 12:15:23 GMT"
+        }
+      },
+      "verified": true,
+      "inline_identity": {
+        "EntityRegistrantName": [
+          "HEWLETT PACKARD ENTERPRISE COMPANY"
+        ],
+        "EntityCentralIndexKey": [
+          "0001645590"
+        ],
+        "DocumentType": [
+          "10-Q"
+        ],
+        "DocumentPeriodEndDate": [
+          "April 30, 2024"
+        ],
+        "DocumentFiscalYearFocus": [
+          "2024"
+        ],
+        "DocumentFiscalPeriodFocus": [
+          "Q2"
+        ],
+        "CurrentFiscalYearEndDate": [
+          "10/31"
+        ]
+      }
+    },
+    {
+      "accession": "0001645590-24-000069",
+      "cik": 1645590,
+      "form": "10-Q",
+      "filing_date": "2024-03-05",
+      "report_date": "2024-01-31",
+      "primary_doc": "hpe-20240131.htm",
+      "status": "failed",
+      "attempt_count": 3,
+      "max_attempts": 3,
+      "retryable": true,
+      "error_code": "RateLimitError",
+      "corpus_version_id": 6682,
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000069/hpe-20240131.htm",
+      "cache_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/10fc428fe319205eab8a0785b9e8594df21f1109c745dc40579533ff93b844f0",
+      "metadata_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/10fc428fe319205eab8a0785b9e8594df21f1109c745dc40579533ff93b844f0.meta.json",
+      "body_present": true,
+      "metadata_present": true,
+      "byte_length": 2215018,
+      "sha256": "0a934812df4c7cc02a91de09e49c36fecb4309eaad9b26e45d0fcf4b59ed9526",
+      "metadata_sha256": "a2a54582618b0ed7d43765dda6f8d63d95de8aae706c2b5def3db51526685556",
+      "metadata": {
+        "fetched_at": "2026-09-04T07:41:13.655524+00:00",
+        "sha256": "0a934812df4c7cc02a91de09e49c36fecb4309eaad9b26e45d0fcf4b59ed9526",
+        "status": 200,
+        "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000069/hpe-20240131.htm",
+        "validators": {
+          "content_length": "146090",
+          "content_type": "text/html",
+          "last_modified": "Tue, 05 Mar 2024 21:21:22 GMT"
+        }
+      },
+      "verified": true,
+      "inline_identity": {
+        "EntityRegistrantName": [
+          "HEWLETT PACKARD ENTERPRISE COMPANY"
+        ],
+        "EntityCentralIndexKey": [
+          "0001645590"
+        ],
+        "DocumentType": [
+          "10-Q"
+        ],
+        "DocumentPeriodEndDate": [
+          "January 31, 2024"
+        ],
+        "DocumentFiscalYearFocus": [
+          "2024"
+        ],
+        "DocumentFiscalPeriodFocus": [
+          "Q1"
+        ],
+        "CurrentFiscalYearEndDate": [
+          "10/31"
+        ]
+      }
+    },
+    {
+      "accession": "0001645590-23-000117",
+      "cik": 1645590,
+      "form": "10-K",
+      "filing_date": "2023-12-22",
+      "report_date": "2023-10-31",
+      "primary_doc": "hpe-20231031.htm",
+      "status": "failed",
+      "attempt_count": 3,
+      "max_attempts": 3,
+      "retryable": true,
+      "error_code": "APIConnectionError",
+      "corpus_version_id": 6682,
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559023000117/hpe-20231031.htm",
+      "cache_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/3dd468d67d8c4058a2670e1766d99f85f98eca03396e5a700f160581d83b7d27",
+      "metadata_path": "/Users/zazu/Desktop/Projects/Stock Filing app/.cache/edgar/3dd468d67d8c4058a2670e1766d99f85f98eca03396e5a700f160581d83b7d27.meta.json",
+      "body_present": true,
+      "metadata_present": true,
+      "byte_length": 4359540,
+      "sha256": "22c4e5fb65980fa908a326666cdcc2ed221be9378961bd8053fd6b27f5ecb96d",
+      "metadata_sha256": "78ca5692dc3047c24ee298a9c6bc45636285a277e8abe76aa8fc78d1a7d77f2c",
+      "metadata": {
+        "fetched_at": "2026-09-04T07:41:21.298783+00:00",
+        "sha256": "22c4e5fb65980fa908a326666cdcc2ed221be9378961bd8053fd6b27f5ecb96d",
+        "status": 200,
+        "url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559023000117/hpe-20231031.htm",
+        "validators": {
+          "content_length": "312598",
+          "content_type": "text/html",
+          "last_modified": "Fri, 22 Dec 2023 13:20:21 GMT"
+        }
+      },
+      "verified": true,
+      "inline_identity": {
+        "EntityRegistrantName": [
+          "HEWLETT PACKARD ENTERPRISE COMPANY"
+        ],
+        "EntityCentralIndexKey": [
+          "0001645590"
+        ],
+        "DocumentType": [
+          "10-K"
+        ],
+        "DocumentPeriodEndDate": [
+          "October 31 , 2023"
+        ],
+        "DocumentFiscalYearFocus": [
+          "2023"
+        ],
+        "DocumentFiscalPeriodFocus": [
+          "FY"
+        ],
+        "CurrentFiscalYearEndDate": [
+          "October 31"
+        ]
+      }
+    }
+  ],
+  "period_slots": [
+    {
+      "slot_id": "HPE-Q:2024-10-31",
+      "period": {
+        "key": "Q:2024-10-31",
+        "kind": "quarter",
+        "end": "2024-10-31",
+        "start": "2024-08-01",
+        "label": "Q4 2024",
+        "fiscal_identity": {
+          "fiscal_year": 2024,
+          "fiscal_quarter": 4,
+          "period_kind": "annual",
+          "accessions": [
+            "0001645590-24-000139"
+          ],
+          "basis": "sec_own_period_focus"
+        }
+      },
+      "own_period_filings": [
+        "0001645590-24-000139"
+      ],
+      "registered_originals": "cached_identity_hash_verified_not_indexed",
+      "source_observations": {
+        "revenue": {
+          "value": 8458000000.0,
+          "unit": "USD",
+          "concept": "Revenues",
+          "start": "2024-08-01",
+          "end": "2024-10-31",
+          "frame": null,
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": true,
+          "derived_from": "annual",
+          "derivation_sources": [
+            {
+              "concept": "Revenues",
+              "value": 30127000000.0,
+              "start": "2023-11-01",
+              "end": "2024-10-31",
+              "form": "10-K",
+              "filed": "2025-12-18",
+              "accession": "0001645590-25-000130",
+              "primary_doc": "hpe-20251031.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "Revenues",
+              "value": 6755000000.0,
+              "start": "2023-11-01",
+              "end": "2024-01-31",
+              "form": "10-Q",
+              "filed": "2025-03-07",
+              "accession": "0001645590-25-000039",
+              "primary_doc": "hpe-20250131.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "Revenues",
+              "value": 7204000000.0,
+              "start": "2024-02-01",
+              "end": "2024-04-30",
+              "form": "10-Q",
+              "filed": "2025-06-04",
+              "accession": "0001645590-25-000068",
+              "primary_doc": "hpe-20250430.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "Revenues",
+              "value": 7710000000.0,
+              "start": "2024-05-01",
+              "end": "2024-07-31",
+              "form": "10-Q",
+              "filed": "2025-09-04",
+              "accession": "0001645590-25-000101",
+              "primary_doc": "hpe-20250731.htm",
+              "unit": "USD",
+              "derived": false
+            }
+          ]
+        },
+        "operating_income": {
+          "value": 693000000.0,
+          "unit": "USD",
+          "concept": "OperatingIncomeLoss",
+          "start": "2024-08-01",
+          "end": "2024-10-31",
+          "frame": null,
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": true,
+          "derived_from": "annual",
+          "derivation_sources": [
+            {
+              "concept": "OperatingIncomeLoss",
+              "value": 2190000000.0,
+              "start": "2023-11-01",
+              "end": "2024-10-31",
+              "form": "10-K",
+              "filed": "2025-12-18",
+              "accession": "0001645590-25-000130",
+              "primary_doc": "hpe-20251031.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "OperatingIncomeLoss",
+              "value": 525000000.0,
+              "start": "2023-11-01",
+              "end": "2024-01-31",
+              "form": "10-Q",
+              "filed": "2025-03-07",
+              "accession": "0001645590-25-000039",
+              "primary_doc": "hpe-20250131.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "OperatingIncomeLoss",
+              "value": 425000000.0,
+              "start": "2024-02-01",
+              "end": "2024-04-30",
+              "form": "10-Q",
+              "filed": "2025-06-04",
+              "accession": "0001645590-25-000068",
+              "primary_doc": "hpe-20250430.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "OperatingIncomeLoss",
+              "value": 547000000.0,
+              "start": "2024-05-01",
+              "end": "2024-07-31",
+              "form": "10-Q",
+              "filed": "2025-09-04",
+              "accession": "0001645590-25-000101",
+              "primary_doc": "hpe-20250731.htm",
+              "unit": "USD",
+              "derived": false
+            }
+          ]
+        },
+        "net_income": {
+          "value": 1366000000.0,
+          "unit": "USD",
+          "concept": "NetIncomeLoss",
+          "start": "2024-08-01",
+          "end": "2024-10-31",
+          "frame": null,
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": true,
+          "derived_from": "annual",
+          "derivation_sources": [
+            {
+              "concept": "NetIncomeLoss",
+              "value": 2579000000.0,
+              "start": "2023-11-01",
+              "end": "2024-10-31",
+              "form": "10-K",
+              "filed": "2025-12-18",
+              "accession": "0001645590-25-000130",
+              "primary_doc": "hpe-20251031.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "NetIncomeLoss",
+              "value": 387000000.0,
+              "start": "2023-11-01",
+              "end": "2024-01-31",
+              "form": "10-Q",
+              "filed": "2025-03-07",
+              "accession": "0001645590-25-000039",
+              "primary_doc": "hpe-20250131.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "NetIncomeLoss",
+              "value": 314000000.0,
+              "start": "2024-02-01",
+              "end": "2024-04-30",
+              "form": "10-Q",
+              "filed": "2025-06-04",
+              "accession": "0001645590-25-000068",
+              "primary_doc": "hpe-20250430.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "NetIncomeLoss",
+              "value": 512000000.0,
+              "start": "2024-05-01",
+              "end": "2024-07-31",
+              "form": "10-Q",
+              "filed": "2025-09-04",
+              "accession": "0001645590-25-000101",
+              "primary_doc": "hpe-20250731.htm",
+              "unit": "USD",
+              "derived": false
+            }
+          ]
+        },
+        "operating_cash_flow": {
+          "value": 2030000000.0,
+          "unit": "USD",
+          "concept": "NetCashProvidedByUsedInOperatingActivities",
+          "start": "2024-08-01",
+          "end": "2024-10-31",
+          "frame": null,
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": true,
+          "derived_from": "annual",
+          "derivation_sources": [
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": 4341000000.0,
+              "start": "2023-11-01",
+              "end": "2024-10-31",
+              "form": "10-K",
+              "filed": "2025-12-18",
+              "accession": "0001645590-25-000130",
+              "primary_doc": "hpe-20251031.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": 64000000.0,
+              "start": "2023-11-01",
+              "end": "2024-01-31",
+              "form": "10-Q",
+              "filed": "2025-03-07",
+              "accession": "0001645590-25-000039",
+              "primary_doc": "hpe-20250131.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": 1093000000.0,
+              "start": "2024-02-01",
+              "end": "2024-04-30",
+              "form": "10-Q",
+              "filed": "2025-06-04",
+              "accession": "0001645590-25-000068",
+              "primary_doc": "hpe-20250430.htm",
+              "unit": "USD",
+              "derived": true,
+              "derived_from": "year_to_date",
+              "derivation_sources": [
+                {
+                  "concept": "NetCashProvidedByUsedInOperatingActivities",
+                  "value": 1157000000.0,
+                  "start": "2023-11-01",
+                  "end": "2024-04-30",
+                  "form": "10-Q",
+                  "filed": "2025-06-04",
+                  "accession": "0001645590-25-000068",
+                  "primary_doc": "hpe-20250430.htm",
+                  "unit": "USD",
+                  "derived": false
+                },
+                {
+                  "concept": "NetCashProvidedByUsedInOperatingActivities",
+                  "value": 64000000.0,
+                  "start": "2023-11-01",
+                  "end": "2024-01-31",
+                  "form": "10-Q",
+                  "filed": "2025-03-07",
+                  "accession": "0001645590-25-000039",
+                  "primary_doc": "hpe-20250131.htm",
+                  "unit": "USD",
+                  "derived": false
+                }
+              ]
+            },
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": 1154000000.0,
+              "start": "2024-05-01",
+              "end": "2024-07-31",
+              "form": "10-Q",
+              "filed": "2025-09-04",
+              "accession": "0001645590-25-000101",
+              "primary_doc": "hpe-20250731.htm",
+              "unit": "USD",
+              "derived": true,
+              "derived_from": "year_to_date",
+              "derivation_sources": [
+                {
+                  "concept": "NetCashProvidedByUsedInOperatingActivities",
+                  "value": 2311000000.0,
+                  "start": "2023-11-01",
+                  "end": "2024-07-31",
+                  "form": "10-Q",
+                  "filed": "2025-09-04",
+                  "accession": "0001645590-25-000101",
+                  "primary_doc": "hpe-20250731.htm",
+                  "unit": "USD",
+                  "derived": false
+                },
+                {
+                  "concept": "NetCashProvidedByUsedInOperatingActivities",
+                  "value": 1157000000.0,
+                  "start": "2023-11-01",
+                  "end": "2024-04-30",
+                  "form": "10-Q",
+                  "filed": "2025-06-04",
+                  "accession": "0001645590-25-000068",
+                  "primary_doc": "hpe-20250430.htm",
+                  "unit": "USD",
+                  "derived": false
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "quarterly_revenue_status": "derived_annual_minus_three_quarters",
+      "historical_as_of_status": "not_evaluated_latest_canonical_observations_include_later_comparative_filings",
+      "missing_or_unassessed": [
+        "No indexed prose for this issuer",
+        "No independent complete financial-line review",
+        "No product or human task execution",
+        "Direct quarterly revenue observation absent from selected structured facts; original Q4 earnings exhibit availability unassessed"
+      ]
+    },
+    {
+      "slot_id": "HPE-Q:2025-01-31",
+      "period": {
+        "key": "Q:2025-01-31",
+        "kind": "quarter",
+        "end": "2025-01-31",
+        "start": "2024-11-01",
+        "label": "Q1 2025",
+        "fiscal_identity": {
+          "fiscal_year": 2025,
+          "fiscal_quarter": 1,
+          "period_kind": "quarter",
+          "accessions": [
+            "0001645590-25-000039"
+          ],
+          "basis": "sec_own_period_focus"
+        }
+      },
+      "own_period_filings": [
+        "0001645590-25-000039"
+      ],
+      "registered_originals": "cached_identity_hash_verified_not_indexed",
+      "source_observations": {
+        "revenue": {
+          "value": 7854000000.0,
+          "unit": "USD",
+          "concept": "Revenues",
+          "start": "2024-11-01",
+          "end": "2025-01-31",
+          "frame": "CY2024Q4",
+          "form": "10-Q",
+          "filed": "2026-03-10",
+          "accession": "0001645590-26-000032",
+          "primary_doc": "hpe-20260131.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_income": {
+          "value": 433000000.0,
+          "unit": "USD",
+          "concept": "OperatingIncomeLoss",
+          "start": "2024-11-01",
+          "end": "2025-01-31",
+          "frame": "CY2024Q4",
+          "form": "10-Q",
+          "filed": "2026-03-10",
+          "accession": "0001645590-26-000032",
+          "primary_doc": "hpe-20260131.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "net_income": {
+          "value": 627000000.0,
+          "unit": "USD",
+          "concept": "NetIncomeLoss",
+          "start": "2024-11-01",
+          "end": "2025-01-31",
+          "frame": "CY2024Q4",
+          "form": "10-Q",
+          "filed": "2026-03-10",
+          "accession": "0001645590-26-000032",
+          "primary_doc": "hpe-20260131.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_cash_flow": {
+          "value": -390000000.0,
+          "unit": "USD",
+          "concept": "NetCashProvidedByUsedInOperatingActivities",
+          "start": "2024-11-01",
+          "end": "2025-01-31",
+          "frame": "CY2024Q4",
+          "form": "10-Q",
+          "filed": "2026-03-10",
+          "accession": "0001645590-26-000032",
+          "primary_doc": "hpe-20260131.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        }
+      },
+      "quarterly_revenue_status": "direct_filed_quarter",
+      "historical_as_of_status": "not_evaluated_latest_canonical_observations_include_later_comparative_filings",
+      "missing_or_unassessed": [
+        "No indexed prose for this issuer",
+        "No independent complete financial-line review",
+        "No product or human task execution"
+      ]
+    },
+    {
+      "slot_id": "HPE-Q:2025-04-30",
+      "period": {
+        "key": "Q:2025-04-30",
+        "kind": "quarter",
+        "end": "2025-04-30",
+        "start": "2025-02-01",
+        "label": "Q2 2025",
+        "fiscal_identity": {
+          "fiscal_year": 2025,
+          "fiscal_quarter": 2,
+          "period_kind": "quarter",
+          "accessions": [
+            "0001645590-25-000068"
+          ],
+          "basis": "sec_own_period_focus"
+        }
+      },
+      "own_period_filings": [
+        "0001645590-25-000068"
+      ],
+      "registered_originals": "cached_identity_hash_verified_not_indexed",
+      "source_observations": {
+        "revenue": {
+          "value": 7627000000.0,
+          "unit": "USD",
+          "concept": "Revenues",
+          "start": "2025-02-01",
+          "end": "2025-04-30",
+          "frame": "CY2025Q1",
+          "form": "10-Q",
+          "filed": "2026-06-02",
+          "accession": "0001645590-26-000055",
+          "primary_doc": "hpe-20260430.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_income": {
+          "value": -1109000000.0,
+          "unit": "USD",
+          "concept": "OperatingIncomeLoss",
+          "start": "2025-02-01",
+          "end": "2025-04-30",
+          "frame": "CY2025Q1",
+          "form": "10-Q",
+          "filed": "2026-06-02",
+          "accession": "0001645590-26-000055",
+          "primary_doc": "hpe-20260430.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "net_income": {
+          "value": -1050000000.0,
+          "unit": "USD",
+          "concept": "NetIncomeLoss",
+          "start": "2025-02-01",
+          "end": "2025-04-30",
+          "frame": "CY2025Q1",
+          "form": "10-Q",
+          "filed": "2026-06-02",
+          "accession": "0001645590-26-000055",
+          "primary_doc": "hpe-20260430.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_cash_flow": {
+          "value": -461000000.0,
+          "unit": "USD",
+          "concept": "NetCashProvidedByUsedInOperatingActivities",
+          "start": "2025-02-01",
+          "end": "2025-04-30",
+          "frame": null,
+          "form": "10-Q",
+          "filed": "2026-06-02",
+          "accession": "0001645590-26-000055",
+          "primary_doc": "hpe-20260430.htm",
+          "derived": true,
+          "derived_from": "year_to_date",
+          "derivation_sources": [
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": -851000000.0,
+              "start": "2024-11-01",
+              "end": "2025-04-30",
+              "form": "10-Q",
+              "filed": "2026-06-02",
+              "accession": "0001645590-26-000055",
+              "primary_doc": "hpe-20260430.htm"
+            },
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": -390000000.0,
+              "start": "2024-11-01",
+              "end": "2025-01-31",
+              "form": "10-Q",
+              "filed": "2026-03-10",
+              "accession": "0001645590-26-000032",
+              "primary_doc": "hpe-20260131.htm"
+            }
+          ]
+        }
+      },
+      "quarterly_revenue_status": "direct_filed_quarter",
+      "historical_as_of_status": "not_evaluated_latest_canonical_observations_include_later_comparative_filings",
+      "missing_or_unassessed": [
+        "No indexed prose for this issuer",
+        "No independent complete financial-line review",
+        "No product or human task execution"
+      ]
+    },
+    {
+      "slot_id": "HPE-Q:2025-07-31",
+      "period": {
+        "key": "Q:2025-07-31",
+        "kind": "quarter",
+        "end": "2025-07-31",
+        "start": "2025-05-01",
+        "label": "Q3 2025",
+        "fiscal_identity": {
+          "fiscal_year": 2025,
+          "fiscal_quarter": 3,
+          "period_kind": "quarter",
+          "accessions": [
+            "0001645590-25-000101"
+          ],
+          "basis": "sec_own_period_focus"
+        }
+      },
+      "own_period_filings": [
+        "0001645590-25-000101"
+      ],
+      "registered_originals": "cached_identity_hash_verified_not_indexed",
+      "source_observations": {
+        "revenue": {
+          "value": 9136000000.0,
+          "unit": "USD",
+          "concept": "Revenues",
+          "start": "2025-05-01",
+          "end": "2025-07-31",
+          "frame": "CY2025Q2",
+          "form": "10-Q",
+          "filed": "2026-09-03",
+          "accession": "0001645590-26-000080",
+          "primary_doc": "hpe-20260731.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_income": {
+          "value": 247000000.0,
+          "unit": "USD",
+          "concept": "OperatingIncomeLoss",
+          "start": "2025-05-01",
+          "end": "2025-07-31",
+          "frame": "CY2025Q2",
+          "form": "10-Q",
+          "filed": "2026-09-03",
+          "accession": "0001645590-26-000080",
+          "primary_doc": "hpe-20260731.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "net_income": {
+          "value": 305000000.0,
+          "unit": "USD",
+          "concept": "NetIncomeLoss",
+          "start": "2025-05-01",
+          "end": "2025-07-31",
+          "frame": "CY2025Q2",
+          "form": "10-Q",
+          "filed": "2026-09-03",
+          "accession": "0001645590-26-000080",
+          "primary_doc": "hpe-20260731.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_cash_flow": {
+          "value": 1305000000.0,
+          "unit": "USD",
+          "concept": "NetCashProvidedByUsedInOperatingActivities",
+          "start": "2025-05-01",
+          "end": "2025-07-31",
+          "frame": null,
+          "form": "10-Q",
+          "filed": "2026-09-03",
+          "accession": "0001645590-26-000080",
+          "primary_doc": "hpe-20260731.htm",
+          "derived": true,
+          "derived_from": "year_to_date",
+          "derivation_sources": [
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": 454000000.0,
+              "start": "2024-11-01",
+              "end": "2025-07-31",
+              "form": "10-Q",
+              "filed": "2026-09-03",
+              "accession": "0001645590-26-000080",
+              "primary_doc": "hpe-20260731.htm"
+            },
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": -851000000.0,
+              "start": "2024-11-01",
+              "end": "2025-04-30",
+              "form": "10-Q",
+              "filed": "2026-06-02",
+              "accession": "0001645590-26-000055",
+              "primary_doc": "hpe-20260430.htm"
+            }
+          ]
+        }
+      },
+      "quarterly_revenue_status": "direct_filed_quarter",
+      "historical_as_of_status": "not_evaluated_latest_canonical_observations_include_later_comparative_filings",
+      "missing_or_unassessed": [
+        "No indexed prose for this issuer",
+        "No independent complete financial-line review",
+        "No product or human task execution"
+      ]
+    },
+    {
+      "slot_id": "HPE-Q:2025-10-31",
+      "period": {
+        "key": "Q:2025-10-31",
+        "kind": "quarter",
+        "end": "2025-10-31",
+        "start": "2025-08-01",
+        "label": "Q4 2025",
+        "fiscal_identity": {
+          "fiscal_year": 2025,
+          "fiscal_quarter": 4,
+          "period_kind": "annual",
+          "accessions": [
+            "0001645590-25-000130"
+          ],
+          "basis": "sec_own_period_focus"
+        }
+      },
+      "own_period_filings": [
+        "0001645590-25-000130"
+      ],
+      "registered_originals": "cached_identity_hash_verified_not_indexed",
+      "source_observations": {
+        "revenue": {
+          "value": 9679000000.0,
+          "unit": "USD",
+          "concept": "Revenues",
+          "start": "2025-08-01",
+          "end": "2025-10-31",
+          "frame": null,
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": true,
+          "derived_from": "annual",
+          "derivation_sources": [
+            {
+              "concept": "Revenues",
+              "value": 34296000000.0,
+              "start": "2024-11-01",
+              "end": "2025-10-31",
+              "form": "10-K",
+              "filed": "2025-12-18",
+              "accession": "0001645590-25-000130",
+              "primary_doc": "hpe-20251031.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "Revenues",
+              "value": 7854000000.0,
+              "start": "2024-11-01",
+              "end": "2025-01-31",
+              "form": "10-Q",
+              "filed": "2026-03-10",
+              "accession": "0001645590-26-000032",
+              "primary_doc": "hpe-20260131.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "Revenues",
+              "value": 7627000000.0,
+              "start": "2025-02-01",
+              "end": "2025-04-30",
+              "form": "10-Q",
+              "filed": "2026-06-02",
+              "accession": "0001645590-26-000055",
+              "primary_doc": "hpe-20260430.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "Revenues",
+              "value": 9136000000.0,
+              "start": "2025-05-01",
+              "end": "2025-07-31",
+              "form": "10-Q",
+              "filed": "2026-09-03",
+              "accession": "0001645590-26-000080",
+              "primary_doc": "hpe-20260731.htm",
+              "unit": "USD",
+              "derived": false
+            }
+          ]
+        },
+        "operating_income": {
+          "value": -8000000.0,
+          "unit": "USD",
+          "concept": "OperatingIncomeLoss",
+          "start": "2025-08-01",
+          "end": "2025-10-31",
+          "frame": null,
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": true,
+          "derived_from": "annual",
+          "derivation_sources": [
+            {
+              "concept": "OperatingIncomeLoss",
+              "value": -437000000.0,
+              "start": "2024-11-01",
+              "end": "2025-10-31",
+              "form": "10-K",
+              "filed": "2025-12-18",
+              "accession": "0001645590-25-000130",
+              "primary_doc": "hpe-20251031.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "OperatingIncomeLoss",
+              "value": 433000000.0,
+              "start": "2024-11-01",
+              "end": "2025-01-31",
+              "form": "10-Q",
+              "filed": "2026-03-10",
+              "accession": "0001645590-26-000032",
+              "primary_doc": "hpe-20260131.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "OperatingIncomeLoss",
+              "value": -1109000000.0,
+              "start": "2025-02-01",
+              "end": "2025-04-30",
+              "form": "10-Q",
+              "filed": "2026-06-02",
+              "accession": "0001645590-26-000055",
+              "primary_doc": "hpe-20260430.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "OperatingIncomeLoss",
+              "value": 247000000.0,
+              "start": "2025-05-01",
+              "end": "2025-07-31",
+              "form": "10-Q",
+              "filed": "2026-09-03",
+              "accession": "0001645590-26-000080",
+              "primary_doc": "hpe-20260731.htm",
+              "unit": "USD",
+              "derived": false
+            }
+          ]
+        },
+        "net_income": {
+          "value": 175000000.0,
+          "unit": "USD",
+          "concept": "NetIncomeLoss",
+          "start": "2025-08-01",
+          "end": "2025-10-31",
+          "frame": null,
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": true,
+          "derived_from": "annual",
+          "derivation_sources": [
+            {
+              "concept": "NetIncomeLoss",
+              "value": 57000000.0,
+              "start": "2024-11-01",
+              "end": "2025-10-31",
+              "form": "10-K",
+              "filed": "2025-12-18",
+              "accession": "0001645590-25-000130",
+              "primary_doc": "hpe-20251031.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "NetIncomeLoss",
+              "value": 627000000.0,
+              "start": "2024-11-01",
+              "end": "2025-01-31",
+              "form": "10-Q",
+              "filed": "2026-03-10",
+              "accession": "0001645590-26-000032",
+              "primary_doc": "hpe-20260131.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "NetIncomeLoss",
+              "value": -1050000000.0,
+              "start": "2025-02-01",
+              "end": "2025-04-30",
+              "form": "10-Q",
+              "filed": "2026-06-02",
+              "accession": "0001645590-26-000055",
+              "primary_doc": "hpe-20260430.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "NetIncomeLoss",
+              "value": 305000000.0,
+              "start": "2025-05-01",
+              "end": "2025-07-31",
+              "form": "10-Q",
+              "filed": "2026-09-03",
+              "accession": "0001645590-26-000080",
+              "primary_doc": "hpe-20260731.htm",
+              "unit": "USD",
+              "derived": false
+            }
+          ]
+        },
+        "operating_cash_flow": {
+          "value": 2465000000.0,
+          "unit": "USD",
+          "concept": "NetCashProvidedByUsedInOperatingActivities",
+          "start": "2025-08-01",
+          "end": "2025-10-31",
+          "frame": null,
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": true,
+          "derived_from": "annual",
+          "derivation_sources": [
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": 2919000000.0,
+              "start": "2024-11-01",
+              "end": "2025-10-31",
+              "form": "10-K",
+              "filed": "2025-12-18",
+              "accession": "0001645590-25-000130",
+              "primary_doc": "hpe-20251031.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": -390000000.0,
+              "start": "2024-11-01",
+              "end": "2025-01-31",
+              "form": "10-Q",
+              "filed": "2026-03-10",
+              "accession": "0001645590-26-000032",
+              "primary_doc": "hpe-20260131.htm",
+              "unit": "USD",
+              "derived": false
+            },
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": -461000000.0,
+              "start": "2025-02-01",
+              "end": "2025-04-30",
+              "form": "10-Q",
+              "filed": "2026-06-02",
+              "accession": "0001645590-26-000055",
+              "primary_doc": "hpe-20260430.htm",
+              "unit": "USD",
+              "derived": true,
+              "derived_from": "year_to_date",
+              "derivation_sources": [
+                {
+                  "concept": "NetCashProvidedByUsedInOperatingActivities",
+                  "value": -851000000.0,
+                  "start": "2024-11-01",
+                  "end": "2025-04-30",
+                  "form": "10-Q",
+                  "filed": "2026-06-02",
+                  "accession": "0001645590-26-000055",
+                  "primary_doc": "hpe-20260430.htm",
+                  "unit": "USD",
+                  "derived": false
+                },
+                {
+                  "concept": "NetCashProvidedByUsedInOperatingActivities",
+                  "value": -390000000.0,
+                  "start": "2024-11-01",
+                  "end": "2025-01-31",
+                  "form": "10-Q",
+                  "filed": "2026-03-10",
+                  "accession": "0001645590-26-000032",
+                  "primary_doc": "hpe-20260131.htm",
+                  "unit": "USD",
+                  "derived": false
+                }
+              ]
+            },
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": 1305000000.0,
+              "start": "2025-05-01",
+              "end": "2025-07-31",
+              "form": "10-Q",
+              "filed": "2026-09-03",
+              "accession": "0001645590-26-000080",
+              "primary_doc": "hpe-20260731.htm",
+              "unit": "USD",
+              "derived": true,
+              "derived_from": "year_to_date",
+              "derivation_sources": [
+                {
+                  "concept": "NetCashProvidedByUsedInOperatingActivities",
+                  "value": 454000000.0,
+                  "start": "2024-11-01",
+                  "end": "2025-07-31",
+                  "form": "10-Q",
+                  "filed": "2026-09-03",
+                  "accession": "0001645590-26-000080",
+                  "primary_doc": "hpe-20260731.htm",
+                  "unit": "USD",
+                  "derived": false
+                },
+                {
+                  "concept": "NetCashProvidedByUsedInOperatingActivities",
+                  "value": -851000000.0,
+                  "start": "2024-11-01",
+                  "end": "2025-04-30",
+                  "form": "10-Q",
+                  "filed": "2026-06-02",
+                  "accession": "0001645590-26-000055",
+                  "primary_doc": "hpe-20260430.htm",
+                  "unit": "USD",
+                  "derived": false
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "quarterly_revenue_status": "derived_annual_minus_three_quarters",
+      "historical_as_of_status": "not_evaluated_latest_canonical_observations_include_later_comparative_filings",
+      "missing_or_unassessed": [
+        "No indexed prose for this issuer",
+        "No independent complete financial-line review",
+        "No product or human task execution",
+        "Direct quarterly revenue observation absent from selected structured facts; original Q4 earnings exhibit availability unassessed"
+      ]
+    },
+    {
+      "slot_id": "HPE-Q:2026-01-31",
+      "period": {
+        "key": "Q:2026-01-31",
+        "kind": "quarter",
+        "end": "2026-01-31",
+        "start": "2025-11-01",
+        "label": "Q1 2026",
+        "fiscal_identity": {
+          "fiscal_year": 2026,
+          "fiscal_quarter": 1,
+          "period_kind": "quarter",
+          "accessions": [
+            "0001645590-26-000032"
+          ],
+          "basis": "sec_own_period_focus"
+        }
+      },
+      "own_period_filings": [
+        "0001645590-26-000032"
+      ],
+      "registered_originals": "cached_identity_hash_verified_not_indexed",
+      "source_observations": {
+        "revenue": {
+          "value": 9301000000.0,
+          "unit": "USD",
+          "concept": "Revenues",
+          "start": "2025-11-01",
+          "end": "2026-01-31",
+          "frame": "CY2025Q4",
+          "form": "10-Q",
+          "filed": "2026-03-10",
+          "accession": "0001645590-26-000032",
+          "primary_doc": "hpe-20260131.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_income": {
+          "value": 470000000.0,
+          "unit": "USD",
+          "concept": "OperatingIncomeLoss",
+          "start": "2025-11-01",
+          "end": "2026-01-31",
+          "frame": "CY2025Q4",
+          "form": "10-Q",
+          "filed": "2026-03-10",
+          "accession": "0001645590-26-000032",
+          "primary_doc": "hpe-20260131.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "net_income": {
+          "value": 452000000.0,
+          "unit": "USD",
+          "concept": "NetIncomeLoss",
+          "start": "2025-11-01",
+          "end": "2026-01-31",
+          "frame": "CY2025Q4",
+          "form": "10-Q",
+          "filed": "2026-03-10",
+          "accession": "0001645590-26-000032",
+          "primary_doc": "hpe-20260131.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_cash_flow": {
+          "value": 1178000000.0,
+          "unit": "USD",
+          "concept": "NetCashProvidedByUsedInOperatingActivities",
+          "start": "2025-11-01",
+          "end": "2026-01-31",
+          "frame": "CY2025Q4",
+          "form": "10-Q",
+          "filed": "2026-03-10",
+          "accession": "0001645590-26-000032",
+          "primary_doc": "hpe-20260131.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        }
+      },
+      "quarterly_revenue_status": "direct_filed_quarter",
+      "historical_as_of_status": "not_evaluated_latest_canonical_observations_include_later_comparative_filings",
+      "missing_or_unassessed": [
+        "No indexed prose for this issuer",
+        "No independent complete financial-line review",
+        "No product or human task execution"
+      ]
+    },
+    {
+      "slot_id": "HPE-Q:2026-04-30",
+      "period": {
+        "key": "Q:2026-04-30",
+        "kind": "quarter",
+        "end": "2026-04-30",
+        "start": "2026-02-01",
+        "label": "Q2 2026",
+        "fiscal_identity": {
+          "fiscal_year": 2026,
+          "fiscal_quarter": 2,
+          "period_kind": "quarter",
+          "accessions": [
+            "0001645590-26-000055"
+          ],
+          "basis": "sec_own_period_focus"
+        }
+      },
+      "own_period_filings": [
+        "0001645590-26-000055"
+      ],
+      "registered_originals": "cached_identity_hash_verified_not_indexed",
+      "source_observations": {
+        "revenue": {
+          "value": 10678000000.0,
+          "unit": "USD",
+          "concept": "Revenues",
+          "start": "2026-02-01",
+          "end": "2026-04-30",
+          "frame": "CY2026Q1",
+          "form": "10-Q",
+          "filed": "2026-06-02",
+          "accession": "0001645590-26-000055",
+          "primary_doc": "hpe-20260430.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_income": {
+          "value": 747000000.0,
+          "unit": "USD",
+          "concept": "OperatingIncomeLoss",
+          "start": "2026-02-01",
+          "end": "2026-04-30",
+          "frame": "CY2026Q1",
+          "form": "10-Q",
+          "filed": "2026-06-02",
+          "accession": "0001645590-26-000055",
+          "primary_doc": "hpe-20260430.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "net_income": {
+          "value": 624000000.0,
+          "unit": "USD",
+          "concept": "NetIncomeLoss",
+          "start": "2026-02-01",
+          "end": "2026-04-30",
+          "frame": "CY2026Q1",
+          "form": "10-Q",
+          "filed": "2026-06-02",
+          "accession": "0001645590-26-000055",
+          "primary_doc": "hpe-20260430.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_cash_flow": {
+          "value": 1410000000.0,
+          "unit": "USD",
+          "concept": "NetCashProvidedByUsedInOperatingActivities",
+          "start": "2026-02-01",
+          "end": "2026-04-30",
+          "frame": null,
+          "form": "10-Q",
+          "filed": "2026-06-02",
+          "accession": "0001645590-26-000055",
+          "primary_doc": "hpe-20260430.htm",
+          "derived": true,
+          "derived_from": "year_to_date",
+          "derivation_sources": [
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": 2588000000.0,
+              "start": "2025-11-01",
+              "end": "2026-04-30",
+              "form": "10-Q",
+              "filed": "2026-06-02",
+              "accession": "0001645590-26-000055",
+              "primary_doc": "hpe-20260430.htm"
+            },
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": 1178000000.0,
+              "start": "2025-11-01",
+              "end": "2026-01-31",
+              "form": "10-Q",
+              "filed": "2026-03-10",
+              "accession": "0001645590-26-000032",
+              "primary_doc": "hpe-20260131.htm"
+            }
+          ]
+        }
+      },
+      "quarterly_revenue_status": "direct_filed_quarter",
+      "historical_as_of_status": "not_evaluated_latest_canonical_observations_include_later_comparative_filings",
+      "missing_or_unassessed": [
+        "No indexed prose for this issuer",
+        "No independent complete financial-line review",
+        "No product or human task execution"
+      ]
+    },
+    {
+      "slot_id": "HPE-Q:2026-07-31",
+      "period": {
+        "key": "Q:2026-07-31",
+        "kind": "quarter",
+        "end": "2026-07-31",
+        "start": "2026-05-01",
+        "label": "Q3 2026",
+        "fiscal_identity": {
+          "fiscal_year": 2026,
+          "fiscal_quarter": 3,
+          "period_kind": "quarter",
+          "accessions": [
+            "0001645590-26-000080"
+          ],
+          "basis": "sec_own_period_focus"
+        }
+      },
+      "own_period_filings": [
+        "0001645590-26-000080"
+      ],
+      "registered_originals": "cached_identity_hash_verified_not_indexed",
+      "source_observations": {
+        "revenue": {
+          "value": 12213000000.0,
+          "unit": "USD",
+          "concept": "Revenues",
+          "start": "2026-05-01",
+          "end": "2026-07-31",
+          "frame": "CY2026Q2",
+          "form": "10-Q",
+          "filed": "2026-09-03",
+          "accession": "0001645590-26-000080",
+          "primary_doc": "hpe-20260731.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_income": {
+          "value": 1393000000.0,
+          "unit": "USD",
+          "concept": "OperatingIncomeLoss",
+          "start": "2026-05-01",
+          "end": "2026-07-31",
+          "frame": "CY2026Q2",
+          "form": "10-Q",
+          "filed": "2026-09-03",
+          "accession": "0001645590-26-000080",
+          "primary_doc": "hpe-20260731.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "net_income": {
+          "value": 1540000000.0,
+          "unit": "USD",
+          "concept": "NetIncomeLoss",
+          "start": "2026-05-01",
+          "end": "2026-07-31",
+          "frame": "CY2026Q2",
+          "form": "10-Q",
+          "filed": "2026-09-03",
+          "accession": "0001645590-26-000080",
+          "primary_doc": "hpe-20260731.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_cash_flow": {
+          "value": 1641000000.0,
+          "unit": "USD",
+          "concept": "NetCashProvidedByUsedInOperatingActivities",
+          "start": "2026-05-01",
+          "end": "2026-07-31",
+          "frame": null,
+          "form": "10-Q",
+          "filed": "2026-09-03",
+          "accession": "0001645590-26-000080",
+          "primary_doc": "hpe-20260731.htm",
+          "derived": true,
+          "derived_from": "year_to_date",
+          "derivation_sources": [
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": 4229000000.0,
+              "start": "2025-11-01",
+              "end": "2026-07-31",
+              "form": "10-Q",
+              "filed": "2026-09-03",
+              "accession": "0001645590-26-000080",
+              "primary_doc": "hpe-20260731.htm"
+            },
+            {
+              "concept": "NetCashProvidedByUsedInOperatingActivities",
+              "value": 2588000000.0,
+              "start": "2025-11-01",
+              "end": "2026-04-30",
+              "form": "10-Q",
+              "filed": "2026-06-02",
+              "accession": "0001645590-26-000055",
+              "primary_doc": "hpe-20260430.htm"
+            }
+          ]
+        }
+      },
+      "quarterly_revenue_status": "direct_filed_quarter",
+      "historical_as_of_status": "not_evaluated_latest_canonical_observations_include_later_comparative_filings",
+      "missing_or_unassessed": [
+        "No indexed prose for this issuer",
+        "No independent complete financial-line review",
+        "No product or human task execution"
+      ]
+    },
+    {
+      "slot_id": "HPE-FY:2023-10-31",
+      "period": {
+        "key": "FY:2023-10-31",
+        "kind": "annual",
+        "end": "2023-10-31",
+        "start": "2022-11-01",
+        "label": "FY2023",
+        "fiscal_identity": {
+          "fiscal_year": 2023,
+          "fiscal_quarter": 4,
+          "period_kind": "annual",
+          "accessions": [
+            "0001645590-23-000117"
+          ],
+          "basis": "sec_own_period_focus"
+        }
+      },
+      "own_period_filings": [
+        "0001645590-23-000117"
+      ],
+      "registered_originals": "cached_identity_hash_verified_not_indexed",
+      "source_observations": {
+        "revenue": {
+          "value": 29135000000.0,
+          "unit": "USD",
+          "concept": "Revenues",
+          "start": "2022-11-01",
+          "end": "2023-10-31",
+          "frame": "CY2023",
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_income": {
+          "value": 2089000000.0,
+          "unit": "USD",
+          "concept": "OperatingIncomeLoss",
+          "start": "2022-11-01",
+          "end": "2023-10-31",
+          "frame": "CY2023",
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "net_income": {
+          "value": 2025000000.0,
+          "unit": "USD",
+          "concept": "NetIncomeLoss",
+          "start": "2022-11-01",
+          "end": "2023-10-31",
+          "frame": "CY2023",
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_cash_flow": {
+          "value": 4428000000.0,
+          "unit": "USD",
+          "concept": "NetCashProvidedByUsedInOperatingActivities",
+          "start": "2022-11-01",
+          "end": "2023-10-31",
+          "frame": "CY2023",
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        }
+      },
+      "quarterly_revenue_status": "not_applicable_annual",
+      "historical_as_of_status": "not_evaluated_latest_canonical_observations_include_later_comparative_filings",
+      "missing_or_unassessed": [
+        "No indexed prose for this issuer",
+        "No independent complete financial-line review",
+        "No product or human task execution"
+      ]
+    },
+    {
+      "slot_id": "HPE-FY:2024-10-31",
+      "period": {
+        "key": "FY:2024-10-31",
+        "kind": "annual",
+        "end": "2024-10-31",
+        "start": "2023-11-01",
+        "label": "FY2024",
+        "fiscal_identity": {
+          "fiscal_year": 2024,
+          "fiscal_quarter": 4,
+          "period_kind": "annual",
+          "accessions": [
+            "0001645590-24-000139"
+          ],
+          "basis": "sec_own_period_focus"
+        }
+      },
+      "own_period_filings": [
+        "0001645590-24-000139"
+      ],
+      "registered_originals": "cached_identity_hash_verified_not_indexed",
+      "source_observations": {
+        "revenue": {
+          "value": 30127000000.0,
+          "unit": "USD",
+          "concept": "Revenues",
+          "start": "2023-11-01",
+          "end": "2024-10-31",
+          "frame": "CY2024",
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_income": {
+          "value": 2190000000.0,
+          "unit": "USD",
+          "concept": "OperatingIncomeLoss",
+          "start": "2023-11-01",
+          "end": "2024-10-31",
+          "frame": "CY2024",
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "net_income": {
+          "value": 2579000000.0,
+          "unit": "USD",
+          "concept": "NetIncomeLoss",
+          "start": "2023-11-01",
+          "end": "2024-10-31",
+          "frame": "CY2024",
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_cash_flow": {
+          "value": 4341000000.0,
+          "unit": "USD",
+          "concept": "NetCashProvidedByUsedInOperatingActivities",
+          "start": "2023-11-01",
+          "end": "2024-10-31",
+          "frame": "CY2024",
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        }
+      },
+      "quarterly_revenue_status": "not_applicable_annual",
+      "historical_as_of_status": "not_evaluated_latest_canonical_observations_include_later_comparative_filings",
+      "missing_or_unassessed": [
+        "No indexed prose for this issuer",
+        "No independent complete financial-line review",
+        "No product or human task execution"
+      ]
+    },
+    {
+      "slot_id": "HPE-FY:2025-10-31",
+      "period": {
+        "key": "FY:2025-10-31",
+        "kind": "annual",
+        "end": "2025-10-31",
+        "start": "2024-11-01",
+        "label": "FY2025",
+        "fiscal_identity": {
+          "fiscal_year": 2025,
+          "fiscal_quarter": 4,
+          "period_kind": "annual",
+          "accessions": [
+            "0001645590-25-000130"
+          ],
+          "basis": "sec_own_period_focus"
+        }
+      },
+      "own_period_filings": [
+        "0001645590-25-000130"
+      ],
+      "registered_originals": "cached_identity_hash_verified_not_indexed",
+      "source_observations": {
+        "revenue": {
+          "value": 34296000000.0,
+          "unit": "USD",
+          "concept": "Revenues",
+          "start": "2024-11-01",
+          "end": "2025-10-31",
+          "frame": "CY2025",
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_income": {
+          "value": -437000000.0,
+          "unit": "USD",
+          "concept": "OperatingIncomeLoss",
+          "start": "2024-11-01",
+          "end": "2025-10-31",
+          "frame": "CY2025",
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "net_income": {
+          "value": 57000000.0,
+          "unit": "USD",
+          "concept": "NetIncomeLoss",
+          "start": "2024-11-01",
+          "end": "2025-10-31",
+          "frame": "CY2025",
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        },
+        "operating_cash_flow": {
+          "value": 2919000000.0,
+          "unit": "USD",
+          "concept": "NetCashProvidedByUsedInOperatingActivities",
+          "start": "2024-11-01",
+          "end": "2025-10-31",
+          "frame": "CY2025",
+          "form": "10-K",
+          "filed": "2025-12-18",
+          "accession": "0001645590-25-000130",
+          "primary_doc": "hpe-20251031.htm",
+          "derived": false,
+          "derived_from": null,
+          "derivation_sources": []
+        }
+      },
+      "quarterly_revenue_status": "not_applicable_annual",
+      "historical_as_of_status": "not_evaluated_latest_canonical_observations_include_later_comparative_filings",
+      "missing_or_unassessed": [
+        "No indexed prose for this issuer",
+        "No independent complete financial-line review",
+        "No product or human task execution"
+      ]
+    }
+  ],
+  "statement_coverage_counts": {
+    "income": {
+      "periods": 11,
+      "non_null_cells": 138,
+      "null_cells": 93
+    },
+    "balance": {
+      "periods": 11,
+      "non_null_cells": 201,
+      "null_cells": 52
+    },
+    "cash_flow": {
+      "periods": 11,
+      "non_null_cells": 185,
+      "null_cells": 145
+    }
+  },
+  "direct_observed_quarter_boundary": "Eight quarter slots contain six directly filed revenue/operating-income observations and two annual-derived Q4 observations; not eight directly observed quarters. Quarterly operating cash flow contains two direct Q1s, four YTD differences, two annual-derived Q4s.",
+  "central_fact_checks": [
+    {
+      "concept": "Revenues",
+      "value": 12213000000,
+      "unit": "USD",
+      "printed_value": 12213,
+      "printed_unit": "USD million",
+      "start": "2026-05-01",
+      "end": "2026-07-31",
+      "accession": "0001645590-26-000080",
+      "element_id": "f-45",
+      "context_id": "c-13",
+      "database_fact_id": 12378591,
+      "checks": [
+        "cached_companyfacts_exact_accession_value_duration",
+        "cached_inline_nondimensional_owner_context_scale_currency",
+        "current_read_only_database_fact"
+      ]
+    },
+    {
+      "concept": "Revenues",
+      "value": 9136000000,
+      "unit": "USD",
+      "printed_value": 9136,
+      "printed_unit": "USD million",
+      "start": "2025-05-01",
+      "end": "2025-07-31",
+      "accession": "0001645590-26-000080",
+      "element_id": "f-46",
+      "context_id": "c-14",
+      "database_fact_id": 12378585,
+      "checks": [
+        "cached_companyfacts_exact_accession_value_duration",
+        "cached_inline_nondimensional_owner_context_scale_currency",
+        "current_read_only_database_fact"
+      ]
+    },
+    {
+      "concept": "OperatingIncomeLoss",
+      "value": 1393000000,
+      "unit": "USD",
+      "printed_value": 1393,
+      "printed_unit": "USD million",
+      "start": "2026-05-01",
+      "end": "2026-07-31",
+      "accession": "0001645590-26-000080",
+      "element_id": "f-85",
+      "context_id": "c-13",
+      "database_fact_id": 12372020,
+      "checks": [
+        "cached_companyfacts_exact_accession_value_duration",
+        "cached_inline_nondimensional_owner_context_scale_currency",
+        "current_read_only_database_fact"
+      ]
+    },
+    {
+      "concept": "OperatingIncomeLoss",
+      "value": 247000000,
+      "unit": "USD",
+      "printed_value": 247,
+      "printed_unit": "USD million",
+      "start": "2025-05-01",
+      "end": "2025-07-31",
+      "accession": "0001645590-26-000080",
+      "element_id": "f-86",
+      "context_id": "c-14",
+      "database_fact_id": 12372014,
+      "checks": [
+        "cached_companyfacts_exact_accession_value_duration",
+        "cached_inline_nondimensional_owner_context_scale_currency",
+        "current_read_only_database_fact"
+      ]
+    },
+    {
+      "concept": "NetIncomeLoss",
+      "value": 1540000000,
+      "unit": "USD",
+      "printed_value": 1540,
+      "printed_unit": "USD million",
+      "start": "2026-05-01",
+      "end": "2026-07-31",
+      "accession": "0001645590-26-000080",
+      "element_id": "f-141",
+      "context_id": "c-13",
+      "database_fact_id": 12371329,
+      "checks": [
+        "cached_companyfacts_exact_accession_value_duration",
+        "cached_inline_nondimensional_owner_context_scale_currency",
+        "current_read_only_database_fact"
+      ]
+    },
+    {
+      "concept": "NetIncomeLoss",
+      "value": 305000000,
+      "unit": "USD",
+      "printed_value": 305,
+      "printed_unit": "USD million",
+      "start": "2025-05-01",
+      "end": "2025-07-31",
+      "accession": "0001645590-26-000080",
+      "element_id": "f-142",
+      "context_id": "c-14",
+      "database_fact_id": 12371323,
+      "checks": [
+        "cached_companyfacts_exact_accession_value_duration",
+        "cached_inline_nondimensional_owner_context_scale_currency",
+        "current_read_only_database_fact"
+      ]
+    }
+  ],
+  "source_anchors": [
+    {
+      "id": "HPE-Q3-GAAP-TABLE",
+      "accession": "0001645590-26-000080",
+      "section": "PI-2",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/hpe-20260731.htm",
+      "source_sha256": "b7b3c51586a132ea9a80a1e0240395eeb64c9584cbd4b0f6b4f376380a7d0bb7",
+      "normalized_text_sha256": "dc5502d60e988726c66e81cb66feb06caaf2b17d46742eaa81fd7eef4b739072",
+      "offset_basis": "normalized_document_unicode_codepoints",
+      "start": 146237,
+      "end": 147740,
+      "text": "For the three months ended July 31, | For the three months ended July 31, | For the three months ended July 31, | For the three months ended July 31, | For the three months ended July 31, | For the three months ended July 31, | For the nine months ended July 31, | For the nine months ended July 31, | For the nine months ended July 31, | For the nine months ended July 31, | For the nine months ended July 31, | For the nine months ended July 31,\n2026 | 2026 | 2026 | 2025 | 2025 | 2025 | Change | Change | Change | 2026 | 2026 | 2026 | 2025 | 2025 | 2025 | Change | Change | Change\nDollars in millions, except per share amounts\nNet revenue | 12,213 | 9,136 | 33.7% | 33.7% | 33.7% | 32,192 | 24,617 | 30.8% | 30.8% | 30.8%\nGross profit | 4,899 | 2,672 | 83.3% | 83.3% | 83.3% | 12,139 | 7,136 | 70.1% | 70.1% | 70.1%\nGross profit margin | 40.1% | 29.2% | 10.9pts | 37.7% | 29.0% | 8.7pts\nEarnings (loss) from operations | 1,393 | 247 | 464.0% | 464.0% | 464.0% | 2,610 | (429) | 708.4% | 708.4% | 708.4%\nOperating profit margin | 11.4% | 2.7% | 8.7pts | 8.1% | (1.7)% | 9.8pts\nNet earnings (loss) attributable to HPE | 1,540 | 305 | 404.9% | 404.9% | 404.9% | 2,616 | (118) | N/M\nNet earnings (loss) attributable to common stockholders | 1,511 | 276 | 447.5% | 447.5% | 447.5% | 2,529 | (205) | N/M\nDiluted net earnings (loss) per share attributable to common stockholders (1) | 1.06 | 0.21 | $0.85 | 1.82 | (0.16) | $1.98\nCash flow provided by operations | 1,641 | 1,305 | $336 | 4,229 | 454 | $3,775"
+    },
+    {
+      "id": "HPE-Q3-GROWTH-EXPLANATION",
+      "accession": "0001645590-26-000080",
+      "section": "PI-2",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/hpe-20260731.htm",
+      "source_sha256": "b7b3c51586a132ea9a80a1e0240395eeb64c9584cbd4b0f6b4f376380a7d0bb7",
+      "normalized_text_sha256": "dc5502d60e988726c66e81cb66feb06caaf2b17d46742eaa81fd7eef4b739072",
+      "offset_basis": "normalized_document_unicode_codepoints",
+      "start": 144887,
+      "end": 145470,
+      "text": "Net revenue of $12.2 billion represented an increase of 33.7%, primarily due to an increase in the average selling price in the Cloud & AI segment, and higher revenue in the Networking segment from the Merger. The gross profit margin of 40.1% (or $4.9 billion) represents an increase of 10.9 percentage points from the prior-year period, primarily due to higher revenue in the Cloud & AI and Networking segments. The operating profit margin of 11.4% represents an increase of 8.7 percentage points from the prior-year period, primarily due to aforementioned gross margin improvement."
+    },
+    {
+      "id": "HPE-Q3-SEGMENT-REALIGNMENT",
+      "accession": "0001645590-26-000080",
+      "section": "PI-1",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/hpe-20260731.htm",
+      "source_sha256": "b7b3c51586a132ea9a80a1e0240395eeb64c9584cbd4b0f6b4f376380a7d0bb7",
+      "normalized_text_sha256": "dc5502d60e988726c66e81cb66feb06caaf2b17d46742eaa81fd7eef4b739072",
+      "offset_basis": "normalized_document_unicode_codepoints",
+      "start": 30148,
+      "end": 31111,
+      "text": "Effective November 1, 2025, HPE implemented an organizational change by (i) merging the Server, Hybrid Cloud, and Financial Services business segments into a new segment named Cloud & Artificial Intelligence (“AI”) and (ii) transferring the Telco and Instant On businesses from the Networking segment to the Corporate Investments and Other segment. As a result, the Company’s organizational structure consists of the following segments: (i) Cloud & AI; (ii) Networking; and (iii) Corporate Investments and Other. The Company has reflected these changes to its segment information retrospectively to the earliest period presented, which primarily resulted in the realignment of net revenue and operating profit for each of the segments as described above. These changes had no impact on HPE’s previously reported consolidated net revenue, net earnings, net earnings per share (“EPS”) or total assets. Refer to Note 2, “Segment Information” for further information."
+    },
+    {
+      "id": "HPE-Q3-JUNIPER-CONSOLIDATION",
+      "accession": "0001645590-26-000080",
+      "section": "PI-2",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/hpe-20260731.htm",
+      "source_sha256": "b7b3c51586a132ea9a80a1e0240395eeb64c9584cbd4b0f6b4f376380a7d0bb7",
+      "normalized_text_sha256": "dc5502d60e988726c66e81cb66feb06caaf2b17d46742eaa81fd7eef4b739072",
+      "offset_basis": "normalized_document_unicode_codepoints",
+      "start": 140363,
+      "end": 141117,
+      "text": "On July 2, 2025, we completed the Juniper Networks merger (the “Merger”). Under the terms of the Agreement and Plan of Merger, dated January 9, 2024, by and among Juniper Networks, HPE and Jasmine Acquisition Sub, Inc., a Delaware corporation and a wholly owned subsidiary of HPE (the “Merger Agreement”), HPE agreed to pay $40.00 per share of Juniper Networks common stock, issued and outstanding as of July 2, 2025, representing a cash consideration of approximately $13.4 billion. The results of operations of Juniper Networks are included in the Consolidated Financial Statements commencing on July 2, 2025. See Note 7, “Acquisitions and Dispositions” to the Condensed Consolidated Financial Statements in Item 1 of Part I for additional information."
+    },
+    {
+      "id": "HPE-Q3-FUTURE-SYNERGIES",
+      "accession": "0001645590-26-000080",
+      "section": "PI-2",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/hpe-20260731.htm",
+      "source_sha256": "b7b3c51586a132ea9a80a1e0240395eeb64c9584cbd4b0f6b4f376380a7d0bb7",
+      "normalized_text_sha256": "dc5502d60e988726c66e81cb66feb06caaf2b17d46742eaa81fd7eef4b739072",
+      "offset_basis": "normalized_document_unicode_codepoints",
+      "start": 144291,
+      "end": 144804,
+      "text": "In addition, the Company expects to achieve at least $600 million in cost savings from synergies by fiscal 2028, related to the integration of Juniper Networks. These synergies are expected to require approximately $800 million of investment, primarily tied to headcount, supply chain optimization, and portfolio rationalization. In connection with the integration of Juniper Networks, we incurred acquisition costs of $69 million and $300 million, for the three and nine months ended July 31, 2026, respectively."
+    },
+    {
+      "id": "HPE-Q3-MARGIN-EXPLANATION",
+      "accession": "0001645590-26-000080",
+      "section": "PI-2",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/hpe-20260731.htm",
+      "source_sha256": "b7b3c51586a132ea9a80a1e0240395eeb64c9584cbd4b0f6b4f376380a7d0bb7",
+      "normalized_text_sha256": "dc5502d60e988726c66e81cb66feb06caaf2b17d46742eaa81fd7eef4b739072",
+      "offset_basis": "normalized_document_unicode_codepoints",
+      "start": 157375,
+      "end": 157895,
+      "text": "For the three months ended July 31, 2026, the total gross profit margin of 40.1% represents an increase of 10.9 percentage points, as compared to the respective prior year period. For the nine months ended July 31, 2026, the total gross profit margin of 37.7% represents an increase of 8.7 percentage points, as compared to the respective prior year period. The increases were primarily due to the favorable mix of higher-margin revenues in the Cloud & AI and Networking segments and the acquisition of Juniper Networks."
+    },
+    {
+      "id": "HPE-Q3-SERVER-PRICE-CONTEXT",
+      "accession": "0001645590-26-000080",
+      "section": "PI-2",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/hpe-20260731.htm",
+      "source_sha256": "b7b3c51586a132ea9a80a1e0240395eeb64c9584cbd4b0f6b4f376380a7d0bb7",
+      "normalized_text_sha256": "dc5502d60e988726c66e81cb66feb06caaf2b17d46742eaa81fd7eef4b739072",
+      "offset_basis": "normalized_document_unicode_codepoints",
+      "start": 169848,
+      "end": 170203,
+      "text": "Cloud & AI segment net revenue increased by $1.8 billion, or 25.4%, primarily due to an increase in Server net revenue. Server net revenue increased by $1.8 billion, or 35.3%, predominantly due to an increase in the average selling price. The increase in average selling price was primarily driven by commodity price increases, especially memory and SSDs."
+    },
+    {
+      "id": "HPE-Q3-RISK-DEPENDENCY",
+      "accession": "0001645590-26-000080",
+      "section": "PII-1A",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/hpe-20260731.htm",
+      "source_sha256": "b7b3c51586a132ea9a80a1e0240395eeb64c9584cbd4b0f6b4f376380a7d0bb7",
+      "normalized_text_sha256": "dc5502d60e988726c66e81cb66feb06caaf2b17d46742eaa81fd7eef4b739072",
+      "offset_basis": "normalized_document_unicode_codepoints",
+      "start": 214753,
+      "end": 215238,
+      "text": "Our operations and financial results are subject to various risks and uncertainties, including those described in Part I, Item 1A, “Risk Factors” in our Annual Report on Form 10-K for the fiscal period ended October 31, 2025, and Part II, Item IA, “Risk Factors” in our Quarterly Report on Form 10-Q for the fiscal period ended April 30, 2026, which could adversely affect our business, financial condition, results of operations, cash flows, and the trading price of our common stock."
+    },
+    {
+      "id": "HPE-Q2-MODIFIED-RISKS",
+      "accession": "0001645590-26-000055",
+      "section": "PII-1A",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000055/hpe-20260430.htm",
+      "source_sha256": "176f77580fafbfb13cb62f1e15fa0bcf24d7d5b59a59fbd36b4f256386daf7ad",
+      "normalized_text_sha256": "266e5ea70be09aee78189d8922f775c0f445d19b7f970eae704f7c05ba2bd867",
+      "offset_basis": "normalized_document_unicode_codepoints",
+      "start": 213978,
+      "end": 214407,
+      "text": "Our operations and financial results are subject to various risks and uncertainties, including those described in Part I, Item 1A, “Risk Factors” in our Annual Report on Form 10-K for the fiscal period ended October 31, 2025, which could adversely affect our business, financial condition, results of operations, cash flows, and the trading price of our common stock, including certain risks, which have been modified as follows:"
+    },
+    {
+      "id": "HPE-Q2-CYBER-INCIDENT-LIMIT",
+      "accession": "0001645590-26-000055",
+      "section": "PII-1A",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000055/hpe-20260430.htm",
+      "source_sha256": "176f77580fafbfb13cb62f1e15fa0bcf24d7d5b59a59fbd36b4f256386daf7ad",
+      "normalized_text_sha256": "266e5ea70be09aee78189d8922f775c0f445d19b7f970eae704f7c05ba2bd867",
+      "offset_basis": "normalized_document_unicode_codepoints",
+      "start": 215948,
+      "end": 217192,
+      "text": "Despite our security measures, our information systems, infrastructure, and data have experienced security incidents and breaches and may be subject to or vulnerable to security incidents and breaches in the future, including ransomware and distributed denial-of-service attacks. These attacks have not resulted in material negative impacts to HPE, nor have any of HPE’s consumers, customers, or employees informed HPE that these attacks resulted in material harm to them. While we investigate and remediate incidents, there can be no assurance that we can remediate all incidents completely, that we won’t make errors or fail to take necessary actions, or that the threat actor will not identify alternative means of intrusion or opportunities to otherwise utilize the information it accessed to adversely affect our business or results of operations. It has taken and may continue to take considerable time for us to investigate and evaluate the full impact of incidents, particularly for sophisticated attacks, limiting our ability to provide prompt, full, and reliable information about the incident to our customers, partners, regulators, and the public. The costs associated with cybersecurity tools and infrastructure and competition for"
+    },
+    {
+      "id": "HPE-ANNUAL-INTEGRATION-RISK",
+      "accession": "0001645590-25-000130",
+      "section": "1A",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559025000130/hpe-20251031.htm",
+      "source_sha256": "8188b88b16d1e2194f5b7ab174ae193d878847f776c23517947850eef7a3a04e",
+      "normalized_text_sha256": "2bea530b1357aeec2943231fd3867614505b2e8d20ee6aacddae459244d60bb9",
+      "offset_basis": "normalized_document_unicode_codepoints",
+      "start": 130540,
+      "end": 131531,
+      "text": "As part of our strategy, we may acquire businesses, divest businesses or assets, enter into strategic alliances and joint ventures, and make investments to further our business (collectively, “business combination and investment transactions”). Risks associated with business combination and investment transactions include the following, any of which could adversely affect our financial results, including our effective tax rate: Any of these risks could be more significant due to the size and complexity of the business combination and investment transactions. Further, there can be no assurance that we will realize all or any of the anticipated benefits that we expect from any acquisition or other significant transaction (including the Merger) or realize them within the anticipated timeframe. Achieving these benefits will depend, in part, on our ability to integrate such acquired company or asset successfully and efficiently with our existing business and portfolio of offerings."
+    }
+  ],
+  "manual_reference_calculations": {
+    "revenue_change_USD": 3077000000.0,
+    "revenue_growth_percent_unrounded": 33.679947460595436,
+    "operating_income_change_USD": 1146000000,
+    "operating_income_growth_percent_unrounded": 463.96761133603235,
+    "operating_cash_flow_quarter_change_USD": 336000000,
+    "quarter_cash_flow_formula_USD": "4,229,000,000 (nine months) - 2,588,000,000 (six months) = 1,641,000,000",
+    "reported_operating_margin_percent": [
+      11.4,
+      2.7
+    ],
+    "reported_margin_change_percentage_points": 8.7,
+    "not_a_product_answer": "Manual reference arithmetic; no model or benchmark execution"
+  },
+  "material_defects": [
+    {
+      "status": "defect_reproduced_not_repaired",
+      "accession": "0001645590-25-000130",
+      "source_sha256": "8188b88b16d1e2194f5b7ab174ae193d878847f776c23517947850eef7a3a04e",
+      "offset_basis": "zero-based Unicode code points in fa.parse.html_to_text output; end exclusive",
+      "normalized_text_sha256": "2bea530b1357aeec2943231fd3867614505b2e8d20ee6aacddae459244d60bb9",
+      "actual_wrong_selection": {
+        "label": "16",
+        "title": "| Form 10-K Summary | 163",
+        "start": 6039,
+        "end": 14352,
+        "characters": 8313,
+        "opening": "Item 16. | Form 10-K Summary | 163\nSignatures | 164\n\nTable of Content\n\nForward-Looking Statements\n\nThis Annual Report on Form 10-K, including “Management's Discussion and Analysis of Financial Conditi"
+      },
+      "expected_summary_source": {
+        "start": 679348,
+        "end": 679384,
+        "text": "ITEM 16. Form 10-K Summary.\n\nNone.\n\n",
+        "location": "after Item 15 exhibit notes, before signatures"
+      },
+      "expected_behavior": "Item 16 must not identify the table-of-contents tail or forward-looking preamble. Preserve the complete normalized source; a short true summary may be separately identified or explicitly omitted by the minimum-length policy, without assigning the preamble to it.",
+      "cause": "split_items keeps the longest duplicate-label span; TOC Item 16 is followed by the long forward-looking preamble. The real summary is shorter.",
+      "critical_gate": "Do not index this source with the current mislabeled section. Review a bounded parser repair and changed preview before any authorized recovery."
+    }
+  ],
+  "read_only_preview": {
+    "schema_version": 1,
+    "audit_id": "HPE-three-source-dependency-preview-2026-09-08",
+    "scope": "Explicit HPE three-source question dependency: latest Q3, incorporated prior Q2 risk update, and FY2025 annual; SELECT-only current rows and local cache parsing",
+    "read_only": true,
+    "execution_authorized": false,
+    "settings": {
+      "embedding_provider": "openai",
+      "embedding_model": "text-embedding-3-small",
+      "dimensions": 1536,
+      "tokenizer": "cl100k_base",
+      "child_tokens": 350,
+      "overlap_tokens": 50,
+      "parent_tokens": 1500,
+      "parser_sha256": "522b2f5ba79abc6f04bc76d5dc1f4608977fb66a6b66a3bbf383ff06bd5be9ac",
+      "fiscal_header_sha256": "11646216623dc7e5c286af040f49007c70a65f7b7dc83367be2b0999d7b0d950",
+      "splitter_sha256": "ee82b801ba939aff0c4c94df4f786ae66af75452232cf04e856d0e6b9b7d8776"
+    },
+    "summary": {
+      "filings": 3,
+      "companies": 1,
+      "tokenized_filings": 3,
+      "unavailable_token_counts": 0,
+      "known_embedding_input_tokens": 364494,
+      "total_embedding_input_tokens": 364494
+    },
+    "entries": [
+      {
+        "cik": 1645590,
+        "ticker": "HPE",
+        "name": "Hewlett Packard Enterprise Co",
+        "fiscal_year_end": "1031",
+        "accession": "0001645590-26-000080",
+        "form": "10-Q",
+        "filing_date": "2026-09-03",
+        "report_date": "2026-07-31",
+        "primary_doc": "hpe-20260731.htm",
+        "status": "failed",
+        "attempt_count": 3,
+        "max_attempts": 3,
+        "retryable": true,
+        "next_retry_at": null,
+        "last_attempt_at": "2026-09-04 12:20:14.313638+00:00",
+        "error_code": "RateLimitError",
+        "corpus_version_id": 6682,
+        "has_facts": true,
+        "has_indexed_prose": false,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/hpe-20260731.htm",
+        "cache_present": true,
+        "metadata_present": true,
+        "cache_bytes": 2870422,
+        "content_sha256": "b7b3c51586a132ea9a80a1e0240395eeb64c9584cbd4b0f6b4f376380a7d0bb7",
+        "source_verified": true,
+        "chunks": 257,
+        "embedding_input_tokens": 84095,
+        "unavailable_reason": null,
+        "entry_id": "74202852cad1658331c838692a03d71a571d0c00ebad2cd5e5dd68fd3b31aff3"
+      },
+      {
+        "cik": 1645590,
+        "ticker": "HPE",
+        "name": "Hewlett Packard Enterprise Co",
+        "fiscal_year_end": "1031",
+        "accession": "0001645590-26-000055",
+        "form": "10-Q",
+        "filing_date": "2026-06-02",
+        "report_date": "2026-04-30",
+        "primary_doc": "hpe-20260430.htm",
+        "status": "failed",
+        "attempt_count": 3,
+        "max_attempts": 3,
+        "retryable": true,
+        "next_retry_at": null,
+        "last_attempt_at": "2026-09-04 12:20:18.517380+00:00",
+        "error_code": "RateLimitError",
+        "corpus_version_id": 6682,
+        "has_facts": true,
+        "has_indexed_prose": false,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000055/hpe-20260430.htm",
+        "cache_present": true,
+        "metadata_present": true,
+        "cache_bytes": 2844646,
+        "content_sha256": "176f77580fafbfb13cb62f1e15fa0bcf24d7d5b59a59fbd36b4f256386daf7ad",
+        "source_verified": true,
+        "chunks": 262,
+        "embedding_input_tokens": 85655,
+        "unavailable_reason": null,
+        "entry_id": "63bee7dff1e18e57b035af304349afb8348cbb6fda44929c6b456239b91235c9"
+      },
+      {
+        "cik": 1645590,
+        "ticker": "HPE",
+        "name": "Hewlett Packard Enterprise Co",
+        "fiscal_year_end": "1031",
+        "accession": "0001645590-25-000130",
+        "form": "10-K",
+        "filing_date": "2025-12-18",
+        "report_date": "2025-10-31",
+        "primary_doc": "hpe-20251031.htm",
+        "status": "failed",
+        "attempt_count": 3,
+        "max_attempts": 3,
+        "retryable": true,
+        "next_retry_at": null,
+        "last_attempt_at": "2026-09-04 12:20:26.913485+00:00",
+        "error_code": "RateLimitError",
+        "corpus_version_id": 6682,
+        "has_facts": true,
+        "has_indexed_prose": false,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559025000130/hpe-20251031.htm",
+        "cache_present": true,
+        "metadata_present": true,
+        "cache_bytes": 4814483,
+        "content_sha256": "8188b88b16d1e2194f5b7ab174ae193d878847f776c23517947850eef7a3a04e",
+        "source_verified": true,
+        "chunks": 627,
+        "embedding_input_tokens": 194744,
+        "unavailable_reason": null,
+        "entry_id": "4b17a9d462b8f891ac3eb48afadfef2ea762c0c691612a83f09f4f1881a374cb"
+      }
+    ],
+    "manifest_id": "b70de21a561cde3627914214c93d77ed987a334e1da0cb2743d4bc9c09472093",
+    "generated_at": "2026-09-08T07:03:23.524747+00:00"
+  },
+  "benchmark_boundary": {
+    "linked_candidate": "PROPOSED-HPE-02",
+    "tasks_executed": 0,
+    "independent_grades": null,
+    "timing_results": null,
+    "full_population_unchanged": "100 prospective tasks / 20 issuer candidates / 30 individual,40 institutional,30 advisor. This pack does not complete the HPE five tasks or expand golden-case scores."
+  },
+  "scope_limits": [
+    "No SEC publisher refresh; verified refers to local URL/body/metadata/identity consistency",
+    "No database bootstrap, source-data mutation, ingestion, retry reset, embedding, generation, deployment or client communication",
+    "Eight-slot and all-line financial comparability remains partially unassessed",
+    "Q4 source exhibits, earnings/economic calendar selection and event matching unassessed for HPE",
+    "This source pack has no original-source portability guarantee outside these retained cache paths"
+  ],
+  "reproduction_artifacts": {
+    "audit_script": "/tmp/goal-stage35-hpe-source-pack/inspect_hpe.py",
+    "assembly_script": "/tmp/goal-stage35-hpe-source-pack/assemble_pack.py",
+    "parser_reproduction": "/tmp/goal-stage35-hpe-source-pack/reproduce_item16.py",
+    "database_snapshot": "/tmp/goal-stage35-hpe-source-pack/database-snapshot.json",
+    "built_statements": "/tmp/goal-stage35-hpe-source-pack/statements.json",
+    "code_hashes": {
+      "fa/parse.py": "522b2f5ba79abc6f04bc76d5dc1f4608977fb66a6b66a3bbf383ff06bd5be9ac",
+      "fa/chunking.py": "ee82b801ba939aff0c4c94df4f786ae66af75452232cf04e856d0e6b9b7d8776",
+      "fa/ingest.py": "11646216623dc7e5c286af040f49007c70a65f7b7dc83367be2b0999d7b0d950",
+      "fa/statements.py": "f88e3b6b9e5f3ba6446baa208e2d388f2d8c8b39db863e484b6b212f0a80c537",
+      "fa/fiscal_identity.py": "897a4f3210e0dcd2f0c21d6f408a4c19a8e6b1d6a4e38f8752724c505ef3875a",
+      "api/services/documents.py": "444531ca2558e6df1076855d1c5c0a1f81f26f713d93188164d96bda50f321e8",
+      "scripts/plan_ingestion_recovery.py": "3e238736f75ca1d17fc8e16a37bf5a648577ca0cd335fa7444241fbfbd159e75"
+    }
+  },
+  "final_integrity_recheck": {
+    "at": "2026-09-08T07:03:23.840623+00:00",
+    "checks": [
+      {
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000080/hpe-20260731.htm",
+        "body_and_metadata_unchanged": true
+      },
+      {
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000055/hpe-20260430.htm",
+        "body_and_metadata_unchanged": true
+      },
+      {
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000032/hpe-20260131.htm",
+        "body_and_metadata_unchanged": true
+      },
+      {
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559025000130/hpe-20251031.htm",
+        "body_and_metadata_unchanged": true
+      },
+      {
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559025000101/hpe-20250731.htm",
+        "body_and_metadata_unchanged": true
+      },
+      {
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559025000068/hpe-20250430.htm",
+        "body_and_metadata_unchanged": true
+      },
+      {
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559025000039/hpe-20250131.htm",
+        "body_and_metadata_unchanged": true
+      },
+      {
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000139/hpe-20241031.htm",
+        "body_and_metadata_unchanged": true
+      },
+      {
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000119/hpe-20240731.htm",
+        "body_and_metadata_unchanged": true
+      },
+      {
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000098/hpe-20240430.htm",
+        "body_and_metadata_unchanged": true
+      },
+      {
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000069/hpe-20240131.htm",
+        "body_and_metadata_unchanged": true
+      },
+      {
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559023000117/hpe-20231031.htm",
+        "body_and_metadata_unchanged": true
+      },
+      {
+        "source_url": "https://data.sec.gov/submissions/CIK0001645590.json",
+        "body_and_metadata_unchanged": true
+      },
+      {
+        "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001645590.json",
+        "body_and_metadata_unchanged": true
+      }
+    ]
+  }
+}
