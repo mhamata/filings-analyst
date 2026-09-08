@@ -693,3 +693,52 @@ This is portable recovery of browser-local personal investigations. It does not
 establish server backup, account synchronization, shared permissions, authenticated
 authorship, reviewer approval or persistent background monitoring. Verification
 and remaining limits belong in the dated workspace checkpoint.
+
+## September 7, 2026 — calendar preparation and publication review
+
+The next local workflow connects both calendars to investigation history. An
+explicit preparation captures the complete selected schedule event and its
+non-event response provenance. The original event remains fixed when the schedule
+changes or disappears. Later schedule observations are separate client-selected
+records; they never overwrite the original date, estimate, time, source or context.
+An economic event's research company remains separate from its publisher.
+
+Each preparation owns individually identified questions, personal expectations,
+references to prior attached evidence, subsequent review text and unresolved
+questions. Later publications are explicitly selected complete reported-earnings
+or economic snapshots. Their sources retain their original issuer/publisher,
+document and period, release/filing date distinctions, unknown times, revisions,
+financial units, original source text and capture provenance. Schedule matching
+by ticker, date or release family does not prove an event-publication relationship;
+the relationship is labelled a client association. Wrong issuer or known wrong
+release family cannot be presented as the event's follow-through publication.
+
+Question review status is client judgment, not answer verification or reviewer
+approval. An addressed or partly addressed question requires an explanation and
+an explicit reference to retained publication or evidence; a partly addressed
+question also retains what remains unresolved. Referenced sources must exist in
+the same investigation record. Removing a referenced attachment requires the
+client first to revise the question's references and review. Source identities
+cannot be repurposed for different snapshots through draft edits.
+
+Investigation schema 3 requires the calendar preparations property, including an
+explicit empty array when present. Schema 1 and 2 cannot carry that property and
+remain readable with their exact original content and bytes. Records without
+calendar preparations continue to use schema 2 for new edits; adding calendar
+research selects schema 3. Hydration never migrates old records. Existing bounds,
+immutable update ancestry, concurrent-edit review and reviewed backup/restore
+continue to apply. Preparation, observations and question review must remain
+readable in original drafts/updates, local search, exports and recovered histories.
+
+This is personal research using existing supported sources. It creates no
+background check, notification, provider dispatch, generated answer, forecast,
+account synchronization or shared approval. Explicit existing filing questions
+retain their selected filing scope and normal allowance. Implementation and
+acceptance status are recorded separately in the dated workspace checkpoint.
+
+Source capture preserves all plain JSON response metadata or rejects the complete
+capture; it never evaluates getters or silently discards array properties.
+Ambiguous duplicate decoded JSON keys are rejected in native investigation records
+as well as recovery files, with original stored bytes retained. Abbreviated demo
+economic schedule labels may identify synthetic publication families only; they
+do not expand official publisher matching or verify an event relationship.
