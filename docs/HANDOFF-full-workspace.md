@@ -3247,6 +3247,10 @@ prompts omitted the selected item's current status. The standalone page omits
 Codex-only controls. No actual follow-up messages or external requests were sent
 by the QA harness. Root inspected the corrected narrow screenshot. Evidence is in
 `/tmp/goal-progress-stage32-qa/`; the renderer's consistency check also passes.
+After the final status updates, root repeated the six layouts and thirty stubbed
+controls successfully in `/tmp/goal-progress-stage32-final-qa/` and inspected its
+320-pixel capture. The board shows one complete item and fourteen verified
+milestones; the broader original-source item remains open.
 
 The independently assembled benchmark inventory is committed in
 `docs/research-benchmark/BASELINE-INVENTORY-2026-09-08.{md,json}`. Root verified all
