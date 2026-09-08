@@ -44,6 +44,8 @@ UI read one source.
 from __future__ import annotations
 
 import re
+import math
+from datetime import date, timedelta
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
@@ -209,6 +211,8 @@ class DerivedFact:
     earnings_scope: str | None = None
     earnings_scope_basis: str | None = None
     earnings_context: dict | None = None
+    # Internal admission only; never serialized as a source claim.
+    valid_period: bool = True
 
     def to_dict(self) -> dict:
         return {
@@ -324,11 +328,13 @@ class _Grid:
 def _fact(grid: _Grid, key: str, label: str, kind: str, value: float, unit: str,
           formula: str, op: str, inputs: list[str], period_label: str, *,
           line: str | None = None, note: str | None = None,
-          aliases: tuple[str, ...] = (), params: dict | None = None) -> DerivedFact:
+          aliases: tuple[str, ...] = (), params: dict | None = None,
+          start: str | None = None, valid_period: bool = True) -> DerivedFact:
     period = grid.period(period_label)
     return DerivedFact(key=key, label=label, kind=kind, value=value, unit=unit,
                        formula=formula, op=op, inputs=list(inputs),
-                       period_key=period["key"], end=period["end"], start=period.get("start"),
+                       period_key=period["key"], end=period["end"], start=start if start is not None else period.get("start"),
+                       valid_period=valid_period,
                        period_label=period_label, line=line, note=note,
                        aliases=aliases, params=params or {}, evidence_id=grid.next_id(),
                        display="multiple" if key in MULTIPLE_KEYS else "percent")
@@ -346,25 +352,61 @@ def trailing_labels(grid: _Grid, label: str, count: int = 4) -> list[str] | None
     return labels
 
 
+def trailing_window(cells: list[dict]) -> tuple[str, str] | None:
+    """Four selected normalized currency quarters, in chronological order.
+
+    A Q4 may itself subtract cumulative originals; its own normalized interval
+    defines its place here. Cumulative leaf starts cannot define the TTM start.
+    """
+    if len(cells) != 4 or any(not isinstance(cell, dict) or cell.get('unit') != 'USD'
+            or isinstance(cell.get('value'), bool) or not isinstance(cell.get('value'), (int, float))
+            or not math.isfinite(cell['value']) for cell in cells):
+        return None
+    try:
+        ranges = [(date.fromisoformat(cell['start']), date.fromisoformat(cell['end'])) for cell in cells]
+    except (KeyError, TypeError, ValueError):
+        return None
+    if (any((start.isoformat(), end.isoformat()) != (cell['start'], cell['end']) for cell, (start, end) in zip(cells, ranges))
+            or any(not 80 <= (end - start).days + 1 <= 100 for start, end in ranges)
+            or any(left[1] + timedelta(days=1) != right[0] for left, right in zip(ranges, ranges[1:]))
+            or not 350 <= (ranges[-1][1] - ranges[0][0]).days + 1 <= 380):
+        return None
+    if any(earnings.is_earnings(cell) for cell in cells) and not earnings.compatible_earnings(cells):
+        return None
+    return ranges[0][0].isoformat(), ranges[-1][1].isoformat()
+
+
+def _matching_windows(*facts: DerivedFact) -> bool:
+    return bool(facts) and all(fact.valid_period and fact.start and
+        (fact.start, fact.end) == (facts[0].start, facts[0].end) for fact in facts)
+
+
 def ttm_facts(grid: _Grid) -> tuple[list[DerivedFact], dict[tuple[str, str], DerivedFact]]:
     """Trailing-four-quarter sums for the cash flow and income lines a
     balance-sheet date is read against; indexed by (key, label)."""
     out: list[DerivedFact] = []
     index: dict[tuple[str, str], DerivedFact] = {}
     for label in grid.quarters:
-        labels = trailing_labels(grid, label)
-        if labels is None:
+        latest_first = trailing_labels(grid, label)
+        if latest_first is None:
             continue
+        labels = list(reversed(latest_first))
         for line in TTM_LINES:
             item = line_item(line)
             cells = [grid.cell(line, each) for each in labels]
             if any(cell is None for cell in cells):
                 continue
+            window = trailing_window(cells)
+            valid = (window is not None and window[1] == grid.period(label)["end"]
+                     and (line != "net_income" or earnings.compatible_earnings(cells)))
+            # Keep the existing native summation order (and floating value);
+            # the displayed source list and formula are chronological.
             fact = _fact(grid, f"{line}_ttm", f"{item.label}, trailing four quarters", "amount",
-                         sum(float(cell["value"]) for cell in cells), item.unit,
-                         f"{item.label} {labels[3]} + {labels[2]} + {labels[1]} + {labels[0]}",
+                         sum(float(cell["value"]) for cell in reversed(cells)), item.unit,
+                         f"{item.label} {labels[0]} + {labels[1]} + {labels[2]} + {labels[3]}",
                          "sum", [cell["evidence_id"] for cell in cells], label,
-                         line=line, aliases=item.aliases + _TTM_ALIASES)
+                         line=line, aliases=item.aliases + _TTM_ALIASES,
+                         start=window[0] if valid else None, valid_period=valid)
             out.append(fact)
             index[(f"{line}_ttm", label)] = fact
         ocf, capex = index.get(("operating_cash_flow_ttm", label)), index.get(("capex_ttm", label))
@@ -373,7 +415,8 @@ def ttm_facts(grid: _Grid) -> tuple[list[DerivedFact], dict[tuple[str, str], Der
                          "amount", ocf.value - capex.value, "USD",
                          "operating cash flow (trailing four quarters) − capital expenditures "
                          "(trailing four quarters)", "diff", [ocf.evidence_id, capex.evidence_id],
-                         label, aliases=("free cash flow", "fcf") + _TTM_ALIASES)
+                         label, aliases=("free cash flow", "fcf") + _TTM_ALIASES,
+                         start=ocf.start, valid_period=_matching_windows(ocf, capex))
             out.append(fact)
             index[("free_cash_flow_ttm", label)] = fact
         buybacks = index.get(("share_repurchases_ttm", label))
@@ -387,7 +430,8 @@ def ttm_facts(grid: _Grid) -> tuple[list[DerivedFact], dict[tuple[str, str], Der
                          label, aliases=("capital returned", "capital returned to shareholders",
                                          "shareholder returns", "buybacks and dividends",
                                          "repurchases and dividends", "returned to shareholders",
-                                         "to shareholders", "capital return") + _TTM_ALIASES)
+                                         "to shareholders", "capital return") + _TTM_ALIASES,
+                         start=buybacks.start, valid_period=_matching_windows(buybacks, dividends))
             out.append(fact)
             index[("capital_returned_ttm", label)] = fact
     return out, index
@@ -760,6 +804,23 @@ def _dependent_ratio_facts(grid: _Grid, index: dict[tuple[str, str], DerivedFact
     return out
 
 
+def _roe_window(income: DerivedFact, current: dict, prior: dict) -> bool:
+    """ROE describes the earnings duration, bracketed by two equity instants."""
+    if any(isinstance(row.get('value'), bool) or not isinstance(row.get('value'), (int, float))
+            or not math.isfinite(row['value']) for row in (current, prior)):
+        return False
+    try:
+        dates = [date.fromisoformat(row['end']) for row in (current, prior)]
+        return (all(parsed.isoformat() == row['end'] for parsed, row in zip(dates, (current, prior)))
+            and current.get('unit') == prior.get('unit') == 'USD'
+            and current.get('start') in (None, '') and prior.get('start') in (None, '')
+            and current.get('end') == income.end
+            and dates[1] + timedelta(days=1) == date.fromisoformat(income.start)
+            and current['value'] + prior['value'] > 0)
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
 def returns_and_credit_facts(grid: _Grid, index: dict[tuple[str, str], DerivedFact]) -> list[DerivedFact]:
     """Returns on capital, the credit view of the debt, and how cash is
     allocated between reinvestment and shareholders. Flows are the fiscal
@@ -784,10 +845,15 @@ def returns_and_credit_facts(grid: _Grid, index: dict[tuple[str, str], DerivedFa
         eq_now, eq_then = grid.cell("stockholders_equity", label), grid.cell("stockholders_equity", base)
         as_now, as_then = grid.cell("total_assets", label), grid.cell("total_assets", base)
         if ni_id and eq_now is not None and eq_then is not None and (float(eq_now["value"]) + float(eq_then["value"])):
+            income = index.get(("net_income_ttm", label)) if label in grid.quarters else None
+            valid = True
+            if label in grid.quarters:
+                valid = income is not None and income.valid_period and _roe_window(income, eq_now, eq_then)
             out.append(_fact(grid, "roe", "return on equity", "returns",
                              ni / ((float(eq_now["value"]) + float(eq_then["value"])) / 2), "ratio",
                              f"net income ({basis}) ÷ average shareholders' equity", "ratio_to_avg",
                              [ni_id, eq_now["evidence_id"], eq_then["evidence_id"]], label,
+                             start=income.start if income else None, valid_period=valid,
                              aliases=("return on equity", "roe", "return on shareholders' equity", "earned on equity")))
         if ni_id and as_now is not None and as_then is not None:
             out.append(_fact(grid, "roa", "return on assets", "returns",
@@ -1249,6 +1315,21 @@ def bridge_facts(grid: _Grid, index: dict[tuple[str, str], DerivedFact], line: s
     return out
 
 
+def period_safe_facts(grid: _Grid, candidates: list[DerivedFact]) -> tuple[list[DerivedFact], int]:
+    """Withhold invalid windows and every dependent while preserving stable IDs.
+
+    Allocation precedes this gate, as it does for earnings attribution. Skipping
+    candidate creation would renumber unrelated, already-supported observations.
+    """
+    known = {cell['evidence_id'] for cell in grid.cells.values()}
+    accepted = []
+    for fact in candidates:
+        if fact.valid_period and all(identifier in known for identifier in fact.inputs):
+            known.add(fact.evidence_id)
+            accepted.append(fact)
+    return accepted, len(candidates) - len(accepted)
+
+
 def attribution_safe_facts(grid: _Grid, candidates: list[DerivedFact]) -> tuple[list[DerivedFact], int]:
     """Validate the complete dependency graph before exposing any analytics.
 
@@ -1322,12 +1403,13 @@ def analyze(tables: dict[str, dict], start: int = 1,
         full_index = dict(index)
         full_index.update(_by_key(facts))
         facts += reviews.review_facts(grid, full_index)
+    facts, unavailable_period_count = period_safe_facts(grid, facts)
     facts, unavailable_scope_count = attribution_safe_facts(grid, facts)
     # Ids are assigned at creation, so a derived fact built on another
     # derived fact always references an id that already exists.
     return Analysis(
         derived=[fact.to_dict() for fact in facts],
-        notes=data_notes(grid.tables) + ([f'{unavailable_scope_count} dependent calculations are unavailable because complete, compatible earnings attribution or required source inputs could not be established.'] if unavailable_scope_count else []),
+        notes=data_notes(grid.tables) + ([f'{unavailable_period_count} dependent calculations are unavailable because a complete, consecutive trailing currency-flow window, compatible earnings attribution or matching equity dates could not be established.'] if unavailable_period_count else []) + ([f'{unavailable_scope_count} dependent calculations are unavailable because complete, compatible earnings attribution or required source inputs could not be established.'] if unavailable_scope_count else []),
         movers=largest_movers(grid, facts),
         headline=headline(grid, facts),
         series=series(grid, facts),
