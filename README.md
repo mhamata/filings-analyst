@@ -5,6 +5,11 @@ facts support numeric answers, filing passages support narrative answers, and
 every supported claim keeps the identity of the filing evidence behind it.
 When the selected corpus cannot support an answer, the product says so.
 
+The [updated product goal](docs/PRODUCT-GOAL.md) defines the broader direction:
+connected company research, evidence inspection, hypothesis testing, durable
+personal research, and useful monitoring and deliverables. It distinguishes
+future goals from the current implementation.
+
 The corpus covers SEC-filed 10-K, 10-Q, and eligible 8-K material, including
 indexable earnings-release exhibits. It does not contain earnings-call
 transcripts or call Q&A. Explicit call/transcript questions are labeled
@@ -299,6 +304,7 @@ docs/             decisions, operations, privacy, release status, and history
 
 ## Documentation
 
+- [Product goal and staged research vision](docs/PRODUCT-GOAL.md)
 - [Current decisions and architecture](docs/DECISIONS-v1.2.md)
 - [Operating and deployment guide](docs/DEPLOY.md)
 - [Production deployment record](docs/PRODUCTION.md)

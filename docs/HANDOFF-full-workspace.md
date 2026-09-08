@@ -2,6 +2,8 @@
 
 Recovered on September 7, 2026. This document reconstructs the unfinished handoff from the saved prototype, the implementation, project memory, and the original workflow record. It is a build map for completing the full app, including both calendars and every other prototype surface. It is not the missing original document, a completed implementation claim, or a production deployment approval.
 
+The [updated product goal](PRODUCT-GOAL.md), written September 7 at the user's request, combines this full-workspace vision with AlphaSense-inspired connected research, durable research records, monitoring, and deliverables. Use it for product direction and prospective success criteria. This handoff remains the dated implementation and coverage record; existing operating/evidence constraints remain in force until specifically revised and verified.
+
 The interactive design reference is [filings-analyst-web.html](prototype/filings-analyst-web.html). All of its prices, dates, financial figures, news, ownership data and filing passages are synthetic examples. Its `TODAY` constant is September 6, 2026. Preserve the design and interactions; use the existing financial engine and real source identities when implementing live behavior. Prototype function names below are stable search anchors; line numbers describe the saved September 7 version.
 
 ## 1. Recovery evidence and scope
