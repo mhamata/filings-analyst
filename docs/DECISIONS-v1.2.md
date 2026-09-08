@@ -643,3 +643,53 @@ This connection uses existing supported release families and browser-local
 research. It does not expand source coverage, change the filing-answer verifier,
 create an economic forecast, infer an event-to-release match, schedule monitoring,
 or establish account sync, team permissions or reviewer approval.
+
+## September 7, 2026 — portable investigation recovery
+
+A portable investigation backup contains every available draft and saved update
+for the deliberately selected investigations, with original parent links and
+complete embedded filing, answer/report and economic snapshots. It preserves
+record IDs, source identities, timestamps and capture-time save states. It does
+not include separate company notes, unattached library items, alerts or account
+state. Preparation freezes a dated selection; downloading that prepared file does
+not silently include later edits. Unreadable or unavailable history remains a
+visible limitation, and an incomplete file is never called a complete history.
+
+The version-1 transfer envelope is strict and bounded to 25,000,000 UTF-8 bytes
+and 10,000 records. Existing record bounds continue to apply. Unsupported schemas,
+duplicate IDs or decoded JSON field names, invalid/nonfinite data, non-JSON
+metadata and records that normalization would alter are rejected without
+shortening them. Imported text remains literal and existing safe-link rules apply.
+A file import does not authenticate its author, verify financial claims, refresh
+source coverage or archive a publisher's complete original document.
+
+Restore first previews the chosen investigations, source classes, dates, counts,
+capture limitations, duplicates and conflicting identities. A separate explicit
+action adds that exact reviewed selection. Relevant destination changes require
+another preview and action. Existing identities with different content, removed
+drafts or pending edits are preserved; the import cannot overwrite them. Identical
+records are idempotent. Missing parents can be recovered later, with the original
+incomplete record available for inspection in the meantime. Contradictory known
+ancestry is rejected; separate concurrent updates never acquire a timestamp winner.
+
+Recovery writes only previously absent records into one immutable batch under a
+new UUID in the `fa-investigation-restore-v1:` namespace. A single localStorage
+write avoids partially written per-record histories and never writes another
+editor's draft/update key. Complete readback is required. A retry after a lost
+acknowledgement checks the exact retained set; no rollback deletes concurrent
+work. If a concurrent native write or another recovery batch supplies different
+content for an ID, both stored payloads remain intact and that identity is
+unconfirmed or unavailable rather than selected arbitrarily. Earlier app builds
+do not index recovery batches; the updated app is required to use this history.
+
+The existing Markdown export can recover its one unambiguous top-level exact
+record. This is explicitly single-record recovery with unverified original save
+status, not a complete backup. Parent updates are not inferred from IDs or prose.
+Recovering compatible parents can make the original history continuable. Editing
+a recovered draft resumes a separate editor-owned copy; original records and
+earlier source snapshots remain unchanged.
+
+This is portable recovery of browser-local personal investigations. It does not
+establish server backup, account synchronization, shared permissions, authenticated
+authorship, reviewer approval or persistent background monitoring. Verification
+and remaining limits belong in the dated workspace checkpoint.

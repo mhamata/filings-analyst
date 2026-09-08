@@ -2947,3 +2947,130 @@ Local preview `127.0.0.1:8535` continues to serve the current build and unchange
 API; older local servers were not restarted. No provider purchase, ingestion,
 paid model call, external notification or deployment ran. Pre-existing
 `docs/handoff-full/` and `tmp/` remain outside product commits.
+
+### Thirtieth continuation checkpoint — September 7, 2026
+
+**Implemented and verified locally; not deployed.** The client outcome is to
+recover selected investigation histories after browser loss, inspect the original
+sources and continue the work without reconstructing earlier research. This serves
+analysts, advisors, family offices and individual investors preserving personal
+research. Previously, a Markdown export preserved one record and parent IDs;
+there was no restore workflow or portable complete-history file. The new workflow
+removes that reconstruction from the tested recovery journeys. No representative
+client timing or measured efficiency improvement is established. The full standing
+goal remains active; this continuation made verified implementation progress.
+
+Core implementation is `7c7a643`, interface and interaction checks are `921b45e`,
+and independent acceptance/browser tests are `f062ebb`. The transfer and storage
+contract is recorded in the September 7 portable-recovery decision in
+`DECISIONS-v1.2.md`.
+
+- The investigation index now offers Back up or restore investigations, including
+  when browser research is empty. Clients deliberately select whole investigations,
+  prepare a dated snapshot, inspect its records and download it. Every available
+  draft, saved update and embedded filing, answer/report or economic snapshot in
+  that selection is retained, with original IDs, dates, ancestry and capture-time
+  persistence status. Unselected research is excluded. The prepared file stays
+  fixed when live work changes; clients must prepare again to include later edits.
+- Local file selection and restore preview perform no storage writes. The preview
+  identifies selected records, source classes, dates, duplicates, conflicts,
+  concurrent histories and missing parents. A separate action restores that exact
+  reviewed selection. Relevant destination changes require another review. A
+  preview copied from another store or altered after preparation cannot authorize
+  restoration.
+- Restoration appends previously absent records in one immutable UUID batch. It
+  does not write another editor's draft/update key. Exact duplicates add nothing;
+  a complete readback is required before confirmation. Failed storage, quota,
+  silent no-op writes and acknowledgement loss have explicit recovery paths.
+  Concurrent different content remains in its original stored payloads; the
+  ambiguous identity is unavailable or unconfirmed rather than chosen arbitrarily.
+  No rollback deletes concurrent research. Older app builds preserve these batch
+  bytes but require an updated app to index them.
+- Strict validation rejects unsupported schemas, duplicate record IDs or decoded
+  JSON keys, lost metadata, changed source fields and oversized files without
+  shortening research. Limits are 25,000,000 UTF-8 bytes and 10,000 records, with
+  existing per-record bounds retained. Imported source text stays literal;
+  import does not verify an author, financial claim or present source availability.
+- A genuine older Markdown export can recover its exact one-record block. Missing
+  ancestry remains explicit and inspectable until compatible parents are recovered;
+  contradictory known ancestry is rejected. Original drafts and updates remain
+  unchanged when a client explicitly resumes an editor-owned draft, saves a later
+  update and backs up the accumulated history again.
+
+**Independent acceptance and actual evidence.** All 61 independent recovery checks
+pass. They cover complete pin graphs, saved answers/reports, all eleven economic
+families, selected branches/drafts, same-company and cross-company separation,
+exact old search/export, missing-parent recovery, separate concurrent histories,
+legacy fences, byte/count limits and storage failures/races. Review exposed and
+repaired three concrete risks: silently accepted duplicate JSON keys, discarded
+array metadata, and a same-ID unreadable native update arriving during restoration
+of a draft that could otherwise produce a false success message. The final checks
+reject the first two and preserve both payloads without confirming the conflicting
+identity in the third. No acceptance finding remains open for this slice.
+
+The final-core replay uses the original checkpoint-28 schema-1 Microsoft record
+and checkpoint-29 schema-2 economic-context update. It preserves eight actual
+filing snapshots and seven economic snapshots with sixteen readings from prior
+captures. Six records across three investigations recover into empty isolated
+Storage; original V1/V2 contents, source metadata, parent links, exact historical
+search/export and input-file hashes remain unchanged. Explicit continuation yields
+an eight-record backup that restores again into a third isolated store. An
+independent artifact audit verifies the refreshed hashes and every original
+record in the later backup. This uses prior captured sources, not fresh source
+coverage or a real client's cleared browser.
+
+The additional synthetic 5,000-version probe preserves 1,991,877 backup bytes
+through prepare, preview, restore and reload. It measured 308.1 ms in Node 22.22.0
+with in-memory Storage. This bounded process result is neither browser latency,
+client task timing nor institutional durability evidence.
+
+**Final verification.** All 1,507 UI tests pass across 89 files, including 103 new
+checks. Production types/build pass. All 79 browser scenarios pass on their first
+attempt in the final full run. The two new journeys recover a selected complete
+history after isolated browser storage loss, inspect and export original source
+records, continue and reopen the later update on a phone, and separately recover
+a genuine single-record Markdown export followed by its missing parent. Repeated
+imports add no duplicate records. The journeys assert no hidden answer requests
+or private research text sent in requests.
+
+The earlier targeted browser run failed two raw-string comparisons because
+existing pin normalization changed object key order. Independent decoding proved
+every original record field equal; the assertions now extract the exact exported
+JSON independently and compare all fields strictly. This acceptance correction
+did not alter product behavior. Its original logs and traces remain separate
+from the corrected targeted and final full-run artifacts. The final phone capture,
+`/tmp/investigations-stage30-recovered-phone-20260907.png`, was inspected for readable
+content, wrapping controls and absence of overflow at 390 pixels.
+
+Evidence is in `/tmp/investigations-stage30-acceptance/`, including
+`BASELINE-AND-ACCEPTANCE.md`, `ACCEPTANCE.md`, `acceptance-manifest.json`,
+`independent-artifact-audit.json`, `actual-recovery-validation.json`,
+`selected-investigations-backup.json`, `continued-investigations-backup.json` and
+`recovered-original-economic-view.md`. Final logs are
+`/tmp/goal-stage30-ui-tests-final.log`, `/tmp/goal-stage30-build-final.log`,
+`/tmp/goal-stage30-browser-final.log` and `/tmp/goal-stage30-actual-recovery.log`.
+Final assets are `index-DKLuN3Ct.js` and `index-DpN1gY7y.css`. This is a frontend
+slice; earlier backend/package checks were not rerun or called a new package.
+
+**Limits and next planned work.** Backups contain private personal research and
+copied source snapshots. Separate company notes, unattached saved libraries,
+alerts, account state and complete publisher-document archives are outside this
+format. Server backup, account synchronization, authenticated authorship, team
+permissions, reviewer handoffs and persistent monitoring remain open. The
+representative-client usefulness study, 100-task/20-issuer benchmark, 50% efficiency
+target and dated competitive comparison remain unachieved.
+
+The next bounded workflow is preparation through publication review for both
+earnings and economic calendars: retain the event as understood before publication,
+preserve individually identified research questions, deliberately associate later
+evidence and record what each question resolves or leaves open in a later update.
+Ticker, release family or nearby date alone must not verify an event-publication
+match. The full proposed acceptance and comparison with source archival and corpus
+coverage work is `/tmp/goal-stage30-next-workflow-audit.md`. Define the compatible
+event/question record contract before implementation. This recommendation remains
+prospective; preserve both calendars, the complete prototype and all remaining
+source, collaboration, monitoring and evaluation goals.
+
+Local preview `127.0.0.1:8535` remains available with the current build. No provider
+purchase, ingestion, paid model call, external notification or deployment ran.
+Pre-existing `docs/handoff-full/` and `tmp/` remain outside product commits.
