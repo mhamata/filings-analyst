@@ -1,6 +1,7 @@
 import type { InvestigationDraft, InvestigationVersion, InvestigationAttachment } from "./investigationModels";
 import { answerText } from "./answerSnapshot";
 import { pinReferenceText } from "./export";
+import { economicSnapshotText } from "./economicSnapshotText";
 
 type InvestigationRecord = InvestigationDraft | InvestigationVersion;
 export type InvestigationSaveState = "saved" | "unsaved" | "unconfirmed";
@@ -19,12 +20,13 @@ function literal(text: string): string {
 
 function attachmentText(attachment: InvestigationAttachment, index: number): string {
   const snapshot = attachment.snapshot;
-  const synthetic = snapshot.kind === "pin" ? snapshot.pin.bundle.is_synthetic : snapshot.answer.isSynthetic;
+  // Economic publishers keep their own source class and capture provenance.
+  const synthetic = snapshot.kind === "pin" ? snapshot.pin.bundle.is_synthetic : snapshot.kind === "economic" ? snapshot.economic.provenance.is_synthetic : snapshot.answer.isSynthetic;
   const details = snapshot.kind === "pin"
     ? snapshot.pin.bundle.citations.map((citation) => pinReferenceText(citation, snapshot.pin.ticker)).join("\n\n")
-    : answerText(snapshot.answer);
+    : snapshot.kind === "economic" ? economicSnapshotText(snapshot.economic) : answerText(snapshot.answer);
   return [
-    `### ${index + 1}. ${STANCE[attachment.stance]} · ${snapshot.kind === "pin" ? "Evidence snapshot" : "Answer snapshot"}`,
+    `### ${index + 1}. ${STANCE[attachment.stance]} · ${snapshot.kind === "pin" ? "Evidence snapshot" : snapshot.kind === "economic" ? "Economic release snapshot" : "Answer snapshot"}`,
     "Classification and explanation are the client's judgment, separate from the source.",
     synthetic ? "SYNTHETIC DEMO SNAPSHOT" : "Saved source material; current coverage has not been rechecked.",
     attachment.note ? `Personal explanation:\n\n${literal(attachment.note)}` : "Personal explanation: None recorded.",
@@ -53,8 +55,8 @@ export function investigationMarkdown(record: InvestigationRecord, state: Invest
     "## Open questions", literal(content.openQuestions || "No open questions recorded."),
     "## What would make me reconsider", literal(content.reviewTriggers || "No triggers recorded."),
     "These are recorded research intentions. No monitor or notification is created by this document.",
-    "## Evidence and saved answers",
-    content.attachments.length ? content.attachments.map(attachmentText).join("\n\n") : "No evidence or saved answers attached.",
+    "## Attached research",
+    content.attachments.length ? content.attachments.map(attachmentText).join("\n\n") : "No research snapshots attached.",
     "## Exact investigation record", literal(JSON.stringify(record, null, 2)),
   ].join("\n\n") + "\n";
 }

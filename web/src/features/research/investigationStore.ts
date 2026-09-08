@@ -6,12 +6,14 @@ import {
   type InvestigationPersistence, type SaveResult,
 } from "./investigationModels";
 
+// Key names remain stable across envelope versions. Reading old records never
+// migrates their bytes; new editor drafts and immutable updates use schema 2.
 export const INVESTIGATION_DRAFT_PREFIX = "fa-investigation-draft-v1:";
 export const INVESTIGATION_VERSION_PREFIX = "fa-investigation-update-v1:";
 const storageWarning = "Investigation changes remain in this tab, but browser storage is unavailable or full. Export your investigation before closing, then retry saving.";
 const recoveryWarning = "Some investigation records are unreadable or missing. Their stored bytes are untouched; retained content remains available for inspection and export.";
 const conflictWarning = "Another update was saved for this investigation. Both versions and your draft are preserved. Review the current updates before combining them.";
-type DraftRemoval = { schemaVersion: 1; id: string; deleted: true };
+type DraftRemoval = { schemaVersion: 1 | 2; id: string; deleted: true };
 type DraftRecord = InvestigationDraft | DraftRemoval;
 interface PendingVersion { version: InvestigationVersion; draftId: string }
 interface ReadSnapshot {
@@ -68,7 +70,7 @@ function readSnapshot(storage: () => Storage): ReadSnapshot {
         const id = key.slice((draft ? INVESTIGATION_DRAFT_PREFIX : INVESTIGATION_VERSION_PREFIX).length);
         if (!validInvestigationId(id)) throw new Error("Invalid record identity");
         if (draft && value && typeof value === "object" && "deleted" in value && value.deleted === true
-          && "id" in value && value.id === id && "schemaVersion" in value && value.schemaVersion === 1
+          && "id" in value && value.id === id && "schemaVersion" in value && (value.schemaVersion === 1 || value.schemaVersion === 2)
           && Object.keys(value).every((field) => ["schemaVersion", "id", "deleted"].includes(field))) {
           result.deletedDrafts.add(id); continue;
         }
@@ -131,7 +133,7 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
       } catch { problems.set(id, storageWarning); mark(id, "unsaved"); return false; }
     };
     const storeDraft = (candidate: InvestigationDraft): boolean => {
-      const draft = normalizeInvestigationDraft(candidate);
+      const draft = normalizeInvestigationDraft({ ...candidate, schemaVersion: 2 });
       if (!draft) return fail(candidate.id, "This draft is incomplete or exceeds the visible field or attachment limits. No text was truncated.");
       const kept = freeze(draft);
       pendingDrafts.set(draft.id, kept);
@@ -140,7 +142,7 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
     };
     const newDraft = (candidate: Omit<InvestigationDraft, "schemaVersion" | "id" | "updatedAt">): string | null => {
       const id = uuid("draft"); ownedDrafts.add(id);
-      return storeDraft({ schemaVersion: 1, id, updatedAt: new Date().toISOString(), ...candidate }) ? id : null;
+      return storeDraft({ schemaVersion: 2, id, updatedAt: new Date().toISOString(), ...candidate }) ? id : null;
     };
 
     const hydrate = () => {
@@ -272,7 +274,7 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
         if (!historyAvailable(draft.investigationId)) return { status: "conflict", message: recoveryWarning };
         const heads = currentView(draft.investigationId)?.headVersionIds ?? [];
         if (!sameIds(heads, draft.baseVersionIds)) { fail("heads:" + draft.investigationId, conflictWarning); return { status: "conflict", message: conflictWarning }; }
-        const version = normalizeInvestigationVersion({ schemaVersion: 1, id: uuid("update"), investigationId: draft.investigationId, ticker: draft.ticker,
+        const version = normalizeInvestigationVersion({ schemaVersion: 2, id: uuid("update"), investigationId: draft.investigationId, ticker: draft.ticker,
           createdAt: new Date().toISOString(), parentVersionIds: [...draft.baseVersionIds], generation: Math.max(0, ...draft.baseVersionIds.map((id) => get().versions[id].generation)) + 1,
           content: structuredClone(draft.content) });
         if (!version) return { status: "invalid", message: "The complete update could not be preserved. No saved version was changed." };
@@ -289,7 +291,7 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
       },
       discardDraft: (id) => {
         if (!get().drafts[id] || !validInvestigationId(id) || !ownedDrafts.has(id)) return fail(id, "Reopen this draft in this editor before discarding it; another editor's draft remains untouched.");
-        pendingDrafts.set(id, { schemaVersion: 1, id, deleted: true });
+        pendingDrafts.set(id, { schemaVersion: 2, id, deleted: true });
         return persistDraft(id);
       },
       hydrate,

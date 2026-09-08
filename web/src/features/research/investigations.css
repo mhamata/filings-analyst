@@ -44,7 +44,17 @@
 .investigation-conflict { padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-soft); margin: 12px 0; }
 .investigation-conflict label { display: flex; align-items: start; gap: 8px; margin: 12px 0; }
 .investigation-conflict input[type="checkbox"] { flex-shrink: 0; }
+.economic-attach-action { margin: 16px 0; padding: 14px; border: 1px solid var(--border); border-radius: 8px; min-width: 0; }
+.economic-attach-action summary { cursor: pointer; color: var(--strong); line-height: 1.6; }
+.economic-attach-action label { display: grid; gap: 6px; margin: 14px 0; }
+.economic-attach-action input, .economic-attach-action textarea, .economic-attach-action select { width: 100%; min-width: 0; max-width: 100%; padding: 10px; background: var(--raised); color: var(--text); border: 1px solid var(--border); border-radius: 6px; }
+.economic-attach-action p, .economic-attach-action button, .economic-investigation-snapshot { overflow-wrap: anywhere; }
+.economic-attach-action button { max-width: 100%; white-space: normal; }
+.economic-attach-question { white-space: pre-wrap; }
+.economic-investigation-snapshot .economic-readings { grid-template-columns: 1fr; }
+.economic-investigation-snapshot .economic-release-dates { grid-template-columns: 1fr; }
 @media (max-width: 960px) {
+  .economic-attach-action summary, .economic-attach-action button, .economic-attach-action input, .economic-attach-action select { min-height: 44px; }
   .investigations-section button, .investigations-section input, .investigations-section select, .investigation-library summary, .investigation-snapshot summary { min-height: 44px; }
   .investigation-list .investigation-actions, .investigation-library-list li { align-items: stretch; }
   .investigation-library-list li { flex-direction: column; }

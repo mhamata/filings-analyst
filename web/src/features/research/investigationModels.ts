@@ -1,8 +1,9 @@
 import { normalizeSavedAnswer, type SavedAnswer } from "./answerSnapshot";
 import { normalizePin, type ResearchPin } from "./store";
+import { normalizeEconomicSnapshot, type EconomicSnapshot } from "./economicSnapshot";
 
 export type InvestigationStance = "supports" | "challenges" | "context";
-export type InvestigationSnapshot = { kind: "pin"; pin: ResearchPin } | { kind: "answer"; answer: SavedAnswer };
+export type InvestigationSnapshot = { kind: "pin"; pin: ResearchPin } | { kind: "answer"; answer: SavedAnswer } | { kind: "economic"; economic: EconomicSnapshot };
 export interface InvestigationAttachment {
   id: string;
   stance: InvestigationStance;
@@ -19,7 +20,7 @@ export interface InvestigationContent {
   attachments: InvestigationAttachment[];
 }
 export interface InvestigationVersion {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   id: string;
   investigationId: string;
   ticker: string;
@@ -29,7 +30,7 @@ export interface InvestigationVersion {
   content: InvestigationContent;
 }
 export interface InvestigationDraft {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   id: string;
   investigationId: string;
   ticker: string;
@@ -38,7 +39,7 @@ export interface InvestigationDraft {
   content: InvestigationContent;
 }
 export type InvestigationPersistence = "saved" | "unsaved" | "unconfirmed";
-export type InvestigationSourceMode = "none" | "filing" | "synthetic" | "mixed";
+export type InvestigationSourceMode = "none" | "filing" | "economic" | "synthetic" | "mixed";
 export interface SaveResult {
   status: "saved" | "unsaved" | "conflict" | "invalid";
   versionId?: string;
@@ -82,6 +83,10 @@ export function normalizeInvestigationAttachment(value: unknown): InvestigationA
     const answer = normalizeSavedAnswer(value.snapshot.answer);
     if (!answer) return null;
     snapshot = { kind: "answer", answer };
+  } else if (value.snapshot.kind === "economic" && knownKeys(value.snapshot, ["kind", "economic"])) {
+    const economic = normalizeEconomicSnapshot(value.snapshot.economic);
+    if (!economic) return null;
+    snapshot = { kind: "economic", economic };
   } else return null;
   return { id: value.id, stance: value.stance as InvestigationStance, note: value.note, snapshot };
 }
@@ -99,29 +104,42 @@ export function normalizeInvestigationContent(value: unknown): InvestigationCont
 }
 
 export function normalizeInvestigationDraft(value: unknown): InvestigationDraft | null {
-  if (!object(value) || !knownKeys(value, ["schemaVersion", "id", "investigationId", "ticker", "updatedAt", "baseVersionIds", "content"]) || value.schemaVersion !== 1 || !validInvestigationId(value.id) || !validInvestigationId(value.investigationId)
+  if (!object(value) || !knownKeys(value, ["schemaVersion", "id", "investigationId", "ticker", "updatedAt", "baseVersionIds", "content"]) || value.schemaVersion !== 1 && value.schemaVersion !== 2 || !validInvestigationId(value.id) || !validInvestigationId(value.investigationId)
     || !validInvestigationTicker(value.ticker) || !validDate(value.updatedAt) || !validIds(value.baseVersionIds)) return null;
   const content = normalizeInvestigationContent(value.content);
-  if (!content) return null;
-  const record: InvestigationDraft = { schemaVersion: 1, id: value.id, investigationId: value.investigationId, ticker: value.ticker,
+  if (!content || value.schemaVersion === 1 && content.attachments.some((item) => item.snapshot.kind === "economic")) return null;
+  const record: InvestigationDraft = { schemaVersion: value.schemaVersion, id: value.id, investigationId: value.investigationId, ticker: value.ticker,
     updatedAt: value.updatedAt, baseVersionIds: [...value.baseVersionIds], content };
   return JSON.stringify(record).length <= INVESTIGATION_RECORD_LIMIT ? record : null;
 }
 
 export function normalizeInvestigationVersion(value: unknown): InvestigationVersion | null {
-  if (!object(value) || !knownKeys(value, ["schemaVersion", "id", "investigationId", "ticker", "createdAt", "parentVersionIds", "generation", "content"]) || value.schemaVersion !== 1 || !validInvestigationId(value.id) || !validInvestigationId(value.investigationId)
+  if (!object(value) || !knownKeys(value, ["schemaVersion", "id", "investigationId", "ticker", "createdAt", "parentVersionIds", "generation", "content"]) || value.schemaVersion !== 1 && value.schemaVersion !== 2 || !validInvestigationId(value.id) || !validInvestigationId(value.investigationId)
     || !validInvestigationTicker(value.ticker) || !validDate(value.createdAt) || !validIds(value.parentVersionIds)
     || value.parentVersionIds.includes(value.id) || !Number.isSafeInteger(value.generation) || Number(value.generation) < 1) return null;
   const content = normalizeInvestigationContent(value.content);
-  if (!content) return null;
-  const record: InvestigationVersion = { schemaVersion: 1, id: value.id, investigationId: value.investigationId, ticker: value.ticker,
+  if (!content || value.schemaVersion === 1 && content.attachments.some((item) => item.snapshot.kind === "economic")) return null;
+  const record: InvestigationVersion = { schemaVersion: value.schemaVersion, id: value.id, investigationId: value.investigationId, ticker: value.ticker,
     createdAt: value.createdAt, parentVersionIds: [...value.parentVersionIds], generation: Number(value.generation), content };
   return JSON.stringify(record).length <= INVESTIGATION_RECORD_LIMIT ? record : null;
 }
 
+function sourceModes(content: InvestigationContent) {
+  return new Set(content.attachments.map(({ snapshot }) => {
+    if (snapshot.kind === "economic") return snapshot.economic.provenance.is_synthetic ? "synthetic" : "economic";
+    const synthetic = snapshot.kind === "pin" ? snapshot.pin.bundle.is_synthetic : snapshot.answer.isSynthetic;
+    return synthetic ? "synthetic" : "filing";
+  }));
+}
 export function investigationSourceMode(content: InvestigationContent): InvestigationSourceMode {
-  const modes = new Set(content.attachments.map(({ snapshot }) => snapshot.kind === "pin" ? snapshot.pin.bundle.is_synthetic : snapshot.answer.isSynthetic));
-  return modes.size === 0 ? "none" : modes.size > 1 ? "mixed" : modes.has(true) ? "synthetic" : "filing";
+  const modes = sourceModes(content);
+  return modes.size === 0 ? "none" : modes.size > 1 ? "mixed" : [...modes][0];
+}
+
+export function investigationSourceLabel(content: InvestigationContent): string {
+  const modes = sourceModes(content);
+  return ([ ["filing", "Saved filing sources"], ["economic", "Saved economic context"], ["synthetic", "Demo / synthetic snapshots"] ] as const)
+    .filter(([mode]) => modes.has(mode)).map(([, label]) => label).join(" · ") || "Personal judgment only";
 }
 
 /** Immutable UUID records form a graph; timestamps never select a winner. */

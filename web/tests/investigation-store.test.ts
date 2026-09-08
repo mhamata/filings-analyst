@@ -3,6 +3,9 @@ import { createInvestigationStore, INVESTIGATION_DRAFT_PREFIX, INVESTIGATION_VER
 import { emptyInvestigationContent, investigationViews, investigationSourceMode, normalizeInvestigationVersion, type InvestigationVersion, type InvestigationAttachment } from "../src/features/research/investigationModels";
 import { createResearchPin, createResearchStore } from "../src/features/research/store";
 import type { SavedAnswer } from "../src/features/research/answerSnapshot";
+import { snapshotEconomicRelease } from "../src/features/research/economicSnapshot";
+import type { EconomicReleasesOut } from "../src/features/economic-releases/models";
+import economicFixtures from "./fixtures/economic-investigation-responses.json";
 
 function memoryStorage(): Storage {
   const values = new Map<string, string>();
@@ -16,8 +19,50 @@ const answer = (): SavedAnswer => ({ id: "answer-snapshot", answerId: "answer-so
   isSynthetic: false, sourceScope: null, limitations: ["Conflicting source values"], report: null, reportPresentation: null,
   references: [{ citation: { n: "F1", ticker: "MSFT", value: 10, unit: "USD", evidence_span: { kind: "structured_fact", value: 11, unit: "USD" } }, note: "Conflicting values retained" }] });
 beforeEach(() => { vi.restoreAllMocks(); localStorage.clear(); });
+const economicAttachment = (): InvestigationAttachment => {
+  const data = economicFixtures.responses.ppi as unknown as EconomicReleasesOut;
+  return { id: "economic-attachment", stance: "context", note: "My economic context", snapshot: { kind: "economic", economic: snapshotEconomicRelease(data.releases[0], data)! } };
+};
 
 describe("versioned investigation persistence", () => {
+  it("keeps original schema-one bytes immutable while resuming and revising into schema two", () => {
+    const storage = memoryStorage(), creator = createInvestigationStore(() => storage);
+    const originalDraft = creator.getState().createInvestigation("MSFT", { attachments: [attachment()] })!;
+    const originalVersion = creator.getState().saveUpdate(originalDraft).versionId!;
+    const draftKey = INVESTIGATION_DRAFT_PREFIX + originalDraft, versionKey = INVESTIGATION_VERSION_PREFIX + originalVersion;
+    const legacyDraft = JSON.parse(storage.getItem(draftKey)!), legacyVersion = JSON.parse(storage.getItem(versionKey)!);
+    legacyDraft.schemaVersion = 1; legacyVersion.schemaVersion = 1;
+    const draftRaw = JSON.stringify(legacyDraft), versionRaw = JSON.stringify(legacyVersion);
+    storage.setItem(draftKey, draftRaw); storage.setItem(versionKey, versionRaw);
+    const reader = createInvestigationStore(() => storage), resumed = reader.getState().resumeDraft(originalDraft)!;
+    reader.getState().attachSnapshot(resumed, economicAttachment());
+    const nextVersion = reader.getState().saveUpdate(resumed).versionId!;
+    const reload = createInvestigationStore(() => storage).getState();
+    expect([storage.getItem(draftKey), storage.getItem(versionKey), reload.drafts[resumed].schemaVersion,
+      reload.versions[nextVersion].schemaVersion, reload.versions[nextVersion].parentVersionIds,
+      reload.versions[originalVersion].content.attachments.length]).toEqual([draftRaw, versionRaw, 2, 2, [originalVersion], 1]);
+  });
+  it("leaves an economic attachment in an invalid legacy envelope untouched and recoverable", () => {
+    const storage = memoryStorage(), creator = createInvestigationStore(() => storage);
+    const draft = creator.getState().createInvestigation("MSFT", { attachments: [economicAttachment()] })!;
+    const id = creator.getState().saveUpdate(draft).versionId!, key = INVESTIGATION_VERSION_PREFIX + id;
+    const record = JSON.parse(storage.getItem(key)!); record.schemaVersion = 1;
+    const raw = JSON.stringify(record); storage.setItem(key, raw);
+    const reader = createInvestigationStore(() => storage); reader.getState().retryPersistence();
+    expect([storage.getItem(key), reader.getState().versions[id], reader.getState().issues.length > 0]).toEqual([raw, undefined, true]);
+  });
+  it("retries one failed economic update without changing its original vintage or later draft edits", () => {
+    const storage = memoryStorage(), store = createInvestigationStore(() => storage);
+    const source = economicAttachment(), draft = store.getState().createInvestigation("MSFT", { attachments: [source] })!;
+    const setter = storage.setItem.bind(storage);
+    vi.spyOn(storage, "setItem").mockImplementation((key, value) => { if (key.startsWith(INVESTIGATION_VERSION_PREFIX)) throw new Error("Quota"); setter(key, value); });
+    const pending = store.getState().saveUpdate(draft), original = JSON.stringify(store.getState().versions[pending.versionId!]);
+    store.getState().updateDraft(draft, { workingView: "Later view", attachments: [] });
+    vi.restoreAllMocks(); store.getState().retryPersistence(); store.getState().retryPersistence();
+    expect([pending.status, JSON.stringify(store.getState().versions[pending.versionId!]), Object.keys(store.getState().versions).length,
+      store.getState().persistence[pending.versionId!], store.getState().drafts[draft].content.workingView,
+      store.getState().drafts[draft].content.attachments]).toEqual(["unsaved", original, 1, "saved", "Later view", []]);
+  });
   it("keeps two investigations for one company independent through reload", () => {
     const storage = memoryStorage(), store = createInvestigationStore(() => storage);
     const first = store.getState().createInvestigation("MSFT", { question: "Cloud?" })!;
@@ -196,7 +241,7 @@ describe("versioned investigation persistence", () => {
     if (kind === "envelope") record.newMeaning = "Preserve this field";
     if (kind === "content") record.content.newMeaning = "Preserve this field";
     if (kind === "attachment") record.content.attachments[0].newMeaning = "Preserve this field";
-    if (kind === "future-schema") record.schemaVersion = 2;
+    if (kind === "future-schema") record.schemaVersion = 3;
     const raw = JSON.stringify(record); storage.setItem(key, raw);
     const reader = createInvestigationStore(() => storage); reader.getState().retryPersistence();
     expect([storage.getItem(key), reader.getState().versions[id], reader.getState().issues.length > 0]).toEqual([raw, undefined, true]);

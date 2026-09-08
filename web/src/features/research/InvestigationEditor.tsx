@@ -19,7 +19,7 @@ export const INVESTIGATION_SAVE_LABELS: Record<InvestigationPersistence, string>
 };
 
 function snapshotIdentity(snapshot: InvestigationSnapshot): string {
-  return `${snapshot.kind}:${snapshot.kind === "pin" ? snapshot.pin.id : snapshot.answer.id}`;
+  return `${snapshot.kind}:${snapshot.kind === "pin" ? snapshot.pin.id : snapshot.kind === "economic" ? snapshot.economic.id : snapshot.answer.id}`;
 }
 
 function AttachmentPicker({ ticker, attachments, onAttach }: {
@@ -29,8 +29,11 @@ function AttachmentPicker({ ticker, attachments, onAttach }: {
   const [company, setCompany] = useState(ticker);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
-  const snapshots: InvestigationSnapshot[] = [...pins.map((pin): InvestigationSnapshot => ({ kind: "pin", pin })),
-    ...answers.map((answer): InvestigationSnapshot => ({ kind: "answer", answer }))];
+  // Economic vintages are captured directly from published releases; this
+  // existing library remains the saved-pin and completed-answer picker.
+  type LibrarySnapshot = Exclude<InvestigationSnapshot, { kind: "economic" }>;
+  const snapshots: LibrarySnapshot[] = [...pins.map((pin): LibrarySnapshot => ({ kind: "pin", pin })),
+    ...answers.map((answer): LibrarySnapshot => ({ kind: "answer", answer }))];
   const companies = [...new Set([ticker, ...pins.map((pin) => pin.ticker), ...answers.map((answer) => answer.ticker)])].sort();
   const search = query.trim().toLocaleLowerCase();
   const matches = snapshots.filter((snapshot) => {

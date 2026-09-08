@@ -1,0 +1,1599 @@
+{
+  "fixture_notice": "Every response is explicitly synthetic for deterministic UI acceptance. Readings and original metadata are copied from the traced prior captures or existing parser tests. Do not treat this fixture as a new source check.",
+  "origins": {
+    "ppi": {
+      "kind": "previously captured actual API response",
+      "path": "/tmp/ppi-stage23-20260907/live-api.json",
+      "sha256": "32b6d63024c46d9d2329afdf6fea64398ebcba77e19787e3871f67791b9e2b42"
+    },
+    "michigan_sentiment": {
+      "kind": "previously captured actual API response",
+      "path": "/tmp/michigan-sentiment-stage22-20260907/live-api.json",
+      "sha256": "21564188756dfaf37be56f2e60dda8f8c160aa6f096aa009f249a9c6c08bc48b"
+    },
+    "employment": {
+      "kind": "previously captured actual API response",
+      "path": "/tmp/employment-final-live-api.json",
+      "sha256": "57031ee562e1fdbeaeb5cde64c03bb8c27d521687be76b875f51b4471d13a0ac"
+    },
+    "jobless_claims": {
+      "kind": "previously captured actual API response",
+      "path": "/tmp/claims-live-api.json",
+      "sha256": "68bd1069ea1997668260d2429d5d45d6f3fd0e69e72284c27ab94dc6504ef0fb"
+    },
+    "retail_sales": {
+      "kind": "previously captured actual API response",
+      "path": "/tmp/retail-final-live-api-20260907.json",
+      "sha256": "d0544cc4c83d06e58317cc49aa1da0193c68ead0865d3e485c65a79b3dc23c67"
+    },
+    "fomc": {
+      "kind": "previously captured actual API response",
+      "path": "/tmp/fomc-final-live-api-20260907.json",
+      "sha256": "6d51972136404c5aa6eaa396346933e3ed41ed92c751d0a97c0b1ec92f983acb"
+    },
+    "housing_starts": {
+      "kind": "previously retained parser output; response envelope is synthetic",
+      "path": "/tmp/housing-source-20260907-current-parsed.json",
+      "sha256": "b714018199557c0b94eb1d3a8b150be638db83b03dbaa11e818061149c58bd75"
+    },
+    "durable_goods": {
+      "kind": "previously retained parser output; response envelope is synthetic",
+      "path": "/tmp/durable-source-20260907-parsed.json",
+      "sha256": "b8c34b8900cb63ab19aa3425d130d220ded48f7cc8c561fa44487cad2f6d194b"
+    },
+    "gdp": {
+      "kind": "existing synthetic parser test source",
+      "path": "/Users/zazu/Desktop/Projects/Stock Filing app/tests/api/test_economic_releases_api.py",
+      "sha256": "74651d1fd7dcb9c962fcee8c9db4a0a66a527d5d2edc9d3f4702929873a78070"
+    },
+    "personal_income": {
+      "kind": "existing synthetic parser test source",
+      "path": "/Users/zazu/Desktop/Projects/Stock Filing app/tests/api/test_economic_releases_api.py",
+      "sha256": "74651d1fd7dcb9c962fcee8c9db4a0a66a527d5d2edc9d3f4702929873a78070"
+    },
+    "cpi": {
+      "kind": "existing synthetic parser test source",
+      "path": "/Users/zazu/Desktop/Projects/Stock Filing app/tests/api/test_economic_cpi_pdf.py",
+      "sha256": "9a5e2345fde6114530c9faa7f448d6782eaf305ee0c2f43790cc93252d99c8cd"
+    },
+    "ppi_january": {
+      "kind": "previously retained parser output; standalone alternate source fixture",
+      "path": "/tmp/ppi-stage23-20260907/january2026-final-parser-output.json",
+      "sha256": "50706c2223760fec6d0b023df39af381debd70b75ffa20b04ce0941b3d0756a0"
+    },
+    "employment_feed": {
+      "kind": "previously retained parser output; standalone alternate source fixture",
+      "path": "/tmp/employment-feed-live-parsed.json",
+      "sha256": "a0e37412fb55ac2fe802518f9d8d1041a8720a7661fde4e44acf4431fd3d299c"
+    }
+  },
+  "responses": {
+    "ppi": {
+      "family": "ppi",
+      "releases": [
+        {
+          "id": "bls-ppi-2026-08-13-34041c776cd8d463",
+          "family": "ppi",
+          "title": "Producer Price Indexes — July 2026",
+          "published_at": "2026-08-13T12:30:00Z",
+          "published_date": null,
+          "publication_precision": "timestamp",
+          "publication_basis": "official_release",
+          "reference_period_label": "July 2026",
+          "reference_period_basis": "reference_month",
+          "reference_period_start": null,
+          "reference_period_end": null,
+          "decision_date": null,
+          "effective_date": null,
+          "estimate_stage": "monthly_release",
+          "vintage": "release_snapshot",
+          "vintage_note": "Snapshot of the latest available official PPI PDF at retrieval, not an immutable original release vintage or a complete revised time series. Monthly priors are printed in this same PDF.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "ppi_final_demand_mom",
+              "label": "Final demand",
+              "value": 0.0,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "mom",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": -0.1,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "June 2026",
+                "estimate_stage": null,
+                "note": "Preliminary monthly change as printed in this release; it may differ from the original prior release."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "The Producer Price Index for final demand was unchanged in July, seasonally adjusted, the U.S. Bureau of Labor Statistics reported today. Final demand prices edged down 0.1 percent in June and rose 0.5 percent in May. (See table A.) On an unadjusted basis, the index for final demand increased 4.7 percent for the 12 months ended in July. Table 1, page 13. Table 1. Producer price index percentage changes and weights for Final Demand-Intermediate Demand groupings, seasonally adjusted [July 2026] Grouping Commodity code Relative Impor- tance Dec. 20251 Unadjusted 12-month percent change2 Seasonally adjusted 1-month percent change 2 Group code Item code July 2025 to July 2026 p Feb. to Mar. Mar. to Apr.p Apr. to Mayp May to Junep June to Julyp. Final demand. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .. . . . . . . . . . . . . . . FD 4 100.000 4.7 0.8 1.1 0.5 -0.1 0.0 Table 3, page 29. Table 3. Producer price indexes for Final Demand-Intermediate Demand groupings, seasonally adjusted [July 2026, Index base Nov. 2009=100, unless otherwise indicated] Grouping Other index base Commodity code Seasonally adjusted index 1 Group code Item code Mar. 2026 Apr. 2026p May 2026p June 2026p July 2026p. Final demand. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .. . . . . . . . . . . . . . . FD 4 154.393 156.076 156.783 156.607 156.563 Table 1 footnotes: 1 Comprehensive relative importance figures are initially computed after the publication of December indexes and are recalculated after final December indexes are available. Individual items and subtotals may not add exactly to totals because of rounding differences. 2 All indexes are subject to revision for 4 months after their originally scheduled publication to incorporate late reports and corrections by survey respondents. In addition, seasonally adjusted indexes are subject to change for up to 5 years due to the recalculation of seasonal factors published each January. 3 PPI defines Total finished as including only the personal consumption and private capital investment portions of final demand. 4 Trade indexes measure changes in margins received by wholesalers and retailers. 5 The PPI definition of foods does not include food and beverages for immediate consumption. PPI defines food and beverages for immediate consumption as the service of preparing meals, snacks, and beverages to customer order for immediate on-premises and off-premises consumption. 6 Distributive services include transportation, warehousing, and trade of goods. 7 Includes intermediate trade, transportation, and warehousing services. 8 Includes crude petroleum. 9 Excludes crude petroleum. p Preliminary ″ -″ Data not available.",
+              "reason": "Preliminary; subject to respondent and seasonal revisions. See Versions and revision policy."
+            },
+            {
+              "id": "ppi_final_demand_yoy",
+              "label": "Final demand",
+              "value": 4.7,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "yoy",
+              "seasonal_adjustment": "not_seasonally_adjusted",
+              "prior_period": null,
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "The Producer Price Index for final demand was unchanged in July, seasonally adjusted, the U.S. Bureau of Labor Statistics reported today. Final demand prices edged down 0.1 percent in June and rose 0.5 percent in May. (See table A.) On an unadjusted basis, the index for final demand increased 4.7 percent for the 12 months ended in July. Table 1, page 13. Table 1. Producer price index percentage changes and weights for Final Demand-Intermediate Demand groupings, seasonally adjusted [July 2026] Grouping Commodity code Relative Impor- tance Dec. 20251 Unadjusted 12-month percent change2 Seasonally adjusted 1-month percent change 2 Group code Item code July 2025 to July 2026 p Feb. to Mar. Mar. to Apr.p Apr. to Mayp May to Junep June to Julyp. Final demand. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .. . . . . . . . . . . . . . . FD 4 100.000 4.7 0.8 1.1 0.5 -0.1 0.0 Table 3, page 29. Table 3. Producer price indexes for Final Demand-Intermediate Demand groupings, seasonally adjusted [July 2026, Index base Nov. 2009=100, unless otherwise indicated] Grouping Other index base Commodity code Seasonally adjusted index 1 Group code Item code Mar. 2026 Apr. 2026p May 2026p June 2026p July 2026p. Final demand. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .. . . . . . . . . . . . . . . FD 4 154.393 156.076 156.783 156.607 156.563 Table 1 footnotes: 1 Comprehensive relative importance figures are initially computed after the publication of December indexes and are recalculated after final December indexes are available. Individual items and subtotals may not add exactly to totals because of rounding differences. 2 All indexes are subject to revision for 4 months after their originally scheduled publication to incorporate late reports and corrections by survey respondents. In addition, seasonally adjusted indexes are subject to change for up to 5 years due to the recalculation of seasonal factors published each January. 3 PPI defines Total finished as including only the personal consumption and private capital investment portions of final demand. 4 Trade indexes measure changes in margins received by wholesalers and retailers. 5 The PPI definition of foods does not include food and beverages for immediate consumption. PPI defines food and beverages for immediate consumption as the service of preparing meals, snacks, and beverages to customer order for immediate on-premises and off-premises consumption. 6 Distributive services include transportation, warehousing, and trade of goods. 7 Includes intermediate trade, transportation, and warehousing services. 8 Includes crude petroleum. 9 Excludes crude petroleum. p Preliminary ″ -″ Data not available.",
+              "reason": "Preliminary; subject to respondent and seasonal revisions. See Versions and revision policy. No earlier annual comparison is supplied."
+            },
+            {
+              "id": "ppi_ex_food_energy_trade_mom",
+              "label": "Final demand less foods, energy, and trade services",
+              "value": 0.4,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "mom",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 0.1,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "June 2026",
+                "estimate_stage": null,
+                "note": "Preliminary monthly change as printed in this release; it may differ from the original prior release."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "Prices for final demand less foods, energy, and trade services rose 0.4 percent in July after inching up 0.1 percent in June. For the 12 months ended in July, the index for final demand less foods, energy, and trade services advanced 4.7 percent. Table 1, page 14. Table 1. Producer price index percentage changes and weights for Final Demand-Intermediate Demand groupings, seasonally adjusted — Continued [July 2026] Grouping Commodity code Relative Impor- tance Dec. 20251 Unadjusted 12-month percent change2 Seasonally adjusted 1-month percent change 2 Group code Item code July 2025 to July 2026 p Feb. to Mar. Mar. to Apr.p Apr. to Mayp May to Junep June to Julyp. Final demand less foods, energy, and trade services 5. . . . . . . . . . . . . . . . . . . . . . . . . . FD 49116 69.732 4.7 0.2 0.5 0.8 0.1 0.4 Table 3, page 30. Table 3. Producer price indexes for Final Demand-Intermediate Demand groupings, seasonally adjusted — Continued [July 2026, Index base Nov. 2009=100, unless otherwise indicated] Grouping Other index base Commodity code Seasonally adjusted index 1 Group code Item code Mar. 2026 Apr. 2026p May 2026p June 2026p July 2026p. Final demand less foods, energy, and trade services 4. . . . . . . . . . . . . . . . . . . . . . . . . . 08/13 FD 49116 140.419 141.146 142.256 142.410 142.909 Table 1 footnotes: 1 Comprehensive relative importance figures are initially computed after the publication of December indexes and are recalculated after final December indexes are available. Individual items and subtotals may not add exactly to totals because of rounding differences. 2 All indexes are subject to revision for 4 months after their originally scheduled publication to incorporate late reports and corrections by survey respondents. In addition, seasonally adjusted indexes are subject to change for up to 5 years due to the recalculation of seasonal factors published each January. 3 PPI defines Total finished as including only the personal consumption and private capital investment portions of final demand. 4 Trade indexes measure changes in margins received by wholesalers and retailers. 5 The PPI definition of foods does not include food and beverages for immediate consumption. PPI defines food and beverages for immediate consumption as the service of preparing meals, snacks, and beverages to customer order for immediate on-premises and off-premises consumption. 6 Distributive services include transportation, warehousing, and trade of goods. 7 Includes intermediate trade, transportation, and warehousing services. 8 Includes crude petroleum. 9 Excludes crude petroleum. p Preliminary ″ -″ Data not available.",
+              "reason": "Preliminary; subject to respondent and seasonal revisions. See Versions and revision policy."
+            },
+            {
+              "id": "ppi_ex_food_energy_trade_yoy",
+              "label": "Final demand less foods, energy, and trade services",
+              "value": 4.7,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "yoy",
+              "seasonal_adjustment": "not_seasonally_adjusted",
+              "prior_period": null,
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "Prices for final demand less foods, energy, and trade services rose 0.4 percent in July after inching up 0.1 percent in June. For the 12 months ended in July, the index for final demand less foods, energy, and trade services advanced 4.7 percent. Table 1, page 14. Table 1. Producer price index percentage changes and weights for Final Demand-Intermediate Demand groupings, seasonally adjusted — Continued [July 2026] Grouping Commodity code Relative Impor- tance Dec. 20251 Unadjusted 12-month percent change2 Seasonally adjusted 1-month percent change 2 Group code Item code July 2025 to July 2026 p Feb. to Mar. Mar. to Apr.p Apr. to Mayp May to Junep June to Julyp. Final demand less foods, energy, and trade services 5. . . . . . . . . . . . . . . . . . . . . . . . . . FD 49116 69.732 4.7 0.2 0.5 0.8 0.1 0.4 Table 3, page 30. Table 3. Producer price indexes for Final Demand-Intermediate Demand groupings, seasonally adjusted — Continued [July 2026, Index base Nov. 2009=100, unless otherwise indicated] Grouping Other index base Commodity code Seasonally adjusted index 1 Group code Item code Mar. 2026 Apr. 2026p May 2026p June 2026p July 2026p. Final demand less foods, energy, and trade services 4. . . . . . . . . . . . . . . . . . . . . . . . . . 08/13 FD 49116 140.419 141.146 142.256 142.410 142.909 Table 1 footnotes: 1 Comprehensive relative importance figures are initially computed after the publication of December indexes and are recalculated after final December indexes are available. Individual items and subtotals may not add exactly to totals because of rounding differences. 2 All indexes are subject to revision for 4 months after their originally scheduled publication to incorporate late reports and corrections by survey respondents. In addition, seasonally adjusted indexes are subject to change for up to 5 years due to the recalculation of seasonal factors published each January. 3 PPI defines Total finished as including only the personal consumption and private capital investment portions of final demand. 4 Trade indexes measure changes in margins received by wholesalers and retailers. 5 The PPI definition of foods does not include food and beverages for immediate consumption. PPI defines food and beverages for immediate consumption as the service of preparing meals, snacks, and beverages to customer order for immediate on-premises and off-premises consumption. 6 Distributive services include transportation, warehousing, and trade of goods. 7 Includes intermediate trade, transportation, and warehousing services. 8 Includes crude petroleum. 9 Excludes crude petroleum. p Preliminary ″ -″ Data not available.",
+              "reason": "Preliminary; subject to respondent and seasonal revisions. See Versions and revision policy. No earlier annual comparison is supplied."
+            }
+          ],
+          "source_url": "https://www.bls.gov/news.release/pdf/ppi.pdf",
+          "release_url": null,
+          "retrieved_at": "2026-09-07T22:56:31.337835Z",
+          "source_updated_at": "Thu, 13 Aug 2026 11:04:53 GMT",
+          "source_sha256": "34041c776cd8d463f38e31a2a40640615069b4202833cb2f010f62e4a8c5a70e",
+          "notes": [
+            "The fixed source URL is mutable. Retrieval time and the PDF SHA-256 identify the downloaded snapshot.",
+            "Publication is the explicit release embargo clock. The HTTP update header and the next scheduled release notice are separate clocks.",
+            "Only final demand and final demand less foods, energy, and trade services are covered. Less foods and energy alone is a different aggregate.",
+            "Monthly changes are seasonally adjusted; annual changes are unadjusted 12-month changes, not annualized monthly rates. No consensus estimates are supplied.",
+            "The reference month does not establish exact observation dates for all producer prices. Table 3's rounded adjusted indexes corroborate monthly rates but do not replace the printed percentages.",
+            "The current and prior monthly columns and current annual column are marked p (Preliminary). All indexes are subject to revision for 4 months after their originally scheduled publication to incorporate late reports and corrections by survey respondents. In addition, seasonally adjusted indexes are subject to change for up to 5 years due to the recalculation of seasonal factors published each January.",
+            "The PPI definition of foods does not include food and beverages for immediate consumption. PPI defines food and beverages for immediate consumption as the service of preparing meals, snacks, and beverages to customer order for immediate on-premises and off-premises consumption."
+          ]
+        }
+      ],
+      "source": "SYNTHETIC ACCEPTANCE FIXTURE · U.S. Bureau of Labor Statistics · Producer Price Index PDF",
+      "source_url": "https://www.bls.gov/news.release/pdf/ppi.pdf",
+      "is_synthetic": true,
+      "availability": "healthy",
+      "checked_at": "2026-09-07T22:56:31.410037Z",
+      "message": "Final-demand producer-price changes retain their exact basket and monthly or annual adjustment basis. Monthly priors are from the same release. No consensus forecasts are supplied.",
+      "coverage_note": "One latest available official PDF snapshot of final demand and final demand less foods, energy, and trade services. Monthly changes are seasonally adjusted and annual changes are unadjusted. Preliminary readings and revisions remain explicit; this is not a complete historical or latest revised time series. Annual priors are unavailable in this bounded reading.",
+      "more_available": false,
+      "notes": [
+        "Isolated investigation acceptance using retained source/test text. No new source access, publication, complete history, or current coverage is established."
+      ]
+    },
+    "michigan_sentiment": {
+      "family": "michigan_sentiment",
+      "releases": [
+        {
+          "id": "michigan-2026-08-final-56709bb32bf123a0",
+          "family": "michigan_sentiment",
+          "title": "Final Results for August 2026",
+          "published_at": null,
+          "published_date": null,
+          "publication_precision": "unknown",
+          "publication_basis": "official_page_snapshot",
+          "reference_period_label": "August 2026",
+          "reference_period_basis": "reference_month",
+          "reference_period_start": null,
+          "reference_period_end": null,
+          "decision_date": null,
+          "effective_date": null,
+          "estimate_stage": "final",
+          "vintage": "page_snapshot",
+          "vintage_note": "Current official page snapshot; the page does not establish the publication date or time. The next-release clock and interview dates are not this snapshot's publication metadata. This mutable page is identified by its retrieval time and SHA-256 hash.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "consumer_sentiment",
+              "label": "Index of Consumer Sentiment",
+              "value": 51.7,
+              "upper_value": null,
+              "unit": "index_points",
+              "change_basis": "index_level",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": 55.2,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "July 2026",
+                "estimate_stage": null,
+                "note": "Previous-month index level printed in this same current page snapshot; it may include later revisions, and its estimate stage and separate publication time are not supplied."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": {
+                "value": 58.2,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "August 2025",
+                "estimate_stage": null,
+                "note": "Same-month prior-year index level printed in this same current page snapshot; it may include later revisions and is not a previous estimate of the current month."
+              },
+              "percent_change_from_prior_period": -6.3,
+              "percent_change_from_prior_year": -11.2,
+              "source_excerpt": "Final Results for August 2026\n | Aug | Jul | Aug | M-M | Y-Y\n | 2026 | 2026 | 2025 | Change | Change\nIndex of Consumer Sentiment | 51.7 | 55.2 | 58.2 | -6.3% | -11.2%",
+              "reason": "Index levels and percentage changes retain the table's one-decimal precision. Seasonal adjustment and the index's base period are not specified on this page."
+            },
+            {
+              "id": "current_conditions",
+              "label": "Current Economic Conditions",
+              "value": 51.9,
+              "upper_value": null,
+              "unit": "index_points",
+              "change_basis": "index_level",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": 54.8,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "July 2026",
+                "estimate_stage": null,
+                "note": "Previous-month index level printed in this same current page snapshot; it may include later revisions, and its estimate stage and separate publication time are not supplied."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": {
+                "value": 61.7,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "August 2025",
+                "estimate_stage": null,
+                "note": "Same-month prior-year index level printed in this same current page snapshot; it may include later revisions and is not a previous estimate of the current month."
+              },
+              "percent_change_from_prior_period": -5.3,
+              "percent_change_from_prior_year": -15.9,
+              "source_excerpt": "Final Results for August 2026\n | Aug | Jul | Aug | M-M | Y-Y\n | 2026 | 2026 | 2025 | Change | Change\nCurrent Economic Conditions | 51.9 | 54.8 | 61.7 | -5.3% | -15.9%",
+              "reason": "Index levels and percentage changes retain the table's one-decimal precision. Seasonal adjustment and the index's base period are not specified on this page."
+            },
+            {
+              "id": "consumer_expectations",
+              "label": "Index of Consumer Expectations",
+              "value": 51.5,
+              "upper_value": null,
+              "unit": "index_points",
+              "change_basis": "index_level",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": 55.4,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "July 2026",
+                "estimate_stage": null,
+                "note": "Previous-month index level printed in this same current page snapshot; it may include later revisions, and its estimate stage and separate publication time are not supplied."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": {
+                "value": 55.9,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "August 2025",
+                "estimate_stage": null,
+                "note": "Same-month prior-year index level printed in this same current page snapshot; it may include later revisions and is not a previous estimate of the current month."
+              },
+              "percent_change_from_prior_period": -7.0,
+              "percent_change_from_prior_year": -7.9,
+              "source_excerpt": "Final Results for August 2026\n | Aug | Jul | Aug | M-M | Y-Y\n | 2026 | 2026 | 2025 | Change | Change\nIndex of Consumer Expectations | 51.5 | 55.4 | 55.9 | -7.0% | -7.9%",
+              "reason": "Index levels and percentage changes retain the table's one-decimal precision. Seasonal adjustment and the index's base period are not specified on this page."
+            }
+          ],
+          "source_url": "https://www.sca.isr.umich.edu/",
+          "release_url": null,
+          "retrieved_at": "2026-09-07T22:14:21.636233Z",
+          "source_updated_at": "Mon, 07 Sep 2026 13:58:02 GMT",
+          "source_sha256": "56709bb32bf123a076e21766942a6b7c7c9c7ddcb43d1c792a2c491a4c0432c4",
+          "notes": [
+            "One current page only; preliminary-to-final revisions and historical release coverage are not supplied.",
+            "M-M and Y-Y are printed percentage changes in the index, not index-point differences or separate inflation readings."
+          ]
+        }
+      ],
+      "source": "SYNTHETIC ACCEPTANCE FIXTURE · University of Michigan · Surveys of Consumers",
+      "source_url": "https://www.sca.isr.umich.edu/",
+      "is_synthetic": true,
+      "availability": "healthy",
+      "checked_at": "2026-09-07T22:14:21.683735Z",
+      "message": "Official current-page index levels and printed monthly/yearly changes. Publication date and time are not established by this source; no consensus forecasts are supplied.",
+      "coverage_note": "Current official page snapshot; the page does not establish the publication date or time. The next-release clock and interview dates are not this snapshot's publication metadata. This mutable page is identified by its retrieval time and SHA-256 hash. Only the three headline indices are covered; inflation expectations, historical releases and preliminary-to-final changes are separate data.",
+      "more_available": false,
+      "notes": [
+        "Isolated investigation acceptance using retained source/test text. No new source access, publication, complete history, or current coverage is established."
+      ]
+    },
+    "employment": {
+      "family": "employment",
+      "releases": [
+        {
+          "id": "bls-employment-2026-09-04-3307e36fa600e4f9",
+          "family": "employment",
+          "title": "Employment Situation — August 2026",
+          "published_at": "2026-09-04T12:30:00Z",
+          "publication_basis": "official_release",
+          "reference_period_label": "August 2026",
+          "reference_period_basis": "reference_month",
+          "reference_period_start": null,
+          "reference_period_end": null,
+          "estimate_stage": "monthly_release",
+          "vintage": "release_snapshot",
+          "vintage_note": "Snapshot of the latest available BLS PDF when retrieved, not an immutable original release vintage or a complete revised time series. Current readings and prior-month revisions come from the same document.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "nonfarm_payroll_change",
+              "label": "Total nonfarm payroll employment",
+              "value": 162000.0,
+              "unit": "jobs",
+              "change_basis": "mom",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 21000.0,
+                "period_label": "July 2026",
+                "estimate_stage": "revised",
+                "note": "Revised monthly payroll change printed in this release. Still preliminary."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": {
+                "value": -23000.0,
+                "period_label": "July 2026",
+                "estimate_stage": "before_revision",
+                "note": "Earlier monthly payroll change quoted in this release's revision statement; not an earlier estimate for the current month."
+              },
+              "change_from_prior_period": null,
+              "source_excerpt": "Total nonfarm payroll employment increased by 162,000 in August, and the unemployment rate was unchanged at 4.1 percent. The unemployment rate was unchanged at 4.1 percent in August. Total nonfarm payroll employment rose by 162,000 in August. Summary B, page 5, seasonally adjusted; Category Aug. 2025 June 2026 July 2026p Aug. 2026p. Over-the-month change, in thousands: Total nonfarm. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . -70 31 21 162. The change in total nonfarm payroll employment for June was revised up by 11,000, from +20,000 to +31,000, and the change for July was revised up by 44,000, from -23,000 to +21,000. With these revisions, employment in June and July combined is 55,000 higher than previously reported.",
+              "reason": "Preliminary monthly change."
+            },
+            {
+              "id": "unemployment_rate",
+              "label": "Unemployment rate",
+              "value": 4.1,
+              "unit": "percent",
+              "change_basis": "monthly_level",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 4.1,
+                "period_label": "July 2026",
+                "estimate_stage": null,
+                "note": "Prior unemployment rate level printed in this release's seasonally adjusted household summary table."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "source_excerpt": "Total nonfarm payroll employment increased by 162,000 in August, and the unemployment rate was unchanged at 4.1 percent. The unemployment rate was unchanged at 4.1 percent in August. Total nonfarm payroll employment rose by 162,000 in August. Summary A, page 4, seasonally adjusted; [Numbers in thousands] Category Aug. 2025 June 2026 July 2026 Aug. 2026 Change from: July 2026- Aug. 2026. Unemployment rate. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4.3 4.2 4.1 4.1 0.0. The final column is the change in percentage points; the rate is not scaled by the table's thousands heading.",
+              "reason": null
+            }
+          ],
+          "source_url": "https://www.bls.gov/news.release/pdf/empsit.pdf",
+          "release_url": null,
+          "retrieved_at": "2026-09-07T16:54:10.381740Z",
+          "source_updated_at": "Fri, 04 Sep 2026 11:07:02 GMT",
+          "notes": [
+            "The source URL is mutable and can later serve a different release. Retrieval time and the downloaded PDF's hash identify this snapshot.",
+            "PDF SHA-256: 3307e36fa600e4f9ade4eb61d60b34814d6547d3e5c7533cda7221babb7ae10c",
+            "Publication time comes from the dated release embargo, not HTTP Last-Modified or a feed timestamp.",
+            "Payrolls count jobs in the establishment survey. The unemployment rate comes from the separate household survey. Their reference periods differ; the printed reference month does not establish a common start/end interval.",
+            "Only two headline measures are covered. No consensus forecast, prior estimate for the current month, or complete historical release archive is supplied."
+          ]
+        }
+      ],
+      "source": "SYNTHETIC ACCEPTANCE FIXTURE · U.S. Bureau of Labor Statistics · Employment Situation PDF",
+      "source_url": "https://www.bls.gov/news.release/pdf/empsit.pdf",
+      "is_synthetic": true,
+      "availability": "healthy",
+      "checked_at": "2026-09-07T16:54:10.425519Z",
+      "message": "Readings come from the latest available official Employment Situation PDF. Monthly payroll job changes and unemployment rate levels retain the source's reference month, seasonal adjustment and supported prior readings. No consensus forecasts are supplied.",
+      "coverage_note": "One latest PDF snapshot, limited to nonfarm payroll changes and the unemployment rate. The reference month does not establish a full-month survey measurement interval. The mutable current PDF is not a historical archive or the latest revised time series.",
+      "more_available": false,
+      "notes": [
+        "Isolated investigation acceptance using retained source/test text. No new source access, publication, complete history, or current coverage is established."
+      ]
+    },
+    "jobless_claims": {
+      "family": "jobless_claims",
+      "releases": [
+        {
+          "id": "dol-initial-claims-2026-09-03-ddb5f2aab6d64a23",
+          "family": "jobless_claims",
+          "title": "Unemployment Insurance Weekly Claims",
+          "published_at": "2026-09-03T12:30:00Z",
+          "publication_basis": "official_release",
+          "reference_period_label": "Week ending August 29, 2026",
+          "reference_period_basis": "week_ending",
+          "reference_period_start": null,
+          "reference_period_end": "2026-08-29",
+          "estimate_stage": "weekly_release",
+          "vintage": "release_snapshot",
+          "vintage_note": "Snapshot of the latest available DOL PDF when retrieved. Current advance readings and the prior week's revisions are printed together; this is not an immutable original release vintage or a complete revised time series.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "initial_claims",
+              "label": "Initial jobless claims",
+              "value": 206000.0,
+              "unit": "claims",
+              "change_basis": "weekly_level",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 204000.0,
+                "period_label": "Week ending August 22, 2026",
+                "estimate_stage": "revised",
+                "note": "Prior week's revised claims, as printed in this release. the advance figure for seasonally adjusted initial claims was 206,000, an increase of 2,000 from the previous week's revised level. The previous week's level was revised up by 1,000 from 203,000 to 204,000."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": {
+                "value": 203000.0,
+                "period_label": "Week ending August 22, 2026",
+                "estimate_stage": "before_revision",
+                "note": "Earlier reading for the prior week, quoted in this release's revision statement; not an earlier estimate for the current week."
+              },
+              "change_from_prior_period": 2000.0,
+              "source_excerpt": "the advance figure for seasonally adjusted initial claims was 206,000, an increase of 2,000 from the previous week's revised level. The previous week's level was revised up by 1,000 from 203,000 to 204,000. Full-date history, page 6, in thousands: August 29, 2026 206 2 207.25; August 22, 2026 204 -3 205.75 1,779 8 1,781.75 1.2",
+              "reason": null
+            },
+            {
+              "id": "initial_claims_four_week_average",
+              "label": "Initial claims · four-week moving average",
+              "value": 207250.0,
+              "unit": "claims",
+              "change_basis": "four_week_average",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 205750.0,
+                "period_label": "Week ending August 22, 2026",
+                "estimate_stage": "revised",
+                "note": "Prior week's revised average, as printed in this release. The 4-week moving average was 207,250, an increase of 1,500 from the previous week's revised average. The previous week's average was revised up by 250 from 205,500 to 205,750."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": {
+                "value": 205500.0,
+                "period_label": "Week ending August 22, 2026",
+                "estimate_stage": "before_revision",
+                "note": "Earlier reading for the prior week, quoted in this release's revision statement; not an earlier estimate for the current week."
+              },
+              "change_from_prior_period": 1500.0,
+              "source_excerpt": "The 4-week moving average was 207,250, an increase of 1,500 from the previous week's revised average. The previous week's average was revised up by 250 from 205,500 to 205,750. Full-date history, page 6, in thousands: August 29, 2026 206 2 207.25; August 22, 2026 204 -3 205.75 1,779 8 1,781.75 1.2",
+              "reason": null
+            }
+          ],
+          "source_url": "https://www.dol.gov/ui/data.pdf",
+          "release_url": "https://www.dol.gov/ui/data.pdf",
+          "retrieved_at": "2026-09-07T15:20:56.845764Z",
+          "source_updated_at": "Thu, 03 Sep 2026 12:29:59 GMT",
+          "notes": [
+            "The source URL is mutable and can later serve a different weekly release. This snapshot is identified by retrieval time and the downloaded PDF's hash.",
+            "PDF SHA-256: ddb5f2aab6d64a23f703b5dc93c830e9e9c625476a2addcac35e9fe1ff67ac5c",
+            "Measured year and week-ending dates come from the full-date table on page 6; no week-start dates are inferred.",
+            "Only seasonally adjusted initial claims and their four-week average are covered. Insured unemployment and unadjusted claims are excluded.",
+            "Current and prior four-week averages reconcile the same snapshot's five most recent weekly initial-claims rows. No consensus forecasts or historical release archive are supplied."
+          ]
+        }
+      ],
+      "source": "SYNTHETIC ACCEPTANCE FIXTURE · U.S. Department of Labor · weekly claims PDF",
+      "source_url": "https://www.dol.gov/ui/data.pdf",
+      "is_synthetic": true,
+      "availability": "healthy",
+      "checked_at": "2026-09-07T15:20:56.898525Z",
+      "message": "Readings come from the latest available official weekly PDF. Current advance values and the prior week's revised or unrevised values remain distinct. No consensus forecasts are supplied.",
+      "coverage_note": "One latest PDF snapshot: seasonally adjusted initial claims and their four-week average only. The mutable source URL is not a historical release archive; publication time differs from the measured week-ending date.",
+      "more_available": false,
+      "notes": [
+        "Isolated investigation acceptance using retained source/test text. No new source access, publication, complete history, or current coverage is established."
+      ]
+    },
+    "retail_sales": {
+      "family": "retail_sales",
+      "releases": [
+        {
+          "id": "census-retail-2026-08-14-d11ac4c5faf55189",
+          "family": "retail_sales",
+          "title": "Advance Monthly Sales for Retail and Food Services — July 2026",
+          "published_at": "2026-08-14T12:30:00Z",
+          "publication_basis": "official_release",
+          "reference_period_label": "July 2026",
+          "reference_period_basis": "reference_month",
+          "reference_period_start": null,
+          "reference_period_end": null,
+          "estimate_stage": "advance",
+          "vintage": "release_snapshot",
+          "vintage_note": "Snapshot of the latest available official Census advance retail PDF when retrieved. Same-release prior readings include their printed preliminary/revised status; this is not an immutable original vintage or the latest revised time series.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "retail_food_services_sales",
+              "label": "Retail and food services · total sales",
+              "value": 763602000000.0,
+              "unit": "USD",
+              "change_basis": "monthly_total",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 768072000000.0,
+                "period_label": "June 2026",
+                "estimate_stage": "preliminary",
+                "note": "Prior monthly level from this same release. Table 1 marks it preliminary; the summary card labels the level revised. No former dollar level is printed."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "source_excerpt": "Advance estimates of U.S. retail and food services sales for July 2026, adjusted for seasonal variation and holiday and trading-day differences, but not for price changes, were $763.6 billion, down 0.6 percent (±0.4 percent) from the previous month, but up 5.0 percent (±0.5 percent) from July 2025. Total sales for the May 2026 through July 2026 period were up 6.3 percent (±0.5 percent) from the same period a year ago. The May 2026 to June 2026 percent change was unrevised from up 0.2 percent (±0.3 percent)*. Retail & food services, total ……………………………….………..…… … 5,205,724 5.2 784,610 777,641 796,140 745,651 716,698 763,602 768,072 766,192 727,176 719,484 Retail & food services, total ………………………………..…………..… … -0.6 5.0 0.2 6.8 1.9 6.3",
+              "reason": "Adjusted for seasonal variation and holiday/trading-day differences, not price changes. Nominal monthly sales; not annualized. Table 1 prints millions of dollars; the displayed dollar amount retains that million-dollar precision. The headline rounds to billions. Survey estimates contain sampling and nonsampling error; no month-specific dollar interval is supplied here."
+            },
+            {
+              "id": "retail_food_services_mom",
+              "label": "Retail and food services · total sales change",
+              "value": -0.6,
+              "unit": "percent",
+              "change_basis": "mom",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 0.2,
+                "period_label": "June 2026",
+                "estimate_stage": "preliminary",
+                "note": "The prior monthly change was explicitly unrevised. Printed 90% sampling margin: ±0.3 percentage points. The interval includes zero; the source finds insufficient evidence that this change differs from zero."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "source_excerpt": "Advance estimates of U.S. retail and food services sales for July 2026, adjusted for seasonal variation and holiday and trading-day differences, but not for price changes, were $763.6 billion, down 0.6 percent (±0.4 percent) from the previous month, but up 5.0 percent (±0.5 percent) from July 2025. Total sales for the May 2026 through July 2026 period were up 6.3 percent (±0.5 percent) from the same period a year ago. The May 2026 to June 2026 percent change was unrevised from up 0.2 percent (±0.3 percent)*. Retail & food services, total ……………………………….………..…… … 5,205,724 5.2 784,610 777,641 796,140 745,651 716,698 763,602 768,072 766,192 727,176 719,484 Retail & food services, total ………………………………..…………..… … -0.6 5.0 0.2 6.8 1.9 6.3",
+              "reason": "Adjusted for seasonal variation and holiday/trading-day differences, not price changes. Nominal monthly sales; not annualized. Printed 90% sampling margin: ±0.4 percentage points."
+            },
+            {
+              "id": "retail_food_services_yoy",
+              "label": "Retail and food services · total sales change",
+              "value": 5.0,
+              "unit": "percent",
+              "change_basis": "yoy",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 6.8,
+                "period_label": "June 2026",
+                "estimate_stage": "preliminary",
+                "note": "Prior month's sales compared with the same month one year earlier, printed in this release's adjusted Table 2. No former annual-change estimate or month-specific prior annual sampling margin is printed."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "source_excerpt": "Advance estimates of U.S. retail and food services sales for July 2026, adjusted for seasonal variation and holiday and trading-day differences, but not for price changes, were $763.6 billion, down 0.6 percent (±0.4 percent) from the previous month, but up 5.0 percent (±0.5 percent) from July 2025. Total sales for the May 2026 through July 2026 period were up 6.3 percent (±0.5 percent) from the same period a year ago. The May 2026 to June 2026 percent change was unrevised from up 0.2 percent (±0.3 percent)*. Retail & food services, total ……………………………….………..…… … 5,205,724 5.2 784,610 777,641 796,140 745,651 716,698 763,602 768,072 766,192 727,176 719,484 Retail & food services, total ………………………………..…………..… … -0.6 5.0 0.2 6.8 1.9 6.3",
+              "reason": "Adjusted for seasonal variation and holiday/trading-day differences, not price changes. Nominal monthly sales; not annualized. Printed 90% sampling margin: ±0.5 percentage points. Compared with the same month one year earlier; not a cumulative annual sales total."
+            }
+          ],
+          "source_url": "https://www.census.gov/retail/marts/www/marts_current.pdf",
+          "release_url": null,
+          "retrieved_at": "2026-09-07T18:09:19.255328Z",
+          "source_updated_at": "Fri, 14 Aug 2026 12:30:14 GMT",
+          "notes": [
+            "The current PDF URL is mutable. Retrieval time and PDF fingerprint identify this snapshot; HTTP Last-Modified is not publication time.",
+            "PDF SHA-256: d11ac4c5faf5518932b6b77461bf68c61d2bc39c3d291932efb1b9e009dc5be7",
+            "Only combined retail-and-food-services nominal adjusted sales are covered. Other retail subsets, unadjusted totals and year-to-date totals are different series.",
+            "The printed reference month is retained without inventing exact survey observation boundaries.",
+            "Printed percentage changes are retained and checked against rounded-million table inputs; headline billions are less precise than Table 1.",
+            "Printed 90% sampling margins and includes-zero qualifiers remain with the readings. Table 3 median variability and revision statistics describe multiple historical months, not this month's dollar confidence interval or revision.",
+            "Verified table layouts include December, January and February year crossings; unknown or conflicting headers withhold readings pending source review. No complete historical archive, consensus forecast or annualized total is supplied."
+          ]
+        }
+      ],
+      "source": "SYNTHETIC ACCEPTANCE FIXTURE · U.S. Census Bureau · Advance Monthly Retail Trade PDF",
+      "source_url": "https://www.census.gov/retail/marts/www/marts_current.pdf",
+      "is_synthetic": true,
+      "availability": "healthy",
+      "checked_at": "2026-09-07T18:09:19.284640Z",
+      "message": "Readings come from the latest available official Census PDF: nominal adjusted retail-and-food-services monthly sales, monthly change and change from the same month one year earlier. Printed uncertainty and prior revision status remain attached. No consensus forecasts are supplied.",
+      "coverage_note": "One latest PDF snapshot of the combined retail-and-food-services total, not a complete historical archive or latest revised time series. Dollar totals are monthly, not annualized, and are adjusted for seasonal variation and holiday/trading-day differences but not price changes. The reference month does not supply exact survey observation dates.",
+      "more_available": false,
+      "notes": [
+        "Isolated investigation acceptance using retained source/test text. No new source access, publication, complete history, or current coverage is established."
+      ]
+    },
+    "fomc": {
+      "family": "fomc",
+      "releases": [
+        {
+          "id": "fomc-2026-07-29-a0a64736368734cf",
+          "family": "fomc",
+          "title": "FOMC policy decision",
+          "published_at": "2026-07-29T18:00:00Z",
+          "publication_basis": "official_release",
+          "reference_period_label": "Decision · July 29, 2026",
+          "reference_period_basis": "policy_decision",
+          "reference_period_start": null,
+          "reference_period_end": null,
+          "decision_date": "2026-07-29",
+          "effective_date": null,
+          "estimate_stage": "policy_decision",
+          "vintage": "release_snapshot",
+          "vintage_note": "Snapshot of a dated official policy statement selected from the FOMC meeting calendar. A verified preceding statement, when available, supplies its own comparison; 'maintain' alone does not establish a prior source.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "federal_funds_target_range",
+              "label": "Federal funds target range",
+              "value": 3.5,
+              "upper_value": 3.75,
+              "unit": "percent",
+              "change_basis": "target_range",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": 3.5,
+                "upper_value": 3.75,
+                "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm",
+                "published_at": "2026-06-17T18:00:00Z",
+                "period_label": "Decision · June 17, 2026",
+                "estimate_stage": "policy_decision",
+                "note": "Adopted target range in the preceding explicitly linked policy statement, with its own publication clock and source. The Committee decided to maintain the target range for the federal funds rate at 3-1/2 to 3-3/4 percent, in support of the Federal Reserve's dual mandate. The Committee reaffirmed its policy of maintaining ample reserves in the banking system."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "source_excerpt": "The Committee decided to maintain the target range for the federal funds rate at 3-1/2 to 3-3/4 percent, in support of the Federal Reserve's dual mandate. The Committee is continuing its policy of maintaining ample reserves in the banking system.",
+              "reason": "Adopted range in this dated policy statement. This is not an observed market rate or a claim about the rate currently in force."
+            }
+          ],
+          "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+          "release_url": null,
+          "retrieved_at": "2026-09-07T18:49:33.461090Z",
+          "source_updated_at": "Wed, 29 Jul 2026 18:00:15 GMT",
+          "notes": [
+            "Statement SHA-256: a0a64736368734cfbcee3d6eec9a0955d531bc1e2d2615edc1d32ff415eac6cf",
+            "Decision and publication dates remain distinct from an effective date. No effective date is inferred from the next day or a linked implementation note.",
+            "The target range excludes interest on reserve balances, repo facilities, voting members' alternative preferences and projections.",
+            "Only the latest two explicitly linked published policy statements are read. This is not a complete policy or market-rate history."
+          ]
+        },
+        {
+          "id": "fomc-2026-06-17-b9dc1c44e02b7b29",
+          "family": "fomc",
+          "title": "FOMC policy decision",
+          "published_at": "2026-06-17T18:00:00Z",
+          "publication_basis": "official_release",
+          "reference_period_label": "Decision · June 17, 2026",
+          "reference_period_basis": "policy_decision",
+          "reference_period_start": null,
+          "reference_period_end": null,
+          "decision_date": "2026-06-17",
+          "effective_date": null,
+          "estimate_stage": "policy_decision",
+          "vintage": "release_snapshot",
+          "vintage_note": "Snapshot of a dated official policy statement selected from the FOMC meeting calendar. A verified preceding statement, when available, supplies its own comparison; 'maintain' alone does not establish a prior source.",
+          "is_latest_release": false,
+          "readings": [
+            {
+              "id": "federal_funds_target_range",
+              "label": "Federal funds target range",
+              "value": 3.5,
+              "upper_value": 3.75,
+              "unit": "percent",
+              "change_basis": "target_range",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": null,
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "source_excerpt": "The Committee decided to maintain the target range for the federal funds rate at 3-1/2 to 3-3/4 percent, in support of the Federal Reserve's dual mandate. The Committee reaffirmed its policy of maintaining ample reserves in the banking system.",
+              "reason": "Adopted range in this dated policy statement. This is not an observed market rate or a claim about the rate currently in force."
+            }
+          ],
+          "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm",
+          "release_url": null,
+          "retrieved_at": "2026-09-07T18:49:33.483226Z",
+          "source_updated_at": "Wed, 17 Jun 2026 18:00:21 GMT",
+          "notes": [
+            "Statement SHA-256: b9dc1c44e02b7b29206cd6722f5f88146f0107199b3c19ddaa644827a4a67104",
+            "Decision and publication dates remain distinct from an effective date. No effective date is inferred from the next day or a linked implementation note.",
+            "The target range excludes interest on reserve balances, repo facilities, voting members' alternative preferences and projections.",
+            "Only the latest two explicitly linked published policy statements are read. This is not a complete policy or market-rate history."
+          ]
+        }
+      ],
+      "source": "SYNTHETIC ACCEPTANCE FIXTURE · Federal Reserve · dated FOMC policy statements",
+      "source_url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+      "is_synthetic": true,
+      "availability": "healthy",
+      "checked_at": "2026-09-07T18:49:33.499036Z",
+      "message": "Federal funds target ranges are adopted policy decisions, with verified prior statements where available. They are not market rates or forecasts.",
+      "coverage_note": "The official meeting calendar and at most its latest two explicitly linked published Statement pages. Publication, decision and any explicitly printed effective dates remain separate; no implementation notes, projections or complete historical archive are fetched.",
+      "more_available": false,
+      "notes": [
+        "Calendar checked 2026-09-07T18:49:32.960172+00:00; SHA-256: 7300b22b054027e07ae904c394ca8423b2e72daf65c7f88f0c622cc259f4702c.",
+        "Isolated investigation acceptance using retained source/test text. No new source access, publication, complete history, or current coverage is established."
+      ]
+    },
+    "housing_starts": {
+      "family": "housing_starts",
+      "releases": [
+        {
+          "id": "housing-starts-2026-07-2026-08-18",
+          "family": "housing_starts",
+          "title": "New Residential Construction, July 2026",
+          "published_at": "2026-08-18T12:30:00Z",
+          "publication_basis": "official_release",
+          "reference_period_label": "July 2026",
+          "reference_period_basis": "reference_month",
+          "reference_period_start": null,
+          "reference_period_end": null,
+          "decision_date": null,
+          "effective_date": null,
+          "estimate_stage": "monthly_release",
+          "vintage": "release_snapshot",
+          "vintage_note": "Dated Census/HUD release snapshot retrieved from a mutable PDF URL; this is not proof of an immutable original vintage. Revised prior estimates belong to this same snapshot.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "housing_starts_saar",
+              "label": "Housing starts · annualized rate",
+              "value": 1239000.0,
+              "upper_value": null,
+              "unit": "housing_units",
+              "change_basis": "annualized_monthly_level",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 1415000.0,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "June 2026",
+                "estimate_stage": "revised",
+                "note": "Same-release revised estimate, seasonally adjusted annual rate, at printed thousand-unit precision. The earlier unrevised level is not supplied."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "source_excerpt": "Privately-owned housing starts in July were at a seasonally adjusted annual rate of 1,239,000. This is 12.4 percent (±9.5 percent) below the revised June estimate of 1,415,000 and is 13.5 percent (±11.0 percent) below the July 2025 rate of 1,432,000. Single-family housing starts in July were at a rate of 808,000; this is 9.9 percent (±10.4 percent)* below the revised June figure of 897,000. The July rate for units in buildings with five units or more was 421,000.",
+              "reason": "U.S. total privately-owned housing units started. Preliminary seasonally adjusted annual rate (SAAR), not an actual monthly unit count. Table 3a prints thousands, converted to units at thousand-unit precision; estimates remain subject to sampling and nonsampling error."
+            },
+            {
+              "id": "housing_starts_mom",
+              "label": "Housing starts · month over month",
+              "value": -12.4,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "mom",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": null,
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "source_excerpt": "Privately-owned housing starts in July were at a seasonally adjusted annual rate of 1,239,000. This is 12.4 percent (±9.5 percent) below the revised June estimate of 1,415,000 and is 13.5 percent (±11.0 percent) below the July 2025 rate of 1,432,000. Single-family housing starts in July were at a rate of 808,000; this is 9.9 percent (±10.4 percent)* below the revised June figure of 897,000. The July rate for units in buildings with five units or more was 421,000.",
+              "reason": "Printed 90% sampling margin: ±9.5 percentage points; accounts only for sampling variability. Change in the annualized rate, not an annualized percentage change. Printed comparison level: 1,415,000 units SAAR. Census computes changes using unrounded data. A prior month's comparable percentage change is not printed in this snapshot."
+            },
+            {
+              "id": "housing_starts_yoy",
+              "label": "Housing starts · year over year",
+              "value": -13.5,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "yoy",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": null,
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "source_excerpt": "Privately-owned housing starts in July were at a seasonally adjusted annual rate of 1,239,000. This is 12.4 percent (±9.5 percent) below the revised June estimate of 1,415,000 and is 13.5 percent (±11.0 percent) below the July 2025 rate of 1,432,000. Single-family housing starts in July were at a rate of 808,000; this is 9.9 percent (±10.4 percent)* below the revised June figure of 897,000. The July rate for units in buildings with five units or more was 421,000.",
+              "reason": "Printed 90% sampling margin: ±11.0 percentage points; accounts only for sampling variability. Change in the annualized rate, not an annualized percentage change. Printed comparison level: 1,432,000 units SAAR. Census computes changes using unrounded data. A prior month's comparable percentage change is not printed in this snapshot."
+            }
+          ],
+          "source_url": "https://www.census.gov/construction/nrc/pdf/newresconst.pdf",
+          "release_url": null,
+          "retrieved_at": "2026-09-07T19:50:56.637791Z",
+          "source_updated_at": null,
+          "notes": [
+            "Coverage: total U.S. housing starts and its two published changes only; permits, completions, regional and single-family series are separate and not included.",
+            "One current PDF snapshot; no release archive or consensus estimate is inferred. The annualized rate is distinct from units actually started in one month.",
+            "Publication comes from the printed release clock; an HTTP update timestamp does not identify when estimates were first released or revised.",
+            "PDF SHA-256: 9f32a656726861715beb047b5d7cf9799c2b8089b8448a6c67a122db8dbee3d9"
+          ]
+        }
+      ],
+      "source": "SYNTHETIC ACCEPTANCE FIXTURE · Census · retained Housing Starts parser output",
+      "source_url": "https://www.census.gov/construction/nrc/pdf/newresconst.pdf",
+      "is_synthetic": true,
+      "availability": "healthy",
+      "checked_at": "2026-09-07T19:50:56.637791Z",
+      "message": "Offline fixture assembled from retained parser output; not a captured API response.",
+      "coverage_note": "One retained selected release; no complete history or current source access is established.",
+      "more_available": false,
+      "notes": [
+        "The fixture checked time is its retained parser retrieval time, not a new source check.",
+        "Isolated investigation acceptance using retained source/test text. No new source access, publication, complete history, or current coverage is established."
+      ]
+    },
+    "durable_goods": {
+      "family": "durable_goods",
+      "releases": [
+        {
+          "id": "census-durable-2026-08-26-b5530aa7b4a7e92f",
+          "family": "durable_goods",
+          "title": "Advance Durable Goods — July 2026",
+          "published_at": "2026-08-26T12:30:00Z",
+          "publication_basis": "official_release",
+          "reference_period_label": "July 2026",
+          "reference_period_basis": "reference_month",
+          "reference_period_start": null,
+          "reference_period_end": null,
+          "decision_date": null,
+          "effective_date": null,
+          "estimate_stage": "advance",
+          "vintage": "release_snapshot",
+          "vintage_note": "Snapshot of the latest available official Census advance Durable Goods PDF. Prior values retain this release's revisions; this is not the subsequent full manufacturing report or an immutable original vintage.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "durable_new_orders_total",
+              "label": "Durable goods · total new orders",
+              "value": 339250000000.0,
+              "upper_value": null,
+              "unit": "USD",
+              "change_basis": "monthly_total",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 335653000000.0,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "June 2026",
+                "estimate_stage": "revised",
+                "note": "Revised prior monthly total from this release's Table 1; not the formerly published estimate."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "source_excerpt": "New orders for manufactured durable goods in July, up four of the last five months, increased $3.6 billion or 1.1 percent to $339.3 billion, the U.S. Census Bureau announced today. This followed a 0.5 percent June increase. Excluding transportation, new orders increased 0.4 percent. Excluding defense, new orders increased 1.3 percent. Transportation equipment, up following two consecutive monthly decreases, led the increase, $2.6 billion or 2.3 percent to $116.2 billion. Table 1. Durable Goods Manufacturers' Shipments and New Orders 1 [Estimates are shown in millions of dollars and are based on data from the Manufacturers' Shipments, Inventories, and Orders Survey.] Seasonally Adjusted Not Seasonally Adjusted Monthly Percent Change Monthly Year to Date Item Percent Jul Jun May Jun - May - Apr - Jul Jun Jul Change 2026 2 2026 r 2026 Jul 2 Jun r May 2026 2 2026 r 2025 2026 2025 2026/2025 DURABLE GOODS Total: New Orders4………………………… 339,250 335,653 333,842 1.1 0.5 -4.0 321,228 361,400 284,519 2,300,748 2,138,168 7.6 r Revised data due to late receipts and concurrent seasonal adjustment. Source: U.S. Census Bureau, Manufacturers’ Shipments, Inventories, and Orders (M3) Survey, July Advance Report, August 26, 2026. Information on data sources and methodology can be found on our website at <www.census.gov/manufacturing/m3/how_the_data_are_collected/index.html>.",
+              "reason": "Seasonally adjusted, including holiday/trading-day adjustments where appropriate, not adjusted for price changes. Nominal monthly new orders, net of cancellations; not annualized. New orders exclude semiconductor industry data. Table 1 retains million-dollar precision; headline billions are rounded. Statistical significance is not measurable for this survey. The Manufacturers' Shipments, Inventories, and Orders estimates are not based on a probability sample, so the sampling error of these estimates cannot be measured nor can the confidence intervals be computed."
+            },
+            {
+              "id": "durable_new_orders_mom",
+              "label": "Durable goods · total new orders change",
+              "value": 1.1,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "mom",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 0.5,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "June 2026",
+                "estimate_stage": "revised",
+                "note": "Revised prior month's MoM change printed in this same release; no unrevised durable-goods comparison is imported from all-manufacturing revisions."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "source_excerpt": "New orders for manufactured durable goods in July, up four of the last five months, increased $3.6 billion or 1.1 percent to $339.3 billion, the U.S. Census Bureau announced today. This followed a 0.5 percent June increase. Excluding transportation, new orders increased 0.4 percent. Excluding defense, new orders increased 1.3 percent. Transportation equipment, up following two consecutive monthly decreases, led the increase, $2.6 billion or 2.3 percent to $116.2 billion. Table 1. Durable Goods Manufacturers' Shipments and New Orders 1 [Estimates are shown in millions of dollars and are based on data from the Manufacturers' Shipments, Inventories, and Orders Survey.] Seasonally Adjusted Not Seasonally Adjusted Monthly Percent Change Monthly Year to Date Item Percent Jul Jun May Jun - May - Apr - Jul Jun Jul Change 2026 2 2026 r 2026 Jul 2 Jun r May 2026 2 2026 r 2025 2026 2025 2026/2025 DURABLE GOODS Total: New Orders4………………………… 339,250 335,653 333,842 1.1 0.5 -4.0 321,228 361,400 284,519 2,300,748 2,138,168 7.6 r Revised data due to late receipts and concurrent seasonal adjustment. Source: U.S. Census Bureau, Manufacturers’ Shipments, Inventories, and Orders (M3) Survey, July Advance Report, August 26, 2026. Information on data sources and methodology can be found on our website at <www.census.gov/manufacturing/m3/how_the_data_are_collected/index.html>.",
+              "reason": "Seasonally adjusted, including holiday/trading-day adjustments where appropriate, not adjusted for price changes. Nominal monthly new orders, net of cancellations; not annualized. New orders exclude semiconductor industry data. Statistical significance is not measurable for this survey. The Manufacturers' Shipments, Inventories, and Orders estimates are not based on a probability sample, so the sampling error of these estimates cannot be measured nor can the confidence intervals be computed."
+            },
+            {
+              "id": "durable_ex_transport_new_orders_total",
+              "label": "Durable goods excluding transportation · new orders",
+              "value": 223066000000.0,
+              "upper_value": null,
+              "unit": "USD",
+              "change_basis": "monthly_total",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 222095000000.0,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "June 2026",
+                "estimate_stage": "revised",
+                "note": "Revised prior monthly total from this release's Table 1; not the formerly published estimate."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "source_excerpt": "New orders for manufactured durable goods in July, up four of the last five months, increased $3.6 billion or 1.1 percent to $339.3 billion, the U.S. Census Bureau announced today. This followed a 0.5 percent June increase. Excluding transportation, new orders increased 0.4 percent. Excluding defense, new orders increased 1.3 percent. Transportation equipment, up following two consecutive monthly decreases, led the increase, $2.6 billion or 2.3 percent to $116.2 billion. Table 1. Durable Goods Manufacturers' Shipments and New Orders 1 [Estimates are shown in millions of dollars and are based on data from the Manufacturers' Shipments, Inventories, and Orders Survey.] Seasonally Adjusted Not Seasonally Adjusted Monthly Percent Change Monthly Year to Date Item Percent Jul Jun May Jun - May - Apr - Jul Jun Jul Change 2026 2 2026 r 2026 Jul 2 Jun r May 2026 2 2026 r 2025 2026 2025 2026/2025 DURABLE GOODS Excluding transportation: New Orders4………………………… 223,066 222,095 219,729 0.4 1.1 1.8 219,458 237,719 196,155 1,516,937 1,389,366 9.2 r Revised data due to late receipts and concurrent seasonal adjustment. Source: U.S. Census Bureau, Manufacturers’ Shipments, Inventories, and Orders (M3) Survey, July Advance Report, August 26, 2026. Information on data sources and methodology can be found on our website at <www.census.gov/manufacturing/m3/how_the_data_are_collected/index.html>.",
+              "reason": "Seasonally adjusted, including holiday/trading-day adjustments where appropriate, not adjusted for price changes. Nominal monthly new orders, net of cancellations; not annualized. New orders exclude semiconductor industry data. Table 1 retains million-dollar precision; headline billions are rounded. Statistical significance is not measurable for this survey. The Manufacturers' Shipments, Inventories, and Orders estimates are not based on a probability sample, so the sampling error of these estimates cannot be measured nor can the confidence intervals be computed."
+            },
+            {
+              "id": "durable_ex_transport_new_orders_mom",
+              "label": "Durable goods excluding transportation · new orders change",
+              "value": 0.4,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "mom",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 1.1,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "June 2026",
+                "estimate_stage": "revised",
+                "note": "Revised prior month's MoM change printed in this same release; no unrevised durable-goods comparison is imported from all-manufacturing revisions."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "source_excerpt": "New orders for manufactured durable goods in July, up four of the last five months, increased $3.6 billion or 1.1 percent to $339.3 billion, the U.S. Census Bureau announced today. This followed a 0.5 percent June increase. Excluding transportation, new orders increased 0.4 percent. Excluding defense, new orders increased 1.3 percent. Transportation equipment, up following two consecutive monthly decreases, led the increase, $2.6 billion or 2.3 percent to $116.2 billion. Table 1. Durable Goods Manufacturers' Shipments and New Orders 1 [Estimates are shown in millions of dollars and are based on data from the Manufacturers' Shipments, Inventories, and Orders Survey.] Seasonally Adjusted Not Seasonally Adjusted Monthly Percent Change Monthly Year to Date Item Percent Jul Jun May Jun - May - Apr - Jul Jun Jul Change 2026 2 2026 r 2026 Jul 2 Jun r May 2026 2 2026 r 2025 2026 2025 2026/2025 DURABLE GOODS Excluding transportation: New Orders4………………………… 223,066 222,095 219,729 0.4 1.1 1.8 219,458 237,719 196,155 1,516,937 1,389,366 9.2 r Revised data due to late receipts and concurrent seasonal adjustment. Source: U.S. Census Bureau, Manufacturers’ Shipments, Inventories, and Orders (M3) Survey, July Advance Report, August 26, 2026. Information on data sources and methodology can be found on our website at <www.census.gov/manufacturing/m3/how_the_data_are_collected/index.html>.",
+              "reason": "Seasonally adjusted, including holiday/trading-day adjustments where appropriate, not adjusted for price changes. Nominal monthly new orders, net of cancellations; not annualized. New orders exclude semiconductor industry data. Statistical significance is not measurable for this survey. The Manufacturers' Shipments, Inventories, and Orders estimates are not based on a probability sample, so the sampling error of these estimates cannot be measured nor can the confidence intervals be computed."
+            }
+          ],
+          "source_url": "https://www.census.gov/manufacturing/m3/adv/pdf/durgd.pdf",
+          "release_url": null,
+          "retrieved_at": "2026-09-07T19:59:29.478384Z",
+          "source_updated_at": null,
+          "notes": [
+            "The current PDF URL is mutable. The printed publication clock is separate from retrieval and HTTP Last-Modified.",
+            "PDF SHA-256: b5530aa7b4a7e92f8d1d1fb7c080f4dfa2b25f10d1d082804cc8cf3b75b0d786",
+            "Coverage is total and excluding-transportation new orders only. Shipments, unfilled orders, inventories, core capital goods, defense subsets and NSA/YTD columns are separate measures.",
+            "The printed reference month is retained without inventing exact survey observation boundaries. No consensus forecast or complete historical archive is supplied.",
+            "Percentages are the printed MoM changes checked against rounded-million inputs. No YoY figure is inferred from the Table 1 year-to-date percentage column.",
+            "The all-manufacturing prior-revision paragraph cannot supply a formerly published durable-goods estimate. Former durable values remain unavailable.",
+            "Statistical significance is not measurable for this survey. The Manufacturers' Shipments, Inventories, and Orders estimates are not based on a probability sample, so the sampling error of these estimates cannot be measured nor can the confidence intervals be computed."
+          ]
+        }
+      ],
+      "source": "SYNTHETIC ACCEPTANCE FIXTURE · Census · retained Durable Goods parser output",
+      "source_url": "https://www.census.gov/manufacturing/m3/adv/pdf/durgd.pdf",
+      "is_synthetic": true,
+      "availability": "healthy",
+      "checked_at": "2026-09-07T19:59:29.478384Z",
+      "message": "Offline fixture assembled from retained parser output; not a captured API response.",
+      "coverage_note": "One retained selected release; no complete history or current source access is established.",
+      "more_available": false,
+      "notes": [
+        "The fixture checked time is its retained parser retrieval time, not a new source check.",
+        "Isolated investigation acceptance using retained source/test text. No new source access, publication, complete history, or current coverage is established."
+      ]
+    },
+    "gdp": {
+      "family": "gdp",
+      "releases": [
+        {
+          "id": "bea-release-2a729f260e23f77d",
+          "family": "gdp",
+          "title": "GDP (Second Estimate), 2nd Quarter 2026",
+          "published_at": "2026-08-26T12:30:00Z",
+          "published_date": null,
+          "publication_precision": "timestamp",
+          "publication_basis": "official_release",
+          "reference_period_label": "Q2 2026",
+          "reference_period_basis": "calendar_interval",
+          "reference_period_start": "2026-04-01",
+          "reference_period_end": "2026-06-30",
+          "decision_date": null,
+          "effective_date": null,
+          "estimate_stage": "second",
+          "vintage": "release_snapshot",
+          "vintage_note": "Values are as printed on this dated release page when retrieved. They may be superseded by later estimates or corrections; this is not the latest revised time series. Advance estimates are identified explicitly, and monthly releases are not labelled verified first releases.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "real_gdp_qoq_annualized",
+              "label": "Real GDP",
+              "value": 1.5,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "annualized_qoq",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 2.1,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "Q1 2026",
+                "estimate_stage": null,
+                "note": "Prior quarter as stated in this release; it can incorporate revisions."
+              },
+              "prior_estimate": {
+                "value": 1.4,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "Q2 2026",
+                "estimate_stage": "advance",
+                "note": "Earlier estimate for the same quarter, printed in this release; it is not the prior quarter."
+              },
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "Real gross domestic product (GDP) increased at an annual rate of 1.5 percent in the second quarter of 2026. In the first quarter, real GDP increased 2.1 percent.\nSame-quarter table estimates: advance: 1.4",
+              "reason": null
+            }
+          ],
+          "source_url": "https://www.bea.gov/news/2026/gdp-second-estimate-2nd-quarter-2026",
+          "release_url": null,
+          "retrieved_at": "2026-09-07T12:00:00Z",
+          "source_updated_at": "Wed, 26 Aug 2026 12:30:00 GMT",
+          "source_sha256": null,
+          "notes": []
+        }
+      ],
+      "source": "SYNTHETIC ACCEPTANCE FIXTURE · Existing offline parser test fixture",
+      "source_url": "https://www.bea.gov/news/2026/gdp-second-estimate-2nd-quarter-2026",
+      "is_synthetic": true,
+      "availability": "healthy",
+      "checked_at": "2026-09-07T12:00:00Z",
+      "message": "Offline fixture assembled from retained parser output; not a captured API response.",
+      "coverage_note": "One retained selected release; no complete history or current source access is established.",
+      "more_available": false,
+      "notes": [
+        "The fixture checked time is its retained parser retrieval time, not a new source check.",
+        "Isolated investigation acceptance using retained source/test text. No new source access, publication, complete history, or current coverage is established."
+      ]
+    },
+    "personal_income": {
+      "family": "personal_income",
+      "releases": [
+        {
+          "id": "bea-release-5895968b941e893a",
+          "family": "personal_income",
+          "title": "Personal Income and Outlays, July 2026",
+          "published_at": "2026-08-26T12:30:00Z",
+          "published_date": null,
+          "publication_precision": "timestamp",
+          "publication_basis": "official_release",
+          "reference_period_label": "July 2026",
+          "reference_period_basis": "calendar_interval",
+          "reference_period_start": "2026-07-01",
+          "reference_period_end": "2026-07-31",
+          "decision_date": null,
+          "effective_date": null,
+          "estimate_stage": "monthly_release",
+          "vintage": "release_snapshot",
+          "vintage_note": "Values are as printed on this dated release page when retrieved. They may be superseded by later estimates or corrections; this is not the latest revised time series. Advance estimates are identified explicitly, and monthly releases are not labelled verified first releases.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "personal_income_mom",
+              "label": "Personal income",
+              "value": 0.4,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "mom",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": 0.2,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "June 2026",
+                "estimate_stage": null,
+                "note": "Prior month as printed in this release; it can include revisions."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "Percent change from preceding month\nJune | July\nCurrent-dollar personal income | 0.2 | 0.4",
+              "reason": null
+            },
+            {
+              "id": "personal_spending_mom",
+              "label": "Personal consumption expenditures",
+              "value": 0.2,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "mom",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": 0.3,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "June 2026",
+                "estimate_stage": null,
+                "note": "Prior month as printed in this release; it can include revisions."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "Percent change from preceding month\nJune | July\nCurrent-dollar PCE | 0.3 | 0.2",
+              "reason": null
+            },
+            {
+              "id": "pce_price_mom",
+              "label": "PCE price index",
+              "value": 0.2,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "mom",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": -0.1,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "June 2026",
+                "estimate_stage": null,
+                "note": "Prior month as printed in this release; it can include revisions."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "Percent change from preceding month\nJune | July\nPCE price index | -0.1 | 0.2",
+              "reason": null
+            },
+            {
+              "id": "core_pce_price_mom",
+              "label": "Core PCE price index",
+              "value": 0.0,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "mom",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": 0.1,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "June 2026",
+                "estimate_stage": null,
+                "note": "Prior month as printed in this release; it can include revisions."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "Percent change from preceding month\nJune | July\nPCE price index excluding food and energy | 0.1 | 0.0",
+              "reason": null
+            },
+            {
+              "id": "pce_price_yoy",
+              "label": "PCE price index",
+              "value": 3.7,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "yoy",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": null,
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "From the same month one year ago, the PCE price index for July increased 3.7 percent. Excluding food and energy, the PCE price index increased 3.3 percent from one year ago.",
+              "reason": null
+            },
+            {
+              "id": "core_pce_price_yoy",
+              "label": "Core PCE price index",
+              "value": 3.3,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "yoy",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": null,
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "From the same month one year ago, the PCE price index for July increased 3.7 percent. Excluding food and energy, the PCE price index increased 3.3 percent from one year ago.",
+              "reason": null
+            }
+          ],
+          "source_url": "https://www.bea.gov/news/2026/personal-income-and-outlays-july-2026",
+          "release_url": null,
+          "retrieved_at": "2026-09-07T12:00:00Z",
+          "source_updated_at": "Wed, 26 Aug 2026 12:30:00 GMT",
+          "source_sha256": null,
+          "notes": [
+            "Changes are printed at the release's precision. Month-over-month figures are not annualized; 0.0 can reflect rounding. A separate seasonal-adjustment label is not supplied in this view."
+          ]
+        }
+      ],
+      "source": "SYNTHETIC ACCEPTANCE FIXTURE · Existing offline parser test fixture",
+      "source_url": "https://www.bea.gov/news/2026/personal-income-and-outlays-july-2026",
+      "is_synthetic": true,
+      "availability": "healthy",
+      "checked_at": "2026-09-07T12:00:00Z",
+      "message": "Offline fixture assembled from retained parser output; not a captured API response.",
+      "coverage_note": "One retained selected release; no complete history or current source access is established.",
+      "more_available": false,
+      "notes": [
+        "The fixture checked time is its retained parser retrieval time, not a new source check.",
+        "Isolated investigation acceptance using retained source/test text. No new source access, publication, complete history, or current coverage is established."
+      ]
+    },
+    "cpi": {
+      "family": "cpi",
+      "releases": [
+        {
+          "id": "bls-cpi-2026-08-12-bbbbbbbbbbbbbbbb",
+          "family": "cpi",
+          "title": "Consumer Price Index — July 2026",
+          "published_at": "2026-08-12T12:30:00Z",
+          "published_date": null,
+          "publication_precision": "timestamp",
+          "publication_basis": "official_release",
+          "reference_period_label": "July 2026",
+          "reference_period_basis": "reference_month",
+          "reference_period_start": null,
+          "reference_period_end": null,
+          "decision_date": null,
+          "effective_date": null,
+          "estimate_stage": "monthly_release",
+          "vintage": "release_snapshot",
+          "vintage_note": "Snapshot of the latest available official BLS CPI PDF when retrieved, not an immutable original release vintage or a complete revised time series. Prior comparisons are printed in this same release; no older feed entry is substituted.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "cpi_all_items_mom",
+              "label": "CPI-U · all items",
+              "value": 0.1,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "mom",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": -0.4,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "June 2026",
+                "estimate_stage": null,
+                "note": "Prior month's seasonally adjusted monthly change, printed in this release's Table 1 and narrative."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "The Consumer Price Index for All Urban Consumers (CPI-U) increased 0.1 percent on a seasonally adjusted basis in July after falling 0.4 percent in June, the U.S. Bureau of Labor Statistics reported today. Table 1, page 3. Table 1. Consumer Price Index for All Urban Consumers (CPI-U): U.S. city average, by expenditure category, July 2026 [1982-84=100, unless otherwise noted] Expenditure category Relative impor- tance Jun. 2026 Unadjusted indexes Unadjusted percent change Seasonally adjusted percent change Jul. 2025 Jun. 2026 Jul. 2026 Jul. 2025- Jul. 2026 Jun. 2026- Jul. 2026 Apr. 2026- May 2026 May 2026- Jun. 2026 Jun. 2026- Jul. 2026. All items. . . . . . . 100.000 323.048 333.952 333.918 3.4 0.0 0.5 -0.4 0.1; All items less food and energy. . . . . . . 79.047 328.980 336.882 337.133 2.5 0.1 0.2 0.0 0.2",
+              "reason": null
+            },
+            {
+              "id": "cpi_all_items_yoy",
+              "label": "CPI-U · all items",
+              "value": 3.4,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "yoy",
+              "seasonal_adjustment": "not_seasonally_adjusted",
+              "prior_period": {
+                "value": 3.5,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "12 months ending June 2026",
+                "estimate_stage": null,
+                "note": "Prior month's unadjusted 12-month change, explicitly quoted in this release's narrative. Table 5 also corroborates the all-items CPI-U value."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "Over the last 12 months, the all items index increased 3.4 percent before seasonal adjustment. The all items index rose 3.4 percent for the 12 months ending July after rising 3.5 percent for the 12 months ending June. Table 1, page 3. Table 1. Consumer Price Index for All Urban Consumers (CPI-U): U.S. city average, by expenditure category, July 2026 [1982-84=100, unless otherwise noted] Expenditure category Relative impor- tance Jun. 2026 Unadjusted indexes Unadjusted percent change Seasonally adjusted percent change Jul. 2025 Jun. 2026 Jul. 2026 Jul. 2025- Jul. 2026 Jun. 2026- Jul. 2026 Apr. 2026- May 2026 May 2026- Jun. 2026 Jun. 2026- Jul. 2026. All items. . . . . . . 100.000 323.048 333.952 333.918 3.4 0.0 0.5 -0.4 0.1; All items less food and energy. . . . . . . 79.047 328.980 336.882 337.133 2.5 0.1 0.2 0.0 0.2 Table 5, page 4; final column is unadjusted CPI-U 12-month change: June 2026. . . . . . . -0.3 -0.3 3.5 3.5; July 2026. . . . . . . 0.0 0.0 3.3 3.4",
+              "reason": null
+            },
+            {
+              "id": "cpi_core_mom",
+              "label": "CPI-U · all items less food and energy",
+              "value": 0.2,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "mom",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 0.0,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "June 2026",
+                "estimate_stage": null,
+                "note": "Prior month's seasonally adjusted monthly change, printed in this release's Table 1 and narrative."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "The index for all items less food and energy rose 0.2 percent after being unchanged in June. Table 1, page 3. Table 1. Consumer Price Index for All Urban Consumers (CPI-U): U.S. city average, by expenditure category, July 2026 [1982-84=100, unless otherwise noted] Expenditure category Relative impor- tance Jun. 2026 Unadjusted indexes Unadjusted percent change Seasonally adjusted percent change Jul. 2025 Jun. 2026 Jul. 2026 Jul. 2025- Jul. 2026 Jun. 2026- Jul. 2026 Apr. 2026- May 2026 May 2026- Jun. 2026 Jun. 2026- Jul. 2026. All items. . . . . . . 100.000 323.048 333.952 333.918 3.4 0.0 0.5 -0.4 0.1; All items less food and energy. . . . . . . 79.047 328.980 336.882 337.133 2.5 0.1 0.2 0.0 0.2",
+              "reason": null
+            },
+            {
+              "id": "cpi_core_yoy",
+              "label": "CPI-U · all items less food and energy",
+              "value": 2.5,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "yoy",
+              "seasonal_adjustment": "not_seasonally_adjusted",
+              "prior_period": {
+                "value": 2.6,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "12 months ending June 2026",
+                "estimate_stage": null,
+                "note": "Prior month's unadjusted 12-month change, explicitly quoted in this release's narrative. The prior core annual value is supported by the narrative, not the current-period Table 1 column."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "The all items less food and energy index rose 2.5 percent over the year, following a 2.6-percent increase over the 12 months ending June. Table 1, page 3. Table 1. Consumer Price Index for All Urban Consumers (CPI-U): U.S. city average, by expenditure category, July 2026 [1982-84=100, unless otherwise noted] Expenditure category Relative impor- tance Jun. 2026 Unadjusted indexes Unadjusted percent change Seasonally adjusted percent change Jul. 2025 Jun. 2026 Jul. 2026 Jul. 2025- Jul. 2026 Jun. 2026- Jul. 2026 Apr. 2026- May 2026 May 2026- Jun. 2026 Jun. 2026- Jul. 2026. All items. . . . . . . 100.000 323.048 333.952 333.918 3.4 0.0 0.5 -0.4 0.1; All items less food and energy. . . . . . . 79.047 328.980 336.882 337.133 2.5 0.1 0.2 0.0 0.2",
+              "reason": null
+            }
+          ],
+          "source_url": "https://www.bls.gov/news.release/pdf/cpi.pdf",
+          "release_url": null,
+          "retrieved_at": "2026-09-07T17:00:00Z",
+          "source_updated_at": "Wed, 12 Aug 2026 11:07:01 GMT",
+          "source_sha256": null,
+          "notes": [
+            "The source URL is mutable and can later serve a newer release. Retrieval time and the PDF fingerprint identify this snapshot.",
+            "PDF SHA-256: bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "Publication time comes from the explicit release embargo; HTTP Last-Modified and feed timestamps are different clocks.",
+            "Only national CPI-U all-items and all-items-less-food-and-energy changes are covered. Monthly changes are seasonally adjusted; 12-month changes are unadjusted. CPI-W and chained C-CPI-U are different series.",
+            "The printed reference month does not establish exact observation dates for every price. Year-over-year rates cover 12 months ending in that month.",
+            "Seasonally adjusted series can be revised during annual reanalysis. Same-release prior readings are not prior estimates for the current month, and no revision amount is inferred.",
+            "Table A contains graphics in this PDF; the parser uses extractable Table 1, Table 5 and the narrative. Published percentages are retained rather than recomputed from rounded index levels.",
+            "No consensus forecasts, complete historical release archive or additional inflation series are supplied."
+          ]
+        }
+      ],
+      "source": "SYNTHETIC ACCEPTANCE FIXTURE · Existing offline parser test fixture",
+      "source_url": "https://www.bls.gov/news.release/pdf/cpi.pdf",
+      "is_synthetic": true,
+      "availability": "healthy",
+      "checked_at": "2026-09-07T17:00:00Z",
+      "message": "Offline fixture assembled from retained parser output; not a captured API response.",
+      "coverage_note": "One retained selected release; no complete history or current source access is established.",
+      "more_available": false,
+      "notes": [
+        "The fixture checked time is its retained parser retrieval time, not a new source check.",
+        "Isolated investigation acceptance using retained source/test text. No new source access, publication, complete history, or current coverage is established."
+      ]
+    }
+  },
+  "release_variants": {
+    "ppi_january": {
+      "id": "bls-ppi-2026-02-27-6e3cad5ab151a376",
+      "family": "ppi",
+      "title": "Producer Price Indexes — January 2026",
+      "published_at": "2026-02-27T13:30:00Z",
+      "published_date": null,
+      "publication_precision": "timestamp",
+      "publication_basis": "official_release",
+      "reference_period_label": "January 2026",
+      "reference_period_basis": "reference_month",
+      "reference_period_start": null,
+      "reference_period_end": null,
+      "decision_date": null,
+      "effective_date": null,
+      "estimate_stage": "monthly_release",
+      "vintage": "release_snapshot",
+      "vintage_note": "Snapshot of the latest available official PPI PDF at retrieval, not an immutable original release vintage or a complete revised time series. Monthly priors are printed in this same PDF.",
+      "is_latest_release": true,
+      "readings": [
+        {
+          "id": "ppi_final_demand_mom",
+          "label": "Final demand",
+          "value": 0.5,
+          "upper_value": null,
+          "unit": "percent",
+          "change_basis": "mom",
+          "seasonal_adjustment": "seasonally_adjusted",
+          "prior_period": {
+            "value": 0.4,
+            "upper_value": null,
+            "source_url": null,
+            "published_at": null,
+            "period_label": "December 2025",
+            "estimate_stage": null,
+            "note": "Preliminary monthly change as printed in this release; it may differ from the original prior release."
+          },
+          "prior_estimate": null,
+          "prior_period_unrevised": null,
+          "change_from_prior_period": null,
+          "prior_year": null,
+          "percent_change_from_prior_period": null,
+          "percent_change_from_prior_year": null,
+          "source_excerpt": "The Producer Price Index for final demand increased 0.5 percent in January, seasonally adjusted, the U.S. Bureau of Labor Statistics reported today. Final demand prices advanced 0.4 percent in December 2025 and 0.2 percent in November. (See table A.) On an unadjusted basis, the index for final demand rose 2.9 percent for the 12 months ended January 2026. Table 1, page 17. Table 1. Producer price index percentage changes and weights for Final Demand-Intermediate Demand groupings, seasonally adjusted [January 2026] Grouping Commodity code Relative Impor- tance Dec. 20251 Unadjusted 12-month percent change2 Seasonally adjusted 1-month percent change 2 Group code Item code Jan. 2025 to Jan. 2026 p Aug. to Sept. Sept. to Oct.p Oct. to Nov.p Nov. to Dec.p Dec. to Jan.p. Final demand. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .. . . . . . . . . . . . . . . FD 4 100.000 2.9 0.6 0.1 0.2 0.4 0.5 Table 3, page 33. Table 3. Producer price indexes for Final Demand-Intermediate Demand groupings, seasonally adjusted [January 2026, Index base Nov. 2009=100, unless otherwise indicated] Grouping Other index base Commodity code Seasonally adjusted index 1 Group code Item code Sept. 2025 Oct. 2025p Nov. 2025p Dec. 2025p Jan. 2026p. Final demand. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .. . . . . . . . . . . . . . . FD 4 150.245 150.423 150.797 151.446 152.174 Table 1 footnotes: 1 Comprehensive relative importance figures are initially computed after the publication of December indexes and are recalculated after final December indexes are available. Individual items and subtotals may not add exactly to totals because of rounding differences. 2 All indexes are subject to revision for 4 months after their originally scheduled publication to incorporate late reports and corrections by survey respondents. In addition, seasonally adjusted indexes are subject to change for up to 5 years due to the recalculation of seasonal factors published each January. 3 PPI defines Total finished as including only the personal consumption and private capital investment portions of final demand. 4 Trade indexes measure changes in margins received by wholesalers and retailers. 5 The PPI definition of foods does not include food and beverages for immediate consumption. PPI defines food and beverages for immediate consumption as the service of preparing meals, snacks, and beverages to customer order for immediate on-premises and off-premises consumption. 6 Distributive services include transportation, warehousing, and trade of goods. 7 Includes intermediate trade, transportation, and warehousing services. 8 Includes crude petroleum. 9 Excludes crude petroleum. p Preliminary ″ -″ Data not available.",
+          "reason": "Preliminary; subject to respondent and seasonal revisions. See Versions and revision policy."
+        },
+        {
+          "id": "ppi_final_demand_yoy",
+          "label": "Final demand",
+          "value": 2.9,
+          "upper_value": null,
+          "unit": "percent",
+          "change_basis": "yoy",
+          "seasonal_adjustment": "not_seasonally_adjusted",
+          "prior_period": null,
+          "prior_estimate": null,
+          "prior_period_unrevised": null,
+          "change_from_prior_period": null,
+          "prior_year": null,
+          "percent_change_from_prior_period": null,
+          "percent_change_from_prior_year": null,
+          "source_excerpt": "The Producer Price Index for final demand increased 0.5 percent in January, seasonally adjusted, the U.S. Bureau of Labor Statistics reported today. Final demand prices advanced 0.4 percent in December 2025 and 0.2 percent in November. (See table A.) On an unadjusted basis, the index for final demand rose 2.9 percent for the 12 months ended January 2026. Table 1, page 17. Table 1. Producer price index percentage changes and weights for Final Demand-Intermediate Demand groupings, seasonally adjusted [January 2026] Grouping Commodity code Relative Impor- tance Dec. 20251 Unadjusted 12-month percent change2 Seasonally adjusted 1-month percent change 2 Group code Item code Jan. 2025 to Jan. 2026 p Aug. to Sept. Sept. to Oct.p Oct. to Nov.p Nov. to Dec.p Dec. to Jan.p. Final demand. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .. . . . . . . . . . . . . . . FD 4 100.000 2.9 0.6 0.1 0.2 0.4 0.5 Table 3, page 33. Table 3. Producer price indexes for Final Demand-Intermediate Demand groupings, seasonally adjusted [January 2026, Index base Nov. 2009=100, unless otherwise indicated] Grouping Other index base Commodity code Seasonally adjusted index 1 Group code Item code Sept. 2025 Oct. 2025p Nov. 2025p Dec. 2025p Jan. 2026p. Final demand. . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .. . . . . . . . . . . . . . . FD 4 150.245 150.423 150.797 151.446 152.174 Table 1 footnotes: 1 Comprehensive relative importance figures are initially computed after the publication of December indexes and are recalculated after final December indexes are available. Individual items and subtotals may not add exactly to totals because of rounding differences. 2 All indexes are subject to revision for 4 months after their originally scheduled publication to incorporate late reports and corrections by survey respondents. In addition, seasonally adjusted indexes are subject to change for up to 5 years due to the recalculation of seasonal factors published each January. 3 PPI defines Total finished as including only the personal consumption and private capital investment portions of final demand. 4 Trade indexes measure changes in margins received by wholesalers and retailers. 5 The PPI definition of foods does not include food and beverages for immediate consumption. PPI defines food and beverages for immediate consumption as the service of preparing meals, snacks, and beverages to customer order for immediate on-premises and off-premises consumption. 6 Distributive services include transportation, warehousing, and trade of goods. 7 Includes intermediate trade, transportation, and warehousing services. 8 Includes crude petroleum. 9 Excludes crude petroleum. p Preliminary ″ -″ Data not available.",
+          "reason": "Preliminary; subject to respondent and seasonal revisions. See Versions and revision policy. No earlier annual comparison is supplied."
+        },
+        {
+          "id": "ppi_ex_food_energy_trade_mom",
+          "label": "Final demand less foods, energy, and trade services",
+          "value": 0.3,
+          "upper_value": null,
+          "unit": "percent",
+          "change_basis": "mom",
+          "seasonal_adjustment": "seasonally_adjusted",
+          "prior_period": {
+            "value": 0.3,
+            "upper_value": null,
+            "source_url": null,
+            "published_at": null,
+            "period_label": "December 2025",
+            "estimate_stage": null,
+            "note": "Preliminary monthly change as printed in this release; it may differ from the original prior release."
+          },
+          "prior_estimate": null,
+          "prior_period_unrevised": null,
+          "change_from_prior_period": null,
+          "prior_year": null,
+          "percent_change_from_prior_period": null,
+          "percent_change_from_prior_year": null,
+          "source_excerpt": "The index for final demand less foods, energy, and trade services moved up 0.3 percent in January, the ninth consecutive increase. For the 12 months ended in January, prices for final demand less foods, energy, and trade services rose 3.4 percent. Table 1, page 18. Table 1. Producer price index percentage changes and weights for Final Demand-Intermediate Demand groupings, seasonally adjusted — Continued [January 2026] Grouping Commodity code Relative Impor- tance Dec. 20251 Unadjusted 12-month percent change2 Seasonally adjusted 1-month percent change 2 Group code Item code Jan. 2025 to Jan. 2026 p Aug. to Sept. Sept. to Oct.p Oct. to Nov.p Nov. to Dec.p Dec. to Jan.p. Final demand less foods, energy, and trade services 5. . . . . . . . . . . . . . . . . . . . . . . . . . FD 49116 69.877 3.4 0.2 0.6 0.3 0.3 0.3 Table 3, page 34. Table 3. Producer price indexes for Final Demand-Intermediate Demand groupings, seasonally adjusted — Continued [January 2026, Index base Nov. 2009=100, unless otherwise indicated] Grouping Other index base Commodity code Seasonally adjusted index 1 Group code Item code Sept. 2025 Oct. 2025p Nov. 2025p Dec. 2025p Jan. 2026p. Final demand less foods, energy, and trade services 4. . . . . . . . . . . . . . . . . . . . . . . . . . 08/13 FD 49116 137.328 138.182 138.537 138.906 139.342 Table 1 footnotes: 1 Comprehensive relative importance figures are initially computed after the publication of December indexes and are recalculated after final December indexes are available. Individual items and subtotals may not add exactly to totals because of rounding differences. 2 All indexes are subject to revision for 4 months after their originally scheduled publication to incorporate late reports and corrections by survey respondents. In addition, seasonally adjusted indexes are subject to change for up to 5 years due to the recalculation of seasonal factors published each January. 3 PPI defines Total finished as including only the personal consumption and private capital investment portions of final demand. 4 Trade indexes measure changes in margins received by wholesalers and retailers. 5 The PPI definition of foods does not include food and beverages for immediate consumption. PPI defines food and beverages for immediate consumption as the service of preparing meals, snacks, and beverages to customer order for immediate on-premises and off-premises consumption. 6 Distributive services include transportation, warehousing, and trade of goods. 7 Includes intermediate trade, transportation, and warehousing services. 8 Includes crude petroleum. 9 Excludes crude petroleum. p Preliminary ″ -″ Data not available.",
+          "reason": "Preliminary; subject to respondent and seasonal revisions. See Versions and revision policy."
+        },
+        {
+          "id": "ppi_ex_food_energy_trade_yoy",
+          "label": "Final demand less foods, energy, and trade services",
+          "value": 3.4,
+          "upper_value": null,
+          "unit": "percent",
+          "change_basis": "yoy",
+          "seasonal_adjustment": "not_seasonally_adjusted",
+          "prior_period": null,
+          "prior_estimate": null,
+          "prior_period_unrevised": null,
+          "change_from_prior_period": null,
+          "prior_year": null,
+          "percent_change_from_prior_period": null,
+          "percent_change_from_prior_year": null,
+          "source_excerpt": "The index for final demand less foods, energy, and trade services moved up 0.3 percent in January, the ninth consecutive increase. For the 12 months ended in January, prices for final demand less foods, energy, and trade services rose 3.4 percent. Table 1, page 18. Table 1. Producer price index percentage changes and weights for Final Demand-Intermediate Demand groupings, seasonally adjusted — Continued [January 2026] Grouping Commodity code Relative Impor- tance Dec. 20251 Unadjusted 12-month percent change2 Seasonally adjusted 1-month percent change 2 Group code Item code Jan. 2025 to Jan. 2026 p Aug. to Sept. Sept. to Oct.p Oct. to Nov.p Nov. to Dec.p Dec. to Jan.p. Final demand less foods, energy, and trade services 5. . . . . . . . . . . . . . . . . . . . . . . . . . FD 49116 69.877 3.4 0.2 0.6 0.3 0.3 0.3 Table 3, page 34. Table 3. Producer price indexes for Final Demand-Intermediate Demand groupings, seasonally adjusted — Continued [January 2026, Index base Nov. 2009=100, unless otherwise indicated] Grouping Other index base Commodity code Seasonally adjusted index 1 Group code Item code Sept. 2025 Oct. 2025p Nov. 2025p Dec. 2025p Jan. 2026p. Final demand less foods, energy, and trade services 4. . . . . . . . . . . . . . . . . . . . . . . . . . 08/13 FD 49116 137.328 138.182 138.537 138.906 139.342 Table 1 footnotes: 1 Comprehensive relative importance figures are initially computed after the publication of December indexes and are recalculated after final December indexes are available. Individual items and subtotals may not add exactly to totals because of rounding differences. 2 All indexes are subject to revision for 4 months after their originally scheduled publication to incorporate late reports and corrections by survey respondents. In addition, seasonally adjusted indexes are subject to change for up to 5 years due to the recalculation of seasonal factors published each January. 3 PPI defines Total finished as including only the personal consumption and private capital investment portions of final demand. 4 Trade indexes measure changes in margins received by wholesalers and retailers. 5 The PPI definition of foods does not include food and beverages for immediate consumption. PPI defines food and beverages for immediate consumption as the service of preparing meals, snacks, and beverages to customer order for immediate on-premises and off-premises consumption. 6 Distributive services include transportation, warehousing, and trade of goods. 7 Includes intermediate trade, transportation, and warehousing services. 8 Includes crude petroleum. 9 Excludes crude petroleum. p Preliminary ″ -″ Data not available.",
+          "reason": "Preliminary; subject to respondent and seasonal revisions. See Versions and revision policy. No earlier annual comparison is supplied."
+        }
+      ],
+      "source_url": "https://www.bls.gov/news.release/pdf/ppi.pdf",
+      "release_url": null,
+      "retrieved_at": "2026-09-07T22:50:09.930694Z",
+      "source_updated_at": null,
+      "source_sha256": "6e3cad5ab151a3768af7f73d3a1b6eb93e5eb3bca62705556ad94fa8dbf0fb82",
+      "notes": [
+        "The fixed source URL is mutable. Retrieval time and the PDF SHA-256 identify the downloaded snapshot.",
+        "Publication is the explicit release embargo clock. The HTTP update header and the next scheduled release notice are separate clocks.",
+        "Only final demand and final demand less foods, energy, and trade services are covered. Less foods and energy alone is a different aggregate.",
+        "Monthly changes are seasonally adjusted; annual changes are unadjusted 12-month changes, not annualized monthly rates. No consensus estimates are supplied.",
+        "The reference month does not establish exact observation dates for all producer prices. Table 3's rounded adjusted indexes corroborate monthly rates but do not replace the printed percentages.",
+        "The current and prior monthly columns and current annual column are marked p (Preliminary). All indexes are subject to revision for 4 months after their originally scheduled publication to incorporate late reports and corrections by survey respondents. In addition, seasonally adjusted indexes are subject to change for up to 5 years due to the recalculation of seasonal factors published each January.",
+        "The PPI definition of foods does not include food and beverages for immediate consumption. PPI defines food and beverages for immediate consumption as the service of preparing meals, snacks, and beverages to customer order for immediate on-premises and off-premises consumption.",
+        "Annual seasonal reanalysis is explicitly disclosed. Tables E/F use a separate vintage and are not used for the current readings or their priors. Source: Tables E and F provide seasonally adjusted percent changes for major FD-ID system indexes in 2025, based on former and recalculated seasonal factors. These percent changes are based on PPI data through December 2025, which include final price data through August 2025 and revised interim data for September through November. This differs from values shown in tables A through C of this release for January 2026, which include final price data through September 2025 and revised interim data for October through December."
+      ]
+    },
+    "employment_feed": {
+      "id": "bls-employment-feed-0ab7d10f7119c675",
+      "family": "employment",
+      "title": "Payroll employment increases by 162,000 in August; unemployment rate unchanged at 4.1%",
+      "published_at": "2026-09-04T11:51:08.695000Z",
+      "publication_basis": "feed_entry",
+      "reference_period_label": "August (year not stated)",
+      "reference_period_basis": "reference_month",
+      "reference_period_start": null,
+      "reference_period_end": null,
+      "estimate_stage": "monthly_release",
+      "vintage": "feed_snapshot",
+      "vintage_note": "Values are printed in the latest available official BLS Employment Situation feed summary when retrieved. This snapshot may differ from the full release or later corrections; it is not a verified original release vintage or a revised time series.",
+      "is_latest_release": true,
+      "readings": [
+        {
+          "id": "nonfarm_payroll_change",
+          "label": "Total nonfarm payroll employment · monthly change",
+          "value": 162000.0,
+          "unit": "jobs",
+          "change_basis": "mom",
+          "seasonal_adjustment": "unspecified",
+          "prior_period": null,
+          "prior_estimate": null,
+          "prior_period_unrevised": null,
+          "change_from_prior_period": null,
+          "source_excerpt": "Total nonfarm payroll employment increased by 162,000 in August, and the unemployment rate was unchanged at 4.1 percent. Employment increased in food services and drinking places and in local government education. The information industry lost jobs.",
+          "reason": null
+        },
+        {
+          "id": "unemployment_rate",
+          "label": "Unemployment rate",
+          "value": 4.1,
+          "unit": "percent",
+          "change_basis": "monthly_level",
+          "seasonal_adjustment": "unspecified",
+          "prior_period": null,
+          "prior_estimate": null,
+          "prior_period_unrevised": null,
+          "change_from_prior_period": null,
+          "source_excerpt": "Total nonfarm payroll employment increased by 162,000 in August, and the unemployment rate was unchanged at 4.1 percent. Employment increased in food services and drinking places and in local government education. The information industry lost jobs.",
+          "reason": null
+        }
+      ],
+      "source_url": "https://www.bls.gov/feed/empsit.rss",
+      "release_url": "https://www.bls.gov/news.release/archives/empsit_09042026.htm",
+      "retrieved_at": "2026-09-07T16:39:47.805244Z",
+      "source_updated_at": "Fri, 04 Sep 2026 11:51:09 GMT",
+      "notes": [
+        "The feed timestamp is not a verified release embargo time. The linked full release was not fetched.",
+        "Seasonal adjustment is not stated in this feed summary and is left unspecified for both readings.",
+        "No prior-period, prior-estimate or revision comparisons are supplied; older feed entries are not used as revised history.",
+        "The stated month is a reference month, not an exact calendar-month measurement interval; no interval boundaries are assigned.",
+        "Feed entry updated: 2026-09-04T07:51:08.695000-04:00 (Atom metadata; separate from the HTTP source update header).",
+        "Retrieved feed SHA-256: cfe730c2e47ca8ffa152b97de8ded485465ac31826aee28e6cdd8ea7c60fdbd8.",
+        "The measured year is not stated; publication time and the archive URL are not used to infer it."
+      ]
+    }
+  }
+}

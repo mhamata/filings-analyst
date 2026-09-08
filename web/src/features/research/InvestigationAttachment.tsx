@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { openStandaloneEvidence } from "../evidence/open";
 import { referenceText, savedAnswerEvidence } from "./answerSnapshot";
 import type { InvestigationAttachment as Attachment, InvestigationStance } from "./investigationModels";
@@ -6,12 +6,14 @@ import { INVESTIGATION_TEXT_LIMIT } from "./investigationModels";
 import { savedPinEvidence } from "./pinNavigation";
 import { SavedReport } from "./SavedReport";
 import { pinReferenceText } from "./export";
+import { EconomicAttachment } from "./EconomicAttachment";
 
 export const INVESTIGATION_STANCES: Record<InvestigationStance, string> = {
   supports: "Supporting", challenges: "Opposing", context: "Context",
 };
 
 export function attachmentTitle(attachment: Attachment): string {
+  if (attachment.snapshot.kind === "economic") return attachment.snapshot.economic.release.title;
   if (attachment.snapshot.kind === "answer") return attachment.snapshot.answer.question || "Saved answer";
   const { pin } = attachment.snapshot;
   const source = pin.bundle.citations.find((citation) => String(citation.n) === pin.rootId);
@@ -26,12 +28,17 @@ export function InvestigationAttachment({ attachment, onChange, onRemove }: {
   onRemove?: () => void;
 }) {
   const [notice, setNotice] = useState<string | null>(null);
+  const noteId = useId();
   const snapshot = attachment.snapshot;
   const pin = snapshot.kind === "pin" ? snapshot.pin : null;
   const answer = snapshot.kind === "answer" ? snapshot.answer : null;
+  const economic = snapshot.kind === "economic" ? snapshot.economic : null;
   const title = attachmentTitle(attachment);
-  const ticker = pin?.ticker ?? answer!.ticker;
-  const synthetic = pin?.bundle.is_synthetic ?? answer!.isSynthetic;
+  // Economic publishers keep their own identity; an investigation's company
+  // never becomes the owner of a macro release or a fabricated SEC citation.
+  const owner = pin?.ticker ?? answer?.ticker ?? economic!.provenance.source;
+  const savedAt = pin?.savedAt ?? answer?.savedAt ?? economic!.savedAt;
+  const synthetic = pin ? pin.bundle.is_synthetic : answer ? answer.isSynthetic : economic!.provenance.is_synthetic;
   const source = pin?.bundle.citations.find((citation) => String(citation.n) === pin.rootId);
   const evidence = pin ? savedPinEvidence(pin) : null;
   const openPin = () => {
@@ -39,18 +46,20 @@ export function InvestigationAttachment({ attachment, onChange, onRemove }: {
     try { openStandaloneEvidence(evidence, pin.rootId); }
     catch { setNotice("The source view could not open. The attached snapshot remains readable here."); }
   };
-  return <article className="investigation-attachment" aria-label={`Attached ${pin ? "evidence" : "answer"}: ${title}`}>
-    <div className="investigation-attachment-meta"><strong>{ticker}</strong><span>{synthetic ? "Synthetic demo snapshot" : pin ? "Filing source snapshot" : "Saved answer snapshot"}</span></div>
+  return <article className="investigation-attachment" aria-label={`Attached ${pin ? "evidence" : economic ? "economic release" : "answer"}: ${title}`}>
+    <div className="investigation-attachment-meta"><strong>{owner}</strong><span>{synthetic ? "Synthetic demo snapshot" : pin ? "Filing source snapshot" : economic ? "Economic publisher snapshot" : "Saved answer snapshot"}</span></div>
     <h5>{title}</h5>
-    <p className="investigation-date">Snapshot created <time dateTime={pin?.savedAt ?? answer!.savedAt}>{pin?.savedAt ?? answer!.savedAt}</time></p>
+    <p className="investigation-date">Snapshot created <time dateTime={savedAt}>{savedAt}</time></p>
     {onChange ? <label>How this relates to my question<select value={attachment.stance}
       onChange={(event) => onChange({ stance: event.target.value as InvestigationStance })}>
       {Object.entries(INVESTIGATION_STANCES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
     </select></label> : <p><strong>{INVESTIGATION_STANCES[attachment.stance]}</strong> · Your classification</p>}
-    {onChange ? <label>My explanation<textarea value={attachment.note} maxLength={INVESTIGATION_TEXT_LIMIT} rows={3}
+    {onChange ? <><label>My explanation<textarea value={attachment.note} maxLength={INVESTIGATION_TEXT_LIMIT} rows={3} aria-describedby={noteId}
       onChange={(event) => onChange({ note: event.target.value })} placeholder="Explain why this source supports, challenges or adds context to your view." /></label>
+      <p className="investigation-guidance" id={noteId}>{attachment.note.length.toLocaleString("en-US")} of {INVESTIGATION_TEXT_LIMIT.toLocaleString("en-US")} characters</p></>
       : attachment.note && <p className="investigation-user-text"><strong>My explanation</strong>{"\n"}{attachment.note}</p>}
     <details className="investigation-snapshot"><summary>Read complete attached snapshot</summary>
+      {economic && <EconomicAttachment economic={economic} />}
       {source && <p className="investigation-date">{[source.form, source.accession, source.period_label ?? source.period_end ?? source.period].filter(Boolean).join(" · ")}</p>}
       {pin && pin.bundle.citations.map((citation, index) => <pre key={`${citation.n}-${index}`}>{pinReferenceText(citation, pin.ticker)}</pre>)}
       {answer && <>

@@ -1,6 +1,7 @@
 import type { Citation } from "../../api/answers";
 import type { InvestigationDraft, InvestigationVersion } from "./investigationModels";
 import { savedReportText } from "./reportSnapshot";
+import { economicSnapshotText } from "./economicSnapshotText";
 
 type Record = InvestigationDraft | InvestigationVersion;
 export interface InvestigationSearchHit {
@@ -32,6 +33,8 @@ function recordFields(record: Record): [string, string][] {
     const snapshot = attachment.snapshot;
     if (snapshot.kind === "pin") {
       fields.push(["Saved source", snapshot.pin.bundle.citations.map(sourceWords).join("\n")]);
+    } else if (snapshot.kind === "economic") {
+      fields.push(["Economic release snapshot", economicSnapshotText(snapshot.economic)]);
     } else {
       const answer = snapshot.answer;
       fields.push(["Saved answer", [answer.question, answer.text, answer.trustLine, answer.sourceScope, ...answer.limitations].filter(Boolean).join("\n")]);

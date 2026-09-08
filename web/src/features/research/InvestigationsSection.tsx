@@ -3,13 +3,19 @@ import { InvestigationAttachment } from "./InvestigationAttachment";
 import { InvestigationDraftInspection, InvestigationEditor, InvestigationVersionView, INVESTIGATION_FIELDS } from "./InvestigationEditor";
 import { InvestigationVersionHistory } from "./InvestigationVersionHistory";
 import { downloadInvestigation } from "./investigationExport";
-import { investigationViews, type InvestigationDraft, type InvestigationView, type InvestigationVersion } from "./investigationModels";
+import { investigationSourceLabel, investigationViews, type InvestigationDraft, type InvestigationView, type InvestigationVersion } from "./investigationModels";
 import { useInvestigationNavigation } from "./investigationNavigation";
 import { useInvestigationStore } from "./investigationStore";
 import "./investigations.css";
 
-const sourceLabels = { none: "No sources attached", filing: "Saved source material", synthetic: "Synthetic demo research", mixed: "Mixed filing and synthetic research" };
 const sameIds = (left: string[], right: string[]) => [...left].sort().join("\n") === [...right].sort().join("\n");
+
+function sourceLabel(view: InvestigationView): string {
+  const records = [...view.drafts, ...view.versions];
+  // A mixed investigation can contain economic and filing sources without
+  // any synthetic material. Label the actual attachment kinds explicitly.
+  return investigationSourceLabel({ ...records[0].content, attachments: records.flatMap((record) => record.content.attachments) });
+}
 
 function investigationTitle(view: InvestigationView): string {
   const content = (view.drafts[0] ?? view.versions[0])?.content;
@@ -117,7 +123,7 @@ export function InvestigationsSection({ ticker }: { ticker: string }) {
     {!views.length && <p>No investigations for {ticker} yet. Start with a question; evidence and conclusions can follow.</p>}
     <ul className="investigation-list">{views.map((view) => <li key={view.id}><button type="button" aria-current={investigation?.id === view.id ? "true" : undefined} onClick={() => chooseInvestigation(view)}>
       <strong>{investigationTitle(view)}</strong><span>{view.drafts.length} working {view.drafts.length === 1 ? "draft" : "drafts"} · {view.versions.length} update {view.versions.length === 1 ? "snapshot" : "snapshots"}</span>
-      <small>{sourceLabels[view.sourceMode]}{view.hasConcurrentUpdates ? " · Separate updates need review" : ""}{view.hasIncompleteHistory ? " · History incomplete" : ""}</small>
+      <small>{sourceLabel(view)}{view.hasConcurrentUpdates ? " · Separate updates need review" : ""}{view.hasIncompleteHistory ? " · History incomplete" : ""}</small>
     </button></li>)}</ul>
     {state.issues.length > 0 && <aside className="source-note" aria-label="Investigation storage messages">{state.issues.map((issue) => <p key={issue}>{issue}</p>)}
       <button type="button" onClick={() => { state.retryPersistence(); setNotice("Storage checked again. Each draft and update shows its current save status."); }}>Retry saving investigations</button></aside>}
