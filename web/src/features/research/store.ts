@@ -54,7 +54,7 @@ interface ResearchState extends ResearchData {
   resolveNoteConflict: (ticker: string, action: "keep-local" | "use-saved") => void;
 }
 
-function normalizePin(value: unknown): ResearchPin | null {
+export function normalizePin(value: unknown): ResearchPin | null {
   if (!isObject(value) || typeof value.id !== "string" || !idPattern.test(value.id) || typeof value.ticker !== "string" || !tickerPattern.test(value.ticker) || typeof value.rootId !== "string" || !idPattern.test(value.rootId) || typeof value.savedAt !== "string" || !Number.isFinite(Date.parse(value.savedAt))) return null;
   const bundle = value.bundle;
   if (!isObject(bundle) || bundle.id !== value.id || bundle.ticker !== value.ticker || typeof bundle.title !== "string" || typeof bundle.is_synthetic !== "boolean" || !Array.isArray(bundle.citations) || !bundle.citations.length || bundle.citations.length > 256) return null;
