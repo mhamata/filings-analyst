@@ -2,6 +2,7 @@ import {
   investigationViews, normalizeInvestigationDraft, normalizeInvestigationVersion, validInvestigationId,
   INVESTIGATION_RECORD_LIMIT, type InvestigationDraft, type InvestigationVersion, type InvestigationPersistence,
 } from "./investigationModels";
+import { ECONOMIC_RESEARCH_ONLY_WARNING, hasEconomicOriginalReferences } from "./economicSourceReferences";
 
 export type InvestigationRecord = InvestigationDraft | InvestigationVersion;
 export interface InvestigationBackupRecord {
@@ -180,6 +181,9 @@ export function createInvestigationBackup(source: InvestigationTransferSource, i
   ].sort((left, right) => left.record.id.localeCompare(right.record.id));
   if (selected.size !== new Set(records.map((item) => item.record.investigationId)).size) throw new Error("A selected investigation is no longer available. Review the selection again.");
   const warnings: string[] = [];
+  // Version 1 preserves research metadata only. Separate source files must
+  // never acquire a complete-backup claim merely because their IDs are present.
+  if (records.some((item) => hasEconomicOriginalReferences(item.record.content))) warnings.push(ECONOMIC_RESEARCH_ONLY_WARNING);
   if (records.some((item) => item.persistenceAtExport === "unsaved")) warnings.push("Includes work that had not been confirmed in browser storage when backed up.");
   if (records.some((item) => item.persistenceAtExport === "unconfirmed")) warnings.push("Includes retained records whose original save status could not be confirmed.");
   const history = investigationAncestryProblems(records);

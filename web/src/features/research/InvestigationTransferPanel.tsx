@@ -3,6 +3,7 @@ import { investigationSourceLabel, investigationViews, type InvestigationView } 
 import { useInvestigationStore } from "./investigationStore";
 import { openInvestigation } from "./investigationNavigation";
 import { CalendarPreparationSection } from "./CalendarPreparationSection";
+import { ECONOMIC_RESEARCH_ONLY_WARNING, hasEconomicOriginalReferences } from "./economicSourceReferences";
 import {
   backupRecordMaps, createInvestigationBackup, downloadInvestigationBackup, parseInvestigationBackup, sameInvestigationJson, INVESTIGATION_BACKUP_LIMIT,
   type InvestigationBackup, type InvestigationBackupRecord, type InvestigationRestorePreview, type InvestigationRestoreResult,
@@ -51,6 +52,9 @@ function BackupPanel() {
   const [selected, setSelected] = useState<string[]>([]);
   const [prepared, setPrepared] = useState<InvestigationBackup | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const selectedOriginals = [...Object.values(state.drafts), ...Object.values(state.versions)]
+    .some((record) => selected.includes(record.investigationId) && hasEconomicOriginalReferences(record.content));
+  const preparedOriginals = prepared?.records.some((item) => hasEconomicOriginalReferences(item.record.content));
   function choose(id: string, checked: boolean) {
     setSelected(checked ? [...selected, id] : selected.filter((entry) => entry !== id)); setPrepared(null); setNotice(null);
   }
@@ -66,7 +70,8 @@ function BackupPanel() {
       <input type="checkbox" checked={selected.includes(view.id)} onChange={(event) => choose(view.id, event.target.checked)} />
       <span><strong>{view.ticker} · {titleFor(view)}</strong><small>{view.drafts.length} drafts · {view.versions.length} saved updates</small><small>Investigation ID: {view.id}</small></span>
     </label>)}</fieldset>
-    <button type="button" disabled={!selected.length} onClick={prepare}>Prepare selected backup</button>
+    {selectedOriginals && <p className="source-note">{ECONOMIC_RESEARCH_ONLY_WARNING}</p>}
+    <button type="button" disabled={!selected.length} onClick={prepare}>{selectedOriginals ? "Prepare research-only backup" : "Prepare selected backup"}</button>
     {notice && <p role="status">{notice}</p>}
     {prepared && <div className="investigation-transfer-preview" aria-label="Prepared backup review">
       <h4>Prepared backup</h4><p>{new Set(prepared.records.map((item) => item.record.investigationId)).size} investigations · {prepared.records.length} records · {prepared.records.reduce((sum, item) => sum + item.record.content.attachments.length, 0)} embedded attachments</p>
@@ -76,7 +81,7 @@ function BackupPanel() {
       <button type="button" onClick={() => {
         try { downloadInvestigationBackup(prepared); setNotice("The prepared backup was sent to your browser's download control. Keep the downloaded file to recover this research."); }
         catch (error) { setNotice(error instanceof Error ? error.message : "The prepared backup could not be downloaded. Retry this same prepared file."); }
-      }}>Download prepared backup</button>
+      }}>{preparedOriginals ? "Download research-only backup" : "Download prepared backup"}</button>
     </div>}
   </section>;
 }
@@ -160,6 +165,7 @@ function RestorePanel() {
     {preview && <div className="investigation-transfer-preview" aria-label="Restore preview">
       <h4>{confirmed ? "Recovered selection" : "Review this restore"}</h4>
       <p>{preview.rows.length} investigations · {preview.backup.records.length} records. Original record identities, dates and source snapshots are preserved; imported authorship and factual accuracy remain unverified.</p>
+      {preview.backup.records.some((item) => hasEconomicOriginalReferences(item.record.content)) && <p className="source-note">{ECONOMIC_RESEARCH_ONLY_WARNING}</p>}
       {preview.warnings.length > 0 && <ul>{preview.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>}
       <ul className="investigation-transfer-rows">{preview.rows.map((row) => <li key={row.id}><strong>{row.ticker} · {row.title}</strong><p>Investigation ID: <code>{row.id}</code></p>
         <p>{row.drafts} drafts · {row.updates} updates · {row.attachments} attachments · {row.newRecords} new records · {row.duplicates} exact duplicates</p>

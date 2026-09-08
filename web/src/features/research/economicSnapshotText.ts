@@ -65,6 +65,10 @@ export function economicSnapshotText(snapshot: EconomicSnapshot): string {
     `Original source: ${release.source_url}`,
     ...(release.release_url ? [`Linked full release: ${release.release_url}`] : []),
     "A publisher's current PDF, homepage or feed may now show newer material. This snapshot retains the captured readings and excerpts; it is not an archive of the complete source document.",
+    ...(release.original_sources ? [
+      `Original file references at capture: ${release.original_sources.captures.length} of ${release.original_sources.required.length} required sources.`,
+      "This text export includes source references, readings and excerpts. Separate original economic files and their extracted views are not embedded; their availability in this browser is checked separately.",
+    ] : []),
     `Retrieved: ${release.retrieved_at}`, `Source Last-Modified as saved: ${stated(release.source_updated_at)}`,
     `Retrieved source fingerprint (SHA-256): ${release.source_sha256 || "Not supplied"}`,
     ...release.notes.map((note) => `Release note: ${note}`),

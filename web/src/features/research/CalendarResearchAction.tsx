@@ -5,6 +5,7 @@ import type { EconomicRelease, EconomicReleasesOut } from "../economic-releases/
 import type { ReportedEarningsEvent, ReportedEarningsOut } from "../reported-earnings/models";
 import { snapshotCalendarEvent, snapshotReportedPublication, type CalendarEventSnapshot } from "./calendarSnapshot";
 import { snapshotEconomicRelease } from "./economicSnapshot";
+import { economicSourceSaveContext, investigationDestinationSignature, useEconomicSourceSave } from "./useEconomicSourceSave";
 import { associateCalendarPublication, calendarPublicationProblem, calendarScheduleProblem, createCalendarPreparation,
   recordCalendarScheduleObservation, CALENDAR_RESEARCH_TEXT_LIMIT, CALENDAR_PREPARATION_LIMIT, type CalendarPublicationSnapshot } from "./calendarPreparation";
 import { calendarEventTitle } from "./CalendarPreparationSection";
@@ -52,6 +53,13 @@ export function CalendarResearchAction({ source }: { source: CalendarResearchSou
   const summary = scheduleMode ? "Prepare an investigation for this event" : "Associate this publication with a preparation";
   const actionLabel = newPreparation ? "Create preparation and open draft" : scheduleMode ? "Record schedule observation and open draft" : "Associate publication and open draft";
 
+  const destinationSignature = investigationDestinationSignature(state, investigationId);
+  const sourceSave = useEconomicSourceSave(economicSourceSaveContext([source, company, investigationId, target, preparationId, title, question, note, destinationSignature]), () => {
+    useInvestigationStore.getState().hydrate();
+    return destinationSignature === investigationDestinationSignature(useInvestigationStore.getState(), investigationId);
+  }, setNotice);
+  const hasOriginals = source.kind === "economic" && Boolean(source.release.original_sources?.captures.length);
+
   function resetTarget() { setTarget(""); setPreparationId(""); setNotice(null); setCompleted(null); }
   function openDraft(draft: InvestigationDraft) {
     try { openInvestigation(draft.ticker, { investigationId: draft.investigationId, draftId: draft.id }); }
@@ -81,8 +89,8 @@ export function CalendarResearchAction({ source }: { source: CalendarResearchSou
     if (normalizeInvestigationDraft(candidate)) return true;
     setNotice("The complete preparation would exceed this investigation's limits or has incomplete linked research. No draft was created or changed. Your entered text remains here."); return false;
   }
-  function attach() {
-    if (!canAttach || completed) return;
+  function attach(keepWithoutOriginals = false) {
+    if (!canAttach || completed || sourceSave.pending) return;
     const event = source.kind === "schedule" ? snapshotCalendarEvent(source.eventKind, source.event, source.data) : null;
     const reported = source.kind === "earnings" ? snapshotReportedPublication(source.event, source.data) : null;
     const economic = source.kind === "economic" ? snapshotEconomicRelease(source.release, source.data) : null;
@@ -97,28 +105,38 @@ export function CalendarResearchAction({ source }: { source: CalendarResearchSou
     if (!newInvestigation && selected && targetRecord && JSON.stringify(selected) !== JSON.stringify(targetRecord)) {
       setNotice("The selected draft changed since it was displayed. Review its updated question and preparations, then use the action again if this is the destination you intend. Nothing was added."); return;
     }
+    if (destinationSignature !== investigationDestinationSignature(current, investigationId)) {
+      setNotice("The selected investigation's history or saved status changed since it was displayed. Review the current destination, then use the action again. Nothing was associated."); return;
+    }
     const content = candidateContent(newInvestigation ? { ...emptyInvestigationContent(), title: title.trim(), question } : selected!.content, event, publication);
     if (!content || !preflight(content, selected)) return;
-    // Creation includes all source content atomically. A rejected aggregate
-    // never leaves an empty investigation behind, even after repeated clicks.
-    const id = newInvestigation ? current.createInvestigation(company, content) : target.startsWith("draft:") ? current.resumeDraft(target.slice(6)) : current.reviseVersion(target.slice(8));
-    if (!id) { setNotice("The selected research could not be opened. Your text remains here; review the storage messages before trying again."); return; }
-    const draft = useInvestigationStore.getState().drafts[id];
-    if (!draft || draft.ticker !== company || !newInvestigation && draft.investigationId !== investigationId) {
-      setNotice("The selected draft could not be confirmed. Nothing was associated."); return;
-    }
-    if (!newInvestigation && selected && JSON.stringify(draft.content) !== JSON.stringify(selected.content)) {
-      setTarget(`draft:${id}`);
-      setNotice("This editor already has a working draft with later edits. It is now selected. Review its question and preparation, then use the action again to add this source. Nothing was added yet."); return;
-    }
-    if (!newInvestigation && !useInvestigationStore.getState().updateDraft(id, { calendarPreparations: content.calendarPreparations })) {
-      setNotice("The complete research could not be added. The selected draft remains available; review its field and storage messages."); return;
-    }
-    const attached = useInvestigationStore.getState().drafts[id];
-    setCompleted(attached);
-    const saved = useInvestigationStore.getState().persistence[id] === "saved";
-    setNotice(`${saved ? "Preparation research saved in this browser." : "Preparation research is retained in this tab; its save is not confirmed."} Save update in the investigation to preserve a dated view. Associations and review remain your judgment.`);
-    openDraft(attached);
+    sourceSave.run(economic, keepWithoutOriginals, (frozen, sourceStatus) => {
+      const current = useInvestigationStore.getState();
+      // A retry retains its original snapshot identity and capture time.
+      const retainedPublication: CalendarPublicationSnapshot | null = frozen ? { kind: "economic", economic: frozen } : publication;
+      const retainedContent = frozen ? candidateContent(newInvestigation ? { ...emptyInvestigationContent(), title: title.trim(), question } : selected!.content, event, retainedPublication) : content;
+      if (!retainedContent || !preflight(retainedContent, selected)) return;
+      // Creation includes all source content atomically. A rejected aggregate
+      // never leaves an empty investigation behind, even after repeated clicks.
+      const id = newInvestigation ? current.createInvestigation(company, retainedContent) : target.startsWith("draft:") ? current.resumeDraft(target.slice(6)) : current.reviseVersion(target.slice(8));
+      if (!id) { setNotice("The selected research could not be opened. Your text remains here; review the storage messages before trying again."); return; }
+      const draft = useInvestigationStore.getState().drafts[id];
+      if (!draft || draft.ticker !== company || !newInvestigation && draft.investigationId !== investigationId) {
+        setNotice("The selected draft could not be confirmed. Nothing was associated."); return;
+      }
+      if (!newInvestigation && selected && JSON.stringify(draft.content) !== JSON.stringify(selected.content)) {
+        setTarget(`draft:${id}`);
+        setNotice("This editor already has a working draft with later edits. It is now selected. Review its question and preparation, then use the action again to add this source. Nothing was added yet."); return;
+      }
+      if (!newInvestigation && !useInvestigationStore.getState().updateDraft(id, { calendarPreparations: retainedContent.calendarPreparations })) {
+        setNotice("The complete research could not be added. The selected draft remains available; review its field and storage messages."); return;
+      }
+      const attached = useInvestigationStore.getState().drafts[id];
+      setCompleted(attached);
+      const saved = useInvestigationStore.getState().persistence[id] === "saved";
+      setNotice(`${saved ? "Preparation research saved in this browser." : "Preparation research is retained in this tab; its save is not confirmed."} ${economic ? `${sourceStatus} ` : ""}Save update in the investigation to preserve a dated view. Associations and review remain your judgment.`);
+      openDraft(attached);
+    });
   }
   return <details className="calendar-research-action"><summary>{summary}</summary>
     <p><strong>{sourceTitle}</strong></p>
@@ -126,6 +144,7 @@ export function CalendarResearchAction({ source }: { source: CalendarResearchSou
     <p>{scheduleMode ? "Keep the original schedule and your preparation questions together. Later schedule observations remain separate from that original."
       : "Choose an existing preparation for this publication. Your association does not verify that this release fulfills that event or answers its questions."}</p>
     <p>Private research in this browser. This action makes no research request and schedules no automatic monitoring.</p>
+    <fieldset disabled={sourceSave.pending} style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
     {fixedCompany ? <p>Investigation company: <strong>{fixedCompany}</strong> · Fixed to the earnings issuer.</p>
       : <label>Preparation company<select value={company} onChange={(event) => { setCompany(event.target.value); setInvestigationId(""); resetTarget(); }}>
         {companies.map((symbol) => <option key={symbol}>{symbol}</option>)}</select></label>}
@@ -157,7 +176,10 @@ export function CalendarResearchAction({ source }: { source: CalendarResearchSou
       <small>{question.length.toLocaleString("en-US")} of {CALENDAR_RESEARCH_TEXT_LIMIT.toLocaleString("en-US")} characters; optional, more questions can follow.</small></>
       : <><label>{scheduleMode ? "My schedule observation explanation" : "My publication association explanation"}<textarea rows={3} value={note} maxLength={CALENDAR_RESEARCH_TEXT_LIMIT} onChange={(event) => setNote(event.target.value)} /></label>
         <small>{note.length.toLocaleString("en-US")} of {CALENDAR_RESEARCH_TEXT_LIMIT.toLocaleString("en-US")} characters; an explanation is required.</small></>}
-    <button type="button" disabled={!canAttach || Boolean(completed)} onClick={attach}>{actionLabel}</button>
+    {hasOriginals && <p>The exact archived source files will be saved in this browser with this publication.</p>}
+    <button type="button" disabled={!canAttach || Boolean(completed)} onClick={() => attach()}>{sourceSave.failed ? "Retry saving originals" : hasOriginals ? "Associate publication and save originals" : actionLabel}</button>
+    {sourceSave.failed && <button type="button" onClick={() => attach(true)}>Keep readings without originals</button>}
+    </fieldset>
     {notice && <p role="status">{notice}</p>}
     {completed && <button type="button" onClick={() => openDraft(completed)}>Open prepared investigation</button>}
   </details>;

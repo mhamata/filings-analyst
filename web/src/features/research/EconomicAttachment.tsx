@@ -2,6 +2,7 @@ import { EconomicReleaseDetail } from "../economic-releases/EconomicReleaseDetai
 import { releaseTime } from "../economic-releases/models";
 import type { EconomicSnapshot } from "./economicSnapshot";
 import { SourceLink } from "../documents/SourceLink";
+import { EconomicOriginalSources } from "./EconomicOriginalSources";
 
 /** Read only the embedded vintage. Opening an investigation never requests
  * today's publisher response or replaces the facts available to its author. */
@@ -13,6 +14,9 @@ export function EconomicAttachment({ economic }: { economic: EconomicSnapshot })
     <p className="economic-capture-status">At capture: {release.is_latest_release ? "latest listed release in that response" : "an earlier listed release in that response"}. This does not establish which release is latest now.</p>
     <p className="source-note">Publisher links may now show newer content. The readings saved here remain the captured vintage.</p>
     <EconomicReleaseDetail release={release} label="Saved published economic release" />
+    {/* Calendar publications and recovered versions reuse this retained view;
+        original-file access stays explicit in every saved-research context. */}
+    <EconomicOriginalSources release={release} />
     <details className="economic-release-provenance"><summary>Coverage when this snapshot was captured</summary>
       <p>Source status at capture: {provenance.availability}. Sources checked {releaseTime(provenance.checked_at)}.</p>
       <p>{provenance.message}</p><p>{provenance.coverage_note}</p>
