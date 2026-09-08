@@ -935,7 +935,48 @@ subsequent companies allocate after the largest retained derived identifier.
 
 These decisions are verified at the bounded source and workflow scopes in
 [checkpoint 38's evidence](research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md).
-Cross-issuer peer membership and peer output/answer qualification still require
-the next attribution repair; the existing same-definition median convention is
-not accepted across differing earnings bases. The full research, client,
+Cross-issuer peer membership and peer output/answer qualification are addressed
+by the separately recorded attribution repair below; the same-definition median
+convention is not accepted across differing earnings bases. The full research, client,
 confidentiality, deployment and competitive gates remain separate and open.
+
+## September 8, 2026 — peer earnings and grouped research identity
+
+An earnings-sensitive peer median is conditional on the selected company's
+complete original graph, known earnings attribution and ratio role. Net margin,
+cash conversion and ROE require the same supported basis in each admitted peer.
+An unavailable selected basis leaves the comparison unassessed; it is never
+inferred from available peers. Existing population, fiscal-date and snapshot
+rules remain. Matching attribution does not establish economic equivalence.
+
+Valid excluded observations retain their own amount, original source bundle and
+reason outside the median. Missing or invalid graphs cannot establish source
+support. Research peer rows preserve useful separately qualified observations
+and their complete comparison notes instead of producing unsupported rankings
+or pooled statistics. A numeric net-income comparison can return supported
+original amounts even when differing attribution prevents the requested ranking.
+Source-only deterministic replies remain subject to source/value verification.
+
+The native statement and analytical source shapes remain distinct. Legacy
+embedded originals inherit only absent native owner/unit fields; explicit child
+values take precedence. Missing fields in an identifier-linked graph do not
+gain invented source metadata. Multi-sentence source-builder limitations must
+survive sentence-level answer verification in full. Earnings-change prose names
+the absolute prior-year denominator, and small percentages retain sufficient
+precision for source verification.
+
+A peer report's group label is not a single-company storage key or source owner.
+Saving requires explicit unique group members consistent with the answer and
+report rows; original citations retain their own issuer. The selected member is
+the saved-research company, while the original request context and full company
+group remain recorded. Summary report rows cannot overwrite complete original
+calculation citations. An absent headline title is valid for a peer-only report.
+Research versions and exports retain the exact saved group, sources and
+qualifications; earlier records are not rewritten.
+
+Implementation and verification scope are recorded in
+[the peer earnings evidence](research-benchmark/PEER-EARNINGS-VERIFICATION-2026-09-08.md).
+The separately diagnosed analytical TTM start dates and chronological-input
+metadata remain an open correctness defect. Peer attribution and preservation
+checks do not certify every analytical duration, the full institutional task,
+shared review permissions, deployment, or the wider benchmark.

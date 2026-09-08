@@ -4133,3 +4133,95 @@ No 100-task/20-issuer/three-audience, 50%-effort reduction, actual-client,
 competitive superiority or deployment gate passed. No external communication,
 paid provider call or deployment occurred. This is progress on the active goal,
 not completion or an overall blocker.
+
+
+## Checkpoint 39 — September 8, 2026, 10:59 UTC — peer earnings and reusable comparison records
+
+**Compatible peer attribution and complete grouped-report retention are verified
+locally.** Backend `18dbfff` binds earnings-sensitive medians to the selected
+company's complete original source graph. Interface `d794f73` preserves excluded
+observations, precise values, the grouped comparison, every original citation and
+both saved investigation versions. The client can inspect an excluded company
+without losing its figures or implying an unsupported pooled result. The broader
+financial correctness and usefulness gates remain open.
+
+The actual F/GOLD medians keep consolidated and parent-attributable earnings
+separate. Missing selected TTM/ROE inputs remain unassessed. Four retained API
+routes preserve twelve sensitive rows with appropriate qualifications, eight
+intact excluded observations and all 64 unrelated rows. Research retains sole
+useful observations and complete comparison notes. Numeric incompatible earnings
+questions have a source-only answer path; existing source/value verification
+still applies. Matching earnings attribution does not establish economic or
+all-period business comparability.
+
+**Connected evidence.** Unchanged stage38 capture03 is replayed with outgoing I/O
+blocked, preserving 1,133 original/normalized records and 946 derived amounts with
+unique same-company source links. This is not a new database/publisher capture.
+The source-only answer is assembled from real peer composition and passes the
+production verifier, finish and API schema: six comparison rows, 37 citations and
+no omitted comparison notes. The retained 8Q/3-required-annual source binding does
+not execute the live peer route's five-annual fetch or the full GOLD client task.
+
+Eight final actual-source journeys pass for both issuers at desktop/phone widths
+and in light/dark modes. They inspect quarterly/TTM exclusions, open and save a
+cash source, save the actual grouped report, create V1/V2, export both, reload,
+and reopen the saved source. Every original citation field, all sixteen versions
+and all sixteen readable memos retain their native amounts, units, company,
+period, sources and input graphs. Earlier V1 stays byte-identical after V2.
+Private test judgments remain absent from request bodies. The answer stream is a
+local retained-source binding; no model or provider call is claimed.
+
+Actual integration repaired grouped-ticker save rejection, absent headline-title
+validation, invented grouped source ownership and derived-summary conflicts.
+Detached metric Evidence, saved peer tables and exports now keep cash multiples:
+GOLD is 0.00395044× with its exact native value available. Visual review then found
+GOLD free-cash-flow margin displayed as negative zero. The shared ratio formatter
+now retains small nonzero percentages, displaying −0.0289931% while preserving
+−0.00028993126957531205. Ordinary percentages and true zero remain unchanged.
+Root inspected final desktop/phone source and saved-investigation views. Dense
+financial tables still use horizontal navigation; usability acceptance remains
+separate.
+
+**Final checks and artifacts.** The assembled backend passes 607 cases; independent
+peer acceptance passes 60 cases and 3,473 source assertions. Final interface
+regression passes 2,194 cases in 113 files, TypeScript, build, and all 169 existing
+browser scenarios with zero retries/skips/failures. Source hashes match the final
+commits. These overlapping scopes are not summed. Earlier 2,169/2,185 runs and
+builds remain dated history; journey05's eight passes precede the visual numerical
+fix and journey06 verifies it. Full corrections, retained harness failures,
+source boundaries and hashes are in
+[the peer verification record](research-benchmark/PEER-EARNINGS-VERIFICATION-2026-09-08.md).
+Root's final artifact binding is `/tmp/goal-stage39-peer-product/final-verification.json`;
+final interface evidence is `/tmp/goal-stage39-regression/summary-peer-percent.json`.
+All five served files match the final build. The main JS SHA256 is
+`ae35341e33e7ce80282d191df19d24cc2ad0aa4ddc786d471e02d1fa9312e133`.
+
+**Next independent work.** Repair the separately audited analytical period defect:
+107 TTM starts use only the last quarter, 92 direct sums list inputs opposite to
+chronological formulas, and five quarterly ROE roots inherit shortened starts.
+Five annual controls align. Preserve original observations, calculated amounts,
+fiscal labels and complete graphs while deriving the actual consecutive window;
+address the separate legacy embedded-unit consumer boundary. The 66 additional
+TTM-dependent roots are a review inventory, not 66 proven defects. Acceptance and
+source witnesses are in
+[the period audit](research-benchmark/PEER-TTM-PERIOD-DEFECT-2026-09-08.md).
+Then complete the frozen Gold.com institutional task and advance reusable
+client-specific outputs; do not reopen settled display checks without new
+findings. The full 27-row prototype, both calendars, source gaps, professional
+permissions, persistent monitoring, 100-task/20-issuer/three-audience benchmark,
+manual-effort baseline, real clients and competitive evidence remain in scope.
+
+**Progress and cleanup.** The checklist snapshot is `2026-09-08T10:58:53Z`:
+**2/15 whole items and 26 verified milestones**, preserving all prior requirements
+and milestones. Items 5, 7, 8 and 11 also record their connected workflow evidence.
+All twelve inline/standalone width-and-theme checks pass at 320/360/736 pixels,
+with all details readable and thirty stubbed follow-ups preserving completion.
+Exact requirements, prior milestones, source/rendered state and timestamps agree;
+no real messages, storage or network mutations ran. Evidence is retained in
+`/tmp/goal-progress-stage39-qa/results.json`; the same folder's `REPORT.md`
+documents two harness-only corrections. Root inspected the final phone view. The owned
+8531 test server stopped after final artifact verification; agent 8559 is released.
+Checklist 8536 and preexisting preview 8535 remain running. HPE's existing exact-cap
+approval remains unanswered; no ingestion, new provider spend, external message,
+deployment or competitor access occurred. Preexisting untracked
+`docs/handoff-full/` and `tmp/` remain outside commits. The full goal stays active.

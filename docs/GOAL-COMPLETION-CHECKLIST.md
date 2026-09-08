@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-09-08T09:50:13Z · **2 of 15 checklist items complete** · 25 verified milestones recorded.
+**Snapshot:** 2026-09-08T10:58:53Z · **2 of 15 checklist items complete** · 26 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -102,15 +102,16 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 4. [ ] **Pass the critical financial and evidence correctness requirements.** Status: In progress. Preserve company identity, units, currencies, scale, fiscal calendars, reporting periods, revisions, metric definitions and calculation dependencies across viewing, questions, comparison, saving, refreshing and export. Completion evidence: every mandatory identity, period, unit, source-location and arithmetic case passes; important calculations can be reproduced from retained observations. Any known material defect prevents acceptance of the affected capability.
 
-   **Latest update — 2026-09-08T09:50:13Z:** Bounded earnings milestone verified. Ford compares consolidated 2,551m with 473m and replaces its mixed Q4 subtraction with same-scope −11.054bn. Gold.com keeps parent 59.487m, names loss-to-profit movement and retains its complete 235k CFO graph and qualified 0.00395044× ratio. All eight actual desktop/phone/light/dark source→pin→V1/V2→export→reload journeys pass; 1,344 CSV rows and both saved graphs match exactly. Final 2,141 interface tests, 169 existing browser scenarios, types/build and independent source/financial checks pass at their documented scopes. Newly found source-panel display and peer ID-collision defects are repaired. Cross-issuer earnings-base medians remain open for the next slice; the whole correctness item is not complete.
+   **Latest update — 2026-09-08T10:58:53Z:** Bounded peer milestone verified and committed: backend 18dbfff and interface d794f73. All eight final retained-source desktop/phone/light/dark journeys preserve separate earnings bases, excluded originals, six report rows, 37 citations per report, 16 immutable versions and 16 exact memos. Cash multiples and small nonzero percentages remain readable; grouped-company and derived-source save conflicts are repaired. Final 607 backend, 2,194 interface, 169 existing browser cases and independent 60-case/3,473-assertion review pass at their documented scopes. The full financial gate remains open for the separately diagnosed 107 TTM start dates, input order and five quarterly ROE dates.
 
-   **Next action:** Repair peer eligibility and peer output/answer qualification where companies use different earnings bases. Preserve separate supported observations, explicit exclusions and source-owned calculations; verify exact Ford/GOLD peer cases before accepting that comparison.
+   **Next action:** Repair analytical trailing-year starts and chronological input order, including quarterly ROE and the legacy embedded-source consumer boundary, while preserving exact amounts and originals. Then execute the complete Gold.com institutional investigation and continue reusable research outputs; do not reopen settled peer-display checks without new evidence.
 
    **Dependency:** Representative task/source matrix; existing local fixtures can support independent correctness work.
 
    - [x] HPE contents/body section defect repaired with retained-source replay
    - [x] Dated financial coverage survives actual Ford viewing, saved investigation and exports
    - [x] Ford/Gold.com earnings attribution, source inspection and versioned-source exports verified locally
+   - [x] Ford/Gold.com peer attribution exclusions and versioned comparison retention verified locally
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
    - Evidence: [HPE section-selection defect and repair evidence](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/HPE-PARSER-DEFECT-2026-09-08.md>)
@@ -123,10 +124,15 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Fresh actual adapter capture and unchanged-at-capture source hashes](</tmp/goal-stage38-product/capture-02/manifest.json>)
    - Evidence: [Verified earnings, source, version and export workflow with limits](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md>)
    - Evidence: [Next peer-attribution issue and repaired evidence-ID allocator](</tmp/goal-stage38-peer-attribution-audit/REVIEW.md>)
+   - Evidence: [Independent peer comparison and source review](</tmp/goal-stage39-peer-acceptance/REVIEW.md>)
+   - Evidence: [Separate trailing-year period defect and next repair acceptance](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/PEER-TTM-PERIOD-DEFECT-2026-09-08.md>)
+   - Evidence: [Peer earnings milestone verification and remaining limits](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/PEER-EARNINGS-VERIFICATION-2026-09-08.md>)
+   - Evidence: [Eight final actual-source peer save/export journeys](</tmp/goal-stage39-peer-product/final-verification.json>)
+   - Evidence: [Final 2,194 interface and 169 browser regression](</tmp/goal-stage39-regression/PEER-PERCENTAGE-REPORT.md>)
 
 5. [ ] **Finish and connect the entire agreed prototype.** Status: Partial foundation. Verify company discovery and overview, statements, operating metrics, charts, filings and reading, search, comparisons, both calendars, notes, monitoring and reports as complete research journeys. Preserve company, document, period, question, evidence and unfinished work between views. Completion evidence: a reconciled prototype inventory with no silently omitted capability, supported live desktop and mobile journeys, and useful recovery when one source fails.
 
-   **Latest update — 2026-09-08T09:50:13Z:** Eight actual Ford/Gold.com source journeys connect corrected headlines and metrics to exact originals, Financials, saved evidence, investigation updates and readable exports on desktop and phone. No generated institutional answer or full historical research grade is claimed.
+   **Latest update — 2026-09-08T10:58:53Z:** The actual comparison workflow now connects compatible peer assessment to original source inspection, saved multi-company reports, immutable investigations and readable exports. The full 27-row live prototype and complete Gold.com institutional task remain open.
 
    **Next action:** Advance the complete Gold.com institutional investigation beyond the verified financial/source-saving route, while preserving every remaining workflow in the 27-row prototype matrix. HPE remains conditional on its existing recovery approval.
 
@@ -148,7 +154,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 7. [ ] **Make accumulated research durable and reusable.** Status: Partial foundation. Preserve notes, evidence pins, answers, questions and thesis updates as searchable dated research. Keep earlier versions inspectable when the current view changes. Completion evidence: reload, restart, interrupted save, retry, concurrent edit, export, restore and deletion behave correctly; complete source dependencies remain usable. Establish cross-device durability before claiming it. Extend the existing local guarantees to the eventual service without losing saved work.
 
-   **Latest update — 2026-09-08T09:50:13Z:** Normal V1→V2→reload→V1 reopening preserves each exact cash-flow/earnings source graph and the earlier personal conclusion for both issuers in four viewport/theme combinations. Independent cases cover selected backup/fresh restore; the actual eight-journey browser run did not repeat portable restore. Shared and cross-device durability remain open.
+   **Latest update — 2026-09-08T10:58:53Z:** Final grouped research retention is committed in d794f73: all 37 original citations per answer, both complete versions and the earlier personal view survive normal save, export, reload and source reopening in eight retained-source journeys. Shared/cross-device durability and professional permissions remain separate unfinished work.
 
    **Next action:** Keep local recovery guarantees intact through original-source preservation, then define the cross-device durability and migration contract before claiming that service.
 
@@ -162,7 +168,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 8. [ ] **Deliver useful, reusable research outputs.** Status: Partial foundation. Provide company briefs, earnings reviews, peer comparisons, thesis updates, investment-committee papers and advisor client briefs. Select an exact research version and deliberately choose the material included; carry dates, sources, calculations, assumptions, contrary evidence and limitations. Completion evidence: readers can inspect important claims without the originating conversation; unselected private notes remain excluded; changed content requires a new review; repeated reporting measurably reduces assembly work.
 
-   **Latest update — 2026-09-08T09:50:13Z:** All 1,344 downloaded statement rows retain native amounts, periods, source graphs and earnings meanings; 16 downloaded V1/V2 investigation memos retain exact values and cash-ratio qualification. Audience-specific reusable briefs and professional review boundaries remain unfinished.
+   **Latest update — 2026-09-08T10:58:53Z:** Final 16 versioned peer-comparison memos preserve all original native amounts, sources and qualifications. Saved/readable cash multiples and the small negative cash-flow margin retain their meaning. Reusable audience-specific briefs and reviewed sharing boundaries remain the next independent output work.
 
    **Next action:** Specify a reusable brief from one immutable research version, deliberate source/section inclusion and private-note exclusion.
 
@@ -194,7 +200,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 11. [ ] **Make the service understandable and operationally dependable.** Status: Partial foundation. Complete accessible navigation, keyboard use, readable layouts, mobile workflows, clear errors, saved unfinished work and truthful progress/stop controls. Define representative company universes, users, document volumes and recurring workloads. Completion evidence: measured latency, concurrent-use and recovery tests, resource use, deployment checks and service-specific availability/recovery targets. Verify deployed behavior before labelling a locally verified feature deployed.
 
-   **Latest update — 2026-09-08T04:12:27Z:** Many bounded interface and recovery checks pass; current work includes 1,660 interface checks and inspected desktop/phone views. Representative usability, workload scale and deployed operation remain unestablished.
+   **Latest update — 2026-09-08T10:58:53Z:** Final 2,194 interface cases and 169 existing browser scenarios pass, plus eight actual-source desktop/phone/light/dark comparison journeys. Root inspected source and saved-investigation views. Dense financial tables still need horizontal navigation; representative usability, workload scale and deployed reliability are not established.
 
    **Next action:** Define representative workloads and service targets alongside the task matrix; retain accessible recovery and truthful source/error states.
 
@@ -266,4 +272,4 @@ Representative client participation, independent evaluation, approved source/pro
 - Update this single progress source after meaningful changes and at turn-end, then render and show the dated view again. There is no automatic refresh or background watcher.
 - Only verified acceptance evidence changes completion. Expanding details or requesting a follow-up does not mark a goal complete.
 
-Items 1 and 2 are locally verified. Ford/Gold.com earnings attribution, source inspection and versioned-source exports are now verified in item 4. Next: prevent incompatible earnings bases from entering a shared peer median, while preparing the complete Gold.com institutional task and reusable research outputs. HPE recovery still awaits its existing exact-cap approval. Preserve all fifteen requirements and both calendars.
+Items 1 and 2 are locally verified; 26 narrower milestones are checked across the full goal. Peer earnings attribution and versioned comparison retention are complete at their bounded local scope. Next: repair the independently diagnosed analytical trailing-year dates/input order, then finish the full Gold.com institutional investigation and advance reusable audience-specific outputs. HPE recovery awaits its existing exact-cap approval. All fifteen requirements and both calendars remain in scope.
