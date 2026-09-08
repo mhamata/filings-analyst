@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-09-08T08:47:15Z",
+  "updatedAt": "2026-09-08T09:50:13Z",
   "fragmentPath": "/Users/zazu/.codex/visualizations/2026/09/08/01a07e74-aece-7181-8498-d17b981d6944/filings-analyst-progress.html",
   "introduction": "Created September 8, 2026 at the user's request. This is the remaining-work checklist for the active build goal, grounded in [BUILD-MANDATE.md](BUILD-MANDATE.md), [PRODUCT-GOAL.md](PRODUCT-GOAL.md), and the [dated implementation handoff](HANDOFF-full-workspace.md). It does not replace [current implementation decisions](DECISIONS-v1.2.md).",
   "outcome": "**Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.",
@@ -14,7 +14,7 @@
     "Update this single progress source after meaningful changes and at turn-end, then render and show the dated view again. There is no automatic refresh or background watcher.",
     "Only verified acceptance evidence changes completion. Expanding details or requesting a follow-up does not mark a goal complete."
   ],
-  "sequence": "Items 1 and 2 are locally verified. Ford period coverage is verified; source-backed Ford/Gold.com earnings-meaning defects take priority next in item 4 while the connected Gold.com task and benchmark preparation advance. HPE’s exact paid recovery still awaits the requested approval. Preserve all fifteen requirements and the complete prototype, including both calendars.",
+  "sequence": "Items 1 and 2 are locally verified. Ford/Gold.com earnings attribution, source inspection and versioned-source exports are now verified in item 4. Next: prevent incompatible earnings bases from entering a shared peer median, while preparing the complete Gold.com institutional task and reusable research outputs. HPE recovery still awaits its existing exact-cap approval. Preserve all fifteen requirements and both calendars.",
   "items": [
     {
       "id": 1,
@@ -295,7 +295,7 @@
       "title": "Complete and measure company, source and historical coverage.",
       "requirement": "Build a company-by-period-by-source matrix, map real client tasks to required sources, and resolve prioritized gaps in filings, statements, operating disclosures, earnings publications and supported economic releases. Refresh ingestion previews before any approved execution. Completion evidence: representative supported histories, including eight observed quarters and three annual periods where applicable for the benchmark; source opening and retrieval work across the declared scope. Publish supported, unsupported, unavailable, stale, conflicting and unassessed coverage. Latest-report counts alone do not satisfy historical coverage.",
       "status": "active",
-      "nextAction": "Continue source-supported Ford/Gold.com earnings meaning repairs and the connected Gold.com task. Preserve XOM ownership/history and nine missing proxy originals. Execute HPE only if the pending exact cap is approved, regenerating subsequent plans.",
+      "nextAction": "Preserve the verified Ford/Gold.com source foundations, XOM ownership/history restrictions and nine missing proxy originals. Continue the full Gold.com task preparation. Execute HPE only if the pending exact cap is approved, regenerating subsequent plans.",
       "dependency": "HPE: exact three-filing, one-attempt-each USD0.008 approval remains pending; model access verified, credit/rate limits unverified. Ford/Gold.com retained-source correctness work can proceed locally.",
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
@@ -422,7 +422,7 @@
       "title": "Pass the critical financial and evidence correctness requirements.",
       "requirement": "Preserve company identity, units, currencies, scale, fiscal calendars, reporting periods, revisions, metric definitions and calculation dependencies across viewing, questions, comparison, saving, refreshing and export. Completion evidence: every mandatory identity, period, unit, source-location and arithmetic case passes; important calculations can be reproduced from retained observations. Any known material defect prevents acceptance of the affected capability.",
       "status": "active",
-      "nextAction": "Trace and repair Ford/Gold.com earnings scope and comparison presentation using exact retained originals, then verify source inspection, versioned investigation and exports. Preserve useful observations and withhold or qualify unsupported comparisons.",
+      "nextAction": "Repair peer eligibility and peer output/answer qualification where companies use different earnings bases. Preserve separate supported observations, explicit exclusions and source-owned calculations; verify exact Ford/GOLD peer cases before accepting that comparison.",
       "dependency": "Representative task/source matrix; existing local fixtures can support independent correctness work.",
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
@@ -436,6 +436,11 @@
         {
           "id": "ford-period-coverage",
           "label": "Dated financial coverage survives actual Ford viewing, saved investigation and exports",
+          "complete": true
+        },
+        {
+          "id": "earnings-meaning-ford-gold",
+          "label": "Ford/Gold.com earnings attribution, source inspection and versioned-source exports verified locally",
           "complete": true
         }
       ],
@@ -467,6 +472,22 @@
         {
           "label": "Independent Ford acceptance",
           "path": "/tmp/goal-stage36-ford-acceptance/REVIEW.md"
+        },
+        {
+          "label": "Independent bounded earnings acceptance",
+          "path": "/tmp/goal-stage38-earnings-acceptance/REVIEW.md"
+        },
+        {
+          "label": "Fresh actual adapter capture and unchanged-at-capture source hashes",
+          "path": "/tmp/goal-stage38-product/capture-02/manifest.json"
+        },
+        {
+          "label": "Verified earnings, source, version and export workflow with limits",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md"
+        },
+        {
+          "label": "Next peer-attribution issue and repaired evidence-ID allocator",
+          "path": "/tmp/goal-stage38-peer-attribution-audit/REVIEW.md"
         }
       ],
       "activity": [
@@ -485,6 +506,14 @@
         {
           "at": "2026-09-08T08:47:15Z",
           "text": "Coverage disclosure is committed in 8313043 and verified through four actual retained-Ford desktop/phone journeys, normal source saving, investigation export and reopening. All 672 CSV rows preserve exact source graphs, including 248 unavailable entries. Independent review repaired missing readable-answer coverage and an unknown-headline-date admission defect. Separate source-backed earnings issues remain open: Ford mixes consolidated and parent comparison inputs; Gold.com needs cash-denominator scope, loss-to-profit explanation and nonzero precision. The whole critical-correctness gate remains open."
+        },
+        {
+          "at": "2026-09-08T09:35:00Z",
+          "text": "Earnings attribution is implemented across source graphs, comparisons, Financials, metrics and readable saved research. Independent 52 API and 46 interface cases pass. A fresh actual read-only capture preserves 46 source files during its 75 queries: Ford compares consolidated 2,551m with 473m; Gold.com preserves parent 59.487m and the complete 235k cash-flow derivation. The first actual browser reaches source inspection and exposes two remaining display gaps: a valid ratio receives an unavailable-attribution line and Evidence shows its multiple as a rounded percent. Repairs and assembled checks are in progress. This milestone is not yet accepted."
+        },
+        {
+          "at": "2026-09-08T09:50:13Z",
+          "text": "Bounded earnings milestone verified. Ford compares consolidated 2,551m with 473m and replaces its mixed Q4 subtraction with same-scope −11.054bn. Gold.com keeps parent 59.487m, names loss-to-profit movement and retains its complete 235k CFO graph and qualified 0.00395044× ratio. All eight actual desktop/phone/light/dark source→pin→V1/V2→export→reload journeys pass; 1,344 CSV rows and both saved graphs match exactly. Final 2,141 interface tests, 169 existing browser scenarios, types/build and independent source/financial checks pass at their documented scopes. Newly found source-panel display and peer ID-collision defects are repaired. Cross-issuer earnings-base medians remain open for the next slice; the whole correctness item is not complete."
         }
       ]
     },
@@ -493,7 +522,7 @@
       "title": "Finish and connect the entire agreed prototype.",
       "requirement": "Verify company discovery and overview, statements, operating metrics, charts, filings and reading, search, comparisons, both calendars, notes, monitoring and reports as complete research journeys. Preserve company, document, period, question, evidence and unfinished work between views. Completion evidence: a reconciled prototype inventory with no silently omitted capability, supported live desktop and mobile journeys, and useful recovery when one source fails.",
       "status": "partial",
-      "nextAction": "Verify a source-complete HPE quarterly investigation across financial change, exact filing inspection, search, a dated saved explanation and desktop/phone recovery. Preserve every remaining workflow in the 27-row prototype matrix.",
+      "nextAction": "Advance the complete Gold.com institutional investigation beyond the verified financial/source-saving route, while preserving every remaining workflow in the 27-row prototype matrix. HPE remains conditional on its existing recovery approval.",
       "dependency": "No external dependency for the local inventory. Live verification depends on the stated source coverage.",
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
@@ -507,6 +536,10 @@
         {
           "label": "Complete prototype workflow inventory and remaining acceptance gaps",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/PROTOTYPE-CAPABILITY-MATRIX.md"
+        },
+        {
+          "label": "Verified earnings, source, version and export workflow with limits",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md"
         }
       ],
       "activity": [
@@ -529,6 +562,10 @@
         {
           "at": "2026-09-08T08:07:31Z",
           "text": "HPE source recovery is prepared and awaits its exact paid scope approval; the connected source-complete research journey is still unexecuted. Ford’s explicit coverage communication is an independent trust improvement now in development. The 27-row prototype, both calendars and professional workflows remain in scope."
+        },
+        {
+          "at": "2026-09-08T09:50:13Z",
+          "text": "Eight actual Ford/Gold.com source journeys connect corrected headlines and metrics to exact originals, Financials, saved evidence, investigation updates and readable exports on desktop and phone. No generated institutional answer or full historical research grade is claimed."
         }
       ]
     },
@@ -581,6 +618,10 @@
         {
           "label": "Retained Ford saved-record equality",
           "path": "/tmp/goal-stage37-ford-browser/download-verification.json"
+        },
+        {
+          "label": "Verified earnings, source, version and export workflow with limits",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md"
         }
       ],
       "activity": [
@@ -595,6 +636,10 @@
         {
           "at": "2026-09-08T08:47:15Z",
           "text": "Ford’s actual saved pin and investigation attachment preserve their original financial source graph and exact coverage observation after reload and reopening. Independent cases also distinguish later coverage observations and preserve older versions through selected backup/fresh restore. These bounded results do not establish shared permissions or organization-wide durability."
+        },
+        {
+          "at": "2026-09-08T09:50:13Z",
+          "text": "Normal V1→V2→reload→V1 reopening preserves each exact cash-flow/earnings source graph and the earlier personal conclusion for both issuers in four viewport/theme combinations. Independent cases cover selected backup/fresh restore; the actual eight-journey browser run did not repeat portable restore. Shared and cross-device durability remain open."
         }
       ]
     },
@@ -617,6 +662,10 @@
         {
           "label": "Verified downloads and limitations",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/FORD-COVERAGE-VERIFICATION-2026-09-08.md"
+        },
+        {
+          "label": "Verified earnings, source, version and export workflow with limits",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md"
         }
       ],
       "activity": [
@@ -627,6 +676,10 @@
         {
           "at": "2026-09-08T08:47:15Z",
           "text": "Normal Ford CSV and saved-investigation downloads preserve readable period coverage alongside exact figures and original evidence. All 672 downloaded CSV rows were independently compared to the retained response. Saved-answer readable export now also includes its retained coverage; broader deliverable/client usefulness requirements stay open."
+        },
+        {
+          "at": "2026-09-08T09:50:13Z",
+          "text": "All 1,344 downloaded statement rows retain native amounts, periods, source graphs and earnings meanings; 16 downloaded V1/V2 investigation memos retain exact values and cash-ratio qualification. Audience-specific reusable briefs and professional review boundaries remain unfinished."
         }
       ]
     },
@@ -731,7 +784,7 @@
       "title": "Pass the representative research benchmark and real-client usability evaluation.",
       "requirement": "Establish a versioned set of at least **100 tasks across at least 20 issuers**, with at least **20 distinct tasks each for individual, institutional and advisor workflows**. Include fiscal irregularities, industry and definition differences, conflicts, and genuinely unanswerable questions. Set sources, grading and exclusions before evaluation. Completion evidence: at least **90% of predefined answerable tasks independently judged both correct and useful**, overall and in every audience group; all mandatory correctness cases pass. Separately observe representative clients completing supported journeys without developer assistance and resolve material obstacles. Include the intended hedge-fund, asset-manager, family-office, corporate-research and independent-investor needs in task and participant selection.",
       "status": "active",
-      "nextAction": "Repair the documented Gold.com/Ford earnings meaning gates, then execute the frozen supported investigation journey. Keep the wider historical task, independent usefulness, actual-client and timing gates open.",
+      "nextAction": "Execute and independently assess the complete frozen Gold.com historical institutional task under its source and generation conditions; prepare additional issuer packs. Do not treat the completed source-saving browser route or automated test duration as a usefulness grade or manual baseline.",
       "dependency": "Local specification can progress now. Real clients and independent graders are required for the later acceptance gates.",
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
@@ -795,6 +848,10 @@
         {
           "label": "Actual Gold.com readiness and open gates",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-DEFECTS-2026-09-08.md"
+        },
+        {
+          "label": "Verified earnings, source, version and export workflow with limits",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md"
         }
       ],
       "activity": [
@@ -821,6 +878,10 @@
         {
           "at": "2026-09-08T08:47:15Z",
           "text": "Gold.com’s bounded institutional source pack and proposed rubric are frozen before execution. Independent preparation passes 279 source/identity/inline/arithmetic checks. Actual read-only adapters preserve six current/prior and 33 historical populated values/source graphs, but expose earnings-scope and presentation defects that block acceptance of the affected workflow. No Gold.com browser task, generated answer, grade, manual baseline or real-client study has run."
+        },
+        {
+          "at": "2026-09-08T09:50:13Z",
+          "text": "Independent actual-adapter audit preserves Gold.com’s complete eight-quarter/three-annual task and all eleven missing operating-income restrictions. The corrected financial/source-saving route is verified locally; the full institutional task, generated answer, independent usefulness grade, manual timing and actual-client participation remain unexecuted."
         }
       ]
     },

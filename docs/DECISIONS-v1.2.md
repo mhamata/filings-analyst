@@ -906,3 +906,36 @@ These are locally implemented personal preservation decisions. Full-scope proof,
 remaining source coverage and deployment status belong in the dated checkpoint;
 none of this establishes account synchronization, institutional retention,
 professional review permissions or new sharing/source rights.
+
+## September 8, 2026 — earnings attribution follows original inputs
+
+Parent earnings, consolidated earnings including noncontrolling interests, and
+earnings available to common stockholders remain separate measures. The recorded
+US GAAP concept establishes attribution, independently of the issuer's printed
+row wording. Amount ordering does not establish an ownership adjustment or EPS
+numerator. Source annotations survive financial cells, formulas, citations,
+saved research and readable exports without changing earlier saved records.
+
+Quarter/YTD/Q4/TTM derivations and dependent analytics require complete, compatible
+earnings inputs. The selector may recover a derivation from available same-basis
+originals; otherwise it withholds that derived amount and explains the gap while
+keeping useful filed observations. Headline year-ago comparisons retain their
+complete current/prior graphs, exact values and native units, and matching fiscal
+quarters in adjacent years. Current source selection remains intact; a comparable
+prior may be selected explicitly without rewriting statement history. Invalid
+optional comparisons do not replace usable headline amounts.
+
+Loss-to-profit, profit-to-loss, changing losses and zero bases receive distinct
+descriptions. Cash conversion requires positive earnings and names its actual
+denominator, including the distinction between consolidated cash flow and parent
+or common-stockholder earnings. Return on equity requires compatible earnings
+and equity attribution. Small nonzero multiples retain six significant digits
+and their exact source values. Filtering calculations preserves identifiers;
+subsequent companies allocate after the largest retained derived identifier.
+
+These decisions are verified at the bounded source and workflow scopes in
+[checkpoint 38's evidence](research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md).
+Cross-issuer peer membership and peer output/answer qualification still require
+the next attribution repair; the existing same-definition median convention is
+not accepted across differing earnings bases. The full research, client,
+confidentiality, deployment and competitive gates remain separate and open.

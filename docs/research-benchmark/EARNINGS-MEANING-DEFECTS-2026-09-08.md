@@ -1,6 +1,11 @@
 # Source-backed earnings meaning defects — September 8, 2026
 
-**Open correctness work after coverage commit `8313043`.** Retained source inspection exposes four specific issues in the existing earnings workflow. They do not invalidate the newly verified coverage disclosure, but the affected financial interpretations cannot be accepted until repaired. No investment conclusion, client grade or deployment is claimed.
+**The four findings below are now repaired and verified locally in checkpoint 38.**
+The [earnings verification record](EARNINGS-MEANING-VERIFICATION-2026-09-08.md)
+records the final source, browser, version and export evidence, plus the separate
+peer-attribution issue that remains open. The observations below preserve the
+original diagnosis after coverage commit `8313043`; they describe that earlier
+state. No investment conclusion, client grade or deployment is claimed.
 
 | Case | Actual retained behavior | Source-supported acceptance need |
 |---|---|---|
@@ -21,7 +26,7 @@ The current CFO graph retains both nine-month 153.030m and six-month 152.795m in
 
 Actual frontend formatting functions were evaluated on those adapter results. **No Gold.com browser journey or model answer was run.** [Adapter and formatting diagnosis](/tmp/goal-stage37-gold-product-audit/REPORT.md), [exact comparison evidence](/tmp/goal-stage37-gold-product-audit/comparison-evidence.json), and [planned browser journey](/tmp/goal-stage37-gold-product-audit/browser-diagnosis.md).
 
-## Next bounded implementation slice
+## Original implementation acceptance scope
 
 Read current financial decisions and trace the earnings selector, source scope and formula consumers before changing behavior. Preserve existing supported facts and original inputs. Implement explicit scope and loss-to-profit handling with source-backed acceptance cases, then exercise the repaired Gold.com/Ford financials, source inspection, saved investigation and export journey on desktop and phone. Unavailable or incompatible comparisons must not become zero or cause every supported observation to be discarded.
 

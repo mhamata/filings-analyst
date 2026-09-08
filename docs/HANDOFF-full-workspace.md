@@ -4044,3 +4044,92 @@ remain. No 100-task/20-issuer/three-audience usefulness, 50%-effort reduction,
 actual-client, competitive superiority or deployment gate passed. Preexisting
 untracked `docs/handoff-full/` and `tmp/` remain outside commits. No external
 communication, paid provider call or deployment occurred in this slice.
+
+## Checkpoint 38 — September 8, 2026, 10:02 UTC — earnings meaning and retained source versions
+
+**The bounded Ford/Gold.com earnings workflow is verified locally.** Backend
+commit `bc36098` preserves original earnings attribution and compatible financial
+calculations. Interface commit `e76f1d6` retains that meaning in research views,
+saved investigation versions and exports. The client can inspect the exact
+current/prior amounts, original documents and complete calculation inputs.
+The full correctness and client-usefulness requirements remain open.
+
+Ford's headline now compares consolidated USD2,551m with available consolidated
+USD473m, displaying 439.3%. Current selection and separately selected historical
+parent observations remain intact. Q4 FY2025 is repaired from mixed negative
+USD11.045bn to consolidated negative USD11.054bn. Two affected QoQ roots recompute;
+sixteen other mixed roots are withheld, including the affected TTM earnings.
+Gold.com's parent USD59.487m and consolidated USD64.037m stay separate. Its
+headline identifies a loss-to-profit transition. Quarterly CFO remains
+USD153.030m minus USD152.795m = USD235,000; the qualified cash ratio displays
+0.00395044× and preserves the exact native value. Scope follows source concepts;
+no ownership adjustment, EPS numerator or numerical accounting bridge is inferred.
+
+**Evidence and verification.** Actual adapters were captured at 09:41:37.693068
+UTC through 75 queries in one local read-only, repeatable-read transaction, with
+outgoing HTTP blocked and 46 retained source files unchanged during capture.
+Independent inspection binds all fifteen responses and preserves the complete
+Ford/GOLD statement populations, original leaf identities, and all eleven GOLD
+operating-income restrictions. Earlier capture clock differences are documented.
+
+Eight final actual-source journeys pass across desktop/phone and light/dark:
+headline evidence, exact prior original, Metrics, Financials, CSV, saved source,
+investigation V1/V2, both exports, reload and reopening V1. All 1,344 CSV rows
+(808 populated, 536 unavailable; 64 earnings rows) match native values, periods,
+units, source identities and complete graphs. Both versions retain the exact
+pin and explanation. Private test judgment remains absent from request bodies.
+This does not execute the full GOLD institutional research question.
+
+Verification includes 754 assembled backend cases; later 97 allocator cases;
+independent 52 API and 46 interface cases; 2,141 full interface tests in 111 files;
+TypeScript and the 941-module production build; and all 169 existing browser
+scenarios with zero retries/skips. These overlapping scopes are not summed.
+Final comparison-width CSS has eight actual-source journey passes; its JavaScript
+bytes match the full-regression build. The existing large-bundle advisory remains.
+
+A final API admission review then repaired coherent wrong-unit and wrong-metric
+graphs: 129 focused cases pass, and both unchanged capture-03 overviews revalidate
+with external I/O blocked. This later validator delta is explicitly separate
+from the earlier capture's code hashes; it did not refetch sources or change UI
+fields. Full results, corrections, retained harness failures and exact local
+evidence paths are in
+[the verification record](research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md).
+The original diagnostic observations are retained as dated history.
+
+**Next independent slice: peer attribution.** Actual Ford/GOLD replay still
+admits different earnings definitions into net-margin and cash-conversion peer
+medians under the same-definition description. Define compatible membership
+with explicit exclusions or separate groups, retain original observations, and
+carry qualification through peer outputs and answers. Do not silently substitute
+concepts. The audit is `/tmp/goal-stage38-peer-attribution-audit/REVIEW.md`.
+Its separate sparse-ID collision was repaired in this slice: 1,133 original
+amounts and 946 derived roots now retain company ownership with zero duplicate
+IDs. That repair does not accept the mixed-scope medians. Move to this bounded
+issue rather than reopening completed presentation checks.
+
+**Progress, approvals and cleanup.** The checklist snapshot at 09:50:13 UTC
+shows **2/15 whole items and 25 verified milestones**. All fifteen completion
+requirements and the prior twenty-four milestones are preserved. Twelve
+standalone/inline width-and-theme checks and thirty stubbed follow-ups pass;
+details and evidence remain readable, and follow-ups do not mutate completion.
+The user-facing link was reconfirmed HTTP200 and opening it in the task was
+requested: `http://127.0.0.1:8536/filings-analyst-checklist.html`. Refresh an already
+open view to see the dated record. The owned temporary API on 8531 stopped
+cleanly; checklist8536 and preexisting preview8535 remain available. All three
+agents completed and froze their bounded work. Preexisting untracked
+`docs/handoff-full/` and `tmp/` remain outside commits.
+
+HPE's existing exact Q3/Q2/annual recovery approval is still unanswered: one
+attempt each, USD0.002/0.002/0.004 ceilings and USD0.008 total. No HPE paid call
+or ingestion occurred. Preserve checkpoint36's execution restrictions and
+regenerate subsequent plans after each approved successful filing. Do not treat
+elapsed time or a preselected choice as consent.
+
+All 27 prototype rows, both calendars, source/workflow completion, investigations,
+deliverables, professional review/permissions, monitoring and approved
+organizational capabilities remain in scope. The complete GOLD historical
+question, independent usefulness grade and manual baseline remain unexecuted.
+No 100-task/20-issuer/three-audience, 50%-effort reduction, actual-client,
+competitive superiority or deployment gate passed. No external communication,
+paid provider call or deployment occurred. This is progress on the active goal,
+not completion or an overall blocker.
