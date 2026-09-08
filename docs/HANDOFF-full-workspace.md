@@ -3930,3 +3930,117 @@ No 100-task/20-issuer/three-audience usefulness, 50%-effort reduction, represent
 client, competitive or deployment gate has passed. Pre-existing untracked
 `docs/handoff-full/` and `tmp/` remain outside commits. No paid provider call,
 corpus mutation, external communication or deployment occurred in this slice.
+
+## Checkpoint 37 — financial coverage verified; earnings meaning next
+
+September 8, 2026. Checklist snapshot **08:47:15 UTC**. The unbudgeted standing
+goal remains active. Concrete product, source and evaluation preparation advanced;
+there is no all-work blocker. The checklist-link question was answered with the
+working local link and the latest dated view was rendered again.
+
+**Implemented and verified locally.** Commit `8313043` adds dated comparison of
+each observed financial scope with the latest locally indexed exact original
+10-K/10-Q. Ford's normalized March 31 statements are explicitly distinguished
+from its indexed June 30 original. Financials, Company Metrics, the headline,
+evidence, pins, saved answers and exports retain that observation. Original
+values, periods and evidence IDs are unchanged. Unknown dates remain unassessed;
+no observed gap does not establish complete lines or publisher freshness. The
+existing read connection owns the comparison. Independent review repaired the
+readable-answer export omission and null-headline-date admission defect.
+
+Root captured five actual Ford adapters at **08:30:42 UTC**, with one loopback,
+repeatable-read, SELECT-only transaction and prohibited outgoing requests. Their
+old fields match earlier presentations after removing new coverage and the
+metric snapshot clock; 24 retained source files were unchanged during capture.
+Two exact Reader responses were also captured. Four normal built-interface
+journeys at **1440/360 pixels, light/dark** pass through headline/metrics, all
+three statements, exact newer-original opening, CSV download, Save source,
+investigation save/export, reload and saved-source reopening. Runtime/company/
+series wrappers are explicit local harness bindings; this is retained-source
+browser verification, not live database HTTP or actual-client acceptance.
+
+Root parsed **672 downloaded CSV rows: 424 available and 248 unavailable**. Every
+value, unit, period, source ID, coverage object and source graph matches the
+retained response. Pin and investigation attachments retain the exact graph;
+readable memo coverage survives. No private research text, question generation,
+ingestion or provider request left the browser. Root inspected phone Financials
+and desktop saved-investigation screenshots. Portable browser restore was not
+repeated; independent cases cover changed coverage observations, V1/V2, selected
+backup, fresh restore and reload. Stable evidence IDs do not prevent separate
+pin snapshots, and older records remain exact.
+
+Final gates: **182 focused backend**, **40 independent API**, **26 independent
+frontend**, **1,581 retained-artifact assertions** (1,542 citation observations),
+**2,078 full frontend tests / 109 files**, successful 937-module production build,
+and **169 existing browser cases with zero retries/failures/skips**. TypeScript
+and diff checks pass. The existing large-bundle advisory remains. Full regression
+is demo/fixture scope, distinct from the actual retained Ford journeys. Initial
+capture/browser runner corrections and failure logs are retained; no acceptance
+population was reduced. Complete scope, corrections, hashes and evidence links:
+`docs/research-benchmark/FORD-COVERAGE-VERIFICATION-2026-09-08.md`.
+
+**Gold.com source preparation verified, client task unexecuted.** Frozen
+`docs/research-benchmark/GOLD-SOURCE-PACK-2026-09-08.{md,json}` and
+`GOLD-CLIENT-TASK-2026-09-08.md` preserve CIK 1591588, the contemporaneous A-Mark
+annual name, Q3/Q2/annual dependencies and the full 8-quarter/3-annual task. JSON
+SHA remains `8efca1ea5b1697269c26653754462a4708d204ce077b72540bfa56b2b510a599`.
+Independent preparation passes **279 checks**: nine original hashes, three core
+identities, 36 inline observations, 14 literal anchors and 21 Decimal nodes.
+Parent earnings 59.487m differ from consolidated 64.037m. Current quarterly CFO
+153.030m minus 152.795m = 0.235m and prior 85.381m minus (-17.458m) = 102.839m
+retain exact durations and sources. No bounded preparation defect was found;
+historical comparability and eleven unavailable operating-income cells remain.
+Review: `/tmp/goal-stage37-gold-independent/REVIEW.md`.
+
+Hilbert's actual adapter diagnostic at **08:32:29.952534 UTC** used 35 SELECT
+queries, zero HTTP/provider calls and unchanged source bytes. Six current/prior
+and 33 populated historical values/graphs match the pack. Actual frontend
+formatting was evaluated in memory. **No Gold.com browser, generated answer or
+usefulness grade ran.** Report and proposed source-only browser journey:
+`/tmp/goal-stage37-gold-product-audit/REPORT.md` and `browser-diagnosis.md` there.
+
+**Next priority: earnings meaning.** Separate original-source inspection found
+Ford compares current consolidated ProfitLoss 2,551m with prior parent
+NetIncomeLoss 471m, although prior consolidated earnings are 473m. The mixed
+comparison is 441.613588%; a consolidated arithmetic reference is 439.323467%.
+Gold.com's consolidated CFO/parent-earnings cash ratio lacks a scope qualifier;
+its loss-to-profit headline is generic, and Financials rounds its positive
+small ratio to 0.00×. These are open affected-workflow gates, not fixed by coverage.
+Exact sources, roots, current behavior and acceptance needs are durable in
+`docs/research-benchmark/EARNINGS-MEANING-DEFECTS-2026-09-08.md`.
+
+Read current financial decisions and trace selector/formula consumers before
+repair. Carry source-supported scope through comparisons and clear presentations;
+do not globally swap net-income concepts, invent common-stockholder earnings or
+discard useful facts. Verify the exact Ford/Gold.com observations and normal
+desktop/phone versioned-investigation/export journey after repair. Keep the full
+historical task and broader correctness requirements open.
+
+**HPE approval remains pending.** No answer to the existing asynchronous request
+has arrived: exact Q3/Q2/annual originals, one attempt each, separate ceilings
+USD0.002/0.002/0.004 and USD0.008 total. Model access was checked in checkpoint36;
+credit/rate limits remain unverified. No HPE paid call or corpus mutation ran.
+Elapsed time, a preselected choice and goal continuation are not approval. If
+approval arrives, preserve the prepared exact scope and regenerate subsequent
+plans after each successful filing changes indexed state. Failure/uncertainty/
+quota stops the sequence. Do not repeat the question while independent work can
+advance. Full preparation and execution boundaries remain in checkpoint36.
+
+**Visible progress and cleanup.** Checklist **2/15 whole items and 24 verified
+milestones**; only bounded Ford coverage and Gold.com preparation milestones
+were added. All fifteen requirements and prior milestones remain unchanged.
+Six 320/360/736 light/dark checks and 30 stubbed inline follow-ups pass: native
+expansion, no overflow, correct selected scope/status/date, unchanged completion,
+no storage/API calls. Root inspected the 320-light screenshot. Evidence:
+`/tmp/goal-progress-stage37-qa/REPORT.md`. Markdown, inline and standalone views
+agree. `http://127.0.0.1:8536/filings-analyst-checklist.html` remains HTTP200 and
+requires refresh. Owned temporary test servers 8531/8559 stopped; checklist8536
+and preexisting preview8535 were preserved. All three agents finished and froze
+their work; no product edits remain active.
+
+All 27 prototype rows, both calendars, investigation/deliverable continuity,
+professional review/permissions, monitoring and approved organizational scope
+remain. No 100-task/20-issuer/three-audience usefulness, 50%-effort reduction,
+actual-client, competitive superiority or deployment gate passed. Preexisting
+untracked `docs/handoff-full/` and `tmp/` remain outside commits. No external
+communication, paid provider call or deployment occurred in this slice.

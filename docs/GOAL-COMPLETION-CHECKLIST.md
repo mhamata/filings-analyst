@@ -4,11 +4,11 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-09-08T08:10:54Z · **2 of 15 checklist items complete** · 22 verified milestones recorded.
+**Snapshot:** 2026-09-08T08:47:15Z · **2 of 15 checklist items complete** · 24 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
-Each numbered item remains open until its full completion standard is met. Checked milestones identify narrower verified work, including checkpoint 30 local recovery. Local tests, source replays and a production build do not establish representative usefulness, the wider benchmark, deployed operation or competitive superiority.
+Each numbered item remains open until its full completion standard is met. Checked milestones identify narrower verified work, including local recovery and dated financial coverage. Local tests, source replays and a production build do not establish representative usefulness, the wider benchmark, deployed operation or competitive superiority.
 
 The order reflects dependencies, not a requirement to postpone evaluation until development ends. Define benchmark tasks, client journeys, and manual baselines early. Material trust defects take priority whenever found. For each implementation slice, record the client, task, obstacle, expected benefit, acceptance evidence, and limits; distinguish planned, implemented, verified, and deployed status.
 
@@ -74,11 +74,11 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 3. [ ] **Complete and measure company, source and historical coverage.** Status: In progress. Build a company-by-period-by-source matrix, map real client tasks to required sources, and resolve prioritized gaps in filings, statements, operating disclosures, earnings publications and supported economic releases. Refresh ingestion previews before any approved execution. Completion evidence: representative supported histories, including eight observed quarters and three annual periods where applicable for the benchmark; source opening and retrieval work across the declared scope. Publish supported, unsupported, unavailable, stale, conflicting and unassessed coverage. Latest-report counts alone do not satisfy historical coverage.
 
-   **Latest update — 2026-09-08T08:10:54Z:** Twenty nominated issuers and 214 available cache body/metadata pairs are verified. Fourteen issuers have indexed prose, twelve have both latest annual/quarter indexed. Revenue slots include 116 filed, 38 annual-derived and six missing quarters; 57 filed and three missing annual periods. Nine selected proxy originals cannot reopen locally; XOM successor/predecessor context remains unadjudicated. These are exact coverage findings, not financial grades. Independent actual HPE preparation also passes 111 checks; paid recovery remains unexecuted pending the presented approval.
+   **Latest update — 2026-09-08T08:47:15Z:** Ford’s locally indexed June original is now explicitly distinguished from March normalized statements across viewing and retained research. Gold.com’s three-source dependency and wider 8-quarter/3-annual slots are frozen; the bounded source preparation passes 279 independent checks. HPE recovery remains unexecuted pending the exact requested approval. No missing historical or proxy originals were silently filled.
 
-   **Next action:** Complete and independently verify Ford’s dated coverage communication; preserve XOM ownership/history and nine proxy-original gaps. Execute the exact HPE recovery only if the pending capped scope is approved, with fresh subsequent plans. Prepare the independent Gold.com case from available indexed sources.
+   **Next action:** Continue source-supported Ford/Gold.com earnings meaning repairs and the connected Gold.com task. Preserve XOM ownership/history and nine missing proxy originals. Execute HPE only if the pending exact cap is approved, regenerating subsequent plans.
 
-   **Dependency:** HPE: explicit approval requested for three exact original filings, one attempt each, USD0.008 combined ceiling; model access verified, account credit/rate limits unverified. Local Ford coverage work is independent.
+   **Dependency:** HPE: exact three-filing, one-attempt-each USD0.008 approval remains pending; model access verified, credit/rate limits unverified. Ford/Gold.com retained-source correctness work can proceed locally.
 
    - [x] Dated ingestion audit and bounded LULU recovery recorded
    - [x] Current dataset/source inventory verified against 69 retained input hashes
@@ -97,21 +97,27 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Twenty-issuer source and historical-slot inventory](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/ISSUER-COVERAGE-2026-09-08.md>)
    - Evidence: [Root source/hash/identity and dependency recheck](</tmp/goal-stage36-issuer-coverage/root-verification.json>)
    - Evidence: [Independent actual HPE source/payload/plan audit: 111 checks](</tmp/goal-stage36-recovery-acceptance/HPE-PREPARATION-REVIEW.md>)
+   - Evidence: [Verified Ford source and coverage journey](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/FORD-COVERAGE-VERIFICATION-2026-09-08.md>)
+   - Evidence: [Frozen Gold.com source pack](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/GOLD-SOURCE-PACK-2026-09-08.md>)
 
 4. [ ] **Pass the critical financial and evidence correctness requirements.** Status: In progress. Preserve company identity, units, currencies, scale, fiscal calendars, reporting periods, revisions, metric definitions and calculation dependencies across viewing, questions, comparison, saving, refreshing and export. Completion evidence: every mandatory identity, period, unit, source-location and arithmetic case passes; important calculations can be reproduced from retained observations. Any known material defect prevents acceptance of the affected capability.
 
-   **Latest update — 2026-09-08T08:07:31Z:** Ford’s June30 original filing is indexed, while normalized statements end March31. Existing values retain their correct Q1 dates, but the app does not explain the mismatch. A separate SEC companyfacts check at08:05UTC returns exactly the same 24,139-observation body as the cache, with zero Q2-accession observations; refreshing that source would not fill this observed gap. A dated coverage notice is being implemented; no June values are inferred.
+   **Latest update — 2026-09-08T08:47:15Z:** Coverage disclosure is committed in 8313043 and verified through four actual retained-Ford desktop/phone journeys, normal source saving, investigation export and reopening. All 672 CSV rows preserve exact source graphs, including 248 unavailable entries. Independent review repaired missing readable-answer coverage and an unknown-headline-date admission defect. Separate source-backed earnings issues remain open: Ford mixes consolidated and parent comparison inputs; Gold.com needs cash-denominator scope, loss-to-profit explanation and nonzero precision. The whole critical-correctness gate remains open.
 
-   **Next action:** Verify Ford’s explicit period-coverage signal across financial statements, headline metrics and preserved evidence while keeping all existing values and source identities unchanged.
+   **Next action:** Trace and repair Ford/Gold.com earnings scope and comparison presentation using exact retained originals, then verify source inspection, versioned investigation and exports. Preserve useful observations and withhold or qualify unsupported comparisons.
 
    **Dependency:** Representative task/source matrix; existing local fixtures can support independent correctness work.
 
    - [x] HPE contents/body section defect repaired with retained-source replay
+   - [x] Dated financial coverage survives actual Ford viewing, saved investigation and exports
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
    - Evidence: [HPE section-selection defect and repair evidence](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/HPE-PARSER-DEFECT-2026-09-08.md>)
    - Evidence: [Ford API/source gap diagnosis](</tmp/goal-stage36-ford-readiness/REPORT.md>)
    - Evidence: [Separate current SEC structured-source observation](</tmp/goal-stage36-ford-publisher/observation.json>)
+   - Evidence: [Bounded Ford workflow and verification limits](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/FORD-COVERAGE-VERIFICATION-2026-09-08.md>)
+   - Evidence: [Source-backed earnings defects and next acceptance slice](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-DEFECTS-2026-09-08.md>)
+   - Evidence: [Independent Ford acceptance](</tmp/goal-stage36-ford-acceptance/REVIEW.md>)
 
 5. [ ] **Finish and connect the entire agreed prototype.** Status: Partial foundation. Verify company discovery and overview, statements, operating metrics, charts, filings and reading, search, comparisons, both calendars, notes, monitoring and reports as complete research journeys. Preserve company, document, period, question, evidence and unfinished work between views. Completion evidence: a reconciled prototype inventory with no silently omitted capability, supported live desktop and mobile journeys, and useful recovery when one source fails.
 
@@ -136,7 +142,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 7. [ ] **Make accumulated research durable and reusable.** Status: Partial foundation. Preserve notes, evidence pins, answers, questions and thesis updates as searchable dated research. Keep earlier versions inspectable when the current view changes. Completion evidence: reload, restart, interrupted save, retry, concurrent edit, export, restore and deletion behave correctly; complete source dependencies remain usable. Establish cross-device durability before claiming it. Extend the existing local guarantees to the eventual service without losing saved work.
 
-   **Latest update — 2026-09-08T07:44:06Z:** Economic attachments and publication associations now retain their full exact initial save proposal across reload, with fresh destination review and a stable complete result. Corrupt originals do not hide useful saved research. This extends personal browser recovery; account synchronization, shared research and broader durability acceptance remain open.
+   **Latest update — 2026-09-08T08:47:15Z:** Ford’s actual saved pin and investigation attachment preserve their original financial source graph and exact coverage observation after reload and reopening. Independent cases also distinguish later coverage observations and preserve older versions through selected backup/fresh restore. These bounded results do not establish shared permissions or organization-wide durability.
 
    **Next action:** Keep local recovery guarantees intact through original-source preservation, then define the cross-device durability and migration contract before claiming that service.
 
@@ -145,16 +151,18 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - [x] Checkpoint 30: local version history backup, restore and continuation verified
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
+   - Evidence: [Retained Ford saved-record equality](</tmp/goal-stage37-ford-browser/download-verification.json>)
 
 8. [ ] **Deliver useful, reusable research outputs.** Status: Partial foundation. Provide company briefs, earnings reviews, peer comparisons, thesis updates, investment-committee papers and advisor client briefs. Select an exact research version and deliberately choose the material included; carry dates, sources, calculations, assumptions, contrary evidence and limitations. Completion evidence: readers can inspect important claims without the originating conversation; unselected private notes remain excluded; changed content requires a new review; repeated reporting measurably reduces assembly work.
 
-   **Latest update — 2026-09-08T04:12:27Z:** Exact personal investigation exports exist. Audience-selected earnings reviews, committee papers and advisor briefs with an explicit reviewed-version boundary remain to be built.
+   **Latest update — 2026-09-08T08:47:15Z:** Normal Ford CSV and saved-investigation downloads preserve readable period coverage alongside exact figures and original evidence. All 672 downloaded CSV rows were independently compared to the retained response. Saved-answer readable export now also includes its retained coverage; broader deliverable/client usefulness requirements stay open.
 
    **Next action:** Specify a reusable brief from one immutable research version, deliberate source/section inclusion and private-note exclusion.
 
    **Dependency:** Source preservation and clear local review boundaries; shared review needs item 9. No sending is needed to prepare a local deliverable.
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
+   - Evidence: [Verified downloads and limitations](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/FORD-COVERAGE-VERIFICATION-2026-09-08.md>)
 
 9. [ ] **Implement permissioned professional collaboration and review.** Status: Planned. Support ownership, contributions, analyst-to-reviewer handoffs, comments, access boundaries and approval of an exact version. Protect client and firm information in search, generation, storage, caches, exports and integrations. Completion evidence: attribution, tenant/client isolation, permission changes, revocation and concurrent review pass; edited content cannot inherit an earlier approval; no known material confidentiality defect remains in an accepted shared feature.
 
@@ -198,9 +206,9 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 13. [ ] **Pass the representative research benchmark and real-client usability evaluation.** Status: In progress. Establish a versioned set of at least **100 tasks across at least 20 issuers**, with at least **20 distinct tasks each for individual, institutional and advisor workflows**. Include fiscal irregularities, industry and definition differences, conflicts, and genuinely unanswerable questions. Set sources, grading and exclusions before evaluation. Completion evidence: at least **90% of predefined answerable tasks independently judged both correct and useful**, overall and in every audience group; all mandatory correctness cases pass. Separately observe representative clients completing supported journeys without developer assistance and resolve material obstacles. Include the intended hedge-fund, asset-manager, family-office, corporate-research and independent-investor needs in task and participant selection.
 
-   **Latest update — 2026-09-08T08:10:54Z:** The complete nominated twenty-issuer readiness inventory is frozen without running or grading tasks. It retains all 160 quarterly and 60 annual slots, derivation inputs, legal-name transitions, missing sources and unassessed comparisons. Gold.com is the next independent source-ready institutional case; its unavailable operating-income series must remain disclosed. HPE has a reviewed source/cost preparation but no executed connected task. The 100-task/three-audience/client/timing/competitive gates remain open.
+   **Latest update — 2026-09-08T08:47:15Z:** Gold.com’s bounded institutional source pack and proposed rubric are frozen before execution. Independent preparation passes 279 source/identity/inline/arithmetic checks. Actual read-only adapters preserve six current/prior and 33 historical populated values/source graphs, but expose earnings-scope and presentation defects that block acceptance of the affected workflow. No Gold.com browser task, generated answer, grade, manual baseline or real-client study has run.
 
-   **Next action:** Freeze Gold.com literal evidence and task-specific grading criteria using its indexed originals, then run the connected supported client task; preserve unavailable operating-income history and all broader benchmark gates.
+   **Next action:** Repair the documented Gold.com/Ford earnings meaning gates, then execute the frozen supported investigation journey. Keep the wider historical task, independent usefulness, actual-client and timing gates open.
 
    **Dependency:** Local specification can progress now. Real clients and independent graders are required for the later acceptance gates.
 
@@ -208,12 +216,16 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - [x] Prospective 100-task/20-company audience matrix recorded
    - [ ] Exact issuer identities, historical sources and task rubric frozen
    - [ ] Independent benchmark and real-client usability gates passed
+   - [x] Gold.com bounded institutional source pack and proposed rubric independently verified
 
    - Evidence: [Full product scope and prospective acceptance standards](</Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md>)
    - Evidence: [Existing golden datasets and dated benchmark result](</Users/zazu/Desktop/Projects/Stock Filing app/eval/results/benchmark.json>)
    - Evidence: [Prospective task matrix and grading gaps](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/BASELINE-INVENTORY-2026-09-08.json>)
    - Evidence: [Frozen HPE institutional question and scoring rubric](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/HPE-CLIENT-TASK-2026-09-08.md>)
    - Evidence: [Exact twenty-issuer source/period readiness](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/ISSUER-COVERAGE-2026-09-08.json>)
+   - Evidence: [Frozen Gold.com institutional question and proposed rubric](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/GOLD-CLIENT-TASK-2026-09-08.md>)
+   - Evidence: [Independent bounded Gold.com source review](</tmp/goal-stage37-gold-independent/REVIEW.md>)
+   - Evidence: [Actual Gold.com readiness and open gates](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-DEFECTS-2026-09-08.md>)
 
 14. [ ] **Demonstrate lower total research effort and measure cost.** Status: Planned. Establish a documented manual baseline and time the same completed research tasks, including evidence collection, verification, correction and deliverable assembly. Completion evidence: at least a **50% reduction in median completion time** without reduced correctness. Report audience results, conditions, variability and failures; separately account for setup, learning, source access, subscriptions, generation, review and maintenance costs. Automated test duration is not a client-efficiency measurement.
 
@@ -245,4 +257,4 @@ Representative client participation, independent evaluation, approved source/pro
 - Update this single progress source after meaningful changes and at turn-end, then render and show the dated view again. There is no automatic refresh or background watcher.
 - Only verified acceptance evidence changes completion. Expanding details or requesting a follow-up does not mark a goal complete.
 
-Items 1 and 2 are locally verified. Advance source coverage and connected filing research in items 3, 4 and 5 while preparing independent benchmark evidence in item 13. HPE paid recovery awaits the exact requested approval; Ford coverage communication can progress now. Preserve all fifteen requirements and the complete prototype.
+Items 1 and 2 are locally verified. Ford period coverage is verified; source-backed Ford/Gold.com earnings-meaning defects take priority next in item 4 while the connected Gold.com task and benchmark preparation advance. HPE’s exact paid recovery still awaits the requested approval. Preserve all fifteen requirements and the complete prototype, including both calendars.
