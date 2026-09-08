@@ -2711,3 +2711,120 @@ Local validation server `127.0.0.1:8535` serves the current API/build (owned pro
 restarted. The browser handoff is on Microsoft history. No provider purchase,
 new ingestion, paid model call, external notification or deployment ran.
 Pre-existing `docs/handoff-full/` and `tmp/` remain outside product commits.
+
+### Twenty-eighth continuation checkpoint — September 7, 2026
+
+**Implemented and verified locally; not deployed.** The client outcome is to keep
+several company research questions, their evolving conclusions, supporting and
+opposing evidence, assumptions and follow-up questions as a searchable personal
+record. A client can revisit the exact earlier update and its original sources
+after changing the conclusion or removing the source from the saved library.
+The full standing goal remains active; this milestone is personal investigation
+continuity, not completed professional collaboration or comparative superiority.
+
+Implementation commits are `4b09f4c` (snapshot persistence), `bde5f2a` (exact-record
+search and export), and `10ac2a6` (connected investigation interface).
+
+- Company notes now support several separately named investigations. The draft
+  records a research question, personal conclusion, assumptions, open questions,
+  reconsideration conditions and complete copies of saved pins/answers. Supporting,
+  opposing and context classifications are explicitly personal judgment. Attached
+  reports, mixed-company sources, synthetic flags and missing-source limitations
+  retain their original identities and content.
+- Drafts autosave in browser storage; explicit Save update preserves an immutable
+  dated version and its parent updates. Sources are embedded rather than looked
+  up by current library ID. The saved version is read-only, and revising it starts
+  a separate draft. Source inspection retains the investigation selection, so
+  returning from the evidence pane recovers the selected work.
+- Separate UUID update keys and editor-owned draft keys preserve concurrent work.
+  Simultaneous saves can form separate current updates; none wins by timestamp.
+  The author reviews each current update and explicitly records a combined update
+  while deciding its text and attachments. Ancestry combination never silently
+  merges content. Failed saves retain both the original pending update and later
+  draft edits; retries preserve the pending update's ID and creation time.
+- Readback determines saved, unsaved or unconfirmed status. Missing, changed,
+  unreadable, oversized and unknown-schema records remain visible as limitations;
+  original stored bytes are left untouched. Retained readable local work remains
+  inspectable/exportable. Reserved object-key identities are rejected, record-size
+  limits apply to the complete serialized envelope, and a 5,000-version history
+  probe confirms ancestry checking does not depend on recursive stack depth.
+- Navigator search covers all companies' draft/update questions, conclusions,
+  assumptions, saved answers, report tables and source text. An older saved update
+  opens that exact version. A draft result first opens the matched original for
+  read-only inspection/export; explicitly continuing can resume an existing editor
+  copy with later edits, with an explanation. Private search terms and investigation
+  content are not sent to the filing-search or answer endpoints.
+- Investigation Markdown exports retain the exact selected record, source graph,
+  personal classifications, unknown values, period/unit/precision metadata and
+  current save status. Dynamic text fences keep embedded Markdown/HTML literal.
+  The company memo's scope remains its note, pins and saved answers; investigation
+  draft/version exports are separate and that scope is stated in the interface.
+  Field limits are visible and the phone view fits without horizontal overflow.
+
+**Independent acceptance.** The documented manual baseline is the previous
+company note plus separate source/answer library and manually retained memo files;
+no user timing comparison was performed. The independent acceptance suite passes
+32 tests covering original Microsoft source graphs, source-library deletion after
+V1/V2, original company identities, zeros, unavailable/conflicting citations,
+mixed source modes, judgment labels, concurrent saves, idempotent recovery,
+unknown/malformed storage, version ancestry, exact old-version search/export and
+report-only search terms. Independent review exposed reserved-key record loss,
+repeated restored-draft duplication and search substitution of a later edited
+draft. Each was fixed and covered before acceptance. Root separately corrected
+the external-draft overwrite boundary and reviewed the resulting persistence path.
+
+**Actual source evidence.** Production pin, investigation persistence, search
+and export helpers replayed all eight observations and 55 source records from the
+previous checkpoint's captured actual Microsoft response. V1 retains every
+original graph after V2 and a store reload; its export retains unavailable values,
+source owners, hashes and printed resolution. Artifacts are under
+`/tmp/investigations-stage28-acceptance/`: `verify-actual-sources.ts`,
+`actual-source-validation.json`, `microsoft-investigation-v1.md` and
+`microsoft-investigation-v1.json`. This replay uses isolated in-memory Storage and
+the existing actual response; it is not a fresh source fetch or database write.
+The validation records input/export SHA-256 hashes.
+
+Root also used the actual local interface to create a question, navigate to
+Microsoft's quarter-ended-June-30-2026 Cloud disclosure, attach its full source
+graph, save V1, revise V2, remove the V2 attachment and original library pin, search
+V1, reopen its original period/unit/definition sources and recover V1 after reload.
+The final draft-search inspection behavior was separately inspected in the actual
+preview. Questions remained 0/40. The retained QA investigation is explicitly named
+`QA · Microsoft Cloud scope`; its conclusions are acceptance text, not client work.
+
+**Final verification.** All 1,262 UI tests pass across 82 files, including 79 new
+investigation tests; the final production build/types pass. All 75 browser scenarios
+pass with a fresh isolated demo server, including the prior 72 scenarios and three
+new investigation journeys. The new journeys verify two investigations for each
+of two companies, old-version search after source deletion/reload, phone export,
+original raw/indexed source reopening, unconfirmed-version export, and exact-draft
+inspection before explicitly continuing a later copy. They assert zero answer
+calls and no private research/search text in outgoing requests. Their retained
+source-text fixtures are explicitly synthetic. Screenshot:
+`/tmp/investigations-stage28-saved-phone-20260907.png`.
+
+Final logs are `/tmp/goal-stage28-ui-tests-final.log`,
+`/tmp/goal-stage28-investigation-browser.log` and
+`/tmp/goal-stage28-browser-final.log`. Independent findings, limits and hashes are
+in `/tmp/investigations-stage28-acceptance/ACCEPTANCE.md` and
+`acceptance-manifest.json`. Final app asset is `index-B6MasE0X.js`; stylesheet is
+`index-D-uK9aif.css`. This slice changes the frontend only. The backend/source
+extraction checks and Linux image recorded in checkpoint 27 were not rerun or
+represented as a new package; the current built app was verified through its
+local FastAPI static-serving path.
+
+**Limits and next planned work.** This is browser-local personal research.
+Account sync, server backup/import restoration, team permissions, authenticated
+authorship, reviewer handoffs and persistent background monitoring remain open.
+No representative-client study, 100-task/20-issuer benchmark, 50% efficiency result,
+institutional-readiness claim or dated competitive advantage is established.
+The next bounded audit recommends connecting published economic release vintages
+to investigations as explicit economic-context snapshots, preserving original
+units, revisions, release timing and source ownership without relabeling them as
+SEC filing evidence. The plan is in `/tmp/goal-stage28-next-workflow-audit.md`;
+it is prospective work. Preserve both calendars and all prior source workflows.
+
+Local validation server `127.0.0.1:8535` continues to serve the current built app
+and unchanged API. Earlier local servers were not restarted. No provider purchase,
+new ingestion, paid model call, external notification or deployment ran.
+Pre-existing `docs/handoff-full/` and `tmp/` remain outside product commits.

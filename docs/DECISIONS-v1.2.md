@@ -557,3 +557,47 @@ fields are appended after established columns. Research memos preserve saved
 periods, source locations, precision, dates and unresolved save states. Unknown
 metadata remains unknown. Implementation and acceptance limits are recorded in
 the twenty-seventh checkpoint of `HANDOFF-full-workspace.md`.
+
+## September 7, 2026 — personal investigations and dated updates
+
+An investigation is a personal research question with a working conclusion,
+assumptions, open questions, reconsideration conditions and complete embedded
+evidence/answer snapshots. A company can have several separate investigations.
+Supporting, opposing and context classifications are the author's judgment;
+they do not verify a claim, approve a report or schedule monitoring. Each attached
+source keeps its original company, source mode, financial meaning and citation
+graph, including mixed-company or synthetic research when explicitly attached.
+
+Drafts autosave in the current browser origin. An explicit Save update records
+an immutable dated version containing the entire selected draft and its original
+source snapshots. Later library changes, source removal or new conclusions do
+not rewrite that update. Search runs locally across companies, including older
+updates and report content inside saved answers. A draft search result opens the
+matched original for inspection before an explicit editing action. Exports retain
+the exact selected record, personal judgments, source details and its save status.
+The existing company memo remains scoped to its note, saved pins and saved answers;
+an investigation has its own draft/update export.
+
+Each update has a separate UUID storage key and explicit parent versions. Each
+editor resumes another editor's draft into its own key. Reopening the same
+unchanged draft reuses that editor's existing copy without replacing later edits.
+No shared mutable latest-version key decides which concurrent save wins. Separate
+current updates remain visible; the client reviews their contents and deliberately
+records the parents of a combined update. Combining ancestry does not merge text
+or attachments. A failed explicit save retains its original pending version for
+an idempotent retry, while later draft edits remain separate.
+
+A save is confirmed only after exact storage readback. Missing, changed,
+unreadable, unknown-schema or oversized records remain distinguishable from saved
+work. Readable local content remains available for inspection and export; unknown
+stored bytes are left untouched. Investigation envelopes have strict known fields;
+source and report payloads retain their original metadata. Bounds are 300 title
+characters, 50,000 characters per research field or attachment explanation,
+64 attachments, and 4,000,000 serialized characters per complete record. A record
+that cannot be preserved within those bounds is rejected rather than shortened.
+
+This implementation is browser-local personal research, with explicit storage
+failure recovery and portable Markdown snapshots. It does not establish account
+sync, a server backup, import restoration, team access control, authorship
+authentication, reviewer approval, background monitoring or institutional
+durability. Those remain separate acceptance work under the standing mandate.
