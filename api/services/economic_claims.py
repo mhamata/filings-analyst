@@ -7,6 +7,8 @@ and extraction run in a resource-limited child, away from the API process.
 from __future__ import annotations
 
 import calendar
+import base64
+import binascii
 import hashlib
 import io
 import json
@@ -42,9 +44,12 @@ class ClaimsDocument:
     sha256: str
     retrieved_at: datetime
     source_updated_at: str | None = None
+    # None marks legacy text-only inputs; extracted text cannot recover originals.
+    source_bytes: bytes | None = None
+    source_content_type: str | None = None
 
 
-def _download_pdf() -> tuple[bytes, str | None]:
+def _download_pdf() -> tuple[bytes, str | None, str]:
     import requests
 
     started = time.monotonic()
@@ -61,7 +66,8 @@ def _download_pdf() -> tuple[bytes, str | None]:
             if size > MAX_PDF_BYTES or time.monotonic() - started > 10:
                 raise ValueError("The official claims PDF exceeds the download limits.")
             chunks.append(chunk)
-        return b"".join(chunks), (response.headers.get("Last-Modified") or "")[:200] or None
+        return (b"".join(chunks), (response.headers.get("Last-Modified") or "")[:200] or None,
+                response.headers["Content-Type"])
 
 
 def _extract_pdf(content: bytes, *, max_pages: int = MAX_PAGES,
@@ -114,13 +120,14 @@ def _worker() -> None:
             # the separate process's CPU/wall deadlines still apply there.
             pass
     if sys.argv[-1] == "--download":
-        content, updated = _download_pdf()
+        content, updated, content_type = _download_pdf()
     elif sys.argv[-1] == "--extract":
-        content, updated = sys.stdin.buffer.read(MAX_PDF_BYTES + 1), None
+        content, updated, content_type = sys.stdin.buffer.read(MAX_PDF_BYTES + 1), None, None
     else:
         raise ValueError("Unsupported claims worker operation.")
-    result = {"pages": _extract_pdf(content), "sha256": hashlib.sha256(content).hexdigest(),
-              "retrieved_at": datetime.now(timezone.utc).isoformat(), "source_updated_at": updated}
+    result = {"source": "jobless_claims", "pages": _extract_pdf(content), "sha256": hashlib.sha256(content).hexdigest(),
+              "retrieved_at": datetime.now(timezone.utc).isoformat(), "source_updated_at": updated,
+              "source_bytes_base64": base64.b64encode(content).decode("ascii"), "source_content_type": content_type}
     sys.stdout.write(json.dumps(result))
 
 
@@ -129,9 +136,71 @@ def _forbid_nested_processes(event: str, _arguments: tuple) -> None:
         raise ValueError("External decoder processes are not supported by the claims PDF reader.")
 
 
+def _load_worker_json(output: bytes, *, max_text_chars: int) -> dict:
+    # JSON escaping can use six bytes per text character; base64 has an exact
+    # upper bound from the unchanged two-megabyte PDF admission limit.
+    if len(output) > max_text_chars * 6 + 4 * ((MAX_PDF_BYTES + 2) // 3) + 5000:
+        raise ValueError("The PDF worker exceeded the output limit.")
+    def unique_fields(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError("The PDF worker repeated a source field.")
+            result[key] = value
+        return result
+    return json.loads(output, object_pairs_hook=unique_fields)
+
+
+def _validated_source_bytes(value: dict, original: bytes | None) -> bytes:
+    encoded, digest = value["source_bytes_base64"], value["sha256"]
+    if not isinstance(encoded, str) or len(encoded) > 4 * ((MAX_PDF_BYTES + 2) // 3):
+        raise ValueError("The PDF worker returned unbounded source bytes.")
+    try:
+        content = base64.b64decode(encoded, validate=True)
+    except (ValueError, binascii.Error) as error:
+        raise ValueError("The PDF worker returned invalid source byte encoding.") from error
+    if (len(content) > MAX_PDF_BYTES or not content.startswith(b"%PDF-")
+            or base64.b64encode(content).decode("ascii") != encoded):
+        raise ValueError("The PDF worker returned unsupported or noncanonical source bytes.")
+    if (not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)
+            or hashlib.sha256(content).hexdigest() != digest
+            or original is not None and content != original):
+        raise ValueError("The PDF source fingerprint or original input is invalid.")
+    content_type = value["source_content_type"]
+    # A successful download already required a PDF response header. Only an
+    # explicit offline extraction has no original HTTP content type to retain.
+    if original is None and content_type is None:
+        raise ValueError("The downloaded PDF source content type is missing.")
+    if content_type is not None and (not isinstance(content_type, str) or len(content_type) > 200
+            or "\r" in content_type or "\n" in content_type
+            or content_type.split(";", 1)[0].strip().lower() != "application/pdf"):
+        raise ValueError("The PDF source content type is invalid.")
+    return content
+
+
+def _document(output: bytes, content: bytes | None) -> ClaimsDocument:
+    value = _load_worker_json(output, max_text_chars=MAX_TEXT_CHARS)
+    if (not isinstance(value, dict) or set(value) != {"source", "pages", "sha256", "retrieved_at", "source_updated_at", "source_bytes_base64", "source_content_type"}
+            or value["source"] != "jobless_claims"):
+        raise ValueError("The claims PDF worker returned an unsupported or mismatched source result.")
+    pages, updated = value["pages"], value["source_updated_at"]
+    if (not isinstance(pages, list) or not 1 <= len(pages) <= MAX_PAGES
+            or any(not isinstance(page, str) for page in pages) or sum(map(len, pages)) > MAX_TEXT_CHARS):
+        raise ValueError("The claims PDF worker returned unsupported text.")
+    source_bytes = _validated_source_bytes(value, content)
+    if updated is not None and (not isinstance(updated, str) or len(updated) > 200):
+        raise ValueError("The claims PDF source update header is invalid.")
+    if not isinstance(value["retrieved_at"], str):
+        raise ValueError("The claims PDF retrieval clock is invalid.")
+    retrieved = datetime.fromisoformat(value["retrieved_at"])
+    if retrieved.utcoffset() is None or retrieved > datetime.now(timezone.utc):
+        raise ValueError("The claims PDF retrieval clock is invalid.")
+    return ClaimsDocument(tuple(pages), value["sha256"], retrieved, updated, source_bytes, value["source_content_type"])
+
+
 def read_claims_pdf(content: bytes | None = None) -> ClaimsDocument:
     """Fixed source only; optional already-fetched bytes support offline checks."""
-    if content is not None and len(content) > MAX_PDF_BYTES:
+    if content is not None and (not isinstance(content, bytes) or len(content) > MAX_PDF_BYTES):
         raise ValueError("The claims PDF exceeds the input limit.")
     if not _PDF_SLOTS.acquire(blocking=False):
         raise RuntimeError("The claims source reader is busy. Retry shortly.")
@@ -141,16 +210,9 @@ def read_claims_pdf(content: bytes | None = None) -> ClaimsDocument:
         result = subprocess.run([sys.executable, "-I", "-c", script, "--extract" if content is not None else "--download"],
             input=content, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=WORKER_TIMEOUT,
             check=True, cwd=project)
-        if len(result.stdout) > MAX_TEXT_CHARS * 6 + 5000:
-            raise ValueError("The claims PDF worker exceeded the output limit.")
-        value = json.loads(result.stdout)
-        pages = value["pages"]
-        if not isinstance(pages, list) or not 1 <= len(pages) <= MAX_PAGES or any(not isinstance(page, str) for page in pages) or sum(map(len, pages)) > MAX_TEXT_CHARS:
-            raise ValueError("The claims PDF worker returned unsupported text.")
-        digest = value["sha256"]
-        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
-            raise ValueError("The claims PDF source fingerprint is missing.")
-        return ClaimsDocument(tuple(pages), digest, datetime.fromisoformat(value["retrieved_at"]), value.get("source_updated_at"))
+        # Parent validation now retains and verifies the exact child input;
+        # the previous text/hash-only wire response could not preserve it.
+        return _document(result.stdout, content)
     finally:
         _PDF_SLOTS.release()
 

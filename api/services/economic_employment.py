@@ -34,7 +34,8 @@ def read_employment_feed() -> ReleaseDocument:
     document = fetch_schedule(EMPLOYMENT_FEED_URL)
     if document.error or document.text is None:
         raise ValueError("The official BLS Employment Situation feed is unavailable.")
-    return ReleaseDocument(document.text, document.checked_at, document.updated_at)
+    return ReleaseDocument(document.text, document.checked_at, document.updated_at,
+                           getattr(document, "source_bytes", None), getattr(document, "source_content_type", None))
 
 
 def _entry(node, now: datetime) -> dict:

@@ -1,5 +1,6 @@
 """Agency worker source isolation and unchanged BLS compatibility behavior."""
 from datetime import datetime, timezone
+import base64
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -33,8 +34,11 @@ READERS = [
 
 
 def result(source, content=None, **changes):
+    # The internal worker now returns its original input, not only text/hash.
+    original = content if content is not None else b"%PDF-source"
     return json.dumps({"source": source, "pages": [source],
-        "sha256": sha256(content).hexdigest() if content is not None else "a" * 64,
+        "sha256": sha256(original).hexdigest(), "source_bytes_base64": base64.b64encode(original).decode("ascii"),
+        "source_content_type": "application/pdf" if content is None else None,
         "retrieved_at": "2026-09-04T12:31:00+00:00", "source_updated_at": None, **changes}).encode()
 
 

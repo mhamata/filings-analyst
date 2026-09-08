@@ -45,6 +45,8 @@ class FomcDocument:
     retrieved_at: datetime
     sha256: str
     source_updated_at: str | None = None
+    source_bytes: bytes | None = None
+    source_content_type: str | None = None
 
 
 @dataclass(frozen=True)
@@ -84,7 +86,8 @@ def read_fomc(url: str) -> FomcDocument:
                 parts.append(part)
             content = b"".join(parts)
             return FomcDocument(url, content.decode("utf-8-sig"), datetime.now(timezone.utc), hashlib.sha256(content).hexdigest(),
-                                (response.headers.get("Last-Modified") or "")[:200] or None)
+                                (response.headers.get("Last-Modified") or "")[:200] or None,
+                                content, response.headers.get("Content-Type"))
     finally:
         _READ_SLOTS.release()
 

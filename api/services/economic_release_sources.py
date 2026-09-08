@@ -31,6 +31,8 @@ class ReleaseDocument:
     content: str
     retrieved_at: datetime
     source_updated_at: str | None
+    source_bytes: bytes | None = None
+    source_content_type: str | None = None
 
 
 def read_bea(url: str, params: dict | None = None) -> ReleaseDocument:
@@ -51,8 +53,10 @@ def read_bea(url: str, params: dict | None = None) -> ReleaseDocument:
                 if size > MAX_BYTES or time.monotonic() - started > 10:
                     raise ValueError("BEA release source exceeded the read limits.")
                 chunks.append(chunk)
-            return ReleaseDocument(b"".join(chunks).decode("utf-8"), datetime.now(timezone.utc),
-                                   (response.headers.get("Last-Modified") or "")[:200] or None)
+            content = b"".join(chunks)
+            return ReleaseDocument(content.decode("utf-8"), datetime.now(timezone.utc),
+                                   (response.headers.get("Last-Modified") or "")[:200] or None,
+                                   content, response.headers.get("Content-Type"))
     finally:
         _READ_SLOTS.release()
 

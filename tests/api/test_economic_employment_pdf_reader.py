@@ -1,5 +1,6 @@
 """Employment PDF transport fallback cannot disguise fetched-source failures."""
 from datetime import datetime, timezone
+import base64
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -36,9 +37,9 @@ class Response:
 def test_fixed_pdf_download_rejects_redirects_and_uses_bounded_streaming(monkeypatch):
     calls = []
     monkeypatch.setattr(requests, "get", lambda *args, **kwargs: calls.append((args, kwargs)) or Response())
-    content, updated = shared._download_pdf("employment")
-    assert (calls[0][0], calls[0][1]["allow_redirects"], calls[0][1]["timeout"], calls[0][1]["stream"], content, updated) == (
-        (reader.EMPLOYMENT_PDF_URL,), False, (3, 6), True, b"%PDF-example", "Fri, 04 Sep 2026 12:30:00 GMT")
+    content, updated, content_type = shared._download_pdf("employment")
+    assert (calls[0][0], calls[0][1]["allow_redirects"], calls[0][1]["timeout"], calls[0][1]["stream"], content, updated, content_type) == (
+        (reader.EMPLOYMENT_PDF_URL,), False, (3, 6), True, b"%PDF-example", "Fri, 04 Sep 2026 12:30:00 GMT", "application/pdf")
 
 
 @pytest.mark.parametrize("status", [302, 403, 404, 500])
@@ -110,7 +111,10 @@ def test_oversized_local_bytes_never_start_a_child(monkeypatch):
 
 
 def output(**changes):
-    return json.dumps({"source": "employment", "pages": ["source"], "sha256": "a" * 64,
+    # Keep malformed-field tests meaningful under the byte-preserving wire schema.
+    original = b"%PDF-example"
+    return json.dumps({"source": "employment", "pages": ["source"], "sha256": sha256(original).hexdigest(),
+                       "source_bytes_base64": base64.b64encode(original).decode("ascii"), "source_content_type": "application/pdf",
                        "retrieved_at": "2026-09-04T12:31:00+00:00",
                        "source_updated_at": None, **changes}).encode()
 

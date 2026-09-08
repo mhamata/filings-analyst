@@ -37,6 +37,8 @@ class ScheduleDocument:
     checked_at: datetime
     updated_at: str | None
     error: str | None
+    source_bytes: bytes | None = None
+    source_content_type: str | None = None
 
 
 @cached_calendar_read(lambda document: document.error is None, maxsize=16)
@@ -59,8 +61,10 @@ def fetch_schedule(url: str) -> ScheduleDocument:
                 if size > MAX_RESPONSE_BYTES or time.monotonic() - started > FETCH_TIMEOUT_SECONDS:
                     return ScheduleDocument(None, checked_at, None, "Schedule exceeded the download limit.")
                 chunks.append(chunk)
-            text = b"".join(chunks).decode("utf-8-sig", errors="replace")
-            return ScheduleDocument(text, checked_at, response.headers.get("Last-Modified"), None)
+            content = b"".join(chunks)
+            text = content.decode("utf-8-sig", errors="replace")
+            return ScheduleDocument(text, checked_at, response.headers.get("Last-Modified"), None,
+                                    content, response.headers.get("Content-Type"))
     except requests.RequestException:
         return ScheduleDocument(None, checked_at, None, "Schedule could not be reached; retry after the cache refresh.")
 

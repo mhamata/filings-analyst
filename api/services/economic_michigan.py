@@ -41,6 +41,8 @@ class MichiganDocument:
     sha256: str
     retrieved_at: datetime
     source_updated_at: str | None = None
+    source_bytes: bytes | None = None
+    source_content_type: str | None = None
 
 
 def read_michigan_page() -> MichiganDocument:
@@ -65,7 +67,7 @@ def read_michigan_page() -> MichiganDocument:
         # character must not silently alter a printed amount or qualifier.
         text = content.decode("utf-8")
         return MichiganDocument(text, sha256(content).hexdigest(), datetime.now(timezone.utc),
-                                response.headers.get("Last-Modified"))
+                                response.headers.get("Last-Modified"), content, response.headers.get("Content-Type"))
 
 
 def _compact(value: str) -> str:

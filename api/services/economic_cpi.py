@@ -30,7 +30,8 @@ def read_cpi_feed() -> ReleaseDocument:
     document = fetch_schedule(CPI_FEED_URL)
     if document.error or document.text is None:
         raise ValueError("The official BLS CPI feed is unavailable.")
-    return ReleaseDocument(document.text, document.checked_at, document.updated_at)
+    return ReleaseDocument(document.text, document.checked_at, document.updated_at,
+                           getattr(document, "source_bytes", None), getattr(document, "source_content_type", None))
 
 
 def _fields(parent, name: str) -> list:
