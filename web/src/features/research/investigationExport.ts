@@ -2,6 +2,7 @@ import type { InvestigationDraft, InvestigationVersion, InvestigationAttachment 
 import { answerText } from "./answerSnapshot";
 import { pinReferenceText } from "./export";
 import { economicSnapshotText } from "./economicSnapshotText";
+import { calendarPreparationText } from "./calendarPreparation";
 
 type InvestigationRecord = InvestigationDraft | InvestigationVersion;
 export type InvestigationSaveState = "saved" | "unsaved" | "unconfirmed";
@@ -55,6 +56,8 @@ export function investigationMarkdown(record: InvestigationRecord, state: Invest
     "## Open questions", literal(content.openQuestions || "No open questions recorded."),
     "## What would make me reconsider", literal(content.reviewTriggers || "No triggers recorded."),
     "These are recorded research intentions. No monitor or notification is created by this document.",
+    ...(content.calendarPreparations?.length ? ["## Calendar preparation and publication review",
+      ...content.calendarPreparations.map((preparation) => literal(calendarPreparationText(preparation)))] : []),
     "## Attached research",
     content.attachments.length ? content.attachments.map(attachmentText).join("\n\n") : "No research snapshots attached.",
     "## Exact investigation record", literal(JSON.stringify(record, null, 2)),

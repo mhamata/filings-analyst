@@ -1,6 +1,7 @@
 import { normalizeSavedAnswer, type SavedAnswer } from "./answerSnapshot";
 import { normalizePin, type ResearchPin } from "./store";
 import { normalizeEconomicSnapshot, type EconomicSnapshot } from "./economicSnapshot";
+import { normalizeCalendarPreparations, type CalendarPreparation } from "./calendarPreparation";
 
 export type InvestigationStance = "supports" | "challenges" | "context";
 export type InvestigationSnapshot = { kind: "pin"; pin: ResearchPin } | { kind: "answer"; answer: SavedAnswer } | { kind: "economic"; economic: EconomicSnapshot };
@@ -18,9 +19,10 @@ export interface InvestigationContent {
   openQuestions: string;
   reviewTriggers: string;
   attachments: InvestigationAttachment[];
+  calendarPreparations?: CalendarPreparation[];
 }
 export interface InvestigationVersion {
-  schemaVersion: 1 | 2;
+  schemaVersion: 1 | 2 | 3;
   id: string;
   investigationId: string;
   ticker: string;
@@ -30,7 +32,7 @@ export interface InvestigationVersion {
   content: InvestigationContent;
 }
 export interface InvestigationDraft {
-  schemaVersion: 1 | 2;
+  schemaVersion: 1 | 2 | 3;
   id: string;
   investigationId: string;
   ticker: string;
@@ -39,7 +41,7 @@ export interface InvestigationDraft {
   content: InvestigationContent;
 }
 export type InvestigationPersistence = "saved" | "unsaved" | "unconfirmed";
-export type InvestigationSourceMode = "none" | "filing" | "economic" | "synthetic" | "mixed";
+export type InvestigationSourceMode = "none" | "filing" | "economic" | "calendar" | "synthetic" | "mixed";
 export interface SaveResult {
   status: "saved" | "unsaved" | "conflict" | "invalid";
   versionId?: string;
@@ -92,44 +94,66 @@ export function normalizeInvestigationAttachment(value: unknown): InvestigationA
 }
 
 export function normalizeInvestigationContent(value: unknown): InvestigationContent | null {
-  if (!object(value) || !knownKeys(value, [...contentFields, "attachments"]) || contentFields.some((field) => typeof value[field] !== "string"
+  if (!object(value) || !knownKeys(value, [...contentFields, "attachments", "calendarPreparations"]) || contentFields.some((field) => typeof value[field] !== "string"
     || (value[field] as string).length > (field === "title" ? INVESTIGATION_TITLE_LIMIT : INVESTIGATION_TEXT_LIMIT))
     || !Array.isArray(value.attachments) || value.attachments.length > INVESTIGATION_ATTACHMENT_LIMIT) return null;
   const attachments = value.attachments.map(normalizeInvestigationAttachment);
   if (attachments.some((entry) => !entry) || new Set(attachments.map((entry) => entry!.id)).size !== attachments.length) return null;
   const content = Object.fromEntries(contentFields.map((field) => [field, value[field]])) as unknown as InvestigationContent;
   content.attachments = attachments as InvestigationAttachment[];
+  // Preserve absence for older records. Merely reading a record never creates
+  // new calendar fields or changes its original schema/source bytes.
+  if (Object.prototype.hasOwnProperty.call(value, "calendarPreparations")) {
+    const preparations = normalizeCalendarPreparations(value.calendarPreparations, content.attachments);
+    if (!preparations) return null;
+    content.calendarPreparations = preparations;
+  }
   try { return JSON.stringify(content).length <= INVESTIGATION_RECORD_LIMIT ? structuredClone(content) : null; }
   catch { return null; }
 }
 
+export const investigationSchemaVersion = (content: InvestigationContent): 2 | 3 => content.calendarPreparations === undefined ? 2 : 3;
+function calendarRecordValid(schemaVersion: unknown, content: InvestigationContent, ticker: string): boolean {
+  if ((schemaVersion === 3) !== (content.calendarPreparations !== undefined)) return false;
+  return !content.calendarPreparations?.some((preparation) => preparation.event.kind === "earnings" && preparation.event.event.ticker !== ticker);
+}
+
 export function normalizeInvestigationDraft(value: unknown): InvestigationDraft | null {
-  if (!object(value) || !knownKeys(value, ["schemaVersion", "id", "investigationId", "ticker", "updatedAt", "baseVersionIds", "content"]) || value.schemaVersion !== 1 && value.schemaVersion !== 2 || !validInvestigationId(value.id) || !validInvestigationId(value.investigationId)
+  if (!object(value) || !knownKeys(value, ["schemaVersion", "id", "investigationId", "ticker", "updatedAt", "baseVersionIds", "content"]) || value.schemaVersion !== 1 && value.schemaVersion !== 2 && value.schemaVersion !== 3 || !validInvestigationId(value.id) || !validInvestigationId(value.investigationId)
     || !validInvestigationTicker(value.ticker) || !validDate(value.updatedAt) || !validIds(value.baseVersionIds)) return null;
   const content = normalizeInvestigationContent(value.content);
-  if (!content || value.schemaVersion === 1 && content.attachments.some((item) => item.snapshot.kind === "economic")) return null;
+  if (!content || !calendarRecordValid(value.schemaVersion, content, value.ticker) || value.schemaVersion === 1 && content.attachments.some((item) => item.snapshot.kind === "economic")) return null;
   const record: InvestigationDraft = { schemaVersion: value.schemaVersion, id: value.id, investigationId: value.investigationId, ticker: value.ticker,
     updatedAt: value.updatedAt, baseVersionIds: [...value.baseVersionIds], content };
   return JSON.stringify(record).length <= INVESTIGATION_RECORD_LIMIT ? record : null;
 }
 
 export function normalizeInvestigationVersion(value: unknown): InvestigationVersion | null {
-  if (!object(value) || !knownKeys(value, ["schemaVersion", "id", "investigationId", "ticker", "createdAt", "parentVersionIds", "generation", "content"]) || value.schemaVersion !== 1 && value.schemaVersion !== 2 || !validInvestigationId(value.id) || !validInvestigationId(value.investigationId)
+  if (!object(value) || !knownKeys(value, ["schemaVersion", "id", "investigationId", "ticker", "createdAt", "parentVersionIds", "generation", "content"]) || value.schemaVersion !== 1 && value.schemaVersion !== 2 && value.schemaVersion !== 3 || !validInvestigationId(value.id) || !validInvestigationId(value.investigationId)
     || !validInvestigationTicker(value.ticker) || !validDate(value.createdAt) || !validIds(value.parentVersionIds)
     || value.parentVersionIds.includes(value.id) || !Number.isSafeInteger(value.generation) || Number(value.generation) < 1) return null;
   const content = normalizeInvestigationContent(value.content);
-  if (!content || value.schemaVersion === 1 && content.attachments.some((item) => item.snapshot.kind === "economic")) return null;
+  if (!content || !calendarRecordValid(value.schemaVersion, content, value.ticker) || value.schemaVersion === 1 && content.attachments.some((item) => item.snapshot.kind === "economic")) return null;
   const record: InvestigationVersion = { schemaVersion: value.schemaVersion, id: value.id, investigationId: value.investigationId, ticker: value.ticker,
     createdAt: value.createdAt, parentVersionIds: [...value.parentVersionIds], generation: Number(value.generation), content };
   return JSON.stringify(record).length <= INVESTIGATION_RECORD_LIMIT ? record : null;
 }
 
 function sourceModes(content: InvestigationContent) {
-  return new Set(content.attachments.map(({ snapshot }) => {
+  const modes = new Set<Exclude<InvestigationSourceMode, "none" | "mixed">>(content.attachments.map(({ snapshot }) => {
     if (snapshot.kind === "economic") return snapshot.economic.provenance.is_synthetic ? "synthetic" : "economic";
     const synthetic = snapshot.kind === "pin" ? snapshot.pin.bundle.is_synthetic : snapshot.answer.isSynthetic;
     return synthetic ? "synthetic" : "filing";
   }));
+  for (const preparation of content.calendarPreparations ?? []) {
+    for (const snapshot of [preparation.event, ...preparation.scheduleObservations.map((item) => item.snapshot)]) modes.add(snapshot.provenance.is_synthetic ? "synthetic" : "calendar");
+    for (const publication of preparation.publications) {
+      const snapshot = publication.snapshot;
+      modes.add(snapshot.kind === "economic" ? snapshot.economic.provenance.is_synthetic ? "synthetic" : "economic"
+        : snapshot.reported.provenance.is_synthetic ? "synthetic" : "filing");
+    }
+  }
+  return modes;
 }
 export function investigationSourceMode(content: InvestigationContent): InvestigationSourceMode {
   const modes = sourceModes(content);
@@ -138,7 +162,7 @@ export function investigationSourceMode(content: InvestigationContent): Investig
 
 export function investigationSourceLabel(content: InvestigationContent): string {
   const modes = sourceModes(content);
-  return ([ ["filing", "Saved filing sources"], ["economic", "Saved economic context"], ["synthetic", "Demo / synthetic snapshots"] ] as const)
+  return ([ ["filing", "Saved filing sources"], ["economic", "Saved economic context"], ["calendar", "Saved calendar preparation"], ["synthetic", "Demo / synthetic snapshots"] ] as const)
     .filter(([mode]) => modes.has(mode)).map(([, label]) => label).join(" · ") || "Personal judgment only";
 }
 

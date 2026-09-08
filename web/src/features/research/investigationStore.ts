@@ -2,6 +2,7 @@ import { create } from "zustand";
 import {
   emptyInvestigationContent, investigationViews, normalizeInvestigationDraft,
   normalizeInvestigationVersion, validInvestigationId, validInvestigationTicker, INVESTIGATION_RECORD_LIMIT,
+  investigationSchemaVersion, normalizeInvestigationContent,
   type InvestigationAttachment, type InvestigationContent, type InvestigationDraft, type InvestigationVersion,
   type InvestigationPersistence, type SaveResult,
 } from "./investigationModels";
@@ -13,7 +14,7 @@ import {
 } from "./investigationTransfer";
 
 // Key names remain stable across envelope versions. Reading old records never
-// migrates their bytes; new editor drafts and immutable updates use schema 2.
+// migrates their bytes; calendar research uses schema 3 when explicitly added.
 export const INVESTIGATION_DRAFT_PREFIX = "fa-investigation-draft-v1:";
 export const INVESTIGATION_VERSION_PREFIX = "fa-investigation-update-v1:";
 const storageWarning = "Investigation changes remain in this tab, but browser storage is unavailable or full. Export your investigation before closing, then retry saving.";
@@ -81,7 +82,9 @@ function readSnapshot(storage: () => Storage): ReadSnapshot {
           continue;
         }
         if (raw.length > INVESTIGATION_RECORD_LIMIT) throw new Error("Oversized record");
-        const value: unknown = JSON.parse(raw);
+        // Duplicate decoded source fields are ambiguous in native records as
+        // well as backups. Preserve their bytes for recovery, never pick one.
+        const value: unknown = parseInvestigationJson(raw);
         const draft = key.startsWith(INVESTIGATION_DRAFT_PREFIX);
         const id = key.slice((draft ? INVESTIGATION_DRAFT_PREFIX : INVESTIGATION_VERSION_PREFIX).length);
         if (!validInvestigationId(id)) throw new Error("Invalid record identity");
@@ -170,7 +173,7 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
       } catch { problems.set(id, storageWarning); mark(id, "unsaved"); return false; }
     };
     const storeDraft = (candidate: InvestigationDraft): boolean => {
-      const draft = normalizeInvestigationDraft({ ...candidate, schemaVersion: 2 });
+      const draft = normalizeInvestigationDraft({ ...candidate, schemaVersion: investigationSchemaVersion(candidate.content) });
       if (!draft) return fail(candidate.id, "This draft is incomplete or exceeds the visible field or attachment limits. No text was truncated.");
       const kept = freeze(draft);
       pendingDrafts.set(draft.id, kept);
@@ -378,7 +381,27 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
       updateDraft: (id, patch) => {
         const draft = get().drafts[id];
         if (!draft || !ownedDrafts.has(id)) return fail(id, "Reopen this draft in this editor before changing it; another editor's draft is preserved separately.");
-        return storeDraft({ ...draft, updatedAt: new Date().toISOString(), content: { ...draft.content, ...patch } });
+        const content = normalizeInvestigationContent({ ...draft.content, ...patch });
+        if (!content) return fail(id, "This edit has incomplete research, missing linked sources or exceeds a field limit. Keep referenced sources or revise the question's links and review first. No research was shortened.");
+        // A retained source ID must not acquire a different meaning when a
+        // question is reviewed. Notes/classifications are editable separately.
+        const changedAttachment = draft.content.attachments.some((previous) => {
+          const next = content.attachments.find((item) => item.id === previous.id);
+          return next && !sameInvestigationJson(previous.snapshot, next.snapshot);
+        });
+        const changedCalendar = (draft.content.calendarPreparations ?? []).some((previous) => {
+          const next = content.calendarPreparations?.find((item) => item.id === previous.id);
+          if (!next) return false;
+          return !sameInvestigationJson(previous.event, next.event) || previous.publications.some((publication) => {
+            const selected = next.publications.find((item) => item.id === publication.id);
+            return selected && (!sameInvestigationJson(publication.snapshot, selected.snapshot) || publication.selectedAt !== selected.selectedAt);
+          }) || previous.scheduleObservations.some((observation) => {
+            const selected = next.scheduleObservations.find((item) => item.id === observation.id);
+            return selected && (!sameInvestigationJson(observation.snapshot, selected.snapshot) || observation.notedAt !== selected.notedAt);
+          });
+        });
+        if (changedAttachment || changedCalendar) return fail(id, "An original source identity cannot be replaced with different content. Add a separate source or schedule observation; earlier snapshots remain intact.");
+        return storeDraft({ ...draft, updatedAt: new Date().toISOString(), content });
       },
       attachSnapshot: (id, attachment) => {
         const draft = get().drafts[id];
@@ -399,7 +422,7 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
         if (!historyAvailable(draft.investigationId)) return { status: "conflict", message: recoveryWarning };
         const heads = currentView(draft.investigationId)?.headVersionIds ?? [];
         if (!sameIds(heads, draft.baseVersionIds)) { fail("heads:" + draft.investigationId, conflictWarning); return { status: "conflict", message: conflictWarning }; }
-        const version = normalizeInvestigationVersion({ schemaVersion: 2, id: uuid("update"), investigationId: draft.investigationId, ticker: draft.ticker,
+        const version = normalizeInvestigationVersion({ schemaVersion: investigationSchemaVersion(draft.content), id: uuid("update"), investigationId: draft.investigationId, ticker: draft.ticker,
           createdAt: new Date().toISOString(), parentVersionIds: [...draft.baseVersionIds], generation: Math.max(0, ...draft.baseVersionIds.map((id) => get().versions[id].generation)) + 1,
           content: structuredClone(draft.content) });
         if (!version) return { status: "invalid", message: "The complete update could not be preserved. No saved version was changed." };

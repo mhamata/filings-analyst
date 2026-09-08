@@ -2,6 +2,7 @@ import type { Citation } from "../../api/answers";
 import type { InvestigationDraft, InvestigationVersion } from "./investigationModels";
 import { savedReportText } from "./reportSnapshot";
 import { economicSnapshotText } from "./economicSnapshotText";
+import { calendarPreparationText } from "./calendarPreparation";
 
 type Record = InvestigationDraft | InvestigationVersion;
 export interface InvestigationSearchHit {
@@ -28,6 +29,7 @@ function recordFields(record: Record): [string, string][] {
   const fields: [string, string][] = [["Company", record.ticker], ["Title", content.title], ["Question", content.question],
     ["Conclusion", content.workingView], ["Assumptions", content.assumptions], ["Open questions", content.openQuestions],
     ["Reconsideration triggers", content.reviewTriggers]];
+  for (const preparation of content.calendarPreparations ?? []) fields.push(["Calendar preparation and review", calendarPreparationText(preparation)]);
   for (const attachment of content.attachments) {
     fields.push(["Personal evidence explanation", attachment.note]);
     const snapshot = attachment.snapshot;
