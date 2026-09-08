@@ -7,6 +7,7 @@ import { FilingsPanel } from "./FilingsPanel";
 import { IngestButton } from "./IngestButton";
 import { MarketOverview } from "./MarketOverview";
 import { MetricCards } from "./MetricCards";
+import { StatementCoverageNotice } from "../financials/StatementCoverageNotice";
 import { TrendChart } from "./TrendChart";
 import { useConsoleView } from "./useConsoleView";
 import { CompanyActivity } from "../activity/CompanyActivity";
@@ -68,6 +69,7 @@ export function Console() {
           {overview.data && !overview.isError ? (
             <>
               <div className="qcap">Structured facts · {overview.data.source}{overview.data.period ? ` · ${overview.data.period}` : ""}</div>
+              <StatementCoverageNotice value={overview.data.statement_coverage} ticker={overview.data.ticker} cik={overview.data.cik} scope="headline" />
               <MetricCards overview={overview.data} />
             </>
           ) : overview.isError ? (

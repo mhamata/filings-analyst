@@ -6,6 +6,7 @@ import { citationInputs, conflictingCitationFields, printReferences, type PrintR
 import { safeSourceUrl } from "../documents/SourceLink";
 import { normalizeCitation } from "./citations";
 import { savedReportText, validReportPresentation, validSavedReport } from "./reportSnapshot";
+import { citationStatementCoverageText } from "../financials/statementCoverage";
 
 /** Answers have several independent source roots. They remain distinct from
  * single-source pins, and keep ambiguous or unavailable records explicitly. */
@@ -104,6 +105,8 @@ export function referenceText({ citation: raw, note }: PrintReference): string {
   const start = citation.evidence_span?.start_date ?? citation.start_date;
   const end = citation.evidence_span?.period_end ?? citation.period_end ?? citation.period ?? citation.period_label;
   lines.push(`Period: ${start ? `${start} to ` : ""}${end ?? "Unavailable"}${citation.filed_date ? ` · Filed ${citation.filed_date}` : ""}`);
+  const coverage = citationStatementCoverageText(citation);
+  if (coverage) lines.push(coverage);
   const conflict = conflictingCitationFields(raw);
   if (conflict) lines.push(`Source fields conflict; no resolved value chosen. Original fields: ${JSON.stringify(conflict)}`);
   else if (citation.value != null) lines.push(`Exact value: ${citation.value} ${citation.unit ?? ""}`);

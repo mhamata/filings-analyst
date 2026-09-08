@@ -3,10 +3,12 @@ from __future__ import annotations
 
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, FiniteFloat
+from pydantic import BaseModel, Field, FiniteFloat, model_validator
 
 from api.runtime import Availability
 from api.schemas import Citation
+from api.statement_coverage_schemas import StatementCoverage, validate_coverage_owner
+from fa.statement_coverage import exact_date
 
 StatementKind = Literal["income", "balance", "cash_flow"]
 
@@ -102,6 +104,7 @@ class DisclosedTable(BaseModel):
 
 
 class FinancialsOut(BaseModel):
+    statement_coverage: StatementCoverage | None = None
     ticker: str
     company: str
     cik: int | None
@@ -116,3 +119,11 @@ class FinancialsOut(BaseModel):
     citations: list[Citation]
     disclosed_tables: list[DisclosedTable] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
+
+    @model_validator(mode='after')
+    def coverage_matches_observed_tables(self):
+        validate_coverage_owner(self.statement_coverage, self.ticker, self.cik,
+            scopes={'income', 'balance', 'cash_flow'}, period_ends={
+                table.statement: max((period.end for period in table.periods if exact_date(period.end)), default=None)
+                for table in self.statements})
+        return self

@@ -53,6 +53,8 @@ export interface MetricProvenance {
 }
 
 export interface OverviewOut {
+  statement_coverage?: import("../features/financials/statementCoverage").StatementCoverage | null;
+  cik?: number | null;
   ticker: string;
   name: string;
   source: string;

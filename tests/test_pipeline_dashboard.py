@@ -14,6 +14,9 @@ class _Connection:
     def execute(self, _query, _params=None):
         if "fiscal_year_end" in _query:
             return SimpleNamespace(fetchone=lambda: ("1231",))
+        if "select distinct on (f.form)" in _query:
+            # These amount/provenance fixtures claim no independently indexed originals.
+            return SimpleNamespace(fetchall=lambda: [])
         return self.rows
 
     def close(self):

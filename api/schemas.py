@@ -10,6 +10,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from fa.filing_scope import FilingScope, FilingScopeOut
+from api.statement_coverage_schemas import StatementCoverage, validate_coverage_owner
+from fa.statement_coverage import exact_date
 
 # The pipeline's own cap (``settings.question_max_chars``) defaults to the
 # same figure; the request model rejects longer questions before any work.
@@ -83,8 +85,10 @@ class CompanyOut(BaseModel):
 class OverviewOut(BaseModel):
     """The headline XBRL dashboard; extra keys carry metric provenance."""
     model_config = ConfigDict(extra="allow")
+    statement_coverage: StatementCoverage | None = None
 
     ticker: str
+    cik: int | None = None
     name: str
     source: str
     is_synthetic: bool
@@ -99,6 +103,16 @@ class OverviewOut(BaseModel):
     gross_margin: float | None = None
     gross_margin_pp: float | None = None
     metric_unavailable_reasons: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode='after')
+    def coverage_retains_headline_owner(self):
+        provenance = (self.model_extra or {}).get('metric_provenance')
+        sources = provenance if isinstance(provenance, dict) else {}
+        primary = sources.get('revenue') or next((source for source in sources.values() if isinstance(source, dict) and source), None)
+        end = exact_date(primary.get('period_end')) if isinstance(primary, dict) else None
+        validate_coverage_owner(self.statement_coverage, self.ticker, self.cik, scopes={'headline'},
+                                period_ends={'headline': end})
+        return self
 
 
 class MetricPoint(BaseModel):

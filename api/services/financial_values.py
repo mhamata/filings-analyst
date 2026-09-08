@@ -81,7 +81,13 @@ class FinancialValueBuilder:
 
     def bundle(self, identifiers: list[str], title: str) -> GridEvidenceBundle:
         sources = self.sources(list(dict.fromkeys(identifiers))) or []
-        digest = hashlib.sha256(json.dumps([source.model_dump(mode="json") for source in sources], sort_keys=True).encode()).hexdigest()[:16]
+        # Coverage is a dated observation beside the evidence. Its read clock
+        # must not rename otherwise identical source values or their bundle.
+        identities = [source.model_dump(mode="json") for source in sources]
+        for identity in identities:
+            if isinstance(identity.get("evidence_span"), dict):
+                identity["evidence_span"].pop("statement_coverage", None)
+        digest = hashlib.sha256(json.dumps(identities, sort_keys=True).encode()).hexdigest()[:16]
         return GridEvidenceBundle(id=f"metrics-{self.data.ticker}-{digest}", title=title, ticker=self.data.ticker,
                                   is_synthetic=self.data.is_synthetic, citations=sources)
 
@@ -121,7 +127,9 @@ class FinancialValueBuilder:
             value=value, unit=unit, derived=True, formula=formula, inputs=inputs, form="derived", period_label=label,
             period_end=period.end if period else None,
             evidence_span={"kind": "derived_fact", "value": value, "unit": unit, "formula": formula,
-                           "inputs": inputs, "op": op, "start_date": period_start, "period_end": period.end if period else None})
+                           "inputs": inputs, "op": op, "start_date": period_start, "period_end": period.end if period else None,
+                           **({"statement_coverage": self.data.statement_coverage.model_dump(mode="json")}
+                              if self.data.statement_coverage is not None else {})})
         return MetricPoint(value=value, unit=unit, period_label=label, period_start=period_start,
                            period_end=period.end if period else None, evidence_id=identifier, kind="derived")
 

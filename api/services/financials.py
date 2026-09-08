@@ -16,6 +16,7 @@ from api.services.financial_values import FinancialValueBuilder
 from fa import analytics, db, demo_data, demo_financials, facts, fiscal, statements, tables
 from fa.edgar_client import EdgarClient
 from fa.present.safety import safe_https_url
+from fa.statement_coverage import exact_date, read_statement_coverage
 
 HORIZON = statements.Horizon(quarters=8, years=5)
 
@@ -84,7 +85,15 @@ def _live_tables(ticker: str, *, include_disclosures: bool = True) -> tuple[dict
                                if isinstance(table.get("fiscal_identities"), dict)), {})
             blocks = [{**block, "fiscal_identities": identities}
                       for block in _disclosure_blocks(conn, int(cik))]
-        return {"ticker": ticker, "company": company_name, "cik": int(cik)}, built, blocks
+        # A newer indexed original can coexist with older normalized facts.
+        # Compare each table's observed periods, never one global fact date.
+        coverage = read_statement_coverage(conn, ticker, int(cik), {
+            scope: max((exact_date(period.get("end")) for period in table["periods"]
+                        if exact_date(period.get("end"))), default=None)
+            for scope, table in built.items()
+        })
+        return {"ticker": ticker, "company": company_name, "cik": int(cik),
+                "statement_coverage": coverage}, built, blocks
     finally:
         conn.close()
 
@@ -365,10 +374,18 @@ def _statement_snapshot(ticker: str, *, include_disclosures: bool) -> Financials
             raise runtime.DataUnavailable("financials", "Financial statements could not be read from the filing database. Please retry.") from error
     # Presentation annotations and public filed-leaf lists must not overwrite
     # the engine's nested source tree in a reused read-only backend result.
+    company = dict(company)
+    coverage = company.pop("statement_coverage", None)
     built = deepcopy(built)
     entries = statements.number_cells(built)
     analysis = analytics.analyze(built)
     citations = _evidence(company, built, analysis, entries, synthetic)
+    if coverage is not None:
+        # The optional observation travels with the saved source graph; it
+        # does not replace a cell's value, source identity or fiscal period.
+        for citation in citations:
+            citation["evidence_span"] = {**(citation.get("evidence_span") or {}),
+                                         "statement_coverage": deepcopy(coverage)}
     disclosures, table_citations = (_disclosures(blocks, company, built["income"]["year_end_month"])
                                     if include_disclosures else ([], []))
     notes = list(analysis.notes)
@@ -378,7 +395,7 @@ def _statement_snapshot(ticker: str, *, include_disclosures: bool) -> Financials
     if synthetic:
         notes.append("Synthetic sample books supply eight calendar quarters and five calendar years across income, balance sheet and cash flow. These illustrative calendars and amounts are not the issuers' reported fiscal results. Industry-specific lines without an example remain unavailable.")
     return FinancialsOut(
-        **company, source="DEMO · SYNTHETIC" if synthetic else "SEC XBRL · FILED FACTS",
+        **company, statement_coverage=coverage, source="DEMO · SYNTHETIC" if synthetic else "SEC XBRL · FILED FACTS",
         is_synthetic=synthetic, availability=runtime.Availability.HEALTHY if entries else runtime.Availability.UNAVAILABLE,
         message=("Synthetic examples from the existing demo. These figures are not company-reported or verified filing evidence." if synthetic
                  else "Filed XBRL facts, normalized by the existing statement engine. Derived values identify their formulas and source inputs."),

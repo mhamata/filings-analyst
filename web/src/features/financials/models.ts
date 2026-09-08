@@ -1,4 +1,5 @@
 import type { Citation } from "../../api/answers";
+import type { StatementCoverage } from "./statementCoverage";
 
 export type StatementKind = "income" | "balance" | "cash_flow";
 export type FinancialPeriodKind = "quarter" | "annual" | "ttm";
@@ -45,6 +46,7 @@ export interface DisclosedTable {
 }
 
 export interface FinancialsOut {
+  statement_coverage?: StatementCoverage | null;
   ticker: string; company: string; cik: number | null; source: string; is_synthetic: boolean;
   availability: "healthy" | "degraded" | "unavailable"; message: string;
   statements: FinancialStatement[]; calculations: FinancialCalculation[]; citations: Citation[];

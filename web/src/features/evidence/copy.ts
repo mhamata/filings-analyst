@@ -4,6 +4,7 @@
 import type { Citation, PresentationCitation, Report } from "../../api/answers";
 import { factsSummary } from "../../lib/report";
 import { EXCERPT_UNAVAILABLE } from "../chat/fallbacks";
+import { citationStatementCoverageText } from "../financials/statementCoverage";
 
 export const EMPTY_COPY = "Click a [1], [F1] or [D1] chip or a source card to open the cited passage or cell here.";
 export const BINDING_LABEL = "Binding";
@@ -205,7 +206,8 @@ export function copyIdentity(card: PresentationCitation): string {
  *  marker and enough identity to find the filing again. */
 export function copyText(citation: Citation, card: PresentationCitation, n: string, context: SupportingSource[] = []): string {
   const quote = snippetText(citation) || EXCERPT_UNAVAILABLE;
-  const copied = `“${quote}” [${n}] ${copyIdentity(card)}${card.url ? `\n${card.url}` : ""}`;
+  const coverage = citationStatementCoverageText(citation);
+  const copied = `“${quote}” [${n}] ${copyIdentity(card)}${card.url ? `\n${card.url}` : ""}${coverage ? `\n\n${coverage}` : ""}`;
   if (!context.length) return copied;
   return [copied, "Supporting context (each source retains its own filing):", ...context.map((entry) => {
     if (!entry.citation) return `${entry.role} [${entry.evidenceId}]: Source unavailable.`;

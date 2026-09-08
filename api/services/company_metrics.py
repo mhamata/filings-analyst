@@ -172,6 +172,7 @@ def metrics_view(ticker: str, mode: MetricMode = "quarterly", peers: list[str] |
         rows.append(CompanyMetricRow(key=key, label=label, group=group, definition=definition, display=display,
                                       latest=latest, prior=prior, yoy=change, history=history, median=peer_median))
     return CompanyMetricsOut(ticker=ticker, company=builder.data.company, cik=builder.data.cik,
+        statement_coverage=builder.data.statement_coverage,
         snapshot_at=primary.retrieved_at, peer_reference_period_end=latest_period.end if latest_period else None,
         mode=mode, rows=rows, bundle=builder.bundle(identifiers, f"{ticker} · {mode} filed metrics"),
         peer_tickers=requested_peers, peer_statuses=statuses, source=builder.data.source, is_synthetic=synthetic,

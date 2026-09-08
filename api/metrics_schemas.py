@@ -2,10 +2,11 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field, FiniteFloat
+from pydantic import BaseModel, Field, FiniteFloat, model_validator
 
 from api.grid_schemas import GridEvidenceBundle
 from api.runtime import Availability
+from api.statement_coverage_schemas import StatementCoverage, validate_coverage_owner
 
 MetricMode = Literal["quarterly", "ttm"]
 MetricDisplay = Literal["amount", "percent", "multiple", "per_share", "shares"]
@@ -74,6 +75,7 @@ class CompanyMetricRow(BaseModel):
 
 
 class CompanyMetricsOut(BaseModel):
+    statement_coverage: StatementCoverage | None = None
     ticker: str
     company: str
     cik: int = Field(gt=0)
@@ -89,6 +91,14 @@ class CompanyMetricsOut(BaseModel):
     availability: Availability
     message: str
     notes: list[str] = Field(default_factory=list)
+
+    @model_validator(mode='after')
+    def coverage_retains_statement_owner(self):
+        # Flattened metrics do not expose every statement's columns. The
+        # validated Financials snapshot owns those dates, not one latest metric.
+        validate_coverage_owner(self.statement_coverage, self.ticker, self.cik,
+                                scopes={'income', 'balance', 'cash_flow'})
+        return self
 
 
 class MarketObservation(BaseModel):

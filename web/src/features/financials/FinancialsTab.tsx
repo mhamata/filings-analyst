@@ -11,6 +11,7 @@ import { downloadFinancials } from "./export";
 import { financialStatementForView, periodViewLabel, visibleFinancialPeriods, statementUnit, statementValue, type FinancialCalculation, type FinancialPeriodView, type FinancialScale, type FinancialStatement, type FinancialsOut, type StatementKind } from "./models";
 import { useFinancials } from "./useFinancials";
 import { useFinancialView } from "./state";
+import { StatementCoverageNotice } from "./StatementCoverageNotice";
 import "./financials.css";
 
 export interface FinancialsTabProps {
@@ -106,6 +107,7 @@ function FinancialWorkspace({ data, onOpenEvidence }: FinancialsTabProps & { dat
       <button type="button" onClick={() => openCompanySection("disclosures", data.ticker)}>Historical segments & KPIs</button>
       <span className="financials-note">Reports and questions use your allowance and the latest available filing context.</span>
     </div>
+    {statement && <StatementCoverageNotice value={data.statement_coverage} ticker={data.ticker} cik={data.cik} scope={statement.statement} />}
     {statement && <div className="financials-filters"><input aria-label="Filter line items" placeholder="Find a line item" value={lineFilter} onChange={(event) => setLineFilter(event.target.value)} /><label><input type="checkbox" checked={availableOnly} onChange={(event) => setAvailableOnly(event.target.checked)} /> Available rows only</label></div>}
     {statement && periodKind === "annual_ttm" && <p className="financials-note">{statement.statement === "balance" ? "The latest balance column is an as-of snapshot; balances are never added over time." : "TTM spans four contiguous quarters. EPS and weighted-average shares use only directly filed annual values matching that exact window; otherwise they are unavailable."}{!statement.periods.some((period) => period.kind === "ttm") && " The source did not supply a latest trailing column. Any available annual values are shown below."}</p>}
     {exportNote && <p role="status" className="financials-note">{exportNote}</p>}

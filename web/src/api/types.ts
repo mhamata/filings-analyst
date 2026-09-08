@@ -1422,6 +1422,7 @@ export interface components {
         };
         /** CompanyMetricsOut */
         CompanyMetricsOut: {
+            statement_coverage?: components["schemas"]["StatementCoverage"] | null;
             /** Ticker */
             ticker: string;
             /** Company */
@@ -2708,6 +2709,7 @@ export interface components {
         };
         /** FinancialsOut */
         FinancialsOut: {
+            statement_coverage?: components["schemas"]["StatementCoverage"] | null;
             /** Ticker */
             ticker: string;
             /** Company */
@@ -2841,6 +2843,20 @@ export interface components {
             }[];
             /** Is Synthetic */
             is_synthetic: boolean;
+        };
+        /** IndexedStatementOriginal */
+        IndexedStatementOriginal: {
+            /** Accession */
+            accession: string;
+            /**
+             * Form
+             * @enum {string}
+             */
+            form: "10-K" | "10-Q";
+            /** Report Date */
+            report_date: string | null;
+            /** Filed */
+            filed: string | null;
         };
         /** IngestAttempt */
         IngestAttempt: {
@@ -3214,8 +3230,11 @@ export interface components {
          * @description The headline XBRL dashboard; extra keys carry metric provenance.
          */
         OverviewOut: {
+            statement_coverage?: components["schemas"]["StatementCoverage"] | null;
             /** Ticker */
             ticker: string;
+            /** Cik */
+            cik?: number | null;
             /** Name */
             name: string;
             /** Source */
@@ -3746,6 +3765,47 @@ export interface components {
             report_date?: string | null;
             /** Indexed Passages */
             indexed_passages: number;
+        };
+        /** StatementCoverage */
+        StatementCoverage: {
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /** Ticker */
+            ticker: string;
+            /** Cik */
+            cik: number;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Indexed Originals */
+            indexed_originals: components["schemas"]["IndexedStatementOriginal"][];
+            /** Periods */
+            periods: components["schemas"]["StatementCoveragePeriod"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "indexed_ahead" | "no_observed_gap" | "unassessed";
+            /** Note */
+            note: string;
+        };
+        /** StatementCoveragePeriod */
+        StatementCoveragePeriod: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "income" | "balance" | "cash_flow" | "headline";
+            /** Latest Period End */
+            latest_period_end: string | null;
+            /** Newer Indexed Accessions */
+            newer_indexed_accessions: string[];
         };
         /** StatsOut */
         StatsOut: {

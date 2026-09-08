@@ -1,3 +1,4 @@
+import { StatementCoverageNotice } from "../financials/StatementCoverageNotice";
 // The evidence pane: the cited passage, cell or formula for the citation a
 // chip opened, its binding line, the actions and, for a report, the facts
 // table as a navigator. Words come from the presentation's citation card;
@@ -299,6 +300,7 @@ export function EvidencePane() {
       {standalone && <p className="notice">{standalone.title}{standalone.is_synthetic ? " · Synthetic demo data" : " · Filing sources"}</p>}
       <Head n={n} citation={citation} card={card} />
       <Excerpt kind={kind} citation={citation} card={card} answerId={answerId} />
+      <StatementCoverageNotice value={citation.evidence_span?.statement_coverage} ticker={citation.ticker} cik={citation.cik} saved />
       <Binding kind={kind} n={n} citation={citation} card={card} answerId={answerId} />
       {context.length > 0 && <section aria-label="Supporting source context"><h3>Period, unit and definition sources</h3>
         <p>Each source opens with its own filing details. Saved sources and copied citations include this context.</p>

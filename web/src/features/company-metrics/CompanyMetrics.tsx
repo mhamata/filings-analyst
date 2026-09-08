@@ -6,6 +6,7 @@ import { useValuationPerformance } from "./queries";
 import { useMetricComparison } from "./useMetricComparison";
 import { useCompanyMetricsState } from "./state";
 import "./company-metrics.css";
+import { StatementCoverageNotice } from "../financials/StatementCoverageNotice";
 
 const peerStatusLabel = { available: "Statements available", unavailable: "Statements unavailable", duplicate: "Same company", unassessed: "Not yet assessed" };
 
@@ -36,6 +37,7 @@ function MetricRow({ row, data }: { row: CompanyMetricRow; data: CompanyMetricsO
 function MetricsTable({ data, partial }: { data: CompanyMetricsOut; partial: boolean }) {
   const groups = [...new Set(data.rows.map((row) => row.group))];
   return <><div className="company-metric-notice" role="note"><strong>{data.source}</strong><p>{data.message}</p></div>
+    <StatementCoverageNotice value={data.statement_coverage} ticker={data.ticker} cik={data.cik} />
     <div className="company-metric-scroll" tabIndex={0} role="region" aria-label="Key metrics table"><table className="company-metric-table"><caption>Filed metrics. Select a value for its sources, a metric name for its definition, or a trend for period history.</caption>
       <thead><tr><th scope="col">Metric</th><th scope="col">Latest</th><th scope="col">Year over year</th><th scope="col">History</th><th scope="col">Watchlist median{partial && <small>Partial · peers remain unassessed</small>}</th></tr></thead>
       {groups.map((group) => <tbody key={group}><tr className="metric-group"><th scope="rowgroup" colSpan={5}>{group}</th></tr>{data.rows.filter((row) => row.group === group).map((row) => <MetricRow key={row.key} row={row} data={data} />)}</tbody>)}

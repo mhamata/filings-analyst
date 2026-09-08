@@ -1,0 +1,6 @@
+.statement-coverage { margin: 12px 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--raised); overflow-wrap: anywhere; font-size: 12px; line-height: 1.55; }
+.statement-coverage p { margin: 6px 0; }
+.statement-coverage summary { cursor: pointer; }
+.statement-coverage ul { padding-left: 18px; }
+.statement-coverage li + li { margin-top: 8px; }
+.statement-coverage button { white-space: normal; text-align: left; }

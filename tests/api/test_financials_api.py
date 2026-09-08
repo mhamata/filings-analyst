@@ -24,12 +24,16 @@ def test_live_disclosure_tables_reuse_the_statement_identity_snapshot(monkeypatc
         def fetchone(self):
             return ("0131",)
 
+        def fetchall(self):
+            # This fixture tests disclosure identity reuse, not an indexed corpus.
+            return []
+
         def close(self):
             pass
 
     monkeypatch.setattr(financials.db, "connect", Connection)
     monkeypatch.setattr(financials.facts, "lookup_company", lambda *_: (1397187, "lululemon", "LULU"))
-    monkeypatch.setattr(statements, "build_statements", lambda *_, **__: {"income": {"fiscal_identities": identities}})
+    monkeypatch.setattr(statements, "build_statements", lambda *_, **__: {"income": {"fiscal_identities": identities, "periods": []}})
     monkeypatch.setattr(financials, "_disclosure_blocks", lambda *_: [{"n": 1, "text": "source table"}])
     _, _, blocks = financials._live_tables("LULU")
     assert blocks[0]["fiscal_identities"] is identities

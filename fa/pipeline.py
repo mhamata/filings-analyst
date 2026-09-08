@@ -43,6 +43,7 @@ from fa.feedback import RATING_COMMENT_MAX_CHARS, RATING_REASONS
 from fa.graph import (BYOK_KEY, ENRICH_ENABLED, ENRICH_ON_PARTIAL, ENRICH_TIERS,
                       build_graph)
 from fa.ingestion_jobs import company_readiness
+from fa.statement_coverage import read_statement_coverage
 
 _graph = None
 _standalone_graph = None
@@ -1905,6 +1906,10 @@ def overview(ticker: str) -> dict:
             fiscal_identities=identities, unit="pp") if margin_now and margin_then else None)
         primary_source = metric_provenance["revenue"] or next(
             (source for source in metric_provenance.values() if source), None)
+        coverage = read_statement_coverage(conn, facts.normalize_ticker(ticker), cik,
+            # An unavailable source period cannot acquire a coverage date from
+            # an unverified anchor, even when the existing value is displayed.
+            {"headline": primary_source.get("period_end") if primary_source else None})
         return {
             "ticker": facts.normalize_ticker(ticker), "primary_ticker": primary_ticker,
             "name": name, "cik": cik,
@@ -1912,6 +1917,7 @@ def overview(ticker: str) -> dict:
             "filed_date": primary_source["filed_date"] if primary_source else "",
             "source": primary_source["source"] if primary_source else "SEC XBRL",
             "metric_provenance": metric_provenance,
+            "statement_coverage": coverage,
             "metric_unavailable_reasons": ({"gross_margin": margin_reasons[anchor["end_date"]]}
                                           if anchor and anchor["end_date"] in margin_reasons else {}),
             "revenue_b": float(current["revenue"]["val"]) / 1e9 if current["revenue"] else None,

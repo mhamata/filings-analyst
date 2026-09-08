@@ -3,6 +3,7 @@ import type { Citation } from "../../api/answers";
 import { citationInputs, conflictingCitationFields } from "../chat/printReferences";
 import { normalizeCitation, type ResearchPin } from "./store";
 import { answerText, type SavedAnswer } from "./answerSnapshot";
+import { citationStatementCoverageText } from "../financials/statementCoverage";
 
 // Saved filing text is quoted literally; it must not become executable HTML
 // if this Markdown memo is later opened in a renderer.
@@ -99,6 +100,8 @@ export function pinReferenceText(raw: Citation, ticker: string): string {
     ["printed", "As printed"], ["currency", "Currency"], ["scale", "Recorded scale"], ["printed_precision", "Printed resolution in native units"], ["unit_basis", "Unit basis"]]) {
     lines.push(...metadata(raw, field, label));
   }
+  const coverage = citationStatementCoverageText(citation);
+  if (coverage) lines.push(coverage);
   const conflict = conflictingCitationFields(raw);
   if (conflict) {
     lines.push(`Source fields conflict (${Object.keys(conflict).join(", ")}); no resolved value chosen.`);
