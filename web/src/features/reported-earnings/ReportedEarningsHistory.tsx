@@ -4,11 +4,12 @@ import { useChatStore } from "../../state/chat";
 import { dateLabel } from "../calendar/models";
 import { openDocument } from "../documents/state";
 import { SourceLink } from "../documents/SourceLink";
-import type { ReportedEarningsEvent } from "./models";
+import type { ReportedEarningsEvent, ReportedEarningsOut } from "./models";
 import { useReportedEarnings } from "./useReportedEarnings";
+import { CalendarResearchAction } from "../research/CalendarResearchAction";
 import "./reported-earnings.css";
 
-function ReportedEvent({ event, questionScopeId }: { event: ReportedEarningsEvent; questionScopeId: string }) {
+function ReportedEvent({ event, questionScopeId, data }: { event: ReportedEarningsEvent; questionScopeId: string; data: ReportedEarningsOut }) {
   const streaming = useChatStore((state) => state.streaming);
   const scopeSupported = useChatStore((state) => state.filingScopeSupported);
   function askRelease() {
@@ -28,6 +29,7 @@ function ReportedEvent({ event, questionScopeId }: { event: ReportedEarningsEven
       {event.can_read && <button type="button" disabled={streaming || !scopeSupported} onClick={askRelease}>Ask about this filing</button>}<SourceLink url={event.source.source_url} /></div>
     {/* The shared question-scope description above the results applies to every action group. */}
     <details><summary>Source text and date basis</summary><p>{event.date_note}</p><pre>{event.source_excerpt}</pre><p>Accession {event.source.accession} · {event.source.filename}</p></details>
+    <CalendarResearchAction source={{ kind: "earnings", event, data }} />
   </article>;
 }
 
@@ -46,7 +48,7 @@ export function ReportedEarningsHistory({ tickers }: { tickers: string[] }) {
       {data.events.length > 0 && <p id={questionScopeId} className="reported-question-scope">Questions use indexed passages in the full selected filing, including its indexed exhibits.</p>}
       {data.availability === "degraded" && <p role="status">{data.message}</p>}
       {data.availability === "unavailable" ? <div role="alert"><p>{data.message}</p><button type="button" onClick={() => void query.refetch()}>Retry reported earnings</button></div>
-        : events.length ? <div className="reported-earnings-list">{events.map((event) => <ReportedEvent key={event.id} event={event} questionScopeId={questionScopeId} />)}</div> : <p role="status">No qualifying indexed earnings exhibits were found for this selection.</p>}
+        : events.length ? <div className="reported-earnings-list">{events.map((event) => <ReportedEvent key={event.id} event={event} questionScopeId={questionScopeId} data={data} />)}</div> : <p role="status">No qualifying indexed earnings exhibits were found for this selection.</p>}
       {data.missing_tickers.length > 0 && <p className="reported-earnings-missing">No qualifying source found in this bounded view: {data.missing_tickers.join(", ")}</p>}
       <details className="reported-earnings-coverage"><summary>Coverage and date policy</summary><p>{data.message}</p><p>{data.coverage_note}</p>{data.more_available && <p>Additional indexed filings exist beyond this four-filing-per-company view.</p>}<p>Sources checked {data.checked_at}. Indexed passages may omit parts of a release.</p></details>
     </>}

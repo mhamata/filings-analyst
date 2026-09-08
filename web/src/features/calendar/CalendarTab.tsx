@@ -20,6 +20,7 @@ import { AnnouncementDetails } from "./AnnouncementDetails";
 import { EconomicFilingMentions } from "../economic-mentions/EconomicFilingMentions";
 import { useEconomicReleaseState } from "../economic-releases/state";
 import type { ReleaseFamily } from "../economic-releases/models";
+import { CalendarResearchAction } from "../research/CalendarResearchAction";
 import "./calendar.css";
 
 const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
@@ -87,7 +88,7 @@ function SourceLink({ url, label = "Source announcement ↗" }: { url: string | 
   return <a href={url} target="_blank" rel="noopener noreferrer">{label}</a>;
 }
 
-function EarningsCard({ event, synthetic }: { event: EarningsEvent; synthetic: boolean }) {
+function EarningsCard({ event, synthetic, data }: { event: EarningsEvent; synthetic: boolean; data: CalendarOut }) {
   const streaming = useChatStore((state) => state.streaming);
   return (
     <article className="calendar-event" aria-label={`${event.ticker} earnings on ${dateLabel(event.date)}`}>
@@ -119,12 +120,13 @@ function EarningsCard({ event, synthetic }: { event: EarningsEvent; synthetic: b
           <SourceLink url={event.source_url} label={event.announcement ? "Company date announcement ↗" : "Date provider ↗"} />
           {event.context_source_url && <SourceLink url={event.context_source_url} label="Primary quarter source ↗" />}
         </div>
+        <CalendarResearchAction source={{ kind: "schedule", eventKind: "earnings", event, data }} />
       </div>
     </article>
   );
 }
 
-function EconomicCard({ event, synthetic }: { event: EconomicEvent; synthetic: boolean }) {
+function EconomicCard({ event, synthetic, data }: { event: EconomicEvent; synthetic: boolean; data: CalendarOut }) {
   const watchlist = useAppStore((state) => state.watchlist);
   const streaming = useChatStore((state) => state.streaming);
   const related = event.exposed_tickers.filter((ticker) => watchlist.includes(ticker));
@@ -147,6 +149,7 @@ function EconomicCard({ event, synthetic }: { event: EconomicEvent; synthetic: b
           useEconomicReleaseState.setState({ family: publishedFamily });
           useCalendarView.setState({ economicView: "published" });
         }}>Inspect earlier published readings</button>}<SourceLink url={event.source_url} label="Agency schedule ↗" /></div>
+        <CalendarResearchAction source={{ kind: "schedule", eventKind: "economic", event, data }} />
       </div>
     </article>
   );
@@ -224,9 +227,10 @@ function CalendarSchedule({ data, companyPage }: { data: CalendarOut; companyPag
       {!weeklyCount && <div className="calendar-empty" role="status"><strong>{!schedule.length ? "No events match these filters." : "No events scheduled for this week."}</strong><p>{!schedule.length ? "Try all companies, change the filters, or save an event first." : "Choose another week or jump to the next scheduled week."}</p></div>}
       {/* Live reported results use the independent indexed-exhibit history below; synthetic demo events retain this week view. */}
       <div className="calendar-event-list">
-        {kind === "earnings" ? weeklyEarnings.map((event) => <div id={`calendar-${event.id}`} tabIndex={-1} key={event.id}><EarningsCard event={event} synthetic={data.is_synthetic} /></div>) : weeklyEconomic.map((event) => <div id={`calendar-${event.id}`} tabIndex={-1} key={event.id}><EconomicCard event={event} synthetic={data.is_synthetic} /></div>)}
+        {kind === "earnings" ? weeklyEarnings.map((event) => <div id={`calendar-${event.id}`} tabIndex={-1} key={event.id}><EarningsCard event={event} synthetic={data.is_synthetic} data={data} /></div>) : weeklyEconomic.map((event) => <div id={`calendar-${event.id}`} tabIndex={-1} key={event.id}><EconomicCard event={event} synthetic={data.is_synthetic} data={data} /></div>)}
       </div>
-      <p className="calendar-footnote">Times are in Eastern Time (America/New_York). Saved events stay in this browser; email and push reminders are not connected. Research buttons ask the filing assistant and use your question allowance.</p>
+      {/* Preparation controls only save personal research; allowance applies to explicit filing questions. */}
+      <p className="calendar-footnote">Times are in Eastern Time (America/New_York). Saved events stay in this browser; email and push reminders are not connected. Questions sent to the filing assistant use your question allowance. Saving a preparation does not send a question.</p>
     </>
   );
 }

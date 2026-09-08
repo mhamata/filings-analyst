@@ -6,8 +6,11 @@ import {
   type InvestigationPersistence, type InvestigationSnapshot, type InvestigationVersion,
 } from "./investigationModels";
 import { useResearchStore } from "./store";
+import { CalendarPreparationSection } from "./CalendarPreparationSection";
 
-export const INVESTIGATION_FIELDS: Array<[Exclude<keyof InvestigationContent, "attachments" | "title">, string, string]> = [
+// Structured preparation records have their own editor; treating them as a
+// free-text investigation field would discard source identity and references.
+export const INVESTIGATION_FIELDS: Array<[Exclude<keyof InvestigationContent, "attachments" | "title" | "calendarPreparations">, string, string]> = [
   ["question", "Research question", "What are you trying to understand?"],
   ["workingView", "My conclusion", "Your current view, including what remains uncertain."],
   ["assumptions", "My assumptions", "What needs to be true for your explanation to hold?"],
@@ -88,8 +91,15 @@ export function InvestigationEditor({ draft, persistence, onChange, onAttach, on
     <h4>Attached research <span className="badge">{content.attachments.length}</span></h4>
     <AttachmentPicker ticker={draft.ticker} attachments={content.attachments} onAttach={onAttach} />
     {!content.attachments.length && <p>No research attached yet. You can keep an unanswered question and add evidence as you investigate.</p>}
-    {content.attachments.map((attachment) => <InvestigationAttachment key={attachment.id} attachment={attachment}
-      onRemove={() => onRemove(attachment.id)} onChange={(patch) => onChange({ attachments: content.attachments.map((entry) => entry.id === attachment.id ? { ...entry, ...patch } : entry) })} />)}
+    {content.attachments.map((attachment) => {
+      const referenced = content.calendarPreparations?.some((preparation) => preparation.questions.some((question) => question.priorAttachmentIds.includes(attachment.id) || question.evidenceAttachmentIds.includes(attachment.id)));
+      // A question's linked source must stay readable. Authors can explicitly
+      // revise its links/status first; saved versions keep their original copy.
+      return <div key={attachment.id}><InvestigationAttachment attachment={attachment}
+        onRemove={referenced ? undefined : () => onRemove(attachment.id)} onChange={(patch) => onChange({ attachments: content.attachments.map((entry) => entry.id === attachment.id ? { ...entry, ...patch } : entry) })} />
+        {referenced && <p className="source-note">This attachment is used by a preparation question. Revise that question’s source links before removing it from this draft.</p>}</div>;
+    })}
+    <CalendarPreparationSection content={content} onChange={onChange} />
   </section>;
 }
 
@@ -110,6 +120,7 @@ export function InvestigationDraftInspection({ draft, persistence, onContinue, o
     <h4>Research attached to this draft <span className="badge">{draft.content.attachments.length}</span></h4>
     {!draft.content.attachments.length && <p>No source snapshots were attached to this draft.</p>}
     {draft.content.attachments.map((attachment) => <InvestigationAttachment key={attachment.id} attachment={attachment} />)}
+    <CalendarPreparationSection content={draft.content} />
   </section>;
 }
 
@@ -127,5 +138,6 @@ export function InvestigationVersionView({ version, persistence, onRevise, onExp
     <h4>Research attached to this update <span className="badge">{version.content.attachments.length}</span></h4>
     {!version.content.attachments.length && <p>No source snapshots were attached to this update.</p>}
     {version.content.attachments.map((attachment) => <InvestigationAttachment key={attachment.id} attachment={attachment} />)}
+    <CalendarPreparationSection content={version.content} />
   </section>;
 }

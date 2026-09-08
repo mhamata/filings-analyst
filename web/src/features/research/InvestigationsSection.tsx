@@ -6,6 +6,7 @@ import { downloadInvestigation } from "./investigationExport";
 import { investigationSourceLabel, investigationViews, type InvestigationDraft, type InvestigationView, type InvestigationVersion } from "./investigationModels";
 import { useInvestigationNavigation } from "./investigationNavigation";
 import { useInvestigationStore } from "./investigationStore";
+import { CalendarPreparationSection } from "./CalendarPreparationSection";
 import "./investigations.css";
 
 const sameIds = (left: string[], right: string[]) => [...left].sort().join("\n") === [...right].sort().join("\n");
@@ -14,7 +15,8 @@ function sourceLabel(view: InvestigationView): string {
   const records = [...view.drafts, ...view.versions];
   // A mixed investigation can contain economic and filing sources without
   // any synthetic material. Label the actual attachment kinds explicitly.
-  return investigationSourceLabel({ ...records[0].content, attachments: records.flatMap((record) => record.content.attachments) });
+  return investigationSourceLabel({ ...records[0].content, attachments: records.flatMap((record) => record.content.attachments),
+    calendarPreparations: records.flatMap((record) => record.content.calendarPreparations ?? []) });
 }
 
 function investigationTitle(view: InvestigationView): string {
@@ -36,6 +38,7 @@ function ReviewCurrentUpdates({ draft, heads, onCombine }: {
         <h5>{version.content.title || "Untitled investigation"}</h5>
         <dl className="investigation-record-fields">{INVESTIGATION_FIELDS.map(([field, label]) => <div key={field}><dt>{label}</dt><dd>{version.content[field] || "Not recorded in this update."}</dd></div>)}</dl>
         {version.content.attachments.map((attachment) => <InvestigationAttachment key={attachment.id} attachment={attachment} />)}
+        <CalendarPreparationSection content={version.content} />
       </details>
       <label><input type="checkbox" checked={reviewed.includes(version.id)} onChange={(event) => setReviewed(event.target.checked
         ? [...reviewed, version.id] : reviewed.filter((id) => id !== version.id))} />I reviewed current update {index + 1}</label>

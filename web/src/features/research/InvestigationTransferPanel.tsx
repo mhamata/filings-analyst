@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { investigationSourceLabel, investigationViews, type InvestigationView } from "./investigationModels";
 import { useInvestigationStore } from "./investigationStore";
 import { openInvestigation } from "./investigationNavigation";
+import { CalendarPreparationSection } from "./CalendarPreparationSection";
 import {
   backupRecordMaps, createInvestigationBackup, downloadInvestigationBackup, parseInvestigationBackup, sameInvestigationJson, INVESTIGATION_BACKUP_LIMIT,
   type InvestigationBackup, type InvestigationBackupRecord, type InvestigationRestorePreview, type InvestigationRestoreResult,
@@ -24,6 +25,7 @@ function RecordsReview({ records, onOpen }: { records: InvestigationBackupRecord
         <p>{record.ticker} · {"generation" in record ? `Saved update ${record.generation}` : "Working draft"} · <time dateTime={recordTime(item)}>{recordTime(item)}</time></p>
         <p>Record ID: <code>{record.id}</code><br />Investigation ID: <code>{record.investigationId}</code></p>
         <p>{investigationSourceLabel(record.content)} · {record.content.attachments.length} embedded attachments · {saveLabels[item.persistenceAtExport]}</p>
+        {Boolean(record.content.calendarPreparations?.length) && <p>{record.content.calendarPreparations!.length} calendar preparations · {record.content.calendarPreparations!.reduce((sum, item) => sum + item.questions.length, 0)} prepared questions · {record.content.calendarPreparations!.reduce((sum, item) => sum + item.publications.length, 0)} selected publications</p>}
         <p>Parent updates: {("generation" in record ? record.parentVersionIds : record.baseVersionIds).join(", ") || "None"}</p>
         <details><summary>Question and embedded sources</summary><p className="investigation-transfer-text">{record.content.question || "No question recorded."}</p>
           <p className="investigation-transfer-text">{record.content.workingView || "No conclusion recorded."}</p>
@@ -34,6 +36,7 @@ function RecordsReview({ records, onOpen }: { records: InvestigationBackupRecord
             <p>Attachment ID: <code>{id}</code></p>
           </li>)}</ul>
         </details>
+        {Boolean(record.content.calendarPreparations?.length) && <details><summary>Inspect calendar preparation and review</summary><CalendarPreparationSection content={record.content} /></details>}
         {onOpen && <button type="button" onClick={() => onOpen(item)}>Inspect recovered {item.kind === "draft" ? "draft" : "update"}: {record.id}</button>}
       </li>;
     })}</ul>

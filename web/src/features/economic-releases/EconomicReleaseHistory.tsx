@@ -2,6 +2,7 @@ import { SourceLink } from "../documents/SourceLink";
 import { releasePublication, releaseTime, stageLabel, type ReleaseFamily } from "./models";
 import { EconomicReleaseDetail } from "./EconomicReleaseDetail";
 import { EconomicAttachAction } from "../research/EconomicAttachAction";
+import { CalendarResearchAction } from "../research/CalendarResearchAction";
 import { useEconomicReleases } from "./useEconomicReleases";
 import { useEconomicReleaseState } from "./state";
 import "./economic-releases.css";
@@ -38,7 +39,8 @@ export function EconomicReleaseHistory() {
           {fromPage && <span>Retrieved {releaseTime(release.retrieved_at)}</span>}
           <strong>{release.reference_period_label}</strong><span>{stageLabel(release.estimate_stage)}{release.is_latest_release && !fromPage ? release.publication_basis === "feed_entry" ? " · latest listed entry" : " · latest listed release" : ""}</span>
         </button>;
-      })}</div>{current && <><EconomicReleaseDetail release={current} /><EconomicAttachAction key={current.id} release={current} data={data} /></>}</> : <p className="economic-release-empty" role="status">No verified published readings are available from this source selection.</p>}
+      })}</div>{current && <><EconomicReleaseDetail release={current} /><EconomicAttachAction key={current.id} release={current} data={data} />
+        <CalendarResearchAction key={`preparation-${current.id}`} source={{ kind: "economic", release: current, data }} /></>}</> : <p className="economic-release-empty" role="status">No verified published readings are available from this source selection.</p>}
       <details className="economic-release-provenance economic-coverage-details"><summary>Coverage and source status</summary><p>{data.message}</p><p>{data.coverage_note}</p>{data.availability === "healthy" && data.notes.length > 0 && <ul>{data.notes.map((note) => <li key={note}>{note}</li>)}</ul>}</details>
       <div className="economic-release-footer"><span>Sources checked {releaseTime(data.checked_at)}.{data.more_available ? data.family === "gdp" || data.family === "personal_income" ? " Earlier releases exist beyond this three-page view." : " Earlier releases exist beyond this view." : ""}</span><SourceLink url={data.source_url} /></div>
       </>}
