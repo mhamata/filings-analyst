@@ -33,7 +33,7 @@ def test_a_compact_card_does_not_repeat_the_filing_identity():
     assert first["same_as"] is None and first["heading"] == "Apple Inc. (AAPL) · 10-Q"
     assert compact["heading"] == "Same filing as [1]"
     assert compact["same_as"] == "1"
-    assert compact["meta"] == "Section PII-1A"
+    assert compact["meta"] == "period ended 2025-03-31 · Section PII-1A"
     assert compact["details"] is None and compact["details_label"] is None
     assert "Accession" not in compact["meta"] and "Filed" not in compact["meta"]
     assert compact["n"] == "3"
@@ -199,7 +199,7 @@ def test_the_snippet_falls_back_to_the_excerpt_note():
     (card,) = citations.presented_citations([{"n": 1, "company": "Apple Inc."}])
     assert card["snippet"] == "Excerpt unavailable."
     assert card["url"] is None and card["link_label"] is None
-    assert card["meta"] == "Form unavailable · period ended Not provided"
+    assert card["meta"] == "Form unavailable · Reporting period unavailable"
     assert card["details"] == "Filed Not provided"
 
 

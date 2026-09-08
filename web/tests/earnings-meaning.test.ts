@@ -14,7 +14,7 @@ function sources() {
   const cash = { ...observation("cash", "NetCashProvidedByUsedInOperatingActivities", 235000), derived: true, inputs: ["nine", "six"] };
   const income = { ...observation("parent", "NetIncomeLoss", 59487000), earnings_scope: "parent", earnings_scope_basis: "us_gaap_concept" };
   const ratio = { n: "ratio", ticker: "GOLD", cik: 1591588, value: 235000 / 59487000, unit: "ratio", derived: true,
-    inputs: ["cash", "parent"], evidence_span: { kind: "derived_fact", op: "ratio", earnings_context: context } };
+    inputs: ["cash", "parent"], evidence_span: { kind: "derived_fact", op: "ratio", start_date: "2026-01-01", period_end: "2026-03-31", earnings_context: context } };
   return { nine, six, cash, income, ratio, all: [ratio, cash, income, nine, six] };
 }
 

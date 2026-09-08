@@ -37,7 +37,7 @@ describe("SourceCard", () => {
     const { container } = renderCard("same filing pair", 1);
     expect(container.querySelector("article")?.classList.contains("compact")).toBe(true);
     expect(container.querySelector(".hd")?.textContent).toBe("Same filing as [1]");
-    expect(container.querySelector(".meta")?.textContent).toBe("Section 7: MD&A");
+    expect(container.querySelector(".meta")?.textContent).toBe("period ended 2026-06-30 · Section 7: MD&A");
     expect(screen.queryByText("Filing details")).not.toBeInTheDocument();
   });
 

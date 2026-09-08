@@ -140,7 +140,11 @@ def trust_line(result: dict) -> str:
 def source_meta(identity: dict) -> str:
     """One quiet line: form · period · section (accession and filed date
     move behind a disclosure)."""
-    parts = [identity.get("form") or "", f"period ended {identity['period']}" if identity.get("period") else ""]
+    period = identity.get("period_text")
+    if period is None:
+        # Older direct callers only supplied the already-recorded end label.
+        period = f"period ended {identity['period']}" if identity.get("period") else ""
+    parts = [identity.get("form") or "", period]
     if identity.get("section"):
         parts.append(identity["section"])
     return " · ".join(part for part in parts if part)

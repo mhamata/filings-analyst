@@ -197,13 +197,13 @@ export function cardIdentity(card: PresentationCitation): string {
   return card.same_as ? `${card.company} (${card.ticker}) · ${card.form}` : card.heading;
 }
 
-/** The identity line the clipboard carries: the heading, meta and details
- *  of a full card; the filing, section and accession of a compact one. */
+/** Compact cards still carry their own reporting period when copied away
+ *  from a sibling filing. Older cards without metadata retain their section. */
 export function copyIdentity(card: PresentationCitation): string {
   if (!card.same_as) return [card.heading, card.meta, card.details].filter(Boolean).join(" · ");
-  const section = card.section ? `Section ${card.section}` : "";
+  const metadata = card.meta || (card.section ? `Section ${card.section}` : "");
   const accession = card.accession ? `Accession ${card.accession}` : "";
-  return [cardIdentity(card), section, accession].filter(Boolean).join(" · ");
+  return [cardIdentity(card), metadata, accession].filter(Boolean).join(" · ");
 }
 
 /** What "Copy with citation" puts on the clipboard: the cited words, the

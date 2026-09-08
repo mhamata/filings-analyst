@@ -34,14 +34,28 @@ export function earningsCitationResolver(citations: readonly unknown[]): Earning
 
 interface Examined { record: RecordValue; scope: EarningsScope | null; concepts: Set<string>; complete: boolean; children: Examined[]; context: EarningsContext | null; annotated: boolean }
 
+/** Legacy embedded statement originals omit fields owned by their containing
+ * observation. Read those defaults without changing stored records; an explicit
+ * child field, including null or a source-span field, always takes precedence.
+ * Dates, amounts and attribution are never inherited. */
+function embeddedDefaults(child: unknown, parent: RecordValue): RecordValue {
+  if (!object(child)) return {};
+  const ownSpan = object(child.evidence_span) ? child.evidence_span : {};
+  const parentSpan = object(parent.evidence_span) ? parent.evidence_span : {};
+  return Object.fromEntries(["unit", "ticker", "cik", "taxonomy", "namespace"].flatMap((key) => {
+    const value = parent[key] ?? parentSpan[key];
+    return !Object.hasOwn(child, key) && !Object.hasOwn(ownSpan, key) && present(value) ? [[key, value]] : [];
+  }));
+}
+
 export function earningsMeaning(value: unknown, resolve?: EarningsResolver): EarningsMeaning {
   const warnings = new Set<string>();
   const warn = (detail: string) => warnings.add(`Earnings meaning unverified: ${detail} Original figures and source wording are retained.`);
   let visited = 0;
-  const examine = (input: unknown, ancestors: Set<object>, depth: number): Examined => {
+  const examine = (input: unknown, ancestors: Set<object>, depth: number, defaults: RecordValue = {}): Examined => {
     const empty = (record: RecordValue = {}): Examined => ({ record, scope: "unknown", concepts: new Set(), complete: false, children: [], context: null, annotated: false });
     if (!object(input) || depth > 24 || ++visited > 512 || ancestors.has(input)) { warn("The source inputs are missing, cyclic or too large."); return empty(); }
-    let record = input;
+    let record = Object.keys(defaults).length ? { ...defaults, ...input } : input;
     // Metric points and financial cells refer to their own citation. Check
     // both representations instead of letting the display point overwrite it.
     if (!present(input.n) && typeof input.evidence_id === "string" && resolve) {
@@ -85,15 +99,34 @@ export function earningsMeaning(value: unknown, resolve?: EarningsResolver): Ear
     const embedded = Array.isArray(record.derivation_sources) ? record.derivation_sources : [];
     const derived = record.derived === true || span.kind === "derived_fact" || ids.length > 0 || embedded.length > 0;
     const next = new Set(ancestors).add(input);
-    const children = ids.length ? ids.map((id) => examine(resolve?.(id), next, depth + 1)) : embedded.map((child) => examine(child, next, depth + 1));
+    const children = ids.length ? ids.map((id) => examine(resolve?.(id), next, depth + 1))
+      : embedded.map((child) => examine(child, next, depth + 1, embeddedDefaults(child, record)));
     if (derived && !children.length) { invalid = true; if (annotated || concepts[concept]) warn("The complete original inputs are unavailable."); }
-    for (const child of children) for (const key of ["ticker", "cik"]) if (present(record[key]) && present(child.record[key]) && record[key] !== child.record[key]) { invalid = true; warn("A formula input belongs to a different company."); }
+    for (const child of children) for (const key of ["ticker", "cik"]) {
+      const childSpan = object(child.record.evidence_span) ? child.record.evidence_span : {};
+      const owner = record[key] ?? span[key], childOwner = child.record[key] ?? childSpan[key];
+      if (present(owner) && present(childOwner) && owner !== childOwner) { invalid = true; warn("A formula input belongs to a different company."); }
+    }
     const terminalConcepts = derived ? new Set(children.flatMap((child) => [...child.concepts])) : new Set(concept ? [concept] : []);
     const childScopes = new Set(children.map((child) => child.scope));
     let scope: EarningsScope | null = concepts[concept] ?? null;
     if (derived) {
       const known = new Set([...childScopes, ...(scope ? [scope] : [])].filter((s) => s && s !== "unknown" && s !== "mixed"));
       scope = known.size > 1 || childScopes.has("mixed") ? "mixed" : children.length && children.every((child) => child.scope && child.scope !== "unknown") && known.size === 1 ? [...known][0]! : scope ? "unknown" : null;
+    }
+    // A sum's own dates must follow its selected normalized observations.
+    // Checking only a ratio and numerator against each other would accept
+    // coherently relabelled dates over an unchanged four-quarter source graph.
+    // A derived Q4 keeps its own interval here, not its annual leaf's start.
+    if (derived && field("op") === "sum" && scope && scope !== "unknown" && scope !== "mixed") {
+      const intervals = children.map((child) => period(child.record));
+      const window = period(record);
+      const consecutive = intervals.length >= 2 && intervals.every((interval, index) =>
+        exactDate(interval.start) && exactDate(interval.end) && interval.start <= interval.end
+        && (index === 0 || Date.parse(String(intervals[index - 1].end)) + 86_400_000 === Date.parse(interval.start)));
+      if (!consecutive || window.start !== intervals[0]?.start || window.end !== intervals.at(-1)?.end) {
+        invalid = true; warn("The summed earnings period does not match its complete chronological source intervals.");
+      }
     }
     const complete = !invalid && (!derived || children.length >= 2 && children.every((child) => child.complete));
     if (present(claim) && claim !== scope || present(basis) && basis !== (scope === "mixed" ? "mixed_inputs" : !scope || scope === "unknown" ? "unknown" : derived ? "same_scope_inputs" : "us_gaap_concept")) { invalid = true; warn("Recorded attribution does not match the original concept or every formula input."); }
@@ -117,21 +150,24 @@ export function earningsMeaning(value: unknown, resolve?: EarningsResolver): Ear
     const other = result.children[context.role === "numerator" ? 1 : 0];
     const span = object(result.record.evidence_span) ? result.record.evidence_span : {};
     const targetPeriod = target ? period(target.record) : { start: null, end: null }, otherPeriod = other ? period(other.record) : { start: null, end: null };
+    const rootPeriod = period(result.record);
+    const sameRootPeriod = exactDate(rootPeriod.start) && exactDate(rootPeriod.end) && same(rootPeriod, targetPeriod);
     const matchedPeriods = exactDate(targetPeriod.start) && exactDate(targetPeriod.end) && targetPeriod.start <= targetPeriod.end && same(targetPeriod, otherPeriod);
     // ROE uses a duration earnings numerator and two dated equity balances.
     // Equal units alone cannot establish either equity ownership or its window.
     const equityConcepts: Record<string, EarningsScope> = { StockholdersEquity: "parent", StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest: "consolidated", CommonStockholdersEquity: "common_stockholders" };
     const equity = result.children.slice(1), op = result.record.op ?? span.op;
     const datedEquity = op === "ratio_to_avg" && context.role === "numerator" && result.children.length === 3
-      && exactDate(targetPeriod.start) && exactDate(targetPeriod.end)
-      && equity.every((entry) => entry.complete && entry.concepts.size === 1 && equityConcepts[[...entry.concepts][0]] === context.scope
+      && sameRootPeriod && exactDate(targetPeriod.start) && exactDate(targetPeriod.end)
+      && equity.every((entry) => entry.complete && (!present(period(entry.record).start) || period(entry.record).start === "")
+        && entry.concepts.size === 1 && equityConcepts[[...entry.concepts][0]] === context.scope
         && (entry.record.unit ?? (object(entry.record.evidence_span) ? entry.record.evidence_span.unit : undefined)) === "USD"
         && typeof entry.record.value === "number" && Number.isFinite(entry.record.value))
       && period(equity[0].record).end === targetPeriod.end
       && exactDate(period(equity[1].record).end)
       && Date.parse(String(period(equity[1].record).end)) + 86_400_000 === Date.parse(targetPeriod.start)
       && Number(equity[0].record.value) / 2 + Number(equity[1].record.value) / 2 > 0;
-    const orderedRatio = op === "ratio" && result.children.length === 2 && matchedPeriods;
+    const orderedRatio = op === "ratio" && result.children.length === 2 && sameRootPeriod && matchedPeriods;
     if (!result.complete || !(orderedRatio || datedEquity) || !target?.complete || target.scope !== context.scope || context.scope === "unknown" || context.scope === "mixed") warn("The ratio qualification cannot be established from its complete ordered source inputs and matching periods.");
     else {
       contextNote = `Recorded ratio qualification: ${context.note}`;

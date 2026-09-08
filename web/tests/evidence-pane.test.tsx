@@ -179,7 +179,7 @@ describe("evidence copy", () => {
   it("spells the filing out for a compact card on the clipboard, with its section and accession", () => {
     const cards = passages().presentation?.citations ?? [];
     expect(copyIdentity(cards[0])).toBe("Robinhood Markets, Inc. (HOOD) · 10-Q · 10-Q · period ended 2026-06-30 · 1A: Risk Factors · Filed 2026-08-05 · Accession 0001783879-26-000041");
-    expect(copyIdentity(cards[1])).toBe("Robinhood Markets, Inc. (HOOD) · 10-Q · Section 7: MD&A · Accession 0001783879-26-000041");
+    expect(copyIdentity(cards[1])).toBe("Robinhood Markets, Inc. (HOOD) · 10-Q · period ended 2026-06-30 · Section 7: MD&A · Accession 0001783879-26-000041");
   });
 });
 
@@ -272,7 +272,7 @@ describe("evidence pane", () => {
     const pane = screen.getByTestId("evidence");
     // The compact card reads "Same filing as [1]" beside its sibling; alone in the pane the filing is spelled out.
     expect(within(pane).getByText("Robinhood Markets, Inc. (HOOD) · 10-Q")).toHaveClass("doc");
-    expect(within(pane).getByText("Section 7: MD&A")).toHaveClass("doctitle");
+    expect(within(pane).getByText("period ended 2026-06-30 · Section 7: MD&A")).toHaveClass("doctitle");
     expect(within(pane).getByText("0001783879-26-000041", { selector: ".acc" })).toBeInTheDocument();
     expect(pane.querySelector(".excerpt mark.hl")).toHaveTextContent("Transaction-based revenues increased in the quarter.");
     expect(pane.querySelector(".binding")).toHaveTextContent("Sentence in 7: MD&A of the 10-Q for 2026-06-30");
@@ -337,7 +337,7 @@ describe("evidence pane", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy with citation" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
     expect(writeText.mock.calls[1][0]).toContain(
-      "“Transaction-based revenues increased in the quarter.” [2] Robinhood Markets, Inc. (HOOD) · 10-Q · Section 7: MD&A · Accession 0001783879-26-000041",
+      "“Transaction-based revenues increased in the quarter.” [2] Robinhood Markets, Inc. (HOOD) · 10-Q · period ended 2026-06-30 · Section 7: MD&A · Accession 0001783879-26-000041",
     );
     Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
     fireEvent.click(screen.getByRole("button", { name: "Copy with citation" }));
