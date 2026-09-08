@@ -742,3 +742,53 @@ Ambiguous duplicate decoded JSON keys are rejected in native investigation recor
 as well as recovery files, with original stored bytes retained. Abbreviated demo
 economic schedule labels may identify synthetic publication families only; they
 do not expand official publisher matching or verify an event relationship.
+
+## September 8, 2026 — exact original economic source retention
+
+The existing bounded economic readers retain their exact HTTP response body
+after transport decoding. They preserve original byte-order marks and encodings;
+decoded text is not re-encoded and called an original. Older text-only inputs
+remain without captured bytes. Existing parser fingerprints, financial values,
+periods, revisions and missing structured hashes retain their meanings. A parsed
+text fingerprint can differ from a body fingerprint, and some older parsers keep
+their source digest in notes rather than in `source_sha256`.
+
+Newly returned releases add optional `original_sources` metadata. Its explicit
+requirements identify the primary document and every separately sourced displayed
+comparison by original URL, role and reading dependency paths. A capture belongs
+to the displayed release but retains its own input's clock, original header,
+body hash/length, parser identity and extracted-view hash. FOMC's prior statement
+is a distinct comparison input. Captured feeds remain complete feed responses,
+not their linked release pages; the FOMC selection calendar is not a publication.
+Existing saved snapshots are neither migrated nor supplemented from current URLs.
+
+Each canonical immutable manifest has its own SHA-256 identity. Bodies and inert
+views are deduplicated in a separate SQLite archive beneath the configured cache
+directory (`economic-originals-v1.sqlite3`). A transaction reserves writer access
+before checking the 250,000,000-byte retained-payload and 5,000-capture limits.
+These are payload/count limits, not a maximum physical database-file size. No
+automatic eviction removes retained originals. The original download/extraction
+limits remain unchanged; PDF worker output adds only the bounded base64 allowance.
+
+Archive failure does not turn verified readings into a publisher outage or permit
+fallback to a different publication. Retained, partial and unavailable statuses
+describe only the required original-file set. Complete capture commits are atomic;
+retrieval verifies manifest, body, view and ownership identities. Normal reads
+require no write access. An explicit SQLite rollback-required error permits one
+bounded existing-file recovery attempt after an interrupted writer, without a
+new capture or source fetch. Missing archives are never created by reads.
+
+The exact-source API accepts capture IDs, never caller-supplied URLs or paths.
+It serves verified metadata and inert page/text views separately from exact
+original downloads. HTML originals download as non-executable attachments with
+`nosniff` and a restrictive response policy. Text renditions do not claim to
+reproduce all original layout, images or table geometry. Missing/inconsistent
+stored data is reported instead of replaced by a current publisher response.
+
+Checkpoint 32 establishes the local reader/archive/API foundation. Browser-local
+original saving, explicit reference validation, offline viewing and portable
+asset recovery remain under the [source-preservation contract](SOURCE-PRESERVATION-CONTRACT.md)
+and [workflow proposal](SOURCE-PRESERVATION-WORKFLOW.md); they are not yet accepted
+client capabilities. This does not establish server disaster recovery, account
+synchronization, shared access, authenticated imported authorship, redistribution
+rights, institutional retention or deployment.

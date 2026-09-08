@@ -2712,144 +2712,6 @@ restarted. The browser handoff is on Microsoft history. No provider purchase,
 new ingestion, paid model call, external notification or deployment ran.
 Pre-existing `docs/handoff-full/` and `tmp/` remain outside product commits.
 
-## Checkpoint 31 — September 8, 2026: calendar preparation through publication review
-
-**Outcome and status.** The bounded personal research cycle for both calendars is
-implemented and verified locally. Clients can retain an original schedule, prepare
-individually identified questions, select prior evidence, explicitly associate a
-publication and record what each question resolves or leaves open. Earlier views
-remain inspectable through local search, exact export and complete recovery. This
-is a frontend workflow using existing source contracts, not new source coverage,
-automatic event matching, background monitoring or deployment. The continuing
-goal remains active; completing this slice does not complete the product mandate.
-
-The previous goal work made verified progress through checkpoint 30 recovery;
-the intervening user request also produced the committed fifteen-item completion
-checklist (`4382e19`). The user now requires an interactive checklist with dated
-work and evidence per item and deliberate movement to independent work when an
-issue stops producing new evidence. The progress record and generated checklist
-carry those requirements; `AGENTS.md` preserves the ongoing update policy.
-
-**Client task and implementation.** Before this slice, calendar bookmarks retained
-IDs and clients had to reconstruct the schedule, questions and publication review
-in free text. The new explicit destination picker selects a company, investigation,
-exact draft or saved update, and preparation. Earnings stay with their issuer;
-economic research companies stay separate from their publishers. A complete
-prospective record is validated before creation or resumption, so rejected source
-content does not leave an empty investigation. A changed destination must be
-reviewed again before the source is added.
-
-The original event and non-event response provenance are retained intact. A later
-schedule observation has its own captured source, date and client explanation.
-Missing rows cannot imply cancellation or overwrite an earlier expected window.
-Questions retain identity, expectations, prior evidence, later review evidence,
-publication references, assessment and unresolved work. Addressed questions require
-question text, review text and a retained source link; partial assessments also
-require an unresolved item. These assessments are personal judgment. Every link
-must resolve within its own record; referenced attachments cannot disappear
-without revising the question. Notes remain editable separately from fixed source
-identities and selection timestamps. Earlier immutable updates stay unchanged.
-
-Reported earnings snapshots preserve issuer, accession, document, passage,
-original excerpt, fiscal wording, release/filing date distinctions and complete
-response provenance. Economic publications retain their existing complete returned
-snapshot, including units, revision distinctions and unknown publication clocks.
-Every event-publication relationship is a labelled client association. Same issuer,
-family or nearby date does not prove correspondence. Wrong issuer or known wrong
-family is rejected; unsupported families can keep questions and separately
-selected research without inventing a match. FOMC minutes do not become decisions.
-
-Conditional schema 3 is used exactly when calendar preparations are present.
-Schemas 1 and 2 retain their prior bytes and semantics, and ordinary new research
-without the property remains schema 2. Search, immutable update inspection,
-concurrent-head review, backup preview and recovery all expose retained calendar
-content. Limits are twelve preparations, forty questions per preparation, thirty-two
-publications and twenty-four schedule observations, with visible text limits and
-the existing whole-record and transfer bounds. Capture validates the complete JSON
-tree before reading fields; duplicate decoded keys in native records are treated
-as ambiguous without deleting stored bytes.
-
-**Verification.** All **1,660 interface tests across 93 files** pass, including
-153 new tests: seventy source-boundary checks, fifteen core checks, seventeen UI
-checks and fifty-one independent acceptance checks. The production build and
-types pass. All **83 browser scenarios pass on their first attempts in the final
-full run** (1.3 minutes). Four new journeys cover confirmed earnings, estimated
-earnings with a later schedule observation, producer prices and Michigan sentiment.
-Each retains two questions and prior evidence, associates and reviews a publication,
-removes current source rows/library entries, exports exact original and later
-versions, backs up/restores isolated browser storage and continues the research.
-The earnings journey opens the original retained accession/document/passage; the
-economic journeys preserve the complete selected vintage. Private preparation text
-does not enter requests and no hidden question is sent.
-
-The first targeted run failed all four journeys and their configured retries on
-two test-display assumptions after their source/recovery comparisons passed:
-structured financial facts display a value/unit table rather than their optional
-prose snippet, and an expanded calendar publication directly displays its economic
-snapshot without a generic attachment's additional summary. Correcting those
-assertions changed no product behavior or full-source equality checks. The separate
-corrected targeted run passed all four first attempts in 17.8 seconds. Original
-failure logs/traces are retained, distinct from corrected and final run artifacts.
-
-The final-core offline replay retains original captured MSFT and AAPL earnings
-exhibits and PPI, Michigan and employment publications through five investigations,
-ten immutable updates and five drafts. All fifteen records restore unchanged;
-original event/question identities, source fields, exact search/export and input
-hashes survive. Thirty-two grouped checks pass, plus an independent thirty-two
-grouped artifact audit across twenty-six files. A separate source-boundary replay
-accepts all eighteen original indexed earnings records and twenty-five original
-demo schedule rows. Synthetic preparation scenarios remain labelled; actual
-publications can predate their illustrative schedules. This proves preservation,
-not historical advance preparation or verified event matching.
-
-Root inspected desktop and 390-pixel phone captures for readable publication
-identity, date basis and economic readings. Phone document-width overflow checks
-pass. Existing local preview `127.0.0.1:8535` serves the exact current index and
-referenced asset bytes. Current assets are `index-D8GnUhb-.js` and
-`index-LAPZkV3E.css`; no API/source query was needed for that static verification.
-
-**Evidence and commits.** Acceptance artifacts are in
-`/tmp/calendar-preparation-stage31-acceptance/`, including the predefined baseline,
-`ACCEPTANCE.md`, `acceptance-manifest.json`, `independent-artifact-audit.json`,
-`actual-publications-report.json`, original/recovered complete backups and ten
-versioned Markdown/JSON export pairs. Input captures remain unchanged at
-`/tmp/earnings-pages-stage24-20260907/reported-live.json`,
-`/tmp/earnings-pages-stage24-20260907/demo-selected.json` and
-`/tmp/economic-investigations-stage29-acceptance/captured-actual-responses.json`.
-Final logs are `/tmp/goal-stage31-ui-tests-final.log`,
-`/tmp/goal-stage31-build-final-transcript.txt` (captured UI-agent build session
-81079, exit 0), `/tmp/goal-stage31-browser-final.log`,
-`/tmp/goal-stage31-actual-publications-final.log` and
-`/tmp/goal-stage31-preview-validation.json`. Browser artifacts use
-`/tmp/calendar-preparation-stage31-full-browser`; the earlier targeted and corrected
-targeted folders remain separate. Screenshots are
-`/tmp/calendar-preparation-stage31-recovered-desktop-20260908.png` and
-`/tmp/calendar-preparation-stage31-recovered-phone-20260908.png`.
-
-Product/test commits are `fcbd47b` (original calendar/publication snapshots),
-`3e2a043` (preparation, review and persistence), `8ce91c0` (connected interface) and
-`68bf90b` (independent continuity acceptance). No backend/package checks were rerun
-or represented as a new package. No ingestion, paid model/provider action, external
-notification, database mutation or deployment ran. Pre-existing untracked
-`docs/handoff-full/` and `tmp/` remain outside commits.
-
-**Next work and remaining limits.** Next is complete original economic publication
-preservation and reopening, including portable recovery. Current snapshots contain
-returned readings/excerpts, not complete mutable publisher-document archives. The
-read-only recommendation and alternatives are documented in
-`/tmp/goal-stage31-next-workflow-audit.md`. Define source retention, safe rendering
-and a bounded portable-asset contract before implementing this next workflow;
-do not silently enlarge localStorage or substitute current content for an earlier
-source. In parallel, an independently assigned source/task inventory is preparing
-the company and historical benchmark coverage matrix. Its findings require their
-own inspected evidence before being claimed as completed coverage.
-
-The full prototype, remaining company/source/history gaps, reusable professional
-deliverables, permissions and review, persistent monitoring and organizational
-work remain within scope. Real-client studies, the 100-task/20-issuer benchmark,
-90% correct-and-useful target in every audience, 50% efficiency target and dated
-competitive comparison remain unachieved. No broad superiority claim is supported.
-
 ### Twenty-eighth continuation checkpoint — September 7, 2026
 
 **Implemented and verified locally; not deployed.** The client outcome is to keep
@@ -3212,3 +3074,296 @@ source, collaboration, monitoring and evaluation goals.
 Local preview `127.0.0.1:8535` remains available with the current build. No provider
 purchase, ingestion, paid model call, external notification or deployment ran.
 Pre-existing `docs/handoff-full/` and `tmp/` remain outside product commits.
+
+### Thirty-first continuation checkpoint — September 8, 2026
+
+**Outcome and status.** The bounded personal research cycle for both calendars is
+implemented and verified locally. Clients can retain an original schedule, prepare
+individually identified questions, select prior evidence, explicitly associate a
+publication and record what each question resolves or leaves open. Earlier views
+remain inspectable through local search, exact export and complete recovery. This
+is a frontend workflow using existing source contracts, not new source coverage,
+automatic event matching, background monitoring or deployment. The continuing
+goal remains active; completing this slice does not complete the product mandate.
+
+The previous goal work made verified progress through checkpoint 30 recovery;
+the intervening user request also produced the committed fifteen-item completion
+checklist (`4382e19`). The user now requires an interactive checklist with dated
+work and evidence per item and deliberate movement to independent work when an
+issue stops producing new evidence. The progress record and generated checklist
+carry those requirements; `AGENTS.md` preserves the ongoing update policy.
+
+**Client task and implementation.** Before this slice, calendar bookmarks retained
+IDs and clients had to reconstruct the schedule, questions and publication review
+in free text. The new explicit destination picker selects a company, investigation,
+exact draft or saved update, and preparation. Earnings stay with their issuer;
+economic research companies stay separate from their publishers. A complete
+prospective record is validated before creation or resumption, so rejected source
+content does not leave an empty investigation. A changed destination must be
+reviewed again before the source is added.
+
+The original event and non-event response provenance are retained intact. A later
+schedule observation has its own captured source, date and client explanation.
+Missing rows cannot imply cancellation or overwrite an earlier expected window.
+Questions retain identity, expectations, prior evidence, later review evidence,
+publication references, assessment and unresolved work. Addressed questions require
+question text, review text and a retained source link; partial assessments also
+require an unresolved item. These assessments are personal judgment. Every link
+must resolve within its own record; referenced attachments cannot disappear
+without revising the question. Notes remain editable separately from fixed source
+identities and selection timestamps. Earlier immutable updates stay unchanged.
+
+Reported earnings snapshots preserve issuer, accession, document, passage,
+original excerpt, fiscal wording, release/filing date distinctions and complete
+response provenance. Economic publications retain their existing complete returned
+snapshot, including units, revision distinctions and unknown publication clocks.
+Every event-publication relationship is a labelled client association. Same issuer,
+family or nearby date does not prove correspondence. Wrong issuer or known wrong
+family is rejected; unsupported families can keep questions and separately
+selected research without inventing a match. FOMC minutes do not become decisions.
+
+Conditional schema 3 is used exactly when calendar preparations are present.
+Schemas 1 and 2 retain their prior bytes and semantics, and ordinary new research
+without the property remains schema 2. Search, immutable update inspection,
+concurrent-head review, backup preview and recovery all expose retained calendar
+content. Limits are twelve preparations, forty questions per preparation, thirty-two
+publications and twenty-four schedule observations, with visible text limits and
+the existing whole-record and transfer bounds. Capture validates the complete JSON
+tree before reading fields; duplicate decoded keys in native records are treated
+as ambiguous without deleting stored bytes.
+
+**Verification.** All **1,660 interface tests across 93 files** pass, including
+153 new tests: seventy source-boundary checks, fifteen core checks, seventeen UI
+checks and fifty-one independent acceptance checks. The production build and
+types pass. All **83 browser scenarios pass on their first attempts in the final
+full run** (1.3 minutes). Four new journeys cover confirmed earnings, estimated
+earnings with a later schedule observation, producer prices and Michigan sentiment.
+Each retains two questions and prior evidence, associates and reviews a publication,
+removes current source rows/library entries, exports exact original and later
+versions, backs up/restores isolated browser storage and continues the research.
+The earnings journey opens the original retained accession/document/passage; the
+economic journeys preserve the complete selected vintage. Private preparation text
+does not enter requests and no hidden question is sent.
+
+The first targeted run failed all four journeys and their configured retries on
+two test-display assumptions after their source/recovery comparisons passed:
+structured financial facts display a value/unit table rather than their optional
+prose snippet, and an expanded calendar publication directly displays its economic
+snapshot without a generic attachment's additional summary. Correcting those
+assertions changed no product behavior or full-source equality checks. The separate
+corrected targeted run passed all four first attempts in 17.8 seconds. Original
+failure logs/traces are retained, distinct from corrected and final run artifacts.
+
+The final-core offline replay retains original captured MSFT and AAPL earnings
+exhibits and PPI, Michigan and employment publications through five investigations,
+ten immutable updates and five drafts. All fifteen records restore unchanged;
+original event/question identities, source fields, exact search/export and input
+hashes survive. Thirty-two grouped checks pass, plus an independent thirty-two
+grouped artifact audit across twenty-six files. A separate source-boundary replay
+accepts all eighteen original indexed earnings records and twenty-five original
+demo schedule rows. Synthetic preparation scenarios remain labelled; actual
+publications can predate their illustrative schedules. This proves preservation,
+not historical advance preparation or verified event matching.
+
+Root inspected desktop and 390-pixel phone captures for readable publication
+identity, date basis and economic readings. Phone document-width overflow checks
+pass. Existing local preview `127.0.0.1:8535` serves the exact current index and
+referenced asset bytes. Current assets are `index-D8GnUhb-.js` and
+`index-LAPZkV3E.css`; no API/source query was needed for that static verification.
+
+**Evidence and commits.** Acceptance artifacts are in
+`/tmp/calendar-preparation-stage31-acceptance/`, including the predefined baseline,
+`ACCEPTANCE.md`, `acceptance-manifest.json`, `independent-artifact-audit.json`,
+`actual-publications-report.json`, original/recovered complete backups and ten
+versioned Markdown/JSON export pairs. Input captures remain unchanged at
+`/tmp/earnings-pages-stage24-20260907/reported-live.json`,
+`/tmp/earnings-pages-stage24-20260907/demo-selected.json` and
+`/tmp/economic-investigations-stage29-acceptance/captured-actual-responses.json`.
+Final logs are `/tmp/goal-stage31-ui-tests-final.log`,
+`/tmp/goal-stage31-build-final-transcript.txt` (captured UI-agent build session
+81079, exit 0), `/tmp/goal-stage31-browser-final.log`,
+`/tmp/goal-stage31-actual-publications-final.log` and
+`/tmp/goal-stage31-preview-validation.json`. Browser artifacts use
+`/tmp/calendar-preparation-stage31-full-browser`; the earlier targeted and corrected
+targeted folders remain separate. Screenshots are
+`/tmp/calendar-preparation-stage31-recovered-desktop-20260908.png` and
+`/tmp/calendar-preparation-stage31-recovered-phone-20260908.png`.
+
+Product/test commits are `fcbd47b` (original calendar/publication snapshots),
+`3e2a043` (preparation, review and persistence), `8ce91c0` (connected interface) and
+`68bf90b` (independent continuity acceptance). No backend/package checks were rerun
+or represented as a new package. No ingestion, paid model/provider action, external
+notification, database mutation or deployment ran. Pre-existing untracked
+`docs/handoff-full/` and `tmp/` remain outside commits.
+
+**Next work and remaining limits.** Next is complete original economic publication
+preservation and reopening, including portable recovery. Current snapshots contain
+returned readings/excerpts, not complete mutable publisher-document archives. The
+read-only recommendation and alternatives are documented in
+`/tmp/goal-stage31-next-workflow-audit.md`. Define source retention, safe rendering
+and a bounded portable-asset contract before implementing this next workflow;
+do not silently enlarge localStorage or substitute current content for an earlier
+source. In parallel, an independently assigned source/task inventory is preparing
+the company and historical benchmark coverage matrix. Its findings require their
+own inspected evidence before being claimed as completed coverage.
+
+The full prototype, remaining company/source/history gaps, reusable professional
+deliverables, permissions and review, persistent monitoring and organizational
+work remain within scope. Real-client studies, the 100-task/20-issuer benchmark,
+90% correct-and-useful target in every audience, 50% efficiency target and dated
+competitive comparison remain unachieved. No broad superiority claim is supported.
+
+### Thirty-second continuation checkpoint — September 8, 2026
+
+**Outcome and status.** The original economic source reader/archive/API foundation
+is implemented and verified locally. Exact publication bytes can survive a mutable
+publisher URL, process restart, simultaneous writers and an interrupted archive
+write. Readings retain separate primary and comparison source identities. This is
+the backend foundation for checklist item 2; browser-local original saving, source
+viewing and portable-original recovery remain unfinished. The full goal is active.
+
+The preceding link-only response verified the checklist server and answered the
+user but made no product implementation progress. This continuation resumed the
+next safe work without a blocker: source retention, independent acceptance and the
+durable progress/benchmark records. Checkpoint 31 has also been moved after 30 to
+restore chronological order without dropping its original evidence.
+
+**Visible progress and independent work.** The interactive checklist now has one
+authoritative status/activity source in `docs/goal-progress.json`, a generated
+Markdown checklist, an inline view and the user's linked browser page. It preserves
+all fifteen requirements, separate verified milestones, full dated activity,
+evidence, next actions and dependencies. Whole-item completion requires its full
+acceptance evidence. `AGENTS.md` records the user's requirement to update this
+board and, after two attempts without new evidence, record the obstacle and next
+experiment while advancing independent work. The local browser page is
+`http://127.0.0.1:8536/filings-analyst-checklist.html`; it requires refresh for the
+latest recorded state and is not a deployed public site.
+
+Independent board QA passed all fifteen items, native pointer/keyboard expansion,
+disabled evidence-based checks and all thirty stubbed inline follow-up controls.
+320/360/736-pixel light/dark layouts fit without overflow. Two findings were fixed:
+padded evidence paths caused two pixels of narrow-screen overflow, and follow-up
+prompts omitted the selected item's current status. The standalone page omits
+Codex-only controls. No actual follow-up messages or external requests were sent
+by the QA harness. Root inspected the corrected narrow screenshot. Evidence is in
+`/tmp/goal-progress-stage32-qa/`; the renderer's consistency check also passes.
+
+The independently assembled benchmark inventory is committed in
+`docs/research-benchmark/BASELINE-INVENTORY-2026-09-08.{md,json}`. Root verified all
+69 referenced file hashes. Existing golden data has 165 records across twelve
+declared ticker labels and no audience labels; it is not the required client
+benchmark. Sparse period observations and dated, differing result populations do
+not establish a current acceptance score. The prospective matrix has 100 distinct
+planned tasks across twenty nominated issuers: thirty individual, forty
+institutional and thirty advisor tasks. Exact legal issuer identities, complete
+source packs, answerability, independent usefulness grades and matched timing are
+still unfilled. This advances the inventory/planning milestones in items 3 and 13,
+without closing either requirement or rewriting old benchmark outcomes.
+
+**Source implementation.** Six shared official PDF sources, DOL claims, BEA HTML,
+Michigan HTML, FOMC statements and CPI/employment feeds retain exact response-body
+bytes and original content-type metadata. Legacy text-only documents keep absent
+bytes. Real PDF workers return canonical bounded base64; parent validation checks
+source identity, body/hash/input equality, type, clocks and bounds. No existing
+financial parser/calculation body changed. Structured hashes that were previously
+absent remain absent, and decoded-text fingerprints retain their original meaning.
+
+`original_sources` describes required URL/role/reading dependency paths and a
+retained/partial/unavailable set of immutable captures. Each capture binds the
+displayed release to its original bytes and inert extracted view. FOMC's prior
+comparison keeps its separate statement URL, body and clock; the selection calendar
+is not an archived publication. A feed original is the complete feed, not its
+linked full release. No preservation failure permits a different source fallback
+or discards already verified financial readings.
+
+The separate local SQLite archive verifies canonical manifests, deduplicated
+bodies/views and complete capture identities on read. Writer transactions check
+the 250,000,000-byte payload and 5,000-capture limits before inserting all objects.
+No automatic eviction or new source fetch occurs. These limits exclude physical
+database overhead. Existing reader bounds remain unchanged. Healthy reads use a
+read-only connection; a specific SQLite hot-journal error permits one bounded
+existing-file rollback recovery before reading the same immutable identity.
+
+The API's exact-ID source endpoints serve verified metadata/inert views and exact
+attachment downloads. Missing or corrupted data stays unavailable, never replaced
+by a mutable URL response. HTML downloads use an inert response policy and
+`nosniff`; extracted text does not claim original visual layout. OpenAPI types
+were regenerated, including the binary download response, and TypeScript checking
+passes. No browser product interface or portable-backup format changed here.
+
+**Verification and repaired findings.** The final economic regression command
+`CACHE_DIR=/tmp/goal-stage32-economic-verified-cache .venv/bin/python -m pytest -q tests/api/test_economic*.py`
+passed **1,606 tests in 11.45 seconds**. The reader subset passed 194 checks,
+including twenty-two independent cases; the archive unit file passed ninety-four;
+retention service/API acceptance passed sixty-three; independent archive acceptance
+passed eight. These are overlapping subsets of the final economic suite, not
+additional aggregate totals. Tests use isolated source archives, supplied bytes
+and local transport substitutes. They establish neither financial-database recovery
+nor deployment. Full backend, product browser, production build and package/Docker
+checks were not rerun or represented as new evidence for this backend-only slice.
+
+Three material issues were corrected before acceptance. First, a downloaded PDF
+worker response could erase a content type its downloader required; the parent now
+distinguishes offline absence from missing download metadata. Second, the initial
+retention guard rejected valid older parser outputs whose structured hash is absent;
+it now preserves the absent field while independently verifying the original body.
+Third, an abruptly killed SQLite writer left a hot rollback journal that read-only
+reopening could not recover. The new recovery path passes a real child-process
+exit test with spilled, uncommitted pages and reads the earlier committed capture
+as its first subsequent operation. Four spawned process writers also respect one
+shared two-capture limit and preserve deduplicated content. Altered source/view
+identities, ambiguous JSON, quotas, missing files and unsafe downloads are covered.
+
+The initial broad economic run passed 1,528 before the final integration cases.
+A later run containing the new crash regression failed that one case with 1,605
+passing; its output is retained separately. The final correction passed all 1,606.
+Independent reader/recovery reports retain their earlier failures and corrected
+results. Generated PPI fixture typography could not reproduce its exact footnote;
+the successful PPI worker/parser/archive check instead used its original retained
+PDF in the actual-body replay, without weakening the source parser.
+
+**Actual retained-source replay.** All thirteen cases passed with fourteen releases
+and forty readings across all eleven supported families. Seven original PDFs ran
+through the real bounded offline workers; full retained Michigan/BEA/FOMC HTML and
+both feeds used their original bytes. Fourteen distinct bodies/views and fifteen
+capture manifests use 6,272,318 retained payload bytes. A fresh process reopened
+and downloaded all fifteen captures exactly through the actual archive/API code.
+All financial fields matched before/after outside `original_sources`; all fifteen
+input files and thirty-two source-module hashes remained unchanged. Root independently
+rechecked those forty-seven file hashes. No HTTP request occurred.
+
+Metadata is dated honestly: original response metadata was reused only when its
+receipt matched body hash, size and URL. A `checked_at` clock was not relabelled as
+completed retrieval. All three retained FOMC HTML hashes differ from the later
+service-response hashes, so only its URL labels were reused; its clocks/headers
+were not borrowed. These are retained-input replay observations, not new live
+coverage or historical event preparation. The final run is
+`/tmp/source-preservation-stage32-replay/run-20260908T045814224663Z/`, with readable
+`REPORT.md`, detailed `latest-report.json`, original/new financial snapshots,
+expected manifests/views, source hashes, the isolated SQLite archive and exact
+downloads. The earlier run before crash recovery remains preserved.
+
+**Commits, evidence and next work.** Commits are `88614d9` (reader bytes),
+`e482edc` (interactive progress), `1f803a0` (benchmark inventory), `1791027`
+(immutable archive) and `a495a00` (source references/API integration). Logs are
+`/tmp/goal-stage32-economic-regression.log`, `economic-final.log` and
+`economic-verified.log` under the same `/tmp/goal-stage32-` prefix, plus
+`/tmp/goal-stage32-api-types.log`. Independent reader/archive evidence is in
+`/tmp/source-preservation-stage32-acceptance/`; actual-body evidence is in
+`/tmp/source-preservation-stage32-replay/`. The source and workflow decisions are
+preserved in `docs/SOURCE-PRESERVATION-CONTRACT.md`,
+`docs/SOURCE-PRESERVATION-WORKFLOW.md` and the September 8 decisions entry.
+
+Next, validate original-source references in browser snapshots, save exact bodies
+and views in IndexedDB, and connect explicit save/read/retry actions to both
+investigation attachments and calendar publications. Recheck the whole selected
+destination after every asynchronous copy. Then extend portable recovery with
+deduplicated verified assets within the existing 25 MB transfer limit. Do not put
+expanded binary backups into the existing localStorage restore batch; use verified
+assets first, bound receipts, metadata restoration and complete readback across
+the two stores. Original browser/portable acceptance remains unchecked. Continue
+the exact issuer/source-period matrix independently; full prototype, professional
+deliverables, permissioned review, persistent monitoring, client studies and all
+benchmark/efficiency/competitive gates remain open. No deployment, paid provider,
+external communication or original financial-database mutation occurred.
+Pre-existing `docs/handoff-full/` and `tmp/` remain outside commits.

@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-09-08T04:43:52Z · **1 of 15 checklist items complete** · 13 verified milestones recorded.
+**Snapshot:** 2026-09-08T05:01:54Z · **1 of 15 checklist items complete** · 14 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -37,14 +37,14 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 2. [ ] **Preserve complete original economic sources.** Status: In progress. Retain the original supported PDF, HTML or feed behind newly saved readings, together with its identity, retrieval metadata and integrity information. Allow original-source inspection after the publisher changes the URL's contents, the app restarts, and a backup is restored. Completion evidence: two different vintages from the same URL reopen correctly; complete tables and footnotes remain available; missing, altered, unsafe or oversized assets fail clearly without losing research. Feed retention must not imply that a linked full release was archived. Older excerpt-only records remain explicitly incomplete.
 
-   **Latest update — 2026-09-08T04:43:52Z:** Exact original-byte continuity committed in 88614d9. Independent review found and fixed an erased PDF response-header case. All 194 focused reader checks passed, including 22 independent cases across all supported readers. The archive, browser saving and portable recovery remain separate unfinished milestones.
+   **Latest update — 2026-09-08T05:01:54Z:** Reader/archive/API milestones verified and committed (88614d9, 1791027, a495a00). All 1,606 economic checks passed after fixing missing header metadata, absent optional parser hashes and interrupted-write recovery. Actual retained inputs passed 13 replay cases: 14 releases, 40 readings and 15 exact captures reopened/downloaded in a fresh process, with no HTTP requests. Browser original saving and portable recovery remain open.
 
-   **Next action:** Finish and verify exact-source archive/API integration, then connect browser retention and portable recovery.
+   **Next action:** Validate source references and save/reopen original files in browser storage, then preserve those files through portable investigation recovery.
 
    **Dependency:** Local retention and asset-bundle contract. No new paid provider is needed for the design and offline implementation.
 
    - [x] Exact original body continuity through supported readers
-   - [ ] Bounded immutable archive and exact-source reader
+   - [x] Bounded immutable archive and exact-source reader
    - [ ] Complete originals retained and reopened in the browser
    - [ ] Portable recovery preserves all original source dependencies
    - [ ] Complete original-source workflow independently verified
@@ -54,12 +54,15 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Original-source workflow contract](</Users/zazu/Desktop/Projects/Stock Filing app/docs/SOURCE-PRESERVATION-CONTRACT.md>)
    - Evidence: [Independent checklist interaction and phone-layout checks](</tmp/goal-progress-stage32-qa/REPORT.md>)
    - Evidence: [Independent reader acceptance: 194 checks](</tmp/source-preservation-stage32-acceptance/REVIEW.md>)
+   - Evidence: [Actual retained-source replay across all 11 supported families](</tmp/source-preservation-stage32-replay/REPORT.md>)
+   - Evidence: [Independent archive ownership and crash-recovery review](</tmp/source-preservation-stage32-acceptance/archive-review/REVIEW.md>)
+   - Evidence: [Final economic regression: 1,606 passed](</tmp/goal-stage32-economic-verified.log>)
 
 3. [ ] **Complete and measure company, source and historical coverage.** Status: In progress. Build a company-by-period-by-source matrix, map real client tasks to required sources, and resolve prioritized gaps in filings, statements, operating disclosures, earnings publications and supported economic releases. Refresh ingestion previews before any approved execution. Completion evidence: representative supported histories, including eight observed quarters and three annual periods where applicable for the benchmark; source opening and retrieval work across the declared scope. Publish supported, unsupported, unavailable, stale, conflicting and unassessed coverage. Latest-report counts alone do not satisfy historical coverage.
 
-   **Latest update — 2026-09-08T04:26:38Z:** Completed and independently checked the retained dataset/source inventory: 165 current golden records across 12 declared ticker labels, no audience labels, and all 69 referenced input hashes match. Older result populations and the historical ingestion manifest remain explicitly dated; this is not a fresh live corpus census.
+   **Latest update — 2026-09-08T05:01:54Z:** Coverage baseline committed in 1f803a0; all 69 referenced file hashes independently rechecked without mismatches. The current corpus evidence still does not establish 20 complete legal issuers or the required quarterly/annual histories.
 
-   **Next action:** Resolve legal issuer identities and fill the exact source-period matrix for the 20 nominated companies using retained evidence first.
+   **Next action:** Resolve the 20 nominated legal issuer identities and fill exact source-period slots, preserving missing or unassessed coverage.
 
    **Dependency:** No external dependency for matrix preparation. Any embedding recovery needs fresh source previews and approved provider scope and spending.
 
@@ -164,9 +167,9 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 13. [ ] **Pass the representative research benchmark and real-client usability evaluation.** Status: In progress. Establish a versioned set of at least **100 tasks across at least 20 issuers**, with at least **20 distinct tasks each for individual, institutional and advisor workflows**. Include fiscal irregularities, industry and definition differences, conflicts, and genuinely unanswerable questions. Set sources, grading and exclusions before evaluation. Completion evidence: at least **90% of predefined answerable tasks independently judged both correct and useful**, overall and in every audience group; all mandatory correctness cases pass. Separately observe representative clients completing supported journeys without developer assistance and resolve material obstacles. Include the intended hedge-fund, asset-manager, family-office, corporate-research and independent-investor needs in task and participant selection.
 
-   **Latest update — 2026-09-08T04:26:38Z:** Recorded and checked a prospective 100-task matrix across 20 nominated companies: 30 individual, 40 institutional and 30 advisor tasks. Exact source packs, answerability and independent grades remain unfilled; no benchmark success or client-efficiency score is claimed.
+   **Latest update — 2026-09-08T05:01:54Z:** Prospective 100-task matrix committed in 1f803a0: 30 individual, 40 institutional and 30 advisor tasks across 20 nominated issuers. It remains unexecuted, with source packs, answerability, independent grades and manual timing unfilled.
 
-   **Next action:** Freeze issuer identities, eight observed-quarter and three annual source slots where applicable, task-specific questions, answerability and independent grading criteria.
+   **Next action:** Freeze exact source packs and task-specific grading expectations before running the independent client benchmark.
 
    **Dependency:** Local specification can progress now. Real clients and independent graders are required for the later acceptance gates.
 
