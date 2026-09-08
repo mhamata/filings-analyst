@@ -68,9 +68,17 @@ test("calendar company pages retain the exact last-company exhibit and empty sco
       JSON.stringify({ version: 0, state: { ticker: "AAPL", watchlist } }));
   }, COMPANIES);
   const calendarReads: URL[] = [], reportedReads: URL[] = [], documentReads: URL[] = [];
-  const writes: string[] = [];
+  const writes: string[] = [], recordedViews: string[] = [];
   await page.route("**/api/**", async (route) => {
     const request = route.request(), url = new URL(request.url());
+    // This deliberately live-shaped fixture enables the existing one-second
+    // ticker-view telemetry. Handle only its exact public payload locally so
+    // the no research/source/model writes assertion does not depend on speed.
+    if (request.method() === "POST" && url.pathname === "/api/console/view") {
+      expect(request.postDataJSON()).toEqual({ ticker: "AAPL" });
+      recordedViews.push("AAPL");
+      return route.fulfill({ json: { recorded: false } });
+    }
     if (request.method() !== "GET") {
       writes.push(`${request.method()} ${url.pathname}`);
       return route.fulfill({ status: 405, json: { detail: "No writes are permitted in this fictional browser workflow." } });
@@ -103,7 +111,9 @@ test("calendar company pages retain the exact last-company exhibit and empty sco
   });
 
   await page.setViewportSize({ width: 1440, height: 1000 });
+  const firstView = page.waitForRequest((request) => request.method() === "POST" && new URL(request.url()).pathname === "/api/console/view");
   await page.goto("/?ticker=AAPL");
+  await firstView;
   await page.getByRole("tab", { name: "Calendar", exact: true }).click();
   const workspace = page.getByRole("region", { name: "Calendar workspace", exact: true });
   const selection = workspace.getByRole("region", { name: "Earnings company selection", exact: true });
@@ -176,4 +186,5 @@ test("calendar company pages retain the exact last-company exhibit and empty sco
   await expect(page.getByRole("contentinfo")).toContainText("Context AAPL");
   await expect(counter(page)).toHaveText("Questions 0 / 40");
   expect(writes).toEqual([]);
+  expect(recordedViews.length).toBeGreaterThan(0);
 });
