@@ -17,6 +17,7 @@ from fa import analytics, db, demo_data, demo_financials, facts, fiscal, stateme
 from fa.edgar_client import EdgarClient
 from fa.present.safety import safe_https_url
 from fa.statement_coverage import exact_date, read_statement_coverage
+from fa import earnings
 
 HORIZON = statements.Horizon(quarters=8, years=5)
 
@@ -111,12 +112,14 @@ def _fact_citation(company: dict, source: dict, evidence_id: str, label: str,
     # JSON/SSE so source pinning never receives an unexpected decimal string.
     value = float(source["value"])
     return {
+        **earnings.earnings_metadata(source),
         "n": evidence_id, **company, "header": f"{company['company']} | {source.get('form') or 'Filing fact'} | {label}",
         "snippet": f"{label}: {source['value']:,} {unit}; {period}; period ended {source['end']}.",
         "url": url, "source_url": url, "form": source.get("form"),
         "filed_date": source.get("filed"), "accession": source.get("accession"),
         "value": value, "unit": unit, "metric": label, "period_end": source["end"], "period_label": period,
         "evidence_span": {"kind": "structured_fact", "concept": source.get("concept"),
+                          **earnings.earnings_metadata(source),
                           "value": value, "unit": unit, "start_date": source.get("start"),
                           "period_end": source["end"]},
     }
@@ -167,6 +170,7 @@ def _evidence(company: dict, built: dict[str, dict], analysis: analytics.Analysi
                 citation.update(derived=True, form="derived", filed_date=None, accession=None, url=None, source_url=None,
                     header=f"{company['company']} | Derived | {label}", formula=formula, inputs=inputs,
                     evidence_span={"kind": "derived_fact", "concept": source.get("concept"), "formula": formula,
+                        **earnings.earnings_metadata(source),
                         "inputs": inputs, "op": "subtract", "value": citation["value"], "unit": source["unit"],
                         "start_date": source["start"], "period_end": source["end"]})
             citations[identifier] = citation
@@ -230,14 +234,20 @@ def _evidence(company: dict, built: dict[str, dict], analysis: analytics.Analysi
         return usable[identifier]
     analysis.derived[:] = [item for item in analysis.derived if complete(item["evidence_id"])]
     for calculation in analysis.derived:
+        meaning = {key: calculation[key] for key in ('earnings_scope', 'earnings_scope_basis', 'earnings_context') if calculation.get(key) is not None}
         citations[calculation["evidence_id"]] = {
+            **meaning,
             "n": calculation["evidence_id"], **company, "derived": True, "form": "derived",
             "header": f"{company['company']} | Derived | {calculation['label']}",
             "snippet": f"{calculation['label']} for {calculation['period_label']}: {calculation['formula']}",
             "value": calculation["value"], "unit": calculation["unit"],
             "formula": calculation["formula"], "inputs": calculation["inputs"],
+            "op": calculation["op"], "params": calculation.get("params") or {}, "display": calculation.get("display"),
             "period_label": calculation["period_label"], "period_end": calculation["end"],
             "evidence_span": {"kind": "derived_fact", "formula": calculation["formula"],
+                              **meaning,
+                              "op": calculation["op"], "params": calculation.get("params") or {}, "display": calculation.get("display"),
+                              "start_date": calculation.get("start"), "period_end": calculation["end"],
                               "inputs": calculation["inputs"], "value": calculation["value"], "unit": calculation["unit"]},
         }
     return list(citations.values())
@@ -303,11 +313,14 @@ def _trailing_cell(builder: FinancialValueBuilder, line: FinancialLine, label: s
         return None, "The complete source chain is unavailable."
     # Include the directly filed leaves in addition to the immediate input IDs.
     # A normalized Q4 can itself depend on annual and prior-quarter facts.
-    leaves = [FinancialSource(concept=(source.evidence_span or {}).get("concept"), value=source.value,
+    leaves = [FinancialSource(earnings_scope=(source.evidence_span or {}).get('earnings_scope'),
+                             earnings_scope_basis=(source.evidence_span or {}).get('earnings_scope_basis'),
+                             concept=(source.evidence_span or {}).get("concept"), value=source.value,
                              start=(source.evidence_span or {}).get("start_date") or "", end=source.period_end,
                              form=source.form, filed=source.filed_date, accession=source.accession)
               for source in sources if not source.derived and source.value is not None and source.period_end]
-    return FinancialCell(value=point.value, unit=point.unit, start=point.period_start or "", end=point.period_end,
+    return FinancialCell(earnings_scope=point.earnings_scope, earnings_scope_basis=point.earnings_scope_basis,
+                         value=point.value, unit=point.unit, start=point.period_start or "", end=point.period_end,
                          evidence_id=point.evidence_id, derived=True, derived_from="trailing_four_quarters",
                          form="derived", formula=citation.formula, inputs=citation.inputs or [], derivation_sources=leaves), None
 
@@ -323,7 +336,9 @@ def _trailing_calculations(builder: FinancialValueBuilder, statement: str, label
         op = (source.evidence_span or {}).get("op") or (original.op if original else None)
         if not op or not source.formula or not source.inputs:
             continue
-        output.append(FinancialCalculation(evidence_id=point.evidence_id, key=key, label=title, kind="ttm",
+        output.append(FinancialCalculation(earnings_scope=point.earnings_scope, earnings_scope_basis=point.earnings_scope_basis,
+            earnings_context=point.earnings_context, note=point.earnings_context.note if point.earnings_context else None,
+            evidence_id=point.evidence_id, key=key, label=title, kind="ttm",
             value=point.value, unit=point.unit, formula=source.formula, op=op, inputs=source.inputs,
             period_key=period.key, period_label=period.label, start=point.period_start, end=point.period_end,
             display="multiple" if metric in {"debt_ebitda", "cash_conv"} else "percent" if point.unit == "ratio" else "amount"))

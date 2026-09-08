@@ -49,7 +49,7 @@ from typing import Any
 
 import psycopg
 
-from fa import fiscal, fiscal_identity
+from fa import fiscal, fiscal_identity, earnings
 from fa.facts import METRICS, derive_q4, pick_canonical
 
 STATEMENTS = ("income", "balance", "cash_flow")
@@ -496,8 +496,11 @@ def _rows_for(item: LineItem, rows: list[dict]) -> dict[str, list[dict]]:
     return buckets
 
 
-def _difference(longer: dict, shorter: dict) -> dict:
+def _difference(longer: dict, shorter: dict) -> dict | None:
     """The quarter between two nested year-to-date rows, as a derived row."""
+    if earnings.is_earnings(longer) or earnings.is_earnings(shorter):
+        if not earnings.compatible_earnings([longer, shorter]):
+            return None
     return {"concept": longer["concept"], "val": longer["val"] - shorter["val"],
             "start_date": shorter["end_date"] + timedelta(days=1),
             "end_date": longer["end_date"], "frame": None,
@@ -528,7 +531,7 @@ def derive_ytd_quarters(quarters: list[dict], halves: list[dict],
             continue
         quarter = _difference(half, first)
         # Valid aggregate buckets do not guarantee a valid residual quarter.
-        if _bucket(quarter) != "quarter":
+        if quarter is None or _bucket(quarter) != "quarter":
             continue
         out.append(quarter)
         known_ends.add(half["end_date"])
@@ -538,7 +541,7 @@ def derive_ytd_quarters(quarters: list[dict], halves: list[dict],
         if half is None or nine["end_date"] in known_ends:
             continue
         quarter = _difference(nine, half)
-        if _bucket(quarter) != "quarter":
+        if quarter is None or _bucket(quarter) != "quarter":
             continue
         out.append(quarter)
         known_ends.add(nine["end_date"])
@@ -549,6 +552,13 @@ def derive_ytd_quarters(quarters: list[dict], halves: list[dict],
 def canonical_series(item: LineItem, rows: list[dict]) -> dict[str, list[dict]]:
     """Canonical rows per bucket, newest first, with the quarters a filer
     never reports as quarters derived from year-to-date and annual rows."""
+    if item.key == 'net_income' and len(item.concepts) > 1:
+        # Derive each reported attribution independently before preserving the
+        # established alias preference for directly filed or valid derived levels.
+        from dataclasses import replace
+        variants = [canonical_series(replace(item, concepts=(name,)), rows) for name in item.concepts]
+        return {period: pick_canonical([row for series in variants for row in series[period]], list(item.concepts))
+                for period in ('quarter', 'annual')}
     buckets = _rows_for(item, rows)
     concepts = list(item.concepts)
     if item.kind == "instant":
@@ -567,6 +577,12 @@ def canonical_series(item: LineItem, rows: list[dict]) -> dict[str, list[dict]]:
     known_ends = {row["end_date"] for row in quarters}
     for annual in annuals:
         q4 = derive_q4(annual, quarters)
+        if q4 is None and item.key == 'net_income':
+            nine = next((row for row in pick_canonical(buckets['nine'], concepts)
+                         if row['start_date'] == annual['start_date'] and row['end_date'] < annual['end_date']), None)
+            residual = _difference(annual, nine) if nine is not None else None
+            if residual is not None and _bucket(residual) == 'quarter':
+                q4 = residual
         if q4 and q4["end_date"] not in known_ends:
             quarters.append(q4)
             known_ends.add(q4["end_date"])
@@ -617,8 +633,11 @@ def spine_periods(series: dict[str, list[dict]], kind: str, horizon: Horizon,
     return periods
 
 
-def _cell(row: dict, unit: str) -> dict:
+def _cell(row: dict, unit: str) -> dict | None:
+    if row.get('derived') and earnings.is_earnings(row) and earnings.source_earnings_scope(row) not in earnings.KNOWN:
+        return None
     return {
+        **earnings.earnings_metadata(row),
         "value": float(row["val"]),
         "unit": unit,
         "concept": row.get("concept"),
@@ -656,7 +675,9 @@ def fill_line(item: LineItem, series: dict[str, list[dict]], periods: list[dict]
     return {"key": item.key, "label": item.label, "unit": item.unit,
             "kind": item.kind, "flow": item.flow,
             "tagged": any(cell is not None for cell in cells.values()),
-            "cells": cells}
+            "cells": cells,
+            **({'missing_reasons': {period['key']: 'No directly filed or same-attribution earnings derivation is available for this period.'
+                                   for period in periods if cells[period['key']] is None}} if item.key == 'net_income' else {})}
 
 
 def restatements(item: LineItem, rows: list[dict], periods: list[dict],

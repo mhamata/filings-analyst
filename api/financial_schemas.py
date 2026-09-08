@@ -9,6 +9,7 @@ from api.runtime import Availability
 from api.schemas import Citation
 from api.statement_coverage_schemas import StatementCoverage, validate_coverage_owner
 from fa.statement_coverage import exact_date
+from api.earnings_schemas import EarningsContext, EarningsScope, EarningsScopeBasis
 
 StatementKind = Literal["income", "balance", "cash_flow"]
 
@@ -22,6 +23,8 @@ class FinancialPeriod(BaseModel):
 
 
 class FinancialSource(BaseModel):
+    earnings_scope: EarningsScope | None = None
+    earnings_scope_basis: EarningsScopeBasis | None = None
     concept: str | None = None
     value: FiniteFloat
     start: str = ""
@@ -66,6 +69,9 @@ class FinancialStatement(BaseModel):
 
 
 class FinancialCalculation(BaseModel):
+    earnings_scope: EarningsScope | None = None
+    earnings_scope_basis: EarningsScopeBasis | None = None
+    earnings_context: EarningsContext | None = None
     evidence_id: str
     key: str
     label: str

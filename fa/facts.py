@@ -30,6 +30,7 @@ import psycopg
 
 from fa.edgar_client import EdgarClient
 from fa.operations import advance_corpus_version
+from fa import earnings
 
 # Metric name users ask for -> ordered XBRL concept aliases (first match wins).
 METRICS: dict[str, list[str]] = {
@@ -204,6 +205,10 @@ def source_snapshot(row: dict, unit: str | None = None, *, _path: set[int] | Non
             raise ValueError("A derived source cannot be recomputed from its inputs.")
     elif children:
         raise ValueError("A filed source cannot contain calculation inputs.")
+    metadata = earnings.earnings_metadata(snapshot)
+    if snapshot['derived'] and metadata.get('earnings_scope') in ('unknown', 'mixed'):
+        raise ValueError('A derived earnings amount requires the same known attribution on every original input.')
+    snapshot.update(metadata)
     return snapshot
 
 
@@ -247,6 +252,8 @@ def derive_q4(annual: dict, quarters: list[dict]) -> dict | None:
               if q.get("start_date") and annual["start_date"] <= q["start_date"]
               and q["end_date"] < annual["end_date"]]
     if len(inside) != 3:
+        return None
+    if earnings.is_earnings(annual) and not earnings.compatible_earnings([annual, *inside]):
         return None
     inside.sort(key=lambda row: row["end_date"])
     expected_start = annual["start_date"]
@@ -311,9 +318,13 @@ def _fetch(conn: psycopg.Connection, cik: int, concepts: list[str], unit: str,
 
 def get_metric(conn: psycopg.Connection, cik: int, metric: str,
                period: str = "quarter", n: int = 1,
-               end_before: date | None = None) -> list[dict]:
+               end_before: date | None = None, *, earnings_scope: str | None = None) -> list[dict]:
     """Up to n most recent canonical values for one metric, newest first."""
     concepts = METRICS[metric]
+    if earnings_scope is not None:
+        if metric != 'net_income' or earnings_scope not in earnings.KNOWN:
+            return []
+        concepts = [name for name in concepts if earnings.SCOPES.get(name) == earnings_scope]
     unit = default_unit(metric)
     effective_period = "instant" if metric in INSTANT_METRICS else period
 

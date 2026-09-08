@@ -13,7 +13,7 @@ from api.financial_schemas import FinancialsOut
 from api.grid_schemas import GridEvidenceBundle
 from api.metrics_schemas import MetricChange, MetricPoint
 from api.schemas import Citation
-from fa import analytics, statements
+from fa import analytics, statements, earnings
 
 
 def trailing_year_start(ranges: list[tuple[str | None, str | None]]) -> str | None:
@@ -48,6 +48,22 @@ class FinancialValueBuilder:
         self.units = {line.key: line.unit for table in data.statements for line in table.lines}
         self.calculations = {(calculation.key, calculation.period_label): calculation for calculation in data.calculations}
         self.cache: dict[tuple[str, str, str], MetricPoint] = {}
+
+    def earnings_attribution(self, identifiers: list[str]) -> str | None:
+        """Read every original leaf; caller annotations never establish scope."""
+        scopes = set()
+        for source in self.sources(identifiers) or []:
+            span = source.evidence_span or {}
+            if span.get('inputs') or source.inputs:
+                continue
+            concept = earnings.concept({'concept': span.get('concept') or getattr(source, 'concept', None)})
+            declared = span.get('earnings_scope') or getattr(source, 'earnings_scope', None)
+            if concept in earnings.SCOPES or declared is not None or source.metric == 'Net income':
+                actual = earnings.SCOPES.get(concept, 'unknown')
+                scopes.add(actual if declared is None or declared == actual else 'unknown')
+        if not scopes:
+            return None
+        return next(iter(scopes)) if len(scopes) == 1 else 'mixed'
 
     def missing(self, unit: str, label: str | None, reason: str) -> MetricPoint:
         period = self.periods.get(label)
@@ -104,7 +120,13 @@ class FinancialValueBuilder:
             values = [self.citations[identifier].value for identifier in cell.inputs if identifier in self.citations]
             if not values or len(values) != len(cell.inputs) or any(value is None for value in values) or not math.isclose(values[0] - sum(values[1:]), cell.value, rel_tol=1e-9, abs_tol=1e-6):
                 return self.missing(unit, label, "The normalized quarter could not be recomputed from its cumulative source periods.")
-        return MetricPoint(value=cell.value, unit=cell.unit, period_label=label, period_start=cell.start or None,
+        meaning = {}
+        if key == 'net_income':
+            scope = self.earnings_attribution([cell.evidence_id]) or 'unknown'
+            if cell.derived and scope not in earnings.KNOWN:
+                return self.missing(unit, label, 'The original earnings derivation has unknown or mixed attribution.')
+            meaning = {'earnings_scope': scope, 'earnings_scope_basis': 'unknown' if scope not in earnings.KNOWN else 'same_scope_inputs' if cell.derived else 'us_gaap_concept'}
+        return MetricPoint(**meaning, value=cell.value, unit=cell.unit, period_label=label, period_start=cell.start or None,
                            period_end=cell.end, evidence_id=cell.evidence_id, kind="derived" if cell.derived else "filed")
 
     def derive(self, key: str, label: str, mode: str, unit: str, formula: str, op: str,
@@ -114,6 +136,23 @@ class FinancialValueBuilder:
         if positive_denominator and points[-1].value <= 0:
             return self.missing(unit, label, "The denominator is zero or negative, so this measure is unavailable.")
         inputs = [point.evidence_id for point in points]
+        if self.sources(inputs) is None:
+            return self.missing(unit, label, 'The complete original input graph is unavailable.')
+        scope = self.earnings_attribution(inputs)
+        if scope is not None and scope not in earnings.KNOWN or any(point.earnings_scope in ('unknown', 'mixed') for point in points):
+            return self.missing(unit, label, 'The original earnings inputs have unknown or mixed attribution; a comparable calculation is unavailable.')
+        meaning = {}
+        if scope in earnings.KNOWN:
+            if key.startswith('net_income'):
+                meaning = {'earnings_scope': scope, 'earnings_scope_basis': 'same_scope_inputs'}
+            if key in ('cash_conv', 'net_margin', 'roe'):
+                context = earnings.ratio_context(scope, 'denominator' if key == 'cash_conv' else 'numerator', cash_conversion=key == 'cash_conv')
+                meaning['earnings_context'] = context
+                formula = formula.replace('net income', context['label'])
+            if key == 'roe':
+                equity = [source for source in self.sources(inputs) or [] if earnings.equity_scope({'concept': (source.evidence_span or {}).get('concept')}) in earnings.KNOWN]
+                if len(equity) < 2 or any(earnings.equity_scope({'concept': (source.evidence_span or {}).get('concept')}) != scope for source in equity):
+                    return self.missing(unit, label, 'Earnings and both equity observations must have the same known attribution.')
         value = analytics.recompute({"op": op, "inputs": inputs}, {point.evidence_id: point.value for point in points})
         if value is None or not math.isfinite(value):
             return self.missing(unit, label, "The formula could not be recomputed from its source inputs.")
@@ -122,15 +161,16 @@ class FinancialValueBuilder:
         period_start = start if start is not None else next((point.period_start for point in points if point.period_start), None)
         # Formulas retain the issuer identity of their verified input graph;
         # otherwise a ratio loses the identity needed for peer deduplication.
-        self.citations[identifier] = Citation(n=identifier, ticker=self.data.ticker, company=self.data.company, cik=self.data.cik,
+        self.citations[identifier] = Citation(**meaning, n=identifier, ticker=self.data.ticker, company=self.data.company, cik=self.data.cik,
             header=f"{self.data.company} | Derived | {formula}", snippet=f"{formula}; {label}; value {value} {unit}.",
             value=value, unit=unit, derived=True, formula=formula, inputs=inputs, form="derived", period_label=label,
             period_end=period.end if period else None,
             evidence_span={"kind": "derived_fact", "value": value, "unit": unit, "formula": formula,
+                           **meaning,
                            "inputs": inputs, "op": op, "start_date": period_start, "period_end": period.end if period else None,
                            **({"statement_coverage": self.data.statement_coverage.model_dump(mode="json")}
                               if self.data.statement_coverage is not None else {})})
-        return MetricPoint(value=value, unit=unit, period_label=label, period_start=period_start,
+        return MetricPoint(**meaning, value=value, unit=unit, period_label=label, period_start=period_start,
                            period_end=period.end if period else None, evidence_id=identifier, kind="derived")
 
     def window(self, label: str) -> list[str] | None:
@@ -376,12 +416,16 @@ class FinancialValueBuilder:
         values = {identifier: source.value for identifier, source in self.citations.items() if source.value is not None}
         value = analytics.recompute(calculation.model_dump(), values)
         source = self.citations.get(calculation.evidence_id)
+        scope = self.earnings_attribution([calculation.evidence_id])
+        if scope is not None and scope not in earnings.KNOWN:
+            return self.missing(calculation.unit, label, 'The original earnings inputs have unknown or mixed attribution.')
         if value is None or not math.isfinite(value) or not math.isclose(value, calculation.value, rel_tol=1e-9, abs_tol=1e-6) or self.sources([calculation.evidence_id]) is None or source is None or source.value != value:
             return self.missing(calculation.unit, label, "The formula could not be verified against its filing evidence.")
         balance = key in {"cash_and_securities", "total_debt"}
         if balance and any(source.unit != "USD" or source.period_end != calculation.end for source in self.sources([calculation.evidence_id]) or []):
             return self.missing("USD", label, "Balance inputs must use the same currency and exact period-end date.")
-        return MetricPoint(value=value, unit=calculation.unit, period_label=label, period_start=None if balance else calculation.start,
+        return MetricPoint(earnings_scope=calculation.earnings_scope, earnings_scope_basis=calculation.earnings_scope_basis,
+                           earnings_context=calculation.earnings_context, value=value, unit=calculation.unit, period_label=label, period_start=None if balance else calculation.start,
                            period_end=calculation.end, evidence_id=calculation.evidence_id, kind="derived")
 
     def point(self, key: str, label: str, mode: str) -> MetricPoint:

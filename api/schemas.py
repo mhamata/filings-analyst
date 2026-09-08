@@ -12,6 +12,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 from fa.filing_scope import FilingScope, FilingScopeOut
 from api.statement_coverage_schemas import StatementCoverage, validate_coverage_owner
 from fa.statement_coverage import exact_date
+from api.earnings_schemas import HeadlineComparison, validate_headline_owner
+from fa import earnings
+from fa.facts import METRICS as SOURCE_METRIC_CONCEPTS
 
 # The pipeline's own cap (``settings.question_max_chars``) defaults to the
 # same figure; the request model rejects longer questions before any work.
@@ -86,6 +89,7 @@ class OverviewOut(BaseModel):
     """The headline XBRL dashboard; extra keys carry metric provenance."""
     model_config = ConfigDict(extra="allow")
     statement_coverage: StatementCoverage | None = None
+    metric_comparisons: dict[Literal['revenue', 'net_income', 'eps'], HeadlineComparison] | None = None
 
     ticker: str
     cik: int | None = None
@@ -112,6 +116,36 @@ class OverviewOut(BaseModel):
         end = exact_date(primary.get('period_end')) if isinstance(primary, dict) else None
         validate_coverage_owner(self.statement_coverage, self.ticker, self.cik, scopes={'headline'},
                                 period_ends={'headline': end})
+        return self
+
+    @model_validator(mode='after')
+    def comparisons_retain_headline_values_and_owner(self):
+        if self.metric_comparisons is None:
+            return self
+        sources = (self.model_extra or {}).get('metric_provenance') or {}
+        for key, comparison in self.metric_comparisons.items():
+            metric = 'eps_diluted' if key == 'eps' else key
+            native_unit = 'USD/shares' if key == 'eps' else 'USD'
+            scalar = getattr(self, key if key == 'eps' else f'{key}_b')
+            expected = None if comparison.current is None else comparison.current.value / (1 if key == 'eps' else 1e9)
+            if scalar != expected or getattr(self, f'{key}_yoy') != comparison.change_ratio:
+                raise ValueError('Headline scalars must match their exact current and comparative observations.')
+            for observation in (comparison.current, comparison.prior):
+                if observation is not None and observation.unit != native_unit:
+                    raise ValueError('Headline amounts must retain the metric’s canonical native unit.')
+                if observation is not None and observation.source is not None:
+                    if observation.source.get('metric') != metric:
+                        raise ValueError('Headline evidence must retain its metric identity.')
+                    validate_headline_owner(observation.source, self.cik)
+                    # Unknown observations remain inspectable when no comparison
+                    # is claimed. Comparable amounts must resolve entirely to
+                    # this metric's existing source concepts, not just its name.
+                    if comparison.change_kind != 'unavailable' and any(
+                        earnings.concept(node) not in SOURCE_METRIC_CONCEPTS[metric]
+                        for node in observation.source['sources'] + observation.source['derivations']):
+                        raise ValueError('Comparable headline inputs must belong to the underlying metric concepts.')
+            if comparison.current is not None and comparison.current.source != sources.get(key):
+                raise ValueError('Headline comparison evidence must match the current headline evidence.')
         return self
 
 

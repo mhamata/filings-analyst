@@ -44,6 +44,7 @@ from fa.graph import (BYOK_KEY, ENRICH_ENABLED, ENRICH_ON_PARTIAL, ENRICH_TIERS,
                       build_graph)
 from fa.ingestion_jobs import company_readiness
 from fa.statement_coverage import read_statement_coverage
+from fa import earnings
 
 _graph = None
 _standalone_graph = None
@@ -1688,6 +1689,7 @@ def _source_record(cik: int, row: dict) -> dict[str, Any]:
     accession = row.get("accession") or ""
     primary_doc = row.get("primary_doc") or ""
     return {
+        **earnings.earnings_metadata(row),
         "concept": f"us-gaap:{row.get('concept')}" if row.get("concept") else None,
         "value": float(row["val"]) if row.get("val") is not None else row.get("value"),
         "period_start": str(row.get("start_date") or row.get("start") or ""),
@@ -1716,6 +1718,7 @@ def _provenance_graph(cik: int, rows: list[dict], unit: str) -> tuple[list[dict]
             return identifier
         inputs = [visit(child) for child in source["derivation_sources"]]
         derivations[identifier] = {"id": identifier, "concept": f"us-gaap:{source['concept']}" if source.get("concept") else None,
+            **earnings.earnings_metadata(source),
             "value": source["value"], "unit": source["unit"], "period_start": source["start"], "period_end": source["end"],
             "derived": True, "derived_from": source["derived_from"], "op": "subtract",
             "formula": " − ".join(inputs), "inputs": inputs}
@@ -1761,6 +1764,11 @@ def _metric_provenance(
     derived = bool(formula or any(row.get("derived") for row in rows))
     return {
         "metric": metric,
+        **(earnings.earnings_metadata({**direct, 'metric': metric}) if len(rows) == 1 else
+           {'earnings_scope': earnings.source_earnings_scope(direct), 'earnings_scope_basis': 'same_scope_inputs'}
+           if metric == 'net_income_yoy' and earnings.compatible_earnings(rows) else {}),
+        **({'value': float(direct['val']), 'period_start': str(direct.get('start_date') or '') or None}
+           if len(rows) == 1 and formula is None else {}),
         "period": _label(end, fiscal_identities) if end else "",
         "period_end": str(end or ""),
         "filed_date": max(filed_dates, default=""),
@@ -1878,20 +1886,62 @@ def overview(ticker: str) -> dict:
         current = {key: _aligned_row(rows, anchor) for key, rows in series.items()}
         metric_provenance: dict[str, dict | None] = {}
         changes: dict[str, float | None] = {}
+        comparisons = {}
         for key, now in current.items():
             metric = "eps_diluted" if key == "eps" else key
             metric_provenance[key] = _metric_provenance(cik, metric, [now] if now else [], fiscal_identities=identities)
             prior = _year_ago_row(series[key], now, identities)
+            if key == 'net_income' and now is not None and prior is not None and not earnings.compatible_earnings([now, prior]):
+                scope = earnings.source_earnings_scope(now)
+                if scope in earnings.KNOWN:
+                    # Retain the current source-selected level. Only its comparison
+                    # searches the original candidates for the same attribution.
+                    from dataclasses import replace
+                    item = statements.line_item('net_income')
+                    item = replace(item, concepts=tuple(name for name in item.concepts if earnings.SCOPES.get(name) == scope))
+                    rows = statements.fetch_rows(conn, cik, list(item.concepts))
+                    candidates = statements.canonical_series(item, rows)['quarter']
+                    matched = _year_ago_row(list(reversed(candidates)), now, identities)
+                    if matched is not None:
+                        prior = {**matched, 'unit': item.unit}
             change_key = f"{key}_yoy"
             changes[change_key] = None
             metric_provenance[change_key] = None
-            if now is not None and prior is not None and float(prior["val"]) != 0:
+            compatible = now is not None and prior is not None
+            if compatible and key == 'net_income':
+                compatible = earnings.compatible_earnings([now, prior])
+            if compatible and key == 'eps':
+                compatible = all(earnings.concept(row) == 'EarningsPerShareDiluted' and not row.get('derived') for row in (now, prior))
+            if compatible and float(prior["val"]) != 0:
                 # Reuse the analytical engine's signed-base convention so
                 # an improving loss does not appear as negative growth.
                 changes[change_key] = analytics.OPS["growth"]([float(now["val"]), float(prior["val"])], {})
                 formula = f"({metric} {_label(now['end_date'], identities)} − {metric} {_label(prior['end_date'], identities)}) ÷ |prior-year {metric}|"
                 metric_provenance[change_key] = _metric_provenance(cik, change_key, [now, prior],
                     formula=formula, fiscal_identities=identities, unit="ratio")
+            prior_source = _metric_provenance(cik, metric, [prior] if prior else [], fiscal_identities=identities)
+            compatible = compatible and earnings.comparable_headline_periods(metric_provenance[key], prior_source)
+            def observation(row, source):
+                if row is None:
+                    return None
+                return {'value': float(row['val']), 'unit': row.get('unit') or facts.default_unit(metric),
+                    'period_start': str(row.get('start_date') or '') or None, 'period_end': str(row.get('end_date') or '') or None,
+                    **((earnings.earnings_metadata({**row, 'metric': 'net_income'}) if source else
+                        {'earnings_scope': 'unknown', 'earnings_scope_basis': 'unknown'}) if key == 'net_income' else {}), 'source': source}
+            reason = None
+            if not compatible or metric_provenance[key] is None or prior_source is None:
+                changes[change_key] = None
+                metric_provenance[change_key] = None
+                kind = 'unavailable'
+                reason = 'The matching source-owned prior period and compatible attribution are required for a comparison.'
+            elif float(prior['val']) == 0:
+                kind = 'zero_base'; reason = 'The prior value is zero; a percentage change is not meaningful.'
+            else:
+                current_value, prior_value = float(now['val']), float(prior['val'])
+                kind = ('loss_to_profit' if prior_value < 0 < current_value else 'profit_to_loss' if current_value < 0 < prior_value
+                        else 'increase' if current_value > prior_value else 'decrease' if current_value < prior_value else 'unchanged')
+            comparisons[key] = {'current': observation(now, metric_provenance[key]), 'prior': observation(prior, prior_source),
+                                'change_kind': kind, 'change_ratio': changes[change_key], 'reason': reason}
 
         margin_now = next((point for point in margins if anchor and point["end_date"] == anchor["end_date"]
                            and point["source_rows"][0].get("start_date") == anchor.get("start_date")), None)
@@ -1917,6 +1967,7 @@ def overview(ticker: str) -> dict:
             "filed_date": primary_source["filed_date"] if primary_source else "",
             "source": primary_source["source"] if primary_source else "SEC XBRL",
             "metric_provenance": metric_provenance,
+            "metric_comparisons": comparisons,
             "statement_coverage": coverage,
             "metric_unavailable_reasons": ({"gross_margin": margin_reasons[anchor["end_date"]]}
                                           if anchor and anchor["end_date"] in margin_reasons else {}),

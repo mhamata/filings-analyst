@@ -7,12 +7,16 @@ from pydantic import BaseModel, Field, FiniteFloat, model_validator
 from api.grid_schemas import GridEvidenceBundle
 from api.runtime import Availability
 from api.statement_coverage_schemas import StatementCoverage, validate_coverage_owner
+from api.earnings_schemas import EarningsContext, EarningsScope, EarningsScopeBasis
 
 MetricMode = Literal["quarterly", "ttm"]
 MetricDisplay = Literal["amount", "percent", "multiple", "per_share", "shares"]
 
 
 class MetricPoint(BaseModel):
+    earnings_scope: EarningsScope | None = None
+    earnings_scope_basis: EarningsScopeBasis | None = None
+    earnings_context: EarningsContext | None = None
     value: FiniteFloat | None = None
     unit: str
     period_label: str | None = None

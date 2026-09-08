@@ -48,6 +48,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 from fa.statements import LINE_ITEMS, STATEMENTS, line_item
+from fa import earnings
 
 _LINE_KEYS = {item.key for item in LINE_ITEMS}
 
@@ -205,6 +206,9 @@ class DerivedFact:
     params: dict = field(default_factory=dict)
     evidence_id: str = ""
     display: str = "percent"     # how a ratio reads: percent | multiple
+    earnings_scope: str | None = None
+    earnings_scope_basis: str | None = None
+    earnings_context: dict | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -215,6 +219,8 @@ class DerivedFact:
             "period_label": self.period_label, "line": self.line, "note": self.note,
             "aliases": list(self.aliases), "params": dict(self.params), "derived": True,
             "display": self.display,
+            **({"earnings_scope": self.earnings_scope, "earnings_scope_basis": self.earnings_scope_basis} if self.earnings_scope else {}),
+            **({"earnings_context": self.earnings_context} if self.earnings_context else {}),
         }
 
 
@@ -452,7 +458,7 @@ def _ratio_facts(grid: _Grid, key: str, label: str, kind: str, numerator: str,
     bottom_label = line_item(denominator).label if denominator in _LINE_KEYS else denominator
     for period_label in grid.quarters + grid.years:
         top, bottom = grid.cell(numerator, period_label), grid.cell(denominator, period_label)
-        if top is None or bottom is None or not float(bottom["value"]):
+        if top is None or bottom is None or not float(bottom["value"]) or key == 'cash_conversion' and float(bottom['value']) <= 0:
             continue
         out.append(_fact(grid, key, label, kind, float(top["value"]) / float(bottom["value"]),
                          unit, formula_words or f"{top_label} ÷ {bottom_label}", "ratio",
@@ -1243,6 +1249,45 @@ def bridge_facts(grid: _Grid, index: dict[tuple[str, str], DerivedFact], line: s
     return out
 
 
+def attribution_safe_facts(grid: _Grid, candidates: list[DerivedFact]) -> tuple[list[DerivedFact], int]:
+    """Validate the complete dependency graph before exposing any analytics.
+
+    Invalid earnings growth cannot survive through acceleration, inflections,
+    EPS comparisons or a later cash ratio. Other independent facts stay useful.
+    """
+    cells = {cell['evidence_id']: (line, cell) for (line, _), cell in grid.cells.items()}
+    leaves = {identifier: {identifier} for identifier in cells}
+    out = []
+    for fact in candidates:
+        if any(identifier not in leaves for identifier in fact.inputs):
+            continue
+        roots = set().union(*(leaves[identifier] for identifier in fact.inputs))
+        earning_rows = [cell for identifier in roots for line, cell in [cells[identifier]] if line == 'net_income']
+        scope = None
+        if earning_rows:
+            if not earnings.compatible_earnings(earning_rows):
+                continue
+            scope = earnings.source_earnings_scope(earning_rows[0])
+            if fact.key in ('roe', 'dupont_roe'):
+                equity = [cell for identifier in roots for line, cell in [cells[identifier]] if line == 'stockholders_equity']
+                if not equity or any(earnings.equity_scope(cell) != scope for cell in equity):
+                    continue
+            if fact.line == 'net_income' and fact.kind in ('amount', 'growth', 'change', 'streak', 'inflection'):
+                fact.earnings_scope, fact.earnings_scope_basis = scope, 'same_scope_inputs'
+                fact.label = re.sub(r'(?i)\bnet income\b', earnings.LABELS[scope], fact.label)
+                fact.formula = re.sub(r'(?i)\bnet income\b', earnings.LABELS[scope], fact.formula)
+            if fact.key in ('cash_conversion', 'net_margin', 'net_margin_period', 'roe', 'dupont_roe'):
+                role = 'denominator' if fact.key == 'cash_conversion' else 'numerator'
+                fact.earnings_context = earnings.ratio_context(scope, role, cash_conversion=fact.key == 'cash_conversion')
+                fact.note = fact.earnings_context['note']
+                fact.formula = re.sub(r'(?i)\bnet income\b', earnings.LABELS[scope], fact.formula)
+            elif not fact.earnings_scope:
+                fact.note = (fact.note + ' ' if fact.note else '') + f'The earnings inputs use {earnings.LABELS[scope]}; no common-stockholder earnings numerator is inferred.'
+        leaves[fact.evidence_id] = roots
+        out.append(fact)
+    return out, len(candidates) - len(out)
+
+
 def analyze(tables: dict[str, dict], start: int = 1,
             change: tuple[str, str, str] | None = None, review: bool = False) -> Analysis:
     """Every derived fact for the built statements, numbered D{start}...,
@@ -1277,11 +1322,12 @@ def analyze(tables: dict[str, dict], start: int = 1,
         full_index = dict(index)
         full_index.update(_by_key(facts))
         facts += reviews.review_facts(grid, full_index)
+    facts, unavailable_scope_count = attribution_safe_facts(grid, facts)
     # Ids are assigned at creation, so a derived fact built on another
     # derived fact always references an id that already exists.
     return Analysis(
         derived=[fact.to_dict() for fact in facts],
-        notes=data_notes(grid.tables),
+        notes=data_notes(grid.tables) + ([f'{unavailable_scope_count} dependent calculations are unavailable because complete, compatible earnings attribution or required source inputs could not be established.'] if unavailable_scope_count else []),
         movers=largest_movers(grid, facts),
         headline=headline(grid, facts),
         series=series(grid, facts),

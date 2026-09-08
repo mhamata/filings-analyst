@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import math
 import re
+from fa.present.report_text import format_multiple
 from dataclasses import dataclass
 
 QUARTERS = ["Q3 2024", "Q4 2024", "Q1 2025", "Q2 2025",
@@ -424,7 +425,7 @@ def _blueprint_value(fact: dict) -> str:
         # floating-point residual rounds to zero dollars in the narrative.
         return "$0"
     if fact.get("display") == "multiple":
-        return f"{fact['value']:.2f}x"
+        return format_multiple(fact['value'])
     if fact["unit"] == "days":
         return f"{fact['value']:.1f} days"
     if fact["unit"] in {"score", "index"}:

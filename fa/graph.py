@@ -25,6 +25,7 @@ import operator
 import os
 import logging
 import re
+from fa.present.report_text import format_multiple
 from contextvars import ContextVar
 from datetime import date, datetime, timedelta
 from typing import Annotated, Any, TypedDict
@@ -33,7 +34,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-from fa import analytics, bridge, db, deltas, facts, findings, fiscal, fiscal_identity, peers, review, session_memory, statements, tables, tier2
+from fa import analytics, bridge, db, deltas, earnings, facts, findings, fiscal, fiscal_identity, peers, review, session_memory, statements, tables, tier2
 from fa.config import settings
 from fa import evidence as evnorm
 from fa import numbers as numkinds
@@ -1657,7 +1658,10 @@ def _peer_analysis(state: AnswerState, analysis: dict) -> dict:
                 continue
             fact_start += len(numbered)
             computed = analytics.analyze(tables, start=derived_start)
-            derived_start += len(computed.derived)
+            # Attribution checks can withhold calculations while preserving
+            # the remaining IDs. Advance beyond the largest retained ID so
+            # another company's graph never reuses a gap-adjacent number.
+            derived_start = max((int(fact['evidence_id'][1:]) for fact in computed.derived), default=derived_start - 1) + 1
             resolved_month = next((tb.get("year_end_month") for tb in tables.values() if tb.get("year_end_month")), year_end)
             identities = next(iter(tables.values())).get("fiscal_identities")
             results = [_analysis_fact(entry, ticker, name, int(cik), resolved_month, identities)
@@ -1868,6 +1872,7 @@ def _public_fact(result: dict, ticker: str, company_name: str) -> dict:
     value = float(result["val"])
     clean_value: float | int = int(value) if value.is_integer() else value
     return {
+        **earnings.earnings_metadata(result),
         "metric": result["metric"], "concept": result["concept"],
         "value": clean_value, "unit": result["unit"],
         "start": str(result.get("start_date") or ""),
@@ -3309,7 +3314,7 @@ def _format_evidence_value(value: float, unit: str, display: str | None = None) 
     as one."""
     if unit == "ratio":
         if display == "multiple":
-            return f"{value:.2f}x"
+            return format_multiple(value)
         return f"{value * 100:.1f}%"
     if unit == "pp":
         return f"{value:+.1f} pp"
@@ -3427,7 +3432,8 @@ def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) 
         value = _format_evidence_value(float(fact.get("value")), str(fact.get("unit")),
                                        fact.get("display"))
         formula = f" (formula: {fact['formula']})" if fact.get("formula") else ""
-        return f"{value} [{fact_id.upper()}] = {_describe_fact(fact)}{formula}"
+        meaning = f" Attribution note: {fact['note']}" if fact.get('note') else ''
+        return f"{value} [{fact_id.upper()}] = {_describe_fact(fact)}{formula}{meaning}"
 
     ranked = payload.get("findings") or []
     matched = findings.match_passages(ranked, blocks or []) if ranked else {}
@@ -3484,6 +3490,8 @@ def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) 
                     f" [{fact.get('evidence_id')}]" for fact in facts)
                 lines.append(f"  {first.get('label')} [{first.get('kind')}; formula: "
                              f"{first.get('formula')}]: {values}")
+                for note in dict.fromkeys(fact['note'] for fact in facts if fact.get('note')):
+                    lines.append(f"  Attribution note: {note}")
     headline_rows = (payload.get("headline") or [])
     if headline_rows:
         lines.append("HEADLINE ROWS (latest quarter against a year earlier; for context, value [marker]):")
@@ -8611,6 +8619,7 @@ def _fact_evidence_span(result: dict, *, is_tier2: bool) -> dict:
         }
     return {
         "kind": "structured_fact",
+        **earnings.earnings_metadata(result),
         "taxonomy": result.get("taxonomy"),
         "concept": result.get("concept"),
         "value": result.get("value"),
@@ -8646,6 +8655,7 @@ def _filed_fact_citation(company: dict, result: dict) -> dict | None:
         f"(period ended {period_end}; accession {accession})" + derived_note
     )
     return {
+        **(earnings.earnings_metadata(result) if not is_tier2 else {}),
         "n": evidence_id,
         "evidence_id": evidence_id,
         "header": (
@@ -8723,6 +8733,7 @@ def fact_citations(company: dict, result: dict) -> list[dict]:
         inputs = [visit(child) for child in source["derivation_sources"]]
         formula = " − ".join(inputs)
         citations[identifier] = {
+            **earnings.earnings_metadata(source),
             "n": identifier, "evidence_id": identifier, "cik": cik,
             "ticker": public["ticker"], "company": public["company"],
             "header": f"{public['company']} | Derived | {label}",
@@ -8733,6 +8744,7 @@ def fact_citations(company: dict, result: dict) -> list[dict]:
             "chunk_ids": [], "tier": 1, "derived": True, "derived_from": source["derived_from"],
             "formula": formula, "inputs": inputs, "derivation_sources": source["derivation_sources"],
             "evidence_span": {"kind": "derived_fact", "concept": source["concept"], "op": "subtract",
+                **earnings.earnings_metadata(source),
                 "formula": formula, "inputs": inputs, "value": public["value"], "unit": source["unit"],
                 "start_date": source["start"], "period_end": source["end"]},
         }
@@ -8774,8 +8786,10 @@ def derived_citation(fact: dict, evidence: dict[str, dict]) -> dict | None:
     first = evidence.get(cells[0]) if cells else None
     url = (_sec_source_url(first["cik"], first["accession"], first.get("primary_doc"))
            if first and first.get("cik") and first.get("accession") else None)
-    value = _format_evidence_value(float(fact.get("value") or 0.0), str(fact.get("unit") or ""))
+    value = _format_evidence_value(float(fact.get("value") or 0.0), str(fact.get("unit") or ""), fact.get('display'))
+    meaning = {key: fact[key] for key in ('earnings_scope', 'earnings_scope_basis', 'earnings_context') if fact.get(key) is not None}
     return {
+        **meaning,
         "n": evidence_id, "evidence_id": evidence_id,
         "header": f"{fact.get('company')} | derived | {fact.get('label')}",
         "snippet": (f"{fact.get('label')} for {fact.get('period_label')} = {value}; "
@@ -8789,7 +8803,10 @@ def derived_citation(fact: dict, evidence: dict[str, dict]) -> dict | None:
         "confidence": None, "period_label": fact.get("period_label"),
         "derivation_sources": [], "source": None, "derived": True,
         "formula": fact.get("formula"), "inputs": list(fact.get("inputs") or []),
+        'op': fact.get('op'), 'params': fact.get('params') or {}, 'display': fact.get('display'),
         "evidence_span": {"kind": "derived_fact", "formula": fact.get("formula"),
+                          **meaning, 'op': fact.get('op'), 'params': fact.get('params') or {}, 'display': fact.get('display'),
+                          'start_date': fact.get('start') or None, 'period_end': fact.get('end') or None,
                           "inputs": list(fact.get("inputs") or []), "value": fact.get("value"),
                           "unit": fact.get("unit")},
     }
@@ -8808,6 +8825,7 @@ def report_sources(used_ids: set[str], evidence: dict[str, dict]) -> list[dict]:
     for cell_id in sorted(cell_ids, key=lambda i: int(i[1:]) if i[1:].isdigit() else 0):
         fact = evidence.get(cell_id) or {}
         rows.append({
+            **{key: fact[key] for key in ('earnings_scope', 'earnings_scope_basis', 'earnings_context') if fact.get(key) is not None},
             "evidence_id": cell_id, "label": fact.get("label") or fact.get("metric"),
             "statement": fact.get("statement"), "period_label": fact.get("period_label"),
             "end": fact.get("end"), "value": fact.get("value"), "unit": fact.get("unit"),

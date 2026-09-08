@@ -17,12 +17,12 @@ from api.metrics_schemas import (CompanyMetricRow, CompanyMetricsOut,
                                  MarketObservation, PerformanceRow, ValuationFigure,
                                  ValuationInput, ValuationPerformanceOut)
 from api.services import charts, financials, market, metric_snapshots
-from fa import analytics
+from fa import analytics, earnings
 
 # Definitions are product copy; their arithmetic is backed by filed cells.
 DEFINITIONS = [
     ("revenue", "Revenue", "Growth and scale", "amount", "Revenue for the selected period, in filed currency units."),
-    ("net_income", "Net income", "Growth and scale", "amount", "Net income attributable to the company for the selected period."),
+    ("net_income", "Net income", "Growth and scale", "amount", "The earnings amount identified by the original source concept for the selected period."),
     ("gross_margin", "Gross margin", "Profitability", "percent", "Gross profit divided by positive revenue. If a subtotal is absent, matching revenue less cost of revenue can supply an explicit calculation; separately reported financial activity prevents that fallback. Issuers classify costs differently, so this is a descriptive comparison. TTM sums compatible quarterly subtotals and revenue rather than averaging margins."),
     ("op_margin", "Operating margin", "Profitability", "percent", "Operating income divided by revenue for the same period."),
     ("net_margin", "Net margin", "Profitability", "percent", "Net income divided by revenue for the same period."),
@@ -42,6 +42,23 @@ DEFINITIONS = [
     ("roe", "Return on equity (TTM)", "Returns", "percent", "TTM net income divided by average shareholders' equity at the current and year-ago ends. The average equity denominator must be positive."),
 ]
 PEER_CONVENTION = "Same metric definition and period mode; other watchlist companies with fiscal period ends within 45 days. No missing values or invalid denominators are included."
+
+
+def _scoped_definition(key: str, default: str, latest: MetricPoint) -> str:
+    """Definitions describe the latest verified basis; each older point keeps its own."""
+    if key not in ('net_income', 'net_margin', 'cash_conv', 'roe'):
+        return default
+    context = latest.earnings_context
+    scope = latest.earnings_scope if key == 'net_income' else context.scope if context else None
+    if latest.value is None or scope not in earnings.KNOWN:
+        return default + ' The latest earnings attribution is unavailable or unassessed; no parent, consolidated, or common-stockholder basis is inferred.'
+    label = earnings.LABELS[scope]
+    if key == 'net_income':
+        return f'{label[:1].upper() + label[1:]} for the selected period. Attribution follows the original US GAAP concept and all derived inputs; it is not a quotation of the issuer’s printed row label. Earlier observations retain their own basis.'
+    formula = (f'Consolidated operating cash flow divided by positive {label}. Zero or negative earnings make this ratio unavailable.' if key == 'cash_conv' else
+               f'{label[:1].upper() + label[1:]} divided by revenue for the same period.' if key == 'net_margin' else
+               f'TTM {label} divided by average shareholders’ equity of the same attribution at the current and year-ago ends. The average equity denominator must be positive.')
+    return formula + ' ' + context.note + ' Earlier observations retain their own basis.'
 
 
 # Shared source/date validation now also powers Financials' TTM columns;
@@ -169,7 +186,7 @@ def metrics_view(ticker: str, mode: MetricMode = "quarterly", peers: list[str] |
         if change.evidence_id:
             identifiers.append(change.evidence_id)
         peer_median = _peer_median(key, label, mode, unit, latest_period, peers_by_symbol, statuses) if display in {"percent", "multiple"} else None
-        rows.append(CompanyMetricRow(key=key, label=label, group=group, definition=definition, display=display,
+        rows.append(CompanyMetricRow(key=key, label=label, group=group, definition=_scoped_definition(key, definition, latest), display=display,
                                       latest=latest, prior=prior, yoy=change, history=history, median=peer_median))
     return CompanyMetricsOut(ticker=ticker, company=builder.data.company, cik=builder.data.cik,
         statement_coverage=builder.data.statement_coverage,

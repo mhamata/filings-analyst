@@ -6,6 +6,15 @@ and Altair specs; every figure shown is one the verifier checked.
 from __future__ import annotations
 
 from collections.abc import Mapping
+import math
+
+
+def format_multiple(value: float, suffix: str = 'x') -> str:
+    """Six significant digits preserve small, nonzero ratios in prose and exports."""
+    if not math.isfinite(value):
+        return 'Unavailable'
+    number = format(value if value else 0, '.6g')
+    return f'{number}{suffix}'
 
 CHART_TITLES = {
     "income": "Income statement",
