@@ -12,6 +12,9 @@ inspection, hypothesis testing, durable research, professional review workflows,
 monitoring, and deliverables, while distinguishing future goals from the current
 implementation.
 
+The [standing build mandate](docs/BUILD-MANDATE.md) sets the client outcomes,
+trust standards, and comparative evidence that guide continued development.
+
 The corpus covers SEC-filed 10-K, 10-Q, and eligible 8-K material, including
 indexable earnings-release exhibits. It does not contain earnings-call
 transcripts or call Q&A. Explicit call/transcript questions are labeled
@@ -306,6 +309,7 @@ docs/             decisions, operations, privacy, release status, and history
 
 ## Documentation
 
+- [Standing build mandate and client-value standards](docs/BUILD-MANDATE.md)
 - [Product goal and staged research vision](docs/PRODUCT-GOAL.md)
 - [Current decisions and architecture](docs/DECISIONS-v1.2.md)
 - [Operating and deployment guide](docs/DEPLOY.md)

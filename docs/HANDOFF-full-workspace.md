@@ -4,6 +4,8 @@ Recovered on September 7, 2026. This document reconstructs the unfinished handof
 
 The [updated product goal](PRODUCT-GOAL.md), written September 7 at the user's request, combines this full-workspace vision with AlphaSense-inspired connected research, durable research records, monitoring, and deliverables. The user clarified that hedge funds, financial advisors, asset managers, research teams, family offices, and individual investors are intended audiences; professional review and communication workflows are part of the core vision. Use it for product direction and prospective success criteria. This handoff remains the dated implementation and coverage record; existing operating/evidence constraints remain in force until specifically revised and verified.
 
+The [standing build mandate](BUILD-MANDATE.md) records the user's subsequent instruction to pursue a trusted, useful portal that earns greater client value than AlphaSense. It defines the agent's client outcomes, quality standards, fair comparison requirements, and milestone completion criteria. Continue actual implementation from the checkpoints below.
+
 The interactive design reference is [filings-analyst-web.html](prototype/filings-analyst-web.html). All of its prices, dates, financial figures, news, ownership data and filing passages are synthetic examples. Its `TODAY` constant is September 6, 2026. Preserve the design and interactions; use the existing financial engine and real source identities when implementing live behavior. Prototype function names below are stable search anchors; line numbers describe the saved September 7 version.
 
 ## 1. Recovery evidence and scope

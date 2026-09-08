@@ -2,6 +2,8 @@
 
 Updated September 7, 2026 at the user's request, combining the full Filings Analyst vision with the connected research approach described by AlphaSense. The audience includes investment professionals, institutions, and individual investors, as clarified by the user. This document defines the product direction and prospective acceptance goals. It does not assert that every capability is implemented, available for every company, or deployed.
 
+The [standing build mandate](BUILD-MANDATE.md) translates this vision into the agent's objective, execution standards, and evidence required to demonstrate greater client value than AlphaSense and other alternatives.
+
 **Our goal is to build a trusted investment research and market intelligence workspace for hedge funds, financial advisors, asset managers, research teams, family offices, and individual investors: help them discover relevant information, understand businesses and markets, test investment theses, monitor meaningful changes, and turn evidence into clear analysis, durable research records, and reviewable communications—with material factual claims traceable to sources, calculations that preserve financial meaning, and uncertainty explained clearly.**
 
 Filings Analyst should connect the full journey from a question or upcoming event to verified facts, thoughtful analysis, a saved conclusion, and subsequent review. It should reduce the time spent collecting and reconciling information while increasing an individual's or team's ability to examine, discuss, and communicate the reasoning behind a decision.
