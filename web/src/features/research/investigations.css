@@ -1,0 +1,53 @@
+.investigations-section { border-bottom: 1px solid var(--border); padding-bottom: 24px; margin-bottom: 24px; min-width: 0; }
+.investigations-section h3 { color: var(--strong); font-size: 17px; margin: 12px 0; }
+.investigations-section h4 { color: var(--strong); font-size: 14px; margin: 12px 0; overflow-wrap: anywhere; }
+.investigations-section h5 { color: var(--strong); font-size: 13px; margin: 8px 0; overflow-wrap: anywhere; }
+.investigations-section h6 { color: var(--strong); font-size: 12px; margin: 8px 0; }
+.investigations-section p { line-height: 1.6; overflow-wrap: anywhere; }
+.investigations-section header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.investigations-section button { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+.investigation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.investigation-list, .investigation-history ul, .investigation-library-list { list-style: none; padding: 0; margin: 12px 0; }
+.investigation-list > li { margin: 8px 0; }
+.investigation-list > li > button { width: 100%; background: var(--panel-soft); border-radius: 8px; padding: 12px; text-align: left; }
+.investigation-list > li > button[aria-current="true"] { border-color: var(--accent); }
+.investigation-list small { display: block; color: var(--muted); margin-top: 4px; }
+.investigation-list strong { display: block; color: var(--strong); overflow-wrap: anywhere; margin-bottom: 6px; }
+.investigation-list p { margin: 6px 0; }
+.investigation-date, .investigation-guidance { color: var(--muted); font-size: 11px; }
+.investigation-editor, .investigation-version { margin-top: 16px; min-width: 0; }
+.investigation-editor label, .investigation-attachment label, .investigation-library label { display: grid; gap: 6px; color: var(--strong); margin: 14px 0; }
+.investigation-editor input, .investigation-editor textarea, .investigation-attachment textarea, .investigation-attachment select, .investigation-library input, .investigation-library select {
+  box-sizing: border-box; min-width: 0; max-width: 100%; width: 100%; background: var(--raised); color: var(--strong); border: 1px solid var(--border); border-radius: 6px; padding: 10px; font: inherit;
+}
+.investigation-editor textarea, .investigation-attachment textarea { resize: vertical; line-height: 1.6; }
+.investigation-library { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin: 12px 0; }
+.investigation-library summary, .investigation-snapshot summary { cursor: pointer; color: var(--strong); line-height: 1.6; }
+.investigation-library-list li { display: flex; align-items: start; justify-content: space-between; gap: 10px; border-top: 1px solid var(--border); padding: 12px 0; }
+.investigation-library-list li > div { min-width: 0; overflow-wrap: anywhere; }
+.investigation-library-list small, .investigation-history small { display: block; color: var(--muted); margin-top: 4px; }
+.investigation-library-list button { flex-shrink: 0; }
+.investigation-attachment { border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin: 12px 0; min-width: 0; }
+.investigation-attachment-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.investigation-attachment-meta span { color: var(--muted); font-size: 11px; }
+.investigation-snapshot { margin: 12px 0; }
+.investigation-snapshot pre, .investigation-user-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.investigation-snapshot pre { font-size: 11px; padding: 10px; border: 1px solid var(--border); border-radius: 6px; max-height: 360px; overflow: auto; }
+.investigation-attachment > button { margin: 4px 8px 4px 0; }
+.investigation-history { border-top: 1px solid var(--border); margin-top: 20px; padding-top: 10px; }
+.investigation-history ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.investigation-history button { text-align: left; }
+.investigation-record-fields { margin: 16px 0; }
+.investigation-record-fields > div { margin: 16px 0; }
+.investigation-record-fields dt { color: var(--strong); font-weight: 600; margin-bottom: 6px; }
+.investigation-record-fields dd { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; margin: 0; }
+.investigation-conflict { padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-soft); margin: 12px 0; }
+.investigation-conflict label { display: flex; align-items: start; gap: 8px; margin: 12px 0; }
+.investigation-conflict input[type="checkbox"] { flex-shrink: 0; }
+@media (max-width: 960px) {
+  .investigations-section button, .investigations-section input, .investigations-section select, .investigation-library summary, .investigation-snapshot summary { min-height: 44px; }
+  .investigation-list .investigation-actions, .investigation-library-list li { align-items: stretch; }
+  .investigation-library-list li { flex-direction: column; }
+  .investigation-history li { max-width: 100%; }
+  .investigation-history button { width: 100%; overflow-wrap: anywhere; }
+}

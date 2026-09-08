@@ -6,6 +6,7 @@ import { AlertsPane } from "../alerts/AlertsPane";
 import "./research.css";
 import { SavedAnswerCard } from "./SavedAnswerCard";
 import { openIndexedPin, savedPinEvidence } from "./pinNavigation";
+import { InvestigationsSection } from "./InvestigationsSection";
 
 export function ResearchPane() {
   const ticker = useAppStore((state) => state.ticker);
@@ -28,8 +29,10 @@ export function ResearchPane() {
     catch { setNotice("The memo could not be downloaded. Copy your notes before closing."); }
   };
   return <div className="research-pane" aria-label="Company notes and pins">
-    <div className="research-heading"><h2>{ticker} research</h2><button onClick={exportMemo}>Export memo</button></div>
+    <div className="research-heading"><h2>{ticker} research</h2><button onClick={exportMemo} aria-describedby="research-memo-scope">Export memo</button></div>
     <p className="muted">Personal notes, answer snapshots and evidence saved in this browser. Notes are separate from verified filing answers.</p>
+    <p className="muted" id="research-memo-scope">The company memo includes the note, saved evidence and saved answers. Each investigation has its own version export.</p>
+    <InvestigationsSection ticker={ticker} />
     {storageError && <div role="alert" className="source-note"><p>{storageError}</p><button onClick={retryPersistence}>Retry saving</button></div>}
     {noteConflicts[ticker] && <div role="alert" className="research-conflict"><p>These notes also changed in another tab. Your current text is preserved.</p><details><summary>View the other saved version</summary><p>{noteConflicts[ticker].savedText || "Empty note"}</p></details><div className="document-controls"><button onClick={() => resolveNoteConflict(ticker, "keep-local")}>Keep my text</button><button onClick={() => resolveNoteConflict(ticker, "use-saved")}>Use the other saved version</button></div></div>}
     {notice && <p role="status">{notice}</p>}
