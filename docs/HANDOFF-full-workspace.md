@@ -3666,3 +3666,134 @@ final 320px screenshot; consistency checks passed. The consolidated evidence
 directory also retains `evidence-manifest.json` with hashes of twelve final
 reports/logs and the capability matrix. UI interactions do not alter acceptance
 status, and the host stub does not establish actual follow-up delivery.
+
+## Checkpoint 35 — September 8, 2026: exact initial-source recovery and HPE readiness
+
+**Client outcome.** An interrupted initial economic attachment or calendar
+publication association retains the exact private question, selected starting
+record, proposed research and source identities after reload. The Navigator's
+Interrupted source saves controls expose explicit discovery, complete review and
+recovery against current research. The result is one complete separate draft;
+existing drafts/updates stay intact. A damaged original cannot hide a valid
+proposal or remove its deliberately incomplete readings-only recovery path.
+Expanded reading provides a usable source/calendar inspection surface on desktop
+and phone, with exact original downloads and source meaning retained.
+
+**Implementation.** `dcfb426` adds expanded inspection; `4629525` commits the
+strict save-intent model, separate IndexedDB journal, current-store review and
+both initial-save integrations; `d6db6bd` connects normal discovery/review/recovery.
+The journal is bounded to 256 attempts, 12,000,000 UTF-8 encoded bytes per complete
+proposal and five-second storage operations, subject to browser quota, without
+automatic eviction. Full original binaries stay in their existing separate asset
+stores. A durable proposal is written/read back before file work. Failed journal
+writes retain an explicit readings-only fallback without claiming a durable save.
+
+Every declared available original is checked again after metadata saving. Final
+metadata confirmation is read-only: result deletion/change cannot trigger another
+write, even after the view closes. Completion modes retain full/partial/readings-
+only meanings and historical completion clocks. Missing and unreadable originals
+remain distinct; recovery never overwrites corrupted assets or substitutes a
+current publisher response. No private question is sent to a source endpoint.
+
+**Verification and review.** All **2,043 interface tests in 107 files**, **169
+browser cases without retries**, TypeScript and the production build pass. Build:
+934 modules, `index-3m3POogV.js`. The existing bundle-size advisory remains.
+
+- Independent initial-save acceptance: 58 cases, real schemas/store/cryptography
+  with explicitly simulated journal/asset I/O. Material review findings repaired
+  post-metadata source loss, mutable execution options, skipped ancestry checks,
+  unreadable originals hiding valid research, and final confirmation that could
+  recreate a deleted result. No result is accepted solely because a receipt says
+  it completed earlier.
+- Real IndexedDB journal: 17 browser cases covering reopening, concurrency,
+  corruption, quota, acknowledgement failure, bounds and timeout.
+- Normal initial-source UI: five interruption/reload journeys at 360/1440px for
+  new attachments and an existing calendar preparation. Exact candidate/release
+  equality, unchanged starting bytes, one result, full valid source views and
+  downloaded hashes, repeated recovery without duplicates/new completion clock,
+  and no private request content are asserted. Corruption remains unchanged
+  while useful readings save explicitly. Retained Michigan and generated FOMC
+  originals are injected; synthetic response envelopes are disclosed. This is
+  not another physical API shutdown or current publisher check.
+- Expanded source reading: four phone/desktop light/dark browser cases and three
+  focused focus/interaction tests. Recovery-pane controls: twelve focused tests.
+  Root inspected phone FOMC/corrupt-source recovery and desktop Michigan views.
+- Existing real publication/API-shutdown evidence remains checkpoint 34's distinct
+  proof. Independent stage35 audit reverified 125 artifact/graph/byte conditions,
+  including its 8,424,779-byte portable file. This is an artifact recheck, not a
+  newly repeated shutdown.
+
+The first normal-UI run needed a test-only injected workspace-mode label and a
+wait for asynchronous text-page rendering. A full UI run captured an acceptance
+assertion before its refusal-category update; the final population is fully green.
+The first full browser run passed 168/169. Its old calendar test mistook delayed
+public-ticker usage telemetry for a research write; `1fb9f10` now checks and mocks
+only the exact ticker payload and deterministically waits for it. All unexpected
+writes still fail. The focused correction and subsequent full 169-case run pass.
+No product calendar behavior was changed to satisfy that test.
+
+Authoritative evidence:
+`/tmp/goal-stage35-source-save-evidence/REPORT.md` and `evidence-manifest.json`;
+`/tmp/goal-stage35-initial-source-journey/REPORT.md`;
+`/tmp/source-save-stage35-acceptance/REVIEW.md` and
+`ITEM-2-COMPLETION-AUDIT.md`;
+`/tmp/goal-stage35-ui-final-verified.log`;
+`/tmp/goal-stage35-browser-final-verified.log`;
+`/tmp/goal-stage35-build-verified.log`.
+
+**Independent HPE/source progress.** `7ee322c` freezes the source pack and an
+institutional subtask/rubric before execution. HPE resolves to CIK1645590, distinct
+from HPQ/CIK47217. Twelve cached periodic filings and eight quarterly/three annual
+slots are recorded. The complete current-quarter explanation needs Q3
+`0001645590-26-000080`, FY2025 annual `0001645590-25-000130`, and Q2
+`0001645590-26-000055` for incorporated cybersecurity risk and the six-month
+cash-flow input. Six direct quarterly observations plus two derived Q4s are not
+eight directly observed quarters. Full definition comparability and original
+quarterly earnings exhibits remain unassessed. Local HPE corpus: 23,212 facts,
+zero documents/passages; no search match is not an absence-of-disclosure finding.
+
+The annual parser mislabelled an 8,313-character contents/preamble span as Item16.
+`dbdc635` selects its actual heading plus None disclosure; explicit page references
+identify contents entries, and substantive short disclosures remain inspectable.
+The normalized original text is unchanged. All 33 nondefective existing sections
+retain exact hashes and offsets; all twelve filing body/sidecar pairs remain
+unchanged. All 174 focused parser/chunk/ingestion/document/search/disclosure cases
+pass, including 17 new regressions. Root independently replayed all preserved
+sections. A separately observed submissions-sidecar retrieval-clock update with
+unchanged body is disclosed without rewriting the frozen initial source pack.
+
+The refreshed SELECT-only three-source preview is **1,142 passages/362,739 tokens**,
+explicitly `execution_authorized:false`. No ingestion, retry reset, embedding,
+generation, provider access, purchase, source refresh, external communication or
+deployment occurred. Review actual HPE provider/access/budget authority before
+execution; the prior LULU recovery scope does not authorize HPE. Meanwhile, the
+other nominated issuers' exact source and historical-slot work can progress.
+
+**Acceptance and next work.** The item-2 audit maps source preservation requirements
+to their specific source, schema, archive, browser, portable, privacy and assembled
+workflow evidence. Broader benchmark/client, deployment and institutional
+requirements remain separate. Checklist item 2 is locally verified; the full
+prototype and product goal remain open. Continue the HPE financial-change → exact
+filing/search → supported explanation → saved investigation/export journey after
+its authorized corpus recovery, including the missing-Q2 partial-source case.
+Preserve all 27 prototype rows, both calendars, company KPI families, native
+spreadsheet output, professional collaboration/review/deliverables, persistent
+monitoring and organizational scope. No 100-task/20-issuer/three-audience,
+90%-usefulness, 50%-effort-reduction, representative-client or competitive gate is
+claimed passed.
+
+This continuation is **progress**: it finalizes two product workflows, repairs a
+source-location defect, freezes actual source/task dependencies, verifies the
+assembled behavior and records conventional commits. The intervening checklist-
+link reply was a status response, not product progress. There is no genuine
+all-work blocker or no-evidence retry loop. Leave the unbudgeted full goal active.
+Pre-existing untracked `docs/handoff-full/` and `tmp/` remain outside commits.
+
+The final checklist snapshot is **2026-09-08T07:45:27Z**, with **two of fifteen whole items
+complete and nineteen verified milestones**. The source, Markdown, inline and
+linked pages agree. Six 320/360/736px light/dark layouts and thirty stubbed inline
+follow-ups pass with no overflow, storage/API calls or page errors; root inspected
+the narrow screenshot. `/tmp/goal-progress-stage35-qa/REPORT.md` retains scope and
+limits. The local checklist link returns HTTP200:
+`http://127.0.0.1:8536/filings-analyst-checklist.html`. Refresh to see the recorded
+state; the page does not refresh itself.

@@ -837,3 +837,72 @@ record bytes, but do not carry IndexedDB assets. Portable source bundles and
 two-store recovery remain unfinished under the standing source-preservation
 contract. Implementation, test evidence and remaining gaps belong in checkpoint 33;
 these decisions do not establish deployment or the complete item-2 workflow.
+
+## September 8, 2026 — verified portable originals and reviewed recovery
+
+Checkpoint 34 supersedes the earlier unfinished portable-transfer status. Strict
+version-2 recovery files carry complete selected research plus deduplicated
+original bodies, extracted views and capture manifests, within the unchanged
+25,000,000-byte UTF-8 encoded transfer limit. Version-1 and Markdown remain
+explicitly research-only. Validation checks exact source closure, ownership,
+canonical encoding, digests and required comparisons before review or writes.
+
+Offline import validates all selected originals, commits the complete set in one
+append-only IndexedDB transaction, and reads it back. Recovery intent uses a
+separate bounded local database; it is not an account service. Reviewed metadata
+batches bind the exact attempt, metadata digest and source-set digest, and never
+include binaries. The sequence saves intent, originals and research, checks both
+parts, then acknowledges completion. A failed or interrupted attempt preserves
+existing work and reusable files. Reload requires explicit fresh review.
+
+Completed receipts are historical acknowledgements, not current availability
+proof. Pre-restore inspection uses the exact verified file or saved-review assets;
+it cannot silently substitute other browser/archive copies. Restored records keep
+their original identity and financial meaning. Source integrity does not verify
+authorship, publisher authenticity or factual accuracy.
+
+The dated checkpoint records the actual source API exit and fresh-browser recovery
+of retained publication bytes. It does not establish deployment, organizational
+durability or the complete original-source workflow. Initial attachment/publication
+save recovery remains the next implementation under the
+[stage 35 workflow contract](SOURCE-PRESERVATION-WORKFLOW.md).
+
+## September 8, 2026 — exact initial saves and explicit recovery
+
+Checkpoint 35 extends durable intent to initial economic attachments and calendar
+publication associations that declare retained originals. Before reading/copying
+files, the action retains and reads back the exact source, private entered fields,
+starting record, history baseline and complete proposed draft. One fixed operation
+identity supplies its result draft identity. Starting from a draft or saved update
+creates one separate complete draft with the selected content and ancestry; later
+edits in a resumed editor require explicit selection. Zero-capture legacy paths
+retain their existing useful behavior.
+
+The bounded `fa-economic-source-save-intents-v1` journal keeps at most 256 attempts,
+each at most 12,000,000 UTF-8 encoded bytes, with five-second storage operations,
+browser quota and no automatic eviction. It stores references/private research,
+never original binaries. Verified headers can be listed without decoding every
+complete proposal. Full intent and header identities are checked before review.
+A failed journal save offers an explicit readings-only fallback without claiming
+durable recovery or confirmed originals.
+
+The Navigator exposes explicit discovery and review of interrupted source saves.
+The client can inspect the complete proposed research, original/current starting
+records and exact attempted publication in an expanded reading view. Current
+destination and ancestry are checked again before saving. Missing originals offer
+deliberate exact-archive retrieval; unreadable originals remain untouched and do
+not hide valid research or its readings-only option. No private question travels
+to an original-source endpoint.
+
+After metadata is saved, every declared available original is checked again.
+Final metadata confirmation is read-only: a concurrently deleted or changed result
+is never recreated or overwritten by acknowledgement. Unconfirmed attempts retain
+the exact identity for review/retry. Earlier completed clocks remain historical;
+partial originals and readings-only completion remain distinct. Closing a view
+removes authority for a new research write; an already authorized write may finish
+readback/acknowledgement without another research mutation.
+
+These are locally implemented personal preservation decisions. Full-scope proof,
+remaining source coverage and deployment status belong in the dated checkpoint;
+none of this establishes account synchronization, institutional retention,
+professional review permissions or new sharing/source rights.

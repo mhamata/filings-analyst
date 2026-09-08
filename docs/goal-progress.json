@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-09-08T06:50:01Z",
+  "updatedAt": "2026-09-08T07:45:27Z",
   "fragmentPath": "/Users/zazu/.codex/visualizations/2026/09/08/01a07e74-aece-7181-8498-d17b981d6944/filings-analyst-progress.html",
   "introduction": "Created September 8, 2026 at the user's request. This is the remaining-work checklist for the active build goal, grounded in [BUILD-MANDATE.md](BUILD-MANDATE.md), [PRODUCT-GOAL.md](PRODUCT-GOAL.md), and the [dated implementation handoff](HANDOFF-full-workspace.md). It does not replace [current implementation decisions](DECISIONS-v1.2.md).",
   "outcome": "**Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.",
@@ -21,7 +21,7 @@
       "title": "Finish the current earnings and economic preparation cycle.",
       "requirement": "Connect an upcoming event to saved questions, expectations and prior evidence; associate the later publication explicitly; inspect sources; record which questions were answered and what remains; retain the earlier view through search, export and recovery. Completion evidence: browser journeys for both calendars, preserved confirmed/estimated dates and unknown clocks, revision handling, failure recovery, and exact earlier-version inspection. A publication's authenticity and its association with a scheduled event are separate facts; user-selected associations must remain labelled as such.",
       "status": "complete",
-      "nextAction": "Continue original-source preservation in item 2 and the independent coverage inventory in items 3 and 13.",
+      "nextAction": "Preserve the locally verified preparation cycle and original-source workflow while advancing HPE filing research and the source/benchmark coverage in items 3, 5 and 13.",
       "dependency": "",
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
@@ -112,9 +112,9 @@
       "id": 2,
       "title": "Preserve complete original economic sources.",
       "requirement": "Retain the original supported PDF, HTML or feed behind newly saved readings, together with its identity, retrieval metadata and integrity information. Allow original-source inspection after the publisher changes the URL's contents, the app restarts, and a backup is restored. Completion evidence: two different vintages from the same URL reopen correctly; complete tables and footnotes remain available; missing, altered, unsafe or oversized assets fail clearly without losing research. Feed retention must not imply that a linked full release was archived. Older excerpt-only records remain explicitly incomplete.",
-      "status": "active",
-      "nextAction": "Add durable recovery for interrupted initial attachment/calendar-publication saves. Improve cramped source inspection in the desktop transfer preview, while the full prototype and issuer/source benchmark work continue independently.",
-      "dependency": "Local retention and asset-bundle contract. No new paid provider is needed for the design and offline implementation.",
+      "status": "complete",
+      "nextAction": "Preserve this locally verified behavior while advancing company/source coverage and the HPE connected investigation. Deployment, institutional retention and the wider client benchmark remain separate open requirements.",
+      "dependency": "",
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
       "nextExperiment": "",
@@ -142,7 +142,7 @@
         {
           "id": "original-workflow",
           "label": "Complete original-source workflow independently verified",
-          "complete": false
+          "complete": true
         }
       ],
       "evidence": [
@@ -217,6 +217,22 @@
         {
           "label": "Verified portable recovery and limitations",
           "path": "/tmp/goal-stage34-source-recovery-evidence/REPORT.md"
+        },
+        {
+          "label": "Expanded phone and desktop original-source inspection",
+          "path": "/tmp/goal-stage35-reading-view/REPORT.md"
+        },
+        {
+          "label": "Requirement-by-requirement independent local workflow completion audit",
+          "path": "/tmp/source-save-stage35-acceptance/ITEM-2-COMPLETION-AUDIT.md"
+        },
+        {
+          "label": "Stage35 source-save integration, verification and remaining limits",
+          "path": "/tmp/goal-stage35-source-save-evidence/REPORT.md"
+        },
+        {
+          "label": "Normal initial-save interruption and recovery journeys",
+          "path": "/tmp/goal-stage35-initial-source-journey/REPORT.md"
         }
       ],
       "activity": [
@@ -259,6 +275,18 @@
         {
           "at": "2026-09-08T06:39:37Z",
           "text": "Portable-originals milestone verified: 1,949 interface checks and all 143 browser cases pass. The actual downloaded 8.42 MB backup restored three exact research records and all 15 original capture owners across 11 families in a fresh browser after the owned API process exited. All 40 readings, source fields, body hashes and extracted views were preserved; representative PDF, HTML, feed and both FOMC originals were read and downloaded through the interface. Reload and interrupted-recovery receipts were verified. Two generated vintages of one URL also survived portable recovery separately. Initial save-operation receipts and desktop recovery-preview readability remain open; no deployment or broad client acceptance is claimed."
+        },
+        {
+          "at": "2026-09-08T07:05:36Z",
+          "text": "Expanded source and calendar reading is implemented and verified on phone and desktop in light/dark themes. All four browser cases preserve exact text and original download hashes without preview writes or source requests; three focus/interaction checks pass. The cramped transfer-preview reading gap is repaired. Durable initial-save intent and an explicit interrupted-save review pane are being implemented and independently checked; the full item remains open."
+        },
+        {
+          "at": "2026-09-08T07:32:33Z",
+          "text": "Initial-save foundation passed 56 independent fault cases and 17 real-browser journal cases. Review found and repaired a case where an unreadable local original hid the valid private research proposal; readings-only recovery now stays available. Normal-screen interruption/reload verification is running; whole-item acceptance remains open."
+        },
+        {
+          "at": "2026-09-08T07:44:06Z",
+          "text": "Complete local original-source workflow independently verified against every item-2 requirement. Final checks: 2,043 interface tests/107 files, 169 browser cases without retries, 58 independent initial-save fault cases, build and TypeScript. Five normal interruption/reload journeys preserve exact private research and original-source identities, one result and unchanged prior work; corrupt originals stay untouched while readings remain recoverable. Expanded phone/desktop reading and the separate all-family actual API-shutdown/portable evidence close the remaining scope. Item 2 is checked off; deployment and the full product/client benchmark are not claimed complete."
         }
       ]
     },
@@ -267,7 +295,7 @@
       "title": "Complete and measure company, source and historical coverage.",
       "requirement": "Build a company-by-period-by-source matrix, map real client tasks to required sources, and resolve prioritized gaps in filings, statements, operating disclosures, earnings publications and supported economic releases. Refresh ingestion previews before any approved execution. Completion evidence: representative supported histories, including eight observed quarters and three annual periods where applicable for the benchmark; source opening and retrieval work across the declared scope. Publish supported, unsupported, unavailable, stale, conflicting and unassessed coverage. Latest-report counts alone do not satisfy historical coverage.",
       "status": "active",
-      "nextAction": "Resolve the 20 nominated legal issuer identities and exact source-period slots. Begin with a bounded HPE source pack: revalidate cached quarterly/annual identities and hashes, inspect eight-quarter/three-annual availability, and refresh a read-only recovery preview before any approved execution.",
+      "nextAction": "Review current HPE recovery scope, provider access and spending authority, then complete the three-source filing/search journey when authorized. Continue exact source and historical-slot preparation for the remaining nominated issuers.",
       "dependency": "No external dependency for matrix preparation. Any embedding recovery needs fresh source previews and approved provider scope and spending.",
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
@@ -281,6 +309,11 @@
         {
           "id": "coverage-baseline",
           "label": "Current dataset/source inventory verified against 69 retained input hashes",
+          "complete": true
+        },
+        {
+          "id": "hpe-source-pack",
+          "label": "HPE identity, historical source slots and three-filing dependencies verified",
           "complete": true
         }
       ],
@@ -296,6 +329,10 @@
         {
           "label": "Verified source and evaluation inventory",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/BASELINE-INVENTORY-2026-09-08.md"
+        },
+        {
+          "label": "HPE source pack, observed coverage and dated source hashes",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/HPE-SOURCE-PACK-2026-09-08.md"
         }
       ],
       "activity": [
@@ -314,6 +351,10 @@
         {
           "at": "2026-09-08T06:50:01Z",
           "text": "The reconciled prototype inventory identifies HPE as the next independent source task. Its dated 10-Q period ended July 31, 2026 and was filed September 3, 2026; its 10-K period ended October 31, 2025 and was filed December 18, 2025. Missing indexed prose is a recorded obstacle to revalidate, not a fresh corpus finding or authorization to execute the old ingestion manifest."
+        },
+        {
+          "at": "2026-09-08T07:32:33Z",
+          "text": "HPE legal identity and 12 cached periodic filings were checked. Eight quarterly and three annual slots and a three-filing dependency pack are recorded: Q3 analysis incorporates FY2025 annual risks and Q2 amended cyber-risk context. The local corpus has 23,212 facts but zero indexed documents/passages. The refreshed read-only preview is 1,142 passages/362,739 tokens; recovery remains unexecuted."
         }
       ]
     },
@@ -327,17 +368,31 @@
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
       "nextExperiment": "",
-      "milestones": [],
+      "milestones": [
+        {
+          "id": "hpe-body-section",
+          "label": "HPE contents/body section defect repaired with retained-source replay",
+          "complete": true
+        }
+      ],
       "evidence": [
         {
           "label": "Dated implementation and verification checkpoints",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md"
+        },
+        {
+          "label": "HPE section-selection defect and repair evidence",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/HPE-PARSER-DEFECT-2026-09-08.md"
         }
       ],
       "activity": [
         {
           "at": "2026-09-08T04:12:27Z",
           "text": "Bounded fiscal identity, units, calculations, source graphs and issuer disclosure checks have passed in prior slices. Their success does not establish every mandatory case for the full service."
+        },
+        {
+          "at": "2026-09-08T07:32:33Z",
+          "text": "Fixed a reproduced HPE source-location defect: the annual Item 16 now selects its actual heading and None disclosure, not an 8,313-character contents/preamble span. All 33 other existing sections retain exact text and offsets; all three normalized documents and 12 original/sidecar pairs remain unchanged. All 174 focused parser/document checks passed; root independently replayed the retained sources. Commit dbdc635."
         }
       ]
     },
@@ -370,6 +425,14 @@
         {
           "at": "2026-09-08T06:50:01Z",
           "text": "Reconciled 27 prototype workflows against current implementation, dated acceptance evidence and remaining limits. Both calendars, all eleven company KPI families and staged spreadsheet output remain visible. The next independent task is HPE source readiness: the dated record has cached quarterly/annual filings but missing indexed prose; current availability needs revalidation. The complete live-workflow requirement remains open."
+        },
+        {
+          "at": "2026-09-08T07:32:33Z",
+          "text": "The next HPE connected investigation now has verified source identities and an exact dependency pack. Missing indexed prose still prevents the intended normal filing/search workflow; the parser defect is repaired. Broader prototype acceptance remains open."
+        },
+        {
+          "at": "2026-09-08T07:44:06Z",
+          "text": "The prototype matrix now records verified initial-source recovery and expanded original inspection, with final 2,043 interface and 169 browser checks. All 27 named workflows remain accounted for. HPE source identities and its three-filing question are prepared; indexed filing/search execution and the wider live prototype remain open."
         }
       ]
     },
@@ -424,6 +487,10 @@
         {
           "at": "2026-09-08T04:12:27Z",
           "text": "Checkpoint 30 verified local complete-history backup and recovery, original-version inspection and continuation. The eventual cross-device or institutional service is not established; complete publisher archives are also outstanding."
+        },
+        {
+          "at": "2026-09-08T07:44:06Z",
+          "text": "Economic attachments and publication associations now retain their full exact initial save proposal across reload, with fresh destination review and a stable complete result. Corrupt originals do not hide useful saved research. This extends personal browser recovery; account synchronization, shared research and broader durability acceptance remain open."
         }
       ]
     },
@@ -591,6 +658,10 @@
         {
           "label": "Prospective task matrix and grading gaps",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/BASELINE-INVENTORY-2026-09-08.json"
+        },
+        {
+          "label": "Frozen HPE institutional question and scoring rubric",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/HPE-CLIENT-TASK-2026-09-08.md"
         }
       ],
       "activity": [
@@ -605,6 +676,10 @@
         {
           "at": "2026-09-08T05:01:54Z",
           "text": "Prospective 100-task matrix committed in 1f803a0: 30 individual, 40 institutional and 30 advisor tasks across 20 nominated issuers. It remains unexecuted, with source packs, answerability, independent grades and manual timing unfilled."
+        },
+        {
+          "at": "2026-09-08T07:32:33Z",
+          "text": "Frozen one HPE institutional task and its source-specific grading rubric before execution. Required annual and Q2 risk dependencies are explicit; no model answer, independent usefulness grade, manual baseline or real-client study has run. The full 100-task/20-issuer/three-audience gate remains open."
         }
       ]
     },

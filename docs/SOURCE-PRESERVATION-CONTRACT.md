@@ -1,13 +1,17 @@
 # Original economic source preservation
 
-September 8, 2026. This defines the next implementation slice for checklist item 2.
+September 8, 2026. This defines the personal preservation scope for checklist item 2.
 The reader/archive/API foundation is implemented and verified at checkpoint 32;
 browser file saving and reopening are implemented and verified at checkpoint 33.
 Portable backup, restore and persistent restore receipts are verified at checkpoint
 34, including fresh-browser recovery after an owned API process was stopped.
-Durable receipts for the initial attachment/publication save operations remain
-unfinished; the complete original-source workflow is still open. Existing returned
-readings and financial interpretation remain under
+Checkpoint 35 implements and verifies durable initial attachment/publication saves,
+fresh interrupted-save review and expanded original-source inspection. The full
+local workflow is assessed against this contract in the
+[independent completion audit](/tmp/source-save-stage35-acceptance/ITEM-2-COMPLETION-AUDIT.md),
+with 2,043 interface tests, 169 browser cases and the separate retained-source/API
+shutdown evidence. This does not establish deployment, shared-service durability
+or the broader client benchmark. Existing returned readings and financial interpretation remain under
 [DECISIONS-v1.2.md](DECISIONS-v1.2.md).
 
 ## Client outcome

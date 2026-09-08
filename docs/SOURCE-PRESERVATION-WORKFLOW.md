@@ -1,18 +1,21 @@
 # Original economic source workflow — September 8, 2026
 
-**Status: browser saving and reopening verified; complete workflow not accepted.**
+**Status: complete personal original-source workflow verified locally at checkpoint 35.**
 The archive/API foundation is verified at checkpoint 32. Browser reference
 validation, local file retention, explicit saving and original-source viewing are
 verified at checkpoint 33. Portable files, recovery receipts and the connected
 restore flow are verified at checkpoint 34, including an actual API-process
-shutdown followed by fresh-browser recovery. Durable receipts for the initial attachment/save actions remain
-unfinished. The client is
+shutdown followed by fresh-browser recovery. Checkpoint 35 verifies durable initial
+attachment/publication saves, fresh interrupted-save review and expanded source
+reading. The requirement-by-requirement evidence is in the
+[independent completion audit](/tmp/source-save-stage35-acceptance/ITEM-2-COMPLETION-AUDIT.md).
+Deployment and the wider client benchmark remain unestablished. The client is
 an analyst or advisor reopening the table, footnote or surrounding text behind an
 earlier conclusion after its publisher changes the page. Completion means that
 exact retained source remains inspectable after API shutdown and portable recovery,
 without replacing the earlier investigation or its financial meaning.
 
-## Current foundation and gap
+## Current implementation
 
 `EconomicSnapshot` copies one exact release and response provenance. `EconomicAttachAction` and `CalendarResearchAction` require an explicit investigation/draft/preparation; both actions preflight the whole record and revalidate its destination after source retention. `EconomicAttachment` renders retained readings without fetching newer releases. These explicit save actions retain exact original files separately in IndexedDB; old records without references keep their useful readings and excerpts.
 
@@ -96,10 +99,74 @@ borrow a browser or archive original. Research-only previews offer no original
 file actions. After confirmed recovery the ordinary viewer checks stored files
 again. All original text is inert and exact original downloads remain separate.
 
-These receipts currently cover portable restore. The initial attachment and
-calendar-publication save hooks still retain a failed exact attempt only while
-their form is mounted; durable recovery of those initial operations remains
-required before accepting the complete original-source workflow.
+At checkpoint 34 these receipts covered portable restore; initial attachment and
+calendar-publication attempts remained in memory. The stage 35 implementation
+below adds durable recovery of those initial operations.
+
+## Initial source-save recovery — stage 35 implementation contract
+
+Implemented locally in `4629525` and `d6db6bd`, with dated independent and normal
+browser acceptance recorded in checkpoint 35. A reference-bearing
+economic attachment or calendar-publication association must first preserve a
+bounded durable intent containing the exact captured publication, entered title,
+question and association explanation, selected starting record, destination
+baseline, and complete proposed result draft. Draft, investigation, attachment,
+publication and snapshot identities are fixed before file copying. The intent
+contains references and private research; original binary bodies stay separate.
+No private research is sent to a source endpoint.
+
+The separate journal is bounded to 256 attempts, 12,000,000 UTF-8 encoded bytes
+per complete intent and five-second operations, subject to browser quota. There
+is no automatic eviction. Header listing does not decode each complete proposal;
+explicit selection validates the full immutable payload before review.
+
+The result is one deterministic, complete separate draft using the selected
+record's content and ancestry. Its starting draft/update stays intact. The action
+must explain that behavior, and surface an existing resumed draft with later edits
+for explicit selection before preparing another proposal. No empty draft is
+created as an intermediate step. Old no-original workflows retain their existing
+useful behavior.
+
+The intent must write and read back before archive/file work begins. A failed
+initial journal write does not establish durable recovery. Keep entered work in
+the mounted form and offer an explicitly incomplete research-only path when that
+can still save useful research. Saving files or metadata without their final
+acknowledgement leaves the same exact intent retryable; replay cannot manufacture
+new result or source identities.
+
+Opening the investigation library does not resume anything. Explicit discovery
+lists bounded attempt summaries; selecting one validates the complete saved
+intent and reviews the original proposal against current research. A serialized
+intent or a matching digest is not permission to overwrite an editor's draft.
+Only a fresh in-memory review may commit, and current destination, ancestry and
+storage state must be rechecked after asynchronous work. Missing/conflicting
+ancestry blocks the dependent commit; changed starting content or history must
+be made visible before an explicit reviewed save. The unchanged proposed draft
+remains separate from any newer work.
+
+Recovery distinguishes locally verified originals, explicitly requested exact
+archive retrieval, and deliberately retained readings without confirming
+originals. No current publisher fetch substitutes for a missing historical file.
+An acknowledged partial source set remains partial. Earlier completion clocks
+are historical; current original availability is rechecked. Unmounting or changing
+the selected review during asynchronous work removes commit authority while
+preserving the durable intent and already verified shared files.
+
+An unreadable original is distinct from a missing file. It does not hide an
+otherwise valid proposal or prevent an explicit readings-only save, and it never
+authorizes overwriting corrupt data. After the authorized metadata write, original
+readback and a separate read-only metadata confirmation precede acknowledgement.
+Deleting or changing the result during that readback leaves it unconfirmed and
+untouched; confirmation cannot recreate it. A retained draft can be inspected even
+when its completion acknowledgement remains unconfirmed.
+
+Required evidence includes new/existing/version destinations, stable IDs across
+same-form retry and reload, interruption before/after files and metadata, lost
+acknowledgement, journal/file/research quota failure, stale destinations and
+concurrent edits, partial/legacy sources, unsafe or corrupt intent fields,
+explicit source permissions, and normal desktop/phone recovery through the UI.
+Unit mocks, browser faults, retained publication replays and actual API shutdown
+must each state their coverage separately. Passing a subset does not close item 2.
 
 ## Acceptance and touchpoints
 
