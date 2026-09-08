@@ -294,3 +294,138 @@ test("a blocked connection fails explicitly and its late open cannot change the 
   expect(result.code).toBe("storage");
   await expect.poll(() => page.evaluate(async () => (await indexedDB.databases()).map((item) => item.version))).toEqual([1]);
 });
+
+test.describe("offline original-source import", () => {
+  test("exports locally read originals into a separate browser context with both FOMC owners and no source API", async ({ browser, context, page }) => {
+    const selected = [fixture("generated-fomc-primary"), fixture("generated-fomc-comparison"), fixture("retained-michigan-html")];
+    await serve(context, selected); expect(await save(page, selected)).toEqual({ status: "saved" });
+    const exported = await Promise.all(selected.map((source) => read(page, source)));
+    const destination = await browser.newContext({ baseURL: new URL(page.url()).origin });
+    try {
+      await destination.route("**/economicSourceAssets-harness", (route) => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Offline import destination</title>" }));
+      let sourceRequests = 0;
+      await destination.route("**/api/**", (route) => { sourceRequests++; return route.abort("blockedbyclient"); });
+      const restored = await destination.newPage(); await open(restored);
+      expect(await read(restored, selected[0])).toEqual({ status: "missing" });
+      const result = await restored.evaluate(async (values) => window.economicSourceAssetsHarness.attemptImport(
+        window.economicSourceAssetsHarness.fixtureAssets(values as Array<{ capture: EconomicSourceCapture; view: EconomicSourceView; body_base64: string }>)), exported);
+      expect(result).toEqual({ status: "saved" }); await open(restored);
+      for (const source of selected) expect(await read(restored, source)).toEqual({ status: "read", capture: source.capture, view: source.view, body_base64: source.body_base64 });
+      expect(sourceRequests).toBe(0); expect(await counts(restored)).toEqual({ bodies: 3, views: 3, captures: 3 });
+      expect(await restored.evaluate(() => localStorage.length)).toBe(0);
+    } finally { await destination.close(); }
+  });
+
+  for (const change of ["body", "view", "capture"] as const) {
+    test(`one altered ${change} rejects the entire imported set before any storage write`, async ({ page }) => {
+      const result = await page.evaluate(async ({ sources, change }) => {
+        const values = window.economicSourceAssetsHarness.fixtureAssets(sources);
+        if (change === "body") values[1].body[0] ^= 1;
+        if (change === "view") values[1].view.pages[0] += " altered";
+        if (change === "capture") values[1].capture.release_id = "altered-owner";
+        return window.economicSourceAssetsHarness.attemptImport(values);
+      }, { sources: [html, feed], change });
+      expect(result.code).toBe("integrity"); expect(await page.evaluate(() => indexedDB.databases())).toEqual([]);
+    });
+  }
+
+  test("duplicate offline imports add nothing and cannot overwrite a corrupted existing original", async ({ page }) => {
+    const results = await page.evaluate(async (sources) => {
+      const values = window.economicSourceAssetsHarness.fixtureAssets(sources);
+      const first = await window.economicSourceAssetsHarness.attemptImport(values);
+      const second = await window.economicSourceAssetsHarness.attemptImport(values);
+      await window.economicSourceAssetsHarness.tamper("bodies", values[0].capture.body_sha256, new Uint8Array(values[0].body.length));
+      const third = await window.economicSourceAssetsHarness.attemptImport(values);
+      const raw = await window.economicSourceAssetsHarness.raw("bodies", values[0].capture.body_sha256);
+      return { first, second, third, corruptedBodyKept: raw instanceof Uint8Array && raw.every((byte) => byte === 0) };
+    }, [html, feed]);
+    expect(results.first).toEqual({ status: "saved" }); expect(results.second).toEqual({ status: "saved" });
+    expect(results.third.code).toBe("integrity"); expect(results.corruptedBodyKept).toBe(true);
+    expect(await counts(page)).toEqual({ bodies: 2, views: 2, captures: 2 });
+  });
+
+  test("quota abort preserves prior originals and leaves no partially imported set", async ({ page }) => {
+    const pdf = fixture("generated-pdf");
+    await page.evaluate((sources) => window.economicSourceAssetsHarness.attemptImport(window.economicSourceAssetsHarness.fixtureAssets(sources)), [pdf]);
+    const result = await page.evaluate(async (sources) => {
+      const original = IDBObjectStore.prototype.add;
+      IDBObjectStore.prototype.add = function (value, key) {
+        if (this.name === "views") throw new DOMException("Simulated import quota", "QuotaExceededError");
+        return original.call(this, value, key);
+      };
+      try { return await window.economicSourceAssetsHarness.attemptImport(window.economicSourceAssetsHarness.fixtureAssets(sources)); }
+      finally { IDBObjectStore.prototype.add = original; }
+    }, [html, feed]);
+    expect(result.code).toBe("storage"); expect(await counts(page)).toEqual({ bodies: 1, views: 1, captures: 1 });
+    expect((await read(page, pdf)).body_base64).toBe(pdf.body_base64);
+    expect(await page.evaluate((sources) => window.economicSourceAssetsHarness.attemptImport(window.economicSourceAssetsHarness.fixtureAssets(sources)), [html, feed])).toEqual({ status: "saved" });
+  });
+
+  test("lost import acknowledgement remains unconfirmed and exact offline retry confirms the existing set", async ({ page }) => {
+    const result = await page.evaluate(async (sources) => {
+      const original = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (...args: Parameters<typeof original>) {
+        const transaction = original.apply(this, args);
+        if (args[1] === "readwrite") Object.defineProperty(transaction, "oncomplete", { configurable: true, set: () => undefined });
+        return transaction;
+      };
+      try { return await window.economicSourceAssetsHarness.attemptImport(window.economicSourceAssetsHarness.fixtureAssets(sources)); }
+      finally { IDBDatabase.prototype.transaction = original; }
+    }, [html, feed]);
+    expect(result.code).toBe("unconfirmed"); expect(await counts(page)).toEqual({ bodies: 2, views: 2, captures: 2 });
+    expect(await page.evaluate((sources) => window.economicSourceAssetsHarness.attemptImport(window.economicSourceAssetsHarness.fixtureAssets(sources)), [html, feed])).toEqual({ status: "saved" });
+    expect(await counts(page)).toEqual({ bodies: 2, views: 2, captures: 2 });
+  });
+
+  test("input mutation after import starts cannot change any captured body view or owner", async ({ page }) => {
+    const result = await page.evaluate(async (sources) => {
+      const values = window.economicSourceAssetsHarness.fixtureAssets(sources);
+      const importing = window.economicSourceAssetsHarness.attemptImport(values);
+      for (const value of values) { value.body.fill(0); value.view.pages[0] = "Changed after click"; value.capture.release_id = "changed-owner"; }
+      values.splice(0);
+      return importing;
+    }, [html, feed]);
+    expect(result).toEqual({ status: "saved" });
+    for (const source of [html, feed]) expect(await read(page, source)).toEqual({ status: "read", capture: source.capture, view: source.view, body_base64: source.body_base64 });
+  });
+
+  test("129 distinct small owners import offline in one transaction while 5001 fail without changing them", async ({ page }) => {
+    const result = await page.evaluate(async (source) => {
+      const original = IDBDatabase.prototype.transaction; let writes = 0;
+      IDBDatabase.prototype.transaction = function (...args: Parameters<typeof original>) {
+        if (args[1] === "readwrite") writes++; return original.apply(this, args);
+      };
+      const base = window.economicSourceAssetsHarness.fixtureAssets([source])[0];
+      try {
+        const captures = await Promise.all(Array.from({ length: 129 }, (_, index) => window.economicSourceAssetsHarness.differentCapture(base.capture, index)));
+        const imported = await window.economicSourceAssetsHarness.attemptImport(captures.map((capture) => ({ ...base, capture })));
+        const firstWrites = writes;
+        const excessive = await Promise.all(Array.from({ length: 5001 }, (_, index) => window.economicSourceAssetsHarness.differentCapture(base.capture, index)));
+        const rejected = await window.economicSourceAssetsHarness.attemptImport(excessive.map((capture) => ({ ...base, capture })));
+        const reopened = await window.economicSourceAssetsHarness.attemptRead(captures[128]);
+        return { imported, rejected, firstWrites, writes, reopened };
+      } finally { IDBDatabase.prototype.transaction = original; }
+    }, html);
+    expect(result.imported).toEqual({ status: "saved" }); expect(result.firstWrites).toBe(1);
+    expect(result.rejected.code).toBe("storage"); expect(result.writes).toBe(1);
+    expect(result.reopened.body_base64).toBe(html.body_base64);
+    expect(await counts(page)).toEqual({ bodies: 1, views: 1, captures: 129 });
+  });
+
+  test("conflicting shared-body lengths cannot bypass validation through deduplication", async ({ page }) => {
+    const result = await page.evaluate(async (source) => {
+      const first = window.economicSourceAssetsHarness.fixtureAssets([source])[0];
+      const shortened = first.body.slice(0, -1);
+      const different = await window.economicSourceAssetsHarness.differentCapture({ ...first.capture, byte_length: shortened.byteLength }, 2);
+      return window.economicSourceAssetsHarness.attemptImport([first, { ...first, capture: different, body: shortened }]);
+    }, html);
+    expect(result.code).toBe("integrity"); expect(await page.evaluate(() => indexedDB.databases())).toEqual([]);
+  });
+
+  test("simultaneous offline imports preserve overlapping source sets without duplicate files", async ({ context, page }) => {
+    const second = await context.newPage(); await open(second);
+    const invoke = (target: Page, sources: Fixture[]) => target.evaluate((values) => window.economicSourceAssetsHarness.attemptImport(window.economicSourceAssetsHarness.fixtureAssets(values)), sources);
+    expect(await Promise.all([invoke(page, [html, feed]), invoke(second, [feed, fixture("generated-pdf")])])).toEqual([{ status: "saved" }, { status: "saved" }]);
+    expect(await counts(page)).toEqual({ bodies: 3, views: 3, captures: 3 });
+  });
+});

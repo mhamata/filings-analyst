@@ -16,6 +16,7 @@ export const ECONOMIC_SOURCE_DATABASE_NAME = "fa-economic-source-assets-v1";
 export const MAX_ECONOMIC_SOURCE_OPERATION_BYTES = 25_000_000;
 export const MAX_ECONOMIC_SOURCE_OPERATION_CAPTURES = 128;
 const MAX_LOCAL_CAPTURES = 5000;
+const MAX_IMPORT_ENTRIES = 10_000;
 const DATABASE_VERSION = 1;
 const STORE_NAMES = ["bodies", "views", "captures"] as const;
 type StoreName = typeof STORE_NAMES[number];
@@ -86,6 +87,54 @@ function capturesCopy(values: EconomicSourceCapture[]): EconomicSourceCapture[] 
       "This requested source set exceeds the 128-original copy limit. Select a smaller set.");
   }
   return [...distinct.values()];
+}
+
+/** Portable input is copied as one bounded set before any digest can yield.
+ * Inspect wrappers before reading them, and use native typed-array operations
+ * so caller-supplied getters/iterators cannot change the bytes being copied. */
+function importedAssetsCopy(values: EconomicSourceAsset[]): EconomicSourceAsset[] {
+  if (!Array.isArray(values) || values.length > MAX_IMPORT_ENTRIES
+    || Reflect.ownKeys(values).length !== values.length + 1) throw storage();
+  const fields = Object.getOwnPropertyDescriptors(values), assets = new Map<string, EconomicSourceAsset>();
+  const bodies = new Map<string, Uint8Array>(), views = new Map<string, { view: EconomicSourceView; canonical: string }>();
+  const nativeLength = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(Uint8Array.prototype), "byteLength")!.get!;
+  let payloadBytes = 0;
+  for (let index = 0; index < values.length; index++) {
+    const field = fields[String(index)];
+    if (!field?.enumerable || !("value" in field)) throw integrity("The imported source set contains unsupported data.");
+    const value: unknown = field.value;
+    if (!value || typeof value !== "object" || ![Object.prototype, null].includes(Object.getPrototypeOf(value))) throw integrity();
+    const descriptors = Object.getOwnPropertyDescriptors(value), keys = Reflect.ownKeys(value);
+    if (keys.length !== 3 || !["capture", "view", "body"].every((key) => descriptors[key]?.enumerable && "value" in descriptors[key])
+      || keys.some((key) => typeof key !== "string" || !["capture", "view", "body"].includes(key))) throw integrity();
+    const capture = captureCopy(descriptors.capture.value), view = normalizeEconomicSourceView(descriptors.view.value);
+    if (!view) throw integrity("An imported extracted view is invalid.");
+    const candidate: unknown = descriptors.body.value;
+    let length: number;
+    try {
+      if (!(candidate instanceof Uint8Array)) throw integrity();
+      length = nativeLength.call(candidate) as number;
+    } catch (error) { throw integrity("An imported original does not contain a supported byte array.", error); }
+    if (length !== capture.byte_length) throw integrity("An imported original has the wrong byte length.");
+    const canonicalView = canonicalEconomicSourceJson(view), previousView = views.get(capture.view_sha256);
+    const previousBody = bodies.get(capture.body_sha256), previous = assets.get(capture.capture_id);
+    if (previous && canonicalEconomicSourceJson(previous.capture) !== canonicalEconomicSourceJson(capture)
+      || previousView && previousView.canonical !== canonicalView
+      || previousBody && (previousBody.byteLength !== length
+        || !Uint8Array.prototype.every.call(candidate, (byte: number, offset: number) => previousBody[offset] === byte))) throw integrity();
+    if (!previous && assets.size >= MAX_LOCAL_CAPTURES) throw new EconomicSourceAssetError("storage",
+      "This imported set exceeds the 5,000-original capture limit. Select a smaller set.");
+    payloadBytes += (previous ? 0 : byteLength(canonicalEconomicSourceJson(capture)))
+      + (previousView ? 0 : byteLength(canonicalView)) + (previousBody ? 0 : length);
+    if (payloadBytes > MAX_ECONOMIC_SOURCE_OPERATION_BYTES) throw new EconomicSourceAssetError("storage",
+      "This imported source set exceeds the 25 MB asset limit. No originals were discarded.");
+    const body = previousBody ?? new Uint8Array(length);
+    if (!previousBody) Uint8Array.prototype.set.call(body, candidate as Uint8Array);
+    bodies.set(capture.body_sha256, body);
+    views.set(capture.view_sha256, previousView ?? { view, canonical: canonicalView });
+    assets.set(capture.capture_id, { capture, body, view: previousView?.view ?? view });
+  }
+  return [...assets.values()];
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -308,6 +357,44 @@ function commitObjects(database: IDBDatabase, objects: WriteObject[]): Promise<v
   });
 }
 
+/** The shared readback compares every unique object to its fully verified input.
+ * A single snapshot avoids loading a shared large body once per capture and
+ * replaces the former per-capture readback loop without weakening its proof. */
+function confirmObjects(database: IDBDatabase, objects: WriteObject[]): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let transaction: IDBTransaction | undefined, settled = false, failure: EconomicSourceAssetError | undefined;
+    const fail = (error: EconomicSourceAssetError) => { if (!settled) { settled = true; clearTimeout(timer); reject(error); } };
+    const timer = setTimeout(() => { fail(storage()); try { transaction?.abort(); } catch { /* A completed read needs no rollback. */ } }, STORAGE_TIMEOUT_MS);
+    try {
+      transaction = database.transaction([...STORE_NAMES], "readonly");
+      transaction.oncomplete = () => { if (!settled) { settled = true; clearTimeout(timer); resolve(); } };
+      transaction.onabort = () => fail(failure ?? storage(transaction?.error));
+      transaction.onerror = () => { /* The abort event reports the final readback outcome. */ };
+      for (const item of objects) {
+        const request = transaction.objectStore(item.store).get(item.key);
+        request.onsuccess = () => {
+          if (!equalObject(request.result, item.value)) {
+            failure = request.result === undefined ? storage() : integrity();
+            transaction!.abort();
+          }
+        };
+      }
+    } catch (error) { fail(error instanceof EconomicSourceAssetError ? error : storage(error)); }
+  });
+}
+
+/** Both network copy and offline import share one append-only commit/readback
+ * boundary. Keeping this in one place prevents their recovery behavior drifting. */
+async function commitVerifiedAssets(database: IDBDatabase, assets: EconomicSourceAsset[]): Promise<void> {
+  const objects = writeObjects(assets); checkOperationSize(objects);
+  await commitObjects(database, objects);
+  try { await confirmObjects(database, objects); }
+  catch (error) {
+    if (error instanceof EconomicSourceAssetError && error.code === "integrity") throw error;
+    throw new EconomicSourceAssetError("unconfirmed", "The files may be saved, but the browser could not confirm every original. Retry this exact set.", { cause: error });
+  }
+}
+
 /** Copy one explicit complete set. There is no eviction, publisher fallback or
  * localStorage binary payload. Browser quota is the total byte boundary; the
  * transaction also enforces 5,000 captures and each operation stays within 25 MB. */
@@ -334,13 +421,27 @@ export async function saveEconomicSourceAssets(values: EconomicSourceCapture[]):
       if (asset) collect(asset); else missing.push(capture);
     }
     for (const capture of missing) collect(await fetchAsset(capture));
-    const objects = writeObjects(assets); checkOperationSize(objects);
-    await commitObjects(database, objects);
-    try {
-      for (const capture of captures) if (!await readLocal(database, capture)) throw new Error("Saved object is missing");
-    } catch (error) {
-      if (error instanceof EconomicSourceAssetError && error.code === "integrity") throw error;
-      throw new EconomicSourceAssetError("unconfirmed", "The files may be saved, but the browser could not confirm every original. Retry this exact set.", { cause: error });
-    }
+    await commitVerifiedAssets(database, assets);
   } finally { database.close(); }
+}
+
+/** Import an explicit verified portable set without any network request. The
+ * 128-ID API copy ceiling does not apply: one bounded 25 MB import may contain
+ * up to 5,000 distinct small captures, committed together without chunking. */
+export async function importEconomicSourceAssets(values: EconomicSourceAsset[]): Promise<void> {
+  const assets = importedAssetsCopy(values);
+  if (!assets.length) return;
+  try {
+    const verifiedData = new Set<string>();
+    for (const asset of assets) {
+      await verifyEconomicSourceCapture(asset.capture);
+      const key = `${asset.capture.body_sha256}:${asset.capture.view_sha256}:${asset.capture.media_type}`;
+      // Every manifest is verified. Exact synchronous equality established
+      // shared bytes/views before yielding, so their hashes need checking once.
+      if (!verifiedData.has(key)) { await verifyEconomicSourceAsset(asset); verifiedData.add(key); }
+    }
+  } catch (error) { throw integrity(undefined, error); }
+  const database = await openDatabase();
+  try { await commitVerifiedAssets(database, assets); }
+  finally { database.close(); }
 }

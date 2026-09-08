@@ -1,9 +1,9 @@
 /** Test-only browser exports. This module is never imported by the product. */
 import {
-  ECONOMIC_SOURCE_DATABASE_NAME, readEconomicSourceAsset, saveEconomicSourceAssets,
+  ECONOMIC_SOURCE_DATABASE_NAME, readEconomicSourceAsset, saveEconomicSourceAssets, importEconomicSourceAssets,
   EconomicSourceAssetError,
 } from "../src/features/research/economicSourceAssets";
-import { canonicalEconomicSourceJson, type EconomicSourceCapture } from "../src/features/research/economicSourceModels";
+import { canonicalEconomicSourceJson, type EconomicSourceAsset, type EconomicSourceCapture, type EconomicSourceView } from "../src/features/research/economicSourceModels";
 export * from "../src/features/research/economicSourceAssets";
 export { canonicalEconomicSourceJson } from "../src/features/research/economicSourceModels";
 
@@ -11,6 +11,15 @@ export async function attemptSave(captures: unknown[]) {
   try { await saveEconomicSourceAssets(captures as EconomicSourceCapture[]); return { status: "saved" }; }
   catch (error) { return { status: "error", code: error instanceof EconomicSourceAssetError ? error.code : "unexpected",
     message: error instanceof Error ? error.message : String(error) }; }
+}
+export async function attemptImport(assets: unknown[]) {
+  try { await importEconomicSourceAssets(assets as EconomicSourceAsset[]); return { status: "saved" }; }
+  catch (error) { return { status: "error", code: error instanceof EconomicSourceAssetError ? error.code : "unexpected",
+    message: error instanceof Error ? error.message : String(error) }; }
+}
+export function fixtureAssets(values: Array<{ capture: EconomicSourceCapture; view: EconomicSourceView; body_base64: string }>): EconomicSourceAsset[] {
+  return values.map((value) => ({ capture: structuredClone(value.capture), view: structuredClone(value.view),
+    body: Uint8Array.from(atob(value.body_base64), (character) => character.charCodeAt(0)) }));
 }
 export async function attemptRead(capture: unknown) {
   try {
