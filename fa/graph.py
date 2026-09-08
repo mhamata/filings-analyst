@@ -34,7 +34,7 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-from fa import analytics, bridge, db, deltas, earnings, facts, findings, fiscal, fiscal_identity, peers, review, session_memory, statements, tables, tier2
+from fa import analytics, bridge, db, deltas, earnings, facts, findings, fiscal, fiscal_identity, peers, peer_earnings, review, session_memory, statements, tables, tier2
 from fa.config import settings
 from fa import evidence as evnorm
 from fa import numbers as numkinds
@@ -1500,6 +1500,16 @@ def facts_node(state: AnswerState) -> dict:
                 _attach_fiscal_identity(result, identities)
     payload = {"metric": metric, "period": period, "frame": frame,
                "per_company": per_company}
+    if analysis['route'] == 'comparison' and metric == 'net_income':
+        # A shared SEC frame establishes dates, not earnings attribution.
+        # Preserve the originals when the comparison itself is unsupported.
+        scopes = [(company['ticker'], peer_earnings.comparison_scope(metric, result, {})
+                   if result.get('cik') == company.get('cik') else 'unknown')
+                  for company in per_company for result in company.get('results', [])]
+        status, note = peer_earnings.comparison_note(scopes)
+        payload.update(comparison_status=status, comparison_note=note)
+        if status != 'comparable':
+            payload['alignment_error'] = note
     has_any = any(company.get("results") for company in per_company)
     return {"facts_payload": payload if has_any else None}
 
@@ -1674,7 +1684,10 @@ def _peer_analysis(state: AnswerState, analysis: dict) -> dict:
             primary = next(iter(tables.values()))
             latest = next((p["label"] for p in reversed(primary["periods"]) if p["kind"] == "quarter"), "")
             grid = analytics._Grid(tables, start=1)
-            cells = {key: {**cell, "evidence_id": cell["evidence_id"]} for key, cell in grid.cells.items()}
+            # Peer composition and verification inspect the same normalized
+            # public originals, including embedded cash-flow derivations.
+            public_cells = {result['evidence_id']: result for result in results}
+            cells = {key: public_cells[cell['evidence_id']] for key, cell in grid.cells.items()}
             short = re.sub(r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|limited|ltd\.?|llc|plc)$",
                            "", name, flags=re.IGNORECASE)
             companies.append(peers.Company(ticker, name, short, latest, computed.derived, cells))
@@ -1686,11 +1699,12 @@ def _peer_analysis(state: AnswerState, analysis: dict) -> dict:
         return {"facts_payload": None, "report": None,
                 "analysis": {**analysis, "route": "narrative", "route_fallback": "peer_statements_missing"}}
     found, table, sections = peers.peer_findings(companies)
+    comparison_notes = [row['comparison_note'] for row in table if row.get('comparison_note')]
     report = findings.Report(peers.FRAME, found, sections)
     ranked = report.to_dict()
     payload = {
         "metric": None, "period": "analysis", "frame": ranked["frame"], "per_company": per_company,
-        "derived": derived_all, "notes": [], "movers": [], "headline": [],
+        "derived": derived_all, "notes": comparison_notes, "movers": [], "headline": [],
         "findings": ranked["findings"], "sections": ranked["sections"], "headings": ranked["headings"],
         "statements": list(statements.STATEMENTS), "horizon": {"quarters": 8, "years": 5},
         "focus_metrics": [], "latest_label": companies[0].latest_label,
@@ -1700,7 +1714,7 @@ def _peer_analysis(state: AnswerState, analysis: dict) -> dict:
         "companies": [{"ticker": c.ticker, "company": c.name, "latest_label": c.latest_label} for c in companies],
         "statements": list(statements.STATEMENTS), "horizon": {"quarters": 8, "years": 5},
         "periods": [], "latest_label": companies[0].latest_label, "headline": [], "series": {},
-        "notes": [], "flags": {}, "fact_count": sum(len(c["results"]) for c in per_company),
+        "notes": comparison_notes, "flags": {}, "fact_count": sum(len(c["results"]) for c in per_company),
         "filing_count": len({r.get("accession") for c in per_company for r in c["results"] if r.get("accession")}),
         "frame": ranked["frame"], "findings": [{"key": f["key"], "title": f["title"], "family": f["family"]}
                                               for f in ranked["findings"]],
@@ -3104,6 +3118,25 @@ def _extract_tables_step(state: AnswerState) -> dict | None:
             "analysis": {**analysis, "route": "analysis", "extracted": kind}}
 
 
+def _earnings_comparison_draft(state: AnswerState) -> str | None:
+    """An unsupported ranking still has useful, separately sourced amounts."""
+    payload = state.get('facts_payload') or {}
+    if (state.get('analysis') or {}).get('route') != 'comparison' or payload.get('metric') != 'net_income' or payload.get('comparison_status') != 'not_comparable':
+        return None
+    observations = []
+    for company in payload.get('per_company', []):
+        for fact in company.get('results', []):
+            if fact.get('cik') != company.get('cik'):
+                observations.append(f"{company['company']}'s selected observation has an unverified source owner; inspect the retained source before using the amount.")
+                continue
+            scope = peer_earnings.comparison_scope('net_income', fact, {})
+            label = earnings.LABELS.get(scope, earnings.LABELS['unknown'])
+            value = fact['value']
+            amount = ('negative ' if value < 0 else '') + f'${abs(value):,.15g}'
+            observations.append(f"{company['company']}'s net income was {amount} for the period ended {fact['end']} (source measure: {label}) [{fact['evidence_id']}].")
+    return '\n\n'.join([payload['comparison_note'], *observations])
+
+
 def generate(state: AnswerState) -> dict:
     extracted = None if state.get("filing_scope") else _extract_tables_step(state)
     if extracted is not None:
@@ -3114,6 +3147,9 @@ def generate(state: AnswerState) -> dict:
             "draft": _evidence_unavailable_answer(state),
             "evidence_unavailable": True,
         }
+    earnings_observations = _earnings_comparison_draft(state)
+    if earnings_observations is not None:
+        return {'draft': earnings_observations}
     deterministic_delivery = _deterministic_vehicle_delivery_draft(state)
     if deterministic_delivery is not None:
         return {"draft": deterministic_delivery}
@@ -3987,6 +4023,8 @@ def verify(state: AnswerState) -> dict:
         analysis=state.get("analysis", {}),
         blocks=state.get("blocks", []),
     )
+    for sentence in _sentence_matches(state['draft']):
+        unsupported.extend(peer_earnings.sentence_problems(sentence.group(0), evidence))
     for problem in unsupported:
         rule_events.record(_fact_rule_for(problem), "fail", state["draft"][:400],
                            token=problem.split(" ")[0][:40], reason=problem[:300])
@@ -4565,6 +4603,8 @@ def _analysis_sentence_problems(sentence: str, evidence: dict[str, dict],
         rule = "derived_value" if any(d for _i, _f, d in facts) and not any(
             not d for _i, _f, d in facts) else "fact_value"
         problems.append((rule, f"{claim['text'].strip()} does not match any cited fact", claim["text"].strip()))
+    problems.extend(('fact_metric', problem, 'earnings attribution')
+                    for problem in peer_earnings.sentence_problems(sentence, evidence))
     return problems
 
 
@@ -4737,7 +4777,12 @@ def _verify_analysis(state: AnswerState) -> dict:
     if recited:
         _event("citation_repaired", "pass", draft[:200], None, token=str(recited),
                reason="passage-cited table figures re-cited to their cells")
-    notes = {" ".join(str(note).casefold().split()).rstrip(".") for note in payload.get("notes") or []}
+    # Source builders can record a limitation in several sentences. Preserve
+    # each exact sentence when verification reads the answer sentence by
+    # sentence; it must not discard the qualification and leave only amounts.
+    notes = {" ".join(text.casefold().split()).rstrip('.')
+             for note in payload.get('notes') or []
+             for text in [str(note), *(match.group(0) for match in _sentence_matches(str(note)))]}
     valid_numbers = {int(block["n"]) for block in blocks if block.get("n") is not None}
     unsupported: list[str] = []
     dropped_spans: list[tuple[int, int]] = []

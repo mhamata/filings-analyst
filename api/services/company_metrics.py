@@ -17,6 +17,7 @@ from api.metrics_schemas import (CompanyMetricRow, CompanyMetricsOut,
                                  MarketObservation, PerformanceRow, ValuationFigure,
                                  ValuationInput, ValuationPerformanceOut)
 from api.services import charts, financials, market, metric_snapshots
+from api.services.peer_earnings import EARNINGS_PEER_KEYS, assess_peer_earnings
 from fa import analytics, earnings
 
 # Definitions are product copy; their arithmetic is backed by filed cells.
@@ -108,8 +109,8 @@ def _peer_builders(symbols, snapshots, primary, synthetic):
     return builders, statuses
 
 
-def _peer_reading(builder, key, mode, unit, reference_period):
-    if reference_period is None:
+def _peer_reading(builder, key, mode, unit, reference_period, *, retain_unaligned=False):
+    if reference_period is None and not retain_unaligned:
         return None, "The selected company has no verified quarterly period for comparison."
     if not builder.quarters:
         return None, "No indexed quarterly period is available for this company."
@@ -118,25 +119,40 @@ def _peer_reading(builder, key, mode, unit, reference_period):
         return None, point.reason or "The metric's complete filed inputs are unavailable."
     if point.unit != unit:
         return None, "The metric's units are not compatible with this comparison."
+    if reference_period is None:
+        return point, "The selected company has no verified quarterly period for comparison."
     try:
         difference = abs((date.fromisoformat(point.period_end) - date.fromisoformat(reference_period.end)).days)
     except (TypeError, ValueError):
         return None, "The metric's exact fiscal period end could not be verified."
     if difference > 45:
-        return None, "The fiscal period ends more than 45 days from the selected company's period."
+        return point if retain_unaligned else None, "The fiscal period ends more than 45 days from the selected company's period."
     return point, None
 
 
-def _peer_median(key, label, mode, unit, reference_period, builders, statuses):
+SELECTED_EARNINGS_UNVERIFIED = "Comparison unassessed: the selected company’s complete source-supported earnings basis is unavailable."
+
+
+def _peer_median(key, label, mode, unit, reference_period, builders, statuses, *,
+                 selected_point=None, selected_bundle=None, selected_cik=None):
+    # A median is conditional on the actual selected observation, never on a
+    # convenient basis discovered in the peer pool. Exclusions retain valid
+    # original observations so a withheld comparison does not erase research.
+    sensitive = key in EARNINGS_PEER_KEYS
+    selected_context = None
+    if sensitive and selected_point is not None and selected_bundle is not None and selected_cik is not None:
+        selected_context = assess_peer_earnings(key, selected_point, selected_bundle,
+            ticker=selected_bundle.ticker, cik=selected_cik, synthetic=selected_bundle.is_synthetic, mode=mode).context
+    selected_reason = SELECTED_EARNINGS_UNVERIFIED if sensitive and selected_context is None else None
     members, excluded = [], []
     for status in statuses:
         if status.status != "available":
             excluded.append(MetricPeerExclusion(ticker=status.ticker, reason=status.reason or "The company's statements are unavailable."))
             continue
         peer = builders[status.ticker]
-        point, reason = _peer_reading(peer, key, mode, unit, reference_period)
+        point, period_reason = _peer_reading(peer, key, mode, unit, reference_period, retain_unaligned=sensitive)
         if point is None:
-            excluded.append(MetricPeerExclusion(ticker=status.ticker, reason=reason))
+            excluded.append(MetricPeerExclusion(ticker=status.ticker, reason=period_reason))
             continue
         bundle = peer.bundle([point.evidence_id], f"{peer.data.ticker} · {label} · {mode}")
         if (not bundle.citations or bundle.ticker != status.ticker
@@ -145,10 +161,26 @@ def _peer_median(key, label, mode, unit, reference_period, builders, statuses):
             excluded.append(MetricPeerExclusion(ticker=status.ticker,
                 reason="The full calculation sources do not identify this same company."))
             continue
-        members.append(MetricPeer(ticker=status.ticker, cik=status.cik, snapshot_at=status.snapshot_at,
-            value=point.value, period_end=point.period_end, evidence_id=point.evidence_id, bundle=bundle))
+        assessment = assess_peer_earnings(key, point, bundle, ticker=status.ticker,
+            cik=status.cik, synthetic=peer.data.is_synthetic, mode=mode) if sensitive else None
+        if assessment is not None and not assessment.observation_verified:
+            excluded.append(MetricPeerExclusion(ticker=status.ticker, reason=assessment.reason))
+            continue
+        observation = MetricPeer(ticker=status.ticker, cik=status.cik, snapshot_at=status.snapshot_at,
+            value=point.value, period_end=point.period_end, evidence_id=point.evidence_id, bundle=bundle,
+            earnings_context=assessment.context if assessment else None)
+        reason = selected_reason or period_reason or (assessment.reason if assessment else None)
+        if reason is None and sensitive and (assessment.context.scope, assessment.context.role) != (selected_context.scope, selected_context.role):
+            reason = (f"Different earnings basis: the selected company uses {selected_context.label} as the {selected_context.role}; "
+                      f"this peer uses {assessment.context.label} as the {assessment.context.role}. The original observation is retained outside the median.")
+        if reason:
+            excluded.append(MetricPeerExclusion(ticker=status.ticker, reason=reason, observation=observation))
+        else:
+            members.append(observation)
+    convention = PEER_CONVENTION + (" Earnings-sensitive ratios also require the same verified earnings attribution and ratio role as the selected company." if sensitive else "")
     return MetricMedian(value=median(member.value for member in members) if members else None,
-                        count=len(members), convention=PEER_CONVENTION, members=members, excluded=excluded)
+        count=len(members), convention=convention, members=members, excluded=excluded,
+        earnings_context=selected_context, reason=selected_reason)
 
 
 def metrics_view(ticker: str, mode: MetricMode = "quarterly", peers: list[str] | None = None) -> CompanyMetricsOut:
@@ -185,7 +217,10 @@ def metrics_view(ticker: str, mode: MetricMode = "quarterly", peers: list[str] |
         identifiers.extend(point.evidence_id for point in [latest, *history, *([prior] if prior else [])] if point.evidence_id)
         if change.evidence_id:
             identifiers.append(change.evidence_id)
-        peer_median = _peer_median(key, label, mode, unit, latest_period, peers_by_symbol, statuses) if display in {"percent", "multiple"} else None
+        peer_median = _peer_median(key, label, mode, unit, latest_period, peers_by_symbol, statuses,
+            selected_point=latest, selected_cik=builder.data.cik,
+            selected_bundle=builder.bundle([latest.evidence_id], f"{ticker} · {label} · {mode}") if latest.evidence_id and key in EARNINGS_PEER_KEYS else None
+        ) if display in {"percent", "multiple"} else None
         rows.append(CompanyMetricRow(key=key, label=label, group=group, definition=_scoped_definition(key, definition, latest), display=display,
                                       latest=latest, prior=prior, yoy=change, history=history, median=peer_median))
     return CompanyMetricsOut(ticker=ticker, company=builder.data.company, cik=builder.data.cik,

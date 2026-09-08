@@ -42,11 +42,13 @@ class MetricPeer(BaseModel):
     period_end: str
     evidence_id: str
     bundle: GridEvidenceBundle
+    earnings_context: EarningsContext | None = None
 
 
 class MetricPeerExclusion(BaseModel):
     ticker: str
     reason: str
+    observation: MetricPeer | None = None
 
 
 class MetricPeerStatus(BaseModel):
@@ -63,6 +65,8 @@ class MetricMedian(BaseModel):
     convention: str
     members: list[MetricPeer]
     excluded: list[MetricPeerExclusion] = Field(default_factory=list)
+    earnings_context: EarningsContext | None = None
+    reason: str | None = None
 
 
 class CompanyMetricRow(BaseModel):
