@@ -5,6 +5,12 @@ import {
   type InvestigationAttachment, type InvestigationContent, type InvestigationDraft, type InvestigationVersion,
   type InvestigationPersistence, type SaveResult,
 } from "./investigationModels";
+import {
+  INVESTIGATION_RESTORE_PREFIX, INVESTIGATION_BACKUP_LIMIT, normalizeInvestigationBackup, normalizeInvestigationRestoreBatch, parseInvestigationJson,
+  sameInvestigationJson, investigationAncestryProblems, restoreRows,
+  type InvestigationBackup, type InvestigationBackupRecord, type InvestigationRestoreBatch,
+  type InvestigationRestorePreview, type InvestigationRestoreResult,
+} from "./investigationTransfer";
 
 // Key names remain stable across envelope versions. Reading old records never
 // migrates their bytes; new editor drafts and immutable updates use schema 2.
@@ -40,6 +46,8 @@ export interface InvestigationState {
   discardDraft: (draftId: string) => boolean;
   hydrate: () => void;
   retryPersistence: () => void;
+  previewRestore: (backup: InvestigationBackup, investigationIds: string[]) => InvestigationRestorePreview;
+  restoreBackup: (preview: InvestigationRestorePreview) => InvestigationRestoreResult;
 }
 
 function freeze<T>(value: T): T {
@@ -58,12 +66,20 @@ function readSnapshot(storage: () => Storage): ReadSnapshot {
     const keys: string[] = [];
     for (let index = 0; index < saved.length; index += 1) {
       const key = saved.key(index);
-      if (key && (key.startsWith(INVESTIGATION_DRAFT_PREFIX) || key.startsWith(INVESTIGATION_VERSION_PREFIX))) keys.push(key);
+      if (key && (key.startsWith(INVESTIGATION_DRAFT_PREFIX) || key.startsWith(INVESTIGATION_VERSION_PREFIX) || key.startsWith(INVESTIGATION_RESTORE_PREFIX))) keys.push(key);
     }
+    const restored: Array<{ key: string; item: InvestigationBackupRecord }> = [];
     for (const key of keys) {
       try {
         const raw = saved.getItem(key); result.raw.set(key, raw);
         if (raw === null) continue;
+        if (key.startsWith(INVESTIGATION_RESTORE_PREFIX)) {
+          if (raw.length > INVESTIGATION_BACKUP_LIMIT + 4096) throw new Error("Oversized restore");
+          const batch = normalizeInvestigationRestoreBatch(parseInvestigationJson(raw));
+          if (!batch || batch.id !== key.slice(INVESTIGATION_RESTORE_PREFIX.length)) throw new Error("Invalid restore");
+          batch.backup.records.forEach((item) => restored.push({ key, item }));
+          continue;
+        }
         if (raw.length > INVESTIGATION_RECORD_LIMIT) throw new Error("Oversized record");
         const value: unknown = JSON.parse(raw);
         const draft = key.startsWith(INVESTIGATION_DRAFT_PREFIX);
@@ -85,6 +101,26 @@ function readSnapshot(storage: () => Storage): ReadSnapshot {
         }
       } catch { result.invalid.add(key); }
     }
+    // Restores append one immutable batch under a new UUID. They never write
+    // another editor's draft/update key. Colliding payloads remain in their
+    // original storage records; a fresh reader refuses to pick either as true.
+    const conflicts = new Set<string>();
+    for (const { key, item } of restored) {
+      const { record, kind } = item, id = record.id;
+      const destination = kind === "draft" ? result.drafts : result.versions;
+      const other = kind === "draft" ? result.versions : result.drafts;
+      const nativeKey = (kind === "draft" ? INVESTIGATION_DRAFT_PREFIX : INVESTIGATION_VERSION_PREFIX) + id;
+      const otherNativeKey = (kind === "draft" ? INVESTIGATION_VERSION_PREFIX : INVESTIGATION_DRAFT_PREFIX) + id;
+      if (conflicts.has(id) || result.invalid.has(nativeKey) || result.invalid.has(otherNativeKey) || result.deletedDrafts.has(id) || other[id]
+        || destination[id] && !sameInvestigationJson(destination[id], record)) {
+        conflicts.add(id); result.invalid.add(key); result.invalid.add(nativeKey);
+        // Omit the ambiguous identity from the readable index; both original
+        // payloads stay intact in storage and their original recovery files.
+        delete result.drafts[id]; delete result.versions[id]; continue;
+      }
+      if (kind === "draft") result.drafts[id] = freeze(record as InvestigationDraft);
+      else result.versions[id] = freeze(record as InvestigationVersion);
+    }
   } catch { result.readable = false; }
   return result;
 }
@@ -99,6 +135,7 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
     const pendingDrafts = new Map<string, DraftRecord>();
     const pendingVersions = new Map<string, PendingVersion>();
     const problems = new Map<string, string>();
+    const restoreReviews = new WeakMap<InvestigationRestorePreview, { signature: string; batch: InvestigationRestoreBatch; attempted: boolean }>();
     if (!snapshot.readable) problems.set("read", storageWarning);
     else if (snapshot.invalid.size) problems.set("read", recoveryWarning);
     const publish = (patch: Partial<InvestigationState> = {}) => set({ ...patch, issues: [...new Set(problems.values())] });
@@ -190,6 +227,94 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
         if (view.hasConcurrentUpdates) problems.set("heads:" + view.id, conflictWarning); else problems.delete("heads:" + view.id);
       }
       publish({ drafts, versions, persistence });
+    };
+
+    const transferRecords = (): InvestigationBackupRecord[] => [
+      ...Object.values(get().drafts).map((record) => ({ kind: "draft" as const, record, persistenceAtExport: get().persistence[record.id] ?? "unconfirmed" as const })),
+      ...Object.values(get().versions).map((record) => ({ kind: "version" as const, record, persistenceAtExport: get().persistence[record.id] ?? "unconfirmed" as const })),
+    ];
+    const restoreSignature = (ids: string[]) => JSON.stringify({
+      records: transferRecords().filter((item) => ids.includes(item.record.investigationId)).sort((left, right) => left.record.id.localeCompare(right.record.id)),
+      invalid: [...snapshot.invalid].sort(), deleted: [...snapshot.deletedDrafts].sort(), readable: snapshot.readable,
+    });
+    const blockedRestoreIds = () => {
+      const blocked = new Set([...snapshot.deletedDrafts, ...pendingDrafts.keys(), ...pendingVersions.keys()]);
+      for (const key of snapshot.invalid) {
+        if (key.startsWith(INVESTIGATION_DRAFT_PREFIX)) blocked.add(key.slice(INVESTIGATION_DRAFT_PREFIX.length));
+        if (key.startsWith(INVESTIGATION_VERSION_PREFIX)) blocked.add(key.slice(INVESTIGATION_VERSION_PREFIX.length));
+      }
+      for (const { kind, record } of transferRecords()) {
+        const incoming = kind === "draft" ? snapshot.drafts[record.id] : snapshot.versions[record.id];
+        if (incoming && !sameInvestigationJson(incoming, record)) blocked.add(record.id);
+      }
+      return blocked;
+    };
+    const previewRestore = (candidate: InvestigationBackup, investigationIds: string[]): InvestigationRestorePreview => {
+      hydrate();
+      const backup = normalizeInvestigationBackup(candidate), ids = [...new Set(investigationIds)].sort();
+      if (!backup || !ids.length || ids.some((id) => !validInvestigationId(id) || !backup.records.some((item) => item.record.investigationId === id))) throw new Error("Choose readable investigations from the recovery file before reviewing a restore.");
+      const selected = { ...backup, records: backup.records.filter((item) => ids.includes(item.record.investigationId)) };
+      const blocked = blockedRestoreIds();
+      for (const { kind, record } of selected.records) {
+        const retained = kind === "draft" ? get().drafts[record.id] : get().versions[record.id];
+        if (retained && !sameInvestigationJson(retained, record)) blocked.add(record.id);
+      }
+      const rows = restoreRows(selected, { ...get(), drafts: snapshot.drafts, versions: snapshot.versions }, blocked);
+      const selectedRecordIds = new Set(selected.records.map((item) => item.record.id));
+      const combined = [...transferRecords().filter((item) => !selectedRecordIds.has(item.record.id)), ...selected.records];
+      const ancestry = investigationAncestryProblems(combined, new Set(ids));
+      const warnings = [...selected.warnings, ...ancestry.invalid];
+      if (ancestry.missing.length) warnings.push("Some parent updates are missing. The retained records can be inspected, but incomplete history cannot be continued until those updates are recovered.");
+      if (rows.some((row) => row.concurrentUpdates)) warnings.push("Separate current updates will remain separate. Review them before combining their histories.");
+      if (!snapshot.readable) warnings.push("Browser storage cannot be read. Restore is unavailable until storage can be checked.");
+      if (snapshot.invalid.size) warnings.push("Some existing browser records are unreadable. Their original data will remain untouched.");
+      const preview = freeze({ id: uuid("restore-review"), backup: selected, investigationIds: ids, rows, warnings,
+        canRestore: snapshot.readable && !ancestry.invalid.length && rows.every((row) => !row.conflicts.length) });
+      const records = selected.records.filter((item) => {
+        const existing = item.kind === "draft" ? snapshot.drafts[item.record.id] : snapshot.versions[item.record.id];
+        return !existing || !sameInvestigationJson(existing, item.record);
+      });
+      restoreReviews.set(preview, { signature: restoreSignature(ids), attempted: false,
+        batch: { schemaVersion: 1, id: uuid("restore"), restoredAt: new Date().toISOString(), backup: { ...selected, records } } });
+      return preview;
+    };
+    const restoreBackup = (preview: InvestigationRestorePreview): InvestigationRestoreResult => {
+      const review = restoreReviews.get(preview);
+      const result = (status: InvestigationRestoreResult["status"], message: string): InvestigationRestoreResult => ({ status, message,
+        recordsAdded: status === "restored" || status === "incomplete" ? review?.batch.backup.records.length ?? 0 : 0,
+        duplicates: preview.rows.reduce((sum, row) => sum + row.duplicates, 0) });
+      if (!review || !preview.canRestore) return result("invalid", "Review a valid restore selection before adding any research.");
+      hydrate();
+      const complete = () => snapshot.readable && preview.backup.records.every(({ kind, record }) => {
+        const stored = kind === "draft" ? snapshot.drafts[record.id] : snapshot.versions[record.id];
+        return stored && sameInvestigationJson(stored, record) && !pendingDrafts.has(record.id) && !pendingVersions.has(record.id);
+      });
+      const confirmed = () => {
+        const incomplete = investigationViews(snapshot.drafts, snapshot.versions).some((view) => preview.investigationIds.includes(view.id) && view.hasIncompleteHistory);
+        return result(incomplete ? "incomplete" : "restored", incomplete
+          ? "The selected records were recovered and read back, but parent history is incomplete. Keep the file and recover the missing updates before continuing this history."
+          : "The complete selected records were restored and read back. Earlier sources and dates are preserved. Open a record to inspect it, then explicitly continue a working draft.");
+      };
+      // A write may have succeeded before its acknowledgement failed. Retry
+      // checks the complete reviewed set before making any further write.
+      if (review.attempted && complete()) return confirmed();
+      if (review.signature !== restoreSignature(preview.investigationIds)) return result("review", "Research or storage changed after this preview. Review the latest restore preview before continuing; the file and existing work are preserved.");
+      if (!review.batch.backup.records.length && complete()) return confirmed();
+      try {
+        const saved = storage(), key = INVESTIGATION_RESTORE_PREFIX + review.batch.id, raw = JSON.stringify(review.batch);
+        const existing = saved.getItem(key);
+        if (existing !== null && existing !== raw) return result("conflict", "This recovery attempt has different stored data. It was left untouched. Review the file again to prepare a separate recovery attempt.");
+        review.attempted = true;
+        // A single localStorage write is atomic. The unique immutable batch
+        // avoids partial per-record writes and races over another editor's key.
+        if (existing === null) saved.setItem(key, raw);
+        if (saved.getItem(key) !== raw) throw new Error("Restore readback failed");
+        hydrate();
+        if (complete()) return confirmed();
+        return result("unconfirmed", "The recovery data was written, but the complete selected records cannot be confirmed. Existing work and the recovery data remain intact. Keep the file and review the storage messages before retrying.");
+      } catch {
+        return result("unconfirmed", "Restore could not be confirmed because browser storage is unavailable or full. Keep this file; retry the reviewed restore when storage is available. No existing record was replaced.");
+      }
     };
 
     const persistVersion = (pending: PendingVersion): SaveResult => {
@@ -295,6 +420,8 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
         return persistDraft(id);
       },
       hydrate,
+      previewRestore,
+      restoreBackup,
       retryPersistence: () => {
         hydrate();
         for (const id of [...pendingDrafts.keys()]) persistDraft(id);
@@ -307,5 +434,5 @@ export function createInvestigationStore(storage: () => Storage = () => localSto
 
 export const useInvestigationStore = createInvestigationStore();
 if (typeof window !== "undefined") window.addEventListener("storage", (event) => {
-  if (event.key === null || event.key.startsWith(INVESTIGATION_DRAFT_PREFIX) || event.key.startsWith(INVESTIGATION_VERSION_PREFIX)) useInvestigationStore.getState().hydrate();
+  if (event.key === null || event.key.startsWith(INVESTIGATION_DRAFT_PREFIX) || event.key.startsWith(INVESTIGATION_VERSION_PREFIX) || event.key.startsWith(INVESTIGATION_RESTORE_PREFIX)) useInvestigationStore.getState().hydrate();
 });
