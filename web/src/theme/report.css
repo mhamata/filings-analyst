@@ -100,3 +100,4 @@ table.tbl tr.hl td { background: var(--mark); }
 table.tbl tr.hl td.filing, table.tbl tr.hl td.filing .acc, table.tbl tr.hl td.filing a,
 .facts tr.hl .idbtn { color: var(--strong); }
 table.tbl tr.hl td.filing a { text-decoration: underline; }
+.peer-earnings-note { white-space: pre-line; overflow-wrap: anywhere; font-weight: 400; text-align: left; }

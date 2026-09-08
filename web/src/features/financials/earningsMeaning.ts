@@ -6,7 +6,7 @@ export type EarningsScopeBasis = "us_gaap_concept" | "same_scope_inputs" | "unkn
 export interface EarningsContext { scope: EarningsScope; role: "numerator" | "denominator"; label: string; note: string }
 export interface EarningsMetadata { earnings_scope?: EarningsScope | null; earnings_scope_basis?: EarningsScopeBasis | null; earnings_context?: EarningsContext | null }
 export type EarningsResolver = (id: string) => unknown | null | undefined;
-export interface EarningsMeaning { scope: EarningsScope | null; scopeLabel: string | null; contextNote: string | null; summary: string | null; warnings: string[]; text: string }
+export interface EarningsMeaning { scope: EarningsScope | null; scopeLabel: string | null; context: EarningsContext | null; contextNote: string | null; summary: string | null; warnings: string[]; text: string }
 type RecordValue = Record<string, unknown>;
 const object = (value: unknown): value is RecordValue => Boolean(value && typeof value === "object" && !Array.isArray(value));
 const present = (value: unknown) => value !== null && value !== undefined;
@@ -47,7 +47,7 @@ export function earningsMeaning(value: unknown, resolve?: EarningsResolver): Ear
     if (!present(input.n) && typeof input.evidence_id === "string" && resolve) {
       const reference = resolve(input.evidence_id);
       if (object(reference)) {
-        for (const key of ["value", "unit", "earnings_scope", "earnings_scope_basis", "earnings_context"]) {
+        for (const key of ["value", "unit", "ticker", "cik", "earnings_scope", "earnings_scope_basis", "earnings_context"]) {
           const recorded = reference[key] ?? (object(reference.evidence_span) ? reference.evidence_span[key] : undefined);
           if (present(input[key]) && present(recorded) && !same(input[key], recorded)) warn(`The displayed ${key.replaceAll("_", " ")} conflicts with its source.`);
         }
@@ -60,12 +60,13 @@ export function earningsMeaning(value: unknown, resolve?: EarningsResolver): Ear
       if (present(record[key]) && present(span[key]) && !same(record[key], span[key])) { invalid = true; warn(`The citation and source span disagree about ${key.replaceAll("_", " ")}.`); }
       return record[key] ?? span[key];
     };
-    for (const key of ["value", "unit", "ticker", "cik", "accession", "period_end", "start_date", "inputs"]) field(key);
+    for (const key of ["value", "unit", "ticker", "cik", "accession", "period_end", "start_date", "inputs", "op", "taxonomy", "namespace"]) field(key);
     const ownPeriod = period({ ...record, evidence_span: undefined }), spanPeriod = period(span);
     if (present(ownPeriod.start) && present(spanPeriod.start) && ownPeriod.start !== spanPeriod.start || present(ownPeriod.end) && present(spanPeriod.end) && ownPeriod.end !== spanPeriod.end) { invalid = true; warn("The recorded source periods conflict."); }
     const ownConcept = conceptName(record.concept), spanConcept = conceptName(span.concept);
     if (present(record.concept) && present(span.concept) && ownConcept !== spanConcept) { invalid = true; warn("The recorded source concepts conflict."); }
     const concept = ownConcept || spanConcept;
+    if (concept && ["taxonomy", "namespace"].some((key) => present(field(key)) && field(key) !== "us-gaap")) { invalid = true; warn("The source explicitly identifies a non-US-GAAP or unknown taxonomy; the concept name alone cannot establish earnings attribution."); }
     const claim = field("earnings_scope"), basis = field("earnings_scope_basis"), rawContext = field("earnings_context");
     const annotated = present(claim) || present(basis) || present(rawContext);
     if ((concepts[concept] || concept === "NetCashProvidedByUsedInOperatingActivities") && (typeof field("value") !== "number" || !Number.isFinite(field("value")) || field("unit") !== "USD")) { invalid = true; warn("The earnings or cash-flow source lacks a finite USD observation."); }
@@ -99,10 +100,10 @@ export function earningsMeaning(value: unknown, resolve?: EarningsResolver): Ear
     if (scope === "mixed") warn("The formula combines parent, consolidated or common-stockholder earnings bases.");
     return { record, scope, concepts: terminalConcepts, complete: complete && !invalid, children, context, annotated };
   };
-  if (!object(value)) return { scope: null, scopeLabel: null, contextNote: null, summary: null, warnings: [], text: "" };
+  if (!object(value)) return { scope: null, scopeLabel: null, context: null, contextNote: null, summary: null, warnings: [], text: "" };
   const result = examine(value, new Set(), 0);
   const relevant = (entry: Examined): boolean => entry.annotated || Boolean(entry.scope && entry.scope !== "unknown") || entry.children.some(relevant);
-  if (!relevant(result)) return { scope: null, scopeLabel: null, contextNote: null, summary: null, warnings: [], text: "" };
+  if (!relevant(result)) return { scope: null, scopeLabel: null, context: null, contextNote: null, summary: null, warnings: [], text: "" };
   let scopeLabel: string | null = null, contextNote: string | null = null;
   const shortLabels: Record<EarningsScope, string> = { parent: "Parent-attributable earnings", consolidated: "Consolidated earnings including noncontrolling interests", common_stockholders: "Earnings available to common stockholders", mixed: "Mixed earnings attribution", unknown: "Unknown earnings attribution" };
   let summary = result.scope ? shortLabels[result.scope] : null;
@@ -117,7 +118,21 @@ export function earningsMeaning(value: unknown, resolve?: EarningsResolver): Ear
     const span = object(result.record.evidence_span) ? result.record.evidence_span : {};
     const targetPeriod = target ? period(target.record) : { start: null, end: null }, otherPeriod = other ? period(other.record) : { start: null, end: null };
     const matchedPeriods = exactDate(targetPeriod.start) && exactDate(targetPeriod.end) && targetPeriod.start <= targetPeriod.end && same(targetPeriod, otherPeriod);
-    if (!result.complete || result.children.length !== 2 || (result.record.op ?? span.op) !== "ratio" || !target?.complete || target.scope !== context.scope || context.scope === "unknown" || context.scope === "mixed" || !matchedPeriods) warn("The ratio qualification cannot be established from its complete ordered source inputs and matching periods.");
+    // ROE uses a duration earnings numerator and two dated equity balances.
+    // Equal units alone cannot establish either equity ownership or its window.
+    const equityConcepts: Record<string, EarningsScope> = { StockholdersEquity: "parent", StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest: "consolidated", CommonStockholdersEquity: "common_stockholders" };
+    const equity = result.children.slice(1), op = result.record.op ?? span.op;
+    const datedEquity = op === "ratio_to_avg" && context.role === "numerator" && result.children.length === 3
+      && exactDate(targetPeriod.start) && exactDate(targetPeriod.end)
+      && equity.every((entry) => entry.complete && entry.concepts.size === 1 && equityConcepts[[...entry.concepts][0]] === context.scope
+        && (entry.record.unit ?? (object(entry.record.evidence_span) ? entry.record.evidence_span.unit : undefined)) === "USD"
+        && typeof entry.record.value === "number" && Number.isFinite(entry.record.value))
+      && period(equity[0].record).end === targetPeriod.end
+      && exactDate(period(equity[1].record).end)
+      && Date.parse(String(period(equity[1].record).end)) + 86_400_000 === Date.parse(targetPeriod.start)
+      && Number(equity[0].record.value) / 2 + Number(equity[1].record.value) / 2 > 0;
+    const orderedRatio = op === "ratio" && result.children.length === 2 && matchedPeriods;
+    if (!result.complete || !(orderedRatio || datedEquity) || !target?.complete || target.scope !== context.scope || context.scope === "unknown" || context.scope === "mixed") warn("The ratio qualification cannot be established from its complete ordered source inputs and matching periods.");
     else {
       contextNote = `Recorded ratio qualification: ${context.note}`;
       summary = `${context.role === "denominator" ? "Denominator" : "Numerator"}: ${shortLabels[context.scope].toLowerCase()}`;
@@ -131,5 +146,5 @@ export function earningsMeaning(value: unknown, resolve?: EarningsResolver): Ear
   // another record. Keep all amounts and original fields readable elsewhere.
   if (warnings.size) { summary = "Earnings basis unverified"; scopeLabel = result.scope || result.annotated ? "Earnings basis: unverified; inspect the original figures and inputs." : null; contextNote = null; }
   const notes = [...warnings];
-  return { scope: result.scope, scopeLabel, contextNote, summary, warnings: notes, text: [scopeLabel, contextNote, ...notes].filter(Boolean).join("\n") };
+  return { scope: result.scope, scopeLabel, context: contextNote && !warnings.size ? result.context : null, contextNote, summary, warnings: notes, text: [scopeLabel, contextNote, ...notes].filter(Boolean).join("\n") };
 }

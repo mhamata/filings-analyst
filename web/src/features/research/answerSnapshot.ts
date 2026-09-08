@@ -5,7 +5,7 @@ import { presentationOf } from "../chat/fallbacks";
 import { citationInputs, conflictingCitationFields, printReferences, type PrintReference } from "../chat/printReferences";
 import { safeSourceUrl } from "../documents/SourceLink";
 import { normalizeCitation } from "./citations";
-import { savedReportText, validReportPresentation, validSavedReport } from "./reportSnapshot";
+import { reportMatchesAnswerCompanies, savedReportCompanies, savedReportText, validReportPresentation, validSavedReport } from "./reportSnapshot";
 import { citationStatementCoverageText } from "../financials/statementCoverage";
 import { earningsCitationResolver, earningsMeaning, type EarningsResolver } from "../financials/earningsMeaning";
 
@@ -56,7 +56,8 @@ export function normalizeSavedAnswer(value: unknown): SavedAnswer | null {
   if (value.sourceScope !== null && typeof value.sourceScope !== "string") return null;
   if (!Array.isArray(value.limitations) || value.limitations.some((note) => typeof note !== "string")) return null;
   if (value.report !== null && !validSavedReport(value.report) || !validReportPresentation(value.reportPresentation)) return null;
-  if (value.report !== null && ((value.report as Report).ticker !== value.ticker || !value.tickers.includes((value.report as Report).ticker))) return null;
+  if (value.report !== null && (!reportMatchesAnswerCompanies(value.report as Report, value.tickers as string[])
+    || !savedReportCompanies(value.report as Report)!.includes(value.ticker))) return null;
   if (!Array.isArray(value.references) || value.references.length > 2048 || value.references.some((entry) => !object(entry) || !object(entry.citation)
     || !(typeof entry.citation.n === "string" && idPattern.test(entry.citation.n) || typeof entry.citation.n === "number" && Number.isSafeInteger(entry.citation.n) && entry.citation.n >= 0)
     || entry.note !== undefined && typeof entry.note !== "string")) return null;
@@ -71,7 +72,7 @@ export function snapshotAnswer(message: AssistantMessage): SavedAnswer | null {
   const result = message.result;
   if (message.pending || !result) return null;
   const candidate = !result.error_code && !result.verification_failed ? result.report : null;
-  const report = candidate && result.tickers.includes(candidate.ticker) ? candidate : null;
+  const report = candidate && validSavedReport(candidate) && reportMatchesAnswerCompanies(candidate, result.tickers) ? candidate : null;
   const limitations = candidate && !report ? ["Report omitted: its company identity disagrees with the answer's identified companies."] : [];
   const references = printReferences(result.citations ?? [], report);
   const counts = new Map<string, number>();
@@ -88,7 +89,9 @@ export function snapshotAnswer(message: AssistantMessage): SavedAnswer | null {
     ids.add(id);
     references.push({ citation: { n: id, header: "Answer reference" }, note: "Source details unavailable for this answer reference." });
   }
-  const ticker = report && result.tickers.includes(report.ticker) ? report.ticker : result.tickers.length === 1 ? result.tickers[0] : message.ticker;
+  const declared = report ? savedReportCompanies(report)! : [];
+  const ticker = declared.length ? declared.includes(message.ticker) ? message.ticker : declared[0]
+    : result.tickers.length === 1 ? result.tickers[0] : message.ticker;
   return normalizeSavedAnswer({ id: `answer-${crypto.randomUUID()}`, answerId: message.id, queryId: result.query_id, ticker, requestTicker: message.ticker,
     tickers: result.tickers, savedAt: new Date().toISOString(), question: message.question, text: result.answer,
     trustLine: presentationOf(result).trust_line, route: result.route, isSynthetic: result.is_synthetic,
@@ -135,7 +138,7 @@ export function answerText(answer: SavedAnswer): string {
   const resolve = earningsCitationResolver(answer.references.map((entry) => entry.citation));
   return [answer.isSynthetic ? "SYNTHETIC DEMO ANSWER" : "ANSWER SNAPSHOT", `Saved under: ${answer.ticker} · Original company context: ${answer.requestTicker}${answer.tickers.length ? ` · Answer companies: ${answer.tickers.join(", ")}` : ""}`,
     `Answer: ${answer.answerId}${answer.queryId !== null ? ` · Query: ${answer.queryId}` : ""} · Route: ${answer.route}`, answer.trustLine, `Question: ${answer.question}`, answer.sourceScope ? `Selected filing scope: ${answer.sourceScope}` : "",
-    "", answer.text, ...answer.limitations, ...(answer.report ? ["", savedReportText(answer.report, answer.reportPresentation)] : []), "", answer.isSynthetic ? "Synthetic demo references" : "Source references",
+    "", answer.text, ...answer.limitations, ...(answer.report ? ["", savedReportText(answer.report, answer.reportPresentation, resolve)] : []), "", answer.isSynthetic ? "Synthetic demo references" : "Source references",
     answer.references.length ? answer.references.map((entry) => referenceText(entry, resolve)).join("\n\n") : "No source references were supplied for this answer."].filter((line) => line !== null).join("\n");
 }
 

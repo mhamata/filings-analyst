@@ -202,6 +202,9 @@ export interface PeerValue {
   unit?: string | null;
   display?: string | null;
   evidence_id: string;
+  earnings_scope?: components["schemas"]["CompanyMetricRow"]["latest"]["earnings_scope"];
+  earnings_scope_basis?: components["schemas"]["CompanyMetricRow"]["latest"]["earnings_scope_basis"];
+  earnings_context?: components["schemas"]["EarningsContext"] | null;
 }
 
 export interface PeerRow {
@@ -209,6 +212,8 @@ export interface PeerRow {
   label: string;
   kind?: string;
   values: PeerValue[];
+  comparison_status?: "comparable" | "not_comparable" | null;
+  comparison_note?: string | null;
 }
 
 export interface ExtractedTable {
@@ -372,7 +377,7 @@ export interface PresentationRating {
 }
 
 export interface PresentationReport {
-  headline_title: string;
+  headline_title: string | null;
   facts_summary: string | null;
   peer_title: string | null;
   table_titles: string[];

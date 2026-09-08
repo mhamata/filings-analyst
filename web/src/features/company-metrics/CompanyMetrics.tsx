@@ -8,16 +8,37 @@ import { useCompanyMetricsState } from "./state";
 import "./company-metrics.css";
 import { StatementCoverageNotice } from "../financials/StatementCoverageNotice";
 import { earningsCitationResolver, earningsMeaning } from "../financials/earningsMeaning";
+import type { EvidenceBundle } from "../../state/evidence";
 
 const peerStatusLabel = { available: "Statements available", unavailable: "Statements unavailable", duplicate: "Same company", unassessed: "Not yet assessed" };
+
+/** Carry the selected row's display into a detached evidence view when its
+ * original graph omitted presentation. Amounts, identities and inputs remain
+ * untouched, and an existing source display is never silently replaced. */
+function metricEvidence(bundle: EvidenceBundle, id: string, value: number, display: CompanyMetricRow["display"]): EvidenceBundle {
+  const roots = bundle.citations.filter((citation) => String(citation.n) === id);
+  const root = roots[0];
+  if (display !== "multiple" || roots.length !== 1 || root.value !== value || root.unit !== "ratio"
+    || root.display != null || root.evidence_span?.display != null) return bundle;
+  return { ...bundle, citations: bundle.citations.map((citation) => citation === root ? { ...citation, display } : citation) };
+}
 
 function SourceValue({ point, row, data }: { point: MetricPoint; row: CompanyMetricRow; data: CompanyMetricsOut }) {
   if (point.value === null || point.value === undefined || !point.evidence_id) return <><span>Unavailable</span><small>{point.reason}</small></>;
   const meaning = earningsMeaning(point, earningsCitationResolver(data.bundle.citations));
   return <><button type="button" className="metric-source" title={`Exact value: ${point.value} ${point.unit}`}
     aria-label={`Open ${data.ticker} ${row.label} ${point.period_label ?? ""} source`}
-    onClick={() => openStandaloneEvidence(data.bundle, point.evidence_id!)}>{metricValue(point.value, row.display)}</button>
+    onClick={() => openStandaloneEvidence(metricEvidence(data.bundle, point.evidence_id!, point.value!, row.display), point.evidence_id!)}>{metricValue(point.value, row.display)}</button>
     {meaning.text && <details><summary>{meaning.summary ?? "Earnings basis"}</summary><p style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{meaning.text}</p></details>}</>;
+}
+
+function PeerObservation({ peer, row, excluded = false }: { peer: NonNullable<CompanyMetricRow["median"]>["members"][number]; row: CompanyMetricRow; excluded?: boolean }) {
+  const meaning = earningsMeaning(peer, earningsCitationResolver(peer.bundle.citations));
+  return <><button type="button" className="metric-source"
+    aria-label={`Open ${peer.ticker} ${row.label} ${excluded ? "excluded observation" : "peer"} source`}
+    onClick={() => openStandaloneEvidence(metricEvidence(peer.bundle, peer.evidence_id, peer.value, row.display), peer.evidence_id)}>{peer.ticker}: {metricValue(peer.value, row.display)}</button>
+    <small>Period ended {peer.period_end}</small><small>Source snapshot read {metricReadTime(peer.snapshot_at)}</small>
+    {meaning.text && <details><summary>{meaning.summary ?? "Observation earnings basis"}</summary><p className="metric-earnings-meaning">{meaning.text}</p></details>}</>;
 }
 
 function MetricRow({ row, data }: { row: CompanyMetricRow; data: CompanyMetricsOut }) {
@@ -31,9 +52,12 @@ function MetricRow({ row, data }: { row: CompanyMetricRow; data: CompanyMetricsO
       <small>{row.prior?.period_end ? `Compared with ${row.prior.period_end}` : change.reason}</small>{changeMeaning.text && <details><summary>{changeMeaning.summary ?? "Compared earnings basis"}</summary><p style={{ whiteSpace: "pre-line" }}>{changeMeaning.text}</p></details>}</td>
     <td><details className="metric-history"><summary aria-label={`Inspect ${row.label} history`}>{paths.length ? <svg viewBox="0 0 90 34" aria-hidden="true">{paths.map((path, index) => <path key={index} d={path} />)}</svg> : <span>History</span>}</summary>
       <ul>{row.history.map((point, index) => <li key={`${point.period_label}-${index}`}><span>{point.period_label} · {metricDates(point)}</span><SourceValue point={point} row={row} data={data} /></li>)}</ul></details></td>
-    <td>{row.median ? <details className="metric-peers"><summary>{row.median.count ? metricValue(row.median.value, row.display) : "No eligible peers"} <small>{row.median.count} peer{row.median.count === 1 ? "" : "s"}</small></summary>
-      <p>{row.median.convention}</p><ul>{row.median.members.map((peer) => <li key={peer.ticker}><button type="button" className="metric-source" aria-label={`Open ${peer.ticker} ${row.label} peer source`} onClick={() => openStandaloneEvidence(peer.bundle, peer.evidence_id)}>{peer.ticker}: {metricValue(peer.value, row.display)}</button><small>Period ended {peer.period_end}</small><small>Source snapshot read {metricReadTime(peer.snapshot_at)}</small></li>)}</ul>
-      {Boolean(row.median.excluded?.length) && <><p>Excluded from this metric</p><ul>{row.median.excluded?.map((peer) => <li key={peer.ticker}>{peer.ticker}: {peer.reason}</li>)}</ul></>}
+    <td>{row.median ? <details className="metric-peers"><summary>{row.median.reason ? "Comparison unassessed" : row.median.count ? metricValue(row.median.value, row.display) : "No eligible peers"} <small>{row.median.count} peer{row.median.count === 1 ? "" : "s"}</small></summary>
+      {row.median.reason && <p>{row.median.reason}</p>}
+      {row.median.earnings_context && <p>Selected {row.median.earnings_context.role}: {row.median.earnings_context.label}. Only observations with the same source-supported earnings scope and role enter this median.</p>}
+      <p>{row.median.convention}</p><ul>{row.median.members.map((peer) => <li key={peer.ticker}><PeerObservation peer={peer} row={row} /></li>)}</ul>
+      {Boolean(row.median.excluded?.length) && <><p>Excluded from this metric</p><ul>{row.median.excluded?.map((peer) => <li key={peer.ticker}><p>{peer.ticker}: {peer.reason}</p>
+        {peer.observation && <><span>Retained observation · excluded from the median</span><br /><PeerObservation peer={peer.observation} row={row} excluded /></>}</li>)}</ul></>}
       </details> : <span>—</span>}</td>
   </tr>;
 }

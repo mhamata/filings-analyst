@@ -27,6 +27,7 @@
 .company-metrics details p { color: var(--muted); font-weight: 400; line-height: 1.5; }
 .company-metrics details ul { padding-left: 16px; }
 .company-metrics details li { margin-bottom: 9px; font-weight: 400; line-height: 1.45; overflow-wrap: anywhere; }
+.metric-earnings-meaning { white-space: pre-line; overflow-wrap: anywhere; }
 .metric-history svg { width: 90px; height: 34px; vertical-align: middle; }
 .metric-history path { fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linecap: round; }
 .metric-history ul { min-width: 180px; }

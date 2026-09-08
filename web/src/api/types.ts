@@ -3161,6 +3161,9 @@ export interface components {
             members: components["schemas"]["MetricPeer"][];
             /** Excluded */
             excluded?: components["schemas"]["MetricPeerExclusion"][];
+            earnings_context?: components["schemas"]["EarningsContext"] | null;
+            /** Reason */
+            reason?: string | null;
         };
         /** MetricPeer */
         MetricPeer: {
@@ -3180,6 +3183,7 @@ export interface components {
             /** Evidence Id */
             evidence_id: string;
             bundle: components["schemas"]["GridEvidenceBundle"];
+            earnings_context?: components["schemas"]["EarningsContext"] | null;
         };
         /** MetricPeerExclusion */
         MetricPeerExclusion: {
@@ -3187,6 +3191,7 @@ export interface components {
             ticker: string;
             /** Reason */
             reason: string;
+            observation?: components["schemas"]["MetricPeer"] | null;
         };
         /** MetricPeerStatus */
         MetricPeerStatus: {

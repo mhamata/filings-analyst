@@ -2,13 +2,16 @@ import type { CompanyMetricRow, CompanyMetricsOut } from "./models";
 import type { Citation } from "../../api/answers";
 import { citationInputs, conflictingCitationFields } from "../chat/printReferences";
 import { normalizeCitation } from "../research/citations";
+import { earningsCitationResolver } from "../financials/earningsMeaning";
+import { comparableEarningsContext, earningsComparisonMetric, earningsComparisonReason } from "./earningsComparison";
 
 export const METRIC_BATCH_SIZE = 20;
 type PeerStatus = CompanyMetricsOut["peer_statuses"][number];
 type PeerMember = NonNullable<CompanyMetricRow["median"]>["members"][number];
+type PeerExclusion = NonNullable<NonNullable<CompanyMetricRow["median"]>["excluded"]>[number];
 export interface PeerObservation {
   status: PeerStatus;
-  rows: Record<string, { member?: PeerMember; reason?: string }>;
+  rows: Record<string, { member?: PeerMember; reason?: string; observation?: PeerMember | null }>;
 }
 export type PeerObservations = Record<string, PeerObservation>;
 
@@ -92,15 +95,19 @@ export function validateMetricBatch(data: CompanyMetricsOut, ticker: string, mod
     const covered = [...members.map((member) => member.ticker), ...row.median.excluded.map((entry) => entry.ticker)];
     if (covered.length !== peers.length || new Set(covered).size !== peers.length || covered.some((symbol) => !peers.includes(symbol))
       || row.median.excluded.some((entry) => !entry.reason?.trim())) throw new Error("Peer coverage does not account for each requested company.");
-    for (const member of members) {
+    // An excluded observation is still a source action. Validate its owner and
+    // graph without claiming its period or earnings basis fits the aggregate.
+    for (const [member, eligible] of [...members.map((member) => [member, true] as const),
+      ...row.median.excluded.filter((entry) => entry.observation).map((entry) => [entry.observation!, false] as const)]) {
       const status = statuses.get(member.ticker);
-      if (status?.status !== "available" || !issuer(member.cik) || member.cik !== status.cik || member.cik === data.cik
+      if (!status || eligible && status.status !== "available" || !issuer(member.cik) || member.cik !== status.cik || eligible && member.cik === data.cik
         || !Number.isFinite(member.value) || !timestamp(member.snapshot_at) || member.snapshot_at !== status.snapshot_at
-        || !day(member.period_end) || data.peer_reference_period_end === null
-        || Math.abs(Date.parse(member.period_end) - Date.parse(data.peer_reference_period_end)) > 45 * 86_400_000
+        || !day(member.period_end) || eligible && (data.peer_reference_period_end === null
+        || Math.abs(Date.parse(member.period_end) - Date.parse(data.peer_reference_period_end)) > 45 * 86_400_000)
         || member.bundle?.ticker !== member.ticker || member.bundle?.is_synthetic !== synthetic
         || !completePeerSource(member)) throw new Error("A peer value did not preserve its company, period and complete source graph.");
     }
+    if (row.median.excluded.some((entry) => entry.observation && entry.observation.ticker !== entry.ticker)) throw new Error("An excluded observation belongs to a different company.");
   }
 }
 
@@ -108,6 +115,7 @@ export function batchObservations(data: CompanyMetricsOut): PeerObservations {
   return Object.fromEntries(data.peer_statuses.map((status) => [status.ticker, { status, rows: Object.fromEntries(data.rows.filter((row) => row.median).map((row) => [row.key, {
     member: row.median!.members.find((member) => member.ticker === status.ticker),
     reason: row.median!.excluded?.find((entry) => entry.ticker === status.ticker)?.reason,
+    observation: row.median!.excluded?.find((entry) => entry.ticker === status.ticker)?.observation,
   }])) }]));
 }
 
@@ -128,19 +136,31 @@ export function mergeMetricPeers(baseline: CompanyMetricsOut, peers: string[], o
   });
   const rows = baseline.rows.map((row) => {
     if (!row.median) return row;
-    const members: PeerMember[] = [], excluded: Array<{ ticker: string; reason: string }> = [];
+    const members: PeerMember[] = [], excluded: PeerExclusion[] = [];
+    const sensitive = earningsComparisonMetric(row.key);
+    const selected = sensitive ? comparableEarningsContext(row.key, row.latest, earningsCitationResolver(baseline.bundle.citations)) : null;
     for (const status of statuses) {
       const observed = observations[status.ticker]?.rows[row.key];
-      if (status.status === "available" && observed?.member) members.push(observed.member);
-      else excluded.push({ ticker: status.ticker, reason: status.status !== "available"
-        ? status.reason ?? "This peer was not eligible for the comparison."
-        : observed?.reason ?? "This metric has no compatible source-bearing value." });
+      const member = observed?.member;
+      const context = sensitive && member && completePeerSource(member)
+        ? comparableEarningsContext(row.key, member, earningsCitationResolver(member.bundle.citations)) : null;
+      const meaningProblem = sensitive ? earningsComparisonReason(selected, context) : null;
+      if (status.status === "available" && member && !observed.reason && !meaningProblem) members.push(member);
+      else {
+        const observation = member ?? observed?.observation;
+        const reason = status.status !== "available" ? status.reason ?? "This peer was not eligible for the comparison."
+          : observed?.reason ?? meaningProblem ?? "This metric has no compatible source-bearing value.";
+        // Do not turn a backend exclusion back into a member when another
+        // batch arrives, even if its retained observation is numerically valid.
+        excluded.push({ ticker: status.ticker, reason, ...(observation ? { observation } : {}) });
+      }
     }
     const sorted = members.map((member) => member.value).sort((left, right) => left - right);
     const middle = Math.floor(sorted.length / 2);
     // Halving both operands avoids overflow without changing the median rule.
     const value = sorted.length ? sorted.length % 2 ? sorted[middle] : sorted[middle - 1] / 2 + sorted[middle] / 2 : null;
-    return { ...row, median: { ...row.median, value, count: members.length, members, excluded } };
+    return { ...row, median: { ...row.median, value, count: members.length, members, excluded,
+      ...(sensitive ? { earnings_context: selected, reason: selected ? null : earningsComparisonReason(null, null) } : {}) } };
   });
   return { ...baseline, peer_tickers: peers, peer_statuses: statuses, rows,
     availability: statuses.some((status) => status.status === "unassessed") && baseline.availability === "healthy" ? "degraded" : baseline.availability };
