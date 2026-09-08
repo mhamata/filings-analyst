@@ -90,20 +90,25 @@ def selected_entry(manifest: dict, manifest_id: str, entry_id: str) -> dict:
     return entry
 
 
-def current_row(connection, accession: str, *, lock_row: bool = False) -> dict:
+def current_row(connection, accession: str, *, lock_row: bool = False, allow_historical: bool = False) -> dict:
+    if not isinstance(allow_historical, bool):
+        raise RecoveryBlocked("The historical-filing selection policy must be an explicit boolean.")
     row = connection.execute(CURRENT_SQL.format(row_lock="for update of f" if lock_row else ""), (accession,)).fetchone()
     if not row:
         raise RecoveryBlocked("The selected filing is no longer registered.")
     value = row[0]
-    if value["has_documents"] or value["has_chunks"] or not value["latest_registered"]:
+    if not isinstance(value.get("latest_registered"), bool):
+        raise RecoveryBlocked("The selected filing's current latest-registration status cannot be confirmed.")
+    if value["has_documents"] or value["has_chunks"] or not allow_historical and not value["latest_registered"]:
         raise RecoveryBlocked("The selected filing is already partly indexed or is no longer the latest registered exact form.")
     return value
 
 
 def prepare_plan(connection, *, manifest: dict, manifest_id: str, entry_id: str,
-                 budget: IngestionBudget, cache_dir: Path, lock_row: bool = False) -> RecoveryPlan:
+                 budget: IngestionBudget, cache_dir: Path, lock_row: bool = False,
+                 allow_historical: bool = False) -> RecoveryPlan:
     entry = selected_entry(manifest, manifest_id, entry_id)
-    current = current_row(connection, entry["accession"], lock_row=lock_row)
+    current = current_row(connection, entry["accession"], lock_row=lock_row, allow_historical=allow_historical)
     if _snapshot(current) != _snapshot(entry):
         raise RecoveryBlocked("The filing or company coverage changed since the audit; prepare a fresh manifest.")
     if (isinstance(current["attempt_count"], bool) or not isinstance(current["attempt_count"], int)
@@ -146,6 +151,11 @@ def prepare_plan(connection, *, manifest: dict, manifest_id: str, entry_id: str,
         raise RecoveryBlocked("The selected filing exceeds the explicitly supplied embedding allowance.")
     details = {"schema_version": 1, "audit_id": manifest["audit_id"], "manifest_id": manifest_id,
                "entry_id": entry_id, "snapshot": _snapshot(current), "settings": refreshed["settings"],
+               # Both policy and the observed latest status bind the plan ID.
+               # Opting in authorizes selection of only this audited original;
+               # it cannot reuse a preview approved under another policy.
+               "selection_policy": "explicit_audited_original" if allow_historical else "latest_registered_exact_form",
+               "latest_registered": current["latest_registered"],
                "source_url": source["source_url"], "content_sha256": source["content_sha256"],
                "embedding_payload_sha256": content_id(list(texts)), "embedding_input_tokens": tokens,
                "chunks": len(texts), "embedding_budget": budget.summary(), "reserved_cost_if_dispatched_usd": str(cost),
@@ -169,6 +179,8 @@ def main(argv=None) -> None:
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--manifest-id", required=True)
     parser.add_argument("--entry-id", required=True)
+    parser.add_argument("--allow-historical", action="store_true",
+                        help="Explicitly select this one audited original 10-K/10-Q even when it is not the latest registered exact form; requires its own reviewed plan ID")
     parser.add_argument("--execute", action="store_true", help="Explicitly execute the separately approved one-filing preview")
     parser.add_argument("--plan-id", help="Exact identifier returned by the reviewed dry-run preview")
     parser.add_argument("--approval-id", help="Unique operator approval/recovery identifier")
@@ -188,7 +200,8 @@ def main(argv=None) -> None:
         with psycopg.connect(settings.database_url, options=options) as connection:
             def prepare(selected_connection, *, lock_row=False):
                 return prepare_plan(selected_connection, manifest=manifest, manifest_id=args.manifest_id,
-                                    entry_id=args.entry_id, budget=budget, cache_dir=Path(settings.cache_dir), lock_row=lock_row)
+                                    entry_id=args.entry_id, budget=budget, cache_dir=Path(settings.cache_dir),
+                                    lock_row=lock_row, allow_historical=args.allow_historical)
             plan = prepare(connection)
             if args.execute:
                 # Registration performs no DDL. Missing vector/schema setup is
