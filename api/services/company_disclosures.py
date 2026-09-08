@@ -18,7 +18,7 @@ from api.disclosures_schemas import (CompanyDisclosuresOut, DisclosureCalculatio
     DisclosureCell, DisclosurePeriod, DisclosureRow, DisclosureTable, DisclosureVersion)
 from api.grid_schemas import GridEvidenceBundle
 from api.schemas import Citation
-from api.services import documents, disclosure_meta
+from api.services import documents, disclosure_meta, disclosure_hood
 from fa import tables
 
 MAX_REPORTS = 12
@@ -352,11 +352,14 @@ def _calculations(table: DisclosureTable, citations: list[dict]) -> None:
                 cell.growth = derived("growth", value, unit, [cell.evidence_id, prior.evidence_id], formula)
 
 
-def _build_tables(ticker: str, company: str, blocks: list[dict], synthetic: bool) -> list[DisclosureTable]:
+def _build_tables(ticker: str, company: str, blocks: list[dict], synthetic: bool, *, preferred_tables: list[DisclosureTable] | None = None) -> list[DisclosureTable]:
     windows: dict[tuple, list[dict]] = {}
     for block in blocks:
         windows.setdefault((block["accession"], block["document_id"], block["candidate_id"]), []).append(block)
-    output, seen = [], set()
+    # Verified issuer-specific tables share the existing response bounds; the
+    # generic raw fallback is still parsed and remains unchanged on read failure.
+    output, seen = list(preferred_tables or []), set()
+    preferred_ids = {table.id for table in output}
     definitions = _definitions(blocks)
     for window in windows.values():
         window = _contiguous_window(window)
@@ -464,7 +467,7 @@ def _build_tables(ticker: str, company: str, blocks: list[dict], synthetic: bool
     chosen = []
     for accession in dict.fromkeys(table.filing.accession for table in output):
         candidates = [table for table in output if table.filing.accession == accession]
-        candidates.sort(key=lambda table: (bool(re.search(r"key performance|operating metrics|key business", table.title, re.I)),
+        candidates.sort(key=lambda table: (table.id in preferred_ids, bool(re.search(r"key performance|operating metrics|key business", table.title, re.I)),
             table.layout_verified, sum(cell.value is not None for row in table.rows for cell in row.cells), len(table.rows)), reverse=True)
         kept = []
         for table in candidates:
@@ -489,7 +492,14 @@ def disclosures_view(ticker: str) -> CompanyDisclosuresOut:
         return CompanyDisclosuresOut(ticker=ticker, company=ticker, versions=[], tables=[],
             coverage="synthetic" if synthetic else "indexed_passages", source="DEMO DATA" if synthetic else "SEC · INDEXED DISCLOSURES",
             is_synthetic=synthetic, availability=runtime.Availability.UNAVAILABLE, message=str(error), notes=_BASE_NOTES)
-    output = _build_tables(ticker, company, blocks, synthetic)
+    preferred_tables, issuer_notes = [], []
+    if not synthetic and ticker == "HOOD":
+        try:
+            preferred_tables = disclosure_hood.build_tables(ticker, company, versions, disclosure_hood.read_sources(ticker, versions))
+        except runtime.DataUnavailable:
+            issuer_notes.append("The additional Robinhood KPI sources could not be read; existing indexed tables remain available.")
+        issuer_notes.append("Robinhood KPI coverage: at most 12 selected 10-Q versions, one unique primary document per version, an integrity-checked cached source up to 8 MB, and 32 matching indexed passages per document up to 20,000 characters each. Four measures only; mixed layouts require original column geometry, definitions and indexed corroboration. Missing proof retains the generic table fallback.")
+    output = _build_tables(ticker, company, blocks, synthetic, preferred_tables=preferred_tables)
     narrative, narrative_notes = [], []
     if not synthetic and ticker == "META":
         try:
@@ -510,4 +520,4 @@ def disclosures_view(ticker: str) -> CompanyDisclosuresOut:
         is_synthetic=synthetic, availability=runtime.Availability.DEGRADED,
         message=("Synthetic filing tables demonstrate historical comparisons and source navigation. " if synthetic else "") +
             "Choose a filing version to inspect its historical columns. Coverage is partial and ambiguous cells remain as printed.",
-        notes=[*_BASE_NOTES, *narrative_notes, f"Read limit: {MAX_REPORTS} annual/quarterly reports and {MAX_RELEASES} earnings releases; at most 3 documents per filing, {MAX_CANDIDATES} candidate passages per document, {MAX_TABLES_PER_VERSION} table candidates per filing version and {MAX_TABLES} tables."])
+        notes=[*_BASE_NOTES, *issuer_notes, *narrative_notes, f"Read limit: {MAX_REPORTS} annual/quarterly reports and {MAX_RELEASES} earnings releases; at most 3 documents per filing, {MAX_CANDIDATES} candidate passages per document, {MAX_TABLES_PER_VERSION} table candidates per filing version and {MAX_TABLES} tables."])
