@@ -3,6 +3,7 @@ import { useInvestigationStore } from "./investigationStore";
 import { searchInvestigations } from "./investigationSearch";
 import { openInvestigation } from "./investigationNavigation";
 import { InvestigationTransfer } from "./InvestigationTransferPanel";
+import { EconomicSourceSaveRecoveryPanel } from "./EconomicSourceSaveRecoveryPanel";
 import "./investigation-index.css";
 
 const PAGE_SIZE = 8;
@@ -31,6 +32,7 @@ export function InvestigationIndex() {
     <h2>Investigations</h2>
     <p>Search questions, conclusions, saved answers and source text in this browser. Results open the exact draft or saved update.</p>
     <InvestigationTransfer />
+    <EconomicSourceSaveRecoveryPanel />
     {issues.length > 0 && <div role="alert"><p>Some investigation records need attention. Search results may be incomplete.</p><button type="button" onClick={retryPersistence}>Retry investigation storage</button></div>}
     <label>Search investigations<input type="search" value={query} maxLength={300} onChange={(event) => { setQuery(event.target.value); setPage(0); }} /></label>
     <label>Investigations by company<select value={company} onChange={(event) => { setCompany(event.target.value); setPage(0); }}>
