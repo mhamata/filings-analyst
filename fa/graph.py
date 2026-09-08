@@ -8821,14 +8821,63 @@ def _resolve_fact_inputs(fact_id: str, evidence: dict[str, dict], seen: set[str]
     return cells
 
 
+def _representative_fact_source(fact_id: str, evidence: dict[str, dict]) -> dict | None:
+    """Choose a filing link independently of the displayed traversal order.
+
+    Ordinary formulas keep their logical first input. A four-quarter TTM sum
+    links to its latest normalized quarter, including that quarter's selected
+    annual filing when it is Q4. The full source traversal remains unchanged.
+    """
+    root = evidence.get(fact_id)
+    if not isinstance(root, dict):
+        return None
+    owner = {key: root[key] for key in ('cik', 'ticker') if root.get(key) is not None}
+
+    def owned(row, seen):
+        if not isinstance(row, dict) or id(row) in seen or len(seen) > 24:
+            return False
+        if any(row.get(key) is not None and row[key] != value for key, value in owner.items()):
+            return False
+        children = row.get('derivation_sources') or []
+        return isinstance(children, list) and all(owned(child, seen | {id(row)}) for child in children)
+
+    def visit(identifier, seen):
+        if identifier in seen or len(seen) > 24:
+            return None
+        row = evidence.get(identifier)
+        if not owned(row, set()):
+            return None
+        if not identifier.startswith('D'):
+            return row
+        inputs = row.get('inputs')
+        if not isinstance(inputs, list) or not inputs or any(not isinstance(item, str) or not item for item in inputs):
+            return None
+        selected = inputs[0].upper()
+        if str(row.get('key') or '').endswith('_ttm') and row.get('op') == 'sum' and len(inputs) == 4:
+            children = [evidence.get(item.upper()) for item in inputs]
+            if (not isinstance(owner.get('cik'), int) or isinstance(owner['cik'], bool) or owner['cik'] <= 0
+                    or len(set(inputs)) != 4 or any(not owned(child, set()) or child.get('cik') != owner['cik'] for child in children)):
+                return None
+            try:
+                chronological = sorted(zip(inputs, children), key=lambda item: date.fromisoformat(item[1]['end']))
+                window = analytics.trailing_window([child for _, child in chronological])
+            except (KeyError, TypeError, ValueError):
+                return None
+            if window is None or window[1] != row.get('end'):
+                return None
+            selected = chronological[-1][0].upper()
+        return visit(selected, seen | {identifier})
+
+    return visit(fact_id, set())
+
+
 def derived_citation(fact: dict, evidence: dict[str, dict]) -> dict | None:
     """The public citation for a computed figure: its formula, its inputs,
-    and a link to the filing behind its first input cell."""
+    and a representative filing without changing its complete source graph."""
     evidence_id = fact.get("evidence_id")
     if not evidence_id:
         return None
-    cells = _resolve_fact_inputs(str(evidence_id).upper(), evidence, set())
-    first = evidence.get(cells[0]) if cells else None
+    first = _representative_fact_source(str(evidence_id).upper(), evidence)
     url = (_sec_source_url(first["cik"], first["accession"], first.get("primary_doc"))
            if first and first.get("cik") and first.get("accession") else None)
     value = _format_evidence_value(float(fact.get("value") or 0.0), str(fact.get("unit") or ""), fact.get('display'))
