@@ -1,0 +1,564 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-09-08T04:43:52Z",
+  "fragmentPath": "/Users/zazu/.codex/visualizations/2026/09/08/01a07e74-aece-7181-8498-d17b981d6944/filings-analyst-progress.html",
+  "introduction": "Created September 8, 2026 at the user's request. This is the remaining-work checklist for the active build goal, grounded in [BUILD-MANDATE.md](BUILD-MANDATE.md), [PRODUCT-GOAL.md](PRODUCT-GOAL.md), and the [dated implementation handoff](HANDOFF-full-workspace.md). It does not replace [current implementation decisions](DECISIONS-v1.2.md).",
+  "outcome": "**Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.",
+  "scopeNote": "Each numbered item remains open until its full completion standard is met. Checked milestones identify narrower verified work, including checkpoint 30 local recovery. Local tests, source replays and a production build do not establish representative usefulness, the wider benchmark, deployed operation or competitive superiority.",
+  "priorityRule": "The order reflects dependencies, not a requirement to postpone evaluation until development ends. Define benchmark tasks, client journeys, and manual baselines early. Material trust defects take priority whenever found. For each implementation slice, record the client, task, obstacle, expected benefit, acceptance evidence, and limits; distinguish planned, implemented, verified, and deployed status.",
+  "externalDependencies": "Representative client participation, independent evaluation, approved source/provider access and an actual competitor account are external dependencies for their corresponding gates. Their absence does not convert an untested requirement into a completed one. Continue independent product and evaluation preparation while identifying the concrete access or participation needed. Sending messages, incurring new provider spend, and major access or deployment changes retain their applicable authorization requirements.",
+  "operatingRules": [
+    "After two work attempts without new evidence, record the blocker, attempts and next experiment; move to the next independent item while preserving the blocked requirement.",
+    "Reassess priorities after each completed implementation slice. Material correctness, evidence and confidentiality defects stay open and take priority.",
+    "Keep the source/task matrix and benchmark preparation moving when another item waits on acceptance, access or participation.",
+    "Update this single progress source after meaningful changes and at turn-end, then render and show the dated view again. There is no automatic refresh or background watcher.",
+    "Only verified acceptance evidence changes completion. Expanding details or requesting a follow-up does not mark a goal complete."
+  ],
+  "sequence": "Item 1 is locally verified; record its checkpoint without claiming deployment. Begin item 2 while items 3 and 13 prepare the source/task baseline. Preserve the remaining full goal and all source-association limits.",
+  "items": [
+    {
+      "id": 1,
+      "title": "Finish the current earnings and economic preparation cycle.",
+      "requirement": "Connect an upcoming event to saved questions, expectations and prior evidence; associate the later publication explicitly; inspect sources; record which questions were answered and what remains; retain the earlier view through search, export and recovery. Completion evidence: browser journeys for both calendars, preserved confirmed/estimated dates and unknown clocks, revision handling, failure recovery, and exact earlier-version inspection. A publication's authenticity and its association with a scheduled event are separate facts; user-selected associations must remain labelled as such.",
+      "status": "complete",
+      "nextAction": "Continue original-source preservation in item 2 and the independent coverage inventory in items 3 and 13.",
+      "dependency": "",
+      "blocker": "",
+      "attemptsWithoutNewEvidence": 0,
+      "nextExperiment": "",
+      "milestones": [
+        {
+          "id": "interface",
+          "label": "1,660 interface checks across 93 files passed",
+          "complete": true
+        },
+        {
+          "id": "build",
+          "label": "Production types and build passed",
+          "complete": true
+        },
+        {
+          "id": "actual-replay",
+          "label": "Five actual-source cases / 15 records preserved",
+          "complete": true
+        },
+        {
+          "id": "artifact-audit",
+          "label": "32 grouped independent artifact checks passed",
+          "complete": true
+        },
+        {
+          "id": "targeted-browser",
+          "label": "Four corrected targeted browser journeys passed on first attempt",
+          "complete": true
+        },
+        {
+          "id": "full-browser",
+          "label": "Full 83-journey browser acceptance",
+          "complete": true
+        },
+        {
+          "id": "checkpoint",
+          "label": "Final bounded calendar acceptance confirmed",
+          "complete": true
+        }
+      ],
+      "evidence": [
+        {
+          "label": "Final interface test log",
+          "path": "/tmp/goal-stage31-ui-tests-final.log"
+        },
+        {
+          "label": "Captured final build transcript",
+          "path": "/tmp/goal-stage31-build-final-transcript.txt"
+        },
+        {
+          "label": "Root-reported source replay, independent artifact audit and corrected targeted browser results",
+          "path": null
+        },
+        {
+          "label": "Final 83-scenario browser log",
+          "path": "/tmp/goal-stage31-browser-final.log"
+        },
+        {
+          "label": "Exact preview and asset validation",
+          "path": "/tmp/goal-stage31-preview-validation.json"
+        },
+        {
+          "label": "Verified calendar checkpoint 31",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md"
+        }
+      ],
+      "activity": [
+        {
+          "at": "2026-09-08T04:06:40Z",
+          "text": "The first two targeted calendar journeys reached recovery, then encountered an incorrect assertion about structured facts being displayed as prose. Final acceptance remained open while the assertion was investigated; other independent work was available."
+        },
+        {
+          "at": "2026-09-08T04:12:27Z",
+          "text": "Implementation, 1,660 interface tests across 93 files, the production build, five actual-source cases retaining 15 records, and 32 grouped artifact checks passed. The corrected four targeted browser journeys now pass on their first attempt in 17.8 seconds. Root inspected desktop and phone views. The full 83-journey browser run is underway; final acceptance is not yet claimed."
+        },
+        {
+          "at": "2026-09-08T04:13:13Z",
+          "text": "The full 83 browser scenarios passed on their first attempts in 1.3 minutes, after the corrected four targeted journeys. All 1,660 interface checks, the build, actual five-case/15-record replay, and 32 grouped artifact checks passed. Preview HTML and four assets match the final build. The bounded calendar preparation cycle is accepted locally. This is not deployment, a verified event-publication match, or complete original-source archival; the wider goal remains open."
+        },
+        {
+          "at": "2026-09-08T04:18:39Z",
+          "text": "Calendar implementation and acceptance committed in fcbd47b, 3e2a043, 8ce91c0 and 68bf90b. Checkpoint 31 records the full acceptance evidence and source limitations. Moving to original economic source preservation; the full product goal remains open."
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Preserve complete original economic sources.",
+      "requirement": "Retain the original supported PDF, HTML or feed behind newly saved readings, together with its identity, retrieval metadata and integrity information. Allow original-source inspection after the publisher changes the URL's contents, the app restarts, and a backup is restored. Completion evidence: two different vintages from the same URL reopen correctly; complete tables and footnotes remain available; missing, altered, unsafe or oversized assets fail clearly without losing research. Feed retention must not imply that a linked full release was archived. Older excerpt-only records remain explicitly incomplete.",
+      "status": "active",
+      "nextAction": "Finish and verify exact-source archive/API integration, then connect browser retention and portable recovery.",
+      "dependency": "Local retention and asset-bundle contract. No new paid provider is needed for the design and offline implementation.",
+      "blocker": "",
+      "attemptsWithoutNewEvidence": 0,
+      "nextExperiment": "",
+      "milestones": [
+        {
+          "id": "reader-bytes",
+          "label": "Exact original body continuity through supported readers",
+          "complete": true
+        },
+        {
+          "id": "archive-api",
+          "label": "Bounded immutable archive and exact-source reader",
+          "complete": false
+        },
+        {
+          "id": "browser-originals",
+          "label": "Complete originals retained and reopened in the browser",
+          "complete": false
+        },
+        {
+          "id": "portable-originals",
+          "label": "Portable recovery preserves all original source dependencies",
+          "complete": false
+        },
+        {
+          "id": "original-workflow",
+          "label": "Complete original-source workflow independently verified",
+          "complete": false
+        }
+      ],
+      "evidence": [
+        {
+          "label": "Next-workflow source audit",
+          "path": "/tmp/goal-stage31-next-workflow-audit.md"
+        },
+        {
+          "label": "Current source-preservation contract",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/DECISIONS-v1.2.md"
+        },
+        {
+          "label": "Original-source workflow contract",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/SOURCE-PRESERVATION-CONTRACT.md"
+        },
+        {
+          "label": "Independent checklist interaction and phone-layout checks",
+          "path": "/tmp/goal-progress-stage32-qa/REPORT.md"
+        },
+        {
+          "label": "Independent reader acceptance: 194 checks",
+          "path": "/tmp/source-preservation-stage32-acceptance/REVIEW.md"
+        }
+      ],
+      "activity": [
+        {
+          "at": "2026-09-08T04:12:27Z",
+          "text": "The source audit identified the concrete gap: saved economic records retain readings and excerpts, but cannot reopen the complete original mutable PDF or page. The next workflow is selected; implementation has not begun."
+        },
+        {
+          "at": "2026-09-08T04:18:39Z",
+          "text": "Inspected the existing PDF worker, BEA and Michigan readers, published-release schema and API. The current reader returns extracted pages and a hash but discards complete original PDF bytes; HTML readers retain only transient response text. Defining an exact-source retention and portable recovery contract before changing source behavior."
+        },
+        {
+          "at": "2026-09-08T04:43:01Z",
+          "text": "Original-byte readers implemented. Independent review found a missing PDF response-header case; the guard is corrected and verification is running. Local archive and exact-source API integration are being checked. Browser/offline and portable-original recovery remain unfinished."
+        },
+        {
+          "at": "2026-09-08T04:43:52Z",
+          "text": "Exact original-byte continuity committed in 88614d9. Independent review found and fixed an erased PDF response-header case. All 194 focused reader checks passed, including 22 independent cases across all supported readers. The archive, browser saving and portable recovery remain separate unfinished milestones."
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Complete and measure company, source and historical coverage.",
+      "requirement": "Build a company-by-period-by-source matrix, map real client tasks to required sources, and resolve prioritized gaps in filings, statements, operating disclosures, earnings publications and supported economic releases. Refresh ingestion previews before any approved execution. Completion evidence: representative supported histories, including eight observed quarters and three annual periods where applicable for the benchmark; source opening and retrieval work across the declared scope. Publish supported, unsupported, unavailable, stale, conflicting and unassessed coverage. Latest-report counts alone do not satisfy historical coverage.",
+      "status": "active",
+      "nextAction": "Resolve legal issuer identities and fill the exact source-period matrix for the 20 nominated companies using retained evidence first.",
+      "dependency": "No external dependency for matrix preparation. Any embedding recovery needs fresh source previews and approved provider scope and spending.",
+      "blocker": "",
+      "attemptsWithoutNewEvidence": 0,
+      "nextExperiment": "",
+      "milestones": [
+        {
+          "id": "recovery-audit",
+          "label": "Dated ingestion audit and bounded LULU recovery recorded",
+          "complete": true
+        },
+        {
+          "id": "coverage-baseline",
+          "label": "Current dataset/source inventory verified against 69 retained input hashes",
+          "complete": true
+        }
+      ],
+      "evidence": [
+        {
+          "label": "Dated ingestion recovery scope and limitations",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/INGESTION-RECOVERY.md"
+        },
+        {
+          "label": "Successful single-filing recovery result",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/INGESTION-RECOVERY-result-LULU-retry-2026-09-07.json"
+        },
+        {
+          "label": "Verified source and evaluation inventory",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/BASELINE-INVENTORY-2026-09-08.md"
+        }
+      ],
+      "activity": [
+        {
+          "at": "2026-09-08T04:12:27Z",
+          "text": "The dated ingestion audit and single LULU recovery are retained. Carver is preparing the company/source/task baseline inventory while browser acceptance runs. Reported inventory findings still need root artifact inspection; old recovery manifests are not current execution authority."
+        },
+        {
+          "at": "2026-09-08T04:26:38Z",
+          "text": "Completed and independently checked the retained dataset/source inventory: 165 current golden records across 12 declared ticker labels, no audience labels, and all 69 referenced input hashes match. Older result populations and the historical ingestion manifest remain explicitly dated; this is not a fresh live corpus census."
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Pass the critical financial and evidence correctness requirements.",
+      "requirement": "Preserve company identity, units, currencies, scale, fiscal calendars, reporting periods, revisions, metric definitions and calculation dependencies across viewing, questions, comparison, saving, refreshing and export. Completion evidence: every mandatory identity, period, unit, source-location and arithmetic case passes; important calculations can be reproduced from retained observations. Any known material defect prevents acceptance of the affected capability.",
+      "status": "partial",
+      "nextAction": "Map mandatory identity, period, unit, arithmetic and source-location cases onto the representative task matrix; resolve any reproduced critical defect before accepting its capability.",
+      "dependency": "Representative task/source matrix; existing local fixtures can support independent correctness work.",
+      "blocker": "",
+      "attemptsWithoutNewEvidence": 0,
+      "nextExperiment": "",
+      "milestones": [],
+      "evidence": [
+        {
+          "label": "Dated implementation and verification checkpoints",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md"
+        }
+      ],
+      "activity": [
+        {
+          "at": "2026-09-08T04:12:27Z",
+          "text": "Bounded fiscal identity, units, calculations, source graphs and issuer disclosure checks have passed in prior slices. Their success does not establish every mandatory case for the full service."
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Finish and connect the entire agreed prototype.",
+      "requirement": "Verify company discovery and overview, statements, operating metrics, charts, filings and reading, search, comparisons, both calendars, notes, monitoring and reports as complete research journeys. Preserve company, document, period, question, evidence and unfinished work between views. Completion evidence: a reconciled prototype inventory with no silently omitted capability, supported live desktop and mobile journeys, and useful recovery when one source fails.",
+      "status": "partial",
+      "nextAction": "Reconcile every prototype capability with current code, declared source coverage and desktop/mobile acceptance evidence.",
+      "dependency": "No external dependency for the local inventory. Live verification depends on the stated source coverage.",
+      "blocker": "",
+      "attemptsWithoutNewEvidence": 0,
+      "nextExperiment": "",
+      "milestones": [],
+      "evidence": [
+        {
+          "label": "Dated implementation and verification checkpoints",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md"
+        }
+      ],
+      "activity": [
+        {
+          "at": "2026-09-08T04:12:27Z",
+          "text": "The working prototype includes company research, source reading, comparisons, both calendars and saved research. The full supported live workflow inventory has not been reconciled and accepted as one scope."
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Complete evidence-based investigation and thesis workflows.",
+      "requirement": "Support follow-up research, cross-document and peer investigation, competing explanations, assumptions, supporting and opposing evidence, unresolved questions and reconsideration triggers. Keep reported facts, calculations, guidance, estimates, assistant interpretation and client judgment distinct. Completion evidence: predefined investigations produce source-supported answers and useful next questions; unsupported claims and unnecessary refusals are measured separately; context survives follow-up and new evidence.",
+      "status": "partial",
+      "nextAction": "Choose complete individual and professional investigations from the benchmark matrix and identify unsupported claims, context loss and false refusals.",
+      "dependency": "Supported source/task matrix and later independent usefulness grading.",
+      "blocker": "",
+      "attemptsWithoutNewEvidence": 0,
+      "nextExperiment": "",
+      "milestones": [],
+      "evidence": [
+        {
+          "label": "Dated implementation and verification checkpoints",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md"
+        }
+      ],
+      "activity": [
+        {
+          "at": "2026-09-08T04:12:27Z",
+          "text": "Named versioned investigations preserve questions, conclusions, assumptions and supporting/opposing/context research. Broader assistant follow-up, peer synthesis and measured usefulness remain open."
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Make accumulated research durable and reusable.",
+      "requirement": "Preserve notes, evidence pins, answers, questions and thesis updates as searchable dated research. Keep earlier versions inspectable when the current view changes. Completion evidence: reload, restart, interrupted save, retry, concurrent edit, export, restore and deletion behave correctly; complete source dependencies remain usable. Establish cross-device durability before claiming it. Extend the existing local guarantees to the eventual service without losing saved work.",
+      "status": "partial",
+      "nextAction": "Keep local recovery guarantees intact through original-source preservation, then define the cross-device durability and migration contract before claiming that service.",
+      "dependency": "Item 2 source assets; later service identity, storage and recovery decisions.",
+      "blocker": "",
+      "attemptsWithoutNewEvidence": 0,
+      "nextExperiment": "",
+      "milestones": [
+        {
+          "id": "local-history-recovery",
+          "label": "Checkpoint 30: local version history backup, restore and continuation verified",
+          "complete": true
+        }
+      ],
+      "evidence": [
+        {
+          "label": "Dated implementation and verification checkpoints",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md"
+        }
+      ],
+      "activity": [
+        {
+          "at": "2026-09-08T04:12:27Z",
+          "text": "Checkpoint 30 verified local complete-history backup and recovery, original-version inspection and continuation. The eventual cross-device or institutional service is not established; complete publisher archives are also outstanding."
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Deliver useful, reusable research outputs.",
+      "requirement": "Provide company briefs, earnings reviews, peer comparisons, thesis updates, investment-committee papers and advisor client briefs. Select an exact research version and deliberately choose the material included; carry dates, sources, calculations, assumptions, contrary evidence and limitations. Completion evidence: readers can inspect important claims without the originating conversation; unselected private notes remain excluded; changed content requires a new review; repeated reporting measurably reduces assembly work.",
+      "status": "partial",
+      "nextAction": "Specify a reusable brief from one immutable research version, deliberate source/section inclusion and private-note exclusion.",
+      "dependency": "Source preservation and clear local review boundaries; shared review needs item 9. No sending is needed to prepare a local deliverable.",
+      "blocker": "",
+      "attemptsWithoutNewEvidence": 0,
+      "nextExperiment": "",
+      "milestones": [],
+      "evidence": [
+        {
+          "label": "Dated implementation and verification checkpoints",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md"
+        }
+      ],
+      "activity": [
+        {
+          "at": "2026-09-08T04:12:27Z",
+          "text": "Exact personal investigation exports exist. Audience-selected earnings reviews, committee papers and advisor briefs with an explicit reviewed-version boundary remain to be built."
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Implement permissioned professional collaboration and review.",
+      "requirement": "Support ownership, contributions, analyst-to-reviewer handoffs, comments, access boundaries and approval of an exact version. Protect client and firm information in search, generation, storage, caches, exports and integrations. Completion evidence: attribution, tenant/client isolation, permission changes, revocation and concurrent review pass; edited content cannot inherit an earlier approval; no known material confidentiality defect remains in an accepted shared feature.",
+      "status": "planned",
+      "nextAction": "Define one analyst-to-reviewer workflow, exact-version approval and access/attribution contract before implementing shared state.",
+      "dependency": "Named service identity, authorization and isolation decisions; representative professional review tasks.",
+      "blocker": "",
+      "attemptsWithoutNewEvidence": 0,
+      "nextExperiment": "",
+      "milestones": [],
+      "evidence": [
+        {
+          "label": "Full product scope and prospective acceptance standards",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md"
+        }
+      ],
+      "activity": [
+        {
+          "at": "2026-09-08T04:12:27Z",
+          "text": "Personal local research does not establish shared ownership, authenticated reviewer approval, tenant permissions or revocation."
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Make monitoring persistent and dependable.",
+      "requirement": "Evaluate supported rules while the app is closed; explain each match, source, change, coverage and actual check; maintain an auditable inbox and authorized delivery. Completion evidence: known-event and revision replays measure missed events, duplicates, stale coverage and usefulness; retries and missed-run recovery work; pausing or withdrawing permission prevents subsequent delivery. Establish sustained operation for declared workloads.",
+      "status": "partial",
+      "nextAction": "Inventory supported rules and their current execution boundaries; define a known-event/revision replay and durable inbox contract.",
+      "dependency": "Persistent execution and permissioned delivery decisions. No external notification is authorized by this checklist.",
+      "blocker": "",
+      "attemptsWithoutNewEvidence": 0,
+      "nextExperiment": "",
+      "milestones": [],
+      "evidence": [
+        {
+          "label": "Dated implementation and verification checkpoints",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md"
+        }
+      ],
+      "activity": [
+        {
+          "at": "2026-09-08T04:12:27Z",
+          "text": "Existing monitoring surfaces do not establish sustained closed-app checking, authorized delivery or missed-run recovery."
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Make the service understandable and operationally dependable.",
+      "requirement": "Complete accessible navigation, keyboard use, readable layouts, mobile workflows, clear errors, saved unfinished work and truthful progress/stop controls. Define representative company universes, users, document volumes and recurring workloads. Completion evidence: measured latency, concurrent-use and recovery tests, resource use, deployment checks and service-specific availability/recovery targets. Verify deployed behavior before labelling a locally verified feature deployed.",
+      "status": "partial",
+      "nextAction": "Define representative workloads and service targets alongside the task matrix; retain accessible recovery and truthful source/error states.",
+      "dependency": "Representative client observation and eventual deployment-specific operating conditions. Local workload design can proceed.",
+      "blocker": "",
+      "attemptsWithoutNewEvidence": 0,
+      "nextExperiment": "",
+      "milestones": [],
+      "evidence": [
+        {
+          "label": "Dated implementation and verification checkpoints",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md"
+        }
+      ],
+      "activity": [
+        {
+          "at": "2026-09-08T04:12:27Z",
+          "text": "Many bounded interface and recovery checks pass; current work includes 1,660 interface checks and inspected desktop/phone views. Representative usability, workload scale and deployed operation remain unestablished."
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Add approved organizational knowledge and integrations where client evidence justifies them.",
+      "requirement": "Identify the actual task before adding firm administration, internal content, selected licensed sources or external integrations. Define each selected extension's source access, retention/export rights, identity, attribution and permission contract. Completion evidence: demonstrated task benefit, safe isolation, revocation, durability and representative performance for the agreed extensions. This item does not imply an unlimited content catalogue or silently include previously excluded consensus, transcripts, price targets, scenarios or generated investment opinions.",
+      "status": "planned",
+      "nextAction": "Record justified extension candidates from task evidence without expanding source commitments or activating integrations.",
+      "dependency": "Client evidence and selected source/account rights, permissions and authorization.",
+      "blocker": "",
+      "attemptsWithoutNewEvidence": 0,
+      "nextExperiment": "",
+      "milestones": [],
+      "evidence": [
+        {
+          "label": "Full product scope and prospective acceptance standards",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md"
+        }
+      ],
+      "activity": [
+        {
+          "at": "2026-09-08T04:12:27Z",
+          "text": "No new organizational source, licensed provider or external integration is implied by the full goal. Each requires a demonstrated client task and explicit access/retention/permission scope."
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Pass the representative research benchmark and real-client usability evaluation.",
+      "requirement": "Establish a versioned set of at least **100 tasks across at least 20 issuers**, with at least **20 distinct tasks each for individual, institutional and advisor workflows**. Include fiscal irregularities, industry and definition differences, conflicts, and genuinely unanswerable questions. Set sources, grading and exclusions before evaluation. Completion evidence: at least **90% of predefined answerable tasks independently judged both correct and useful**, overall and in every audience group; all mandatory correctness cases pass. Separately observe representative clients completing supported journeys without developer assistance and resolve material obstacles. Include the intended hedge-fund, asset-manager, family-office, corporate-research and independent-investor needs in task and participant selection.",
+      "status": "active",
+      "nextAction": "Freeze issuer identities, eight observed-quarter and three annual source slots where applicable, task-specific questions, answerability and independent grading criteria.",
+      "dependency": "Local specification can progress now. Real clients and independent graders are required for the later acceptance gates.",
+      "blocker": "",
+      "attemptsWithoutNewEvidence": 0,
+      "nextExperiment": "",
+      "milestones": [
+        {
+          "id": "benchmark-baseline",
+          "label": "Current evaluation population and grading gaps inventoried",
+          "complete": true
+        },
+        {
+          "id": "proposed-matrix",
+          "label": "Prospective 100-task/20-company audience matrix recorded",
+          "complete": true
+        },
+        {
+          "id": "frozen-source-packs",
+          "label": "Exact issuer identities, historical sources and task rubric frozen",
+          "complete": false
+        },
+        {
+          "id": "independent-benchmark",
+          "label": "Independent benchmark and real-client usability gates passed",
+          "complete": false
+        }
+      ],
+      "evidence": [
+        {
+          "label": "Full product scope and prospective acceptance standards",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md"
+        },
+        {
+          "label": "Existing golden datasets and dated benchmark result",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/eval/results/benchmark.json"
+        },
+        {
+          "label": "Prospective task matrix and grading gaps",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/BASELINE-INVENTORY-2026-09-08.json"
+        }
+      ],
+      "activity": [
+        {
+          "at": "2026-09-08T04:12:27Z",
+          "text": "Carver is preparing a versioned baseline inventory. Preliminary findings: 165 golden cases name 12 issuers, lack audience labels, and numeric cases name six issuers. A period_end field alone does not prove eight quarters or three annual periods. These are reported inventory findings pending root artifact inspection, not benchmark success."
+        },
+        {
+          "at": "2026-09-08T04:26:38Z",
+          "text": "Recorded and checked a prospective 100-task matrix across 20 nominated companies: 30 individual, 40 institutional and 30 advisor tasks. Exact source packs, answerability and independent grades remain unfilled; no benchmark success or client-efficiency score is claimed."
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Demonstrate lower total research effort and measure cost.",
+      "requirement": "Establish a documented manual baseline and time the same completed research tasks, including evidence collection, verification, correction and deliverable assembly. Completion evidence: at least a **50% reduction in median completion time** without reduced correctness. Report audience results, conditions, variability and failures; separately account for setup, learning, source access, subscriptions, generation, review and maintenance costs. Automated test duration is not a client-efficiency measurement.",
+      "status": "planned",
+      "nextAction": "Define paired manual/product tasks and a measurement sheet for collection, verification, correction, report assembly and total costs.",
+      "dependency": "Comparable task scope and representative participants; baseline design can proceed with items 3 and 13.",
+      "blocker": "",
+      "attemptsWithoutNewEvidence": 0,
+      "nextExperiment": "",
+      "milestones": [],
+      "evidence": [
+        {
+          "label": "Full product scope and prospective acceptance standards",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md"
+        }
+      ],
+      "activity": [
+        {
+          "at": "2026-09-08T04:12:27Z",
+          "text": "No representative manual baseline or measured 50% reduction in client completion time has been established. Automated test duration is not client research time."
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Evaluate competitive value and close the goal with evidence.",
+      "requirement": "Run dated comparisons with AlphaSense and relevant alternatives for meaningful client tasks, distinguishing shared-source comparisons from each product's broader available experience. Record versions, access tiers, source dates, task definitions, grading, operator preparation, costs, failures and audience-specific results; use independent assessment where practical. Completion evidence: report precisely where an advantage was demonstrated and where alternatives performed better. A selected win cannot establish general superiority. Complete the accepted product scope and its reliability, confidentiality, usefulness and efficiency gates before closing the broader goal.",
+      "status": "planned",
+      "nextAction": "Define fair shared-source and full-experience comparisons, then identify actual competitor access and independent evaluation requirements.",
+      "dependency": "Accepted product scope, correctness/confidentiality/reliability/usefulness/efficiency gates, and suitable competitor account access.",
+      "blocker": "",
+      "attemptsWithoutNewEvidence": 0,
+      "nextExperiment": "",
+      "milestones": [],
+      "evidence": [
+        {
+          "label": "Full product scope and prospective acceptance standards",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md"
+        }
+      ],
+      "activity": [
+        {
+          "at": "2026-09-08T04:12:27Z",
+          "text": "Comparative value remains unestablished. No dated evaluated AlphaSense access tier or representative head-to-head result closes the goal."
+        }
+      ]
+    }
+  ]
+}

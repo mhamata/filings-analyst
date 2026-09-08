@@ -4,40 +4,209 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-All numbered items below remain open at the full completion standard stated. Existing verified work is a foundation for them. Checkpoint 30 verified local investigation history backup and recovery. Current calendar preparation work has passed 1,660 interface tests, a production build, and an offline preservation replay using captured publications; final browser acceptance and its checkpoint are pending. These measurements do not establish the wider research benchmark, client usefulness, or production readiness.
+**Snapshot:** 2026-09-08T04:43:52Z · **1 of 15 checklist items complete** · 13 verified milestones recorded.
+
+Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
+
+Each numbered item remains open until its full completion standard is met. Checked milestones identify narrower verified work, including checkpoint 30 local recovery. Local tests, source replays and a production build do not establish representative usefulness, the wider benchmark, deployed operation or competitive superiority.
 
 The order reflects dependencies, not a requirement to postpone evaluation until development ends. Define benchmark tasks, client journeys, and manual baselines early. Material trust defects take priority whenever found. For each implementation slice, record the client, task, obstacle, expected benefit, acceptance evidence, and limits; distinguish planned, implemented, verified, and deployed status.
 
-1. **Finish the current earnings and economic preparation cycle.** Status: implementation and substantial local verification complete; final browser acceptance pending. Connect an upcoming event to saved questions, expectations and prior evidence; associate the later publication explicitly; inspect sources; record which questions were answered and what remains; retain the earlier view through search, export and recovery. Completion evidence: browser journeys for both calendars, preserved confirmed/estimated dates and unknown clocks, revision handling, failure recovery, and exact earlier-version inspection. A publication's authenticity and its association with a scheduled event are separate facts; user-selected associations must remain labelled as such.
+1. [x] **Finish the current earnings and economic preparation cycle.** Status: Locally verified. Connect an upcoming event to saved questions, expectations and prior evidence; associate the later publication explicitly; inspect sources; record which questions were answered and what remains; retain the earlier view through search, export and recovery. Completion evidence: browser journeys for both calendars, preserved confirmed/estimated dates and unknown clocks, revision handling, failure recovery, and exact earlier-version inspection. A publication's authenticity and its association with a scheduled event are separate facts; user-selected associations must remain labelled as such.
 
-2. **Preserve complete original economic sources.** Status: next implementation priority. Retain the original supported PDF, HTML or feed behind newly saved readings, together with its identity, retrieval metadata and integrity information. Allow original-source inspection after the publisher changes the URL's contents, the app restarts, and a backup is restored. Completion evidence: two different vintages from the same URL reopen correctly; complete tables and footnotes remain available; missing, altered, unsafe or oversized assets fail clearly without losing research. Feed retention must not imply that a linked full release was archived. Older excerpt-only records remain explicitly incomplete.
+   **Latest update — 2026-09-08T04:18:39Z:** Calendar implementation and acceptance committed in fcbd47b, 3e2a043, 8ce91c0 and 68bf90b. Checkpoint 31 records the full acceptance evidence and source limitations. Moving to original economic source preservation; the full product goal remains open.
 
-3. **Complete and measure company, source and historical coverage.** Status: partial live coverage; wider completion unverified. Build a company-by-period-by-source matrix, map real client tasks to required sources, and resolve prioritized gaps in filings, statements, operating disclosures, earnings publications and supported economic releases. Refresh ingestion previews before any approved execution. Completion evidence: representative supported histories, including eight observed quarters and three annual periods where applicable for the benchmark; source opening and retrieval work across the declared scope. Publish supported, unsupported, unavailable, stale, conflicting and unassessed coverage. Latest-report counts alone do not satisfy historical coverage.
+   **Next action:** Continue original-source preservation in item 2 and the independent coverage inventory in items 3 and 13.
 
-4. **Pass the critical financial and evidence correctness requirements.** Status: many bounded checks exist; the full acceptance set remains open. Preserve company identity, units, currencies, scale, fiscal calendars, reporting periods, revisions, metric definitions and calculation dependencies across viewing, questions, comparison, saving, refreshing and export. Completion evidence: every mandatory identity, period, unit, source-location and arithmetic case passes; important calculations can be reproduced from retained observations. Any known material defect prevents acceptance of the affected capability.
+   **Dependency:** No external dependency for the next local step.
 
-5. **Finish and connect the entire agreed prototype.** Status: substantial implementation; full live workflow acceptance remains open. Verify company discovery and overview, statements, operating metrics, charts, filings and reading, search, comparisons, both calendars, notes, monitoring and reports as complete research journeys. Preserve company, document, period, question, evidence and unfinished work between views. Completion evidence: a reconciled prototype inventory with no silently omitted capability, supported live desktop and mobile journeys, and useful recovery when one source fails.
+   - [x] 1,660 interface checks across 93 files passed
+   - [x] Production types and build passed
+   - [x] Five actual-source cases / 15 records preserved
+   - [x] 32 grouped independent artifact checks passed
+   - [x] Four corrected targeted browser journeys passed on first attempt
+   - [x] Full 83-journey browser acceptance
+   - [x] Final bounded calendar acceptance confirmed
 
-6. **Complete evidence-based investigation and thesis workflows.** Status: saved investigation foundations exist; broader assistant usefulness remains open. Support follow-up research, cross-document and peer investigation, competing explanations, assumptions, supporting and opposing evidence, unresolved questions and reconsideration triggers. Keep reported facts, calculations, guidance, estimates, assistant interpretation and client judgment distinct. Completion evidence: predefined investigations produce source-supported answers and useful next questions; unsupported claims and unnecessary refusals are measured separately; context survives follow-up and new evidence.
+   - Evidence: [Final interface test log](</tmp/goal-stage31-ui-tests-final.log>)
+   - Evidence: [Captured final build transcript](</tmp/goal-stage31-build-final-transcript.txt>)
+   - Evidence: Root-reported source replay, independent artifact audit and corrected targeted browser results
+   - Evidence: [Final 83-scenario browser log](</tmp/goal-stage31-browser-final.log>)
+   - Evidence: [Exact preview and asset validation](</tmp/goal-stage31-preview-validation.json>)
+   - Evidence: [Verified calendar checkpoint 31](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
 
-7. **Make accumulated research durable and reusable.** Status: local versions, search, exports and recovery have verified foundations; the full intended service scope remains open. Preserve notes, evidence pins, answers, questions and thesis updates as searchable dated research. Keep earlier versions inspectable when the current view changes. Completion evidence: reload, restart, interrupted save, retry, concurrent edit, export, restore and deletion behave correctly; complete source dependencies remain usable. Establish cross-device durability before claiming it. Extend the existing local guarantees to the eventual service without losing saved work.
+2. [ ] **Preserve complete original economic sources.** Status: In progress. Retain the original supported PDF, HTML or feed behind newly saved readings, together with its identity, retrieval metadata and integrity information. Allow original-source inspection after the publisher changes the URL's contents, the app restarts, and a backup is restored. Completion evidence: two different vintages from the same URL reopen correctly; complete tables and footnotes remain available; missing, altered, unsafe or oversized assets fail clearly without losing research. Feed retention must not imply that a linked full release was archived. Older excerpt-only records remain explicitly incomplete.
 
-8. **Deliver useful, reusable research outputs.** Status: personal research export exists; audience-specific deliverables remain to be completed. Provide company briefs, earnings reviews, peer comparisons, thesis updates, investment-committee papers and advisor client briefs. Select an exact research version and deliberately choose the material included; carry dates, sources, calculations, assumptions, contrary evidence and limitations. Completion evidence: readers can inspect important claims without the originating conversation; unselected private notes remain excluded; changed content requires a new review; repeated reporting measurably reduces assembly work.
+   **Latest update — 2026-09-08T04:43:52Z:** Exact original-byte continuity committed in 88614d9. Independent review found and fixed an erased PDF response-header case. All 194 focused reader checks passed, including 22 independent cases across all supported readers. The archive, browser saving and portable recovery remain separate unfinished milestones.
 
-9. **Implement permissioned professional collaboration and review.** Status: broader team capability unestablished. Support ownership, contributions, analyst-to-reviewer handoffs, comments, access boundaries and approval of an exact version. Protect client and firm information in search, generation, storage, caches, exports and integrations. Completion evidence: attribution, tenant/client isolation, permission changes, revocation and concurrent review pass; edited content cannot inherit an earlier approval; no known material confidentiality defect remains in an accepted shared feature.
+   **Next action:** Finish and verify exact-source archive/API integration, then connect browser retention and portable recovery.
 
-10. **Make monitoring persistent and dependable.** Status: closed-app monitoring and delivery are not established. Evaluate supported rules while the app is closed; explain each match, source, change, coverage and actual check; maintain an auditable inbox and authorized delivery. Completion evidence: known-event and revision replays measure missed events, duplicates, stale coverage and usefulness; retries and missed-run recovery work; pausing or withdrawing permission prevents subsequent delivery. Establish sustained operation for declared workloads.
+   **Dependency:** Local retention and asset-bundle contract. No new paid provider is needed for the design and offline implementation.
 
-11. **Make the service understandable and operationally dependable.** Status: bounded interface and recovery checks exist; representative usability, scale and deployed operation remain open. Complete accessible navigation, keyboard use, readable layouts, mobile workflows, clear errors, saved unfinished work and truthful progress/stop controls. Define representative company universes, users, document volumes and recurring workloads. Completion evidence: measured latency, concurrent-use and recovery tests, resource use, deployment checks and service-specific availability/recovery targets. Verify deployed behavior before labelling a locally verified feature deployed.
+   - [x] Exact original body continuity through supported readers
+   - [ ] Bounded immutable archive and exact-source reader
+   - [ ] Complete originals retained and reopened in the browser
+   - [ ] Portable recovery preserves all original source dependencies
+   - [ ] Complete original-source workflow independently verified
 
-12. **Add approved organizational knowledge and integrations where client evidence justifies them.** Status: later scoped work. Identify the actual task before adding firm administration, internal content, selected licensed sources or external integrations. Define each selected extension's source access, retention/export rights, identity, attribution and permission contract. Completion evidence: demonstrated task benefit, safe isolation, revocation, durability and representative performance for the agreed extensions. This item does not imply an unlimited content catalogue or silently include previously excluded consensus, transcripts, price targets, scenarios or generated investment opinions.
+   - Evidence: [Next-workflow source audit](</tmp/goal-stage31-next-workflow-audit.md>)
+   - Evidence: [Current source-preservation contract](</Users/zazu/Desktop/Projects/Stock Filing app/docs/DECISIONS-v1.2.md>)
+   - Evidence: [Original-source workflow contract](</Users/zazu/Desktop/Projects/Stock Filing app/docs/SOURCE-PRESERVATION-CONTRACT.md>)
+   - Evidence: [Independent checklist interaction and phone-layout checks](</tmp/goal-progress-stage32-qa/REPORT.md>)
+   - Evidence: [Independent reader acceptance: 194 checks](</tmp/source-preservation-stage32-acceptance/REVIEW.md>)
 
-13. **Pass the representative research benchmark and real-client usability evaluation.** Status: target unachieved. Establish a versioned set of at least **100 tasks across at least 20 issuers**, with at least **20 distinct tasks each for individual, institutional and advisor workflows**. Include fiscal irregularities, industry and definition differences, conflicts, and genuinely unanswerable questions. Set sources, grading and exclusions before evaluation. Completion evidence: at least **90% of predefined answerable tasks independently judged both correct and useful**, overall and in every audience group; all mandatory correctness cases pass. Separately observe representative clients completing supported journeys without developer assistance and resolve material obstacles. Include the intended hedge-fund, asset-manager, family-office, corporate-research and independent-investor needs in task and participant selection.
+3. [ ] **Complete and measure company, source and historical coverage.** Status: In progress. Build a company-by-period-by-source matrix, map real client tasks to required sources, and resolve prioritized gaps in filings, statements, operating disclosures, earnings publications and supported economic releases. Refresh ingestion previews before any approved execution. Completion evidence: representative supported histories, including eight observed quarters and three annual periods where applicable for the benchmark; source opening and retrieval work across the declared scope. Publish supported, unsupported, unavailable, stale, conflicting and unassessed coverage. Latest-report counts alone do not satisfy historical coverage.
 
-14. **Demonstrate lower total research effort and measure cost.** Status: target unachieved. Establish a documented manual baseline and time the same completed research tasks, including evidence collection, verification, correction and deliverable assembly. Completion evidence: at least a **50% reduction in median completion time** without reduced correctness. Report audience results, conditions, variability and failures; separately account for setup, learning, source access, subscriptions, generation, review and maintenance costs. Automated test duration is not a client-efficiency measurement.
+   **Latest update — 2026-09-08T04:26:38Z:** Completed and independently checked the retained dataset/source inventory: 165 current golden records across 12 declared ticker labels, no audience labels, and all 69 referenced input hashes match. Older result populations and the historical ingestion manifest remain explicitly dated; this is not a fresh live corpus census.
 
-15. **Evaluate competitive value and close the goal with evidence.** Status: comparative result unestablished; goal remains active. Run dated comparisons with AlphaSense and relevant alternatives for meaningful client tasks, distinguishing shared-source comparisons from each product's broader available experience. Record versions, access tiers, source dates, task definitions, grading, operator preparation, costs, failures and audience-specific results; use independent assessment where practical. Completion evidence: report precisely where an advantage was demonstrated and where alternatives performed better. A selected win cannot establish general superiority. Complete the accepted product scope and its reliability, confidentiality, usefulness and efficiency gates before closing the broader goal.
+   **Next action:** Resolve legal issuer identities and fill the exact source-period matrix for the 20 nominated companies using retained evidence first.
+
+   **Dependency:** No external dependency for matrix preparation. Any embedding recovery needs fresh source previews and approved provider scope and spending.
+
+   - [x] Dated ingestion audit and bounded LULU recovery recorded
+   - [x] Current dataset/source inventory verified against 69 retained input hashes
+
+   - Evidence: [Dated ingestion recovery scope and limitations](</Users/zazu/Desktop/Projects/Stock Filing app/docs/INGESTION-RECOVERY.md>)
+   - Evidence: [Successful single-filing recovery result](</Users/zazu/Desktop/Projects/Stock Filing app/docs/INGESTION-RECOVERY-result-LULU-retry-2026-09-07.json>)
+   - Evidence: [Verified source and evaluation inventory](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/BASELINE-INVENTORY-2026-09-08.md>)
+
+4. [ ] **Pass the critical financial and evidence correctness requirements.** Status: Partial foundation. Preserve company identity, units, currencies, scale, fiscal calendars, reporting periods, revisions, metric definitions and calculation dependencies across viewing, questions, comparison, saving, refreshing and export. Completion evidence: every mandatory identity, period, unit, source-location and arithmetic case passes; important calculations can be reproduced from retained observations. Any known material defect prevents acceptance of the affected capability.
+
+   **Latest update — 2026-09-08T04:12:27Z:** Bounded fiscal identity, units, calculations, source graphs and issuer disclosure checks have passed in prior slices. Their success does not establish every mandatory case for the full service.
+
+   **Next action:** Map mandatory identity, period, unit, arithmetic and source-location cases onto the representative task matrix; resolve any reproduced critical defect before accepting its capability.
+
+   **Dependency:** Representative task/source matrix; existing local fixtures can support independent correctness work.
+
+   - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
+
+5. [ ] **Finish and connect the entire agreed prototype.** Status: Partial foundation. Verify company discovery and overview, statements, operating metrics, charts, filings and reading, search, comparisons, both calendars, notes, monitoring and reports as complete research journeys. Preserve company, document, period, question, evidence and unfinished work between views. Completion evidence: a reconciled prototype inventory with no silently omitted capability, supported live desktop and mobile journeys, and useful recovery when one source fails.
+
+   **Latest update — 2026-09-08T04:12:27Z:** The working prototype includes company research, source reading, comparisons, both calendars and saved research. The full supported live workflow inventory has not been reconciled and accepted as one scope.
+
+   **Next action:** Reconcile every prototype capability with current code, declared source coverage and desktop/mobile acceptance evidence.
+
+   **Dependency:** No external dependency for the local inventory. Live verification depends on the stated source coverage.
+
+   - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
+
+6. [ ] **Complete evidence-based investigation and thesis workflows.** Status: Partial foundation. Support follow-up research, cross-document and peer investigation, competing explanations, assumptions, supporting and opposing evidence, unresolved questions and reconsideration triggers. Keep reported facts, calculations, guidance, estimates, assistant interpretation and client judgment distinct. Completion evidence: predefined investigations produce source-supported answers and useful next questions; unsupported claims and unnecessary refusals are measured separately; context survives follow-up and new evidence.
+
+   **Latest update — 2026-09-08T04:12:27Z:** Named versioned investigations preserve questions, conclusions, assumptions and supporting/opposing/context research. Broader assistant follow-up, peer synthesis and measured usefulness remain open.
+
+   **Next action:** Choose complete individual and professional investigations from the benchmark matrix and identify unsupported claims, context loss and false refusals.
+
+   **Dependency:** Supported source/task matrix and later independent usefulness grading.
+
+   - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
+
+7. [ ] **Make accumulated research durable and reusable.** Status: Partial foundation. Preserve notes, evidence pins, answers, questions and thesis updates as searchable dated research. Keep earlier versions inspectable when the current view changes. Completion evidence: reload, restart, interrupted save, retry, concurrent edit, export, restore and deletion behave correctly; complete source dependencies remain usable. Establish cross-device durability before claiming it. Extend the existing local guarantees to the eventual service without losing saved work.
+
+   **Latest update — 2026-09-08T04:12:27Z:** Checkpoint 30 verified local complete-history backup and recovery, original-version inspection and continuation. The eventual cross-device or institutional service is not established; complete publisher archives are also outstanding.
+
+   **Next action:** Keep local recovery guarantees intact through original-source preservation, then define the cross-device durability and migration contract before claiming that service.
+
+   **Dependency:** Item 2 source assets; later service identity, storage and recovery decisions.
+
+   - [x] Checkpoint 30: local version history backup, restore and continuation verified
+
+   - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
+
+8. [ ] **Deliver useful, reusable research outputs.** Status: Partial foundation. Provide company briefs, earnings reviews, peer comparisons, thesis updates, investment-committee papers and advisor client briefs. Select an exact research version and deliberately choose the material included; carry dates, sources, calculations, assumptions, contrary evidence and limitations. Completion evidence: readers can inspect important claims without the originating conversation; unselected private notes remain excluded; changed content requires a new review; repeated reporting measurably reduces assembly work.
+
+   **Latest update — 2026-09-08T04:12:27Z:** Exact personal investigation exports exist. Audience-selected earnings reviews, committee papers and advisor briefs with an explicit reviewed-version boundary remain to be built.
+
+   **Next action:** Specify a reusable brief from one immutable research version, deliberate source/section inclusion and private-note exclusion.
+
+   **Dependency:** Source preservation and clear local review boundaries; shared review needs item 9. No sending is needed to prepare a local deliverable.
+
+   - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
+
+9. [ ] **Implement permissioned professional collaboration and review.** Status: Planned. Support ownership, contributions, analyst-to-reviewer handoffs, comments, access boundaries and approval of an exact version. Protect client and firm information in search, generation, storage, caches, exports and integrations. Completion evidence: attribution, tenant/client isolation, permission changes, revocation and concurrent review pass; edited content cannot inherit an earlier approval; no known material confidentiality defect remains in an accepted shared feature.
+
+   **Latest update — 2026-09-08T04:12:27Z:** Personal local research does not establish shared ownership, authenticated reviewer approval, tenant permissions or revocation.
+
+   **Next action:** Define one analyst-to-reviewer workflow, exact-version approval and access/attribution contract before implementing shared state.
+
+   **Dependency:** Named service identity, authorization and isolation decisions; representative professional review tasks.
+
+   - Evidence: [Full product scope and prospective acceptance standards](</Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md>)
+
+10. [ ] **Make monitoring persistent and dependable.** Status: Partial foundation. Evaluate supported rules while the app is closed; explain each match, source, change, coverage and actual check; maintain an auditable inbox and authorized delivery. Completion evidence: known-event and revision replays measure missed events, duplicates, stale coverage and usefulness; retries and missed-run recovery work; pausing or withdrawing permission prevents subsequent delivery. Establish sustained operation for declared workloads.
+
+   **Latest update — 2026-09-08T04:12:27Z:** Existing monitoring surfaces do not establish sustained closed-app checking, authorized delivery or missed-run recovery.
+
+   **Next action:** Inventory supported rules and their current execution boundaries; define a known-event/revision replay and durable inbox contract.
+
+   **Dependency:** Persistent execution and permissioned delivery decisions. No external notification is authorized by this checklist.
+
+   - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
+
+11. [ ] **Make the service understandable and operationally dependable.** Status: Partial foundation. Complete accessible navigation, keyboard use, readable layouts, mobile workflows, clear errors, saved unfinished work and truthful progress/stop controls. Define representative company universes, users, document volumes and recurring workloads. Completion evidence: measured latency, concurrent-use and recovery tests, resource use, deployment checks and service-specific availability/recovery targets. Verify deployed behavior before labelling a locally verified feature deployed.
+
+   **Latest update — 2026-09-08T04:12:27Z:** Many bounded interface and recovery checks pass; current work includes 1,660 interface checks and inspected desktop/phone views. Representative usability, workload scale and deployed operation remain unestablished.
+
+   **Next action:** Define representative workloads and service targets alongside the task matrix; retain accessible recovery and truthful source/error states.
+
+   **Dependency:** Representative client observation and eventual deployment-specific operating conditions. Local workload design can proceed.
+
+   - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
+
+12. [ ] **Add approved organizational knowledge and integrations where client evidence justifies them.** Status: Planned. Identify the actual task before adding firm administration, internal content, selected licensed sources or external integrations. Define each selected extension's source access, retention/export rights, identity, attribution and permission contract. Completion evidence: demonstrated task benefit, safe isolation, revocation, durability and representative performance for the agreed extensions. This item does not imply an unlimited content catalogue or silently include previously excluded consensus, transcripts, price targets, scenarios or generated investment opinions.
+
+   **Latest update — 2026-09-08T04:12:27Z:** No new organizational source, licensed provider or external integration is implied by the full goal. Each requires a demonstrated client task and explicit access/retention/permission scope.
+
+   **Next action:** Record justified extension candidates from task evidence without expanding source commitments or activating integrations.
+
+   **Dependency:** Client evidence and selected source/account rights, permissions and authorization.
+
+   - Evidence: [Full product scope and prospective acceptance standards](</Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md>)
+
+13. [ ] **Pass the representative research benchmark and real-client usability evaluation.** Status: In progress. Establish a versioned set of at least **100 tasks across at least 20 issuers**, with at least **20 distinct tasks each for individual, institutional and advisor workflows**. Include fiscal irregularities, industry and definition differences, conflicts, and genuinely unanswerable questions. Set sources, grading and exclusions before evaluation. Completion evidence: at least **90% of predefined answerable tasks independently judged both correct and useful**, overall and in every audience group; all mandatory correctness cases pass. Separately observe representative clients completing supported journeys without developer assistance and resolve material obstacles. Include the intended hedge-fund, asset-manager, family-office, corporate-research and independent-investor needs in task and participant selection.
+
+   **Latest update — 2026-09-08T04:26:38Z:** Recorded and checked a prospective 100-task matrix across 20 nominated companies: 30 individual, 40 institutional and 30 advisor tasks. Exact source packs, answerability and independent grades remain unfilled; no benchmark success or client-efficiency score is claimed.
+
+   **Next action:** Freeze issuer identities, eight observed-quarter and three annual source slots where applicable, task-specific questions, answerability and independent grading criteria.
+
+   **Dependency:** Local specification can progress now. Real clients and independent graders are required for the later acceptance gates.
+
+   - [x] Current evaluation population and grading gaps inventoried
+   - [x] Prospective 100-task/20-company audience matrix recorded
+   - [ ] Exact issuer identities, historical sources and task rubric frozen
+   - [ ] Independent benchmark and real-client usability gates passed
+
+   - Evidence: [Full product scope and prospective acceptance standards](</Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md>)
+   - Evidence: [Existing golden datasets and dated benchmark result](</Users/zazu/Desktop/Projects/Stock Filing app/eval/results/benchmark.json>)
+   - Evidence: [Prospective task matrix and grading gaps](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/BASELINE-INVENTORY-2026-09-08.json>)
+
+14. [ ] **Demonstrate lower total research effort and measure cost.** Status: Planned. Establish a documented manual baseline and time the same completed research tasks, including evidence collection, verification, correction and deliverable assembly. Completion evidence: at least a **50% reduction in median completion time** without reduced correctness. Report audience results, conditions, variability and failures; separately account for setup, learning, source access, subscriptions, generation, review and maintenance costs. Automated test duration is not a client-efficiency measurement.
+
+   **Latest update — 2026-09-08T04:12:27Z:** No representative manual baseline or measured 50% reduction in client completion time has been established. Automated test duration is not client research time.
+
+   **Next action:** Define paired manual/product tasks and a measurement sheet for collection, verification, correction, report assembly and total costs.
+
+   **Dependency:** Comparable task scope and representative participants; baseline design can proceed with items 3 and 13.
+
+   - Evidence: [Full product scope and prospective acceptance standards](</Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md>)
+
+15. [ ] **Evaluate competitive value and close the goal with evidence.** Status: Planned. Run dated comparisons with AlphaSense and relevant alternatives for meaningful client tasks, distinguishing shared-source comparisons from each product's broader available experience. Record versions, access tiers, source dates, task definitions, grading, operator preparation, costs, failures and audience-specific results; use independent assessment where practical. Completion evidence: report precisely where an advantage was demonstrated and where alternatives performed better. A selected win cannot establish general superiority. Complete the accepted product scope and its reliability, confidentiality, usefulness and efficiency gates before closing the broader goal.
+
+   **Latest update — 2026-09-08T04:12:27Z:** Comparative value remains unestablished. No dated evaluated AlphaSense access tier or representative head-to-head result closes the goal.
+
+   **Next action:** Define fair shared-source and full-experience comparisons, then identify actual competitor access and independent evaluation requirements.
+
+   **Dependency:** Accepted product scope, correctness/confidentiality/reliability/usefulness/efficiency gates, and suitable competitor account access.
+
+   - Evidence: [Full product scope and prospective acceptance standards](</Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md>)
 
 Representative client participation, independent evaluation, approved source/provider access and an actual competitor account are external dependencies for their corresponding gates. Their absence does not convert an untested requirement into a completed one. Continue independent product and evaluation preparation while identifying the concrete access or participation needed. Sending messages, incurring new provider spend, and major access or deployment changes retain their applicable authorization requirements.
 
-The immediate sequence is to finish item 1's browser acceptance, then implement item 2 while preparing the task/source matrix for items 3 and 13. Progress and evidence belong in the existing dated handoff; update this checklist when a completion standard is actually met.
+## Keeping work moving
+
+- After two work attempts without new evidence, record the blocker, attempts and next experiment; move to the next independent item while preserving the blocked requirement.
+- Reassess priorities after each completed implementation slice. Material correctness, evidence and confidentiality defects stay open and take priority.
+- Keep the source/task matrix and benchmark preparation moving when another item waits on acceptance, access or participation.
+- Update this single progress source after meaningful changes and at turn-end, then render and show the dated view again. There is no automatic refresh or background watcher.
+- Only verified acceptance evidence changes completion. Expanding details or requesting a follow-up does not mark a goal complete.
+
+Item 1 is locally verified; record its checkpoint without claiming deployment. Begin item 2 while items 3 and 13 prepare the source/task baseline. Preserve the remaining full goal and all source-association limits.
