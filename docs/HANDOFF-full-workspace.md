@@ -3797,3 +3797,136 @@ the narrow screenshot. `/tmp/goal-progress-stage35-qa/REPORT.md` retains scope a
 limits. The local checklist link returns HTTP200:
 `http://127.0.0.1:8536/filings-analyst-checklist.html`. Refresh to see the recorded
 state; the page does not refresh itself.
+
+## Checkpoint 36 — exact historical recovery and twenty-issuer readiness
+
+September 8, 2026. Final checklist snapshot **08:10:54 UTC**. The standing,
+unbudgeted full-product goal remains active. The intervening checklist-link reply
+was a status response, not product progress. This continuation revalidated the
+worktree and advanced authorized code, source evidence and evaluation preparation;
+there is no all-work blocker or repeated no-evidence loop.
+
+**Implemented and verified locally.** `c651994` adds explicit
+`--allow-historical` to the one-filing recovery operator. HPE's Q2 risk/cash-flow
+dependency is an exact older original that the previous latest-only selector
+could not admit. The default remains latest-only. Every fresh plan binds its
+selection policy and literal current latest-registration status, with the same
+choice applied during locked pre-claim revalidation. Changed company/filing
+snapshots, source hashes, parser/settings, existing documents/passages, retry
+history and allowances still refuse the attempt. No executor ledger or storage
+semantics were weakened. Earlier preview IDs need regeneration.
+
+The integrated operator/planner/executor/budget suite passes **118 cases**,
+including **39 independent historical-selection cases**. Synthetic sources,
+in-memory SQL and fake embeddings prove the bounded selection/refusal/reservation
+behavior; they do not prove real corpus recovery. Evidence:
+`/tmp/goal-stage36-root-recovery-tests.log` and
+`/tmp/goal-stage36-recovery-acceptance/REVIEW.md`.
+
+**Concrete HPE scope, still unexecuted.** The committed preparation artifacts
+`docs/research-benchmark/HPE-RECOVERY-PREPARED-2026-09-08.{md,json}` preserve the
+actual SELECT-only snapshot, exact source/payload hashes and three fresh previews:
+Q3 `0001645590-26-000080`, Q2 `0001645590-26-000055`, and annual
+`0001645590-25-000130`. They require **1,142 passages / 362,739 tokens**. At the
+recorded official USD0.02/million embedding input rate, the calculated reservation
+is **USD0.00725478**, within separate ceilings **0.002 + 0.002 + 0.004 = USD0.008**.
+No allowance transfers between filings, retries or generation.
+
+HPE still has 23,212 facts and zero documents/passages. Its recovery ledger
+exists, with no entries for these three sources; no migration is needed. All
+twelve frozen filing body/sidecar pairs remain unchanged. Offline SDK batching
+using fake responses and blocked sockets yields one request per original, with
+at most 419 tokens per input and 192,989 tokens / 623 inputs per request.
+Independent actual-source reconstruction passes **111 checks**, including literal
+CIK/form/fiscal identity, every payload/plan hash and Decimal cost arithmetic.
+Evidence: `/tmp/goal-stage36-hpe-preparation/verification.json` and
+`/tmp/goal-stage36-recovery-acceptance/HPE-PREPARATION-REVIEW.md`.
+
+A non-generating model-list GET at 07:56:47 UTC accepted the local `.env`
+credential and listed the selected embedding model. No secret/account identity
+was retained. This does **not** establish funds or actual account rate limits;
+those remain unverified. A separate 08:12:32 UTC construction of the actual app
+embedding factory with a fake credential confirms its effective SDK endpoint is
+`https://api.openai.com/v1/` and retries are zero, with no request:
+`/tmp/goal-stage36-hpe-preparation/effective-routing.json`.
+
+The exact HPE recovery document was shown and an asynchronous approval question
+was submitted for these three one-attempt originals / USD0.008 total, explicitly
+disclosing unknown credit/account capacity and stopping on rejection. **No reply
+or HPE execution has occurred at this checkpoint.** Prior LULU authority is not
+transferable. Do not infer approval from the selected default answer or elapsed
+time. If approved, execute/verify Q3 first and regenerate/review each subsequent
+manifest: the first successful index changes company-level coverage, making the
+prebuilt Q2/annual previews stale by design. Preserve exact source/payload hashes
+and allowances; any unexpected change or failure stops the sequence. Recovery
+does not authorize query embeddings, generated answers or broader ingestion.
+
+**Twenty-issuer coverage is inventoried, not accepted as complete.**
+`docs/research-benchmark/ISSUER-COVERAGE-2026-09-08.{md,json}` freezes the
+07:51:55 UTC read-only repeatable-read snapshot for all twenty nominated issuers.
+Fourteen have any indexed prose, twelve have both latest registered original
+annual and quarterly text indexed. HPE/LOW/HD/JNJ/JPM/XOM have none. Revenue
+quarter slots are **116 filed, 38 annual-derived and six missing**; annual slots
+are **57 filed and three missing**. Complete derivation inputs remain attached.
+All 174 selected registered periodic originals are cached; nine proxy fact-source
+originals are absent from the local registered/indexed source corpus. Cached
+submissions identify them, so numeric error is not inferred from inability to
+reopen their exact original locally.
+
+Agent validation and root's independent 08:10 UTC replay confirm all **214**
+available filing/submissions/companyfacts body and metadata pairs, nine absent
+originals, twenty identity resolutions, all 160/60 slots and four-metric leaf
+dependency closure. Root artifact hash:
+`b7584da5494aaf2784a88a4365c88cb48d7209a7aa768aa09085ce3c14c6a151`.
+Evidence: `/tmp/goal-stage36-issuer-coverage/REPORT.md`, `validation.json`, and
+`root-verification.json`. No grade or literal metric correctness acceptance
+follows from this source inventory.
+
+Keep the concrete gaps visible: Ford's normalized facts end before its indexed
+quarter; XOM's current source contains predecessor and successor registrants and
+requires financial-context/history adjudication; nine proxies cannot reopen;
+MU/LULU/DHI have incomplete selected prose history. Six issuers lack normalized
+operating-income history, XOM has additional missing series/history, and two AMZN
+annual operating-cash-flow cells are unavailable in this selected normalized
+output. Missing normalized values do not establish absent issuer disclosure.
+
+**Ford fix and next source case are underway, not yet verified.** A separate
+read-only service audit finds Ford's displayed Q1 dates/values correct but its
+Financials/metrics/headline views do not explicitly explain the newer indexed Q2
+filing. Root's single public SEC companyfacts GET at 08:05:12 UTC returns HTTP200
+and exactly the cached SHA
+`db9621054cffb365bcb65cde1f53e4161fb26ac56ebf8a95b9066b3d2375203e`:
+24,139 observations, none from Q2, maximum end March31. A simple current-source
+refresh would not repair that observed gap. No application cache/DB content was
+changed. Durable observation:
+`docs/research-benchmark/FORD-STRUCTURED-SOURCE-2026-09-08.json`; preceding service
+diagnosis: `/tmp/goal-stage36-ford-readiness/REPORT.md`.
+
+Carver is implementing an additive read-only coverage snapshot and notices across
+Financials, metrics, headlines and supported evidence/export paths. James owns
+independent coverage/preservation acceptance. Their work is not included in the
+historical-operator commit or claimed accepted here. Preserve all existing
+amounts, periods and source IDs; do not infer June values, full line coverage,
+publisher freshness or ownership from partial evidence. Hilbert is preparing
+the next independent Gold.com institutional source pack/rubric from indexed
+originals; contemporaneous A-Mark/Gold.com names, unavailable operating-income
+history and full eight-quarter/three-annual scope must survive. Those incoming
+files are not completed benchmark results. Recheck live agents and their current
+files before continuing; do not overwrite active work.
+
+**Visible progress.** `docs/goal-progress.json` now records **two of fifteen whole
+items complete and twenty-two verified milestones**, with the HPE approval
+dependency and independent Ford/Gold.com work explicit. Six phone/desktop theme
+checks and thirty stubbed inline follow-ups pass; all row expansion, recorded
+checks, status/scope/timestamp payloads and no-storage/no-API boundaries hold.
+Root inspected the narrow light screenshot. Evidence:
+`/tmp/goal-progress-stage36-qa/REPORT.md`. The generated Markdown, inline and
+linked page agree; the local link remains
+`http://127.0.0.1:8536/filings-analyst-checklist.html` and needs manual refresh.
+
+All 27 prototype rows, both calendars, individual and professional investigations,
+deliverables, review/permissions, monitoring and organizational scope remain.
+No 100-task/20-issuer/three-audience usefulness, 50%-effort reduction, representative
+client, competitive or deployment gate has passed. Pre-existing untracked
+`docs/handoff-full/` and `tmp/` remain outside commits. No paid provider call,
+corpus mutation, external communication or deployment occurred in this slice.

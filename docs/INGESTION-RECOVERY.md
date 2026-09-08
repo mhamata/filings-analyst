@@ -1,5 +1,15 @@
 # Ingestion coverage audit and recovery plan
 
+**September 8, 2026 — historical selection prepared locally:** the one-filing
+operator now supports explicit `--allow-historical` selection for an exact audited
+original 10-K/10-Q. The default remains latest-only. Each new plan binds the
+selection policy and current latest-registration status; older preview IDs need
+regeneration. Source, snapshot, indexing, retry and spending checks still apply
+under pre-claim review. The combined focused suite passes 118 cases, including
+39 independent historical-selection cases. No HPE recovery has executed. The
+[three-source HPE preparation](research-benchmark/HPE-RECOVERY-PREPARED-2026-09-08.md)
+records exact workload, a combined USD 0.008 ceiling and outstanding authority.
+
 **Current pilot status — September 7, 2026, 15:37 UTC:** the newly authorized
 single-filing LULU retry succeeded using the local `.env` credential. An inherited
 process key had taken precedence during the first attempt. The retry stored
