@@ -1,0 +1,8 @@
+.investigation-index { color: var(--muted); font-size: 12px; }
+.investigation-index h2, .investigation-index h3 { color: var(--strong); }
+.investigation-index label { display: grid; gap: 6px; margin: 12px 0; }
+.investigation-index input, .investigation-index select { min-width: 0; width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); color: var(--text); }
+.investigation-search-result { margin: 14px 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere; }
+.investigation-search-result h3 { margin: 0 0 8px; font-size: 13px; }
+.investigation-index nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+@media (max-width: 960px) { .investigation-index button, .investigation-index input, .investigation-index select { min-height: 44px; } }

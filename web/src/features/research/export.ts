@@ -86,7 +86,8 @@ function supportingEvidenceMetadata(citation: Citation): string[] {
   return lines;
 }
 
-function pinReferenceText(raw: Citation, ticker: string): string {
+// Shared by company memos and exact-version investigation exports.
+export function pinReferenceText(raw: Citation, ticker: string): string {
   const citation = normalizeCitation(raw);
   if (!citation) return "This saved source could not be exported because its evidence is malformed.";
   const lines = [`[${citation.n}] ${citation.header ?? citation.metric ?? "Evidence"}`,

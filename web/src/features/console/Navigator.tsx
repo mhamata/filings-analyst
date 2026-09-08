@@ -9,6 +9,7 @@ import { useChatStore } from "../../state/chat";
 import { WatchlistRows } from "../watchlist/WatchlistRows";
 import { WatchlistFeed } from "../watchlist/WatchlistFeed";
 import { SavedPinIndex } from "../research/SavedPinIndex";
+import { InvestigationIndex } from "../research/InvestigationIndex";
 
 export const FRESHNESS_UNMEASURED = "Freshness unmeasured";
 
@@ -33,6 +34,7 @@ export function Navigator({ calendarPreview, alertPreview }: { calendarPreview?:
       {calendarPreview}
       {alertPreview}
       <SavedPinIndex />
+      <InvestigationIndex />
       <div className="sec">
         <div className="sec-h">Filings · {ticker}</div>
         <div className="document-controls"><button type="button" onClick={() => openDocument({ ticker, form: "10-K" })}>Read latest 10-K</button><button type="button" onClick={() => openDocument({ ticker, form: "10-Q" })}>10-Q</button></div>
