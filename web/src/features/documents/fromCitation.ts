@@ -12,6 +12,9 @@ function firstId(value: unknown): number | undefined {
 export function documentTargetForCitation(citation: Citation): DocumentTarget | null {
   if (!citation.ticker || !citation.accession) return null;
   const span = citation.evidence_span;
+  // Hidden inline metadata is preserved as an original source extract. The
+  // readable document has no indexed passage location for this raw element.
+  if (span?.kind === "raw_filing_source") return null;
   const chunkId = firstId(citation.chunk_id) ?? firstId(citation.chunk_ids) ?? firstId(span?.chunk_ids);
   const item = citation.section?.match(/^(?:Item\s+)?((?:PI{1,3}-)?\d+(?:\.\d+)?[A-Z]?)(?:\b|$)/i)?.[1];
   const blockId = typeof citation.reader_block === "string" && citation.reader_block.length <= 160 ? citation.reader_block : undefined;

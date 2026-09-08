@@ -39,7 +39,7 @@ export function NarrativeHistory({ data }: { data: CompanyDisclosuresOut }) {
       <button type="button" onClick={exportHistory}>Export full metric history CSV</button></header>
     <p>Full-history export includes all {history.metrics.length} available records, including older periods and unverified readings.</p>
     <details className="disclosure-context"><summary>How metric history is compared</summary>
-      <p>Monthly averages, quarterly year-over-year rates and annual year-over-year rates stay separate. Only period labels stated by the source are shown; absent quarters are not filled or inferred.</p>
+      <p>Monthly averages, quarterly and annual growth rates, quarterly and annual revenue, and dated balances stay separate. Periods come from the cited sources; absent quarters are not filled or inferred.</p>
       <p>Repeated observations retain every filing version. Equal labels do not establish an unchanged definition; inspect the filing wording and notes. No growth or other comparison is calculated across these observations.</p>
     </details>
     {exportNote && <p role="status">{exportNote}</p>}
@@ -60,7 +60,7 @@ export function NarrativeHistory({ data }: { data: CompanyDisclosuresOut }) {
       </div>
     </section>)}
     {history.unaligned.length > 0 && <section aria-label="Unverified or unaligned metric observations"><h3>Observations outside the period tables</h3>
-      <p>These readings have an unverified basis or a period label that cannot be ordered in the history tables. Their source wording remains available.</p>
+      <p>These readings lack verified measurement context or a period that can be placed in the history tables. Their source wording remains available.</p>
       <div className="narrative-metric-list">{history.unaligned.map((metric, index) => <div key={`${narrativeHistoryObservationKey(metric)}-${index}`}>
         <h4>{metric.label} · {metric.period_label}</h4><HistoryObservation metric={metric} version={1} versions={1} /></div>)}</div>
     </section>}

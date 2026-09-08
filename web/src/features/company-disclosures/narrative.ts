@@ -1,9 +1,13 @@
 import type { CompanyDisclosuresOut, DisclosureNarrativeMetric } from "./models";
+import { hasMicrosoftContext, hasMicrosoftRoot, isMicrosoftMetric } from "./microsoft-narrative";
 
 export const NARRATIVE_BASES: Record<DisclosureNarrativeMetric["period_basis"], string> = {
   monthly_average: "Monthly average · issuer estimate",
   quarterly_yoy: "Quarterly year-over-year change",
   annual_yoy: "Annual year-over-year change",
+  quarterly_revenue: "Quarterly revenue",
+  annual_revenue: "Annual revenue",
+  instant: "Balance at the reported date",
   unknown: "Measurement basis unverified",
 };
 
@@ -34,13 +38,15 @@ export function hasNarrativeSource(metric: DisclosureNarrativeMetric): boolean {
     || span.period_basis != null && span.period_basis !== metric.period_basis) return false;
   return source.ticker === metric.filing.ticker && source.cik === metric.filing.cik
     && source.accession === metric.filing.accession && source.document_id === metric.filing.document_id
-    && source.derived !== true && span.kind === "filing_text";
+    && source.derived !== true && span.kind === "filing_text"
+    && (!isMicrosoftMetric(metric) || hasMicrosoftRoot(metric, source));
 }
 
 /** Printed growth is already a percentage change. Preserve that unit instead
  * of treating it as a ratio, a level, or input to another growth calculation. */
 export function narrativeValue(metric: DisclosureNarrativeMetric): number | null {
   if (metric.status !== "available" || metric.value === null || !Number.isFinite(metric.value) || !hasNarrativeSource(metric)) return null;
+  if (isMicrosoftMetric(metric)) return hasMicrosoftContext(metric) ? metric.value : null;
   if (metric.period_basis === "monthly_average" && metric.unit === "people" && metric.value >= 0) return metric.value;
   if ((metric.period_basis === "quarterly_yoy" || metric.period_basis === "annual_yoy") && metric.unit === "percent") return metric.value;
   return null;
@@ -50,5 +56,6 @@ export function narrativeAmount(metric: DisclosureNarrativeMetric): string | nul
   const value = narrativeValue(metric);
   if (value === null) return null;
   if (metric.unit === "people") return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(value)} people`;
+  if (metric.unit === "USD") return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(value)} USD · reported rounded amount`;
   return `${value > 0 ? "+" : ""}${new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 }).format(value)}% year over year`;
 }

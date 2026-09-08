@@ -28,9 +28,12 @@ export interface DisclosureVersion {
   narrative_metrics?: number;
 }
 export interface DisclosureNarrativeMetric {
-  id: string; metric_key: "meta_dap" | "meta_ad_impressions_yoy" | "meta_average_price_per_ad_yoy";
+  id: string; metric_key: "meta_dap" | "meta_ad_impressions_yoy" | "meta_average_price_per_ad_yoy"
+    | "msft_cloud_revenue" | "msft_azure_revenue_yoy" | "msft_commercial_rpo";
   label: string; filing: FilingIdentity; printed: string; value: number | null; unit: string | null;
-  period_label: string; period_basis: "monthly_average" | "quarterly_yoy" | "annual_yoy" | "unknown";
+  period_label: string; period_basis: "monthly_average" | "quarterly_yoy" | "annual_yoy" | "quarterly_revenue" | "annual_revenue" | "instant" | "unknown";
+  period_end?: string | null; currency?: "USD" | null; scale?: number | null; printed_precision?: number | null;
+  supporting_evidence?: { role: "period" | "unit" | "definition"; evidence_id: string }[];
   status: "available" | "unavailable"; reason: string | null; source_quote: string;
   evidence_id: string; bundle: EvidenceBundle; notes: string[];
 }

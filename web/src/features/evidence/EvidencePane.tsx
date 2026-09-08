@@ -39,6 +39,9 @@ import {
   passageBinding,
   passageText,
   snippetText,
+  sourceContextBinding,
+  supportingSources,
+  type SupportingSource,
   type EvidenceKind,
 } from "./copy";
 
@@ -162,6 +165,8 @@ function Excerpt({ kind, citation, card, answerId }: { kind: EvidenceKind; citat
       {kind === "derived" && <DerivedExcerpt citation={citation} answerId={answerId} />}
       {kind === "fact" && <FactExcerpt citation={citation} card={card} />}
       {kind === "passage" && <PassageExcerpt citation={citation} />}
+      {kind === "raw" && <><p>Original filing metadata supporting the {String(citation.evidence_span?.evidence_role ?? "source")}.</p>
+        <details><summary>Inspect the original source extract</summary><pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{String(citation.evidence_span?.text ?? citation.snippet ?? EXCERPT_UNAVAILABLE)}</pre></details></>}
     </div>
   );
 }
@@ -191,6 +196,8 @@ function Binding({ kind, n, citation, card, answerId }: { kind: EvidenceKind; n:
     if (parts.formFiled) segments.push(<span key="form">{parts.formFiled}</span>);
     if (parts.accession) segments.push(<span key="acc">accession <code>{parts.accession}</code></span>);
     body = segments.map((segment, index) => <span key={index}>{index > 0 ? " · " : ""}{segment}</span>);
+  } else if (kind === "raw") {
+    body = sourceContextBinding(citation);
   } else {
     body = passageBinding(citation, card);
   }
@@ -202,7 +209,7 @@ function Binding({ kind, n, citation, card, answerId }: { kind: EvidenceKind; n:
   );
 }
 
-function Actions({ n, citation, card }: { n: string; citation: Citation; card: PresentationCitation }) {
+function Actions({ n, citation, card, context }: { n: string; citation: Citation; card: PresentationCitation; context: SupportingSource[] }) {
   const [note, setNote] = useState<string | null>(null);
   const sourceUrl = safeSourceUrl(card.url);
   const documentTarget = documentTargetForCitation(citation);
@@ -210,7 +217,7 @@ function Actions({ n, citation, card }: { n: string; citation: Citation; card: P
     try {
       const clipboard = navigator.clipboard;
       if (!clipboard || typeof clipboard.writeText !== "function") throw new Error("clipboard unavailable");
-      await clipboard.writeText(copyText(citation, card, n));
+      await clipboard.writeText(copyText(citation, card, n, context));
       setNote(COPIED_NOTE);
     } catch {
       setNote(COPY_UNAVAILABLE_NOTE);
@@ -277,10 +284,12 @@ export function EvidencePane() {
   const answerId = selection?.message.id ?? standalone!.id;
   const kind = evidenceKind(citation, card);
   const result = selection?.message.result ?? null;
+  const resolveSource = (id: string) => standalone?.citations.find((entry) => String(entry.n) === id) ?? (result ? evidenceCitation(result, id) : null);
+  const context = supportingSources(citation, resolveSource);
   const report = result?.report ?? null;
   const factsTitle = report ? navigatorSummary(report, presentation.report?.facts_summary) : null;
   const pinSource = () => {
-    const pin = createResearchPin(citation, (id) => standalone?.citations.find((entry) => String(entry.n) === id) ?? (result ? evidenceCitation(result, id) : null), standalone?.is_synthetic ?? result?.is_synthetic ?? false);
+    const pin = createResearchPin(citation, resolveSource, standalone?.is_synthetic ?? result?.is_synthetic ?? false);
     if (!pin) { setPinNotice("This source cannot be pinned because its company or formula inputs are missing."); return; }
     useResearchStore.getState().addPin(pin);
     setPinNotice(useResearchStore.getState().storageError ?? `Source saved in this browser under ${pin.ticker} Notes & pins.`);
@@ -291,7 +300,13 @@ export function EvidencePane() {
       <Head n={n} citation={citation} card={card} />
       <Excerpt kind={kind} citation={citation} card={card} answerId={answerId} />
       <Binding kind={kind} n={n} citation={citation} card={card} answerId={answerId} />
-      <Actions n={n} citation={citation} card={card} />
+      {context.length > 0 && <section aria-label="Supporting source context"><h3>Period, unit and definition sources</h3>
+        <p>Each source opens with its own filing details. Saved sources and copied citations include this context.</p>
+        <ul>{context.map((entry) => <li key={`${entry.role}-${entry.evidenceId}`}>{entry.role}: {entry.citation
+          ? <><CitationChip marker={entry.evidenceId} target={entry.evidenceId} answerId={answerId} /> {entry.citation.form} · filed {entry.citation.filed_date ?? "date unavailable"}
+            {entry.citation.evidence_span?.kind === "raw_filing_source" ? " · Original filing metadata" : " · Filing passage"}</>
+          : "Source unavailable"}</li>)}</ul></section>}
+      <Actions n={n} citation={citation} card={card} context={context} />
       <div className="eacts"><button type="button" onClick={pinSource}>Save source</button><button type="button" onClick={() => { if (citation.ticker) useAppStore.getState().setTicker(citation.ticker); useChatStore.getState().setEtab("research"); }}>Notes & pins</button></div>
       {pinNotice && <p role="status" className="source-note">{pinNotice}</p>}
       {report && factsTitle && (

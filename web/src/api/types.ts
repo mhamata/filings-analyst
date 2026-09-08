@@ -1575,7 +1575,7 @@ export interface components {
              * Metric Key
              * @enum {string}
              */
-            metric_key: "meta_dap" | "meta_ad_impressions_yoy" | "meta_average_price_per_ad_yoy";
+            metric_key: "meta_dap" | "meta_ad_impressions_yoy" | "meta_average_price_per_ad_yoy" | "msft_cloud_revenue" | "msft_azure_revenue_yoy" | "msft_commercial_rpo";
             /** Label */
             label: string;
             filing: components["schemas"]["FilingIdentity"];
@@ -1591,7 +1591,7 @@ export interface components {
              * Period Basis
              * @enum {string}
              */
-            period_basis: "monthly_average" | "quarterly_yoy" | "annual_yoy" | "unknown";
+            period_basis: "monthly_average" | "quarterly_yoy" | "annual_yoy" | "quarterly_revenue" | "annual_revenue" | "instant" | "unknown";
             /**
              * Status
              * @enum {string}
@@ -1599,6 +1599,16 @@ export interface components {
             status: "available" | "unavailable";
             /** Reason */
             reason?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Currency */
+            currency?: "USD" | null;
+            /** Scale */
+            scale?: number | null;
+            /** Printed Precision */
+            printed_precision?: number | null;
+            /** Supporting Evidence */
+            supporting_evidence?: components["schemas"]["NarrativeSupportingEvidence"][];
             /** Source Quote */
             source_quote: string;
             /** Evidence Id */
@@ -3002,6 +3012,16 @@ export interface components {
             source: string;
             /** Is Synthetic */
             is_synthetic: boolean;
+        };
+        /** NarrativeSupportingEvidence */
+        NarrativeSupportingEvidence: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "period" | "unit" | "definition";
+            /** Evidence Id */
+            evidence_id: string;
         };
         /** NewsItem */
         NewsItem: {

@@ -1,9 +1,10 @@
 import type { CompanyDisclosuresOut, DisclosureNarrativeMetric } from "./models";
 import { narrativeBelongsToResponse } from "./narrative";
+import { hasMicrosoftContext, isMicrosoftMetric } from "./microsoft-narrative";
 
 export const MAX_NARRATIVE_HISTORY_PERIODS = 8;
 type HistoryBasis = Exclude<DisclosureNarrativeMetric["period_basis"], "unknown">;
-const HISTORY_BASES: HistoryBasis[] = ["monthly_average", "quarterly_yoy", "annual_yoy"];
+const HISTORY_BASES: HistoryBasis[] = ["monthly_average", "quarterly_yoy", "annual_yoy", "quarterly_revenue", "annual_revenue", "instant"];
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 const QUARTERS = ["first", "second", "third", "fourth"];
 
@@ -18,6 +19,9 @@ export interface NarrativeHistoryGroup {
 /** Order only period words the source supplied. Do not derive dates from the
  * filing report date, convert annual rates into quarters, or fill missing labels. */
 function periodOrder(metric: DisclosureNarrativeMetric): number | null {
+  // Microsoft periods come from separately cited date context, never the
+  // accession's filing date or the annual label alone.
+  if (isMicrosoftMetric(metric)) return hasMicrosoftContext(metric) ? Date.parse(`${metric.period_end}T00:00:00Z`) : null;
   if (metric.period_basis === "monthly_average") {
     const match = /^([a-z]+) (\d{4})$/i.exec(metric.period_label);
     const month = match ? MONTHS.indexOf(match[1].toLowerCase()) : -1;

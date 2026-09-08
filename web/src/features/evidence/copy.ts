@@ -17,12 +17,13 @@ export const FORM_UNAVAILABLE = "Form unavailable";
 export const NOT_PROVIDED = "Not provided";
 export const FACT_COLUMNS = ["Line", "Period", "Value"] as const;
 
-export type EvidenceKind = "passage" | "fact" | "derived";
+export type EvidenceKind = "passage" | "fact" | "derived" | "raw";
 
 /** The evidence span decides: a text block, a statement cell or a formula.
  *  Without a span the presentation's kind, then the marker, stands in. */
 export function evidenceKind(citation: Citation, card?: PresentationCitation | null): EvidenceKind {
   const span = citation.evidence_span?.kind;
+  if (span === "raw_filing_source") return "raw";
   if (span === "structured_fact") return "fact";
   if (span === "derived_fact") return "derived";
   if (span === "filing_text") return "passage";
@@ -135,12 +136,35 @@ export function factBinding(citation: Citation, card?: PresentationCitation | nu
 /** Sentence in {section} of the {form} for {period}; every figure and name
  *  in the answer sentence appears in this passage. Accession {acc}. */
 export function passageBinding(citation: Citation, card?: PresentationCitation | null): string {
+  // Supporting context is its own source; it does not claim to establish an
+  // answer sentence or borrow the primary observation's document identity.
+  if (citation.evidence_span?.evidence_role) return sourceContextBinding(citation);
   const section = String(citation.section || card?.section || "");
   const form = formOf(citation, card);
   const period = periodOf(citation, card);
   const where = [section ? `Sentence in ${section}` : "Sentence", form ? `of the ${form}` : "", period ? `for ${period}` : ""].filter(Boolean).join(" ");
   const accession = String(citation.accession || card?.accession || "");
   return `${where}; ${PASSAGE_BINDING_TAIL}${accession ? ` Accession ${accession}.` : ""}`;
+}
+
+export function sourceContextBinding(citation: Citation): string {
+  const role = citation.evidence_span?.evidence_role;
+  const label = ["period", "unit", "definition"].includes(String(role)) ? `${role} context` : "reported observation";
+  const source = citation.evidence_span?.kind === "raw_filing_source" ? "Original filing metadata" : "Filing passage";
+  return `${source} · ${label} · ${citation.form ?? "Form unavailable"}${citation.filed_date ? ` filed ${citation.filed_date}` : ""} · accession ${citation.accession ?? "unavailable"}.`;
+}
+
+export interface SupportingSource { role: string; evidenceId: string; citation: Citation | null }
+
+/** Keep missing context visible and attach each quote to its own filing. */
+export function supportingSources(citation: Citation, resolve: (id: string) => Citation | null): SupportingSource[] {
+  const refs = citation.evidence_span?.supporting_evidence;
+  if (!Array.isArray(refs)) return [];
+  return refs.flatMap((ref: unknown) => {
+    if (!ref || typeof ref !== "object" || !("role" in ref) || !("evidence_id" in ref)
+      || !["period", "unit", "definition"].includes(String(ref.role)) || typeof ref.evidence_id !== "string") return [];
+    return [{ role: String(ref.role), evidenceId: ref.evidence_id, citation: resolve(ref.evidence_id) }];
+  });
 }
 
 export interface DerivedFigure {
@@ -179,9 +203,15 @@ export function copyIdentity(card: PresentationCitation): string {
 
 /** What "Copy with citation" puts on the clipboard: the cited words, the
  *  marker and enough identity to find the filing again. */
-export function copyText(citation: Citation, card: PresentationCitation, n: string): string {
+export function copyText(citation: Citation, card: PresentationCitation, n: string, context: SupportingSource[] = []): string {
   const quote = snippetText(citation) || EXCERPT_UNAVAILABLE;
-  return `“${quote}” [${n}] ${copyIdentity(card)}${card.url ? `\n${card.url}` : ""}`;
+  const copied = `“${quote}” [${n}] ${copyIdentity(card)}${card.url ? `\n${card.url}` : ""}`;
+  if (!context.length) return copied;
+  return [copied, "Supporting context (each source retains its own filing):", ...context.map((entry) => {
+    if (!entry.citation) return `${entry.role} [${entry.evidenceId}]: Source unavailable.`;
+    const source = entry.citation;
+    return `${entry.role} [${entry.evidenceId}]: “${snippetText(source) || EXCERPT_UNAVAILABLE}”\n${source.ticker ?? "Company unavailable"} · ${sourceContextBinding(source)}${source.section ? ` Section ${source.section}.` : ""}${source.source_url || source.url ? `\n${source.source_url || source.url}` : ""}`;
+  })].join("\n\n");
 }
 
 /** The navigator's summary: the presentation's facts line, else the same
