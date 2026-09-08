@@ -2,11 +2,13 @@ import { useState } from "react";
 import { openStandaloneEvidence } from "../evidence/open";
 import { answerText, referenceText, savedAnswerEvidence, type SavedAnswer } from "./answerSnapshot";
 import { SavedReport } from "./SavedReport";
+import { earningsCitationResolver } from "../financials/earningsMeaning";
 
 export function SavedAnswerCard({ answer, unsaved, unconfirmed, remove }: {
   answer: SavedAnswer; unsaved: boolean; unconfirmed: boolean; remove: () => void;
 }) {
   const [notice, setNotice] = useState("");
+  const resolve = earningsCitationResolver(answer.references.map((entry) => entry.citation));
   const copy = async () => {
     try { await navigator.clipboard.writeText(answerText(answer)); setNotice("Saved answer and source references copied."); }
     catch { setNotice("Clipboard unavailable. Export the company memo to keep this answer and its sources."); }
@@ -28,7 +30,7 @@ export function SavedAnswerCard({ answer, unsaved, unconfirmed, remove }: {
         const rootId = String(entry.citation.n);
         const bundle = savedAnswerEvidence(answer, rootId);
         return <div className="saved-answer-reference" key={`${rootId}-${index}`}>
-          <pre>{referenceText(entry)}</pre>
+          <pre>{referenceText(entry, resolve)}</pre>
           {bundle ? <button type="button" onClick={() => openStandaloneEvidence(bundle, rootId)}>Open saved source [{rootId}]</button>
             : <p className="muted">Source navigation unavailable: this reference or its formula inputs are missing, conflicting or unreadable.</p>}
         </div>;

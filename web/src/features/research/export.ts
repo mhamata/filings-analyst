@@ -4,6 +4,7 @@ import { citationInputs, conflictingCitationFields } from "../chat/printReferenc
 import { normalizeCitation, type ResearchPin } from "./store";
 import { answerText, type SavedAnswer } from "./answerSnapshot";
 import { citationStatementCoverageText } from "../financials/statementCoverage";
+import { earningsCitationResolver, earningsMeaning, type EarningsResolver } from "../financials/earningsMeaning";
 
 // Saved filing text is quoted literally; it must not become executable HTML
 // if this Markdown memo is later opened in a renderer.
@@ -88,7 +89,7 @@ function supportingEvidenceMetadata(citation: Citation): string[] {
 }
 
 // Shared by company memos and exact-version investigation exports.
-export function pinReferenceText(raw: Citation, ticker: string): string {
+export function pinReferenceText(raw: Citation, ticker: string, resolve?: EarningsResolver): string {
   const citation = normalizeCitation(raw);
   if (!citation) return "This saved source could not be exported because its evidence is malformed.";
   const lines = [`[${citation.n}] ${citation.header ?? citation.metric ?? "Evidence"}`,
@@ -102,6 +103,11 @@ export function pinReferenceText(raw: Citation, ticker: string): string {
   }
   const coverage = citationStatementCoverageText(citation);
   if (coverage) lines.push(coverage);
+  const meaning = earningsMeaning(raw, resolve);
+  if (meaning.text) lines.push(meaning.text);
+  // Retain original annotations separately from the checked explanation, so
+  // malformed or conflicting saved metadata is never silently rewritten.
+  for (const [field, label] of [["earnings_scope", "Recorded earnings scope"], ["earnings_scope_basis", "Recorded scope basis"], ["earnings_context", "Recorded ratio context"]]) lines.push(...metadata(raw, field, label));
   const conflict = conflictingCitationFields(raw);
   if (conflict) {
     lines.push(`Source fields conflict (${Object.keys(conflict).join(", ")}); no resolved value chosen.`);
@@ -133,7 +139,8 @@ export function researchMemo(ticker: string, note: string, pins: ResearchPin[], 
       `Source snapshot created: ${pin.savedAt}`, `Saved source ID: ${pin.id} · Root reference: [${pin.rootId}]`, "");
     // The earlier compact pin format omitted periods and source coordinates.
     // Export each complete reference instead, keeping its original graph order.
-    for (const citation of pin.bundle.citations) lines.push(literalText(pinReferenceText(citation, ticker)), "");
+    const resolve = earningsCitationResolver(pin.bundle.citations);
+    for (const citation of pin.bundle.citations) lines.push(literalText(pinReferenceText(citation, ticker, resolve)), "");
   });
   if (answers.length) lines.push("## Saved answers", "", ...answers.filter((answer) => answer.ticker === ticker)
     .flatMap((answer, index) => [`### ${index + 1}. Saved answer`, `Snapshot created: ${answer.savedAt}`, "", literalText(answerText(answer)), ""]));

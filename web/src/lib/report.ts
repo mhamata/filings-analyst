@@ -13,6 +13,7 @@ import type {
   SeriesBlock,
   SeriesLine,
 } from "../api/answers";
+import { formatMultiple } from "./format";
 
 export const MISSING_VALUE = "—";
 export const DERIVED_TAG = "derived";
@@ -343,9 +344,9 @@ export function evidenceCitation(result: Pick<AnswerResult, "citations" | "repor
 
 // ---- peer and extracted tables ----
 
-/** Multiples read as 1.74x; everything else through formatValue. */
+/** Preserve small nonzero multiples; everything else uses its stated unit. */
 export function peerValueText(value: PeerValue): string {
-  if (value.display === "multiple") return `${Number(value.value).toFixed(2)}x`;
+  if (value.display === "multiple") return formatMultiple(value.value);
   return formatValue(value.value, value.unit || "ratio");
 }
 

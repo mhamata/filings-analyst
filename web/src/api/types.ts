@@ -1887,6 +1887,23 @@ export interface components {
             /** Date Note */
             date_note: string;
         };
+        /** EarningsContext */
+        EarningsContext: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "parent" | "consolidated" | "common_stockholders" | "unknown" | "mixed";
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "numerator" | "denominator";
+            /** Label */
+            label: string;
+            /** Note */
+            note: string;
+        };
         /** EarningsDateEstimate */
         EarningsDateEstimate: {
             /**
@@ -2541,6 +2558,11 @@ export interface components {
         };
         /** FinancialCalculation */
         FinancialCalculation: {
+            /** Earnings Scope */
+            earnings_scope?: ("parent" | "consolidated" | "common_stockholders" | "unknown" | "mixed") | null;
+            /** Earnings Scope Basis */
+            earnings_scope_basis?: ("us_gaap_concept" | "same_scope_inputs" | "unknown" | "mixed_inputs") | null;
+            earnings_context?: components["schemas"]["EarningsContext"] | null;
             /** Evidence Id */
             evidence_id: string;
             /** Key */
@@ -2580,6 +2602,10 @@ export interface components {
         };
         /** FinancialCell */
         FinancialCell: {
+            /** Earnings Scope */
+            earnings_scope?: ("parent" | "consolidated" | "common_stockholders" | "unknown" | "mixed") | null;
+            /** Earnings Scope Basis */
+            earnings_scope_basis?: ("us_gaap_concept" | "same_scope_inputs" | "unknown" | "mixed_inputs") | null;
             /** Concept */
             concept?: string | null;
             /** Value */
@@ -2665,6 +2691,10 @@ export interface components {
         };
         /** FinancialSource */
         FinancialSource: {
+            /** Earnings Scope */
+            earnings_scope?: ("parent" | "consolidated" | "common_stockholders" | "unknown" | "mixed") | null;
+            /** Earnings Scope Basis */
+            earnings_scope_basis?: ("us_gaap_concept" | "same_scope_inputs" | "unknown" | "mixed_inputs") | null;
             /** Concept */
             concept?: string | null;
             /** Value */
@@ -2830,6 +2860,39 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HeadlineComparison */
+        HeadlineComparison: {
+            current: components["schemas"]["HeadlineObservation"] | null;
+            prior: components["schemas"]["HeadlineObservation"] | null;
+            /**
+             * Change Kind
+             * @enum {string}
+             */
+            change_kind: "increase" | "decrease" | "loss_to_profit" | "profit_to_loss" | "unchanged" | "zero_base" | "unavailable";
+            /** Change Ratio */
+            change_ratio: number | null;
+            /** Reason */
+            reason: string | null;
+        };
+        /** HeadlineObservation */
+        HeadlineObservation: {
+            /** Value */
+            value: number;
+            /** Unit */
+            unit: string;
+            /** Period Start */
+            period_start: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Earnings Scope */
+            earnings_scope?: ("parent" | "consolidated" | "common_stockholders" | "unknown" | "mixed") | null;
+            /** Earnings Scope Basis */
+            earnings_scope_basis?: ("us_gaap_concept" | "same_scope_inputs" | "unknown" | "mixed_inputs") | null;
+            /** Source */
+            source: {
+                [key: string]: unknown;
+            } | null;
         };
         /** HistoryOut */
         HistoryOut: {
@@ -3231,6 +3294,10 @@ export interface components {
          */
         OverviewOut: {
             statement_coverage?: components["schemas"]["StatementCoverage"] | null;
+            /** Metric Comparisons */
+            metric_comparisons?: {
+                [key: string]: components["schemas"]["HeadlineComparison"];
+            } | null;
             /** Ticker */
             ticker: string;
             /** Cik */
@@ -4125,6 +4192,11 @@ export interface components {
         };
         /** MetricPoint */
         api__metrics_schemas__MetricPoint: {
+            /** Earnings Scope */
+            earnings_scope?: ("parent" | "consolidated" | "common_stockholders" | "unknown" | "mixed") | null;
+            /** Earnings Scope Basis */
+            earnings_scope_basis?: ("us_gaap_concept" | "same_scope_inputs" | "unknown" | "mixed_inputs") | null;
+            earnings_context?: components["schemas"]["EarningsContext"] | null;
             /** Value */
             value?: number | null;
             /** Unit */

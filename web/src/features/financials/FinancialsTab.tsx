@@ -2,6 +2,7 @@
 // spending a question or inserting generated prose into the conversation.
 import { useState } from "react";
 import { formatValue } from "../../lib/report";
+import { formatMultiple } from "../../lib/format";
 import { useAppStore } from "../../state/store";
 import { useChatStore } from "../../state/chat";
 import { blueprintQuestion } from "../report-tab/ReportTab";
@@ -12,6 +13,7 @@ import { financialStatementForView, periodViewLabel, visibleFinancialPeriods, st
 import { useFinancials } from "./useFinancials";
 import { useFinancialView } from "./state";
 import { StatementCoverageNotice } from "./StatementCoverageNotice";
+import { earningsCitationResolver, earningsMeaning, type EarningsResolver } from "./earningsMeaning";
 import "./financials.css";
 
 export interface FinancialsTabProps {
@@ -26,13 +28,14 @@ const metricKeys: Record<StatementKind, string[]> = {
 };
 
 function calculationValue(calculation: FinancialCalculation): string {
-  if (calculation.display === "multiple" && calculation.unit === "ratio") return `${calculation.value.toFixed(2)}×`;
+  if (calculation.display === "multiple" && calculation.unit === "ratio") return formatMultiple(calculation.value);
   return formatValue(calculation.value, calculation.unit);
 }
 
-function StatementTable({ statement, periodKind, scale, lineFilter, availableOnly, open }: {
+function StatementTable({ statement, periodKind, scale, lineFilter, availableOnly, open, resolve }: {
   statement: FinancialStatement; periodKind: FinancialPeriodView; scale: FinancialScale;
   lineFilter: string; availableOnly: boolean; open: (id: string) => void;
+  resolve: EarningsResolver;
 }) {
   const periods = visibleFinancialPeriods(statement, periodKind).reverse();
   const lines = statement.lines.filter((line) => line.label.toLowerCase().includes(lineFilter.toLowerCase()) &&
@@ -48,10 +51,11 @@ function StatementTable({ statement, periodKind, scale, lineFilter, availableOnl
           const cell = line.cells[period.key];
           if (!cell) return <td key={period.key}><span className="financials-missing">Unavailable</span>{line.missing_reasons?.[period.key] && <small>{line.missing_reasons[period.key]}</small>}</td>;
           const value = statementValue(cell.value, cell.unit, scale);
+          const meaning = earningsMeaning(cell, resolve);
           return <td key={period.key}><button type="button" className="financials-value" onClick={() => open(cell.evidence_id)}
             aria-label={`${line.label}, ${period.label}: ${value}. Open source`}
             title={`${statementValue(cell.value, cell.unit, "raw")} ${cell.unit} · ${cell.start ? `${cell.start} to ` : "As of "}${cell.end}${cell.filed ? ` · Filed ${cell.filed}` : ""}`}>
-            {value}{cell.derived && <small>Derived</small>}
+            {value}{cell.derived && <small>Derived</small>}{meaning.summary && <small>{meaning.summary}</small>}
           </button></td>;
         })}</tr>)}</tbody>
     </table>
@@ -74,6 +78,7 @@ function FinancialWorkspace({ data, onOpenEvidence }: FinancialsTabProps & { dat
   const calculations = [...data.calculations, ...(periodKind === "annual_ttm" ? data.ttm_calculations ?? [] : [])].filter((calculation) => selectedPeriods.has(calculation.period_key) &&
     (allCalculations || (kind !== "disclosures" && metricKeys[kind].includes(calculation.key)))).slice().reverse();
   const selectedSource = data.citations.find((citation) => String(citation.n) === sourceId);
+  const resolve = earningsCitationResolver(data.citations);
   const open = (id: string) => {
     if (onOpenEvidence) onOpenEvidence(id, data);
     else setSourceId(id);
@@ -111,13 +116,14 @@ function FinancialWorkspace({ data, onOpenEvidence }: FinancialsTabProps & { dat
     {statement && <div className="financials-filters"><input aria-label="Filter line items" placeholder="Find a line item" value={lineFilter} onChange={(event) => setLineFilter(event.target.value)} /><label><input type="checkbox" checked={availableOnly} onChange={(event) => setAvailableOnly(event.target.checked)} /> Available rows only</label></div>}
     {statement && periodKind === "annual_ttm" && <p className="financials-note">{statement.statement === "balance" ? "The latest balance column is an as-of snapshot; balances are never added over time." : "TTM spans four contiguous quarters. EPS and weighted-average shares use only directly filed annual values matching that exact window; otherwise they are unavailable."}{!statement.periods.some((period) => period.kind === "ttm") && " The source did not supply a latest trailing column. Any available annual values are shown below."}</p>}
     {exportNote && <p role="status" className="financials-note">{exportNote}</p>}
-    {statement && <StatementTable statement={statement} periodKind={periodKind} scale={scale} lineFilter={lineFilter} availableOnly={availableOnly} open={open} />}
+    {statement && <StatementTable statement={statement} periodKind={periodKind} scale={scale} lineFilter={lineFilter} availableOnly={availableOnly} open={open} resolve={resolve} />}
     {statement && <details className="financials-calculations" open><summary>Calculated metrics and formulas</summary>
       <label><input type="checkbox" checked={allCalculations} onChange={(event) => setAllCalculations(event.target.checked)} /> Show all calculations</label>
       {!calculations.length ? <p className="financials-note">Calculated metrics are unavailable without the required source inputs.</p> : <div className="financials-metrics">{calculations.map((calculation) => <article key={calculation.evidence_id}>
         <span>{calculation.label}</span><small>{calculation.period_label}</small><small>{calculation.start ? `${calculation.start} to ` : "As of "}{calculation.end}</small>
         <button type="button" onClick={() => open(calculation.evidence_id)} aria-label={`Open ${calculation.label}, ${calculation.period_label} formula`}>{calculationValue(calculation)}</button>
         <code>{calculation.formula}</code>{calculation.note && <small>{calculation.note}</small>}
+        {earningsMeaning(calculation, resolve).text && <details><summary>{earningsMeaning(calculation, resolve).summary ?? "Earnings basis"}</summary><p style={{ whiteSpace: "pre-line" }}>{earningsMeaning(calculation, resolve).text}</p></details>}
       </article>)}</div>}
     </details>}
     {/* The versioned source reader replaces the empty legacy-table placeholder
@@ -132,6 +138,7 @@ function FinancialWorkspace({ data, onOpenEvidence }: FinancialsTabProps & { dat
       </section>)}
     </>}
     {selectedSource && <aside className="financials-source" aria-label="Financial source"><button type="button" onClick={() => setSourceId(null)}>Close source</button><h2>{selectedSource.header}</h2><p>{selectedSource.snippet}</p>
+      {earningsMeaning(selectedSource, resolve).text && <p style={{ whiteSpace: "pre-line" }}>{earningsMeaning(selectedSource, resolve).text}</p>}
       {selectedSource.formula && <code>{selectedSource.formula}</code>}<div>{selectedSource.inputs?.map((input) => <button key={input} type="button" onClick={() => open(input)}>Open input {input}</button>)}</div>
       <p>Exact value: {selectedSource.value ?? "Unavailable"} {selectedSource.unit} · Period ended {selectedSource.period_end}</p>
     </aside>}

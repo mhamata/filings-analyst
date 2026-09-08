@@ -2,6 +2,9 @@
 // filing that supplied it. Pure props so the formatting is unit-tested.
 import type { OverviewOut } from "../../api/models";
 import { deltaText, fmtBillions, fmtEps, fmtPct, fmtPoints } from "../../lib/format";
+import { headlineChangeText, normalizeHeadlineComparison, type HeadlineComparison, type HeadlineMetric } from "./headlineComparison";
+import { HeadlineComparisonDetails } from "./HeadlineComparisonDetails";
+import "./headlineComparison.css";
 
 interface Card {
   key: string;
@@ -10,6 +13,7 @@ interface Card {
   delta: string;
   up: boolean | null;
   provenance: string;
+  comparison?: HeadlineComparison | null;
 }
 
 export function cardsFor(overview: OverviewOut): Card[] {
@@ -23,7 +27,7 @@ export function cardsFor(overview: OverviewOut): Card[] {
   const margin = overview.gross_margin;
   const direction = (value: number | null) => value === null ? null : value >= 0;
   const growth = (value: number | null) => value === null ? "Comparison unavailable" : deltaText(value);
-  return [
+  const cards: Card[] = [
     { key: "revenue", label: "Revenue", value: overview.revenue_b === null ? "Unavailable" : fmtBillions(overview.revenue_b), delta: growth(overview.revenue_yoy), up: direction(overview.revenue_yoy), provenance: source("revenue") },
     { key: "net_income", label: "Net income", value: overview.net_income_b === null ? "Unavailable" : fmtBillions(overview.net_income_b), delta: growth(overview.net_income_yoy), up: direction(overview.net_income_yoy), provenance: source("net_income") },
     { key: "eps", label: "Diluted EPS", value: overview.eps === null ? "Unavailable" : fmtEps(overview.eps), delta: growth(overview.eps_yoy), up: direction(overview.eps_yoy), provenance: source("eps") },
@@ -40,6 +44,18 @@ export function cardsFor(overview: OverviewOut): Card[] {
         : source("gross_margin"),
     },
   ];
+  return cards.map((card) => {
+    if (card.key === "gross_margin") return card;
+    const metric = card.key as HeadlineMetric, raw = overview.metric_comparisons?.[metric];
+    if (raw == null) return card;
+    const comparison = normalizeHeadlineComparison(raw, metric, overview);
+    if (!comparison) return { ...card, delta: "Comparison could not be verified", up: null };
+    const scope = comparison.current?.source ? comparison.current.earnings_scope : null;
+    const label = metric !== "net_income" ? card.label : scope === "parent" ? "Net income attributable to parent"
+      : scope === "consolidated" ? "Consolidated net income" : scope === "common_stockholders" ? "Net income available to common stockholders" : card.label;
+    return { ...card, label, comparison, delta: headlineChangeText(comparison),
+      up: comparison.change_kind === "unavailable" || comparison.change_kind === "zero_base" ? null : direction(comparison.change_ratio) };
+  });
 }
 
 export function MetricCards({ overview }: { overview: OverviewOut }) {
@@ -54,6 +70,7 @@ export function MetricCards({ overview }: { overview: OverviewOut }) {
             {card.up != null && <span className="faint">vs year ago</span>}
           </div>
           <div className="src">{card.provenance}</div>
+          {card.comparison && <HeadlineComparisonDetails comparison={card.comparison} ticker={overview.ticker} />}
         </div>
       ))}
     </div>

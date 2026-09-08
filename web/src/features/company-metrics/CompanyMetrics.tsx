@@ -7,24 +7,28 @@ import { useMetricComparison } from "./useMetricComparison";
 import { useCompanyMetricsState } from "./state";
 import "./company-metrics.css";
 import { StatementCoverageNotice } from "../financials/StatementCoverageNotice";
+import { earningsCitationResolver, earningsMeaning } from "../financials/earningsMeaning";
 
 const peerStatusLabel = { available: "Statements available", unavailable: "Statements unavailable", duplicate: "Same company", unassessed: "Not yet assessed" };
 
 function SourceValue({ point, row, data }: { point: MetricPoint; row: CompanyMetricRow; data: CompanyMetricsOut }) {
   if (point.value === null || point.value === undefined || !point.evidence_id) return <><span>Unavailable</span><small>{point.reason}</small></>;
-  return <button type="button" className="metric-source" title={`Exact value: ${point.value} ${point.unit}`}
+  const meaning = earningsMeaning(point, earningsCitationResolver(data.bundle.citations));
+  return <><button type="button" className="metric-source" title={`Exact value: ${point.value} ${point.unit}`}
     aria-label={`Open ${data.ticker} ${row.label} ${point.period_label ?? ""} source`}
-    onClick={() => openStandaloneEvidence(data.bundle, point.evidence_id!)}>{metricValue(point.value, row.display)}</button>;
+    onClick={() => openStandaloneEvidence(data.bundle, point.evidence_id!)}>{metricValue(point.value, row.display)}</button>
+    {meaning.text && <details><summary>{meaning.summary ?? "Earnings basis"}</summary><p style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{meaning.text}</p></details>}</>;
 }
 
 function MetricRow({ row, data }: { row: CompanyMetricRow; data: CompanyMetricsOut }) {
   const paths = sparkPaths(row.history);
   const change = row.yoy;
+  const changeMeaning = earningsMeaning(change, earningsCitationResolver(data.bundle.citations));
   const delta = change.value === null || change.value === undefined ? "Unavailable" : change.unit === "pp" ? `${change.value > 0 ? "+" : ""}${new Intl.NumberFormat("en-US", { maximumFractionDigits: 4 }).format(change.value)} pp` : `${change.value > 0 ? "+" : ""}${metricValue(change.value, change.unit === "multiple" ? "multiple" : "percent")}`;
   return <tr><th scope="row"><details className="metric-definition"><summary>{row.label}</summary><p>{row.definition}</p></details></th>
     <td><SourceValue point={row.latest} row={row} data={data} /><small>{row.latest.period_label} · {row.latest.unit}</small><small>{metricDates(row.latest)}</small></td>
     <td>{change.evidence_id && change.value !== null && change.value !== undefined ? <button type="button" className="metric-source" aria-label={`Open ${row.label} year-over-year calculation`} onClick={() => openStandaloneEvidence(data.bundle, change.evidence_id!)}>{delta}</button> : <span title={change.reason ?? "Year-ago comparison unavailable"}>Unavailable</span>}
-      <small>{row.prior?.period_end ? `Compared with ${row.prior.period_end}` : change.reason}</small></td>
+      <small>{row.prior?.period_end ? `Compared with ${row.prior.period_end}` : change.reason}</small>{changeMeaning.text && <details><summary>{changeMeaning.summary ?? "Compared earnings basis"}</summary><p style={{ whiteSpace: "pre-line" }}>{changeMeaning.text}</p></details>}</td>
     <td><details className="metric-history"><summary aria-label={`Inspect ${row.label} history`}>{paths.length ? <svg viewBox="0 0 90 34" aria-hidden="true">{paths.map((path, index) => <path key={index} d={path} />)}</svg> : <span>History</span>}</summary>
       <ul>{row.history.map((point, index) => <li key={`${point.period_label}-${index}`}><span>{point.period_label} · {metricDates(point)}</span><SourceValue point={point} row={row} data={data} /></li>)}</ul></details></td>
     <td>{row.median ? <details className="metric-peers"><summary>{row.median.count ? metricValue(row.median.value, row.display) : "No eligible peers"} <small>{row.median.count} peer{row.median.count === 1 ? "" : "s"}</small></summary>

@@ -1,5 +1,6 @@
 import { visibleFinancialPeriods, type FinancialPeriodView, type FinancialStatement, type FinancialsOut } from "./models";
 import { normalizeStatementCoverage, statementCoverageText } from "./statementCoverage";
+import { earningsCitationResolver, earningsMeaning } from "./earningsMeaning";
 
 function csvCell(value: string | number | null | undefined): string {
   if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
@@ -27,9 +28,11 @@ function evidenceGraph(data: FinancialsOut, identifier: string): unknown[] {
 export function financialsCsv(data: FinancialsOut, statement: FinancialStatement, periodKind: FinancialPeriodView): string {
   const coverage = normalizeStatementCoverage(data.statement_coverage, data);
   const coverageNote = coverage ? statementCoverageText(coverage, statement.statement) : data.statement_coverage == null ? "" : "Financial period coverage could not be verified.";
+  const resolve = earningsCitationResolver(data.citations);
   const rows: (string | number | null | undefined)[][] = [[
     "ticker", "company", "statement", "line", "period", "period_start", "period_end", "value", "unit",
     "status", "concept", "filed", "form", "accession", "source_url", "formula", "input_ids", "input_sources", "evidence_id", "source_evidence", "unavailable_reason", "data_mode", "statement_coverage", "coverage_note",
+    "earnings_scope", "earnings_scope_basis", "earnings_context", "earnings_meaning",
   ]];
   for (const line of statement.lines) {
     for (const period of visibleFinancialPeriods(statement, periodKind)) {
@@ -41,7 +44,8 @@ export function financialsCsv(data: FinancialsOut, statement: FinancialStatement
         cell?.inputs.join("; "), cell ? JSON.stringify(cell.derivation_sources) : "",
         cell?.evidence_id, cell ? JSON.stringify(evidenceGraph(data, cell.evidence_id)) : "", line.missing_reasons?.[period.key],
         data.is_synthetic ? "synthetic demo" : "filed facts",
-        data.statement_coverage == null ? "" : JSON.stringify(data.statement_coverage), coverageNote]);
+        data.statement_coverage == null ? "" : JSON.stringify(data.statement_coverage), coverageNote,
+        cell?.earnings_scope, cell?.earnings_scope_basis, cell?.earnings_context == null ? "" : JSON.stringify(cell.earnings_context), cell ? earningsMeaning(cell, resolve).text : ""]);
     }
   }
   return rows.map((row) => row.map(csvCell).join(",")).join("\r\n") + "\r\n";

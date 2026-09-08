@@ -1,4 +1,5 @@
 import type { components } from "../../api/types";
+import { formatMultiple } from "../../lib/format";
 
 export type CompanyMetricsOut = components["schemas"]["CompanyMetricsOut"];
 export type CompanyMetricRow = components["schemas"]["CompanyMetricRow"];
@@ -16,7 +17,7 @@ export function metricValue(value: number | null | undefined, display: MetricDis
   if (value === null || value === undefined || !Number.isFinite(value)) return "Unavailable";
   const number = new Intl.NumberFormat("en-US", { maximumFractionDigits: display === "shares" ? 3 : display === "amount" ? 2 : 6 });
   if (display === "percent") return `${number.format(value * 100)}%`;
-  if (display === "multiple") return `${number.format(value)}×`;
+  if (display === "multiple") return formatMultiple(value);
   if (display === "shares") return number.format(value);
   return `$${number.format(value)}`;
 }

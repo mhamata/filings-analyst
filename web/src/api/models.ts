@@ -53,6 +53,7 @@ export interface MetricProvenance {
 }
 
 export interface OverviewOut {
+  metric_comparisons?: Partial<Record<"revenue" | "net_income" | "eps", import("../features/console/headlineComparison").HeadlineComparison>> | null;
   statement_coverage?: import("../features/financials/statementCoverage").StatementCoverage | null;
   cik?: number | null;
   ticker: string;

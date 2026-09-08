@@ -3,8 +3,10 @@
 // .fact_line), the highlighted span and the binding strip's copy.
 import type { Citation, PresentationCitation, Report } from "../../api/answers";
 import { factsSummary } from "../../lib/report";
+import { formatMultiple } from "../../lib/format";
 import { EXCERPT_UNAVAILABLE } from "../chat/fallbacks";
 import { citationStatementCoverageText } from "../financials/statementCoverage";
+import { earningsMeaning, type EarningsResolver } from "../financials/earningsMeaning";
 
 export const EMPTY_COPY = "Click a [1], [F1] or [D1] chip or a source card to open the cited passage or cell here.";
 export const BINDING_LABEL = "Binding";
@@ -173,6 +175,7 @@ export interface DerivedFigure {
   value: number | null;
   unit: string;
   inputs: string[];
+  display?: "multiple";
 }
 
 export function derivedFigure(citation: Citation): DerivedFigure {
@@ -183,6 +186,7 @@ export function derivedFigure(citation: Citation): DerivedFigure {
     value: value === null || value === undefined ? null : Number(value),
     unit: String(span?.unit ?? citation.unit ?? ""),
     inputs: (span?.inputs ?? citation.inputs ?? []).map(String),
+    ...((span?.display ?? citation.display) === "multiple" ? { display: "multiple" as const } : {}),
   };
 }
 
@@ -204,10 +208,14 @@ export function copyIdentity(card: PresentationCitation): string {
 
 /** What "Copy with citation" puts on the clipboard: the cited words, the
  *  marker and enough identity to find the filing again. */
-export function copyText(citation: Citation, card: PresentationCitation, n: string, context: SupportingSource[] = []): string {
+export function copyText(citation: Citation, card: PresentationCitation, n: string, context: SupportingSource[] = [], resolve?: EarningsResolver): string {
   const quote = snippetText(citation) || EXCERPT_UNAVAILABLE;
   const coverage = citationStatementCoverageText(citation);
-  const copied = `“${quote}” [${n}] ${copyIdentity(card)}${card.url ? `\n${card.url}` : ""}${coverage ? `\n\n${coverage}` : ""}`;
+  const meaning = earningsMeaning(citation, resolve).text;
+  const figure = derivedFigure(citation);
+  const multiple = figure.unit === "ratio" && figure.display === "multiple" && figure.value !== null
+    ? `\nCalculated value: ${formatMultiple(figure.value)} (exact value ${figure.value} ratio).` : "";
+  const copied = `“${quote}” [${n}] ${copyIdentity(card)}${card.url ? `\n${card.url}` : ""}${multiple}${coverage ? `\n\n${coverage}` : ""}${meaning ? `\n\n${meaning}` : ""}`;
   if (!context.length) return copied;
   return [copied, "Supporting context (each source retains its own filing):", ...context.map((entry) => {
     if (!entry.citation) return `${entry.role} [${entry.evidenceId}]: Source unavailable.`;

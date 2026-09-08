@@ -1,4 +1,5 @@
 import { StatementCoverageNotice } from "../financials/StatementCoverageNotice";
+import { earningsMeaning, type EarningsResolver } from "../financials/earningsMeaning";
 // The evidence pane: the cited passage, cell or formula for the citation a
 // chip opened, its binding line, the actions and, for a report, the facts
 // table as a navigator. Words come from the presentation's citation card;
@@ -9,6 +10,7 @@ import type { Citation, Presentation, PresentationCitation } from "../../api/ans
 import { formPillClass } from "../../lib/format";
 import { isTypingTarget } from "../../lib/hotkeys";
 import { evidenceCitation, formatValue } from "../../lib/report";
+import { formatMultiple } from "../../lib/format";
 import { useChatStore, type AssistantMessage, type ChatMessage, type EvidenceRef } from "../../state/chat";
 import { useEvidenceStore } from "../../state/evidence";
 import { openDocument } from "../documents/state";
@@ -147,7 +149,8 @@ function FactExcerpt({ citation, card }: { citation: Citation; card: Presentatio
  *  open their own cells in this pane. */
 function DerivedExcerpt({ citation, answerId }: { citation: Citation; answerId: string }) {
   const figure = derivedFigure(citation);
-  const result = figure.value === null ? snippetText(citation) : formatValue(figure.value, figure.unit);
+  const result = figure.value === null ? snippetText(citation) : figure.unit === "ratio" && figure.display === "multiple"
+    ? formatMultiple(figure.value) : formatValue(figure.value, figure.unit);
   return (
     <>
       <p><code>{figure.formula ? `${figure.formula} = ${result}` : result}</code></p>
@@ -176,7 +179,8 @@ function Binding({ kind, n, citation, card, answerId }: { kind: EvidenceKind; n:
   let body: React.ReactNode;
   if (kind === "derived") {
     const figure = derivedFigure(citation);
-    const result = figure.value === null ? snippetText(citation) : formatValue(figure.value, figure.unit);
+    const result = figure.value === null ? snippetText(citation) : figure.unit === "ratio" && figure.display === "multiple"
+      ? formatMultiple(figure.value) : formatValue(figure.value, figure.unit);
     body = (
       <>
         {figure.formula && <><code>{figure.formula}</code> = </>}<code>{result}</code>
@@ -210,7 +214,7 @@ function Binding({ kind, n, citation, card, answerId }: { kind: EvidenceKind; n:
   );
 }
 
-function Actions({ n, citation, card, context }: { n: string; citation: Citation; card: PresentationCitation; context: SupportingSource[] }) {
+function Actions({ n, citation, card, context, resolve }: { n: string; citation: Citation; card: PresentationCitation; context: SupportingSource[]; resolve: EarningsResolver }) {
   const [note, setNote] = useState<string | null>(null);
   const sourceUrl = safeSourceUrl(card.url);
   const documentTarget = documentTargetForCitation(citation);
@@ -218,7 +222,7 @@ function Actions({ n, citation, card, context }: { n: string; citation: Citation
     try {
       const clipboard = navigator.clipboard;
       if (!clipboard || typeof clipboard.writeText !== "function") throw new Error("clipboard unavailable");
-      await clipboard.writeText(copyText(citation, card, n, context));
+      await clipboard.writeText(copyText(citation, card, n, context, resolve));
       setNote(COPIED_NOTE);
     } catch {
       setNote(COPY_UNAVAILABLE_NOTE);
@@ -285,8 +289,14 @@ export function EvidencePane() {
   const answerId = selection?.message.id ?? standalone!.id;
   const kind = evidenceKind(citation, card);
   const result = selection?.message.result ?? null;
-  const resolveSource = (id: string) => standalone?.citations.find((entry) => String(entry.n) === id) ?? (result ? evidenceCitation(result, id) : null);
+  const resolveSource = (id: string) => {
+    const matches = (standalone?.citations ?? result?.citations ?? []).filter((entry) => String(entry.n) === id);
+    // An ambiguous identifier cannot authorize a formula's meaning or pin.
+    if (matches.length > 1) return null;
+    return standalone ? matches[0] ?? null : result ? evidenceCitation(result, id) : null;
+  };
   const context = supportingSources(citation, resolveSource);
+  const meaning = earningsMeaning(citation, resolveSource);
   const report = result?.report ?? null;
   const factsTitle = report ? navigatorSummary(report, presentation.report?.facts_summary) : null;
   const pinSource = () => {
@@ -300,6 +310,7 @@ export function EvidencePane() {
       {standalone && <p className="notice">{standalone.title}{standalone.is_synthetic ? " · Synthetic demo data" : " · Filing sources"}</p>}
       <Head n={n} citation={citation} card={card} />
       <Excerpt kind={kind} citation={citation} card={card} answerId={answerId} />
+      {meaning.text && <section aria-label="Earnings attribution and ratio basis" className="source-note"><p style={{ whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{meaning.text}</p></section>}
       <StatementCoverageNotice value={citation.evidence_span?.statement_coverage} ticker={citation.ticker} cik={citation.cik} saved />
       <Binding kind={kind} n={n} citation={citation} card={card} answerId={answerId} />
       {context.length > 0 && <section aria-label="Supporting source context"><h3>Period, unit and definition sources</h3>
@@ -308,7 +319,7 @@ export function EvidencePane() {
           ? <><CitationChip marker={entry.evidenceId} target={entry.evidenceId} answerId={answerId} /> {entry.citation.form} · filed {entry.citation.filed_date ?? "date unavailable"}
             {entry.citation.evidence_span?.kind === "raw_filing_source" ? " · Original filing metadata" : " · Filing passage"}</>
           : "Source unavailable"}</li>)}</ul></section>}
-      <Actions n={n} citation={citation} card={card} context={context} />
+      <Actions n={n} citation={citation} card={card} context={context} resolve={resolveSource} />
       <div className="eacts"><button type="button" onClick={pinSource}>Save source</button><button type="button" onClick={() => { if (citation.ticker) useAppStore.getState().setTicker(citation.ticker); useChatStore.getState().setEtab("research"); }}>Notes & pins</button></div>
       {pinNotice && <p role="status" className="source-note">{pinNotice}</p>}
       {report && factsTitle && (

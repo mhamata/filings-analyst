@@ -7,6 +7,7 @@ import { savedPinEvidence } from "./pinNavigation";
 import { SavedReport } from "./SavedReport";
 import { pinReferenceText } from "./export";
 import { EconomicAttachment } from "./EconomicAttachment";
+import { earningsCitationResolver } from "../financials/earningsMeaning";
 
 export const INVESTIGATION_STANCES: Record<InvestigationStance, string> = {
   supports: "Supporting", challenges: "Opposing", context: "Context",
@@ -41,6 +42,7 @@ export function InvestigationAttachment({ attachment, onChange, onRemove }: {
   const synthetic = pin ? pin.bundle.is_synthetic : answer ? answer.isSynthetic : economic!.provenance.is_synthetic;
   const source = pin?.bundle.citations.find((citation) => String(citation.n) === pin.rootId);
   const evidence = pin ? savedPinEvidence(pin) : null;
+  const resolve = earningsCitationResolver(pin?.bundle.citations ?? answer?.references.map((entry) => entry.citation) ?? []);
   const openPin = () => {
     if (!pin || !evidence) return;
     try { openStandaloneEvidence(evidence, pin.rootId); }
@@ -61,7 +63,7 @@ export function InvestigationAttachment({ attachment, onChange, onRemove }: {
     <details className="investigation-snapshot"><summary>Read complete attached snapshot</summary>
       {economic && <EconomicAttachment economic={economic} />}
       {source && <p className="investigation-date">{[source.form, source.accession, source.period_label ?? source.period_end ?? source.period].filter(Boolean).join(" · ")}</p>}
-      {pin && pin.bundle.citations.map((citation, index) => <pre key={`${citation.n}-${index}`}>{pinReferenceText(citation, pin.ticker)}</pre>)}
+      {pin && pin.bundle.citations.map((citation, index) => <pre key={`${citation.n}-${index}`}>{pinReferenceText(citation, pin.ticker, resolve)}</pre>)}
       {answer && <>
         <p>{answer.trustLine}</p>
         {answer.requestTicker !== answer.ticker && <p>Originally asked with {answer.requestTicker} selected; this answer identifies {answer.ticker}.</p>}
@@ -73,7 +75,7 @@ export function InvestigationAttachment({ attachment, onChange, onRemove }: {
         {!answer.references.length && <p>No source references were supplied for this answer.</p>}
         {answer.references.map((entry, index) => {
           const id = String(entry.citation.n), bundle = savedAnswerEvidence(answer, id);
-          return <div key={`${id}-${index}`}><pre>{referenceText(entry)}</pre>{bundle
+          return <div key={`${id}-${index}`}><pre>{referenceText(entry, resolve)}</pre>{bundle
             ? <button type="button" onClick={() => {
               try { openStandaloneEvidence(bundle, id); }
               catch { setNotice("The source view could not open. The attached answer remains readable here."); }

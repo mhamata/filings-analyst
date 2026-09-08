@@ -214,8 +214,8 @@ describe("report values", () => {
     expect(changeText(null)).toEqual({ text: "—", direction: "flat" });
   });
 
-  it("reads a peer multiple as 1.74x and a ratio as a percent", () => {
-    expect(peerValueText({ ticker: "AAPL", company: "Apple", period_label: "Q3 2026", value: 1.7389, unit: "ratio", display: "multiple", evidence_id: "D3" })).toBe("1.74x");
+  it("preserves peer multiple precision and reads a ratio as a percent", () => {
+    expect(peerValueText({ ticker: "AAPL", company: "Apple", period_label: "Q3 2026", value: 1.7389, unit: "ratio", display: "multiple", evidence_id: "D3" })).toBe("1.7389×");
     expect(peerValueText({ ticker: "AAPL", company: "Apple", period_label: "Q3 2026", value: 0.465, unit: "ratio", display: "percent", evidence_id: "D4" })).toBe("46.5%");
   });
 });
@@ -421,7 +421,7 @@ describe("report card", () => {
     const peer = document.querySelector("table.peer") as HTMLElement;
     const headers = within(peer).getAllByRole("columnheader").map((cell) => cell.textContent);
     expect(headers).toEqual(["Measure", "AAPLQ3 2026", "MSFTQ4 2026"]);
-    expect(screen.getByText("1.74x")).toBeInTheDocument();
+    expect(screen.getByText("1.7389×")).toBeInTheDocument();
     expect(screen.getByText("69.0%")).toBeInTheDocument();
     const conversion = screen.getByText("cash conversion").closest("tr") as HTMLElement;
     expect(within(conversion).getByText("—")).toHaveClass("flat");

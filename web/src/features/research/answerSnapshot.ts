@@ -7,6 +7,7 @@ import { safeSourceUrl } from "../documents/SourceLink";
 import { normalizeCitation } from "./citations";
 import { savedReportText, validReportPresentation, validSavedReport } from "./reportSnapshot";
 import { citationStatementCoverageText } from "../financials/statementCoverage";
+import { earningsCitationResolver, earningsMeaning, type EarningsResolver } from "../financials/earningsMeaning";
 
 /** Answers have several independent source roots. They remain distinct from
  * single-source pins, and keep ambiguous or unavailable records explicitly. */
@@ -96,7 +97,7 @@ export function snapshotAnswer(message: AssistantMessage): SavedAnswer | null {
     references });
 }
 
-export function referenceText({ citation: raw, note }: PrintReference): string {
+export function referenceText({ citation: raw, note }: PrintReference, resolve?: EarningsResolver): string {
   const citation = normalizeCitation(raw);
   const lines = [`[${String(raw.n)}] ${citation?.header ?? citation?.metric ?? "Source details unavailable"}`];
   if (note) lines.push(note);
@@ -107,6 +108,11 @@ export function referenceText({ citation: raw, note }: PrintReference): string {
   lines.push(`Period: ${start ? `${start} to ` : ""}${end ?? "Unavailable"}${citation.filed_date ? ` · Filed ${citation.filed_date}` : ""}`);
   const coverage = citationStatementCoverageText(citation);
   if (coverage) lines.push(coverage);
+  const meaning = earningsMeaning(raw, resolve);
+  if (meaning.text) lines.push(meaning.text);
+  for (const [origin, record] of [["Citation", raw], ["Source span", raw.evidence_span]] as const) {
+    for (const field of ["earnings_scope", "earnings_scope_basis", "earnings_context"]) if (record?.[field] != null) lines.push(`${origin} recorded ${field}: ${JSON.stringify(record[field])}`);
+  }
   const conflict = conflictingCitationFields(raw);
   if (conflict) lines.push(`Source fields conflict; no resolved value chosen. Original fields: ${JSON.stringify(conflict)}`);
   else if (citation.value != null) lines.push(`Exact value: ${citation.value} ${citation.unit ?? ""}`);
@@ -126,10 +132,11 @@ export function referenceText({ citation: raw, note }: PrintReference): string {
 }
 
 export function answerText(answer: SavedAnswer): string {
+  const resolve = earningsCitationResolver(answer.references.map((entry) => entry.citation));
   return [answer.isSynthetic ? "SYNTHETIC DEMO ANSWER" : "ANSWER SNAPSHOT", `Saved under: ${answer.ticker} · Original company context: ${answer.requestTicker}${answer.tickers.length ? ` · Answer companies: ${answer.tickers.join(", ")}` : ""}`,
     `Answer: ${answer.answerId}${answer.queryId !== null ? ` · Query: ${answer.queryId}` : ""} · Route: ${answer.route}`, answer.trustLine, `Question: ${answer.question}`, answer.sourceScope ? `Selected filing scope: ${answer.sourceScope}` : "",
     "", answer.text, ...answer.limitations, ...(answer.report ? ["", savedReportText(answer.report, answer.reportPresentation)] : []), "", answer.isSynthetic ? "Synthetic demo references" : "Source references",
-    answer.references.length ? answer.references.map(referenceText).join("\n\n") : "No source references were supplied for this answer."].filter((line) => line !== null).join("\n");
+    answer.references.length ? answer.references.map((entry) => referenceText(entry, resolve)).join("\n\n") : "No source references were supplied for this answer."].filter((line) => line !== null).join("\n");
 }
 
 /** Only a unique, complete graph can open as evidence. Conflicting records

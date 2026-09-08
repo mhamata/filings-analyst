@@ -1,0 +1,9 @@
+.headline-comparison { margin-top: 8px; overflow-wrap: anywhere; }
+/* Source dates and formulas need the full pane when a comparison is opened. */
+.cards > .stat:has(> .headline-comparison[open]) { grid-column: 1 / -1; }
+.headline-comparison summary { cursor: pointer; font-size: 12px; }
+.headline-comparison p { margin: 6px 0; font-size: 12px; line-height: 1.5; }
+.headline-comparison section { margin-top: 12px; }
+.headline-comparison ul { padding-left: 18px; }
+.headline-comparison li + li { margin-top: 10px; }
+.headline-comparison button { white-space: normal; text-align: left; }

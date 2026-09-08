@@ -19,7 +19,7 @@ describe("separate financial and narrative coverage", () => {
     spies.series.mockReturnValue({ data: undefined });
     render(<Console />);
     expect(spies.overview).toHaveBeenCalledWith("AAPL", true);
-    expect(screen.getByText("$109.4B")).toBeInTheDocument();
+    expect(screen.getByText("$109.417B")).toBeInTheDocument();
     expect(screen.getByText(/has no indexed filing passages yet/)).toBeInTheDocument();
     expect(screen.queryByText(/not in the facts store/)).toBeNull();
   });

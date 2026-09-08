@@ -1,5 +1,6 @@
 import type { Citation } from "../../api/answers";
 import type { StatementCoverage } from "./statementCoverage";
+import type { EarningsMetadata } from "./earningsMeaning";
 
 export type StatementKind = "income" | "balance" | "cash_flow";
 export type FinancialPeriodKind = "quarter" | "annual" | "ttm";
@@ -10,7 +11,7 @@ export interface FinancialPeriod {
   key: string; kind: FinancialPeriodKind; end: string; start: string | null; label: string;
 }
 
-export interface FinancialSource {
+export interface FinancialSource extends EarningsMetadata {
   concept: string | null; value: number; start: string; end: string;
   form: string | null; filed: string | null; accession: string | null; primary_doc: string | null;
 }
@@ -32,7 +33,7 @@ export interface FinancialStatement {
   periods: FinancialPeriod[]; lines: FinancialLine[]; flags: Record<string, unknown[]>;
 }
 
-export interface FinancialCalculation {
+export interface FinancialCalculation extends EarningsMetadata {
   evidence_id: string; key: string; label: string; kind: string; value: number; unit: string;
   formula: string; op: string; inputs: string[]; period_key: string; end: string;
   start: string | null; period_label: string; line: string | null; note: string | null; display: string;

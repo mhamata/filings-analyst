@@ -3,6 +3,7 @@ import { answerText } from "./answerSnapshot";
 import { pinReferenceText } from "./export";
 import { economicSnapshotText } from "./economicSnapshotText";
 import { calendarPreparationText } from "./calendarPreparation";
+import { earningsCitationResolver } from "../financials/earningsMeaning";
 
 type InvestigationRecord = InvestigationDraft | InvestigationVersion;
 export type InvestigationSaveState = "saved" | "unsaved" | "unconfirmed";
@@ -23,8 +24,9 @@ function attachmentText(attachment: InvestigationAttachment, index: number): str
   const snapshot = attachment.snapshot;
   // Economic publishers keep their own source class and capture provenance.
   const synthetic = snapshot.kind === "pin" ? snapshot.pin.bundle.is_synthetic : snapshot.kind === "economic" ? snapshot.economic.provenance.is_synthetic : snapshot.answer.isSynthetic;
+  const resolve = earningsCitationResolver(snapshot.kind === "pin" ? snapshot.pin.bundle.citations : []);
   const details = snapshot.kind === "pin"
-    ? snapshot.pin.bundle.citations.map((citation) => pinReferenceText(citation, snapshot.pin.ticker)).join("\n\n")
+    ? snapshot.pin.bundle.citations.map((citation) => pinReferenceText(citation, snapshot.pin.ticker, resolve)).join("\n\n")
     : snapshot.kind === "economic" ? economicSnapshotText(snapshot.economic) : answerText(snapshot.answer);
   return [
     `### ${index + 1}. ${STANCE[attachment.stance]} · ${snapshot.kind === "pin" ? "Evidence snapshot" : snapshot.kind === "economic" ? "Economic release snapshot" : "Answer snapshot"}`,
