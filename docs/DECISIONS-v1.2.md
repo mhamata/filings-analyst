@@ -528,3 +528,32 @@ and the `/_stcore/health` check are gone from the runtime image.
 4. “Cached forever” applies only to integrity-checked immutable SEC source
    bytes. Derived answers have bounded TTL/size, and raw query/checkpoint
    content has an operator-run retention lifecycle.
+
+## September 7, 2026 — bounded operating-metric source context
+
+The company disclosure workspace may normalize reviewed issuer narrative shapes
+when the literal value, company, source, reporting basis, dates, currency, scale
+and definition have separately inspectable owners. This workspace capability does
+not change the filing-answer pipeline's structured-number verification contract.
+
+Microsoft Cloud revenue, Azure and other cloud services reported growth, and
+commercial remaining performance obligations use distinct metric keys. Quarterly
+revenue, annual revenue, quarterly/annual reported YoY and instant balances remain
+separate. Source-provided values retain their printed resolution; an issuer's
+rounded amount does not become exact underlying economic precision. An undated
+release backlog headline cannot borrow the annual filing's observation date.
+
+Each period, unit and definition reference retains its own original document.
+Contemporaneous annual definitions can support a release only with explicit
+attribution. Indexed passages retain original chunk offsets and hashes; cached
+inline XML units, dimensions and dates remain original-source metadata with
+separate offsets and hashes. They are never labelled as invented indexed text.
+Changed or incomplete definitions leave the original wording available while
+withholding the affected normalized value. Earlier filing versions are preserved.
+
+History, evidence navigation, saved pins, copied citations and exports retain the
+source graph. A supporting-source CSV row identifies its own filing; optional new
+fields are appended after established columns. Research memos preserve saved
+periods, source locations, precision, dates and unresolved save states. Unknown
+metadata remains unknown. Implementation and acceptance limits are recorded in
+the twenty-seventh checkpoint of `HANDOFF-full-workspace.md`.

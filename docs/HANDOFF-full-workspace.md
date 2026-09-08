@@ -2593,3 +2593,121 @@ The separate local validation server on `127.0.0.1:8534` serves this integrated
 checkpoint; the pre-existing `:8533` process was not restarted. No provider
 purchase, new ingestion, model call, external notification or deployment ran.
 Pre-existing `docs/handoff-full/` and `tmp/` remain untouched by product commits.
+
+### Twenty-seventh continuation checkpoint — September 7, 2026
+
+**Implemented and verified locally; not deployed.** This continuation read the
+new user goal attachment and continued the standing mandate. The client outcome
+is to inspect Microsoft's reported Cloud revenue, Azure growth and commercial
+backlog without confusing quarters, fiscal years, units, or observation dates,
+then preserve the supporting context through history, source inspection, pins,
+copying and exports. The parallel workflow audit also reproduced and repaired
+period/source metadata loss in existing research memos.
+
+Implementation commits are `e38b259` (Microsoft source extraction and validation),
+`742832c` (research memo preservation), and `5a06a4f` (connected interface).
+
+- `disclosure_msft.py` and `disclosure_msft_source.py` inspect bounded existing
+  indexed passages and integrity-checked cached originals. The query allows at
+  most 18 selected annual/earnings versions, one unique primary or EX-99 owner,
+  32 matching passages plus neighbors, 20,000 characters per passage and 12 MB
+  per cached original. No source fetch or ingestion is added.
+- The response deliberately extends narrative observations with explicit
+  quarterly/annual revenue and instant-balance bases, source-owned period ends,
+  currency, scale, printed resolution and separately cited period/unit/definition
+  owners. Meta's new optional fields remain null or empty; its source meaning is
+  unchanged. Printed tokens bind to normalized values and their resolution.
+- Indexed offsets retain original chunk content and hashes. Original inline
+  unit/context/value metadata retains cached-document offsets and its own hash,
+  element ID and filing identity; it never impersonates an indexed passage.
+  Duplicate/conflicting raw identities, dimensions, dates, source clauses and
+  qualification changes withhold normalization. Definitions belong to their
+  contemporaneous annual document even when supporting a release observation.
+- History separates revenue, reported growth and dated balances. Its exported
+  source rows carry each supporting source's own filing identity. New CSV fields
+  are appended after existing columns. The evidence pane opens context references
+  independently, copies them with their original attribution, and retains the
+  complete reference graph in saved pins. Raw metadata has an inspectable extract
+  and original-source link without a false indexed-reader location.
+- Research memos now retain period labels, starts/ends/bases, source versions,
+  filing/snapshot dates, document/chunk identities, offsets/hashes, native printed
+  resolution, distinct selected/full texts, and nested source inputs. Missing
+  dates remain unknown. Successful note-save times and unsaved/conflict/unconfirmed
+  states survive export. Existing safe text/link handling remains covered.
+
+**Actual source acceptance.** A fresh route execution used one repeatable-read,
+read-only database transaction, with a five-second statement timeout and rollback.
+It read 118 original rows across the 17 currently selected versions and returned
+8 narrative observations: 6 available and 2 unavailable. Independent inspection
+of the original source bytes establishes the following bounded result:
+
+| Observation | Original period | Result |
+|---|---|---|
+| Microsoft Cloud revenue | Quarter ended June 30, 2026 | $59.3 billion; USD resolution 100 million |
+| Azure and other cloud services revenue growth | Quarter ended June 30, 2026 | 43% reported YoY; one percentage-point resolution |
+| Microsoft Cloud revenue | Fiscal year 2026 | $214.4 billion; USD resolution 100 million |
+| Azure and other cloud services revenue growth | Fiscal year 2026 | 41% reported YoY; one percentage-point resolution |
+| Commercial remaining performance obligation | As of June 30, 2026 | $678 billion; USD resolution 1 billion |
+| Exhibit commercial backlog headline | Observation date not established | Printed $678 billion remains readable; normalized amount unavailable |
+| Microsoft Cloud revenue | Fiscal year 2025 | $168.9 billion with its own identical reviewed definition and USD context |
+| Microsoft Cloud revenue | Fiscal year 2024 | Printed $137.4 billion retained; normalization unavailable because the contemporaneous definition differs |
+
+The FY2024 version is not overwritten by a later $137.7 billion comparative.
+That preservation does not establish a complete historical series or unchanged
+business scope. Cloud revenue, Intelligent Cloud segment revenue, Azure growth,
+commercial backlog and total-company backlog remain distinct measures.
+
+The refreshed actual API response, query rows, and validation are in
+`/tmp/goal-stage27-live-msft-20260907/`. Production CSV, copy, pin and memo helpers
+were replayed over all eight observations: 55 source records remain unchanged,
+all eight complete saved graphs survive, and CSV rows preserve their individual
+source owners. `serializer-validation.json` records the checks. The independent
+report and original-byte/replay hashes are in
+`/tmp/msft-stage27-acceptance/ACCEPTANCE.md` and
+`final-acceptance-manifest.json`. All 49 independent adversarial probes pass:
+26 parser, five raw-source ambiguity, seven response-model and eleven UI cases.
+Exact current-source fixtures are checked in, including losslessly compressed
+original annual/release HTML; browser interface fixtures are explicitly synthetic.
+
+**Verification.** The final backend suite passes 4,697 tests, with one optional
+corpus-anchor check skipped. All 1,183 UI tests and all 72 browser scenarios pass;
+51 targeted history/UI tests also pass after the final clarification of the
+unverified-history copy. Build/types, compilation, 165 golden IDs and dependency
+consistency pass. No new database integration-write acceptance is claimed.
+Browser scenarios cover wide/phone selection, period groups, source navigation,
+save/reload/reopen, raw source distinction, full-history CSV and memo export with
+zero answer calls. Screenshots are
+`/tmp/microsoft-disclosures-{wide,raw-phone,history-phone}-20260907.png`.
+The actual local interface separately verified all current figures, the undated
+exhibit limitation, annual definition navigation into the original document,
+and FY2025/FY2024 history treatment. Questions remained 0/40.
+
+The final local image `filings-analyst:source-notices-msft-qa-20260907`, ID
+`sha256:d6880c1eed9e4fb5a205c43044e1bf9f17ffec06e3f07d86eb8717151a4fa62d`,
+passes 22 offline package replay entries, preserving the prior 20 cases and adding
+both the fixed six-observation Microsoft replay and the eight-observation selected
+history replay. All 49 checked source/lock files and all five built assets match
+the workspace. Inputs/root are read-only and networking is disabled. The final
+runtime replay took 31.558 seconds; artifacts are in
+`/tmp/source-notices-msft-linux-qa-20260907/`. Final app asset is
+`index-C5-fMD70.js`; stylesheet is `index-DU91WkNG.css`. A temporary package
+expectation was updated to require null/empty new Meta fields while preserving
+exact equality of all pre-existing source values and citations.
+
+**Next planned work.** The bounded audit in
+`/tmp/goal-stage27-next-workflow-audit.md` ranks a versioned, searchable personal
+investigation record as the next substantial workflow: two investigations for
+one company, complete linked evidence/answer snapshots, separate supporting and
+opposing user classifications, immutable dated updates, and cross-company search.
+Acceptance should prove that V1 remains inspectable after V2, missing/conflicting
+storage stays visible, and exports preserve the exact selected version. This is
+prospective work, not implemented history or professional collaboration.
+Continue remaining source/calendar coverage, durable investigations, monitoring,
+permissions/review, representative-client outcomes and dated competitive evaluation
+under the full mandate. No superiority or complete-goal claim is established.
+
+Local validation server `127.0.0.1:8535` serves the current API/build (owned process
+2727; execution session 33568). Earlier `:8533` and `:8534` servers were not
+restarted. The browser handoff is on Microsoft history. No provider purchase,
+new ingestion, paid model call, external notification or deployment ran.
+Pre-existing `docs/handoff-full/` and `tmp/` remain outside product commits.
