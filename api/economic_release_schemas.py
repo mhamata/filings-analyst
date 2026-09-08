@@ -6,6 +6,7 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, Field, FiniteFloat, model_validator
 
 from api.runtime import Availability
+from api.economic_source_status import EconomicSourcePreservation
 
 ReleaseFamily = Literal["gdp", "personal_income", "cpi", "ppi", "jobless_claims", "employment", "retail_sales", "fomc", "housing_starts", "durable_goods", "michigan_sentiment"]
 EstimateStage = Literal["advance", "second", "third", "monthly_release", "weekly_release", "policy_decision", "preliminary", "final", "other"]
@@ -135,9 +136,14 @@ class EconomicRelease(BaseModel):
     source_updated_at: str | None = None
     source_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     notes: list[str] = Field(default_factory=list)
+    # References describe retained source inputs, separate from file availability
+    # in a client's browser and from the financial reading's source status.
+    original_sources: EconomicSourcePreservation | None = None
 
     @model_validator(mode="after")
     def preserve_publication_and_period_basis(self):
+        if self.original_sources is not None:
+            self.original_sources.validate_release(self)
         # Unknown publication is an explicit source limitation. Never invent
         # midnight or borrow a scheduled future clock to make a timestamp.
         if self.retrieved_at.utcoffset() is None:

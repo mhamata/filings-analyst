@@ -6,6 +6,7 @@ from api.runtime import Availability
 from api.services.calendar_cache import cached_calendar_read
 from api.services.economic_ppi_pdf import EXCLUSION, parse_ppi_pdf
 from api.services.economic_ppi_pdf_reader import PPI_PDF_URL, read_ppi_pdf
+from api.services.economic_source_retention import retain_original_sources
 
 EXPECTED = {
     "ppi_final_demand_mom": ("Final demand", "mom", "seasonally_adjusted"),
@@ -36,6 +37,7 @@ def ppi_releases() -> EconomicReleasesOut:
                 or any(reading.value is None or reading.unit != "percent" or not reading.source_excerpt
                        or reading.change_basis == "mom" and reading.prior_period is None for reading in release.readings)):
             raise ValueError("The PPI parser did not preserve its exact series and source identity.")
+        release = retain_original_sources(release, document, media_type="pdf", parser_id="economic-ppi-pdf-v1")
         records, notes = [release], []
     except Exception:
         records, notes = [], ["The official PPI PDF was unavailable or its publication, reference month, exact aggregates and source qualifications could not be verified. No older release or alternate source was substituted."]

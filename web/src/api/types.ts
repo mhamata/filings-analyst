@@ -259,6 +259,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar/economic/sources/{capture_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retained Economic Source */
+        get: operations["retained_economic_source_api_calendar_economic_sources__capture_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/economic/sources/{capture_id}/original": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Economic Source */
+        get: operations["download_economic_source_api_calendar_economic_sources__capture_id__original_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendar/economic/mentions": {
         parameters: {
             query?: never;
@@ -2180,6 +2214,7 @@ export interface components {
             source_sha256?: string | null;
             /** Notes */
             notes?: string[];
+            original_sources?: components["schemas"]["EconomicSourcePreservation"] | null;
         };
         /** EconomicReleasesOut */
         EconomicReleasesOut: {
@@ -2213,6 +2248,96 @@ export interface components {
             more_available: boolean;
             /** Notes */
             notes?: string[];
+        };
+        /** EconomicSourceCapture */
+        EconomicSourceCapture: {
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /** Capture Id */
+            capture_id: string;
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "gdp" | "personal_income" | "cpi" | "ppi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods" | "michigan_sentiment";
+            /** Release Id */
+            release_id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "primary" | "comparison";
+            /** Bindings */
+            bindings: string[];
+            /** Source Url */
+            source_url: string;
+            /** Body Sha256 */
+            body_sha256: string;
+            /** Byte Length */
+            byte_length: number;
+            /** Source Content Type */
+            source_content_type?: string | null;
+            /**
+             * Media Type
+             * @enum {string}
+             */
+            media_type: "pdf" | "html" | "feed";
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Source Updated At */
+            source_updated_at?: string | null;
+            /** Parser Id */
+            parser_id: string;
+            /** Parsed Source Sha256 */
+            parsed_source_sha256?: string | null;
+            /** View Sha256 */
+            view_sha256: string;
+        };
+        /** EconomicSourcePreservation */
+        EconomicSourcePreservation: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "retained" | "partial" | "unavailable";
+            /** Required */
+            required: components["schemas"]["EconomicSourceRequirement"][];
+            /**
+             * Captures
+             * @default []
+             */
+            captures: components["schemas"]["EconomicSourceCapture"][];
+            /** Reason */
+            reason?: string | null;
+        };
+        /** EconomicSourceRequirement */
+        EconomicSourceRequirement: {
+            /** Source Url */
+            source_url: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "primary" | "comparison";
+            /** Bindings */
+            bindings: string[];
+        };
+        /** EconomicSourceView */
+        EconomicSourceView: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pdf_pages" | "text";
+            /** Pages */
+            pages: string[];
         };
         /**
          * Enrichment
@@ -3564,6 +3689,11 @@ export interface components {
              */
             more_available: boolean;
         };
+        /** RetainedEconomicSourceOut */
+        RetainedEconomicSourceOut: {
+            capture: components["schemas"]["EconomicSourceCapture"];
+            view: components["schemas"]["EconomicSourceView"];
+        };
         /** RuntimeOut */
         RuntimeOut: {
             /** Mode */
@@ -4374,6 +4504,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EconomicReleasesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retained_economic_source_api_calendar_economic_sources__capture_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                capture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetainedEconomicSourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_economic_source_api_calendar_economic_sources__capture_id__original_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                capture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exact retained original file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
                 };
             };
             /** @description Validation Error */

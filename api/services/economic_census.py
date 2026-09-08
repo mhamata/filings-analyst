@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from api.economic_release_schemas import EconomicRelease, EconomicReleasesOut
 from api.runtime import Availability
 from api.services.calendar_cache import cached_calendar_read
+from api.services.economic_source_retention import retain_original_sources
 
 
 @cached_calendar_read(lambda result: result.availability is Availability.HEALTHY, maxsize=2)
@@ -51,6 +52,7 @@ def census_releases(family: str) -> EconomicReleasesOut:
                 or not release.published_at <= release.retrieved_at <= verified_at
                 or any(reading.value is None or reading.seasonal_adjustment != "seasonally_adjusted" for reading in release.readings)):
             raise ValueError("The Census parser did not preserve its release and series identities.")
+        release = retain_original_sources(release, document, media_type="pdf", parser_id=f"economic-{family.replace('_', '-')}-pdf-v1")
         records, notes = [release], []
     except Exception:
         records, notes = [], ["The official Census PDF was unavailable or its publication, reference month, readings and source qualifications could not be verified within the source limits. No other source was substituted."]

@@ -9,6 +9,7 @@ from api.services import economic_cpi as cpi
 from api.services import economic_claims as claims
 from api.services import economic_employment as employment
 from api.services.calendar_cache import cached_calendar_read
+from api.services.economic_source_retention import retain_original_sources
 
 MAX_RELEASES = 3
 
@@ -29,10 +30,12 @@ def _employment_response(*, releases, source_url: str, from_feed: bool,
 
 def _employment_feed_fallback() -> EconomicReleasesOut:
     try:
-        release = employment.parse_employment_feed(employment.read_employment_feed(), now=datetime.now(timezone.utc))
+        document = employment.read_employment_feed()
+        release = employment.parse_employment_feed(document, now=datetime.now(timezone.utc))
         if (release.family != "employment" or release.publication_basis != "feed_entry"
                 or release.vintage != "feed_snapshot" or release.source_url != employment.EMPLOYMENT_FEED_URL):
             raise ValueError("The feed parser did not preserve its source identity.")
+        release = retain_original_sources(release, document, media_type="feed", parser_id="economic-employment-feed-v1")
     except Exception:
         return _employment_response(releases=[], source_url=employment.EMPLOYMENT_FEED_URL, from_feed=True,
             availability=runtime.Availability.UNAVAILABLE,
@@ -66,6 +69,7 @@ def _employment_live() -> EconomicReleasesOut:
         return _employment_response(releases=[], source_url=reader.EMPLOYMENT_PDF_URL, from_feed=False,
             availability=runtime.Availability.UNAVAILABLE,
             notes=["The retrieved official PDF's release identity, reference month or readings could not be verified. The feed was not substituted for a malformed or conflicting PDF."])
+    release = retain_original_sources(release, document, media_type="pdf", parser_id="economic-employment-pdf-v1")
     return _employment_response(releases=[release], source_url=reader.EMPLOYMENT_PDF_URL, from_feed=False,
         availability=runtime.Availability.HEALTHY, notes=[])
 
@@ -73,7 +77,9 @@ def _employment_live() -> EconomicReleasesOut:
 @cached_calendar_read(lambda result: result.availability is runtime.Availability.HEALTHY, maxsize=1)
 def _claims_live() -> EconomicReleasesOut:
     try:
-        release = claims.parse_claims(claims.read_claims_pdf(), now=datetime.now(timezone.utc))
+        document = claims.read_claims_pdf()
+        release = claims.parse_claims(document, now=datetime.now(timezone.utc))
+        release = retain_original_sources(release, document, media_type="pdf", parser_id="economic-jobless-claims-pdf-v1")
         records, notes = [release], []
     except Exception:
         records, notes = [], ["The official weekly claims PDF was unavailable or its publication, dates, tables and revision arithmetic could not be verified within the source limits."]
@@ -101,10 +107,12 @@ def _cpi_response(*, releases, source_url: str, from_feed: bool,
 
 def _cpi_feed_fallback() -> EconomicReleasesOut:
     try:
-        release = cpi.parse_cpi_feed(cpi.read_cpi_feed(), now=datetime.now(timezone.utc))
+        document = cpi.read_cpi_feed()
+        release = cpi.parse_cpi_feed(document, now=datetime.now(timezone.utc))
         if (release.family != "cpi" or release.publication_basis != "feed_entry"
                 or release.vintage != "feed_snapshot" or release.source_url != cpi.CPI_FEED_URL):
             raise ValueError("The feed parser did not preserve its source identity.")
+        release = retain_original_sources(release, document, media_type="feed", parser_id="economic-cpi-feed-v1")
     except Exception:
         return _cpi_response(releases=[], source_url=cpi.CPI_FEED_URL, from_feed=True,
             availability=runtime.Availability.UNAVAILABLE,
@@ -138,6 +146,7 @@ def _cpi_live() -> EconomicReleasesOut:
         return _cpi_response(releases=[], source_url=reader.CPI_PDF_URL, from_feed=False,
             availability=runtime.Availability.UNAVAILABLE,
             notes=["The retrieved official PDF's release identity, reference month or readings could not be verified. The feed was not substituted for a malformed or conflicting PDF."])
+    release = retain_original_sources(release, document, media_type="pdf", parser_id="economic-cpi-pdf-v1")
     return _cpi_response(releases=[release], source_url=reader.CPI_PDF_URL, from_feed=False,
         availability=runtime.Availability.HEALTHY, notes=[])
 
@@ -156,6 +165,7 @@ def _retail_live() -> EconomicReleasesOut:
                 or release.vintage != "release_snapshot" or release.source_url != reader.RETAIL_PDF_URL
                 or release.reference_period_basis != "reference_month" or release.estimate_stage != "advance"):
             raise ValueError("The Census parser did not preserve its source identity.")
+        release = retain_original_sources(release, document, media_type="pdf", parser_id="economic-retail-sales-pdf-v1")
         records, notes = [release], []
     except Exception:
         records, notes = [], ["The official Census PDF was unavailable or its publication, adjusted tables, headline and revision qualifications could not be verified within the source limits. No other source was substituted."]
@@ -193,6 +203,7 @@ def _release(url: str, family: str, expected_title: str):
     try:
         document = sources.read_bea(url)
         release = sources.parse_release(document, url, family, latest=False, now=datetime.now(timezone.utc), expected_title=expected_title)
+        release = retain_original_sources(release, document, media_type="html", parser_id=f"economic-{family.replace('_', '-')}-html-v1")
         return release, None
     except Exception:
         return None, "A selected release was unavailable, unpublished, or could not be parsed within the source limits."

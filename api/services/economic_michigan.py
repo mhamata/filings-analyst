@@ -251,6 +251,7 @@ def parse_michigan_page(document: MichiganDocument, *, now: datetime | None = No
 
 @cached_calendar_read(lambda result: result.availability is Availability.HEALTHY, maxsize=1)
 def michigan_releases() -> EconomicReleasesOut:
+    from api.services.economic_source_retention import retain_original_sources
     try:
         document = read_michigan_page()
         verified_at = datetime.now(timezone.utc)
@@ -270,6 +271,7 @@ def michigan_releases() -> EconomicReleasesOut:
                        or row.prior_estimate is not None or row.prior_period_unrevised is not None
                        or row.change_from_prior_period is not None or row.seasonal_adjustment != "unspecified" for row in release.readings)):
             raise ValueError("The Michigan parser did not retain the complete page snapshot identity.")
+        release = retain_original_sources(release, document, media_type="html", parser_id="economic-michigan-sentiment-html-v1")
         records, notes = [release], []
     except Exception:
         records, notes = [], ["The official Michigan page was unavailable or its table, periods, changes and qualifications could not be verified within the source limits. No alternate source was substituted."]

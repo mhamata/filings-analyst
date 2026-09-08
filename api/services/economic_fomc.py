@@ -319,6 +319,7 @@ def _compatible_prior(latest: EconomicRelease, prior: EconomicRelease) -> bool:
 
 @cached_calendar_read(lambda result: result.availability is Availability.HEALTHY, maxsize=1)
 def fomc_releases() -> EconomicReleasesOut:
+    from api.services.economic_source_retention import retain_original_sources
     try:
         calendar_document = read_fomc(CALENDAR_URL)
         links = statement_links(calendar_document, now=datetime.now(timezone.utc))
@@ -331,20 +332,27 @@ def fomc_releases() -> EconomicReleasesOut:
             if (release.family != "fomc" or release.source_url != link.url or release.decision_date != link.decision_date
                     or release.is_latest_release != (link == links[0])):
                 raise ValueError("The parsed statement did not preserve its selected source identity.")
-            return release
+            # Keep the verified input beside the parsed reading until any
+            # prior-statement comparison has acquired its own source binding.
+            return release, document
         except Exception:
             return None
     with ThreadPoolExecutor(max_workers=2, thread_name_prefix="fomc-statements") as executor:
-        releases = list(executor.map(resolve, links))
+        resolved = list(executor.map(resolve, links))
+    releases = [value[0] if value is not None else None for value in resolved]
     if releases[0] is None:
         return _response([], ["The latest linked policy statement could not be verified. An older decision was not substituted."], Availability.UNAVAILABLE)
     latest = releases[0]
+    def retain(release, *, comparison_documents=()):
+        document = next(value[1] for value in resolved if value is not None and value[0].source_url == release.source_url)
+        return retain_original_sources(release, document, media_type="html", parser_id="economic-fomc-statement-html-v1",
+                                       comparison_documents=comparison_documents)
     notes = [f"Calendar checked {calendar_document.retrieved_at.isoformat()}; SHA-256: {calendar_document.sha256}."]
     if len(releases) < 2 or releases[1] is None:
-        return _response([latest], [*notes, "The preceding linked statement could not be verified; the prior target range remains unavailable."], Availability.DEGRADED)
+        return _response([retain(latest)], [*notes, "The preceding linked statement could not be verified; the prior target range remains unavailable."], Availability.DEGRADED)
     prior = releases[1]
     if not _compatible_prior(latest, prior):
-        return _response([latest], [*notes,
+        return _response([retain(latest)], [*notes,
             "The latest adopted action and the preceding linked statement's endpoints do not establish a consistent comparison. The latest dated range remains readable; the prior comparison is withheld because an intervening decision or source inconsistency cannot be resolved within these bounded reads."], Availability.DEGRADED)
     comparison = EconomicComparison(value=prior.readings[0].value, upper_value=prior.readings[0].upper_value,
         period_label=f"Decision · {prior.decision_date:%B} {prior.decision_date.day}, {prior.decision_date.year}", estimate_stage="policy_decision",
@@ -353,4 +361,4 @@ def fomc_releases() -> EconomicReleasesOut:
     updated = latest.model_dump()
     updated["readings"][0]["prior_period"] = comparison.model_dump()
     latest = EconomicRelease.model_validate(updated)
-    return _response([latest, prior], notes, Availability.HEALTHY)
+    return _response([retain(latest, comparison_documents=((prior, resolved[1][1]),)), retain(prior)], notes, Availability.HEALTHY)
