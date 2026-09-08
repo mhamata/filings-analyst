@@ -1,4 +1,5 @@
 import type { EconomicComparison, EconomicReading, EconomicRelease, EconomicReleasesOut } from "../economic-releases/models";
+import { validEconomicSourcePreservation } from "./economicSourceModels";
 
 /** An economic publisher owns this evidence. The investigation company owns
  * only the research question; this snapshot must never become a SEC citation. */
@@ -102,6 +103,7 @@ function release(value: unknown): value is EconomicRelease {
     || value.reference_period_basis !== undefined && !oneOf(value.reference_period_basis, ["calendar_interval", "week_ending", "reference_month", "policy_decision"])
     || !Array.isArray(value.readings) || !value.readings.every(reading) || new Set(value.readings.map((item) => item.id)).size !== value.readings.length) return false;
   const item = value as unknown as EconomicRelease;
+  if (!validEconomicSourcePreservation(item.original_sources, item)) return false;
   const precision = item.publication_precision ?? "timestamp", publication = item.publication_basis ?? "official_release";
   const period = item.reference_period_basis ?? "calendar_interval";
   if (precision === "timestamp" && (!item.published_at || item.published_date != null || Date.parse(item.published_at) > Date.parse(item.retrieved_at))) return false;

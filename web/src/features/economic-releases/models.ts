@@ -1,3 +1,5 @@
+import type { EconomicSourcePreservation } from "../research/economicSourceModels";
+
 export type ReleaseFamily = "gdp" | "personal_income" | "cpi" | "ppi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods" | "michigan_sentiment";
 export type ChangeBasis = "annualized_qoq" | "mom" | "yoy" | "weekly_level" | "four_week_average" | "monthly_level" | "monthly_total" | "target_range" | "annualized_monthly_level" | "index_level";
 export interface EconomicComparison {
@@ -28,6 +30,7 @@ export interface EconomicRelease {
   source_url: string; retrieved_at: string; source_updated_at: string | null; notes: string[];
   release_url?: string | null;
   source_sha256?: string | null;
+  original_sources?: EconomicSourcePreservation | null;
 }
 export interface EconomicReleasesOut {
   family: ReleaseFamily; releases: EconomicRelease[]; source: string; source_url: string | null;
