@@ -107,3 +107,23 @@ to 65,536 bytes. This verifies current server access to both SEC hosts, not the
 availability of every historical filing or a completed paid ingestion. The
 receipt is `manual-ingest-live/sec-connectivity.json` beneath the transfer proof
 directory.
+
+### Retained feature evidence and first new live company
+
+After Boeing's company transaction committed, its latest annual report,
+keyword search, exact search-result document/passage and financial statements
+all passed live read-only checks. The readers returned verified full originals
+and the expected company identities. This is a bounded company check while
+the remaining text transfer continues; it does not close final corpus acceptance.
+
+The feature reports, passing test logs, desktop/phone screenshots, deployed
+policy and asset checks, SEC connectivity, SoFi lookup, and Boeing responses
+are retained privately at
+`/Users/zazu/.codex/backups/filings-analyst/20260909-corpus-transfer/manual-company-ingest-proof/`.
+All 26 copied files (3,973,812 bytes) passed a separate SHA-256 reread. The receipt
+hash is `f5d4ae761061735f1d4e6ce10ab77e62cc0402d846a8d8b755b7e77cefc87f56`.
+All 13 backend and 16 interface source fingerprints match their reviewed
+manifests. The earlier interface agent manifest records browser preparation;
+the retained root log supplies the later passing 171-journey browser result.
+No provider key, private research body or database dump is included in this
+feature bundle. Final enabled-state evidence remains outstanding.
