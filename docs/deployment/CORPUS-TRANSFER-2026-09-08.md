@@ -239,3 +239,39 @@ chunks, 838,034 facts and 62 provisional facts. The old writer transaction
 ended before the new phase. The financials phase has its own 12-minute
 no-progress watchdog, approved-code hashes, stopped-worker check and 52 GB
 operating stop threshold. No processing-tier increase was applied.
+
+## Financial copy complete; independent verification in progress
+
+The financials-first phase completed all 501 companies and 12,725,113 facts:
+11,887,079 new and 838,034 reused. Its scope-bound completion receipt is
+`/tmp/filings-corpus-transfer-20260908/financials-first/result.json`. The hosted
+database measured 8,597,053,967 bytes after the phase. Live financial endpoints
+for BA, JPM and IBKR returned cited, nonsynthetic statement responses.
+
+The first read-only reconciliation passed all 22 original hosted public and
+protected-table preservation checks, then stopped before its next SQL query:
+the verifier admitted a literal space after SELECT but rejected a newline.
+Both shared query helpers now accept SQL whitespace after the same initial
+SELECT/WITH keywords; PostgreSQL read-only repeatable-read enforcement is
+unchanged. All 26 focused admission cases passed, and the frozen baseline
+manifests remain unchanged. The original failed run and verifier are retained
+alongside the correction receipt in `postflight/verifier-select-whitespace-correction/`.
+A fresh complete financial verification is running before full prose transfer
+resumes. Counts alone are not being treated as source-value verification.
+
+At 04:34 UTC, the corrected financial verification passed all 29 gates. Both
+read-only snapshots contain exactly 501 financial issuers and 12,725,113 native
+facts; all per-company value/source digests match. There are zero fact-owner
+or alias-owner violations, 501 scoped completion receipts and one final receipt.
+Every original public baseline row and all 15 protected application-table
+baselines are preserved. Intermediate prose counts and maximum IDs also match
+the phase boundary. The additional 18-company prephase snapshot has counts,
+not full row hashes; that limitation remains explicit. The complete proof is
+`postflight/financial-run-20260909T042533Z/report.json`.
+
+All 12 original live financial payloads independently matched their saved
+pre-transfer content after removing only `checked_at` timestamps. BA, JPM and
+IBKR also returned cited nonsynthetic financial statements. The full prose
+transfer is resuming with the same frozen 501-company transfer identity and
+12-minute no-progress watchdog. Manual company starts remain gated until its
+complete source/vector reconciliation passes.
