@@ -69,6 +69,35 @@ Evidence is under `/tmp/filings-corpus-transfer-20260908/`; private backup conte
 must remain outside the repository and must never enter a public source archive.
 No completion claim is made by this preparation record.
 
+### Verified source-cache cutover, September 9
+
+This dated update supersedes the preparation state above. All 67 upload batches
+and the independent destination-wide read passed: **36,234 files and
+26,551,298,598 bytes**, with zero missing, extra or mismatched files. The exact
+manifest SHA-256 is `1d7c5a5f7de771d55a684cb77bc2e7e5e11a28ac9f8f41178d886641e8499020`.
+All 70 complete remote proof files are also retained locally. The destination
+volume had 13,079,101,440 available bytes at the final observation.
+
+Machine `8ee33da7309308` now serves with `CACHE_DIR=/data/edgar` and
+`WATCHER_ENABLED=0`, preserving the existing release-67 image. Seven directed
+live checks passed, including ABT/AMD original documents and exact reader
+responses for all three retained hosted layout conflicts. The old web machine
+`8dd714ce152628` is retained stopped for rollback, with automatic startup off
+and restart policy `no`. Both ingestion workers remain stopped. Neither old
+web cache contained the economic SQLite archive or its sidecars when checked.
+
+The first explicit image update was rejected by the CLI because it duplicated
+the image digest; no machine configuration changed. An environment-only update
+then succeeded, and the exact image and absence of pending ingestion-budget
+settings were verified. Database credentials for subsequent transfer checks are
+retrieved in memory from the active volume-backed machine. No credentials or
+private research were included in source uploads or public receipts.
+
+Evidence: `source-upload/REPORT.md`, `source-upload/completion-summary.json`,
+`cache-cutover/proof.json` and `fly-cache-cutover-complete.json` beneath the
+task evidence directory. This completes the file-copy/cache milestone only;
+financial and full-text database reconciliation remain separate gates.
+
 ## Backup rehearsal
 
 The full hosted public schema was backed up before transfer (417,942,643 bytes,
