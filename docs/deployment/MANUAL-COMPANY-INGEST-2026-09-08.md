@@ -96,3 +96,14 @@ The button is **deployed, with starts temporarily disabled** by
 full-text corpus transfer and reconciliation finish. Enabled-state gate checks
 remain outstanding. No new paid filing ingestion was initiated for acceptance.
 Live receipts are beneath `/tmp/filings-corpus-transfer-20260908/manual-ingest-live/`.
+
+### Direct SEC connectivity
+
+The deployed app server returned HTTP 200 from the SEC ticker directory, Abbott
+submissions JSON and an Abbott filing original on September 9. These direct
+network samples bypassed and did not modify the copied cache, used the configured
+application contact identity, and supplied no model key. Each sample was bounded
+to 65,536 bytes. This verifies current server access to both SEC hosts, not the
+availability of every historical filing or a completed paid ingestion. The
+receipt is `manual-ingest-live/sec-connectivity.json` beneath the transfer proof
+directory.
