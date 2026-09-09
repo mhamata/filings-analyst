@@ -74,6 +74,25 @@ Evidence is retained in `/tmp/company-ingest-backend-20260909/`,
 `/tmp/company-ingestion-ui-20260909/`, and the root full-suite logs
 `/tmp/company-ingestion-full-web-tests.log` and
 `/tmp/company-ingestion-full-browser-tests.log`.
-Live publication and enabled-state gate checks remain outstanding. No new paid
-filing ingestion has been initiated to test this feature, and this record does
-not yet claim that the new button is deployed or enabled.
+### Live publication, September 9
+
+Commit `002f268` was built and published to the volume-backed app as
+`registry.fly.io/filings-analyst:company-ingest-20260909-002f268`, digest
+`sha256:bc82bd395bb0156b2341fc397c8e9334b78ebeb0a237e41086b64716bbbe28ea`.
+The current page and all four referenced assets match the reviewed local build
+by SHA-256 on ordinary public requests. A fresh live browser displayed the
+company review, exact period, supported forms, US$1 limit and maintenance notice.
+Both policy/absent-key gate probes were rejected during maintenance without a
+provider key or worker start. The persistent volume and disabled watchers remain.
+
+The old server unexpectedly restarted after being retained stopped and briefly
+served an older interface alongside the new one. Its public services were then
+removed, and it is again stopped. The corrected ordinary page/asset requests
+passed; the old server cannot receive public HTTP traffic if separately started.
+The original server configuration remains available for explicit rollback.
+
+The button is **deployed, with starts temporarily disabled** by
+`CORPUS_TRANSFER_ACTIVE=1`. Clear that flag only after the existing financial and
+full-text corpus transfer and reconciliation finish. Enabled-state gate checks
+remain outstanding. No new paid filing ingestion was initiated for acceptance.
+Live receipts are beneath `/tmp/filings-corpus-transfer-20260908/manual-ingest-live/`.

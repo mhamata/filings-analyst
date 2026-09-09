@@ -98,6 +98,20 @@ Evidence: `source-upload/REPORT.md`, `source-upload/completion-summary.json`,
 task evidence directory. This completes the file-copy/cache milestone only;
 financial and full-text database reconciliation remain separate gates.
 
+During the later manual-button release, the retained old web server restarted
+despite its disabled automatic-start setting. This produced mixed old/new page
+assets and was caught by ordinary HTTP and browser acceptance. Its public
+services were removed and it was stopped again. The old configuration is kept
+for explicit rollback; public traffic now reaches only the volume-backed app.
+`fly-routing-corrected.json` and `manual-ingest-live/published-assets.json`
+record the correction and exact reviewed asset hashes.
+
+The complete public upload evidence is also preserved durably outside temporary
+storage at `/Users/zazu/.codex/backups/filings-analyst/20260909-corpus-transfer/public-source-upload-proof/`.
+Its index and preservation receipt cover 46,723,023 bytes of manifests, receipts,
+reports and verification scripts. No original bodies, credentials or protected
+hosted backup contents are copied into that proof set.
+
 ## Backup rehearsal
 
 The full hosted public schema was backed up before transfer (417,942,643 bytes,
