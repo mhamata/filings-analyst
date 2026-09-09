@@ -110,6 +110,35 @@ A separate read-only size check runs every ten issuers, stopping above 52 GB
 against the provisioned 60 GB limit. This is a transfer-in-progress statement,
 not a final coverage or deployment acceptance result.
 
+## Progress and early public checks
+
+The first ten issuer transactions committed successfully; the independent size
+check measured 2,523,384,979 bytes. The running importer remains the rehearsed
+version. An eight-trial, temporary-table-only byte-buffering experiment preserved
+all rows and exact bytes but found no consistent speed improvement, so no
+performance patch was applied. Source upload runs independently and has passed
+the halfway point with no hash or ownership mismatches.
+
+Root checked the newly copied Abbott company through the public HTTP API and
+browser: its three financial statements and 1,421 citations loaded, as did
+company-scoped keyword search with the correct source filings. The financials
+response took 1.81 seconds in this bounded check; this is not a scale benchmark.
+The UI preserves its warning that newer indexed periods have not all been
+normalized into financial figures. The old local preview process exposes an
+older response contract and is not used as a release-equivalence oracle.
+
+The three conflicting hosted document layouts also have fresh pre-cutover
+reader checks: document IDs 317, 318 and 595 all returned integrity-checked
+full-source content and the requested existing citation anchor. Final acceptance
+will compare those exact responses after source-cache activation. Full database
+reconciliation, destination-wide file verification and final live checks remain
+outstanding.
+
+A temporary processing upgrade capped at US$5 was proposed separately to reduce
+transfer time. It is awaiting user approval; no compute upgrade has been applied.
+The original Micro tier is still running. Storage approval does not silently
+authorize a permanent compute-tier increase.
+
 The overlap audit derives the target union as **501 companies, 11,362 documents,
 1,827,542 chunks and 12,725,113 facts**. The extra 26 chunks relative to local
 are preexisting hosted passages in the three conflicting source layouts.
@@ -120,3 +149,50 @@ configurations use OpenAI `text-embedding-3-small`, 1536 dimensions. Historical
 per-row model provenance is not stored; 64 sampled equal-text vector comparisons
 had cosine similarity at least 0.9999786664. This does not prove all historical
 model settings, and no embeddings were regenerated.
+
+## Connection recovery and source freeze, September 9
+
+At 03:06 UTC, 18 new company transactions were committed: 647 documents,
+109,452 chunks and 539,837 facts. The client had stopped reporting progress
+after Boeing document 3057. A passive process sample showed a psycopg socket
+wait, while the hosted server no longer had the importer backend or any
+transfer transaction. The server had not restarted. The task-owned orphan
+client was terminated; committed receipts are retained and Boeing will resume
+atomically. A client watchdog and TCP keepalive settings are being prepared
+without changing the rehearsed merge utility.
+
+An older local watcher was also discovered refreshing cache support metadata.
+It was stopped; its launchd service was unloaded and disabled, and the ignored
+local environment now sets WATCHER_ENABLED=0. The primary corpus still has
+501 companies, 11,362 documents, 1,827,516 chunks and 12,725,113 facts, with no
+running ingestion jobs. The source uploader reconstructed only frozen support
+metadata bytes from audit evidence; all corresponding original body hashes
+remained unchanged. These reconstructions must pass the original manifest,
+and the full destination proof is still outstanding.
+
+## Financial data first
+
+To make all covered companies useful earlier, the next transfer phase copies
+only companies, ticker aliases and financial facts. It reuses the reviewed
+company/fact merge functions under separate scope-bound financial receipts.
+It does not register an untransferred filing as ingested and does not write
+documents, chunks or provisional figures. A later full transfer reuses these
+facts and fills in prose. Until that happens, some source links may lead to
+the SEC accession index and indexed-reader coverage remains incomplete.
+
+The frozen phase passed 48 focused checks, including the shared core suite.
+A disposable PostgreSQL rehearsal preserved all 492,604 earlier rows, added
+22,611 Abbott facts and reused 27,281 NVIDIA facts. Filing, document, chunk
+and provisional-fact rows remained exactly unchanged. A repeated run changed
+no rows, IDs or receipts. A subsequent full Abbott transfer added 40 filing
+registrations, 24 documents and 3,110 chunks while reusing all 22,611 facts
+and preserving 515,220 previous rows. Ownership violations: zero. These are
+local rehearsal results; hosted completion is still outstanding.
+
+The full transfer was intentionally paused after its guarded resume reverified
+nine previously committed companies. The hosted baseline before financials
+contains 30 companies, 1,030 filing registrations, 923 documents, 156,176
+chunks, 838,034 facts and 62 provisional facts. The old writer transaction
+ended before the new phase. The financials phase has its own 12-minute
+no-progress watchdog, approved-code hashes, stopped-worker check and 52 GB
+operating stop threshold. No processing-tier increase was applied.
