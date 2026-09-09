@@ -275,3 +275,43 @@ IBKR also returned cited nonsynthetic financial statements. The full prose
 transfer is resuming with the same frozen 501-company transfer identity and
 12-minute no-progress watchdog. Manual company starts remain gated until its
 complete source/vector reconciliation passes.
+
+## Direct-connection recovery, September 9
+
+The 04:35 resumed copy lost its client connection after rechecking eleven
+completed companies. The process exited promptly at 04:49, and no new issuer
+batch had been committed. The database did not restart. Its earlier transfer
+session briefly remained idle in a transaction before disappearing; the precise
+socket-disconnection cause remains unproven.
+
+A separate diagnostic found a concrete configuration mismatch: Supavisor session
+pooling ignored the requested startup `options`. The observed pooled timeout was
+120 seconds instead of the requested value, `work_mem` remained 3500 kB, and the
+requested default read-only setting was off. The direct IPv6 endpoint honored
+the identical startup settings and matched the same role, database start time,
+501 companies and 923 current documents. Supabase recommends the direct endpoint
+for long-lived jobs in its [connection guidance](https://supabase.com/docs/guides/database/connecting-to-postgres).
+The live app's connection and compute tier are unchanged.
+
+The task-local transfer wrapper now uses that direct endpoint and checks the
+actual monitor/writer settings before any public-data write. It retains the
+12-minute no-progress supervisor and adds a two-minute idle-transaction timeout
+to release abandoned locks. Safe exception-chain diagnostics record only known
+error signals, SQLSTATE, and code locations. The reviewed corpus-copy utility
+is unchanged. No automatic retry was introduced.
+
+Eight direct-option cases and five exception-redaction checks passed. A real
+read-only transaction was deliberately idled with a one-second test timeout;
+it expired with SQLSTATE 25P03, its backend disappeared and its lock was released.
+The first test harness caught too narrow an exception subclass; its failed run
+is preserved, and the corrected harness checks the same exact SQLSTATE. A real
+ADM dry-run then reused 46 documents and 6,162 passages, matched the previous
+full-transfer source fingerprint and made no durable writes. The direct full
+transfer resumed at 05:00 UTC under the same frozen identity.
+
+Both prepared final verifiers now select the direct endpoint. Their SQL checks
+and frozen baseline fingerprints are unchanged; an actual direct read-only,
+repeatable-read snapshot check passed. The original passed financial proof and
+previous verifier files remain preserved. The durable diagnostic bundle is
+`/Users/zazu/.codex/backups/filings-analyst/20260909-corpus-transfer/connection-recovery-proof/`.
+Full-copy completion and final reconciliation remain outstanding.
