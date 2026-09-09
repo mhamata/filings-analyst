@@ -11,7 +11,7 @@ import hashlib
 import logging
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from datetime import date, datetime, timedelta
 
 from urllib.parse import urlparse
@@ -33,6 +33,7 @@ from fa.ingestion_jobs import (
     ProviderQuotaExhausted,
     company_readiness,
     is_provider_quota_exhausted,
+    is_provider_access_denied,
     mark_filing_failed,
     mark_filing_skipped,
     release_filing_claim,
@@ -41,6 +42,7 @@ from fa.ingestion_jobs import (
 from fa.ingestion_budget import IngestionBudget, IngestionBudgetError, require_budget, validate_dispatch_provider
 from fa.operations import advance_corpus_version
 from fa.parse import html_to_text, split_items, split_press_release
+from fa.public_ingestion import acquire_public_ingestion_lock, five_years_ago
 
 log = logging.getLogger(__name__)
 
@@ -54,7 +56,7 @@ DEFAULT_LOOKBACK_YEARS = 5
 
 def default_ingestion_since() -> str:
     """Return the standard historical boundary for a complete corpus load."""
-    return (date.today() - timedelta(days=DEFAULT_LOOKBACK_YEARS * 366)).isoformat()
+    return five_years_ago()
 
 
 class IngestionIntegrityError(ValueError):
@@ -285,7 +287,8 @@ def register_filing(conn, cik: int, filing: dict) -> bool:
     return inserted.rowcount > 0
 
 
-def register_filings(conn, client: EdgarClient, cik: int, since: str) -> int:
+def register_filings(conn, client: EdgarClient, cik: int, since: str, *,
+                     allow_automatic_retry: bool = True) -> int:
     """Insert pending filing rows. Only earnings 8-Ks (Item 2.02) qualify."""
     registered_accessions: list[str] = []
     for filing in client.iter_filings(cik, INGEST_FORMS, since=since):
@@ -304,13 +307,20 @@ def register_filings(conn, client: EdgarClient, cik: int, since: str) -> int:
                where accession = any(%s)""",
             (corpus_version, registered_accessions),
         )
+        if not allow_automatic_retry:
+            # New manual registrations cannot become an unattended spend queue
+            # if the reviewed run stops before reaching them. This is in the
+            # registration transaction; existing rows are never reactivated.
+            conn.execute("update filings set retryable = false, next_retry_at = null where accession = any(%s)",
+                         (registered_accessions,))
     conn.commit()
     return len(registered_accessions)
 
 
 def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
                   splitter: SectionAwareSplitter, accession: str, *,
-                  budget: IngestionBudget | None = None) -> int:
+                  budget: IngestionBudget | None = None,
+                  allow_automatic_retry: bool = True) -> int:
     """One filing end to end: fetch, parse, chunk, embed, store. Returns chunks."""
     budget = require_budget(budget, model=settings.embed_model, provider=settings.embed_provider)
     row = conn.execute(
@@ -332,6 +342,7 @@ def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
                 accession,
                 error_code=PRESS_RELEASE_NOT_FOUND_ERROR_CODE,
                 error_detail=PRESS_RELEASE_NOT_FOUND_ERROR_DETAIL,
+                allow_automatic_retry=allow_automatic_retry,
             )
             return 0
     else:
@@ -405,7 +416,8 @@ def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
 
 def ingest_ticker(ticker: str, since: str | None = None,
                   limit: int | None = None, api_key: str | None = None, *,
-                  budget: IngestionBudget | None = None) -> dict:
+                  budget: IngestionBudget | None = None, public_run: bool = False,
+                  progress: Callable[[str, str], None] | None = None) -> dict:
     """The lazy-ingestion entry point: everything for one company, cached forever.
 
     api_key optionally carries a session-scoped BYOK key for the embedding
@@ -415,23 +427,29 @@ def ingest_ticker(ticker: str, since: str | None = None,
     normalized_ticker = facts.normalize_ticker(ticker)
     since = since or default_ingestion_since()
     client = EdgarClient()
+    report = progress or (lambda label, detail: None)
     # SDK retries would dispatch work outside the pre-call reservation. A
     # later explicit retry must reserve again against the same run budget.
     embedder = get_embeddings(api_key=api_key, max_retries=0)
     splitter = SectionAwareSplitter()
     conn = connect()
     try:
+        if public_run:
+            acquire_public_ingestion_lock(conn)
+        report("Discovering filings", f"Supported filings filed since {since}; earnings Item 2.02 for 8-Ks.")
         company = client.ticker_map()[normalized_ticker]
         submissions = client.submissions(company["cik"])
         upsert_company(conn, company["cik"], normalized_ticker, company["name"],
                        submissions.get("fiscalYearEnd"),
                        site_domain=website_domain(submissions))
-        registered = register_filings(conn, client, company["cik"], since)
+        registered = register_filings(conn, client, company["cik"], since,
+                                      **({"allow_automatic_retry": False} if public_run else {}))
+        report("Loading financial facts", "Loading the available SEC companyfacts record; this is separate from filing-text coverage.")
         fact_rows = facts.load_companyfacts(conn, client, company["cik"])
 
         claimable = [r[0] for r in conn.execute(
             """select accession from filings
-               where cik = %s
+               where cik = %s and filing_date >= %s
                  and (
                    status = 'pending'
                    or ((status = 'failed'
@@ -443,25 +461,51 @@ def ingest_ticker(ticker: str, since: str | None = None,
                        and last_attempt_at < now() - interval '15 minutes')
                  )
                order by filing_date desc""",
-            (company["cik"], settings.ingest_max_attempts)).fetchall()]
+            (company["cik"], since, settings.ingest_max_attempts)).fetchall()]
+        if public_run:
+            # Imported terminal registrations remain stopped for unattended
+            # workers. A reviewed click selects them once without reactivating
+            # the queue or overwriting any existing indexed source evidence.
+            claimable = [r[0] for r in conn.execute(
+                """select accession from filings f where cik = %s and filing_date >= %s
+                     and (form in ('10-K','10-K/A','10-Q','10-Q/A')
+                          or (form = '8-K' and items like '%%2.02%%'))
+                     and not exists (select 1 from chunks ch where ch.accession = f.accession)
+                     and ((status in ('pending','failed','skipped')
+                           and (next_retry_at is null or next_retry_at <= now()))
+                          or (status = 'processing'
+                              and last_attempt_at < now() - interval '15 minutes'))
+                   order by filing_date desc, accession""",
+                (company["cik"], since)).fetchall()]
+        candidate_count = len(claimable)
         if limit is not None:
             claimable = claimable[:limit]
 
+        stopped_reason = "filing_limit" if len(claimable) < candidate_count else None
         chunk_total = 0
         attempts: list[FilingAttempt] = []
-        for accession in claimable:
-            if not try_claim_filing(conn, accession):
+        for position, accession in enumerate(claimable, 1):
+            report(f"Indexing filing {position} of {len(claimable)}", accession)
+            claim_options = {"manual_scope": (company["cik"], since), "allow_automatic_retry": False} if public_run else {}
+            if not try_claim_filing(conn, accession, **claim_options):
                 attempts.append(FilingAttempt(accession, AttemptState.BUSY))
                 continue
             try:
-                chunks = ingest_filing(conn, client, embedder, splitter, accession, budget=budget)
+                chunks = ingest_filing(conn, client, embedder, splitter, accession, budget=budget,
+                                       **({"allow_automatic_retry": False} if public_run else {}))
                 chunk_total += chunks
                 state = AttemptState.INGESTED if chunks else AttemptState.SKIPPED
                 attempts.append(FilingAttempt(accession, state, chunks=chunks))
             except Exception as error:
                 conn.rollback()
                 structured_error = IngestionError.from_exception(error)
-                mark_filing_failed(conn, accession, structured_error)
+                mark_filing_failed(conn, accession, structured_error,
+                                   **({"allow_automatic_retry": False} if public_run else {}))
+                if public_run and (isinstance(error, IngestionBudgetError) or is_provider_quota_exhausted(error) or is_provider_access_denied(error)):
+                    attempts.append(FilingAttempt(accession, AttemptState.FAILED, error=structured_error))
+                    stopped_reason = ("embedding_budget" if isinstance(error, IngestionBudgetError)
+                                      else "provider_access" if is_provider_access_denied(error) else "provider_quota")
+                    break
                 if isinstance(error, IngestionBudgetError):
                     raise error from None
                 if is_provider_quota_exhausted(error):
@@ -491,11 +535,35 @@ def ingest_ticker(ticker: str, since: str | None = None,
         failures = sum(attempt.state is AttemptState.FAILED for attempt in attempts)
         ingested = sum(attempt.state is AttemptState.INGESTED for attempt in attempts)
         readiness = company_readiness(conn, company["cik"])
+        coverage = public_scope_coverage(conn, company["cik"], since) if public_run else {}
         return {"ticker": normalized_ticker, "filings_registered": registered,
                 "filings_ingested": ingested, "failed": failures,
                 "chunks": chunk_total, "fact_rows": fact_rows,
                 "readiness": readiness.as_dict(),
                 "attempts": [attempt.as_dict() for attempt in attempts],
-                "embedding_budget": budget.summary()}
+                "embedding_budget": budget.summary(),
+                "since_date": since, "stopped_reason": stopped_reason,
+                "remaining_filings": candidate_count - sum(a.state is not AttemptState.BUSY for a in attempts),
+                **coverage}
     finally:
         conn.close()
+
+
+def public_scope_coverage(conn, cik: int, since: str) -> dict:
+    """Observed indexed text coverage, not a claim about all SEC publications.
+
+    A status alone is insufficient. A failed registration with existing text
+    stays a gap requiring operator review instead of replacing citation IDs.
+    """
+    total, indexed, protected = conn.execute(
+        """select count(*),
+                  count(*) filter (where status = 'ingested' and has_chunks),
+                  count(*) filter (where status <> 'ingested' and has_chunks)
+           from (select f.status, exists (
+                     select 1 from chunks ch where ch.accession = f.accession) as has_chunks
+                 from filings f where cik = %s and filing_date >= %s
+                   and (form in ('10-K','10-K/A','10-Q','10-Q/A')
+                        or (form = '8-K' and items like '%%2.02%%'))) scoped""",
+        (cik, since)).fetchone()
+    return {"scoped_filings": total, "indexed_filings": indexed,
+            "scope_gaps": total - indexed, "protected_filings": protected}

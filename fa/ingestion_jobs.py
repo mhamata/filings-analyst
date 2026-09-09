@@ -62,6 +62,14 @@ def is_provider_quota_exhausted(error: BaseException) -> bool:
     return "insufficient_quota" in message or "exceeded your current quota" in message
 
 
+def is_provider_access_denied(error: BaseException) -> bool:
+    # A SEC 403 is a source failure, not evidence about the visitor's key.
+    # Only the embedding provider's own typed account-access errors stop all
+    # remaining filings under this reviewed allowance.
+    from openai import AuthenticationError, PermissionDeniedError
+    return isinstance(error, (AuthenticationError, PermissionDeniedError))
+
+
 @dataclass(frozen=True)
 class IngestionError:
     error_type: str
@@ -70,6 +78,8 @@ class IngestionError:
 
     @classmethod
     def from_exception(cls, error: Exception) -> "IngestionError":
+        if is_provider_access_denied(error):
+            return cls("ProviderAccessDenied", "OpenAI rejected this key or its embedding permission. Check the key in settings before another reviewed run.", False)
         if is_provider_quota_exhausted(error):
             # A provider-wide account block cannot be repaired by spending
             # every filing's three retry attempts on the same rejected call.
@@ -139,6 +149,7 @@ def try_claim_filing(
     stale_after_seconds: int = 900,
     max_attempts: int = settings.ingest_max_attempts,
     allow_automatic_retry: bool = True,
+    manual_scope: tuple[int, str] | None = None,
 ) -> bool:
     """Acquire a connection-scoped advisory lock for a retryable filing.
 
@@ -156,8 +167,46 @@ def try_claim_filing(
         # A separately approved recovery pilot must stay stopped after a
         # crash. Set this in the claim transaction, before releasing any row
         # lock, so ordinary stale-worker recovery cannot spend its allowance.
-        retry_policy = "retryable = false," if not allow_automatic_retry else ""
-        row = conn.execute(
+        retry_policy = "retryable = false," if not allow_automatic_retry or manual_scope else ""
+        if manual_scope is not None:
+            # An explicit company click gets one attempt, not a reset of the
+            # historical counter or a new automatic retry allowance. The same
+            # session lock and compare-and-set protect this manual transition.
+            # Existing indexed evidence must never reach ingest_filing's rewrite.
+            row = conn.execute(
+                """update filings f set status = 'processing', retryable = false,
+                       attempt_count = attempt_count + 1, last_attempt_at = now(),
+                       next_retry_at = null, error_code = null, error_detail = null,
+                       max_attempts = greatest(max_attempts, attempt_count + 1)
+                   where accession = %s and cik = %s and filing_date >= %s
+                     and (form in ('10-K', '10-K/A', '10-Q', '10-Q/A')
+                          or (form = '8-K' and items like '%%2.02%%'))
+                     and not exists (select 1 from chunks ch where ch.accession = f.accession)
+                     and ((status in ('pending','failed','skipped')
+                           and (next_retry_at is null or next_retry_at <= now()))
+                          or (status = 'processing'
+                              and last_attempt_at < now() - (%s * interval '1 second')))
+                   returning accession""",
+                (accession, *manual_scope, stale_after_seconds),
+            ).fetchone()
+        else:
+            row = _automatic_claim(conn, accession, max_attempts, stale_after_seconds, retry_policy)
+    except Exception:
+        conn.rollback()
+        release_filing_claim(conn, accession)
+        raise
+    if row is not None:
+        conn.commit()
+        return True
+
+    release_filing_claim(conn, accession)
+    conn.rollback()
+    return False
+
+
+def _automatic_claim(conn, accession, max_attempts, stale_after_seconds, retry_policy):
+    # Keep the existing unattended retry policy separate from manual authority.
+    return conn.execute(
             f"""update filings
                set status = 'processing',
                    {retry_policy}
@@ -181,17 +230,6 @@ def try_claim_filing(
                returning accession""",
             (max_attempts, accession, max_attempts, stale_after_seconds),
         ).fetchone()
-    except Exception:
-        conn.rollback()
-        release_filing_claim(conn, accession)
-        raise
-    if row is not None:
-        conn.commit()
-        return True
-
-    release_filing_claim(conn, accession)
-    conn.rollback()
-    return False
 
 
 def release_filing_claim(conn, accession: str) -> None:
@@ -207,18 +245,20 @@ def mark_filing_failed(
     error: IngestionError | None = None,
     *,
     max_attempts: int = settings.ingest_max_attempts,
+    allow_automatic_retry: bool = True,
 ) -> None:
     """Record a bounded retry delay and a persistence-safe error summary."""
     error_code = error.error_type if error else "IngestionError"
     error_detail = error.message if error else "filing ingestion failed"
-    retryable = error.transient if error else False
+    retryable = (error.transient if error else False) and allow_automatic_retry
+    maximum = "%s" if allow_automatic_retry else "greatest(max_attempts, %s)"
     conn.execute(
-        """update filings
+        f"""update filings
            set status = 'failed',
                error_code = %s,
                error_detail = %s,
                retryable = %s,
-               max_attempts = %s,
+               max_attempts = {maximum},
                next_retry_at = case
                  when %s and attempt_count < %s then
                    now() + make_interval(
@@ -251,17 +291,19 @@ def mark_filing_skipped(
     error_code: str,
     error_detail: str,
     max_attempts: int = settings.ingest_max_attempts,
+    allow_automatic_retry: bool = True,
 ) -> None:
     """Record an explicit skip that remains eligible for bounded recovery."""
+    maximum = "%s" if allow_automatic_retry else "greatest(max_attempts, %s)"
     conn.execute(
-        """update filings
+        f"""update filings
            set status = 'skipped',
                error_code = %s,
                error_detail = %s,
-               retryable = true,
-               max_attempts = %s,
+               retryable = %s,
+               max_attempts = {maximum},
                next_retry_at = case
-                 when attempt_count < %s then
+                 when %s and attempt_count < %s then
                    now() + make_interval(
                      secs => least(
                        3600,
@@ -274,7 +316,9 @@ def mark_filing_skipped(
         (
             error_code,
             error_detail,
+            allow_automatic_retry,
             max_attempts,
+            allow_automatic_retry,
             max_attempts,
             settings.ingest_retry_base_seconds,
             accession,

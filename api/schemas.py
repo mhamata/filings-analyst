@@ -45,6 +45,28 @@ class ReadinessOut(BaseModel):
     details: dict[str, Any] = Field(default_factory=dict)
 
 
+class IngestionPolicyOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    policy_id: str = Field(pattern=r"^[a-f0-9]{64}$", min_length=64, max_length=64)
+    lookback_years: Literal[5] = 5
+    since_date: str
+    supported_forms: list[str]
+    earnings_8k_only: Literal[True] = True
+    requires_user_key: Literal[True] = True
+    embedding_model: str
+    max_input_tokens: int = Field(gt=0)
+    max_usd: str
+    input_usd_per_million: str
+    filing_limit: int | None = None
+    scope: Literal["embedding_input_only"] = "embedding_input_only"
+    sdk_retries: Literal[0] = 0
+
+
+class IngestRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    policy_id: str = Field(min_length=64, max_length=64, pattern=r"^[a-f0-9]{64}$")
+
+
 class RuntimeOut(BaseModel):
     mode: str
     requested_mode: str
@@ -57,6 +79,7 @@ class RuntimeOut(BaseModel):
     question_limit: int
     can_ingest: bool
     ingest_unavailable_reason: str | None = None
+    ingestion_policy: IngestionPolicyOut | None = None
     web_enrich_default: bool
     watcher_enabled: bool
     filing_scope_supported: bool = Field(default=False, description="True only when this server enforces validated exact filing scope throughout the answer pipeline.")
@@ -568,6 +591,14 @@ class IngestResult(BaseModel):
     readiness: dict[str, Any] = Field(default_factory=dict)
     attempts: list[IngestAttempt] = Field(default_factory=list)
     label: str = ""
+    embedding_budget: dict[str, Any] | None = None
+    stopped_reason: Literal["embedding_budget", "provider_quota", "provider_access", "filing_limit"] | None = None
+    remaining_filings: int = 0
+    since_date: str | None = None
+    scoped_filings: int = 0
+    indexed_filings: int = 0
+    scope_gaps: int = 0
+    protected_filings: int = 0
 
 
 class IngestStatusEvent(BaseModel):

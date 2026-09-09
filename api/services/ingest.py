@@ -1,7 +1,7 @@
 """Public ingestion as a stream (contract section 6).
 
-``fa.ingest.ingest_ticker`` has no progress callback and runs for minutes,
-so the stream is a status frame, keepalives, and one done or error frame.
+``fa.ingest.ingest_ticker`` emits bounded phase/filing progress and runs for minutes,
+so the stream includes status frames, keepalives, and one done or error frame.
 The work runs on a detached worker and finishes even if the client leaves:
 each filing commits on its own, and the claims it holds must be released.
 """
@@ -21,6 +21,7 @@ from api.services import console, keys
 from api.sse import run_detached, safe_close, safe_put
 from api.streaming import EventQueue
 from fa.ingestion_budget import IngestionBudgetError
+from fa.public_ingestion import IngestionMaintenance, IngestionPolicyChanged, require_no_transfer
 
 log = logging.getLogger(__name__)
 
@@ -28,7 +29,7 @@ OPERATOR_ONLY_MESSAGE = "Ingestion is operator-only on this deployment."
 KEY_REQUIRED_MESSAGE = ("This shared deployment ingests new companies with your own OpenAI key; "
                         "add one in settings first.")
 FAILED_MESSAGE = "Ingestion could not be completed. Retry later or contact the operator."
-WORKING_DETAIL = "Fetching filings, loading XBRL facts, embedding sections. A minute or three."
+WORKING_DETAIL = "Discovering five years of supported filings, loading XBRL facts, and indexing within the reviewed allowance."
 WORKING_LABEL = "Ingesting {ticker}"
 DONE_LABEL = "Ingested {filings} filings, {chunks:,} chunks, {facts:,} facts"
 BUSY_MESSAGE = "Ingestion is busy; try again in a few minutes."
@@ -122,14 +123,25 @@ def sanitized_result(raw: Any, ticker: str) -> dict:
         "attempts": [_safe_attempt(attempt) for attempt in (result.get("attempts") or [])
                      if isinstance(attempt, Mapping)],
         "label": DONE_LABEL.format(filings=ingested, chunks=chunks, facts=facts),
+        "embedding_budget": result.get("embedding_budget"),
+        "stopped_reason": result.get("stopped_reason"),
+        "remaining_filings": _int(result.get("remaining_filings")),
+        "since_date": result.get("since_date"),
+        **{field: _int(result.get(field)) for field in
+           ("scoped_filings", "indexed_filings", "scope_gaps", "protected_filings")},
     }
 
 
-def run_ingest(backend: Any, ticker: str, api_key: str | None, queue: EventQueue) -> None:
+def run_ingest(backend: Any, ticker: str, api_key: str | None, policy: dict, queue: EventQueue) -> None:
     """Worker thread entry point: ingest, report, close. Never raises."""
     try:
-        result = backend.ingest(ticker, api_key=api_key)
+        require_no_transfer()
+        result = backend.ingest(ticker, api_key=api_key, policy=policy,
+                                progress=lambda label, detail: safe_put(
+                                    queue, "status", {"label": label, "detail": detail}))
         safe_put(queue, "done", sanitized_result(result, ticker))
+    except (IngestionMaintenance, IngestionPolicyChanged) as error:
+        safe_put(queue, "error", {"error_code": "ingestion_unavailable", "message": str(error)})
     except IngestionBudgetError as error:
         safe_put(queue, "error", {"error_code": "embedding_budget", "message": str(error)})
     except Exception as error:
@@ -145,12 +157,17 @@ def _keepalive(value: float | None) -> float:
     return streaming.KEEPALIVE_SECONDS if value is None else value
 
 
-async def stream(ticker: str, *, backend: Any, api_key: str | None,
+async def stream(ticker: str, *, backend: Any, api_key: str | None, policy: dict,
                  keepalive: float | None = None) -> AsyncIterator[str]:
     """status, keepalives, then done or error. ``ticker`` has passed
     :func:`check_gates`; the key gate is a frame because the shared
     deployment's answer is a setting the client can fix and retry."""
-    if runtime.require_user_key() and not api_key:
+    try:
+        require_no_transfer()
+    except IngestionMaintenance as error:
+        yield streaming.frame("error", {"error_code": "ingestion_unavailable", "message": str(error)})
+        return
+    if not api_key:
         yield streaming.frame("error", {"error_code": "api_key_required",
                                         "message": KEY_REQUIRED_MESSAGE})
         return
@@ -169,6 +186,6 @@ async def stream(ticker: str, *, backend: Any, api_key: str | None,
         return
     queue = EventQueue()
     queue.put("status", {"label": WORKING_LABEL.format(ticker=ticker), "detail": WORKING_DETAIL})
-    run_detached(run_ingest, backend, ticker, api_key, queue)
+    run_detached(run_ingest, backend, ticker, api_key, dict(policy), queue)
     async for text in streaming.sse_frames(queue, _keepalive(keepalive)):
         yield text

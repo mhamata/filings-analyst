@@ -40,7 +40,7 @@ beforeEach(() => {
 
 describe("workspace shell", () => {
   it("keeps the Hide button and New conversation outside the tablists", () => {
-    render(<App />);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><App /></QueryClientProvider>);
     const evidenceTabs = screen.getByRole("tablist", { name: "Evidence pane" });
     expect(within(evidenceTabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Company", "Evidence", "Notes & pins", "Reader"]);
     expect(within(evidenceTabs).queryByRole("button", { name: "Hide" })).toBeNull();
@@ -54,7 +54,7 @@ describe("workspace shell", () => {
   });
 
   it("names the panel each evidence tab controls and switches it", () => {
-    render(<App />);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><App /></QueryClientProvider>);
     const company = screen.getByRole("tab", { name: "Company" });
     expect(company).toHaveAttribute("aria-selected", "true");
     expect(company).toHaveAttribute("aria-controls", "etab-panel-company");
@@ -70,7 +70,7 @@ describe("workspace shell", () => {
   });
 
   it("marks the current mobile pane as pressed", () => {
-    render(<App />);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><App /></QueryClientProvider>);
     expect(screen.getByRole("button", { name: "Workbench" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: "Evidence" })).toHaveAttribute("aria-pressed", "false");
     fireEvent.click(screen.getByRole("button", { name: "Evidence" }));
@@ -113,7 +113,7 @@ describe("workspace shell", () => {
   });
 
   it("suppresses background workspace and command-bar shortcuts until the modal closes", () => {
-    render(<App />);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><App /></QueryClientProvider>);
     const opener = screen.getByRole("button", { name: "Settings" });
     opener.focus();
     fireEvent.click(opener);

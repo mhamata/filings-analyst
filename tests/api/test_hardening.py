@@ -8,7 +8,7 @@ import logging
 
 import pytest
 
-from api import session
+from api import session, runtime
 from api.limits import RateLimiter
 from api.services import answers as answer_service
 from api.services import console, ingest as ingest_service, keys
@@ -149,7 +149,7 @@ def public(live, monkeypatch):
 
 
 def _ingest_backend(calls: list):
-    def ingest(ticker: str, api_key=None) -> dict:
+    def ingest(ticker: str, api_key=None, **kwargs) -> dict:
         calls.append((ticker, api_key))
         return {"ticker": ticker, "filings_registered": 1, "filings_ingested": 1, "failed": 0,
                 "chunks": 10, "fact_rows": 100, "readiness": {"ready": True}, "attempts": []}
@@ -159,7 +159,7 @@ def _ingest_backend(calls: list):
 def test_a_malformed_key_never_reaches_the_ingester(public, live_client):
     calls: list = []
     public(_ingest_backend(calls))
-    _status, text = stream_text(live_client, "/api/companies/AAPL/ingest", headers={"X-OpenAI-Key": "x"})
+    _status, text = stream_text(live_client, "/api/companies/AAPL/ingest", body={"policy_id": runtime.ingestion_policy()["policy_id"]}, headers={"X-OpenAI-Key": "x"})
     frames = parse_frames(text)
     assert only(frames, "error") == [{"error_code": "api_key_invalid", "message": keys.FORMAT_MESSAGE}]
     assert calls == []
@@ -169,7 +169,7 @@ def test_a_key_openai_rejects_never_reaches_the_ingester(public, live_client, mo
     calls: list = []
     public(_ingest_backend(calls))
     monkeypatch.setattr(keys, "validate", lambda key: (False, keys.REJECTED_MESSAGE))
-    _status, text = stream_text(live_client, "/api/companies/AAPL/ingest",
+    _status, text = stream_text(live_client, "/api/companies/AAPL/ingest", body={"policy_id": runtime.ingestion_policy()["policy_id"]},
                                 headers={"X-OpenAI-Key": "sk-" + "b" * 30})
     assert only(parse_frames(text), "error")[0]["message"] == keys.REJECTED_MESSAGE
     assert calls == []
@@ -179,7 +179,7 @@ def test_a_verified_key_ingests(public, live_client, monkeypatch):
     calls: list = []
     public(_ingest_backend(calls))
     monkeypatch.setattr(keys, "validate", lambda key: (True, keys.VERIFIED_MESSAGE))
-    _status, text = stream_text(live_client, "/api/companies/AAPL/ingest",
+    _status, text = stream_text(live_client, "/api/companies/AAPL/ingest", body={"policy_id": runtime.ingestion_policy()["policy_id"]},
                                 headers={"X-OpenAI-Key": "sk-" + "b" * 30})
     assert only(parse_frames(text), "done")[0]["filings_ingested"] == 1
     assert calls == [("AAPL", "sk-" + "b" * 30)]
@@ -190,10 +190,11 @@ def test_a_running_symbol_and_a_full_house_are_refused(public, live_client, monk
     calls: list = []
     public(_ingest_backend(calls))
     monkeypatch.setattr(ingest_service, "slots", ingest_service.IngestSlots(limit=1))
+    monkeypatch.setattr(keys, "validate", lambda key: (True, keys.VERIFIED_MESSAGE))
     assert ingest_service.slots.acquire("AAPL") == "ok"
-    _status, text = stream_text(live_client, "/api/companies/AAPL/ingest")
+    _status, text = stream_text(live_client, "/api/companies/AAPL/ingest", body={"policy_id": runtime.ingestion_policy()["policy_id"]}, headers={"X-OpenAI-Key": "sk-" + "b" * 30})
     assert only(parse_frames(text), "error")[0]["message"] == ingest_service.DUPLICATE_MESSAGE.format(ticker="AAPL")
-    _status, text = stream_text(live_client, "/api/companies/MSFT/ingest")
+    _status, text = stream_text(live_client, "/api/companies/MSFT/ingest", body={"policy_id": runtime.ingestion_policy()["policy_id"]}, headers={"X-OpenAI-Key": "sk-" + "b" * 30})
     assert only(parse_frames(text), "error")[0]["message"] == ingest_service.BUSY_MESSAGE
     assert calls == []
 

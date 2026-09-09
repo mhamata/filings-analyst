@@ -159,7 +159,7 @@ describe("completed report reuse", () => {
 describe("workbench tabs", () => {
   it("opens the Report tab alongside Search, and Run switches back to Ask", () => {
     useAppStore.setState({ workTab: "ask" });
-    render(<App />);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><App /></QueryClientProvider>);
     const report = screen.getByRole("tab", { name: "Report" });
     expect(report).toBeEnabled();
     expect(screen.getByRole("tab", { name: "Search" })).toBeEnabled();

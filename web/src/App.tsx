@@ -20,6 +20,7 @@ import { FinancialsTab } from "./features/financials/FinancialsTab";
 import { GridTab } from "./features/grid/GridTab";
 import { openStandaloneEvidence } from "./features/evidence/open";
 import { Console } from "./features/console/Console";
+import { IngestControl } from "./features/console/IngestControl";
 import { Navigator } from "./features/console/Navigator";
 import { EvidencePane } from "./features/evidence/EvidencePane";
 import { ReportTab } from "./features/report-tab/ReportTab";
@@ -148,7 +149,7 @@ export default function App() {
     : <span className="pill off">Connecting…</span>;
 
   return (
-    <div className="app">
+    <div className="app app-with-ingest">
       <header className="cmdbar">
         <div className="brand" title="Filings Analyst">
           <h1 className="sr-only">Filings Analyst</h1>
@@ -172,6 +173,8 @@ export default function App() {
           <button type="button" className="iconbtn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts" aria-expanded={helpOpen} onClick={() => setHelpOpen(true)}>?</button>
         </div>
       </header>
+
+      <IngestControl ticker={ticker} />
 
       <main className={`panes ${evidenceOpen ? "" : "evidence-closed"} ${evidenceExpanded ? "evidence-expanded" : ""} mobile-${mobile}`}>
         <Navigator calendarPreview={runtime.data ? <CalendarPreview /> : null} alertPreview={runtime.data ? <AlertPreview /> : null} />

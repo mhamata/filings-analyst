@@ -1483,21 +1483,27 @@ def record_console_view(ticker: str) -> None:
         conn.close()
 
 
-def ingest(ticker: str, api_key: str | None = None) -> dict:
+def ingest(ticker: str, api_key: str | None = None, *, policy: dict | None = None,
+           progress=None) -> dict:
     """Lazy ingestion for the UI: one company, fetched and embedded once."""
-    key = _effective_key(api_key)
+    # A public click never inherits the operator's key, even in a deployment
+    # that permits operator-funded answers. Its own reviewed allowance is required.
+    key = (api_key or "").strip()
     if not key:
         raise RuntimeError("This shared demo ingests new companies with your "
                            "own OpenAI key; add one in the sidebar first.")
     from fa.ingest import ingest_ticker
     from fa.ingestion_budget import configured_budget
+    from fa.public_ingestion import require_no_transfer, require_reviewed_policy
+    require_no_transfer()
+    reviewed = require_reviewed_policy(settings, policy)
     budget = configured_budget(settings)
     # Retain the five-year discovery window, but every embedding call now
     # shares this click's explicit token/USD allowance. The optional filing
     # count limit is an additional bound, not a substitute for spending caps.
-    since = (date.today() - timedelta(days=5 * 366)).isoformat()
-    limit = settings.public_ingest_filing_limit or None
-    return ingest_ticker(ticker, since=since, limit=limit, api_key=key, budget=budget)
+    return ingest_ticker(ticker, since=reviewed["since_date"],
+                         limit=reviewed["filing_limit"], api_key=key, budget=budget,
+                         public_run=True, progress=progress)
 
 
 def recent_filings(limit: int = 6, ticker: str | None = None) -> list[dict]:

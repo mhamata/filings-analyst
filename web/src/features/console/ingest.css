@@ -1,0 +1,31 @@
+/* A separate company toolbar stays available across panes without squeezing
+   the phone's company search and settings controls into another header item. */
+.app.app-with-ingest { grid-template-rows: 48px auto minmax(0, 1fr) 30px; }
+.company-ingest-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; min-width: 0; padding: 6px 12px; background: var(--side-bg); border-bottom: 1px solid var(--border); font-size: 12px; }
+.ingest-selected { color: var(--muted); overflow-wrap: anywhere; }
+.ingest-selected strong { color: var(--strong); }
+.company-ingest-toolbar button { min-height: 30px; }
+.ingest-run-link { margin-left: auto; text-align: left; color: var(--accent); overflow-wrap: anywhere; }
+.ingest-drawer { width: min(520px, 100vw); top: var(--header-height, 48px); overflow-wrap: anywhere; }
+.ingest-drawer .head { position: sticky; top: -16px; padding: 10px 0; background: var(--side-bg); z-index: 1; }
+.ingest-company { font-size: 14px; color: var(--strong); }
+.ingest-budget, .ingest-run { margin: 14px 0; border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+.ingest-budget > p:first-child, .ingest-run > h3:first-child { margin-top: 0; }
+.ingest-budget dl, .ingest-counts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 5px 12px; }
+.ingest-budget dd, .ingest-counts dd { margin: 0; font-variant-numeric: tabular-nums; }
+.ingest-warning { padding: 9px 10px; border-left: 3px solid var(--route-refusal); background: var(--panel-soft); }
+.ingest-filings { padding-left: 20px; max-height: 250px; overflow: auto; }
+.ingest-filings li { padding: 5px 0; }
+.ingest-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.ingest-actions button, .ingest-key button { min-height: 36px; }
+.ingest-start:not(:disabled) { background: var(--accent); color: var(--page-bg); border-color: var(--accent); font-weight: 600; }
+.ingest-drawer summary { cursor: pointer; }
+@media (max-width: 960px) {
+  .app.app-with-ingest { grid-template-rows: var(--header-height, 48px) auto minmax(0, 1fr) 30px calc(44px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 420px) {
+  .company-ingest-toolbar { gap: 4px 8px; padding: 5px 8px; }
+  .ingest-run-link { flex-basis: 100%; margin-left: 0; }
+  .ingest-actions button { flex: 1 1 100%; }
+}
+@media print { .company-ingest-toolbar, .ingest-drawer { display: none !important; } }

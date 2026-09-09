@@ -2,6 +2,22 @@
 // generates the full OpenAPI types into src/api/types.ts; these stay the
 // narrow, stable shapes the components depend on.
 
+export interface IngestionPolicy {
+  policy_id: string;
+  lookback_years: 5;
+  since_date: string;
+  supported_forms: string[];
+  earnings_8k_only: true;
+  requires_user_key: true;
+  embedding_model: string;
+  max_input_tokens: number;
+  max_usd: string;
+  input_usd_per_million: string;
+  filing_limit: number | null;
+  scope: "embedding_input_only";
+  sdk_retries: 0;
+}
+
 export interface RuntimeOut {
   mode: "demo" | "live" | "auto";
   requested_mode: string;
@@ -14,6 +30,7 @@ export interface RuntimeOut {
   question_limit: number;
   can_ingest: boolean;
   ingest_unavailable_reason?: string | null;
+  ingestion_policy?: IngestionPolicy | null;
   web_enrich_default: boolean;
   watcher_enabled: boolean;
   filing_scope_supported?: boolean;

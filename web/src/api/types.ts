@@ -2952,6 +2952,11 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** IngestRequest */
+        IngestRequest: {
+            /** Policy Id */
+            policy_id: string;
+        };
         /** IngestResult */
         IngestResult: {
             /** Ticker */
@@ -2992,6 +2997,39 @@ export interface components {
              * @default
              */
             label: string;
+            /** Embedding Budget */
+            embedding_budget?: {
+                [key: string]: unknown;
+            } | null;
+            /** Stopped Reason */
+            stopped_reason?: ("embedding_budget" | "provider_quota" | "provider_access" | "filing_limit") | null;
+            /**
+             * Remaining Filings
+             * @default 0
+             */
+            remaining_filings: number;
+            /** Since Date */
+            since_date?: string | null;
+            /**
+             * Scoped Filings
+             * @default 0
+             */
+            scoped_filings: number;
+            /**
+             * Indexed Filings
+             * @default 0
+             */
+            indexed_filings: number;
+            /**
+             * Scope Gaps
+             * @default 0
+             */
+            scope_gaps: number;
+            /**
+             * Protected Filings
+             * @default 0
+             */
+            protected_filings: number;
         };
         /** IngestStatusEvent */
         IngestStatusEvent: {
@@ -3012,6 +3050,55 @@ export interface components {
             event: "status" | "done" | "error";
             /** Data */
             data: components["schemas"]["IngestStatusEvent"] | components["schemas"]["IngestResult"] | components["schemas"]["IngestErrorEvent"];
+        };
+        /** IngestionPolicyOut */
+        IngestionPolicyOut: {
+            /** Policy Id */
+            policy_id: string;
+            /**
+             * Lookback Years
+             * @default 5
+             * @constant
+             */
+            lookback_years: 5;
+            /** Since Date */
+            since_date: string;
+            /** Supported Forms */
+            supported_forms: string[];
+            /**
+             * Earnings 8K Only
+             * @default true
+             * @constant
+             */
+            earnings_8k_only: true;
+            /**
+             * Requires User Key
+             * @default true
+             * @constant
+             */
+            requires_user_key: true;
+            /** Embedding Model */
+            embedding_model: string;
+            /** Max Input Tokens */
+            max_input_tokens: number;
+            /** Max Usd */
+            max_usd: string;
+            /** Input Usd Per Million */
+            input_usd_per_million: string;
+            /** Filing Limit */
+            filing_limit?: number | null;
+            /**
+             * Scope
+             * @default embedding_input_only
+             * @constant
+             */
+            scope: "embedding_input_only";
+            /**
+             * Sdk Retries
+             * @default 0
+             * @constant
+             */
+            sdk_retries: 0;
         };
         /** InsiderOwner */
         InsiderOwner: {
@@ -3809,6 +3896,7 @@ export interface components {
             can_ingest: boolean;
             /** Ingest Unavailable Reason */
             ingest_unavailable_reason?: string | null;
+            ingestion_policy?: components["schemas"]["IngestionPolicyOut"] | null;
             /** Web Enrich Default */
             web_enrich_default: boolean;
             /** Watcher Enabled */
@@ -5518,7 +5606,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["IngestRequest"] | null;
+            };
+        };
         responses: {
             /** @description Server-sent events: one status frame, keepalives while the filings are fetched and embedded, then done or error. */
             200: {
@@ -5540,6 +5632,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
