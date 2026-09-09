@@ -24,12 +24,17 @@ FROM python:3.12.10-slim-bookworm@sha256:fd95fa221297a88e1cf49c55ec1828edd7c5a42
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    TIKTOKEN_CACHE_DIR=/opt/tiktoken-cache
 
 WORKDIR /app
 
 COPY requirements.lock requirements.lock
 RUN python -m pip install --require-hashes --requirement requirements.lock
+
+# The API imports the tokenizer before its health routes can start. Retain the
+# hash-verified public vocabulary in the image so a cold boot needs no download.
+RUN python -c "import tiktoken; tiktoken.get_encoding('cl100k_base')"
 
 # Copy only runtime inputs. In particular, local .env files and corpus caches
 # never enter the image even when the build context contains them. The
