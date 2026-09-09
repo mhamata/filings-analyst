@@ -1,6 +1,6 @@
 """Lean consumers retain the Financials engine and evidence without its extras."""
 from copy import deepcopy
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 import json
 from pathlib import Path
 
@@ -8,7 +8,22 @@ import pytest
 
 from api import runtime
 from api.services import financials
-from fa import analytics, statements
+from fa import analytics, statement_coverage, statements
+
+
+@pytest.fixture
+def coverage_clock(monkeypatch):
+    # Snapshot equality controls use one observation time. A separate test
+    # advances it and checks that only the newly observed coverage clock moves.
+    class ObservationClock(datetime):
+        current = datetime(2026, 9, 8, 12, tzinfo=timezone.utc)
+
+        @classmethod
+        def now(cls, tz=None):
+            return cls.current.astimezone(tz) if tz is not None else cls.current
+
+    monkeypatch.setattr(statement_coverage, "datetime", ObservationClock)
+    return ObservationClock
 
 
 @pytest.fixture
@@ -22,7 +37,7 @@ def built():
 
 
 @pytest.fixture
-def live(monkeypatch, built):
+def live(monkeypatch, built, coverage_clock):
     class Connection:
         def __init__(self):
             self.queries = []
@@ -34,6 +49,13 @@ def live(monkeypatch, built):
 
         def fetchone(self):
             return ("0930",)
+
+        def fetchall(self):
+            # The existing statement reader now also observes indexed original
+            # coverage in this same read-only snapshot. This generated row is
+            # explicit source-shaped coverage, not a claim of corpus access.
+            assert self.queries[-1] == (statement_coverage.INDEXED_ORIGINALS_SQL, (320193,))
+            return [("0000320193-26-000073", "10-Q", date(2026, 6, 27), date(2026, 7, 31))]
 
         def close(self):
             self.closed = True
@@ -75,7 +97,8 @@ def test_snapshot_uses_one_read_only_bounded_statement_load_and_closes_it(live):
     connections, calls = live
     assert (len(connections), connections[0].closed, connections[0].queries, calls) == (
         1, True, [("set transaction read only", None), ("set local statement_timeout = '8s'", None),
-                  ("select fiscal_year_end from companies where cik = %s", (320193,))],
+                  ("select fiscal_year_end from companies where cik = %s", (320193,)),
+                  (statement_coverage.INDEXED_ORIGINALS_SQL, (320193,))],
         [(connections[0], 320193, list(statements.STATEMENTS), financials.HORIZON, {"year_end_month": 9})])
 
 
@@ -134,6 +157,31 @@ def test_repeated_snapshots_do_not_mutate_or_flatten_the_shared_engine_source_tr
     first = financials.statement_snapshot("AAPL")
     second = financials.statement_snapshot("AAPL")
     assert (built, second) == (original, first)
+
+
+def test_snapshot_retains_owned_indexed_coverage_without_promoting_it_to_complete_statements(live):
+    snapshot = financials.statement_snapshot("AAPL")
+    coverage = snapshot.statement_coverage.model_dump(mode="json")
+    assert (coverage["ticker"], coverage["cik"], coverage["status"],
+            coverage["indexed_originals"], coverage["periods"]) == (
+        "AAPL", 320193, "no_observed_gap",
+        [{"accession": "0000320193-26-000073", "form": "10-Q", "report_date": "2026-06-27", "filed": "2026-07-31"}],
+        [{"scope": scope, "latest_period_end": "2026-06-27", "newer_indexed_accessions": []}
+         for scope in ("income", "balance", "cash_flow")])
+    assert "does not establish complete" in coverage["note"]
+    assert all(citation.evidence_span["statement_coverage"] == coverage for citation in snapshot.citations)
+
+
+def test_a_fresh_coverage_clock_changes_only_the_new_observation_and_preserves_the_old_snapshot(live, coverage_clock):
+    first = financials.statement_snapshot("AAPL")
+    original = first.model_dump(mode="json")
+    coverage_clock.current += timedelta(minutes=1)
+    second = financials.statement_snapshot("AAPL").model_dump(mode="json")
+    expected = deepcopy(original)
+    expected["statement_coverage"]["checked_at"] = "2026-09-08T12:01:00Z"
+    for citation in expected["citations"]:
+        citation["evidence_span"]["statement_coverage"]["checked_at"] = "2026-09-08T12:01:00Z"
+    assert (first.model_dump(mode="json"), second) == (original, expected)
 
 
 @pytest.mark.parametrize("mode", [runtime.AppMode.DEMO, runtime.AppMode.AUTO])
