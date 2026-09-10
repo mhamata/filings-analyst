@@ -263,3 +263,22 @@ def test_reconciliation_lines_carry_a_bridge_role_and_stay_optional():
         if item.bridge in ("asset_change", "liability_change"):
             assert item.optional, item.key
     assert statements.line_item("revenue").bridge == ""
+
+
+# ------------------------------------------------------ concept aliases --
+
+def test_a_plain_marketing_expense_tag_fills_the_sales_and_marketing_row():
+    # Robinhood has no sales force and tags the line as MarketingExpense; the
+    # row used to look only for the combined SellingAndMarketingExpense tag.
+    rows = [_row("MarketingExpense", date(2026, 6, 30), 104, start=date(2026, 4, 1), filed=date(2026, 7, 30)),
+            _row("MarketingExpense", date(2026, 3, 31), 107, start=date(2026, 1, 1), filed=date(2026, 4, 29))]
+    series = statements.canonical_series(statements.line_item("sales_and_marketing"), rows)
+    assert [(row["end_date"], row["val"]) for row in series["quarter"]] == [(date(2026, 6, 30), 104), (date(2026, 3, 31), 107)]
+
+
+def test_the_combined_selling_and_marketing_tag_is_preferred_when_both_are_filed():
+    rows = [_row("MarketingExpense", date(2026, 6, 30), 104, start=date(2026, 4, 1), filed=date(2026, 7, 30)),
+            _row("SellingAndMarketingExpense", date(2026, 6, 30), 150, start=date(2026, 4, 1), filed=date(2026, 7, 30))]
+    series = statements.canonical_series(statements.line_item("sales_and_marketing"), rows)
+    assert [(row["concept"], row["val"]) for row in series["quarter"]] == [("SellingAndMarketingExpense", 150)]
+
