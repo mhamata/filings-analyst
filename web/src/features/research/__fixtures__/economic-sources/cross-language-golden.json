@@ -1,0 +1,1001 @@
+{
+  "fixture_notice": "Python backend-generated canonical golden identities. Generated cases are labelled synthetic; one small exact historical Michigan HTML is separately traced. No network request, financial database, or customer timing claim.",
+  "python_backend_files": {
+    "api/economic_source_schemas.py": "0fd42e79463664def3eb93e8a924745807e3980fe387ba3f564303931885f047",
+    "api/services/economic_source_archive.py": "0c51ccd4600ff5ad135bc54763fdefd6a19c2e1eca0b1b3dc8bc30afd394e26f",
+    "api/economic_source_status.py": "0c4d115fa66d1a30872d5cf3e68de99950f2b37656bcc2397bab2a0bbdb28d66"
+  },
+  "origins": {
+    "stage32_report": "/private/tmp/source-preservation-stage32-replay/run-20260908T045814224663Z/report.json",
+    "stage32_report_sha256": "902a9c2f59dca8d5a1e228eb56e2efdfba7b73c7c8f42306b4776adaccafe8e7",
+    "michigan_input": "/private/tmp/source-preservation-stage32-replay/run-20260908T045814224663Z/downloads/ed33b67250f8ec3d635f23c69fb254fffe041f9504a11cfc6a51bc3704b9c2c0.html",
+    "michigan_input_sha256": "56709bb32bf123a076e21766942a6b7c7c9c7ddcb43d1c792a2c491a4c0432c4"
+  },
+  "assets": [
+    {
+      "name": "generated-unicode-html",
+      "notice": "Entirely generated HTML; no publisher authenticity or reading derivation claimed.",
+      "capture": {
+        "schema_version": 1,
+        "capture_id": "c7c4611a5f38919e44765dfaeeb76e2d10effe131a782ac4dc80bd4fd8724f58",
+        "family": "gdp",
+        "release_id": "synthetic-gdp-golden",
+        "role": "primary",
+        "bindings": [
+          "readings.real_gdp_qoq_annualized",
+          "readings.real_gdp_qoq_annualized.prior_estimate",
+          "readings.real_gdp_qoq_annualized.prior_period"
+        ],
+        "source_url": "https://www.bea.gov/news/2026/gdp-second-estimate-2nd-quarter-2026",
+        "body_sha256": "3359621d3412d59f38b9dee534fc44136eb0cf509c05dde91e038e466df52457",
+        "byte_length": 195,
+        "source_content_type": "text/html; charset=UTF-8",
+        "media_type": "html",
+        "retrieved_at": "2026-09-08T04:58:14.123456Z",
+        "source_updated_at": "Wed, 26 Aug 2026 12:30:00 GMT",
+        "parser_id": "acceptance.generated.html-v1",
+        "parsed_source_sha256": null,
+        "view_sha256": "6d57e15270f63f746a264d04e5b10cd5970e76964417fa9e0af841ff39a14af4"
+      },
+      "view": {
+        "kind": "text",
+        "pages": [
+          "GENERATED FIXTURE ONLY\nCafé é · 𝄞 😀 \n0.0 percent; \"quoted\", backslash \\, tab\t, line separator."
+        ]
+      },
+      "body_base64": "77u/PGh0bWw+PGJvZHk+PHA+R0VORVJBVEVEIEZJWFRVUkUgT05MWQpDYWbDqSBlzIEgwrcg8J2EniDwn5iAIO6AgAowLjAgcGVyY2VudDsgInF1b3RlZCIsIGJhY2tzbGFzaCBcLCB0YWIJLCBsaW5l4oCoc2VwYXJhdG9yLjwvcD48c2NyaXB0PmZldGNoKCJodHRwczovL2V4YW1wbGUuaW52YWxpZC8iKTwvc2NyaXB0PjwvYm9keT48L2h0bWw+",
+      "unsigned_canonical_json": "{\"bindings\":[\"readings.real_gdp_qoq_annualized\",\"readings.real_gdp_qoq_annualized.prior_estimate\",\"readings.real_gdp_qoq_annualized.prior_period\"],\"body_sha256\":\"3359621d3412d59f38b9dee534fc44136eb0cf509c05dde91e038e466df52457\",\"byte_length\":195,\"family\":\"gdp\",\"media_type\":\"html\",\"parsed_source_sha256\":null,\"parser_id\":\"acceptance.generated.html-v1\",\"release_id\":\"synthetic-gdp-golden\",\"retrieved_at\":\"2026-09-08T04:58:14.123456Z\",\"role\":\"primary\",\"schema_version\":1,\"source_content_type\":\"text/html; charset=UTF-8\",\"source_updated_at\":\"Wed, 26 Aug 2026 12:30:00 GMT\",\"source_url\":\"https://www.bea.gov/news/2026/gdp-second-estimate-2nd-quarter-2026\",\"view_sha256\":\"6d57e15270f63f746a264d04e5b10cd5970e76964417fa9e0af841ff39a14af4\"}",
+      "view_canonical_json": "{\"kind\":\"text\",\"pages\":[\"GENERATED FIXTURE ONLY\\nCafé é · 𝄞 😀 \\n0.0 percent; \\\"quoted\\\", backslash \\\\, tab\\t, line separator.\"]}"
+    },
+    {
+      "name": "generated-replacement-feed",
+      "notice": "Entirely generated feed including BOM and invalid UTF-8; retained object is the feed, not a linked publication.",
+      "capture": {
+        "schema_version": 1,
+        "capture_id": "cc8b7398f659ad005f6f3611ff156ab99ea6cbc0cdf081d18652ffdccbf3bc93",
+        "family": "cpi",
+        "release_id": "synthetic-cpi-feed",
+        "role": "primary",
+        "bindings": [
+          "readings.cpi_all_items_mom"
+        ],
+        "source_url": "https://www.bls.gov/feed/cpi.rss",
+        "body_sha256": "8d68fc2ac94a5f5298975e197041f509b19619ef4c0e38e7ddebf519ce2a5c4d",
+        "byte_length": 99,
+        "source_content_type": "application/rss+xml",
+        "media_type": "feed",
+        "retrieved_at": "2026-09-08T04:58:14.123456Z",
+        "source_updated_at": null,
+        "parser_id": "acceptance.generated.feed-v1",
+        "parsed_source_sha256": "3e3050aed6e8342f39d9492c773a5fe281049166207dd6f057d8bba1eab4138c",
+        "view_sha256": "39fa17f1f914c954c102a9b632cbdc68d37662dcae53357d47b6f689fe1c69ce"
+      },
+      "view": {
+        "kind": "text",
+        "pages": [
+          "<rss><!-- generated broken byte: � --><channel><title>Generated CPI feed</title></channel></rss>"
+        ]
+      },
+      "body_base64": "77u/PHJzcz48IS0tIGdlbmVyYXRlZCBicm9rZW4gYnl0ZTog/yAtLT48Y2hhbm5lbD48dGl0bGU+R2VuZXJhdGVkIENQSSBmZWVkPC90aXRsZT48L2NoYW5uZWw+PC9yc3M+",
+      "unsigned_canonical_json": "{\"bindings\":[\"readings.cpi_all_items_mom\"],\"body_sha256\":\"8d68fc2ac94a5f5298975e197041f509b19619ef4c0e38e7ddebf519ce2a5c4d\",\"byte_length\":99,\"family\":\"cpi\",\"media_type\":\"feed\",\"parsed_source_sha256\":\"3e3050aed6e8342f39d9492c773a5fe281049166207dd6f057d8bba1eab4138c\",\"parser_id\":\"acceptance.generated.feed-v1\",\"release_id\":\"synthetic-cpi-feed\",\"retrieved_at\":\"2026-09-08T04:58:14.123456Z\",\"role\":\"primary\",\"schema_version\":1,\"source_content_type\":\"application/rss+xml\",\"source_updated_at\":null,\"source_url\":\"https://www.bls.gov/feed/cpi.rss\",\"view_sha256\":\"39fa17f1f914c954c102a9b632cbdc68d37662dcae53357d47b6f689fe1c69ce\"}",
+      "view_canonical_json": "{\"kind\":\"text\",\"pages\":[\"<rss><!-- generated broken byte: � --><channel><title>Generated CPI feed</title></channel></rss>\"]}"
+    },
+    {
+      "name": "generated-pdf",
+      "notice": "Valid generated one-page PDF; no historical official publication claim.",
+      "capture": {
+        "schema_version": 1,
+        "capture_id": "7e8dc8b29ba862bb6c13cd6ab55632ba59540897ef537965be7bfd72bd07ff60",
+        "family": "ppi",
+        "release_id": "synthetic-ppi-pdf",
+        "role": "primary",
+        "bindings": [
+          "readings.ppi_final_demand_mom"
+        ],
+        "source_url": "https://www.bls.gov/news.release/pdf/ppi.pdf",
+        "body_sha256": "e070f951394ab0d3db92f8071c36837bb89121616c3434715e521190b5e0e5d7",
+        "byte_length": 717,
+        "source_content_type": "application/pdf",
+        "media_type": "pdf",
+        "retrieved_at": "2026-09-08T04:58:14.123456Z",
+        "source_updated_at": null,
+        "parser_id": "acceptance.generated.pdf-v1",
+        "parsed_source_sha256": null,
+        "view_sha256": "9c468a13e92cf38ad587f261b3fcb49b2ab640d60dd97e70ff1aeaeee8ed507c"
+      },
+      "view": {
+        "kind": "pdf_pages",
+        "pages": [
+          "GENERATED PDF ONLY - 0.0 percent"
+        ]
+      },
+      "body_base64": "JVBERi0xLjMKJeLjz9MKMSAwIG9iago8PAovUHJvZHVjZXIgKHB5cGRmKQo+PgplbmRvYmoKMiAwIG9iago8PAovVHlwZSAvUGFnZXMKL0NvdW50IDEKL0tpZHMgWyA0IDAgUiBdCj4+CmVuZG9iagozIDAgb2JqCjw8Ci9UeXBlIC9DYXRhbG9nCi9QYWdlcyAyIDAgUgo+PgplbmRvYmoKNCAwIG9iago8PAovVHlwZSAvUGFnZQovUmVzb3VyY2VzIDw8Ci9Gb250IDw8Ci9GMSA1IDAgUgo+Pgo+PgovTWVkaWFCb3ggWyAwLjAgMC4wIDMwMCAzMDAgXQovUGFyZW50IDIgMCBSCi9Db250ZW50cyA2IDAgUgo+PgplbmRvYmoKNSAwIG9iago8PAovVHlwZSAvRm9udAovU3VidHlwZSAvVHlwZTEKL0Jhc2VGb250IC9Db3VyaWVyCi9FbmNvZGluZyAvV2luQW5zaUVuY29kaW5nCj4+CmVuZG9iago2IDAgb2JqCjw8Ci9MZW5ndGggNjMKPj4Kc3RyZWFtCkJUIC9GMSAxMCBUZiAxNSAyODAgVGQgKEdFTkVSQVRFRCBQREYgT05MWSAtIDAuMCBwZXJjZW50KSBUaiBFVAplbmRzdHJlYW0KZW5kb2JqCnhyZWYKMCA3CjAwMDAwMDAwMDAgNjU1MzUgZiAKMDAwMDAwMDAxNSAwMDAwMCBuIAowMDAwMDAwMDU0IDAwMDAwIG4gCjAwMDAwMDAxMTMgMDAwMDAgbiAKMDAwMDAwMDE2MiAwMDAwMCBuIAowMDAwMDAwMjk0IDAwMDAwIG4gCjAwMDAwMDAzODkgMDAwMDAgbiAKdHJhaWxlcgo8PAovU2l6ZSA3Ci9Sb290IDMgMCBSCi9JbmZvIDEgMCBSCj4+CnN0YXJ0eHJlZgo1MDIKJSVFT0YK",
+      "unsigned_canonical_json": "{\"bindings\":[\"readings.ppi_final_demand_mom\"],\"body_sha256\":\"e070f951394ab0d3db92f8071c36837bb89121616c3434715e521190b5e0e5d7\",\"byte_length\":717,\"family\":\"ppi\",\"media_type\":\"pdf\",\"parsed_source_sha256\":null,\"parser_id\":\"acceptance.generated.pdf-v1\",\"release_id\":\"synthetic-ppi-pdf\",\"retrieved_at\":\"2026-09-08T04:58:14.123456Z\",\"role\":\"primary\",\"schema_version\":1,\"source_content_type\":\"application/pdf\",\"source_updated_at\":null,\"source_url\":\"https://www.bls.gov/news.release/pdf/ppi.pdf\",\"view_sha256\":\"9c468a13e92cf38ad587f261b3fcb49b2ab640d60dd97e70ff1aeaeee8ed507c\"}",
+      "view_canonical_json": "{\"kind\":\"pdf_pages\",\"pages\":[\"GENERATED PDF ONLY - 0.0 percent\"]}"
+    },
+    {
+      "name": "generated-fomc-primary",
+      "notice": "Source-shaped generated statement; financial readings reused from prior captured response for deterministic graph tests, not derived from this body.",
+      "capture": {
+        "schema_version": 1,
+        "capture_id": "e79ae1bcf5efa9eeae6e9eff0227967b2ce3151c112169eac6630bdd606c1657",
+        "family": "fomc",
+        "release_id": "synthetic-fomc-golden",
+        "role": "primary",
+        "bindings": [
+          "readings.federal_funds_target_range"
+        ],
+        "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+        "body_sha256": "52479e8ea2804a8cdaac2ac354435b8a3d01de786fdf7105685de27f024d6e20",
+        "byte_length": 63,
+        "source_content_type": "text/html",
+        "media_type": "html",
+        "retrieved_at": "2026-09-08T04:58:14.123456Z",
+        "source_updated_at": null,
+        "parser_id": "acceptance.generated.fomc-v1",
+        "parsed_source_sha256": null,
+        "view_sha256": "e137d247cef70dabbbb9151d5650a21d6639c955a21f2f1cb158f64e907b3b81"
+      },
+      "view": {
+        "kind": "text",
+        "pages": [
+          "GENERATED FOMC primary STATEMENT ONLY"
+        ]
+      },
+      "body_base64": "PGh0bWw+PGJvZHk+R0VORVJBVEVEIEZPTUMgcHJpbWFyeSBTVEFURU1FTlQgT05MWTwvYm9keT48L2h0bWw+",
+      "unsigned_canonical_json": "{\"bindings\":[\"readings.federal_funds_target_range\"],\"body_sha256\":\"52479e8ea2804a8cdaac2ac354435b8a3d01de786fdf7105685de27f024d6e20\",\"byte_length\":63,\"family\":\"fomc\",\"media_type\":\"html\",\"parsed_source_sha256\":null,\"parser_id\":\"acceptance.generated.fomc-v1\",\"release_id\":\"synthetic-fomc-golden\",\"retrieved_at\":\"2026-09-08T04:58:14.123456Z\",\"role\":\"primary\",\"schema_version\":1,\"source_content_type\":\"text/html\",\"source_updated_at\":null,\"source_url\":\"https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm\",\"view_sha256\":\"e137d247cef70dabbbb9151d5650a21d6639c955a21f2f1cb158f64e907b3b81\"}",
+      "view_canonical_json": "{\"kind\":\"text\",\"pages\":[\"GENERATED FOMC primary STATEMENT ONLY\"]}"
+    },
+    {
+      "name": "generated-fomc-comparison",
+      "notice": "Source-shaped generated statement; financial readings reused from prior captured response for deterministic graph tests, not derived from this body.",
+      "capture": {
+        "schema_version": 1,
+        "capture_id": "78c4c6085114f069c02a211a764f5312ba18546b86c22baf831eebc4ad563d02",
+        "family": "fomc",
+        "release_id": "synthetic-fomc-golden",
+        "role": "comparison",
+        "bindings": [
+          "readings.federal_funds_target_range.prior_period"
+        ],
+        "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm",
+        "body_sha256": "046bf0318a63c433375efe938a9b4a637e3ab7e0d387ecce09822060256fc9c3",
+        "byte_length": 66,
+        "source_content_type": "text/html",
+        "media_type": "html",
+        "retrieved_at": "2026-09-07T18:27:04.987654Z",
+        "source_updated_at": null,
+        "parser_id": "acceptance.generated.fomc-v1",
+        "parsed_source_sha256": null,
+        "view_sha256": "dc2703f318fc7899dfcf0559605bab019945337b874658946fd725cbca2c7cdc"
+      },
+      "view": {
+        "kind": "text",
+        "pages": [
+          "GENERATED FOMC comparison STATEMENT ONLY"
+        ]
+      },
+      "body_base64": "PGh0bWw+PGJvZHk+R0VORVJBVEVEIEZPTUMgY29tcGFyaXNvbiBTVEFURU1FTlQgT05MWTwvYm9keT48L2h0bWw+",
+      "unsigned_canonical_json": "{\"bindings\":[\"readings.federal_funds_target_range.prior_period\"],\"body_sha256\":\"046bf0318a63c433375efe938a9b4a637e3ab7e0d387ecce09822060256fc9c3\",\"byte_length\":66,\"family\":\"fomc\",\"media_type\":\"html\",\"parsed_source_sha256\":null,\"parser_id\":\"acceptance.generated.fomc-v1\",\"release_id\":\"synthetic-fomc-golden\",\"retrieved_at\":\"2026-09-07T18:27:04.987654Z\",\"role\":\"comparison\",\"schema_version\":1,\"source_content_type\":\"text/html\",\"source_updated_at\":null,\"source_url\":\"https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm\",\"view_sha256\":\"dc2703f318fc7899dfcf0559605bab019945337b874658946fd725cbca2c7cdc\"}",
+      "view_canonical_json": "{\"kind\":\"text\",\"pages\":[\"GENERATED FOMC comparison STATEMENT ONLY\"]}"
+    },
+    {
+      "name": "retained-michigan-html",
+      "notice": "Exact previously captured Michigan HTML and extracted view from stage32 offline replay; stored replay observation metadata retained. Not a fresh publisher request.",
+      "capture": {
+        "schema_version": 1,
+        "capture_id": "ed33b67250f8ec3d635f23c69fb254fffe041f9504a11cfc6a51bc3704b9c2c0",
+        "family": "michigan_sentiment",
+        "release_id": "michigan-2026-08-final-56709bb32bf123a0",
+        "role": "primary",
+        "bindings": [
+          "readings.consumer_expectations",
+          "readings.consumer_expectations.prior_period",
+          "readings.consumer_expectations.prior_year",
+          "readings.consumer_sentiment",
+          "readings.consumer_sentiment.prior_period",
+          "readings.consumer_sentiment.prior_year",
+          "readings.current_conditions",
+          "readings.current_conditions.prior_period",
+          "readings.current_conditions.prior_year"
+        ],
+        "source_url": "https://www.sca.isr.umich.edu/",
+        "body_sha256": "56709bb32bf123a076e21766942a6b7c7c9c7ddcb43d1c792a2c491a4c0432c4",
+        "byte_length": 7135,
+        "source_content_type": "text/html; charset=utf-8",
+        "media_type": "html",
+        "retrieved_at": "2026-09-07T20:47:00.206443Z",
+        "source_updated_at": "Mon, 07 Sep 2026 13:58:02 GMT",
+        "parser_id": "economic-michigan-page-html-v1",
+        "parsed_source_sha256": "56709bb32bf123a076e21766942a6b7c7c9c7ddcb43d1c792a2c491a4c0432c4",
+        "view_sha256": "afc4548c0537d19b30fc2769a1a8be9e5dd29858f63c2905a5f7e69436c4d33d"
+      },
+      "view": {
+        "kind": "text",
+        "pages": [
+          "Surveys of Consumers\nHome\nTables\nCharts\nReports\nContact\nData Site\nFinal Results for August 2026\nAug\nJul\nAug\nM-M\nY-Y\n2026\n2026\n2025\nChange\nChange\nIndex of Consumer Sentiment\n51.7\n55.2\n58.2\n-6.3%\n-11.2%\nCurrent Economic Conditions\n51.9\n54.8\n61.7\n-5.3%\n-15.9%\nIndex of Consumer Expectations\n51.5\n55.4\n55.9\n-7.0%\n-7.9%\nFeatured Chart (\nImage\n|\nPDF\n|\nExcel\n)\nRead our special reports:\n7/10/26\nSentiment, Web-Based Data Collection, and Partisanship\n4/11/25\nPartisan Perceptions and Sentiment Measurement\n5/22/26\nNational Estimates Continue to Align With Views of Independents\n5/8/26\nConfidence in Financial Institutions\n1/23/26\nJanuary 2026 Update: Current versus Pre-Pandemic Long-Run Inflation Expectations\nNext data release: Friday, September 11, 2026 for Preliminary September data at 10am ET\nSurveys of Consumers Director Joanne Hsu\n﻿Consumer sentiment confirmed its early month reading, falling about 6% from last month and landing about 11% below a year ago amid continued worries that inflation will remain elevated for the foreseeable future. Sentiment declines in August were seen for all political groups and were particularly acute among Republicans. Moreover, groups who are typically less-equipped to absorb increases in cost of living also exhibited stronger decreases in sentiment, including older consumers, lower- and middle-income consumers, and those with no stock holdings. With ongoing policy uncertainty including the Iran conflict, consumers anticipate further increases in gasoline prices both in the short and long run. In addition to the pocketbook issues that have been central to consumers’ views of the economy, they are increasingly worried that prospects elsewhere in the economy could be weakening. Expected year-ahead business conditions fell back 10%, along with a 13% drop for the five-year horizon. Any re-escalation of trade tensions will likely exacerbate these trends. This release covers interviews completed between July 28 and August 24.\nYear-ahead inflation expectations ticked down from 4.2% in July to 4.0%. The current reading substantially exceeds the 3.4% seen in February before the Iran conflict began, along with all 2024 readings. Long-run inflation expectations held steady at 3.3% for the third consecutive month, remaining a bit higher than its 2024 range of 2.8% to 3.2%.\nCopyright © 2026, The Regents of the University of Michigan.  All Rights Reserved."
+        ]
+      },
+      "body_base64": "PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9ImVuIj4KPGhlYWQ+CiAgPHRpdGxlPgogICAgICBTdXJ2ZXlzIG9mIENvbnN1bWVycwogIDwvdGl0bGU+CiAgPGxpbmsgaHJlZj0naHR0cHM6Ly9mb250cy5nb29nbGVhcGlzLmNvbS9jc3M/ZmFtaWx5PU9wZW4rU2Fuczo0MDAsMzAwLDYwMCw3MDAnIHJlbD0nc3R5bGVzaGVldCcgdHlwZT0ndGV4dC9jc3MnPgogIDxsaW5rIGhyZWY9Ii9zdHlsZXNoZWV0cy9hcHBsaWNhdGlvbi01MzFjMjRmZS5jc3MiIHJlbD0ic3R5bGVzaGVldCIgLz4KPC9oZWFkPgo8Ym9keT4KCjxoZWFkZXIgaWQ9J2hlYWRlcic+CiAgPGRpdiBjbGFzcz0nY29udGFpbmVyXzEyJz4KICAgIDxkaXYgY2xhc3M9J2dyaWRfMTInLCAiYXJpYS1oaWRkZW4iOiB0cnVlPgo8YSBocmVmPSIvIiB0YWJpbmRleD0iLTEiPiAgICAgICAgPGltZyBzcmM9Ii9pbWFnZXMvbG9nby15ZWxsb3ctY2NmMjllNDIucG5nIiBhbHQ9IlN1cnZleXMgb2YgQ29uc3VtZXJzIExvZ28iIC8+CjwvYT4gICAgPC9kaXY+CiAgICA8ZGl2IGNsYXNzPSdjbGVhcic+PC9kaXY+CiAgPC9kaXY+CjwvaGVhZGVyPgoKPG5hdiBpZD0nbmF2aWdhdGlvbic+CiAgPGRpdiBjbGFzcz0nY29udGFpbmVyXzEyJz4KICAgIDxkaXYgY2xhc3M9J2dyaWRfMTInPgogICAgICA8dWw+CiAgICAgICAgPGxpIGNsYXNzPSJhY3RpdmUiPjxhIGhyZWY9Ii8iPkhvbWU8L2E+PC9saT4KICAgICAgICA8bGk+PGEgaHJlZj0iL3RhYmxlcy5odG1sIj5UYWJsZXM8L2E+PC9saT4KICAgICAgICA8bGk+PGEgaHJlZj0iL2NoYXJ0cy5odG1sIj5DaGFydHM8L2E+PC9saT4KICAgICAgICAgICAgPGxpPjxhIGhyZWY9Ii9yZXBvcnRzLmh0bWwiPlJlcG9ydHM8L2E+PC9saT4KICAgICAgICA8bGk+PGEgaHJlZj0iL2NvbnRhY3QuaHRtbCI+Q29udGFjdDwvYT48L2xpPgogICAgICAgIDxsaT4KICAgICAgICAgIDxhIGhyZWY9Imh0dHA6Ly9kYXRhLnNjYS5pc3IudW1pY2guZWR1Ij5EYXRhIFNpdGU8L2E+CiAgICAgICAgPC9saT4KICAgICAgPC91bD4KICAgIDwvZGl2PgogICAgPGRpdiBjbGFzcz0nY2xlYXInPjwvZGl2PgogIDwvZGl2Pgo8L25hdj4KCjxtYWluIGlkPSdjb250ZW50Jz4KICA8ZGl2IGlkPSJob21lIiBjbGFzcz0iY29udGFpbmVyXzE2Ij4KICA8ZGl2IGNsYXNzPSJncmlkXzEwIj4KICAgIDxkaXY+CiAgICAgIDxoMT5GaW5hbCBSZXN1bHRzIGZvciBBdWd1c3QgMjAyNjwvaDE+CiAgICA8L2Rpdj4KCiAgICA8dGFibGUgaWQ9ImZyb250X3RhYmxlIj4KICAgICAgICA8dHI+CiAgICAgICAgICAgIDx0ZCBjbGFzcz0iIj4KICAgICAgICAgICAgICAKICAgICAgICAgICAgPC90ZD4KICAgICAgICAgICAgPHRkIGNsYXNzPSJlbSI+CiAgICAgICAgICAgICAgQXVnCiAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgIDx0ZCBjbGFzcz0iIj4KICAgICAgICAgICAgICBKdWwKICAgICAgICAgICAgPC90ZD4KICAgICAgICAgICAgPHRkIGNsYXNzPSIiPgogICAgICAgICAgICAgIEF1ZwogICAgICAgICAgICA8L3RkPgogICAgICAgICAgICA8dGQgY2xhc3M9IiI+CiAgICAgICAgICAgICAgTS1NCiAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgIDx0ZCBjbGFzcz0iIj4KICAgICAgICAgICAgICBZLVkKICAgICAgICAgICAgPC90ZD4KICAgICAgICA8L3RyPgogICAgICAgIDx0cj4KICAgICAgICAgICAgPHRkIGNsYXNzPSIiPgogICAgICAgICAgICAgIAogICAgICAgICAgICA8L3RkPgogICAgICAgICAgICA8dGQgY2xhc3M9ImVtIj4KICAgICAgICAgICAgICAyMDI2CiAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgIDx0ZCBjbGFzcz0iIj4KICAgICAgICAgICAgICAyMDI2CiAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgIDx0ZCBjbGFzcz0iIj4KICAgICAgICAgICAgICAyMDI1CiAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgIDx0ZCBjbGFzcz0iIj4KICAgICAgICAgICAgICBDaGFuZ2UKICAgICAgICAgICAgPC90ZD4KICAgICAgICAgICAgPHRkIGNsYXNzPSIiPgogICAgICAgICAgICAgIENoYW5nZQogICAgICAgICAgICA8L3RkPgogICAgICAgIDwvdHI+CiAgICAgICAgPHRyPgogICAgICAgICAgICA8dGQgY2xhc3M9IiI+CiAgICAgICAgICAgICAgSW5kZXggb2YgQ29uc3VtZXIgU2VudGltZW50CiAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgIDx0ZCBjbGFzcz0iZW0iPgogICAgICAgICAgICAgIDUxLjcKICAgICAgICAgICAgPC90ZD4KICAgICAgICAgICAgPHRkIGNsYXNzPSIiPgogICAgICAgICAgICAgIDU1LjIKICAgICAgICAgICAgPC90ZD4KICAgICAgICAgICAgPHRkIGNsYXNzPSIiPgogICAgICAgICAgICAgIDU4LjIKICAgICAgICAgICAgPC90ZD4KICAgICAgICAgICAgPHRkIGNsYXNzPSIiPgogICAgICAgICAgICAgIC02LjMlCiAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgIDx0ZCBjbGFzcz0iIj4KICAgICAgICAgICAgICAtMTEuMiUKICAgICAgICAgICAgPC90ZD4KICAgICAgICA8L3RyPgogICAgICAgIDx0cj4KICAgICAgICAgICAgPHRkIGNsYXNzPSIiPgogICAgICAgICAgICAgIEN1cnJlbnQgRWNvbm9taWMgQ29uZGl0aW9ucwogICAgICAgICAgICA8L3RkPgogICAgICAgICAgICA8dGQgY2xhc3M9ImVtIj4KICAgICAgICAgICAgICA1MS45CiAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgIDx0ZCBjbGFzcz0iIj4KICAgICAgICAgICAgICA1NC44CiAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgIDx0ZCBjbGFzcz0iIj4KICAgICAgICAgICAgICA2MS43CiAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgICAgIDx0ZCBjbGFzcz0iIj4KICAgICAgICAgICAgICAtNS4zJQogICAgICAgICAgICA8L3RkPgogICAgICAgICAgICA8dGQgY2xhc3M9IiI+CiAgICAgICAgICAgICAgLTE1LjklCiAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgPC90cj4KICAgICAgICA8dHI+CiAgICAgICAgICAgIDx0ZCBjbGFzcz0iIj4KICAgICAgICAgICAgICBJbmRleCBvZiBDb25zdW1lciBFeHBlY3RhdGlvbnMKICAgICAgICAgICAgPC90ZD4KICAgICAgICAgICAgPHRkIGNsYXNzPSJlbSI+CiAgICAgICAgICAgICAgNTEuNQogICAgICAgICAgICA8L3RkPgogICAgICAgICAgICA8dGQgY2xhc3M9IiI+CiAgICAgICAgICAgICAgNTUuNAogICAgICAgICAgICA8L3RkPgogICAgICAgICAgICA8dGQgY2xhc3M9IiI+CiAgICAgICAgICAgICAgNTUuOQogICAgICAgICAgICA8L3RkPgogICAgICAgICAgICA8dGQgY2xhc3M9IiI+CiAgICAgICAgICAgICAgLTcuMCUKICAgICAgICAgICAgPC90ZD4KICAgICAgICAgICAgPHRkIGNsYXNzPSIiPgogICAgICAgICAgICAgIC03LjklCiAgICAgICAgICAgIDwvdGQ+CiAgICAgICAgPC90cj4KICAgIDwvdGFibGU+CiAgPC9kaXY+CiAgPGRpdiBjbGFzcz0iZ3JpZF82Ij4KICAgIDxoMz4KICAgICAgRmVhdHVyZWQgQ2hhcnQgKDxhIGhyZWY9Ii9maWxlcy9mZWF0dXJlZC1jaGFydF9sYXJnZS02YWQyZWMyMC5wbmciPkltYWdlPC9hPgogICAgICB8IDxhIGhyZWY9Ii9maWxlcy9mZWF0dXJlZC1jaGFydC5wZGYiPlBERjwvYT4KICAgICAgfCA8YSBocmVmPSIvZmlsZXMvZmVhdHVyZWQtY2hhcnQueGxzeCI+RXhjZWw8L2E+KQogICAgPC9oMz4KPGEgaHJlZj0iL2ZpbGVzL2ZlYXR1cmVkLWNoYXJ0X2xhcmdlLTZhZDJlYzIwLnBuZyI+ICAgICAgPGltZyBhbHQ9IkZlYXR1cmVkIENoYXJ0IgogICAgICAgIHNyYz0iL2ZpbGVzL2ZlYXR1cmVkLWNoYXJ0LTRiNWY3NGE3LnBuZyIKICAgICAgICBzcmNzZXQ9Ii9maWxlcy9mZWF0dXJlZC1jaGFydF8yeC03MmZlMzZjYy5wbmcgMngiCiAgICAgICAgd2lkdGg9IjMyMHB4Ij4KPC9hPgogIDwvZGl2PgogIDxkaXYgY2xhc3M9ImNsZWFyIj48L2Rpdj4KCiAgPGRpdiBjbGFzcz0iZ3JpZF8xNiI+CiAgICA8cCBjbGFzcz0ibm9tYXJnaW4iPgogICAgICBSZWFkIG91ciBzcGVjaWFsIHJlcG9ydHM6CiAgICAgIDxkaXYgY2xhc3M9ImNvbWluZ19zb29uIj43LzEwLzI2PC9kaXY+IDxhIGhyZWY9Imh0dHBzOi8vZGF0YS5zY2EuaXNyLnVtaWNoLmVkdS9mZXRjaGRvYy5waHA/ZG9jaWQ9ODE0NDQiPlNlbnRpbWVudCwgV2ViLUJhc2VkIERhdGEgQ29sbGVjdGlvbiwgYW5kIFBhcnRpc2Fuc2hpcDwvYT48YnI+CiAgICAgIDxkaXYgY2xhc3M9ImNvbWluZ19zb29uIj40LzExLzI1PC9kaXY+IDxhIGhyZWY9Imh0dHBzOi8vZGF0YS5zY2EuaXNyLnVtaWNoLmVkdS9mZXRjaGRvYy5waHA/ZG9jaWQ9Nzg2MDUiPlBhcnRpc2FuIFBlcmNlcHRpb25zIGFuZCBTZW50aW1lbnQgTWVhc3VyZW1lbnQ8L2E+PGJyPgogICAgICA8ZGl2IGNsYXNzPSJjb21pbmdfc29vbiI+NS8yMi8yNjwvZGl2PiA8YSBocmVmPSJodHRwczovL2RhdGEuc2NhLmlzci51bWljaC5lZHUvZmV0Y2hkb2MucGhwP2RvY2lkPTgxMTI1Ij5OYXRpb25hbCBFc3RpbWF0ZXMgQ29udGludWUgdG8gQWxpZ24gV2l0aCBWaWV3cyBvZiBJbmRlcGVuZGVudHM8L2E+PGJyPgogICAgICA8ZGl2IGNsYXNzPSJjb21pbmdfc29vbiI+NS84LzI2PC9kaXY+IDxhIGhyZWY9Imh0dHBzOi8vZGF0YS5zY2EuaXNyLnVtaWNoLmVkdS9mZXRjaGRvYy5waHA/ZG9jaWQ9ODEwNjMiPkNvbmZpZGVuY2UgaW4gRmluYW5jaWFsIEluc3RpdHV0aW9uczwvYT48YnI+CiAgICAgIDxkaXYgY2xhc3M9ImNvbWluZ19zb29uIj4xLzIzLzI2PC9kaXY+IDxhIGhyZWY9Imh0dHBzOi8vZGF0YS5zY2EuaXNyLnVtaWNoLmVkdS9mZXRjaGRvYy5waHA/ZG9jaWQ9ODAzODciPkphbnVhcnkgMjAyNiBVcGRhdGU6IEN1cnJlbnQgdmVyc3VzIFByZS1QYW5kZW1pYyBMb25nLVJ1biBJbmZsYXRpb24gRXhwZWN0YXRpb25zPC9hPjxicj4KICAgIDwvcD4KICA8L2Rpdj4KICA8ZGl2IGNsYXNzPSJjbGVhciI+PC9kaXY+CgogIDxkaXYgY2xhc3M9ImdyaWRfMTYiPgogICAgPGRpdiBjbGFzcz0ibmV4dF9yZWxlYXNlX25vdGUiPgogICAgICBOZXh0IGRhdGEgcmVsZWFzZTogRnJpZGF5LCBTZXB0ZW1iZXIgMTEsIDIwMjYgZm9yIFByZWxpbWluYXJ5IFNlcHRlbWJlciBkYXRhIGF0IDEwYW0gRVQKCiAgICA8L2Rpdj4KICA8L2Rpdj4KICA8ZGl2IGNsYXNzPSJjbGVhciI+PC9kaXY+CgogIDxkaXYgY2xhc3M9ImdyaWRfMTAiIGlkPSJyaWNobm90ZSI+CiAgICA8aDI+CiAgICAgIFN1cnZleXMgb2YgQ29uc3VtZXJzIERpcmVjdG9yIEpvYW5uZSBIc3UKICAgIDwvaDI+CiAgICA8ZGl2PgogICAgICDvu79Db25zdW1lciBzZW50aW1lbnQgY29uZmlybWVkIGl0cyBlYXJseSBtb250aCByZWFkaW5nLCBmYWxsaW5nIGFib3V0IDYlIGZyb20gbGFzdCBtb250aCBhbmQgbGFuZGluZyBhYm91dCAxMSUgYmVsb3cgYSB5ZWFyIGFnbyBhbWlkIGNvbnRpbnVlZCB3b3JyaWVzIHRoYXQgaW5mbGF0aW9uIHdpbGwgcmVtYWluIGVsZXZhdGVkIGZvciB0aGUgZm9yZXNlZWFibGUgZnV0dXJlLiBTZW50aW1lbnQgZGVjbGluZXMgaW4gQXVndXN0IHdlcmUgc2VlbiBmb3IgYWxsIHBvbGl0aWNhbCBncm91cHMgYW5kIHdlcmUgcGFydGljdWxhcmx5IGFjdXRlIGFtb25nIFJlcHVibGljYW5zLiBNb3Jlb3ZlciwgZ3JvdXBzIHdobyBhcmUgdHlwaWNhbGx5IGxlc3MtZXF1aXBwZWQgdG8gYWJzb3JiIGluY3JlYXNlcyBpbiBjb3N0IG9mIGxpdmluZyBhbHNvIGV4aGliaXRlZCBzdHJvbmdlciBkZWNyZWFzZXMgaW4gc2VudGltZW50LCBpbmNsdWRpbmcgb2xkZXIgY29uc3VtZXJzLCBsb3dlci0gYW5kIG1pZGRsZS1pbmNvbWUgY29uc3VtZXJzLCBhbmQgdGhvc2Ugd2l0aCBubyBzdG9jayBob2xkaW5ncy4gV2l0aCBvbmdvaW5nIHBvbGljeSB1bmNlcnRhaW50eSBpbmNsdWRpbmcgdGhlIElyYW4gY29uZmxpY3QsIGNvbnN1bWVycyBhbnRpY2lwYXRlIGZ1cnRoZXIgaW5jcmVhc2VzIGluIGdhc29saW5lIHByaWNlcyBib3RoIGluIHRoZSBzaG9ydCBhbmQgbG9uZyBydW4uIEluIGFkZGl0aW9uIHRvIHRoZSBwb2NrZXRib29rIGlzc3VlcyB0aGF0IGhhdmUgYmVlbiBjZW50cmFsIHRvIGNvbnN1bWVyc+KAmSB2aWV3cyBvZiB0aGUgZWNvbm9teSwgdGhleSBhcmUgaW5jcmVhc2luZ2x5IHdvcnJpZWQgdGhhdCBwcm9zcGVjdHMgZWxzZXdoZXJlIGluIHRoZSBlY29ub215IGNvdWxkIGJlIHdlYWtlbmluZy4gRXhwZWN0ZWQgeWVhci1haGVhZCBidXNpbmVzcyBjb25kaXRpb25zIGZlbGwgYmFjayAxMCUsIGFsb25nIHdpdGggYSAxMyUgZHJvcCBmb3IgdGhlIGZpdmUteWVhciBob3Jpem9uLiBBbnkgcmUtZXNjYWxhdGlvbiBvZiB0cmFkZSB0ZW5zaW9ucyB3aWxsIGxpa2VseSBleGFjZXJiYXRlIHRoZXNlIHRyZW5kcy4gVGhpcyByZWxlYXNlIGNvdmVycyBpbnRlcnZpZXdzIGNvbXBsZXRlZCBiZXR3ZWVuIEp1bHkgMjggYW5kIEF1Z3VzdCAyNC4gPGJyPjxicj5ZZWFyLWFoZWFkIGluZmxhdGlvbiBleHBlY3RhdGlvbnMgdGlja2VkIGRvd24gZnJvbSA0LjIlIGluIEp1bHkgdG8gNC4wJS4gVGhlIGN1cnJlbnQgcmVhZGluZyBzdWJzdGFudGlhbGx5IGV4Y2VlZHMgdGhlIDMuNCUgc2VlbiBpbiBGZWJydWFyeSBiZWZvcmUgdGhlIElyYW4gY29uZmxpY3QgYmVnYW4sIGFsb25nIHdpdGggYWxsIDIwMjQgcmVhZGluZ3MuIExvbmctcnVuIGluZmxhdGlvbiBleHBlY3RhdGlvbnMgaGVsZCBzdGVhZHkgYXQgMy4zJSBmb3IgdGhlIHRoaXJkIGNvbnNlY3V0aXZlIG1vbnRoLCByZW1haW5pbmcgYSBiaXQgaGlnaGVyIHRoYW4gaXRzIDIwMjQgcmFuZ2Ugb2YgMi44JSB0byAzLjIlLiA8YnI+PGJyPgogICAgPC9kaXY+CiAgPC9kaXY+CiAgPGRpdiBjbGFzcz0iZ3JpZF82IiBpZD0iYm9vayI+CiAgPC9kaXY+Cgo8L2Rpdj4KCjwvbWFpbj4KCjxmb290ZXIgaWQ9J2Zvb3Rlcic+CiAgPGRpdiBjbGFzcz0nY29udGFpbmVyXzEyJz4KICAgIDxkaXYgY2xhc3M9J2dyaWRfMTInPgogICAgICA8aW1nIHNyYz0iL2ltYWdlcy9mb290ZXItbG9nb3MtMWRlMDk5NTAucG5nIiBhbHQ9IiIgLz4KICAgICAgPGJyLz4KICAgICAgQ29weXJpZ2h0ICZjb3B5OyAyMDI2LCBUaGUgUmVnZW50cyBvZiB0aGUgVW5pdmVyc2l0eSBvZiBNaWNoaWdhbi4gIEFsbCBSaWdodHMgUmVzZXJ2ZWQuCiAgICAgIDxici8+CiAgICAgIDxici8+CiAgICA8L2Rpdj4KICAgIDxkaXYgY2xhc3M9J2NsZWFyJz48L2Rpdj4KICA8L2Rpdj4KPC9mb290ZXI+Cgo8L2JvZHk+Cg==",
+      "unsigned_canonical_json": "{\"bindings\":[\"readings.consumer_expectations\",\"readings.consumer_expectations.prior_period\",\"readings.consumer_expectations.prior_year\",\"readings.consumer_sentiment\",\"readings.consumer_sentiment.prior_period\",\"readings.consumer_sentiment.prior_year\",\"readings.current_conditions\",\"readings.current_conditions.prior_period\",\"readings.current_conditions.prior_year\"],\"body_sha256\":\"56709bb32bf123a076e21766942a6b7c7c9c7ddcb43d1c792a2c491a4c0432c4\",\"byte_length\":7135,\"family\":\"michigan_sentiment\",\"media_type\":\"html\",\"parsed_source_sha256\":\"56709bb32bf123a076e21766942a6b7c7c9c7ddcb43d1c792a2c491a4c0432c4\",\"parser_id\":\"economic-michigan-page-html-v1\",\"release_id\":\"michigan-2026-08-final-56709bb32bf123a0\",\"retrieved_at\":\"2026-09-07T20:47:00.206443Z\",\"role\":\"primary\",\"schema_version\":1,\"source_content_type\":\"text/html; charset=utf-8\",\"source_updated_at\":\"Mon, 07 Sep 2026 13:58:02 GMT\",\"source_url\":\"https://www.sca.isr.umich.edu/\",\"view_sha256\":\"afc4548c0537d19b30fc2769a1a8be9e5dd29858f63c2905a5f7e69436c4d33d\"}",
+      "view_canonical_json": "{\"kind\":\"text\",\"pages\":[\"Surveys of Consumers\\nHome\\nTables\\nCharts\\nReports\\nContact\\nData Site\\nFinal Results for August 2026\\nAug\\nJul\\nAug\\nM-M\\nY-Y\\n2026\\n2026\\n2025\\nChange\\nChange\\nIndex of Consumer Sentiment\\n51.7\\n55.2\\n58.2\\n-6.3%\\n-11.2%\\nCurrent Economic Conditions\\n51.9\\n54.8\\n61.7\\n-5.3%\\n-15.9%\\nIndex of Consumer Expectations\\n51.5\\n55.4\\n55.9\\n-7.0%\\n-7.9%\\nFeatured Chart (\\nImage\\n|\\nPDF\\n|\\nExcel\\n)\\nRead our special reports:\\n7/10/26\\nSentiment, Web-Based Data Collection, and Partisanship\\n4/11/25\\nPartisan Perceptions and Sentiment Measurement\\n5/22/26\\nNational Estimates Continue to Align With Views of Independents\\n5/8/26\\nConfidence in Financial Institutions\\n1/23/26\\nJanuary 2026 Update: Current versus Pre-Pandemic Long-Run Inflation Expectations\\nNext data release: Friday, September 11, 2026 for Preliminary September data at 10am ET\\nSurveys of Consumers Director Joanne Hsu\\n﻿Consumer sentiment confirmed its early month reading, falling about 6% from last month and landing about 11% below a year ago amid continued worries that inflation will remain elevated for the foreseeable future. Sentiment declines in August were seen for all political groups and were particularly acute among Republicans. Moreover, groups who are typically less-equipped to absorb increases in cost of living also exhibited stronger decreases in sentiment, including older consumers, lower- and middle-income consumers, and those with no stock holdings. With ongoing policy uncertainty including the Iran conflict, consumers anticipate further increases in gasoline prices both in the short and long run. In addition to the pocketbook issues that have been central to consumers’ views of the economy, they are increasingly worried that prospects elsewhere in the economy could be weakening. Expected year-ahead business conditions fell back 10%, along with a 13% drop for the five-year horizon. Any re-escalation of trade tensions will likely exacerbate these trends. This release covers interviews completed between July 28 and August 24.\\nYear-ahead inflation expectations ticked down from 4.2% in July to 4.0%. The current reading substantially exceeds the 3.4% seen in February before the Iran conflict began, along with all 2024 readings. Long-run inflation expectations held steady at 3.3% for the third consecutive month, remaining a bit higher than its 2024 range of 2.8% to 3.2%.\\nCopyright © 2026, The Regents of the University of Michigan.  All Rights Reserved.\"]}"
+    }
+  ],
+  "snapshots": [
+    {
+      "name": "generated-gdp",
+      "legacy": {
+        "schemaVersion": 1,
+        "id": "economic-golden-generated-gdp",
+        "savedAt": "2026-09-08T04:58:14.123456Z",
+        "provenance": {
+          "family": "gdp",
+          "source": "Independent offline source identity fixture",
+          "source_url": "https://www.bea.gov/news/2026/gdp-second-estimate-2nd-quarter-2026",
+          "is_synthetic": true,
+          "availability": "healthy",
+          "checked_at": "2026-09-08T04:58:14.123456Z",
+          "message": "Offline fixture; not a new publisher check.",
+          "coverage_note": "Bounded source identity acceptance only.",
+          "more_available": false,
+          "notes": []
+        },
+        "release": {
+          "id": "synthetic-gdp-golden",
+          "family": "gdp",
+          "title": "GDP (Second Estimate), 2nd Quarter 2026",
+          "published_at": "2026-08-26T12:30:00Z",
+          "published_date": null,
+          "publication_precision": "timestamp",
+          "publication_basis": "official_release",
+          "reference_period_label": "Q2 2026",
+          "reference_period_basis": "calendar_interval",
+          "reference_period_start": "2026-04-01",
+          "reference_period_end": "2026-06-30",
+          "decision_date": null,
+          "effective_date": null,
+          "estimate_stage": "second",
+          "vintage": "release_snapshot",
+          "vintage_note": "Values are as printed on this dated release page when retrieved. They may be superseded by later estimates or corrections; this is not the latest revised time series. Advance estimates are identified explicitly, and monthly releases are not labelled verified first releases.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "real_gdp_qoq_annualized",
+              "label": "Real GDP",
+              "value": 1.5,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "annualized_qoq",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 2.1,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "Q1 2026",
+                "estimate_stage": null,
+                "note": "Prior quarter as stated in this release; it can incorporate revisions."
+              },
+              "prior_estimate": {
+                "value": 1.4,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "Q2 2026",
+                "estimate_stage": "advance",
+                "note": "Earlier estimate for the same quarter, printed in this release; it is not the prior quarter."
+              },
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "Real gross domestic product (GDP) increased at an annual rate of 1.5 percent in the second quarter of 2026. In the first quarter, real GDP increased 2.1 percent.\nSame-quarter table estimates: advance: 1.4",
+              "reason": null
+            }
+          ],
+          "source_url": "https://www.bea.gov/news/2026/gdp-second-estimate-2nd-quarter-2026",
+          "release_url": null,
+          "retrieved_at": "2026-09-08T04:58:14.123456Z",
+          "source_updated_at": "Wed, 26 Aug 2026 12:30:00 GMT",
+          "source_sha256": null,
+          "notes": []
+        }
+      },
+      "retained": {
+        "schemaVersion": 1,
+        "id": "economic-golden-generated-gdp",
+        "savedAt": "2026-09-08T04:58:14.123456Z",
+        "provenance": {
+          "family": "gdp",
+          "source": "Independent offline source identity fixture",
+          "source_url": "https://www.bea.gov/news/2026/gdp-second-estimate-2nd-quarter-2026",
+          "is_synthetic": true,
+          "availability": "healthy",
+          "checked_at": "2026-09-08T04:58:14.123456Z",
+          "message": "Offline fixture; not a new publisher check.",
+          "coverage_note": "Bounded source identity acceptance only.",
+          "more_available": false,
+          "notes": []
+        },
+        "release": {
+          "id": "synthetic-gdp-golden",
+          "family": "gdp",
+          "title": "GDP (Second Estimate), 2nd Quarter 2026",
+          "published_at": "2026-08-26T12:30:00Z",
+          "published_date": null,
+          "publication_precision": "timestamp",
+          "publication_basis": "official_release",
+          "reference_period_label": "Q2 2026",
+          "reference_period_basis": "calendar_interval",
+          "reference_period_start": "2026-04-01",
+          "reference_period_end": "2026-06-30",
+          "decision_date": null,
+          "effective_date": null,
+          "estimate_stage": "second",
+          "vintage": "release_snapshot",
+          "vintage_note": "Values are as printed on this dated release page when retrieved. They may be superseded by later estimates or corrections; this is not the latest revised time series. Advance estimates are identified explicitly, and monthly releases are not labelled verified first releases.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "real_gdp_qoq_annualized",
+              "label": "Real GDP",
+              "value": 1.5,
+              "upper_value": null,
+              "unit": "percent",
+              "change_basis": "annualized_qoq",
+              "seasonal_adjustment": "seasonally_adjusted",
+              "prior_period": {
+                "value": 2.1,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "Q1 2026",
+                "estimate_stage": null,
+                "note": "Prior quarter as stated in this release; it can incorporate revisions."
+              },
+              "prior_estimate": {
+                "value": 1.4,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "Q2 2026",
+                "estimate_stage": "advance",
+                "note": "Earlier estimate for the same quarter, printed in this release; it is not the prior quarter."
+              },
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "Real gross domestic product (GDP) increased at an annual rate of 1.5 percent in the second quarter of 2026. In the first quarter, real GDP increased 2.1 percent.\nSame-quarter table estimates: advance: 1.4",
+              "reason": null
+            }
+          ],
+          "source_url": "https://www.bea.gov/news/2026/gdp-second-estimate-2nd-quarter-2026",
+          "release_url": null,
+          "retrieved_at": "2026-09-08T04:58:14.123456Z",
+          "source_updated_at": "Wed, 26 Aug 2026 12:30:00 GMT",
+          "source_sha256": null,
+          "notes": [],
+          "original_sources": {
+            "status": "retained",
+            "required": [
+              {
+                "source_url": "https://www.bea.gov/news/2026/gdp-second-estimate-2nd-quarter-2026",
+                "role": "primary",
+                "bindings": [
+                  "readings.real_gdp_qoq_annualized",
+                  "readings.real_gdp_qoq_annualized.prior_estimate",
+                  "readings.real_gdp_qoq_annualized.prior_period"
+                ]
+              }
+            ],
+            "captures": [
+              {
+                "schema_version": 1,
+                "capture_id": "c7c4611a5f38919e44765dfaeeb76e2d10effe131a782ac4dc80bd4fd8724f58",
+                "family": "gdp",
+                "release_id": "synthetic-gdp-golden",
+                "role": "primary",
+                "bindings": [
+                  "readings.real_gdp_qoq_annualized",
+                  "readings.real_gdp_qoq_annualized.prior_estimate",
+                  "readings.real_gdp_qoq_annualized.prior_period"
+                ],
+                "source_url": "https://www.bea.gov/news/2026/gdp-second-estimate-2nd-quarter-2026",
+                "body_sha256": "3359621d3412d59f38b9dee534fc44136eb0cf509c05dde91e038e466df52457",
+                "byte_length": 195,
+                "source_content_type": "text/html; charset=UTF-8",
+                "media_type": "html",
+                "retrieved_at": "2026-09-08T04:58:14.123456Z",
+                "source_updated_at": "Wed, 26 Aug 2026 12:30:00 GMT",
+                "parser_id": "acceptance.generated.html-v1",
+                "parsed_source_sha256": null,
+                "view_sha256": "6d57e15270f63f746a264d04e5b10cd5970e76964417fa9e0af841ff39a14af4"
+              }
+            ],
+            "reason": null
+          }
+        }
+      }
+    },
+    {
+      "name": "generated-fomc",
+      "legacy": {
+        "schemaVersion": 1,
+        "id": "economic-golden-generated-fomc",
+        "savedAt": "2026-09-08T04:58:14.123456Z",
+        "provenance": {
+          "family": "fomc",
+          "source": "Independent offline source identity fixture",
+          "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+          "is_synthetic": true,
+          "availability": "healthy",
+          "checked_at": "2026-09-08T04:58:14.123456Z",
+          "message": "Offline fixture; not a new publisher check.",
+          "coverage_note": "Bounded source identity acceptance only.",
+          "more_available": false,
+          "notes": []
+        },
+        "release": {
+          "id": "synthetic-fomc-golden",
+          "family": "fomc",
+          "title": "FOMC policy decision",
+          "published_at": "2026-07-29T18:00:00Z",
+          "published_date": null,
+          "publication_precision": "timestamp",
+          "publication_basis": "official_release",
+          "reference_period_label": "Decision · July 29, 2026",
+          "reference_period_basis": "policy_decision",
+          "reference_period_start": null,
+          "reference_period_end": null,
+          "decision_date": "2026-07-29",
+          "effective_date": null,
+          "estimate_stage": "policy_decision",
+          "vintage": "release_snapshot",
+          "vintage_note": "Snapshot of a dated official policy statement selected from the FOMC meeting calendar. A verified preceding statement, when available, supplies its own comparison; 'maintain' alone does not establish a prior source.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "federal_funds_target_range",
+              "label": "Federal funds target range",
+              "value": 3.5,
+              "upper_value": 3.75,
+              "unit": "percent",
+              "change_basis": "target_range",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": 3.5,
+                "upper_value": 3.75,
+                "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm",
+                "published_at": "2026-06-17T18:00:00Z",
+                "period_label": "Decision · June 17, 2026",
+                "estimate_stage": "policy_decision",
+                "note": "Adopted target range in the preceding explicitly linked policy statement, with its own publication clock and source. The Committee decided to maintain the target range for the federal funds rate at 3-1/2 to 3-3/4 percent, in support of the Federal Reserve's dual mandate. The Committee reaffirmed its policy of maintaining ample reserves in the banking system."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "The Committee decided to maintain the target range for the federal funds rate at 3-1/2 to 3-3/4 percent, in support of the Federal Reserve's dual mandate. The Committee is continuing its policy of maintaining ample reserves in the banking system.",
+              "reason": "Adopted range in this dated policy statement. This is not an observed market rate or a claim about the rate currently in force."
+            }
+          ],
+          "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+          "release_url": null,
+          "retrieved_at": "2026-09-08T04:58:14.123456Z",
+          "source_updated_at": null,
+          "source_sha256": null,
+          "notes": [
+            "Statement SHA-256: 0403e5d095beb2402208da519d33d91504edbe0444b8c1cf825d3b12feb12a91",
+            "Decision and publication dates remain distinct from an effective date. No effective date is inferred from the next day or a linked implementation note.",
+            "The target range excludes interest on reserve balances, repo facilities, voting members' alternative preferences and projections.",
+            "Only the latest two explicitly linked published policy statements are read. This is not a complete policy or market-rate history."
+          ]
+        }
+      },
+      "retained": {
+        "schemaVersion": 1,
+        "id": "economic-golden-generated-fomc",
+        "savedAt": "2026-09-08T04:58:14.123456Z",
+        "provenance": {
+          "family": "fomc",
+          "source": "Independent offline source identity fixture",
+          "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+          "is_synthetic": true,
+          "availability": "healthy",
+          "checked_at": "2026-09-08T04:58:14.123456Z",
+          "message": "Offline fixture; not a new publisher check.",
+          "coverage_note": "Bounded source identity acceptance only.",
+          "more_available": false,
+          "notes": []
+        },
+        "release": {
+          "id": "synthetic-fomc-golden",
+          "family": "fomc",
+          "title": "FOMC policy decision",
+          "published_at": "2026-07-29T18:00:00Z",
+          "published_date": null,
+          "publication_precision": "timestamp",
+          "publication_basis": "official_release",
+          "reference_period_label": "Decision · July 29, 2026",
+          "reference_period_basis": "policy_decision",
+          "reference_period_start": null,
+          "reference_period_end": null,
+          "decision_date": "2026-07-29",
+          "effective_date": null,
+          "estimate_stage": "policy_decision",
+          "vintage": "release_snapshot",
+          "vintage_note": "Snapshot of a dated official policy statement selected from the FOMC meeting calendar. A verified preceding statement, when available, supplies its own comparison; 'maintain' alone does not establish a prior source.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "federal_funds_target_range",
+              "label": "Federal funds target range",
+              "value": 3.5,
+              "upper_value": 3.75,
+              "unit": "percent",
+              "change_basis": "target_range",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": 3.5,
+                "upper_value": 3.75,
+                "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm",
+                "published_at": "2026-06-17T18:00:00Z",
+                "period_label": "Decision · June 17, 2026",
+                "estimate_stage": "policy_decision",
+                "note": "Adopted target range in the preceding explicitly linked policy statement, with its own publication clock and source. The Committee decided to maintain the target range for the federal funds rate at 3-1/2 to 3-3/4 percent, in support of the Federal Reserve's dual mandate. The Committee reaffirmed its policy of maintaining ample reserves in the banking system."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": null,
+              "percent_change_from_prior_period": null,
+              "percent_change_from_prior_year": null,
+              "source_excerpt": "The Committee decided to maintain the target range for the federal funds rate at 3-1/2 to 3-3/4 percent, in support of the Federal Reserve's dual mandate. The Committee is continuing its policy of maintaining ample reserves in the banking system.",
+              "reason": "Adopted range in this dated policy statement. This is not an observed market rate or a claim about the rate currently in force."
+            }
+          ],
+          "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+          "release_url": null,
+          "retrieved_at": "2026-09-08T04:58:14.123456Z",
+          "source_updated_at": null,
+          "source_sha256": null,
+          "notes": [
+            "Statement SHA-256: 0403e5d095beb2402208da519d33d91504edbe0444b8c1cf825d3b12feb12a91",
+            "Decision and publication dates remain distinct from an effective date. No effective date is inferred from the next day or a linked implementation note.",
+            "The target range excludes interest on reserve balances, repo facilities, voting members' alternative preferences and projections.",
+            "Only the latest two explicitly linked published policy statements are read. This is not a complete policy or market-rate history."
+          ],
+          "original_sources": {
+            "status": "retained",
+            "required": [
+              {
+                "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+                "role": "primary",
+                "bindings": [
+                  "readings.federal_funds_target_range"
+                ]
+              },
+              {
+                "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm",
+                "role": "comparison",
+                "bindings": [
+                  "readings.federal_funds_target_range.prior_period"
+                ]
+              }
+            ],
+            "captures": [
+              {
+                "schema_version": 1,
+                "capture_id": "e79ae1bcf5efa9eeae6e9eff0227967b2ce3151c112169eac6630bdd606c1657",
+                "family": "fomc",
+                "release_id": "synthetic-fomc-golden",
+                "role": "primary",
+                "bindings": [
+                  "readings.federal_funds_target_range"
+                ],
+                "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260729a.htm",
+                "body_sha256": "52479e8ea2804a8cdaac2ac354435b8a3d01de786fdf7105685de27f024d6e20",
+                "byte_length": 63,
+                "source_content_type": "text/html",
+                "media_type": "html",
+                "retrieved_at": "2026-09-08T04:58:14.123456Z",
+                "source_updated_at": null,
+                "parser_id": "acceptance.generated.fomc-v1",
+                "parsed_source_sha256": null,
+                "view_sha256": "e137d247cef70dabbbb9151d5650a21d6639c955a21f2f1cb158f64e907b3b81"
+              },
+              {
+                "schema_version": 1,
+                "capture_id": "78c4c6085114f069c02a211a764f5312ba18546b86c22baf831eebc4ad563d02",
+                "family": "fomc",
+                "release_id": "synthetic-fomc-golden",
+                "role": "comparison",
+                "bindings": [
+                  "readings.federal_funds_target_range.prior_period"
+                ],
+                "source_url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20260617a.htm",
+                "body_sha256": "046bf0318a63c433375efe938a9b4a637e3ab7e0d387ecce09822060256fc9c3",
+                "byte_length": 66,
+                "source_content_type": "text/html",
+                "media_type": "html",
+                "retrieved_at": "2026-09-07T18:27:04.987654Z",
+                "source_updated_at": null,
+                "parser_id": "acceptance.generated.fomc-v1",
+                "parsed_source_sha256": null,
+                "view_sha256": "dc2703f318fc7899dfcf0559605bab019945337b874658946fd725cbca2c7cdc"
+              }
+            ],
+            "reason": null
+          }
+        }
+      }
+    },
+    {
+      "name": "retained-michigan",
+      "legacy": {
+        "schemaVersion": 1,
+        "id": "economic-golden-retained-michigan",
+        "savedAt": "2026-09-08T04:58:14.123456Z",
+        "provenance": {
+          "family": "michigan_sentiment",
+          "source": "Independent offline source identity fixture",
+          "source_url": "https://www.sca.isr.umich.edu/",
+          "is_synthetic": false,
+          "availability": "healthy",
+          "checked_at": "2026-09-08T04:58:14.123456Z",
+          "message": "Offline fixture; not a new publisher check.",
+          "coverage_note": "Bounded source identity acceptance only.",
+          "more_available": false,
+          "notes": []
+        },
+        "release": {
+          "id": "michigan-2026-08-final-56709bb32bf123a0",
+          "family": "michigan_sentiment",
+          "title": "Final Results for August 2026",
+          "published_at": null,
+          "published_date": null,
+          "publication_precision": "unknown",
+          "publication_basis": "official_page_snapshot",
+          "reference_period_label": "August 2026",
+          "reference_period_basis": "reference_month",
+          "reference_period_start": null,
+          "reference_period_end": null,
+          "decision_date": null,
+          "effective_date": null,
+          "estimate_stage": "final",
+          "vintage": "page_snapshot",
+          "vintage_note": "Current official page snapshot; the page does not establish the publication date or time. The next-release clock and interview dates are not this snapshot's publication metadata. This mutable page is identified by its retrieval time and SHA-256 hash.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "consumer_sentiment",
+              "label": "Index of Consumer Sentiment",
+              "value": 51.7,
+              "upper_value": null,
+              "unit": "index_points",
+              "change_basis": "index_level",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": 55.2,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "July 2026",
+                "estimate_stage": null,
+                "note": "Previous-month index level printed in this same current page snapshot; it may include later revisions, and its estimate stage and separate publication time are not supplied."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": {
+                "value": 58.2,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "August 2025",
+                "estimate_stage": null,
+                "note": "Same-month prior-year index level printed in this same current page snapshot; it may include later revisions and is not a previous estimate of the current month."
+              },
+              "percent_change_from_prior_period": -6.3,
+              "percent_change_from_prior_year": -11.2,
+              "source_excerpt": "Final Results for August 2026\n | Aug | Jul | Aug | M-M | Y-Y\n | 2026 | 2026 | 2025 | Change | Change\nIndex of Consumer Sentiment | 51.7 | 55.2 | 58.2 | -6.3% | -11.2%",
+              "reason": "Index levels and percentage changes retain the table's one-decimal precision. Seasonal adjustment and the index's base period are not specified on this page."
+            },
+            {
+              "id": "current_conditions",
+              "label": "Current Economic Conditions",
+              "value": 51.9,
+              "upper_value": null,
+              "unit": "index_points",
+              "change_basis": "index_level",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": 54.8,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "July 2026",
+                "estimate_stage": null,
+                "note": "Previous-month index level printed in this same current page snapshot; it may include later revisions, and its estimate stage and separate publication time are not supplied."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": {
+                "value": 61.7,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "August 2025",
+                "estimate_stage": null,
+                "note": "Same-month prior-year index level printed in this same current page snapshot; it may include later revisions and is not a previous estimate of the current month."
+              },
+              "percent_change_from_prior_period": -5.3,
+              "percent_change_from_prior_year": -15.9,
+              "source_excerpt": "Final Results for August 2026\n | Aug | Jul | Aug | M-M | Y-Y\n | 2026 | 2026 | 2025 | Change | Change\nCurrent Economic Conditions | 51.9 | 54.8 | 61.7 | -5.3% | -15.9%",
+              "reason": "Index levels and percentage changes retain the table's one-decimal precision. Seasonal adjustment and the index's base period are not specified on this page."
+            },
+            {
+              "id": "consumer_expectations",
+              "label": "Index of Consumer Expectations",
+              "value": 51.5,
+              "upper_value": null,
+              "unit": "index_points",
+              "change_basis": "index_level",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": 55.4,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "July 2026",
+                "estimate_stage": null,
+                "note": "Previous-month index level printed in this same current page snapshot; it may include later revisions, and its estimate stage and separate publication time are not supplied."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": {
+                "value": 55.9,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "August 2025",
+                "estimate_stage": null,
+                "note": "Same-month prior-year index level printed in this same current page snapshot; it may include later revisions and is not a previous estimate of the current month."
+              },
+              "percent_change_from_prior_period": -7.0,
+              "percent_change_from_prior_year": -7.9,
+              "source_excerpt": "Final Results for August 2026\n | Aug | Jul | Aug | M-M | Y-Y\n | 2026 | 2026 | 2025 | Change | Change\nIndex of Consumer Expectations | 51.5 | 55.4 | 55.9 | -7.0% | -7.9%",
+              "reason": "Index levels and percentage changes retain the table's one-decimal precision. Seasonal adjustment and the index's base period are not specified on this page."
+            }
+          ],
+          "source_url": "https://www.sca.isr.umich.edu/",
+          "release_url": null,
+          "retrieved_at": "2026-09-07T20:47:00.206443Z",
+          "source_updated_at": "Mon, 07 Sep 2026 13:58:02 GMT",
+          "source_sha256": "56709bb32bf123a076e21766942a6b7c7c9c7ddcb43d1c792a2c491a4c0432c4",
+          "notes": [
+            "One current page only; preliminary-to-final revisions and historical release coverage are not supplied.",
+            "M-M and Y-Y are printed percentage changes in the index, not index-point differences or separate inflation readings."
+          ]
+        }
+      },
+      "retained": {
+        "schemaVersion": 1,
+        "id": "economic-golden-retained-michigan",
+        "savedAt": "2026-09-08T04:58:14.123456Z",
+        "provenance": {
+          "family": "michigan_sentiment",
+          "source": "Independent offline source identity fixture",
+          "source_url": "https://www.sca.isr.umich.edu/",
+          "is_synthetic": false,
+          "availability": "healthy",
+          "checked_at": "2026-09-08T04:58:14.123456Z",
+          "message": "Offline fixture; not a new publisher check.",
+          "coverage_note": "Bounded source identity acceptance only.",
+          "more_available": false,
+          "notes": []
+        },
+        "release": {
+          "id": "michigan-2026-08-final-56709bb32bf123a0",
+          "family": "michigan_sentiment",
+          "title": "Final Results for August 2026",
+          "published_at": null,
+          "published_date": null,
+          "publication_precision": "unknown",
+          "publication_basis": "official_page_snapshot",
+          "reference_period_label": "August 2026",
+          "reference_period_basis": "reference_month",
+          "reference_period_start": null,
+          "reference_period_end": null,
+          "decision_date": null,
+          "effective_date": null,
+          "estimate_stage": "final",
+          "vintage": "page_snapshot",
+          "vintage_note": "Current official page snapshot; the page does not establish the publication date or time. The next-release clock and interview dates are not this snapshot's publication metadata. This mutable page is identified by its retrieval time and SHA-256 hash.",
+          "is_latest_release": true,
+          "readings": [
+            {
+              "id": "consumer_sentiment",
+              "label": "Index of Consumer Sentiment",
+              "value": 51.7,
+              "upper_value": null,
+              "unit": "index_points",
+              "change_basis": "index_level",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": 55.2,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "July 2026",
+                "estimate_stage": null,
+                "note": "Previous-month index level printed in this same current page snapshot; it may include later revisions, and its estimate stage and separate publication time are not supplied."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": {
+                "value": 58.2,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "August 2025",
+                "estimate_stage": null,
+                "note": "Same-month prior-year index level printed in this same current page snapshot; it may include later revisions and is not a previous estimate of the current month."
+              },
+              "percent_change_from_prior_period": -6.3,
+              "percent_change_from_prior_year": -11.2,
+              "source_excerpt": "Final Results for August 2026\n | Aug | Jul | Aug | M-M | Y-Y\n | 2026 | 2026 | 2025 | Change | Change\nIndex of Consumer Sentiment | 51.7 | 55.2 | 58.2 | -6.3% | -11.2%",
+              "reason": "Index levels and percentage changes retain the table's one-decimal precision. Seasonal adjustment and the index's base period are not specified on this page."
+            },
+            {
+              "id": "current_conditions",
+              "label": "Current Economic Conditions",
+              "value": 51.9,
+              "upper_value": null,
+              "unit": "index_points",
+              "change_basis": "index_level",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": 54.8,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "July 2026",
+                "estimate_stage": null,
+                "note": "Previous-month index level printed in this same current page snapshot; it may include later revisions, and its estimate stage and separate publication time are not supplied."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": {
+                "value": 61.7,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "August 2025",
+                "estimate_stage": null,
+                "note": "Same-month prior-year index level printed in this same current page snapshot; it may include later revisions and is not a previous estimate of the current month."
+              },
+              "percent_change_from_prior_period": -5.3,
+              "percent_change_from_prior_year": -15.9,
+              "source_excerpt": "Final Results for August 2026\n | Aug | Jul | Aug | M-M | Y-Y\n | 2026 | 2026 | 2025 | Change | Change\nCurrent Economic Conditions | 51.9 | 54.8 | 61.7 | -5.3% | -15.9%",
+              "reason": "Index levels and percentage changes retain the table's one-decimal precision. Seasonal adjustment and the index's base period are not specified on this page."
+            },
+            {
+              "id": "consumer_expectations",
+              "label": "Index of Consumer Expectations",
+              "value": 51.5,
+              "upper_value": null,
+              "unit": "index_points",
+              "change_basis": "index_level",
+              "seasonal_adjustment": "unspecified",
+              "prior_period": {
+                "value": 55.4,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "July 2026",
+                "estimate_stage": null,
+                "note": "Previous-month index level printed in this same current page snapshot; it may include later revisions, and its estimate stage and separate publication time are not supplied."
+              },
+              "prior_estimate": null,
+              "prior_period_unrevised": null,
+              "change_from_prior_period": null,
+              "prior_year": {
+                "value": 55.9,
+                "upper_value": null,
+                "source_url": null,
+                "published_at": null,
+                "period_label": "August 2025",
+                "estimate_stage": null,
+                "note": "Same-month prior-year index level printed in this same current page snapshot; it may include later revisions and is not a previous estimate of the current month."
+              },
+              "percent_change_from_prior_period": -7.0,
+              "percent_change_from_prior_year": -7.9,
+              "source_excerpt": "Final Results for August 2026\n | Aug | Jul | Aug | M-M | Y-Y\n | 2026 | 2026 | 2025 | Change | Change\nIndex of Consumer Expectations | 51.5 | 55.4 | 55.9 | -7.0% | -7.9%",
+              "reason": "Index levels and percentage changes retain the table's one-decimal precision. Seasonal adjustment and the index's base period are not specified on this page."
+            }
+          ],
+          "source_url": "https://www.sca.isr.umich.edu/",
+          "release_url": null,
+          "retrieved_at": "2026-09-07T20:47:00.206443Z",
+          "source_updated_at": "Mon, 07 Sep 2026 13:58:02 GMT",
+          "source_sha256": "56709bb32bf123a076e21766942a6b7c7c9c7ddcb43d1c792a2c491a4c0432c4",
+          "notes": [
+            "One current page only; preliminary-to-final revisions and historical release coverage are not supplied.",
+            "M-M and Y-Y are printed percentage changes in the index, not index-point differences or separate inflation readings."
+          ],
+          "original_sources": {
+            "status": "retained",
+            "required": [
+              {
+                "source_url": "https://www.sca.isr.umich.edu/",
+                "role": "primary",
+                "bindings": [
+                  "readings.consumer_expectations",
+                  "readings.consumer_expectations.prior_period",
+                  "readings.consumer_expectations.prior_year",
+                  "readings.consumer_sentiment",
+                  "readings.consumer_sentiment.prior_period",
+                  "readings.consumer_sentiment.prior_year",
+                  "readings.current_conditions",
+                  "readings.current_conditions.prior_period",
+                  "readings.current_conditions.prior_year"
+                ]
+              }
+            ],
+            "captures": [
+              {
+                "schema_version": 1,
+                "capture_id": "ed33b67250f8ec3d635f23c69fb254fffe041f9504a11cfc6a51bc3704b9c2c0",
+                "family": "michigan_sentiment",
+                "release_id": "michigan-2026-08-final-56709bb32bf123a0",
+                "role": "primary",
+                "bindings": [
+                  "readings.consumer_expectations",
+                  "readings.consumer_expectations.prior_period",
+                  "readings.consumer_expectations.prior_year",
+                  "readings.consumer_sentiment",
+                  "readings.consumer_sentiment.prior_period",
+                  "readings.consumer_sentiment.prior_year",
+                  "readings.current_conditions",
+                  "readings.current_conditions.prior_period",
+                  "readings.current_conditions.prior_year"
+                ],
+                "source_url": "https://www.sca.isr.umich.edu/",
+                "body_sha256": "56709bb32bf123a076e21766942a6b7c7c9c7ddcb43d1c792a2c491a4c0432c4",
+                "byte_length": 7135,
+                "source_content_type": "text/html; charset=utf-8",
+                "media_type": "html",
+                "retrieved_at": "2026-09-07T20:47:00.206443Z",
+                "source_updated_at": "Mon, 07 Sep 2026 13:58:02 GMT",
+                "parser_id": "economic-michigan-page-html-v1",
+                "parsed_source_sha256": "56709bb32bf123a076e21766942a6b7c7c9c7ddcb43d1c792a2c491a4c0432c4",
+                "view_sha256": "afc4548c0537d19b30fc2769a1a8be9e5dd29858f63c2905a5f7e69436c4d33d"
+              }
+            ],
+            "reason": null
+          }
+        }
+      }
+    }
+  ],
+  "unicode_canonical": {
+    "value": {
+      "": "private BMP",
+      "𝄞": "astral",
+      "é": "accent",
+      "line": "one two three",
+      "escaped": "quote \" slash / backslash \\ tab\t newline\n"
+    },
+    "canonical_json": "{\"escaped\":\"quote \\\" slash / backslash \\\\ tab\\t newline\\n\",\"line\":\"one two three\",\"é\":\"accent\",\"\":\"private BMP\",\"𝄞\":\"astral\"}"
+  }
+}

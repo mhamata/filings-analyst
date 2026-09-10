@@ -30,9 +30,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from fa import analytics
+from fa import analytics, earnings
 from fa.analytics import _Grid, parse_label, year_ago_label
 from fa.statements import STATEMENTS, line_item
+from fa.present.report_text import format_multiple
 
 MAX_FINDINGS = 5
 # A leftover finding (outside the frame's sections) is worth a closing
@@ -260,12 +261,12 @@ def signed_pct(value: float) -> str:
 
 def mult(value: float) -> str:
     """A standalone multiple: 1.74x."""
-    return f"{value:.2f}x"
+    return format_multiple(value)
 
 
 def times(value: float) -> str:
     """A multiple before a noun: "1.74 times total debt"."""
-    return f"{value:.2f} times"
+    return format_multiple(value, ' times')
 
 
 def points(value: float) -> str:
@@ -503,8 +504,11 @@ def _cash_generation(f: _Facts, L: str) -> Finding | None:
         evidence.append(fcf["evidence_id"])
     parts[0] += "."
     if conversion is not None:
-        parts.append(f"Operating cash flow ran at {times(conversion['value'])} net income in {L} "
+        context = conversion.get('earnings_context') or {}
+        parts.append(f"Operating cash flow ran at {times(conversion['value'])} {context.get('label') or 'net income'} in {L} "
                      f"{_cite(conversion)}.")
+        if context.get('note'):
+            parts.append(context['note'])
         evidence.append(conversion["evidence_id"])
     if ocf_ttm is not None and fcf_ttm is not None:
         parts.append(f"Over the four quarters to {L}, operating cash flow was {money(ocf_ttm['value'])} "
@@ -748,14 +752,16 @@ def _earnings_quality(f: _Facts, L: str) -> Finding | None:
         return None
     parts, evidence = [], []
     if eps is not None and income is not None:
+        basis = earnings.LABELS.get(income.get('earnings_scope'), 'net income')
         piece = (f"Diluted EPS {_grew(eps['value'])} {pct(eps['value'])} year over year in {L} {_cite(eps)} "
-                 f"against net income growth of {signed_pct(income['value'])} {_cite(income)}")
+                 f"against {basis} growth of {signed_pct(income['value'])} {_cite(income)}")
         evidence += [eps["evidence_id"], income["evidence_id"]]
         parts.append(piece + ".")
         if gap is not None and shares is not None:
             parts.append(f"Per-share growth ran {'ahead of' if float(gap['value']) >= 0 else 'slower than'} "
-                         f"net income by {points(gap['value'])} in {L} {_cite(gap)}, reflecting a diluted share "
-                         f"count {'up' if float(shares['value']) >= 0 else 'down'} {pct(shares['value'])} {_cite(shares)}.")
+                         f"{basis} by {points(gap['value'])} in {L} {_cite(gap)}; the diluted share "
+                         f"count was {'up' if float(shares['value']) >= 0 else 'down'} {pct(shares['value'])} {_cite(shares)}.")
+            parts.append('These observations do not establish a common earnings numerator or explain the growth gap by share count alone.')
             evidence += [gap["evidence_id"], shares["evidence_id"]]
     if tax is not None:
         piece = f"The effective tax rate was {pct(tax['value'])} in {L} {_cite(tax)}"

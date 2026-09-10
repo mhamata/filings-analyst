@@ -1,0 +1,43 @@
+.economic-release-history { padding: 16px 20px; color: var(--text); }
+.economic-release-header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
+.economic-release-header h2 { margin: 0; font-size: 20px; }
+.economic-release-header p { font-size: 12px; color: var(--muted); margin: 5px 0 0; }
+.economic-release-history button { background: var(--raised); color: var(--text); border: 1px solid var(--border); border-radius: 5px; cursor: pointer; padding: 8px 10px; font: inherit; font-size: 12px; }
+.economic-release-history button[aria-pressed="true"] { color: var(--accent); border-color: var(--accent); }
+.economic-release-header [role="group"] { display: flex; flex-wrap: wrap; gap: 5px; }
+.economic-release-coverage { display: flex; flex-wrap: wrap; gap: 3px 12px; background: var(--card); border: 1px solid var(--border); padding: 7px 10px; border-radius: 6px; font-size: 11px; line-height: 1.6; }
+.economic-release-coverage > span { color: var(--muted); }
+.economic-release-coverage > ul, .economic-release-coverage > p { flex-basis: 100%; margin: 3px 0; }
+.economic-release-coverage p { margin: 4px 0; color: var(--muted); }
+.economic-release-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 14px 0; }
+.economic-release-list button { display: grid; gap: 5px; text-align: left; line-height: 1.5; }
+.economic-release-list time, .economic-release-list span { font-size: 11px; color: var(--muted); }
+.economic-release-detail { border: 1px solid var(--border); padding: 12px; border-radius: 7px; }
+.economic-release-detail > header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.economic-release-detail h3 { font-size: 16px; margin: 0; }
+.economic-release-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; margin: 10px 0; font-size: 11px; }
+.economic-release-dates dt { color: var(--muted); font-size: 10px; text-transform: uppercase; }
+.economic-release-dates dd { margin: 4px 0 0; }
+.economic-vintage-cue { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 11px; line-height: 1.5; color: var(--muted); }
+.economic-release-history a { color: var(--accent); font-size: 12px; }
+.economic-readings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.economic-reading { padding: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 6px; min-width: 0; }
+/* A single policy band uses the available width for its prior source context. */
+.economic-reading:only-child { grid-column: 1 / -1; }
+.economic-reading-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; }
+.economic-reading-heading h4 { margin: 0; font-size: 13px; }
+.economic-reading-heading > strong { font-size: 21px; font-variant-numeric: tabular-nums; }
+.economic-reading p { font-size: 12px; line-height: 1.6; }
+.economic-reading-basis { color: var(--muted); margin-top: 5px; }
+.economic-reading small { display: block; color: var(--muted); font-size: 10px; }
+.economic-reading-excerpt, .economic-release-provenance { font-size: 11px; color: var(--muted); line-height: 1.6; }
+.economic-reading-excerpt summary, .economic-release-provenance summary { cursor: pointer; }
+.economic-release-provenance > summary { padding: 6px 0; }
+.economic-release-provenance code { overflow-wrap: anywhere; }
+.economic-retrieval-cue { display: block; margin-top: 4px; color: var(--muted); }
+.economic-coverage-details { margin-top: 8px; }
+.economic-reading-excerpt pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; color: var(--text); }
+.economic-release-notes { font-size: 11px; color: var(--muted); line-height: 1.6; padding-left: 18px; }
+.economic-release-footer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: 11px; color: var(--muted); }
+.economic-release-empty { padding: 30px 10px; color: var(--muted); text-align: center; }
+@media (max-width: 680px) { .economic-release-history { padding: 14px 12px; } .economic-release-list, .economic-readings { grid-template-columns: 1fr; } }

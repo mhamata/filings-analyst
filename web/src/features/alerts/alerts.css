@@ -1,0 +1,18 @@
+.alert-preview { padding-bottom: 10px; }
+.alert-preview > button { margin: 4px 8px; }
+.alert-preview p { margin: 4px 8px; color: var(--faint); font-size: 11px; }
+.alerts-pane { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border); scroll-margin-top: 12px; }
+.alerts-pane > p, .alert-rule p, .alert-notice p { font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+.alert-form { display: grid; gap: 10px; }
+.alert-form label { display: grid; gap: 5px; font-size: 12px; }
+.alert-form select, .alert-form input { min-width: 0; max-width: 100%; width: 100%; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 8px; }
+.alert-form > button { justify-self: start; }
+.alert-heading, .alert-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.alert-actions { margin: 10px 0; font-size: 12px; }
+.alert-actions label { display: flex; align-items: center; gap: 6px; }
+.alert-rule, .alert-notice { border: 1px solid var(--border); border-radius: 6px; padding: 12px; margin: 10px 0; font-size: 12px; }
+.alert-rule small, .alert-notice small { display: block; color: var(--faint); margin: 6px 0; }
+.alert-rule details { margin: 10px 0; }
+.alert-notice h4 { margin: 8px 0; }
+.alert-notice.unread { border-left: 3px solid var(--accent); }
+.alert-notice > p { max-height: 160px; overflow: auto; white-space: pre-wrap; }

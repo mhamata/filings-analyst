@@ -9,6 +9,8 @@ import pytest
 from api import deps, runtime
 from api.services import answers, console
 from fa import demo_data
+from fa import config
+from tests.ingestion_helpers import budget_settings
 
 
 def _live_status() -> runtime.RuntimeStatus:
@@ -121,6 +123,37 @@ def test_demo_metric_series_uses_the_fixture_quarters(monkeypatch):
         console.metric_series("AAPL", "share_price")
 
 
+def test_overview_cache_cannot_relabel_a_demo_response_after_runtime_recovers(monkeypatch):
+    current = [_demo_status()]
+    monkeypatch.setattr(runtime, "runtime_status", lambda: current[0])
+    _use_backend(monkeypatch, SimpleNamespace(overview=lambda _ticker: {"ticker": "AAPL", "name": "Apple", "revenue_b": 999}))
+    console.overview("AAPL")
+    current[0] = _live_status()
+
+    assert (console.overview("AAPL")["is_synthetic"], console.overview("AAPL")["revenue_b"]) == (False, 999)
+
+
+def test_metric_history_cache_switches_from_demo_to_the_live_source(monkeypatch):
+    current = [_demo_status()]
+    monkeypatch.setattr(runtime, "runtime_status", lambda: current[0])
+    _use_backend(monkeypatch, SimpleNamespace(metric_series=lambda _ticker, _metric: [("Q3 2026", 999)]))
+    console.metric_series("AAPL", "revenue")
+    current[0] = _live_status()
+
+    assert console.metric_series("AAPL", "revenue") == [{"period": "Q3 2026", "value": 999.0}]
+
+
+def test_unavailable_live_mode_does_not_return_a_cached_healthy_overview(monkeypatch):
+    current = [_live_status()]
+    monkeypatch.setattr(runtime, "runtime_status", lambda: current[0])
+    _use_backend(monkeypatch, SimpleNamespace(overview=lambda _ticker: {"ticker": "AAPL", "revenue_b": 999}))
+    console.overview("AAPL")
+    current[0] = runtime.resolve_runtime_status(runtime.AppMode.LIVE, None)
+
+    with pytest.raises(runtime.DataUnavailable):
+        console.overview("AAPL")
+
+
 def test_live_query_is_gated_before_execution_when_user_key_is_required(monkeypatch):
     monkeypatch.setattr(runtime, "runtime_status", _live_status)
     monkeypatch.setenv("REQUIRE_USER_KEY", "1")
@@ -145,6 +178,7 @@ def test_public_ingestion_is_disabled_by_default(monkeypatch):
 
 def test_public_ingestion_accepts_the_documented_true_spellings(monkeypatch):
     monkeypatch.setattr(runtime, "runtime_status", _live_status)
+    monkeypatch.setattr(config, "settings", budget_settings(config.settings))
 
     for value in ("1", "true", "yes", "on"):
         monkeypatch.setenv("ALLOW_PUBLIC_INGEST", value)

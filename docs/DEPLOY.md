@@ -50,6 +50,237 @@ keeps `web/node_modules` and a local `web/dist` out of the build context, so
 the image always builds its own bundle. `compose.yaml` waits for Postgres
 health before starting the app.
 
+Local settings load `.env` without overriding existing process variables. If a
+launcher supplies a different `OPENAI_API_KEY`, that inherited value takes
+precedence. To deliberately use the local file for a development API process,
+start it with `env -u OPENAI_API_KEY` before the normal command. The September 7
+LULU retry verified this exact credential-precedence issue. Never print the key
+or place it in command arguments, logs or committed audit artifacts.
+
+The live jobless-claims reader uses the fixed official DOL PDF URL and the
+hash-pinned `pypdf` dependency. Extraction and download run in an isolated child
+with one concurrent read per API process, an 18-second wall deadline, an eight-second CPU
+limit, a 2 MB download cap, at most 12 pages and 150,000 extracted characters,
+and bounded decoded streams. The child cannot launch external decoder helpers.
+A 512 MiB memory limit applies where the operating system supports it; macOS
+may reject memory limits, while input/decoder/output caps and child deadlines
+still apply. The production Linux image has been checked against the official
+PDF. An unreachable, changed or unsupported source produces an explicit
+unavailable reading rather than guessed values. This reader makes no model
+calls and does not write to the filing corpus.
+
+Employment Situation readings use the fixed official BLS current PDF at
+`https://www.bls.gov/news.release/pdf/empsit.pdf`. Its reader shares the same
+single-PDF admission slot and decoder/process protections as claims, with
+source-specific limits of 45 pages and 400,000 extracted characters; DOL's
+12-page/150,000-character limits are unchanged. Plain extraction preserves
+the BLS PDF's number spacing. Payroll and unemployment headlines must reconcile
+with the dated, seasonally adjusted summary tables and printed prior revisions.
+The reference month does not establish identical measurement intervals for
+the two surveys. The PDF URL is mutable; snapshots retain its digest, retrieval
+time and actual release embargo time separately from HTTP metadata.
+
+Only network/HTTP retrieval outages permit the narrower official BLS Atom feed
+fallback. This fallback is marked degraded, retains its feed timestamp and
+leaves unstated reference years, adjustment bases and priors absent. A fetched
+but malformed, corrected, ambiguous or conflicting PDF is withheld, with no
+feed substitution. Changed unsupported source wording/layout also withholds
+readings until reviewed; do not weaken source checks just to fill a card.
+There is no consensus feed or complete historical release archive in this view.
+
+CPI uses the shared official PDF worker with the fixed
+`https://www.bls.gov/news.release/pdf/cpi.pdf` source. The worker accepts only
+the literal CPI, Employment, Retail, Housing, Durable Goods or PPI source keys; the BLS compatibility
+interface still accepts only its original two sources. Worker results retain
+their key and cross-source responses are rejected. CPI has the same 45-page/400,000-character
+bounds. Four national CPI-U readings retain monthly seasonally adjusted and
+annual unadjusted bases. Table 1 supplies all current rates and prior monthly
+rates; the narrative supplies prior annual rates, with Table 5 corroborating
+the all-items CPI-U annual comparison. Table A is graphical in the audited PDF
+and is not silently treated as extracted text. Printed percentages are retained;
+rounded index levels only corroborate compatible unadjusted changes. CPI also
+uses the explicit reference month and real embargo clock, with the same
+transport-only degraded feed fallback and fetched-source failure rules.
+
+PPI uses only `https://www.bls.gov/news.release/pdf/ppi.pdf`, with the same
+bounded isolated worker and shared admission slot. Fifteen-minute healthy and
+one-minute unavailable caches retain one current snapshot. Four exact final-
+demand rates bind to the printed embargo, reference month, source hash and
+preliminary/revision notes. The foods, energy and trade-services exclusion is
+FD49116, distinct from the foods-and-energy-only basket. Table 1's annual column
+is explicitly unadjusted despite the table's broad seasonally adjusted title;
+its monthly columns are adjusted. Table 3's adjusted index levels corroborate
+compatible monthly rates only. Two monthly priors come from the same release;
+no annual priors or original unrevised values are inferred. Unsupported source
+qualifications withhold readings. No HTML, feed or archive fallback is used;
+January archive acceptance is an offline year-boundary regression only.
+
+Retail Sales uses the fixed Census source
+`https://www.census.gov/retail/marts/www/marts_current.pdf`, the same bounded
+worker and the shared single-PDF admission slot. The combined retail-and-food-
+services total retains native million-dollar precision in full USD; printed
+monthly and annual changes reconcile with the adjusted tables. These are
+nominal monthly sales, not price-adjusted or annualized. The source's reference
+month, publication clock, same-release priors, revision wording and printed
+90% sampling margins remain distinct. Table 3 historical variability statistics
+do not establish this month's dollar confidence interval or revision.
+There is no HTML/feed substitution for a missing or invalid Census PDF.
+Only the current PDF is fetched in production; saved December, January and
+February sources are offline year-rollover fixtures, not a historical service.
+
+Housing Starts and Durable Goods use the same worker and admission slot, with
+the fixed Census sources `https://www.census.gov/construction/nrc/pdf/newresconst.pdf`
+and `https://www.census.gov/manufacturing/m3/adv/pdf/durgd.pdf`. Each family has
+its own healthy-snapshot cache. Fully validated series identities, units and
+timezone-aware publication/retrieval clocks are required before a result enters
+that cache; invalid output becomes unavailable within the adapter's error boundary.
+Neither adapter substitutes a different page or feed.
+
+Housing exposes the national total starts rate, its printed monthly and annual
+percentage changes, revised prior rate and 90% sampling margins. Table 3a's
+thousands become whole housing units per year; this annual pace is distinct
+from Table 3b's actual monthly counts. Permits, completions and regional or
+building-size subsets are excluded. Current July, delayed January and May 2026
+sources pass offline extraction. The special December release covering two
+initial months remains explicitly unsupported.
+
+Durable Goods exposes total new orders and new orders excluding transportation,
+each with a monthly USD total, printed monthly change and same-table revised
+prior. Table 1's million-dollar precision is preserved. Values are net of
+cancellations, seasonally adjusted, not inflation adjusted, and exclude
+semiconductor manufacturing. Shipments, unfilled orders, inventories and
+unadjusted year-to-date changes are different series. The all-manufacturing
+revision note cannot supply a durable-only prior. Current July and delayed
+January 2026 sources pass offline extraction; the January rounded zero retains
+its published qualification. This survey does not establish a sampling interval.
+Both parsers bind the complete supported source layout and explanatory notes;
+unrecognized changes to units, adjustment or population withhold the snapshot.
+
+Michigan sentiment uses only the fixed official Surveys of Consumers homepage,
+with no redirect or alternate source. Its reader requires HTTP 200 HTML, strict
+UTF-8, at most 128,000 bytes, 3/8-second connect/read timeouts and an 8-second
+elapsed check between streamed chunks. Parsing caps the document at 2,000
+elements and requires the supported heading/table identity, period columns,
+three series and unqualified surrounding source. Levels and printed percentage
+changes must reconcile within their one-decimal rounding intervals. Healthy
+snapshots cache for fifteen minutes; unavailable results cache for one minute.
+The exact source hash and aware retrieval timestamp identify this mutable page.
+Current publication date/time remain unknown: neither HTTP Last-Modified nor
+the next-release notice supplies them. Reference month, prior-month/year levels
+and percentage changes retain distinct fields. Existing release families keep
+their timestamp requirements. This adds no historical archive, inflation
+expectations, generated figures, migration or runtime dependency. See
+[the source audit](MICHIGAN-SENTIMENT-SOURCE-AUDIT-2026-09-07.md).
+
+The September 7 local image `filings-analyst:earnings-pages-qa-20260907` passed
+the exact Michigan homepage's three readings, 225 actual indexed Meta rows,
+fourteen actual PDF cases, including current and January PPI, and three actual
+FOMC HTML sources under Linux/Python
+3.12.10 with network disabled, a read-only root and source mounts, and no
+credentials or database. The PDF cases include thirteen parsed snapshots and
+the correctly withheld exceptional combined-month Housing release.
+All 46 checked runtime/lock hashes and five final
+web asset hashes matched the workspace. This checks the packaged reader/parser
+and build; it is not a production deployment or acceptance of every future
+publisher layout.
+The image identity is
+`sha256:12c763dd5d521a3c1128cf11dda6d38f45d21aff2045d0f179deaf4a6be74694`.
+
+Earnings company selection accepts one to twenty explicit tickers per API request.
+The interface pages through the complete saved watchlist, or that watchlist plus
+the existing eleven starter companies, without truncating saved membership.
+`GET /api/calendar?include_earnings=false` retains economic schedules while
+skipping estimates and both confirmation adapters. Selection anchors are session
+state separated by scope/runtime; removing a ticker invalidates its saved anchors
+in inactive groups too. Reported-source queries remain independent of schedule
+outages and validate their own mode and exact ticker selection. This adds no
+source adapter, runtime dependency, migration or provider configuration.
+The final package's isolated route/service case verifies empty live/demo behavior,
+retained economic dates, exact demo MU/F selection and rejection of 21 symbols.
+
+Metrics accepts twenty peers per request, with the frontend loading the whole
+watchlist sequentially and recomputing medians from eligible raw member values.
+The selected company and its peers share lean normalized statement snapshots;
+normal Financials retains disclosure and trailing-column presentation. Per API
+process, the loader admits at most six pending jobs, runs three workers and
+bounds source waiting to twelve seconds including readiness. It caches at most
+64 validated snapshots for sixty seconds, partitioned by mode and configured
+filing database identity. Timed-out reads remain registered for reuse; retries
+do not create duplicate pending work. Caller graphs are private copies.
+Verified CIKs deduplicate issuers across every batch. Missing sources, invalid
+denominators and incompatible fiscal ends remain excluded, and unresolved reads
+remain visibly partial with targeted retries. These requests perform no model
+calls or database writes. Browser requests cancel only when their last reader
+leaves. Explicitly marked demo source leaves may lack a SEC accession; live
+source graphs retain full issuer and filing requirements.
+
+The final package additionally replays twelve actual captured Financials books
+through 24 quarterly/TTM gross-margin and 24 gross-profit checks, 24 independent
+peer medians, twelve Grid margins, twelve Financials TTM margins and twelve
+Overview series checks. It verifies 232 complete graphs and 1,692 filed-leaf
+occurrences, original statement equality and one snapshot read per company.
+It runs with no database or credentials and rejects accidental DB connections.
+Importing the full Overview pipeline also requires its tokenizer data. This
+offline acceptance binds the already cached, hash-verified cl100k_base file
+read-only and sets TIKTOKEN_CACHE_DIR explicitly. That is a fixture dependency,
+not proof of a cold model startup without network access. The first missing-cache
+failure remains preserved with the stage-21 gross-margin package report.
+The final five assets include `index-DUZAcJNA.js`; the previous PPI package
+is superseded. Full UI validation passes 1,105 tests and 70 browser workflows,
+including 45 peers, 45 calendar companies, Michigan publication precision,
+exact PPI baskets and both phone widths.
+No schema migration or new runtime dependency is needed for this metric stage.
+
+Gross margin now shares an explicit missing-subtotal resolver across Metrics,
+Grid and Financials TTM. A valid filed GrossProfit source takes precedence;
+otherwise exact compatible revenue and cost sources may supply a separately
+labelled subtraction. Four quarters resolve individually before a TTM sum and
+division. Original statement cells are unchanged. Financing-activity markers
+prevent reconstruction across incompatible cost scopes, including genuine zero
+markers. Overview applies the same exclusion and returns a typed reason; marker
+dates are matched before observation limits so newer finance records cannot hide
+activity in an older selected revenue quarter. This conservative guard does not
+establish universal cross-industry comparability. See the
+[source audit](GROSS-MARGIN-SOURCE-AUDIT-2026-09-07.md) for exact source pairs,
+Ford's scope exception, limitations and reproduction evidence.
+
+Meta narrative operating metrics read only existing indexed passages from at
+most 12 selected primary periodic filings. Each version requires a unique
+primary document; matching MD&A passages are bounded to 24 plus immediate
+neighbors, with at most 20,000 characters per passage. The supported measures
+are monthly-average DAP and explicitly printed quarterly or annual year-over-
+year advertising changes. They retain literal quotes, offsets, units, printed
+periods and exact filing/document/passage identities. Ambiguous, qualified or
+unsupported clauses stay readable without a normalized number. The packaged
+replay verifies 33 observations, including two explicitly unavailable older
+annual clauses. This adds no schema migration, new ingestion or model call.
+
+Treasury schedule reads are limited to the fixed most-recent-refunding index
+and its uniquely linked, same-host policy statement. Both must agree on the
+next announcement date and identify the same current statement publication.
+An unstated future time stays absent even when the previous release has a
+clock. Conflicting, withdrawn or unsupported notices withhold that schedule
+entry; the source supplies neither economic readings nor a recurring rule.
+
+FOMC published readings use the fixed official meeting calendar at
+`https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm` and at most
+its two latest explicitly linked published policy Statement HTML pages.
+Calendar row date, year, Statement ownership and paired PDF identity must agree;
+an unrecognized latest row cannot silently promote an older statement. No
+redirects, alternate hosts, implementation notes, projections or complete
+archive are fetched. Reads are bounded to 750 KB for the calendar and 250 KB
+per statement, with two shared admission slots and bounded read times.
+
+Only an explicit adopted target range supplies both percent endpoints.
+Publication and decision dates remain separate from an effective date, which
+is absent unless that same statement prints it. Dissenting preferences and
+other policy-tool rates are excluded. An ambiguous latest selection or statement
+is unavailable; a missing or inconsistent preceding statement leaves the latest
+dated decision readable with a degraded, withheld comparison. Both endpoint
+changes must agree with the latest statement's printed action and any amount.
+Healthy responses alone are cached. This is a bounded decision snapshot view,
+not an observed market rate or a claim about the rate currently in force.
+
 ### How the workspace is served
 
 One process, one origin. `api/main.py` mounts `web/dist/assets` under
@@ -67,9 +298,16 @@ and runs from the dev requirements.
 
 ## Re-embedding after parser or header changes
 
-Chunk headers now carry the filer's fiscal period label and the subsection
-heading, and tables keep their spanning headers. Filings ingested before that
-change keep their old chunks until re-embedded:
+Future chunk headers carry a fiscal label only when the exact source's inline
+DEI proves it; subsection and spanning table headers are retained. Legacy
+stored headers remain unchanged. The September 7 fiscal-identity correction
+repairs their retrieved display context at read time without reembedding.
+Recovery manifests now include the fiscal-header implementation hash, so any
+future recovery must generate and review a fresh manifest/preview. See
+[the fiscal identity audit](FISCAL-IDENTITY-2026-09-07.md).
+
+Reembedding remains a separate paid corpus rewrite; the completed LULU retry
+and fiscal-label correction did not run it. Its available operator commands are:
 
 ```bash
 .venv/bin/python -m fa.reembed --all            # preview: counts only
@@ -207,6 +445,30 @@ not a public UI capability:
 ```bash
 make ingest TICKER=AAPL SINCE=2024-01-01 LIMIT=4
 ```
+
+To populate the shared corpus with the current S&P 500, run the resumable
+operator batch. With no options it resolves the 500 current constituents and
+uses a five-year lookback; re-running it is safe because filing registration,
+document storage, chunks, and facts are idempotent:
+
+```bash
+make ingest-sp500
+```
+
+Validate the constituent-to-SEC mapping before spending embedding credits:
+
+```bash
+make ingest-sp500 DRY_RUN=1
+```
+
+The batch uses the existing SEC EDGAR client, including its declared
+`SEC_USER_AGENT`, shared request limiter, immutable response cache, bounded
+retry policy, and CIK-based filing identities. It ingests the same supported
+forms as a ticker load: 10-K, 10-Q, amendments, and Item 2.02 earnings-release
+8-K exhibits. The command prints per-company results and leaves failures or
+unsupported exhibits visible for retry and operator review. Set `COMPANY_LIMIT`
+or `LIMIT` only for a deliberate test or staged run; the default is all
+constituents and all discovered filings since the five-year boundary.
 
 The watcher remains disabled unless the operator enables it for the command:
 

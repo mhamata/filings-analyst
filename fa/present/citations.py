@@ -7,6 +7,7 @@ read from the Streamlit data layer.
 from __future__ import annotations
 
 import re
+from datetime import date
 from collections.abc import Mapping, Sequence
 
 from fa.present import safety
@@ -45,6 +46,61 @@ def _ticker_for(company: str, directory: Mapping[str, str] | None) -> str:
         return ""
 
 
+def _exact_date(value) -> bool:
+    if not isinstance(value, str):
+        return False
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except ValueError:
+        return False
+
+
+def _citation_period(citation: Mapping, fallback: str) -> tuple[str, str]:
+    """Source dates lead; a fiscal label cannot stand in for an exact end.
+
+    Root and span are two representations of the same source, so disagreement
+    stays visible rather than choosing whichever representation looks useful.
+    """
+    span = citation.get('evidence_span')
+    sources = [citation, span] if isinstance(span, Mapping) else [citation]
+    span_kind = span.get('kind') if isinstance(span, Mapping) else None
+    financial_span = span_kind in ('structured_fact', 'derived_fact')
+    financial_root = financial_span or span_kind is None and (
+        citation.get('derived') is True or str(citation.get('n') or '').upper().startswith(('F', 'D')))
+    groups = []
+    for canonical, alias in [(('start_date', 'period_start'), 'start'), (('period_end', 'end_date'), 'end')]:
+        values = []
+        for source in sources:
+            # Filing-text/raw-source start/end are character offsets. Only
+            # financial records may use those aliases as reporting dates.
+            keys = (*canonical, alias) if (financial_root if source is citation else financial_span) else canonical
+            values.extend(source[key] for key in keys if source.get(key) not in (None, ''))
+        groups.append(values)
+    label = str(citation.get('period_label') or citation.get('period') or citation.get('frame') or '')
+    suffix = f' · Fiscal label {label}' if label and not _exact_date(label) else ''
+    if any(any(not _exact_date(value) for value in values) or len(set(values)) > 1 for values in groups):
+        return 'Unverified', 'Reporting dates unverified: source dates are invalid or conflict' + suffix
+    start, end = [values[0] if values else None for values in groups]
+    if end is None and _exact_date(fallback):
+        end = fallback
+    kinds = [source[key] for source in sources for key in ('period_kind', 'period_type') if source.get(key)]
+    instant = 'instant' in kinds
+    if (start and end and start > end) or instant and (start or any(kind != 'instant' for kind in kinds)):
+        return 'Unverified', 'Reporting dates unverified: source dates conflict with the period kind' + suffix
+    if start and end:
+        period = f'{start} to {end}'
+        return period, period + suffix
+    if end:
+        return end, (f'as of {end}' if instant else f'period ended {end}') + suffix
+    if start:
+        return start, f'period starts {start}; end date unavailable' + suffix
+    if label:
+        return label, f'Fiscal label {label}; exact reporting dates unavailable'
+    if fallback:
+        return fallback, f'Recorded period {fallback}; exact reporting dates unavailable'
+    return NOT_PROVIDED, 'Reporting period unavailable'
+
+
 def citation_identity(citation: Mapping, directory: Mapping[str, str] | None = None) -> dict[str, str]:
     """Normalize rich fact citations and older header-only passage citations."""
     header = str(citation.get("header") or "")
@@ -57,12 +113,13 @@ def citation_identity(citation: Mapping, directory: Mapping[str, str] | None = N
     form = (form_match.group(1).strip() if form_match else form_part) or FORM_UNAVAILABLE
     parenthetical = form_match.group(2).strip() if form_match and form_match.group(2) else ""
     filed = str(citation.get("filed_date") or citation.get("filing_date") or "")
-    period = str(citation.get("period_label") or citation.get("period_end")
-                 or citation.get("frame") or "")
+    period = str(citation.get("period_end") or citation.get("period_label")
+                 or citation.get("period") or citation.get("frame") or "")
     if parenthetical.lower().startswith("filed ") and not filed:
         filed = parenthetical[6:].strip()
     elif parenthetical.lower().startswith("period ended ") and not period:
         period = parenthetical[13:].strip()
+    period, period_text = _citation_period(citation, period)
     section = str(citation.get("section") or citation.get("section_label")
                   or (" | ".join(parts[2:]) if len(parts) > 2 else ""))
     ticker = str(citation.get("ticker") or "")
@@ -74,6 +131,7 @@ def citation_identity(citation: Mapping, directory: Mapping[str, str] | None = N
         "form": form,
         "filed": filed or NOT_PROVIDED,
         "period": period or NOT_PROVIDED,
+        "period_text": period_text,
         "section": section,
         "accession": str(citation.get("accession") or ""),
     }
@@ -192,9 +250,10 @@ def _present_citation(citation: Mapping, *, synthetic: bool, same_as: str | None
         heading, meta, details = full_heading, SYNTHETIC_META, None
         link_label = SYNTHETIC_LINK_LABEL if url else None
     elif compact:
-        # Same filing as an earlier card: only what differs, the section.
+        # The filing identity is shared; each value still owns its duration.
         heading = f"Same filing as [{same_as}]"
-        meta = f"Section {identity['section']}" if identity["section"] else ""
+        meta = " · ".join(part for part in (identity['period_text'],
+            f"Section {identity['section']}" if identity["section"] else "") if part)
         details = None
         link_label = (DEEP_LINK_LABEL if is_deep_link else FILING_LINK_LABEL) if url else None
     else:
@@ -234,15 +293,28 @@ def _present_citation(citation: Mapping, *, synthetic: bool, same_as: str | None
 
 
 def sources_count(citations: Sequence[Mapping] | None) -> str | None:
-    """``"3 passages from 2 filings"`` for the cards shown, or None when
-    there is nothing to list."""
+    """Count the evidence shown, without inventing filing identities.
+
+    Calculations and fact cells previously counted as prose passages, and a
+    missing accession counted as a separate filing. Neither establishes a
+    filed passage, so kinds and known source identities are counted apart.
+    """
     cards = [c for c in (citations or []) if isinstance(c, Mapping)]
     if not cards:
         return None
-    distinct_filings = sum(1 for value in same_filing_markers(cards).values() if value is None)
-    passages = len(cards)
-    return (f"{passages} passage{'s' if passages != 1 else ''} from "
-            f"{distinct_filings} filing{'s' if distinct_filings != 1 else ''}")
+    counts = {kind: 0 for kind in ("passage", "fact", "derived")}
+    for card in cards:
+        counts[citation_kind(card)] += 1
+    parts = [f"{count} {label}{'s' if count != 1 else ''}"
+             for kind, label in (("passage", "passage"), ("fact", "fact"),
+                                 ("derived", "calculation"))
+             if (count := counts[kind])]
+    accessions = {str(card.get("accession") or "").strip() for card in cards}
+    accessions.discard("")
+    if accessions:
+        count = len(accessions)
+        parts.append(f"{count} known filing{'s' if count != 1 else ''}")
+    return " · ".join(parts)
 
 
 def sources_title(synthetic: bool) -> str:

@@ -225,6 +225,329 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Calendar */
+        get: operations["calendar_api_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/economic/releases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Economic Releases */
+        get: operations["economic_releases_api_calendar_economic_releases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/economic/sources/{capture_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Retained Economic Source */
+        get: operations["retained_economic_source_api_calendar_economic_sources__capture_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/economic/sources/{capture_id}/original": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Economic Source */
+        get: operations["download_economic_source_api_calendar_economic_sources__capture_id__original_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/economic/mentions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Economic Mentions */
+        get: operations["economic_mentions_api_calendar_economic_mentions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar/earnings/reported": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reported Earnings */
+        get: operations["reported_earnings_api_calendar_earnings_reported_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{ticker}/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Latest Document */
+        get: operations["latest_document_api_documents__ticker__latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{ticker}/{accession}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exact Document */
+        get: operations["exact_document_api_documents__ticker___accession__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{ticker}/{accession}/find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find In Document */
+        get: operations["find_in_document_api_documents__ticker___accession__find_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search */
+        get: operations["search_api_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ticker}/financials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Financials */
+        get: operations["financials_api_companies__ticker__financials_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ticker}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Risk Changes */
+        get: operations["risk_changes_api_companies__ticker__changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/{ticker}/bars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bars */
+        get: operations["bars_api_market__ticker__bars_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/grid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Verified Grid */
+        get: operations["verified_grid_api_grid_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ticker}/activity/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Company Activity */
+        get: operations["company_activity_api_companies__ticker__activity__kind__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ticker}/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Company Metric Rows */
+        get: operations["company_metric_rows_api_companies__ticker__metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ticker}/valuation-performance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Company Market Context */
+        get: operations["company_market_context_api_companies__ticker__valuation_performance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ticker}/ownership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Company Ownership */
+        get: operations["company_ownership_api_companies__ticker__ownership_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/companies/{ticker}/disclosures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Company Disclosures */
+        get: operations["company_disclosures_api_companies__ticker__disclosures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/answers": {
         parameters: {
             query?: never;
@@ -335,10 +658,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/watchlist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Overview */
+        get: operations["overview_api_watchlist_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/watchlist/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Feed */
+        get: operations["feed_api_watchlist_feed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActivityEvent */
+        ActivityEvent: {
+            /** Id */
+            id: string;
+            /** Accession */
+            accession: string;
+            /**
+             * Filing Date
+             * Format: date
+             */
+            filing_date: string;
+            /** Form */
+            form: string;
+            /** Title */
+            title: string;
+            /** Items */
+            items: components["schemas"]["FilingItem"][];
+            /** Source Url */
+            source_url: string | null;
+            /** Can Read */
+            can_read: boolean;
+        };
+        /** ActivityOut */
+        ActivityOut: {
+            /** Ticker */
+            ticker: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "news" | "events" | "insiders";
+            /** News */
+            news?: components["schemas"]["NewsItem"][];
+            /** Events */
+            events?: components["schemas"]["ActivityEvent"][];
+            /** Transactions */
+            transactions?: components["schemas"]["InsiderTransaction"][];
+            /** Source */
+            source: string;
+            /** Source Url */
+            source_url: string | null;
+            availability: components["schemas"]["Availability"];
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            /** Message */
+            message: string;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Coverage Note */
+            coverage_note: string;
+            /**
+             * More Available
+             * @default false
+             */
+            more_available: boolean;
+            /**
+             * Filings Read
+             * @default 0
+             */
+            filings_read: number;
+        };
         /**
          * AnswerRequest
          * @description ``POST /api/answers`` body (contract section 1).
@@ -370,6 +791,8 @@ export interface components {
              * @enum {string}
              */
             web_tiers: "all" | "press" | "official";
+            /** @description Optional exact filing scope. One company's one or two indexed filings; primary documents and exhibits are included. No latest filing substitution or web background. */
+            filing_scope?: components["schemas"]["FilingScope"] | null;
             /**
              * Charge
              * @description False for a retry or a console switch, which do not count against the session quota.
@@ -485,6 +908,7 @@ export interface components {
              */
             question_limit: number;
             presentation?: components["schemas"]["Presentation"] | null;
+            filing_scope?: components["schemas"]["FilingScopeOut"] | null;
         } & {
             [key: string]: unknown;
         };
@@ -502,6 +926,11 @@ export interface components {
             /** Data */
             data: components["schemas"]["StatusEvent"] | components["schemas"]["ProgressEvent"] | components["schemas"]["AnswerResult"] | components["schemas"]["BackgroundEvent"] | components["schemas"]["ErrorEvent"];
         };
+        /**
+         * Availability
+         * @enum {string}
+         */
+        Availability: "healthy" | "degraded" | "unavailable";
         /** BackgroundEvent */
         BackgroundEvent: {
             enrichment: components["schemas"]["Enrichment"];
@@ -513,6 +942,313 @@ export interface components {
              * @enum {integer}
              */
             value: 1 | -1;
+        };
+        /** CalendarDerivation */
+        CalendarDerivation: {
+            /** Id */
+            id: string;
+            /** Concept */
+            concept: string | null;
+            /** Value */
+            value: number;
+            /** Unit */
+            unit: string;
+            /** Period Start */
+            period_start: string;
+            /** Period End */
+            period_end: string;
+            /**
+             * Derived
+             * @default true
+             * @constant
+             */
+            derived: true;
+            /** Derived From */
+            derived_from: string | null;
+            /**
+             * Op
+             * @constant
+             */
+            op: "subtract";
+            /** Formula */
+            formula: string;
+            /** Inputs */
+            inputs: string[];
+        };
+        /** CalendarFactSource */
+        CalendarFactSource: {
+            /** Id */
+            id: string;
+            /** Concept */
+            concept: string | null;
+            /** Value */
+            value: number | null;
+            /** Unit */
+            unit: string;
+            /** Period Start */
+            period_start: string;
+            /** Period End */
+            period_end: string;
+            /** Filed Date */
+            filed_date: string;
+            /** Form */
+            form: string | null;
+            /** Accession */
+            accession: string;
+            /** Source Url */
+            source_url: string;
+        };
+        /** CalendarFeedStatus */
+        CalendarFeedStatus: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Source Url */
+            source_url: string;
+            availability: components["schemas"]["Availability"];
+            /** Event Count */
+            event_count: number;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Message */
+            message: string;
+            /** Source Updated At */
+            source_updated_at?: string | null;
+            /**
+             * Confirmation Conflicts
+             * @description Selected companies with a sourced changed or conflicting upcoming announcement, distinct from missing data or source outages.
+             */
+            confirmation_conflicts?: string[];
+        };
+        /** CalendarMetricEvidence */
+        CalendarMetricEvidence: {
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "revenue" | "eps" | "revenue_yoy" | "growth_streak";
+            /** Period */
+            period: string;
+            /** Period End */
+            period_end: string;
+            /** Unit */
+            unit: string;
+            /** Formula */
+            formula: string | null;
+            /** Derived */
+            derived: boolean;
+            /** Sources */
+            sources: components["schemas"]["CalendarFactSource"][];
+            /** Derivations */
+            derivations?: components["schemas"]["CalendarDerivation"][];
+            /** Root Inputs */
+            root_inputs?: string[];
+        };
+        /** CalendarOut */
+        CalendarOut: {
+            /** Earnings */
+            earnings: components["schemas"]["EarningsEvent"][];
+            /** Economic */
+            economic: components["schemas"]["EconomicEvent"][];
+            /** Source */
+            source: string;
+            availability: components["schemas"]["Availability"];
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            /** Message */
+            message: string;
+            /**
+             * As Of
+             * Format: date
+             * @description The demo reference date, or live response date; not a feed verification timestamp.
+             */
+            as_of: string;
+            /**
+             * Timezone
+             * @default America/New_York
+             * @constant
+             */
+            timezone: "America/New_York";
+            /** Feeds */
+            feeds?: components["schemas"]["CalendarFeedStatus"][];
+            /** Coverage Start */
+            coverage_start?: string | null;
+            /** Coverage End */
+            coverage_end?: string | null;
+        };
+        /** ChangeCounts */
+        ChangeCounts: {
+            /** Added */
+            added: number;
+            /** Removed */
+            removed: number;
+            /** Reworded */
+            reworded: number;
+            /** Unchanged */
+            unchanged: number;
+            /** Latest Headings */
+            latest_headings: number;
+            /** Prior Headings */
+            prior_headings: number;
+        };
+        /** ChangeHeading */
+        ChangeHeading: {
+            /** Text */
+            text: string;
+            /** Accession */
+            accession: string;
+            /** Document Id */
+            document_id: number;
+            /** Chunk Id */
+            chunk_id: number;
+            /**
+             * Item
+             * @default 1A
+             */
+            item: string;
+            /** Source Url */
+            source_url: string | null;
+        };
+        /** ChangeRow */
+        ChangeRow: {
+            /** Id */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "added" | "removed" | "reworded" | "unchanged";
+            latest: components["schemas"]["ChangeHeading"] | null;
+            prior: components["schemas"]["ChangeHeading"] | null;
+            /** Similarity */
+            similarity?: number | null;
+        };
+        /** ChangesOut */
+        ChangesOut: {
+            /** Ticker */
+            ticker: string;
+            /**
+             * Form
+             * @default 10-K
+             * @constant
+             */
+            form: "10-K";
+            /**
+             * Item
+             * @default 1A
+             * @constant
+             */
+            item: "1A";
+            latest: components["schemas"]["FilingIdentity"] | null;
+            prior: components["schemas"]["FilingIdentity"] | null;
+            /** Comparison Available */
+            comparison_available: boolean;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "ready" | "insufficient_filings" | "missing_section" | "no_headings" | "limit_exceeded";
+            counts: components["schemas"]["ChangeCounts"] | null;
+            /** Rows */
+            rows: components["schemas"]["ChangeRow"][];
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /**
+             * Coverage
+             * @enum {string}
+             */
+            coverage: "indexed_headings" | "synthetic";
+            /** Message */
+            message: string;
+            /** Method */
+            method: string;
+        };
+        /** ChartMarker */
+        ChartMarker: {
+            /** Id */
+            id: string;
+            /** Accession */
+            accession: string;
+            /**
+             * Filing Date
+             * Format: date
+             */
+            filing_date: string;
+            /** Form */
+            form: string;
+            /**
+             * Label
+             * @enum {string}
+             */
+            label: "K" | "Q" | "E" | "4";
+            /** Title */
+            title: string;
+            /** Source Url */
+            source_url: string | null;
+            /** Can Read */
+            can_read: boolean;
+        };
+        /** ChartOut */
+        ChartOut: {
+            /** Ticker */
+            ticker: string;
+            /**
+             * Range
+             * @enum {string}
+             */
+            range: "1D" | "5D" | "1M" | "3M" | "6M" | "YTD" | "1Y" | "5Y" | "MAX";
+            /**
+             * Interval
+             * @enum {string}
+             */
+            interval: "5m" | "30m" | "1d" | "1wk" | "1mo";
+            /**
+             * Adjustment
+             * @enum {string}
+             */
+            adjustment: "splits" | "splits_and_dividends";
+            /** Adjustment Note */
+            adjustment_note: string;
+            /** Bars */
+            bars: components["schemas"]["PriceBar"][];
+            /** Currency */
+            currency: string | null;
+            /** Exchange Timezone */
+            exchange_timezone: string | null;
+            /** Source */
+            source: string;
+            /** Source Url */
+            source_url: string | null;
+            /** As Of */
+            as_of: string | null;
+            /** Price Window End */
+            price_window_end?: string | null;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            availability: components["schemas"]["Availability"];
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            /** Message */
+            message: string;
+            /**
+             * Discarded Rows
+             * @default 0
+             */
+            discarded_rows: number;
+            /** Markers */
+            markers?: components["schemas"]["ChartMarker"][];
+            /** Marker Message */
+            marker_message: string;
         };
         /**
          * Citation
@@ -571,6 +1307,157 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** CompanyAnnouncementSource */
+        CompanyAnnouncementSource: {
+            /** Ticker */
+            ticker: string;
+            /** Company */
+            company: string;
+            /** Article Url */
+            article_url: string;
+            /** Index Url */
+            index_url: string;
+            /** Press Release Id */
+            press_release_id: string;
+            /** Headline */
+            headline: string;
+            /**
+             * Published Date
+             * Format: date
+             */
+            published_date: string;
+            /** Raw Publication Time */
+            raw_publication_time: string;
+            /** Publication Timezone Note */
+            publication_timezone_note: string;
+            /**
+             * Source Sha256
+             * @description SHA-256 of the inspected decoded article HTML.
+             */
+            source_sha256: string;
+            /**
+             * Index Sha256
+             * @description SHA-256 of the inspected decoded index JSON.
+             */
+            index_sha256: string;
+            /** Source Excerpt */
+            source_excerpt: string;
+        };
+        /** CompanyDisclosuresOut */
+        CompanyDisclosuresOut: {
+            /** Ticker */
+            ticker: string;
+            /** Company */
+            company: string;
+            /** Versions */
+            versions: components["schemas"]["DisclosureVersion"][];
+            /** Tables */
+            tables: components["schemas"]["DisclosureTable"][];
+            /** Narrative Metrics */
+            narrative_metrics?: components["schemas"]["DisclosureNarrativeMetric"][];
+            /**
+             * Coverage
+             * @enum {string}
+             */
+            coverage: "indexed_passages" | "synthetic";
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /** Message */
+            message: string;
+            /** Notes */
+            notes: string[];
+        };
+        /** CompanyEarningsAnnouncement */
+        CompanyEarningsAnnouncement: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source_kind: "company_ir";
+            source: components["schemas"]["CompanyAnnouncementSource"];
+            /**
+             * Release Date
+             * Format: date
+             */
+            release_date: string;
+            /**
+             * Release Session
+             * @enum {string}
+             */
+            release_session: "Before open" | "After close" | "Time unannounced";
+            /** Fiscal Period */
+            fiscal_period: string | null;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Date Note */
+            date_note: string;
+        };
+        /** CompanyMetricRow */
+        CompanyMetricRow: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Group */
+            group: string;
+            /** Definition */
+            definition: string;
+            /**
+             * Display
+             * @enum {string}
+             */
+            display: "amount" | "percent" | "multiple" | "per_share" | "shares";
+            latest: components["schemas"]["api__metrics_schemas__MetricPoint"];
+            prior?: components["schemas"]["api__metrics_schemas__MetricPoint"] | null;
+            yoy: components["schemas"]["MetricChange"];
+            /** History */
+            history: components["schemas"]["api__metrics_schemas__MetricPoint"][];
+            median?: components["schemas"]["MetricMedian"] | null;
+        };
+        /** CompanyMetricsOut */
+        CompanyMetricsOut: {
+            statement_coverage?: components["schemas"]["StatementCoverage"] | null;
+            /** Ticker */
+            ticker: string;
+            /** Company */
+            company: string;
+            /** Cik */
+            cik: number;
+            /**
+             * Snapshot At
+             * Format: date-time
+             */
+            snapshot_at: string;
+            /** Peer Reference Period End */
+            peer_reference_period_end: string | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "quarterly" | "ttm";
+            /** Rows */
+            rows: components["schemas"]["CompanyMetricRow"][];
+            bundle: components["schemas"]["GridEvidenceBundle"];
+            /** Peer Tickers */
+            peer_tickers: string[];
+            /** Peer Statuses */
+            peer_statuses: components["schemas"]["MetricPeerStatus"][];
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /** Message */
+            message: string;
+            /** Notes */
+            notes?: string[];
+        };
         /** CompanyOut */
         CompanyOut: {
             /** Ticker */
@@ -592,6 +1479,8 @@ export interface components {
             example_note: string | null;
             /** Can Ingest */
             can_ingest: boolean;
+            /** Ingest Unavailable Reason */
+            ingest_unavailable_reason?: string | null;
             /** Is Synthetic */
             is_synthetic: boolean;
             /** Error */
@@ -620,6 +1509,853 @@ export interface components {
             newest: string;
             /** Years */
             years: number;
+        };
+        /** DisclosedHolder */
+        DisclosedHolder: {
+            /** Id */
+            id: string;
+            /** Disclosure Id */
+            disclosure_id: string;
+            /** Row Index */
+            row_index: number;
+            /** Holder Name As Printed */
+            holder_name_as_printed: string;
+            /** Share Class As Printed */
+            share_class_as_printed?: string | null;
+            /** Interest Label As Printed */
+            interest_label_as_printed: string;
+            /** Shares As Printed */
+            shares_as_printed?: string | null;
+            /** Ownership As Printed */
+            ownership_as_printed?: string | null;
+            /** Footnote Markers */
+            footnote_markers?: string[];
+            /** Observation Text */
+            observation_text?: string | null;
+        };
+        /** DisclosedRow */
+        DisclosedRow: {
+            /** Label */
+            label: string;
+            /** Cells */
+            cells: (string | null)[];
+        };
+        /** DisclosedTable */
+        DisclosedTable: {
+            /** Key */
+            key: string;
+            /** Scale */
+            scale: string;
+            /** Columns */
+            columns: string[];
+            /** Column Periods */
+            column_periods: (string | null)[];
+            /** Rows */
+            rows: components["schemas"]["DisclosedRow"][];
+            /** Evidence Id */
+            evidence_id: string;
+            /** Accession */
+            accession: string;
+            /** Form */
+            form: string;
+            /** Filed */
+            filed: string;
+            /** Period End */
+            period_end: string;
+        };
+        /** DisclosureCalculation */
+        DisclosureCalculation: {
+            /** Value */
+            value?: number | null;
+            /**
+             * Unit
+             * @default percent
+             * @enum {string}
+             */
+            unit: "percent" | "pp";
+            /** Evidence Id */
+            evidence_id?: string | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** DisclosureCell */
+        DisclosureCell: {
+            /** Printed */
+            printed: string | null;
+            /** Value */
+            value?: number | null;
+            /** Unit */
+            unit?: string | null;
+            /** Evidence Id */
+            evidence_id: string;
+            /**
+             * Period Kind
+             * @default unknown
+             * @enum {string}
+             */
+            period_kind: "duration" | "instant" | "unknown";
+            /** Reason */
+            reason?: string | null;
+            share?: components["schemas"]["DisclosureCalculation"];
+            growth?: components["schemas"]["DisclosureCalculation"];
+        };
+        /**
+         * DisclosureNarrativeMetric
+         * @description A printed operating measure keeps its own period and exact source.
+         */
+        DisclosureNarrativeMetric: {
+            /** Id */
+            id: string;
+            /**
+             * Metric Key
+             * @enum {string}
+             */
+            metric_key: "meta_dap" | "meta_ad_impressions_yoy" | "meta_average_price_per_ad_yoy" | "msft_cloud_revenue" | "msft_azure_revenue_yoy" | "msft_commercial_rpo";
+            /** Label */
+            label: string;
+            filing: components["schemas"]["FilingIdentity"];
+            /** Printed */
+            printed: string;
+            /** Value */
+            value?: number | null;
+            /** Unit */
+            unit?: string | null;
+            /** Period Label */
+            period_label: string;
+            /**
+             * Period Basis
+             * @enum {string}
+             */
+            period_basis: "monthly_average" | "quarterly_yoy" | "annual_yoy" | "quarterly_revenue" | "annual_revenue" | "instant" | "unknown";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable";
+            /** Reason */
+            reason?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Currency */
+            currency?: "USD" | null;
+            /** Scale */
+            scale?: number | null;
+            /** Printed Precision */
+            printed_precision?: number | null;
+            /** Supporting Evidence */
+            supporting_evidence?: components["schemas"]["NarrativeSupportingEvidence"][];
+            /** Source Quote */
+            source_quote: string;
+            /** Evidence Id */
+            evidence_id: string;
+            bundle: components["schemas"]["GridEvidenceBundle"];
+            /** Notes */
+            notes: string[];
+        };
+        /** DisclosurePeriod */
+        DisclosurePeriod: {
+            /** Header */
+            header: string;
+            /** End */
+            end?: string | null;
+            /** Months */
+            months?: number | null;
+            /**
+             * Kind
+             * @default unknown
+             * @enum {string}
+             */
+            kind: "duration" | "instant" | "unknown";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** DisclosureRow */
+        DisclosureRow: {
+            /** Label */
+            label: string;
+            /** Definition */
+            definition?: string | null;
+            /** Definition Evidence Id */
+            definition_evidence_id?: string | null;
+            /** Cells */
+            cells: components["schemas"]["DisclosureCell"][];
+        };
+        /** DisclosureTable */
+        DisclosureTable: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "segments" | "operating_metrics";
+            filing: components["schemas"]["FilingIdentity"];
+            /** Periods */
+            periods: components["schemas"]["DisclosurePeriod"][];
+            /** Unit Text */
+            unit_text: string | null;
+            /** Context */
+            context: string;
+            /** Layout Verified */
+            layout_verified: boolean;
+            /** Raw Text */
+            raw_text: string;
+            /** Rows */
+            rows: components["schemas"]["DisclosureRow"][];
+            /** Evidence Id */
+            evidence_id: string;
+            bundle: components["schemas"]["GridEvidenceBundle"];
+            /** Notes */
+            notes: string[];
+        };
+        /** DisclosureVersion */
+        DisclosureVersion: {
+            /** Accession */
+            accession: string;
+            /** Form */
+            form: string;
+            /** Filing Date */
+            filing_date: string;
+            /** Report Date */
+            report_date: string | null;
+            /** Tables */
+            tables: number;
+            /**
+             * Narrative Metrics
+             * @default 0
+             */
+            narrative_metrics: number;
+            /** Message */
+            message: string;
+        };
+        /** DocumentBlock */
+        DocumentBlock: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "heading" | "paragraph" | "table";
+            /** Text */
+            text: string;
+            /** Table Rows */
+            table_rows?: string[][];
+            /** Chunk Ids */
+            chunk_ids?: number[];
+        };
+        /** DocumentChoice */
+        DocumentChoice: {
+            /** Id */
+            id: number;
+            /** Filename */
+            filename: string;
+            /** Doc Type */
+            doc_type: string;
+            /** Source Url */
+            source_url: string | null;
+        };
+        /** DocumentCoverage */
+        DocumentCoverage: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "full_source" | "indexed_passages" | "synthetic";
+            /** Detail */
+            detail: string;
+            /** Source Verified */
+            source_verified: boolean;
+        };
+        /** DocumentFindMatch */
+        DocumentFindMatch: {
+            /** Index */
+            index: number;
+            /** Block Id */
+            block_id: string;
+            /** Block Offset */
+            block_offset: number;
+            /** Page Offset */
+            page_offset: number;
+            /** Excerpt */
+            excerpt: string;
+        };
+        /** DocumentFindOut */
+        DocumentFindOut: {
+            filing: components["schemas"]["FilingIdentity"];
+            /** Selected Section */
+            selected_section: string;
+            coverage: components["schemas"]["DocumentCoverage"];
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /** Message */
+            message: string;
+            /** Query */
+            query: string;
+            /** Total Blocks */
+            total_blocks: number;
+            /** Searched Blocks */
+            searched_blocks: number;
+            /** Search Truncated */
+            search_truncated: boolean;
+            /** Total Matches */
+            total_matches: number;
+            /** Requested Match */
+            requested_match: number;
+            match: components["schemas"]["DocumentFindMatch"] | null;
+        };
+        /** DocumentOut */
+        DocumentOut: {
+            filing: components["schemas"]["FilingIdentity"];
+            /** Documents */
+            documents: components["schemas"]["DocumentChoice"][];
+            /** Sections */
+            sections: components["schemas"]["DocumentSection"][];
+            /** Selected Section */
+            selected_section: string;
+            /** Blocks */
+            blocks: components["schemas"]["DocumentBlock"][];
+            coverage: components["schemas"]["DocumentCoverage"];
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /** Message */
+            message: string;
+            /** Offset */
+            offset: number;
+            /** Limit */
+            limit: number;
+            /** Total Blocks */
+            total_blocks: number;
+            /** Has More */
+            has_more: boolean;
+            /** Focus Anchor */
+            focus_anchor?: string | null;
+            /** Focus Text */
+            focus_text?: string | null;
+        };
+        /** DocumentSection */
+        DocumentSection: {
+            /** Label */
+            label: string;
+            /** Title */
+            title: string;
+            /** Block Count */
+            block_count: number;
+        };
+        /** EarningsAnnouncement */
+        EarningsAnnouncement: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            source_kind: "indexed_sec";
+            source: components["schemas"]["FilingIdentity"];
+            /** Chunk Id */
+            chunk_id: number;
+            /** Source Excerpt */
+            source_excerpt: string;
+            /**
+             * Source Sha256
+             * @description SHA-256 of the exact inspected indexed passage.
+             */
+            source_sha256: string;
+            /**
+             * Release Date
+             * Format: date
+             */
+            release_date: string;
+            /**
+             * Release Session
+             * @enum {string}
+             */
+            release_session: "Before open" | "After close" | "Time unannounced";
+            /** Fiscal Period */
+            fiscal_period: string | null;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Date Note */
+            date_note: string;
+        };
+        /** EarningsContext */
+        EarningsContext: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "parent" | "consolidated" | "common_stockholders" | "unknown" | "mixed";
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "numerator" | "denominator";
+            /** Label */
+            label: string;
+            /** Note */
+            note: string;
+        };
+        /** EarningsDateEstimate */
+        EarningsDateEstimate: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Date End */
+            date_end?: string | null;
+            /** Source Url */
+            source_url: string | null;
+            /** Source Name */
+            source_name: string | null;
+            /** Retrieved At */
+            retrieved_at: string | null;
+        };
+        /** EarningsEstimateOut */
+        EarningsEstimateOut: {
+            /** Date */
+            date: string;
+            /** Date End */
+            date_end?: string | null;
+            /** Note */
+            note: string;
+        };
+        /** EarningsEvent */
+        EarningsEvent: {
+            /** Id */
+            id: string;
+            /** Ticker */
+            ticker: string;
+            /** Company */
+            company: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Time
+             * @enum {string}
+             */
+            time: "Before open" | "After close" | "Reported" | "Time unannounced";
+            /** Fiscal Period */
+            fiscal_period: string;
+            /**
+             * Context Period
+             * @description Quarter described by revenue and EPS context; may differ from the scheduled fiscal period.
+             */
+            context_period: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "confirmed" | "expected" | "reported";
+            /**
+             * Revenue B
+             * @description Latest quarter revenue in US$ billions; not a forecast.
+             */
+            revenue_b: number | null;
+            /**
+             * Revenue Yoy
+             * @description Latest quarter revenue growth as a fraction; 0.1 means 10%.
+             */
+            revenue_yoy: number | null;
+            /** Eps */
+            eps: number | null;
+            /**
+             * Growth Streak
+             * @description Consecutive quarters with positive revenue growth y/y.
+             */
+            growth_streak: number | null;
+            /**
+             * New Risks
+             * @description Null until risk-change data is available.
+             */
+            new_risks: number | null;
+            /** Expected Filings */
+            expected_filings: string | null;
+            /** Source Url */
+            source_url: string | null;
+            /** Source Name */
+            source_name?: string | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            /** Data Note */
+            data_note?: string | null;
+            /**
+             * Date End
+             * @description Last possible date when the provider publishes an earnings-date range.
+             */
+            date_end?: string | null;
+            /** Context Source Url */
+            context_source_url?: string | null;
+            /** Context Source Name */
+            context_source_name?: string | null;
+            /** Context Evidence */
+            context_evidence?: components["schemas"]["CalendarMetricEvidence"][];
+            /**
+             * Growth Streak Basis
+             * @default unavailable
+             * @enum {string}
+             */
+            growth_streak_basis: "exact" | "at_least" | "unavailable";
+            /** Growth Streak Note */
+            growth_streak_note?: string | null;
+            /** Announcement */
+            announcement?: (components["schemas"]["EarningsAnnouncement"] | components["schemas"]["CompanyEarningsAnnouncement"]) | null;
+            provider_estimate?: components["schemas"]["EarningsDateEstimate"] | null;
+        };
+        /** EconomicComparison */
+        EconomicComparison: {
+            /** Value */
+            value: number;
+            /** Upper Value */
+            upper_value?: number | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Published At */
+            published_at?: string | null;
+            /** Period Label */
+            period_label: string;
+            /** Estimate Stage */
+            estimate_stage?: string | null;
+            /** Note */
+            note: string;
+        };
+        /** EconomicEvent */
+        EconomicEvent: {
+            /** Id */
+            id: string;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Time */
+            time?: string | null;
+            /** Title */
+            title: string;
+            /** Agency */
+            agency: string;
+            /**
+             * Importance
+             * @enum {string}
+             */
+            importance: "high" | "medium" | "low";
+            /** Previous */
+            previous: string | null;
+            /** Description */
+            description: string;
+            /** Topic */
+            topic: string;
+            /** Exposed Tickers */
+            exposed_tickers: string[];
+            /** Source Url */
+            source_url: string | null;
+            /** Source Name */
+            source_name?: string | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            /** Data Note */
+            data_note?: string | null;
+            /**
+             * Importance Basis
+             * @default editorial
+             * @constant
+             */
+            importance_basis: "editorial";
+            /** Previous Reason */
+            previous_reason?: string | null;
+            /** Actual */
+            actual?: string | null;
+            /** Actual Reason */
+            actual_reason?: string | null;
+        };
+        /** EconomicMentionsOut */
+        EconomicMentionsOut: {
+            /**
+             * Topic
+             * @enum {string}
+             */
+            topic: "rates" | "inflation" | "consumer" | "employment" | "manufacturing" | "gdp";
+            /** Tickers */
+            tickers: string[];
+            /** Query */
+            query: string;
+            /** Mentions */
+            mentions?: components["schemas"]["FilingSearchHit"][];
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Message */
+            message: string;
+            /** Coverage Note */
+            coverage_note: string;
+            /** Missing Tickers */
+            missing_tickers?: string[];
+            /**
+             * More Available
+             * @default false
+             */
+            more_available: boolean;
+        };
+        /** EconomicReading */
+        EconomicReading: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value?: number | null;
+            /** Upper Value */
+            upper_value?: number | null;
+            /**
+             * Unit
+             * @default percent
+             * @enum {string}
+             */
+            unit: "percent" | "claims" | "jobs" | "USD" | "housing_units" | "index_points";
+            /**
+             * Change Basis
+             * @enum {string}
+             */
+            change_basis: "annualized_qoq" | "mom" | "yoy" | "weekly_level" | "four_week_average" | "monthly_level" | "monthly_total" | "target_range" | "annualized_monthly_level" | "index_level";
+            /**
+             * Seasonal Adjustment
+             * @default unspecified
+             * @enum {string}
+             */
+            seasonal_adjustment: "seasonally_adjusted" | "not_seasonally_adjusted" | "unspecified";
+            prior_period?: components["schemas"]["EconomicComparison"] | null;
+            prior_estimate?: components["schemas"]["EconomicComparison"] | null;
+            prior_period_unrevised?: components["schemas"]["EconomicComparison"] | null;
+            /** Change From Prior Period */
+            change_from_prior_period?: number | null;
+            prior_year?: components["schemas"]["EconomicComparison"] | null;
+            /** Percent Change From Prior Period */
+            percent_change_from_prior_period?: number | null;
+            /** Percent Change From Prior Year */
+            percent_change_from_prior_year?: number | null;
+            /** Source Excerpt */
+            source_excerpt: string;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** EconomicRelease */
+        EconomicRelease: {
+            /** Id */
+            id: string;
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "gdp" | "personal_income" | "cpi" | "ppi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods" | "michigan_sentiment";
+            /** Title */
+            title: string;
+            /** Published At */
+            published_at: string | null;
+            /** Published Date */
+            published_date?: string | null;
+            /**
+             * Publication Precision
+             * @default timestamp
+             * @enum {string}
+             */
+            publication_precision: "timestamp" | "date" | "unknown";
+            /**
+             * Publication Basis
+             * @default official_release
+             * @enum {string}
+             */
+            publication_basis: "official_release" | "feed_entry" | "official_page_snapshot";
+            /** Reference Period Label */
+            reference_period_label: string;
+            /**
+             * Reference Period Basis
+             * @default calendar_interval
+             * @enum {string}
+             */
+            reference_period_basis: "calendar_interval" | "week_ending" | "reference_month" | "policy_decision";
+            /** Reference Period Start */
+            reference_period_start?: string | null;
+            /** Reference Period End */
+            reference_period_end?: string | null;
+            /** Decision Date */
+            decision_date?: string | null;
+            /** Effective Date */
+            effective_date?: string | null;
+            /**
+             * Estimate Stage
+             * @enum {string}
+             */
+            estimate_stage: "advance" | "second" | "third" | "monthly_release" | "weekly_release" | "policy_decision" | "preliminary" | "final" | "other";
+            /**
+             * Vintage
+             * @default release_snapshot
+             * @enum {string}
+             */
+            vintage: "release_snapshot" | "feed_snapshot" | "page_snapshot";
+            /** Vintage Note */
+            vintage_note: string;
+            /** Is Latest Release */
+            is_latest_release: boolean;
+            /** Readings */
+            readings: components["schemas"]["EconomicReading"][];
+            /** Source Url */
+            source_url: string;
+            /** Release Url */
+            release_url?: string | null;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Source Updated At */
+            source_updated_at?: string | null;
+            /** Source Sha256 */
+            source_sha256?: string | null;
+            /** Notes */
+            notes?: string[];
+            original_sources?: components["schemas"]["EconomicSourcePreservation"] | null;
+        };
+        /** EconomicReleasesOut */
+        EconomicReleasesOut: {
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "gdp" | "personal_income" | "cpi" | "ppi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods" | "michigan_sentiment";
+            /** Releases */
+            releases: components["schemas"]["EconomicRelease"][];
+            /** Source */
+            source: string;
+            /** Source Url */
+            source_url: string | null;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Message */
+            message: string;
+            /** Coverage Note */
+            coverage_note: string;
+            /**
+             * More Available
+             * @default false
+             */
+            more_available: boolean;
+            /** Notes */
+            notes?: string[];
+        };
+        /** EconomicSourceCapture */
+        EconomicSourceCapture: {
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /** Capture Id */
+            capture_id: string;
+            /**
+             * Family
+             * @enum {string}
+             */
+            family: "gdp" | "personal_income" | "cpi" | "ppi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods" | "michigan_sentiment";
+            /** Release Id */
+            release_id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "primary" | "comparison";
+            /** Bindings */
+            bindings: string[];
+            /** Source Url */
+            source_url: string;
+            /** Body Sha256 */
+            body_sha256: string;
+            /** Byte Length */
+            byte_length: number;
+            /** Source Content Type */
+            source_content_type?: string | null;
+            /**
+             * Media Type
+             * @enum {string}
+             */
+            media_type: "pdf" | "html" | "feed";
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Source Updated At */
+            source_updated_at?: string | null;
+            /** Parser Id */
+            parser_id: string;
+            /** Parsed Source Sha256 */
+            parsed_source_sha256?: string | null;
+            /** View Sha256 */
+            view_sha256: string;
+        };
+        /** EconomicSourcePreservation */
+        EconomicSourcePreservation: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "retained" | "partial" | "unavailable";
+            /** Required */
+            required: components["schemas"]["EconomicSourceRequirement"][];
+            /**
+             * Captures
+             * @default []
+             */
+            captures: components["schemas"]["EconomicSourceCapture"][];
+            /** Reason */
+            reason?: string | null;
+        };
+        /** EconomicSourceRequirement */
+        EconomicSourceRequirement: {
+            /** Source Url */
+            source_url: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "primary" | "comparison";
+            /** Bindings */
+            bindings: string[];
+        };
+        /** EconomicSourceView */
+        EconomicSourceView: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pdf_pages" | "text";
+            /** Pages */
+            pages: string[];
         };
         /**
          * Enrichment
@@ -698,6 +2434,110 @@ export interface components {
         ErrorOut: {
             error: components["schemas"]["ErrorBody"];
         };
+        /** FilingIdentity */
+        FilingIdentity: {
+            /** Ticker */
+            ticker: string;
+            /** Company */
+            company: string;
+            /** Cik */
+            cik: number;
+            /** Accession */
+            accession: string;
+            /** Form */
+            form: string;
+            /**
+             * Filing Date
+             * Format: date
+             */
+            filing_date: string;
+            /** Report Date */
+            report_date: string | null;
+            /** Document Id */
+            document_id: number;
+            /** Filename */
+            filename: string;
+            /** Doc Type */
+            doc_type: string;
+            /** Source Url */
+            source_url: string | null;
+        };
+        /** FilingItem */
+        FilingItem: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
+        /** FilingScope */
+        FilingScope: {
+            /** Ticker */
+            ticker: string;
+            /** Accessions */
+            accessions: string[];
+        };
+        /** FilingScopeOut */
+        FilingScopeOut: {
+            /** Ticker */
+            ticker: string;
+            /** Accessions */
+            accessions: string[];
+            /**
+             * Coverage
+             * @default indexed_passages
+             * @constant
+             */
+            coverage: "indexed_passages";
+            /**
+             * Message
+             * @default Answers are limited to indexed passages in these exact filings, including indexed primary documents and exhibits. Indexed passages may omit parts of a filing; this is not a completeness claim.
+             */
+            message: string;
+            /** Filings */
+            filings: components["schemas"]["ScopedFiling"][];
+        };
+        /** FilingSearchHit */
+        FilingSearchHit: {
+            filing: components["schemas"]["FilingIdentity"];
+            /** Section Label */
+            section_label: string;
+            /** Section Title */
+            section_title: string;
+            /** Chunk Id */
+            chunk_id: number;
+            /** Anchor */
+            anchor: string;
+            /** Snippet */
+            snippet: string;
+            /** Score */
+            score: number;
+        };
+        /** FilingSearchOut */
+        FilingSearchOut: {
+            /** Results */
+            results: components["schemas"]["FilingSearchHit"][];
+            /** Query */
+            query: string;
+            /** Tickers */
+            tickers: string[] | null;
+            /** Form */
+            form: string | null;
+            /** Item */
+            item: string | null;
+            /** Offset */
+            offset: number;
+            /** Limit */
+            limit: number;
+            /** Has More */
+            has_more: boolean;
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /** Message */
+            message: string;
+        };
         /** FilingsOut */
         FilingsOut: {
             /** Filings */
@@ -716,10 +2556,343 @@ export interface components {
              */
             message: string;
         };
+        /** FinancialCalculation */
+        FinancialCalculation: {
+            /** Earnings Scope */
+            earnings_scope?: ("parent" | "consolidated" | "common_stockholders" | "unknown" | "mixed") | null;
+            /** Earnings Scope Basis */
+            earnings_scope_basis?: ("us_gaap_concept" | "same_scope_inputs" | "unknown" | "mixed_inputs") | null;
+            earnings_context?: components["schemas"]["EarningsContext"] | null;
+            /** Evidence Id */
+            evidence_id: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Kind */
+            kind: string;
+            /** Value */
+            value: number;
+            /** Unit */
+            unit: string;
+            /** Formula */
+            formula: string;
+            /** Op */
+            op: string;
+            /** Inputs */
+            inputs: string[];
+            /** Period Key */
+            period_key: string;
+            /** End */
+            end: string;
+            /** Start */
+            start?: string | null;
+            /** Period Label */
+            period_label: string;
+            /** Line */
+            line?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Display */
+            display: string;
+            /** Params */
+            params?: {
+                [key: string]: unknown;
+            };
+        };
+        /** FinancialCell */
+        FinancialCell: {
+            /** Earnings Scope */
+            earnings_scope?: ("parent" | "consolidated" | "common_stockholders" | "unknown" | "mixed") | null;
+            /** Earnings Scope Basis */
+            earnings_scope_basis?: ("us_gaap_concept" | "same_scope_inputs" | "unknown" | "mixed_inputs") | null;
+            /** Concept */
+            concept?: string | null;
+            /** Value */
+            value: number;
+            /**
+             * Start
+             * @default
+             */
+            start: string;
+            /** End */
+            end: string;
+            /** Form */
+            form?: string | null;
+            /** Filed */
+            filed?: string | null;
+            /** Accession */
+            accession?: string | null;
+            /** Primary Doc */
+            primary_doc?: string | null;
+            /** Unit */
+            unit: string;
+            /** Frame */
+            frame?: string | null;
+            /** Evidence Id */
+            evidence_id: string;
+            /**
+             * Derived
+             * @default false
+             */
+            derived: boolean;
+            /** Derived From */
+            derived_from?: string | null;
+            /** Derivation Sources */
+            derivation_sources?: components["schemas"]["FinancialSource"][];
+            /** Formula */
+            formula?: string | null;
+            /** Inputs */
+            inputs?: string[];
+            /** Source Url */
+            source_url?: string | null;
+        };
+        /** FinancialLine */
+        FinancialLine: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Unit */
+            unit: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "duration" | "instant";
+            /** Flow */
+            flow: string;
+            /** Tagged */
+            tagged: boolean;
+            /** Cells */
+            cells: {
+                [key: string]: components["schemas"]["FinancialCell"] | null;
+            };
+            /** Missing Reasons */
+            missing_reasons?: {
+                [key: string]: string;
+            };
+        };
+        /** FinancialPeriod */
+        FinancialPeriod: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "quarter" | "annual" | "ttm";
+            /** End */
+            end: string;
+            /** Start */
+            start?: string | null;
+            /** Label */
+            label: string;
+        };
+        /** FinancialSource */
+        FinancialSource: {
+            /** Earnings Scope */
+            earnings_scope?: ("parent" | "consolidated" | "common_stockholders" | "unknown" | "mixed") | null;
+            /** Earnings Scope Basis */
+            earnings_scope_basis?: ("us_gaap_concept" | "same_scope_inputs" | "unknown" | "mixed_inputs") | null;
+            /** Concept */
+            concept?: string | null;
+            /** Value */
+            value: number;
+            /**
+             * Start
+             * @default
+             */
+            start: string;
+            /** End */
+            end: string;
+            /** Form */
+            form?: string | null;
+            /** Filed */
+            filed?: string | null;
+            /** Accession */
+            accession?: string | null;
+            /** Primary Doc */
+            primary_doc?: string | null;
+        };
+        /** FinancialStatement */
+        FinancialStatement: {
+            /**
+             * Statement
+             * @enum {string}
+             */
+            statement: "income" | "balance" | "cash_flow";
+            /** Label */
+            label: string;
+            /** Cik */
+            cik: number | null;
+            /** Year End Month */
+            year_end_month: number;
+            /** Periods */
+            periods: components["schemas"]["FinancialPeriod"][];
+            /** Lines */
+            lines: components["schemas"]["FinancialLine"][];
+            /** Flags */
+            flags: {
+                [key: string]: unknown[];
+            };
+        };
+        /** FinancialsOut */
+        FinancialsOut: {
+            statement_coverage?: components["schemas"]["StatementCoverage"] | null;
+            /** Ticker */
+            ticker: string;
+            /** Company */
+            company: string;
+            /** Cik */
+            cik: number | null;
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /** Message */
+            message: string;
+            /** Statements */
+            statements: components["schemas"]["FinancialStatement"][];
+            /** Calculations */
+            calculations: components["schemas"]["FinancialCalculation"][];
+            /** Ttm Statements */
+            ttm_statements?: components["schemas"]["FinancialStatement"][];
+            /** Ttm Calculations */
+            ttm_calculations?: components["schemas"]["FinancialCalculation"][];
+            /** Citations */
+            citations: components["schemas"]["Citation"][];
+            /** Disclosed Tables */
+            disclosed_tables?: components["schemas"]["DisclosedTable"][];
+            /** Notes */
+            notes?: string[];
+        };
+        /** GridCell */
+        GridCell: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "revenue" | "gross_margin" | "net_cash_debt" | "added_risk";
+            /** Label */
+            label: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "filed" | "derived" | "passage" | "missing";
+            /** Value */
+            value?: number | null;
+            /** Text */
+            text?: string | null;
+            /** Unit */
+            unit?: string | null;
+            /** Period Start */
+            period_start?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Period Label */
+            period_label?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Note */
+            note?: string | null;
+            /** Evidence Id */
+            evidence_id?: string | null;
+            bundle?: components["schemas"]["GridEvidenceBundle"] | null;
+            prior_filing?: components["schemas"]["FilingIdentity"] | null;
+        };
+        /** GridColumn */
+        GridColumn: {
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "revenue" | "gross_margin" | "net_cash_debt" | "added_risk";
+            /** Label */
+            label: string;
+        };
+        /** GridEvidenceBundle */
+        GridEvidenceBundle: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Ticker */
+            ticker: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            /** Citations */
+            citations: components["schemas"]["Citation"][];
+        };
+        /** GridOut */
+        GridOut: {
+            /** Tickers */
+            tickers: string[];
+            /** Columns */
+            columns: components["schemas"]["GridColumn"][];
+            /** Rows */
+            rows: components["schemas"]["GridRow"][];
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /** Message */
+            message: string;
+        };
+        /** GridRow */
+        GridRow: {
+            /** Ticker */
+            ticker: string;
+            /** Company */
+            company: string;
+            /** Cells */
+            cells: components["schemas"]["GridCell"][];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HeadlineComparison */
+        HeadlineComparison: {
+            current: components["schemas"]["HeadlineObservation"] | null;
+            prior: components["schemas"]["HeadlineObservation"] | null;
+            /**
+             * Change Kind
+             * @enum {string}
+             */
+            change_kind: "increase" | "decrease" | "loss_to_profit" | "profit_to_loss" | "unchanged" | "zero_base" | "unavailable";
+            /** Change Ratio */
+            change_ratio: number | null;
+            /** Reason */
+            reason: string | null;
+        };
+        /** HeadlineObservation */
+        HeadlineObservation: {
+            /** Value */
+            value: number;
+            /** Unit */
+            unit: string;
+            /** Period Start */
+            period_start: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Earnings Scope */
+            earnings_scope?: ("parent" | "consolidated" | "common_stockholders" | "unknown" | "mixed") | null;
+            /** Earnings Scope Basis */
+            earnings_scope_basis?: ("us_gaap_concept" | "same_scope_inputs" | "unknown" | "mixed_inputs") | null;
+            /** Source */
+            source: {
+                [key: string]: unknown;
+            } | null;
         };
         /** HistoryOut */
         HistoryOut: {
@@ -733,6 +2906,20 @@ export interface components {
             }[];
             /** Is Synthetic */
             is_synthetic: boolean;
+        };
+        /** IndexedStatementOriginal */
+        IndexedStatementOriginal: {
+            /** Accession */
+            accession: string;
+            /**
+             * Form
+             * @enum {string}
+             */
+            form: "10-K" | "10-Q";
+            /** Report Date */
+            report_date: string | null;
+            /** Filed */
+            filed: string | null;
         };
         /** IngestAttempt */
         IngestAttempt: {
@@ -764,6 +2951,11 @@ export interface components {
             error_code: string;
             /** Message */
             message: string;
+        };
+        /** IngestRequest */
+        IngestRequest: {
+            /** Policy Id */
+            policy_id: string;
         };
         /** IngestResult */
         IngestResult: {
@@ -805,6 +2997,39 @@ export interface components {
              * @default
              */
             label: string;
+            /** Embedding Budget */
+            embedding_budget?: {
+                [key: string]: unknown;
+            } | null;
+            /** Stopped Reason */
+            stopped_reason?: ("embedding_budget" | "provider_quota" | "provider_access" | "filing_limit") | null;
+            /**
+             * Remaining Filings
+             * @default 0
+             */
+            remaining_filings: number;
+            /** Since Date */
+            since_date?: string | null;
+            /**
+             * Scoped Filings
+             * @default 0
+             */
+            scoped_filings: number;
+            /**
+             * Indexed Filings
+             * @default 0
+             */
+            indexed_filings: number;
+            /**
+             * Scope Gaps
+             * @default 0
+             */
+            scope_gaps: number;
+            /**
+             * Protected Filings
+             * @default 0
+             */
+            protected_filings: number;
         };
         /** IngestStatusEvent */
         IngestStatusEvent: {
@@ -825,6 +3050,123 @@ export interface components {
             event: "status" | "done" | "error";
             /** Data */
             data: components["schemas"]["IngestStatusEvent"] | components["schemas"]["IngestResult"] | components["schemas"]["IngestErrorEvent"];
+        };
+        /** IngestionPolicyOut */
+        IngestionPolicyOut: {
+            /** Policy Id */
+            policy_id: string;
+            /**
+             * Lookback Years
+             * @default 5
+             * @constant
+             */
+            lookback_years: 5;
+            /** Since Date */
+            since_date: string;
+            /** Supported Forms */
+            supported_forms: string[];
+            /**
+             * Earnings 8K Only
+             * @default true
+             * @constant
+             */
+            earnings_8k_only: true;
+            /**
+             * Requires User Key
+             * @default true
+             * @constant
+             */
+            requires_user_key: true;
+            /** Embedding Model */
+            embedding_model: string;
+            /** Max Input Tokens */
+            max_input_tokens: number;
+            /** Max Usd */
+            max_usd: string;
+            /** Input Usd Per Million */
+            input_usd_per_million: string;
+            /** Filing Limit */
+            filing_limit?: number | null;
+            /**
+             * Scope
+             * @default embedding_input_only
+             * @constant
+             */
+            scope: "embedding_input_only";
+            /**
+             * Sdk Retries
+             * @default 0
+             * @constant
+             */
+            sdk_retries: 0;
+        };
+        /** InsiderOwner */
+        InsiderOwner: {
+            /** Name */
+            name: string;
+            /** Cik */
+            cik: string | null;
+            /** Roles */
+            roles: string[];
+            /** Officer Title */
+            officer_title: string | null;
+        };
+        /** InsiderTransaction */
+        InsiderTransaction: {
+            /** Id */
+            id: string;
+            /** Accession */
+            accession: string;
+            /** Form */
+            form: string;
+            /**
+             * Filing Date
+             * Format: date
+             */
+            filing_date: string;
+            /** Transaction Date */
+            transaction_date: string | null;
+            /** Owners */
+            owners: components["schemas"]["InsiderOwner"][];
+            /**
+             * Security Type
+             * @enum {string}
+             */
+            security_type: "non_derivative" | "derivative";
+            /** Security Title */
+            security_title: string | null;
+            /** Code */
+            code: string | null;
+            /** Transaction Type */
+            transaction_type: string;
+            /** Shares */
+            shares: number | null;
+            /** Price */
+            price: number | null;
+            /** Value */
+            value: number | null;
+            /** Price Currency */
+            price_currency: string | null;
+            /** Acquired Disposed */
+            acquired_disposed: ("A" | "D") | null;
+            /** Ownership */
+            ownership: ("D" | "I") | null;
+            /** Shares After */
+            shares_after: number | null;
+            /** Exercise Price */
+            exercise_price: number | null;
+            /** Underlying Security */
+            underlying_security: string | null;
+            /** Underlying Shares */
+            underlying_shares: number | null;
+            /** Footnotes */
+            footnotes: string[];
+            /** Source Url */
+            source_url: string | null;
+            /** Source Fetched At */
+            source_fetched_at: string | null;
+            /** Data Note */
+            data_note: string;
         };
         /** KeyValidateIn */
         KeyValidateIn: {
@@ -848,12 +3190,111 @@ export interface components {
              */
             status: string;
         };
-        /** MetricPoint */
-        MetricPoint: {
-            /** Period */
-            period: string;
+        /** MarketObservation */
+        MarketObservation: {
+            /** Price */
+            price?: number | null;
+            /** Market Cap */
+            market_cap?: number | null;
+            /** Currency */
+            currency?: string | null;
+            /** Observed At */
+            observed_at?: string | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            /** Source */
+            source: string;
+            /** Source Url */
+            source_url?: string | null;
+            /** Message */
+            message: string;
+        };
+        /** MarketRangeOut */
+        MarketRangeOut: {
+            /** Label */
+            label: string;
+            /** Low */
+            low: number;
+            /** High */
+            high: number;
             /** Value */
             value: number;
+            /** Currency */
+            currency: string;
+        };
+        /** MetricChange */
+        MetricChange: {
+            /** Value */
+            value?: number | null;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "ratio" | "pp" | "multiple";
+            /** Evidence Id */
+            evidence_id?: string | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** MetricMedian */
+        MetricMedian: {
+            /** Value */
+            value?: number | null;
+            /** Count */
+            count: number;
+            /** Convention */
+            convention: string;
+            /** Members */
+            members: components["schemas"]["MetricPeer"][];
+            /** Excluded */
+            excluded?: components["schemas"]["MetricPeerExclusion"][];
+            earnings_context?: components["schemas"]["EarningsContext"] | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** MetricPeer */
+        MetricPeer: {
+            /** Ticker */
+            ticker: string;
+            /** Cik */
+            cik: number;
+            /**
+             * Snapshot At
+             * Format: date-time
+             */
+            snapshot_at: string;
+            /** Value */
+            value: number;
+            /** Period End */
+            period_end: string;
+            /** Evidence Id */
+            evidence_id: string;
+            bundle: components["schemas"]["GridEvidenceBundle"];
+            earnings_context?: components["schemas"]["EarningsContext"] | null;
+        };
+        /** MetricPeerExclusion */
+        MetricPeerExclusion: {
+            /** Ticker */
+            ticker: string;
+            /** Reason */
+            reason: string;
+            observation?: components["schemas"]["MetricPeer"] | null;
+        };
+        /** MetricPeerStatus */
+        MetricPeerStatus: {
+            /** Ticker */
+            ticker: string;
+            /** Cik */
+            cik?: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "unavailable" | "duplicate" | "unassessed";
+            /** Reason */
+            reason?: string | null;
+            /** Snapshot At */
+            snapshot_at?: string | null;
         };
         /** MetricSeriesOut */
         MetricSeriesOut: {
@@ -862,11 +3303,53 @@ export interface components {
             /** Metric */
             metric: string;
             /** Points */
-            points: components["schemas"]["MetricPoint"][];
+            points: components["schemas"]["api__schemas__MetricPoint"][];
             /** Source */
             source: string;
             /** Is Synthetic */
             is_synthetic: boolean;
+        };
+        /** NarrativeSupportingEvidence */
+        NarrativeSupportingEvidence: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "period" | "unit" | "definition";
+            /** Evidence Id */
+            evidence_id: string;
+        };
+        /** NewsItem */
+        NewsItem: {
+            /** Id */
+            id: string;
+            /** Ticker */
+            ticker: string;
+            /** Title */
+            title: string;
+            /** Publisher */
+            publisher: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Url */
+            url: string | null;
+            /**
+             * Source Tier
+             * @enum {string}
+             */
+            source_tier: "official" | "press" | "community";
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "company" | "regulatory" | "community";
+            /** Classification Note */
+            classification_note: string;
+            /** Related Tickers */
+            related_tickers: string[];
         };
         /** NextAction */
         NextAction: {
@@ -902,8 +3385,15 @@ export interface components {
          * @description The headline XBRL dashboard; extra keys carry metric provenance.
          */
         OverviewOut: {
+            statement_coverage?: components["schemas"]["StatementCoverage"] | null;
+            /** Metric Comparisons */
+            metric_comparisons?: {
+                [key: string]: components["schemas"]["HeadlineComparison"];
+            } | null;
             /** Ticker */
             ticker: string;
+            /** Cik */
+            cik?: number | null;
             /** Name */
             name: string;
             /** Source */
@@ -917,45 +3407,153 @@ export interface components {
             period: string;
             /** Filed Date */
             filed_date?: string | null;
-            /**
-             * Revenue B
-             * @default 0
-             */
-            revenue_b: number;
-            /**
-             * Revenue Yoy
-             * @default 0
-             */
-            revenue_yoy: number;
-            /**
-             * Net Income B
-             * @default 0
-             */
-            net_income_b: number;
-            /**
-             * Net Income Yoy
-             * @default 0
-             */
-            net_income_yoy: number;
-            /**
-             * Eps
-             * @default 0
-             */
-            eps: number;
-            /**
-             * Eps Yoy
-             * @default 0
-             */
-            eps_yoy: number;
+            /** Revenue B */
+            revenue_b?: number | null;
+            /** Revenue Yoy */
+            revenue_yoy?: number | null;
+            /** Net Income B */
+            net_income_b?: number | null;
+            /** Net Income Yoy */
+            net_income_yoy?: number | null;
+            /** Eps */
+            eps?: number | null;
+            /** Eps Yoy */
+            eps_yoy?: number | null;
             /** Gross Margin */
             gross_margin?: number | null;
-            /**
-             * Gross Margin Pp
-             * @default 0
-             */
-            gross_margin_pp: number;
+            /** Gross Margin Pp */
+            gross_margin_pp?: number | null;
+            /** Metric Unavailable Reasons */
+            metric_unavailable_reasons?: {
+                [key: string]: string;
+            };
         } & {
             [key: string]: unknown;
+        };
+        /** OwnershipDisclosure */
+        OwnershipDisclosure: {
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
+            /** Form */
+            form: string;
+            /** Accession */
+            accession: string;
+            /**
+             * Filed
+             * Format: date
+             */
+            filed: string;
+            /** Source Url */
+            source_url: string | null;
+            /**
+             * Source Fetched At
+             * Format: date-time
+             */
+            source_fetched_at: string;
+            /** As Of Text */
+            as_of_text: string;
+            /** Currency */
+            currency?: string | null;
+            /** Rows */
+            rows: string[][];
+            /** Colspans */
+            colspans?: number[][];
+            /** Rowspans */
+            rowspans?: number[][];
+            /** Header Cells */
+            header_cells?: boolean[][];
+            /** Context */
+            context: string;
+            /** Footnotes */
+            footnotes: string;
+            /** Can Read */
+            can_read: boolean;
+            /**
+             * Limited
+             * @default false
+             */
+            limited: boolean;
+        };
+        /** OwnershipMetric */
+        OwnershipMetric: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value?: number | null;
+            /** Display Value */
+            display_value?: string | null;
+            /** Unit */
+            unit: string;
+            /** Period Label */
+            period_label?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Evidence Id */
+            evidence_id?: string | null;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** OwnershipOut */
+        OwnershipOut: {
+            /** Ticker */
+            ticker: string;
+            /** Company */
+            company: string;
+            /** Cik */
+            cik: number | null;
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /** Message */
+            message: string;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Metrics */
+            metrics: components["schemas"]["OwnershipMetric"][];
+            /** Disclosures */
+            disclosures?: components["schemas"]["OwnershipDisclosure"][];
+            /** Citations */
+            citations?: components["schemas"]["Citation"][];
+            /** Notes */
+            notes?: string[];
+            /** Holders */
+            holders?: components["schemas"]["DisclosedHolder"][];
+            /** Holder Notes */
+            holder_notes?: string[];
+        };
+        /** PerformanceRow */
+        PerformanceRow: {
+            /** Label */
+            label: string;
+            /** Company Return */
+            company_return?: number | null;
+            /** Benchmark Return */
+            benchmark_return?: number | null;
+            /** Relative Pp */
+            relative_pp?: number | null;
+            /** Start Date */
+            start_date?: string | null;
+            /** End Date */
+            end_date?: string | null;
+            /** Company Start */
+            company_start?: number | null;
+            /** Company End */
+            company_end?: number | null;
+            /** Benchmark Start */
+            benchmark_start?: number | null;
+            /** Benchmark End */
+            benchmark_end?: number | null;
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * Presentation
@@ -1038,6 +3636,29 @@ export interface components {
             /** Tone */
             tone: string;
         };
+        /** PriceBar */
+        PriceBar: {
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /**
+             * Session Date
+             * Format: date
+             */
+            session_date: string;
+            /** Open */
+            open: number;
+            /** High */
+            high: number;
+            /** Low */
+            low: number;
+            /** Close */
+            close: number;
+            /** Volume */
+            volume: number | null;
+        };
         /**
          * ProgressEvent
          * @description A word count only; draft text never leaves the server.
@@ -1064,6 +3685,10 @@ export interface components {
             live: boolean;
             /** Is Synthetic */
             is_synthetic: boolean;
+            /** Observed At */
+            observed_at?: string | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
         };
         /**
          * RatingIn
@@ -1169,6 +3794,84 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** ReportedEarningsEvent */
+        ReportedEarningsEvent: {
+            /** Id */
+            id: string;
+            /** Ticker */
+            ticker: string;
+            /** Company */
+            company: string;
+            /** Title */
+            title: string;
+            /**
+             * Date
+             * Format: date
+             * @description Release date when verified; otherwise the explicitly labelled SEC filing date.
+             */
+            date: string;
+            /**
+             * Date Basis
+             * @enum {string}
+             */
+            date_basis: "release_date" | "filing_date";
+            /** Release Date */
+            release_date: string | null;
+            /**
+             * Filing Date
+             * Format: date
+             */
+            filing_date: string;
+            /** Fiscal Period */
+            fiscal_period: string | null;
+            /** Release Time */
+            release_time?: string | null;
+            source: components["schemas"]["FilingIdentity"];
+            /** Chunk Id */
+            chunk_id: number;
+            /** Source Excerpt */
+            source_excerpt: string;
+            /** Date Note */
+            date_note: string;
+            /**
+             * Can Read
+             * @default true
+             */
+            can_read: boolean;
+        };
+        /** ReportedEarningsOut */
+        ReportedEarningsOut: {
+            /** Tickers */
+            tickers: string[];
+            /** Events */
+            events?: components["schemas"]["ReportedEarningsEvent"][];
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Coverage Note */
+            coverage_note: string;
+            /** Message */
+            message: string;
+            /** Missing Tickers */
+            missing_tickers?: string[];
+            /**
+             * More Available
+             * @default false
+             */
+            more_available: boolean;
+        };
+        /** RetainedEconomicSourceOut */
+        RetainedEconomicSourceOut: {
+            capture: components["schemas"]["EconomicSourceCapture"];
+            view: components["schemas"]["EconomicSourceView"];
+        };
         /** RuntimeOut */
         RuntimeOut: {
             /** Mode */
@@ -1191,15 +3894,78 @@ export interface components {
             question_limit: number;
             /** Can Ingest */
             can_ingest: boolean;
+            /** Ingest Unavailable Reason */
+            ingest_unavailable_reason?: string | null;
+            ingestion_policy?: components["schemas"]["IngestionPolicyOut"] | null;
             /** Web Enrich Default */
             web_enrich_default: boolean;
             /** Watcher Enabled */
             watcher_enabled: boolean;
+            /**
+             * Filing Scope Supported
+             * @description True only when this server enforces validated exact filing scope throughout the answer pipeline.
+             * @default false
+             */
+            filing_scope_supported: boolean;
         };
         /** SavedOut */
         SavedOut: {
             /** Saved */
             saved: boolean;
+        };
+        /** ScopedFiling */
+        ScopedFiling: {
+            /** Accession */
+            accession: string;
+            /** Form */
+            form: string;
+            /** Filing Date */
+            filing_date?: string | null;
+            /** Report Date */
+            report_date?: string | null;
+            /** Indexed Passages */
+            indexed_passages: number;
+        };
+        /** StatementCoverage */
+        StatementCoverage: {
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /** Ticker */
+            ticker: string;
+            /** Cik */
+            cik: number;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Indexed Originals */
+            indexed_originals: components["schemas"]["IndexedStatementOriginal"][];
+            /** Periods */
+            periods: components["schemas"]["StatementCoveragePeriod"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "indexed_ahead" | "no_observed_gap" | "unassessed";
+            /** Note */
+            note: string;
+        };
+        /** StatementCoveragePeriod */
+        StatementCoveragePeriod: {
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "income" | "balance" | "cash_flow" | "headline";
+            /** Latest Period End */
+            latest_period_end: string | null;
+            /** Newer Indexed Accessions */
+            newer_indexed_accessions: string[];
         };
         /** StatsOut */
         StatsOut: {
@@ -1223,6 +3989,18 @@ export interface components {
             };
             /** Is Synthetic */
             is_synthetic: boolean;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            /** Quote Observed At */
+            quote_observed_at?: string | null;
+            /** Currency */
+            currency?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            earnings_estimate?: components["schemas"]["EarningsEstimateOut"] | null;
+            /** Ranges */
+            ranges?: components["schemas"]["MarketRangeOut"][];
+            volume_context?: components["schemas"]["VolumeContextOut"] | null;
         };
         /** StatusEvent */
         StatusEvent: {
@@ -1273,6 +4051,272 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** ValuationFigure */
+        ValuationFigure: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Value */
+            value?: number | null;
+            /**
+             * Display
+             * @enum {string}
+             */
+            display: "multiple" | "percent";
+            /** Formula */
+            formula: string;
+            /** Inputs */
+            inputs: components["schemas"]["ValuationInput"][];
+            /** Reason */
+            reason?: string | null;
+        };
+        /** ValuationInput */
+        ValuationInput: {
+            /** Label */
+            label: string;
+            /** Value */
+            value?: number | null;
+            /** Unit */
+            unit: string;
+            /**
+             * Source Kind
+             * @enum {string}
+             */
+            source_kind: "market" | "filed" | "derived";
+            /** Evidence Id */
+            evidence_id?: string | null;
+            /** Period Start */
+            period_start?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Observed At */
+            observed_at?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+        };
+        /** ValuationPerformanceOut */
+        ValuationPerformanceOut: {
+            /** Ticker */
+            ticker: string;
+            market: components["schemas"]["MarketObservation"];
+            /** Valuations */
+            valuations: components["schemas"]["ValuationFigure"][];
+            /** Performance */
+            performance: components["schemas"]["PerformanceRow"][];
+            /** Benchmark */
+            benchmark: string;
+            /** Performance Source */
+            performance_source: string;
+            /** Performance Source Url */
+            performance_source_url?: string | null;
+            /** Benchmark Source Url */
+            benchmark_source_url?: string | null;
+            /** Performance As Of */
+            performance_as_of?: string | null;
+            /** Performance Retrieved At */
+            performance_retrieved_at?: string | null;
+            /** Benchmark Retrieved At */
+            benchmark_retrieved_at?: string | null;
+            /** Performance Note */
+            performance_note: string;
+            filing_bundle: components["schemas"]["GridEvidenceBundle"];
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /** Message */
+            message: string;
+        };
+        /** VolumeContextOut */
+        VolumeContextOut: {
+            /** Average */
+            average?: number | null;
+            /** Current */
+            current?: number | null;
+            /** Relative */
+            relative?: number | null;
+            /** Session Date */
+            session_date?: string | null;
+            /** From Date */
+            from_date?: string | null;
+            /** To Date */
+            to_date?: string | null;
+            /**
+             * Sessions
+             * @default 0
+             */
+            sessions: number;
+            /** History Retrieved At */
+            history_retrieved_at?: string | null;
+            /** History Source Url */
+            history_source_url?: string | null;
+            /** Note */
+            note: string;
+        };
+        /** WatchlistFeedOut */
+        WatchlistFeedOut: {
+            /** Tickers */
+            tickers: string[];
+            /** Filings */
+            filings?: components["schemas"]["WatchlistFiling"][];
+            /** Unknown Symbols */
+            unknown_symbols?: string[];
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /**
+             * More Available
+             * @default false
+             */
+            more_available: boolean;
+            /** Message */
+            message: string;
+            /** Coverage Note */
+            coverage_note: string;
+        };
+        /** WatchlistFiling */
+        WatchlistFiling: {
+            /** Ticker */
+            ticker: string;
+            /** Tickers */
+            tickers: string[];
+            /** Company */
+            company: string;
+            /** Cik */
+            cik: number;
+            /** Accession */
+            accession: string;
+            /** Form */
+            form: string;
+            /** Title */
+            title: string;
+            /**
+             * Filing Date
+             * Format: date
+             */
+            filing_date: string;
+            /** Report Date */
+            report_date?: string | null;
+            /** Status */
+            status: string;
+            /** Indexed */
+            indexed: boolean;
+            /** Acceptance Datetime */
+            acceptance_datetime?: string | null;
+            /** Ingested At */
+            ingested_at?: string | null;
+            /**
+             * Freshness State
+             * @default unmeasured
+             * @enum {string}
+             */
+            freshness_state: "unmeasured" | "within_target" | "breached";
+            /**
+             * Freshness
+             * @default Freshness unmeasured
+             */
+            freshness: string;
+            /** Source Url */
+            source_url?: string | null;
+        };
+        /** WatchlistOut */
+        WatchlistOut: {
+            /** Tickers */
+            tickers: string[];
+            /** Rows */
+            rows: components["schemas"]["WatchlistRow"][];
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Message */
+            message: string;
+        };
+        /** WatchlistQuote */
+        WatchlistQuote: {
+            /**
+             * Availability
+             * @default unavailable
+             * @enum {string}
+             */
+            availability: "available" | "unavailable";
+            /** Price */
+            price?: number | null;
+            /** Previous Close */
+            previous_close?: number | null;
+            /** Change */
+            change?: number | null;
+            /** Change Pct */
+            change_pct?: number | null;
+            /** Currency */
+            currency?: string | null;
+            /** Observed At */
+            observed_at?: string | null;
+            /** Retrieved At */
+            retrieved_at?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /** Message */
+            message: string;
+        };
+        /** WatchlistRow */
+        WatchlistRow: {
+            /** Ticker */
+            ticker: string;
+            /** Company */
+            company?: string | null;
+            /** Cik */
+            cik?: number | null;
+            quote: components["schemas"]["WatchlistQuote"];
+        };
+        /** MetricPoint */
+        api__metrics_schemas__MetricPoint: {
+            /** Earnings Scope */
+            earnings_scope?: ("parent" | "consolidated" | "common_stockholders" | "unknown" | "mixed") | null;
+            /** Earnings Scope Basis */
+            earnings_scope_basis?: ("us_gaap_concept" | "same_scope_inputs" | "unknown" | "mixed_inputs") | null;
+            earnings_context?: components["schemas"]["EarningsContext"] | null;
+            /** Value */
+            value?: number | null;
+            /** Unit */
+            unit: string;
+            /** Period Label */
+            period_label?: string | null;
+            /** Period Start */
+            period_start?: string | null;
+            /** Period End */
+            period_end?: string | null;
+            /** Evidence Id */
+            evidence_id?: string | null;
+            /**
+             * Kind
+             * @default missing
+             * @enum {string}
+             */
+            kind: "filed" | "derived" | "missing";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** MetricPoint */
+        api__schemas__MetricPoint: {
+            /** Period */
+            period: string;
+            /** Value */
+            value: number;
         };
     };
     responses: never;
@@ -1634,6 +4678,635 @@ export interface operations {
             };
         };
     };
+    calendar_api_calendar_get: {
+        parameters: {
+            query?: {
+                tickers?: string | null;
+                /** @description False reads economic schedules only, without default-company earnings requests. */
+                include_earnings?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    economic_releases_api_calendar_economic_releases_get: {
+        parameters: {
+            query?: {
+                family?: "gdp" | "personal_income" | "cpi" | "ppi" | "jobless_claims" | "employment" | "retail_sales" | "fomc" | "housing_starts" | "durable_goods" | "michigan_sentiment";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EconomicReleasesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retained_economic_source_api_calendar_economic_sources__capture_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                capture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetainedEconomicSourceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_economic_source_api_calendar_economic_sources__capture_id__original_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                capture_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Exact retained original file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    economic_mentions_api_calendar_economic_mentions_get: {
+        parameters: {
+            query: {
+                topic: "rates" | "inflation" | "consumer" | "employment" | "manufacturing" | "gdp";
+                tickers: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EconomicMentionsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reported_earnings_api_calendar_earnings_reported_get: {
+        parameters: {
+            query?: {
+                tickers?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportedEarningsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_document_api_documents__ticker__latest_get: {
+        parameters: {
+            query?: {
+                form?: string | null;
+                item?: string | null;
+                document_id?: number | null;
+                chunk_id?: number | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    exact_document_api_documents__ticker___accession__get: {
+        parameters: {
+            query?: {
+                item?: string | null;
+                document_id?: number | null;
+                chunk_id?: number | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                ticker: string;
+                accession: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_in_document_api_documents__ticker___accession__find_get: {
+        parameters: {
+            query: {
+                document_id: number;
+                item: string;
+                q: string;
+                match?: number;
+            };
+            header?: never;
+            path: {
+                ticker: string;
+                accession: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DocumentFindOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    search_api_search_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                tickers?: string | null;
+                form?: string | null;
+                item?: string | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilingSearchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    financials_api_companies__ticker__financials_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancialsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    risk_changes_api_companies__ticker__changes_get: {
+        parameters: {
+            query?: {
+                form?: "10-K";
+                item?: "1A";
+                accession?: string | null;
+            };
+            header?: never;
+            path: {
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChangesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bars_api_market__ticker__bars_get: {
+        parameters: {
+            query?: {
+                range?: "1D" | "5D" | "1M" | "3M" | "6M" | "YTD" | "1Y" | "5Y" | "MAX";
+                interval?: ("5m" | "30m" | "1d" | "1wk" | "1mo") | null;
+                adjustment?: "splits" | "splits_and_dividends";
+            };
+            header?: never;
+            path: {
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verified_grid_api_grid_get: {
+        parameters: {
+            query?: {
+                tickers?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GridOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_activity_api_companies__ticker__activity__kind__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "news" | "events" | "insiders";
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_metric_rows_api_companies__ticker__metrics_get: {
+        parameters: {
+            query?: {
+                mode?: "quarterly" | "ttm";
+                peers?: string;
+            };
+            header?: never;
+            path: {
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyMetricsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_market_context_api_companies__ticker__valuation_performance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValuationPerformanceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_ownership_api_companies__ticker__ownership_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnershipOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_disclosures_api_companies__ticker__disclosures_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyDisclosuresOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ask_api_answers_post: {
         parameters: {
             query?: never;
@@ -1933,7 +5606,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["IngestRequest"] | null;
+            };
+        };
         responses: {
             /** @description Server-sent events: one status frame, keepalives while the filings are fetched and embedded, then done or error. */
             200: {
@@ -1955,6 +5632,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1987,6 +5673,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    overview_api_watchlist_get: {
+        parameters: {
+            query?: {
+                tickers?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feed_api_watchlist_feed_get: {
+        parameters: {
+            query?: {
+                tickers?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistFeedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -10,6 +10,7 @@ from api.services import answers as answer_service
 from api.sse import EventStreamResponse
 from api.streaming import SSE_HEADERS
 from fa.feedback import RATING_COMMENT_MAX_CHARS, RATING_REASONS
+from fa.filing_scope import ScopeUnavailable
 
 router = APIRouter(prefix="/api/answers", tags=["answers"],
                    dependencies=[Depends(session.require_csrf)])
@@ -36,12 +37,16 @@ def ask(body: AnswerRequest,
     """The readiness check answers 409 before any stream opens, so the
     client can hold the question and show the setup banner."""
     key = _header_key(api_key)
+    try:
+        filing_scope = answer_service.validate_filing_scope(body)
+    except ScopeUnavailable as error:
+        raise HTTPException(status_code=error.status, detail={"error": {"code": error.code, "message": str(error)}}) from error
     readiness = runtime.query_readiness(key)
     if not readiness.ready:
         raise HTTPException(status_code=409, detail={"error": {"code": readiness.code,
                                                                "message": readiness.message}})
     return EventStreamResponse(
-        answer_service.stream(body, session_id=identity.session_id, api_key=key),
+        answer_service.stream(body, session_id=identity.session_id, api_key=key, filing_scope=filing_scope),
         headers=SSE_HEADERS)
 
 

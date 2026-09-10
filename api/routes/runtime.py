@@ -23,6 +23,9 @@ def runtime_info() -> RuntimeOut:
         require_user_key=runtime.require_user_key(),
         question_limit=runtime.question_limit(),
         can_ingest=runtime.can_ingest(),
+        ingest_unavailable_reason=runtime.ingestion_unavailable_reason(),
+        ingestion_policy=runtime.ingestion_policy(),
         web_enrich_default=runtime.web_enrichment_default(),
         watcher_enabled=runtime.watcher_enabled(),
+        filing_scope_supported=True,
     )

@@ -1,9 +1,9 @@
 # Production deployment record
 
-Deployed 2026-09-01 on the Streamlit shell; cut over to the React workspace
-on the date recorded in the cutover section below. This file is the
-external-deployment record required by the production checklist in
-DEPLOY.md.
+Originally deployed September 1, 2026 on Streamlit. The current React/FastAPI
+workspace is published as Fly release 67; see the September 8 Toronto demo-release
+record below for the exact image, verification and limitations. This file is the
+external-deployment record required by DEPLOY.md.
 
 ## Topology
 
@@ -99,11 +99,11 @@ or the retired launch configurations are removed, record the following here.
 
 | Measurement | Value |
 |---|---|
-| Cutover date and release | to be recorded at cutover |
-| Image size (from the build output or `fly image show`) | to be recorded at cutover |
+| Cutover date and release | September 9, 2026 UTC / September 8 Toronto; Fly release 67 |
+| Image size (from the build output or `fly image show`) | 154 MB reported compressed, including verified public-source bundle |
 | Idle RSS of the `app` process before the first question | to be recorded at cutover |
 | Idle RSS of the `app` process with the pipeline loaded (after the first answer) | to be recorded at cutover |
-| Machine memory for the `app` group after measuring (starts at 2 GB) | to be recorded at cutover |
+| Machine memory for the `app` group after measuring (starts at 2 GB) | Existing 2 GB retained; no resize performed |
 | Start-to-healthy time (machine start to the first passing `/api/health/live`) | to be recorded at cutover |
 | Time to the first `status` event on a live question (target under 300 ms) | to be recorded at cutover |
 
@@ -134,3 +134,90 @@ the watcher budget (bounded passes on the operator key), and public
 ingestion is self-funded by the visitor's key under `REQUIRE_USER_KEY=1`.
 The 30 blind human grades and the paid release benchmark remain open
 release gates, unchanged by this deployment.
+
+## September 8, 2026 Toronto — working-app demo release
+
+The user authorized publishing the current working app for a demonstration on
+another laptop. Fly release **67** completed successfully on **September 9,
+2026 UTC** (September 8 in Toronto), replacing the old Streamlit app with the
+React/FastAPI workspace at **https://filings-analyst.fly.dev/**. It runs
+independently of the user's laptop. This is a bounded preview of the current
+implementation; the larger build remains paused at the user's request.
+
+### Exact release and access
+
+- Runtime source: `9653ea25e617eeb183d689470bf2906f53e715a5`, including the
+  tokenizer-startup packaging repair. Test-fixture alignment: `490bf43`.
+- Final image:
+  `registry.fly.io/filings-analyst@sha256:d335aebdcba4e62d33ac56e3ce637a31b7c42976ca6f342e25c08118d9257669`
+  (reported compressed size 154 MB).
+- App machine: `8dd714ce152628`, region `iad`, existing 2 GB configuration,
+  one uvicorn process, port 8080, HTTPS and `/api/health/live` check.
+- `--process-groups app` limited the blue-green replacement to the app.
+  The running watcher and stopped standby retain their exact prior images,
+  timestamps and states. No new process group, volume or provider budget was added.
+- A newly generated `SESSION_SECRET` was staged securely and included in the
+  app release; no prior signing secret existed. Its value was never recorded in
+  repository files or command arguments. `REQUIRE_USER_KEY=1` remains in force.
+  Visitors add their own OpenAI key in Settings; a keyless question returns
+  `409 api_key_required` before generation. No paid answer smoke was run.
+
+### Source and startup preparation
+
+All sixteen standard SQL migration names and checksums, including both 015
+files, matched the production ledger. Conversation checkpoint migrations 0–9
+were already present. No database migration, corpus rewrite, reembedding or new
+filing ingestion was performed. The production preflight counted twelve
+companies, 290 filing records and 46,724 chunks.
+
+The image includes the exact public SEC bodies for **276 indexed documents**,
+plus the selected twelve companies' companyfacts, submissions/history and ticker
+lookup snapshots: **353 body/receipt pairs, 706 files, 607,047,413 bytes** before
+compression. All document hashes match the database's recorded originals. Only
+that verified allowlist was packaged; the much larger local cache, private
+research, credentials, query logs and database contents were excluded.
+[The durable source manifest](deployment/DEMO-SOURCE-MANIFEST-2026-09-08.json)
+binds each public source and the 37,427,831-byte compressed archive.
+
+The public cl100k vocabulary is retained under `/opt/tiktoken-cache` so startup
+can use its verified bytes. SHA256:
+`223921b76ee99bde995b7ff738513eef100fb51d18c93597a113bcffe865b2a7`.
+After cutover, **all 913 checked runtime, source, vocabulary and build files**
+matched the prepared release. A combined hash/import probe exceeded its 70-second
+limit; a separate streaming hash verification passed. That expired probe is not
+counted as a successful network-blocked Linux import test. Actual machine
+startup, health and serving checks passed.
+
+### Validation and remaining demo limits
+
+- `make check`: 5,404 unit and ten isolated Postgres integration tests passed;
+  one optional configured-corpus check skipped. Golden IDs, compilation and
+  dependency validation passed. Initial stale snapshot fixtures were repaired
+  without changing runtime behavior; the failed run remains recorded.
+- TypeScript, production build, 2,226 interface tests in 115 files and all 169
+  browser scenarios passed, without retries or browser skips. These are local
+  release checks, separately bound to the deployed Linux image and source hashes.
+- Sixteen public HTTP checks passed: the workspace, liveness/readiness, explicit
+  live runtime, company inventory, MSFT/HOOD/F/GOLD Financials, selected metrics,
+  full filing reading, indexed search and earnings/economic calendar routes.
+  All five built web assets returned HTTP 200 with exact expected hashes.
+- The source service reports live, non-synthetic and ready. Known financial and
+  calendar coverage gaps remain explicit; an HTTP 200 does not imply that every
+  metric, source or event is available. No generated-answer, timing benchmark,
+  representative-client or complete financial-correctness gate is claimed.
+
+The bundled originals are a fixed release snapshot. Newly captured economic
+originals remain writable machine-local data and can be lost on replacement;
+this release does not establish a durable or replicated archive. Personal notes,
+pins and investigations remain browser-local. To move existing research to the
+demo laptop, use selected backup/download and restore; copying the website URL
+does not synchronize browser storage. API keys remain session-memory only.
+
+Release evidence is retained in `/tmp/filings-demo-release-20260908/`: the
+`hosting/` deployment, image, public-source and live-check manifests; the
+`python/` final release report; the `web/` exact-build and browser report; and
+`compatibility/REVIEW.md`. The prior release image and pre-deployment Fly
+configuration are recorded under `hosting/before-status.json` and
+`hosting/before-config.json` for recovery. Do not deploy the old source image
+with the new uvicorn command when rolling back; image, command, port and health
+path must agree.

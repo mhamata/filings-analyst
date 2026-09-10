@@ -32,6 +32,8 @@ def rows():
 
 def _two_companies(monkeypatch, rows):
     monkeypatch.setattr(graph.db, "connect", _Conn)
+    # Explicit legacy fixture mode; the second company is a scaled sample.
+    monkeypatch.setattr(statements.fiscal_identity, "load_identities", lambda *args, **kwargs: None)
     # The same statements for two filers, scaled for the second so the
     # measures differ; the ids and companies must stay apart.
     def fetch(conn, cik, concepts, **kwargs):

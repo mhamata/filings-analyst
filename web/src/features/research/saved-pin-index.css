@@ -1,0 +1,18 @@
+.saved-pin-index { font-size: 11px; overflow-wrap: anywhere; }
+.saved-pin-index h2 { display: flex; align-items: center; gap: 8px; margin: 14px 2px 6px; color: var(--strong); font-size: 12px; font-weight: 600; }
+.saved-pin-index-note, .saved-pin-empty, .saved-pin-date { color: var(--muted); }
+.saved-pin-filter { display: grid; gap: 5px; margin: 10px 0; }
+.saved-pin-filter select { width: 100%; min-width: 0; padding: 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--raised); }
+.saved-pin-summary { margin: 8px 0; padding: 9px; border: 1px solid var(--border-soft); border-radius: 7px; background: var(--card); }
+.saved-pin-context { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.saved-pin-context strong { color: var(--accent); }
+.saved-pin-context span, .saved-pin-identity { color: var(--faint); }
+.saved-pin-summary h3 { font-size: 12px; margin: 6px 0; color: var(--strong); }
+.saved-pin-summary p { margin: 6px 0; }
+.saved-pin-preview { white-space: pre-wrap; }
+.saved-pin-actions, .saved-pin-pages { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.saved-pin-pages { margin-top: 10px; }
+.saved-pin-storage { padding: 8px; border: 1px solid var(--border); border-radius: 6px; }
+@media (max-width: 960px) {
+  .saved-pin-index button, .saved-pin-filter select { min-height: 44px; }
+}

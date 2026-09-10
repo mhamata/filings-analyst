@@ -3,7 +3,10 @@
 // .fact_line), the highlighted span and the binding strip's copy.
 import type { Citation, PresentationCitation, Report } from "../../api/answers";
 import { factsSummary } from "../../lib/report";
+import { formatMultiple } from "../../lib/format";
 import { EXCERPT_UNAVAILABLE } from "../chat/fallbacks";
+import { citationStatementCoverageText } from "../financials/statementCoverage";
+import { earningsMeaning, type EarningsResolver } from "../financials/earningsMeaning";
 
 export const EMPTY_COPY = "Click a [1], [F1] or [D1] chip or a source card to open the cited passage or cell here.";
 export const BINDING_LABEL = "Binding";
@@ -17,12 +20,13 @@ export const FORM_UNAVAILABLE = "Form unavailable";
 export const NOT_PROVIDED = "Not provided";
 export const FACT_COLUMNS = ["Line", "Period", "Value"] as const;
 
-export type EvidenceKind = "passage" | "fact" | "derived";
+export type EvidenceKind = "passage" | "fact" | "derived" | "raw";
 
 /** The evidence span decides: a text block, a statement cell or a formula.
  *  Without a span the presentation's kind, then the marker, stands in. */
 export function evidenceKind(citation: Citation, card?: PresentationCitation | null): EvidenceKind {
   const span = citation.evidence_span?.kind;
+  if (span === "raw_filing_source") return "raw";
   if (span === "structured_fact") return "fact";
   if (span === "derived_fact") return "derived";
   if (span === "filing_text") return "passage";
@@ -135,6 +139,9 @@ export function factBinding(citation: Citation, card?: PresentationCitation | nu
 /** Sentence in {section} of the {form} for {period}; every figure and name
  *  in the answer sentence appears in this passage. Accession {acc}. */
 export function passageBinding(citation: Citation, card?: PresentationCitation | null): string {
+  // Supporting context is its own source; it does not claim to establish an
+  // answer sentence or borrow the primary observation's document identity.
+  if (citation.evidence_span?.evidence_role) return sourceContextBinding(citation);
   const section = String(citation.section || card?.section || "");
   const form = formOf(citation, card);
   const period = periodOf(citation, card);
@@ -143,11 +150,32 @@ export function passageBinding(citation: Citation, card?: PresentationCitation |
   return `${where}; ${PASSAGE_BINDING_TAIL}${accession ? ` Accession ${accession}.` : ""}`;
 }
 
+export function sourceContextBinding(citation: Citation): string {
+  const role = citation.evidence_span?.evidence_role;
+  const label = ["period", "unit", "definition"].includes(String(role)) ? `${role} context` : "reported observation";
+  const source = citation.evidence_span?.kind === "raw_filing_source" ? "Original filing metadata" : "Filing passage";
+  return `${source} · ${label} · ${citation.form ?? "Form unavailable"}${citation.filed_date ? ` filed ${citation.filed_date}` : ""} · accession ${citation.accession ?? "unavailable"}.`;
+}
+
+export interface SupportingSource { role: string; evidenceId: string; citation: Citation | null }
+
+/** Keep missing context visible and attach each quote to its own filing. */
+export function supportingSources(citation: Citation, resolve: (id: string) => Citation | null): SupportingSource[] {
+  const refs = citation.evidence_span?.supporting_evidence;
+  if (!Array.isArray(refs)) return [];
+  return refs.flatMap((ref: unknown) => {
+    if (!ref || typeof ref !== "object" || !("role" in ref) || !("evidence_id" in ref)
+      || !["period", "unit", "definition"].includes(String(ref.role)) || typeof ref.evidence_id !== "string") return [];
+    return [{ role: String(ref.role), evidenceId: ref.evidence_id, citation: resolve(ref.evidence_id) }];
+  });
+}
+
 export interface DerivedFigure {
   formula: string;
   value: number | null;
   unit: string;
   inputs: string[];
+  display?: "multiple";
 }
 
 export function derivedFigure(citation: Citation): DerivedFigure {
@@ -158,6 +186,7 @@ export function derivedFigure(citation: Citation): DerivedFigure {
     value: value === null || value === undefined ? null : Number(value),
     unit: String(span?.unit ?? citation.unit ?? ""),
     inputs: (span?.inputs ?? citation.inputs ?? []).map(String),
+    ...((span?.display ?? citation.display) === "multiple" ? { display: "multiple" as const } : {}),
   };
 }
 
@@ -168,20 +197,31 @@ export function cardIdentity(card: PresentationCitation): string {
   return card.same_as ? `${card.company} (${card.ticker}) · ${card.form}` : card.heading;
 }
 
-/** The identity line the clipboard carries: the heading, meta and details
- *  of a full card; the filing, section and accession of a compact one. */
+/** Compact cards still carry their own reporting period when copied away
+ *  from a sibling filing. Older cards without metadata retain their section. */
 export function copyIdentity(card: PresentationCitation): string {
   if (!card.same_as) return [card.heading, card.meta, card.details].filter(Boolean).join(" · ");
-  const section = card.section ? `Section ${card.section}` : "";
+  const metadata = card.meta || (card.section ? `Section ${card.section}` : "");
   const accession = card.accession ? `Accession ${card.accession}` : "";
-  return [cardIdentity(card), section, accession].filter(Boolean).join(" · ");
+  return [cardIdentity(card), metadata, accession].filter(Boolean).join(" · ");
 }
 
 /** What "Copy with citation" puts on the clipboard: the cited words, the
  *  marker and enough identity to find the filing again. */
-export function copyText(citation: Citation, card: PresentationCitation, n: string): string {
+export function copyText(citation: Citation, card: PresentationCitation, n: string, context: SupportingSource[] = [], resolve?: EarningsResolver): string {
   const quote = snippetText(citation) || EXCERPT_UNAVAILABLE;
-  return `“${quote}” [${n}] ${copyIdentity(card)}${card.url ? `\n${card.url}` : ""}`;
+  const coverage = citationStatementCoverageText(citation);
+  const meaning = earningsMeaning(citation, resolve).text;
+  const figure = derivedFigure(citation);
+  const multiple = figure.unit === "ratio" && figure.display === "multiple" && figure.value !== null
+    ? `\nCalculated value: ${formatMultiple(figure.value)} (exact value ${figure.value} ratio).` : "";
+  const copied = `“${quote}” [${n}] ${copyIdentity(card)}${card.url ? `\n${card.url}` : ""}${multiple}${coverage ? `\n\n${coverage}` : ""}${meaning ? `\n\n${meaning}` : ""}`;
+  if (!context.length) return copied;
+  return [copied, "Supporting context (each source retains its own filing):", ...context.map((entry) => {
+    if (!entry.citation) return `${entry.role} [${entry.evidenceId}]: Source unavailable.`;
+    const source = entry.citation;
+    return `${entry.role} [${entry.evidenceId}]: “${snippetText(source) || EXCERPT_UNAVAILABLE}”\n${source.ticker ?? "Company unavailable"} · ${sourceContextBinding(source)}${source.section ? ` Section ${source.section}.` : ""}${source.source_url || source.url ? `\n${source.source_url || source.url}` : ""}`;
+  })].join("\n\n");
 }
 
 /** The navigator's summary: the presentation's facts line, else the same

@@ -20,10 +20,10 @@ import anyio
 from api import runtime, session, streaming
 from api.runtime import AppMode
 from api.schemas import AnswerRequest
-from api.services import console
+from api.services import console, documents
 from api.sse import run_detached, safe_close, safe_put
 from api.streaming import EventQueue
-from fa import demo_data
+from fa import demo_data, filing_scope as scopes
 from fa.present import chat, presentation
 from fa.present.safety import SEC_HOSTS, safe_https_url
 
@@ -42,7 +42,7 @@ UNKNOWN_NODE = "node"
 PROGRESS_STEP_WORDS = 25
 
 # Never serialized: telemetry, eval context, and internal bookkeeping.
-SERVER_ONLY_KEYS = ("rule_events", "context_blocks", "timings", "selected_accessions")
+SERVER_ONLY_KEYS = ("rule_events", "context_blocks", "timings", "selected_accessions", "filing_scope_violation")
 ENRICHMENT_SERVER_ONLY_KEYS = ("usage", "dropped_examples")
 USAGE_TOTAL_KEYS = ("input_tokens", "output_tokens", "total_tokens", "cached_tokens",
                     "web_search_calls")
@@ -203,10 +203,51 @@ def _quota_error(limit: int) -> dict:
             "message": chat.session_limit_message(limit)}
 
 
-def demo_frames(request: AnswerRequest, *, session_id: str, charged: bool, limit: int) -> list[str]:
+def validate_filing_scope(request: AnswerRequest) -> scopes.ValidatedScope | None:
+    if request.filing_scope is None:
+        return None
+    scope = scopes.request_scope(request.filing_scope, request.context_ticker)
+    status = runtime.runtime_status()
+    if status.effective_mode is not AppMode.DEMO:
+        if not status.live_ready:
+            raise scopes.ScopeUnavailable("The exact filing sources cannot be validated while live filing data is unavailable.", status=503)
+        return scopes.validate_live(scope)
+    selected = [(filing, chunks) for filing, _document, _text, chunks in documents._demo_sources()
+                if filing["ticker"] == scope.ticker and filing["accession"] in scope.accessions]
+    if {filing["accession"] for filing, chunks in selected if chunks} != set(scope.accessions):
+        raise scopes.ScopeUnavailable("The selected synthetic filing is unavailable for this company. No other example was substituted.")
+    return scopes.ValidatedScope(scope, selected[0][0]["cik"], tuple(scopes.ScopedFiling(
+        accession=filing["accession"], form=filing["form"], filing_date=str(filing["filing_date"]),
+        report_date=str(filing["report_date"]), indexed_passages=len(chunks)) for filing, chunks in selected))
+
+
+def _scoped_demo_result(request: AnswerRequest, scope: scopes.ValidatedScope) -> dict:
+    """Demonstrate exact source attachment with quotes, not a pretend AI brief."""
+    citations, lines = [], []
+    words = {word.casefold().strip(".,?!") for word in request.question.split() if len(word) > 3}
+    for filing, document, _text, chunks in documents._demo_sources():
+        if filing["ticker"] != scope.request.ticker or filing["accession"] not in scope.request.accessions:
+            continue
+        ranked = sorted(chunks, key=lambda chunk: -sum(word in chunk["content"].casefold() for word in words))
+        for chunk in ranked[:2]:
+            number = len(citations) + 1
+            text = chunk["content"]
+            citations.append({"n": number, "ticker": filing["ticker"], "cik": filing["cik"], "company": filing["company"],
+                "header": f"Synthetic {filing['form']} · {chunk['section_label']}", "accession": filing["accession"],
+                "form": filing["form"], "filed_date": str(filing["filing_date"]), "period_end": str(filing["report_date"]),
+                "section": chunk["section_label"], "chunk_ids": [chunk["id"]], "document_id": document["id"], "snippet": text[:180],
+                "evidence_span": {"kind": "filing_text", "text": text, "chunk_ids": [chunk["id"]]}})
+            lines.append(f"{filing['accession']} · Item {chunk['section_label']}: {text[:550]} [{number}]")
+    return scopes.guard_result({"answer": DEMO_PREFIX + "Selected synthetic source excerpts demonstrate filing scope. They are not an AI-generated filing brief.\n\n" + "\n\n".join(lines),
+        "route": "narrative", "citations": citations, "source_state": DEMO_SOURCE_STATE,
+        "tickers": [scope.request.ticker], "can_rate": False, "suggestions": [], "enrichment": None}, scope.state())
+
+
+def demo_frames(request: AnswerRequest, *, session_id: str, charged: bool, limit: int,
+                filing_scope: scopes.ValidatedScope | None = None) -> list[str]:
     """status, answer, done for a synthetic answer; no thread, no pipeline.
     The quota counts demo questions too, and gives them back by route."""
-    result = demo_result(request.question, request.context_ticker)
+    result = _scoped_demo_result(request, filing_scope) if filing_scope else demo_result(request.question, request.context_ticker)
     shared = {"context_ticker": request.context_ticker, "is_synthetic": True,
               "question_limit": limit, "directory": name_directory(),
               "can_ingest": runtime.can_ingest()}
@@ -228,13 +269,15 @@ class AnswerRun:
     then the quota settlement and the final frame. ``run`` never raises."""
 
     def __init__(self, request: AnswerRequest, *, session_id: str, api_key: str | None,
-                 queue: EventQueue, charged: bool, limit: int) -> None:
+                 queue: EventQueue, charged: bool, limit: int, filing_scope: scopes.ValidatedScope | None = None) -> None:
         self.request = request
         self.session_id = session_id
         self.api_key = api_key
         self.queue = queue
         self.charged = charged
         self.limit = limit
+        self.filing_scope = filing_scope.state() if filing_scope else None
+        self._scope_failed = False
         self.drafts = 0
         self.words = 0
         self._reported_steps = 0
@@ -251,10 +294,17 @@ class AnswerRun:
         return {"directory": self._directory, "can_ingest": self._can_ingest}
 
     def _normalized(self, result: Any, *, charged: bool) -> dict:
+        result = self._guarded(result)
         return normalize_result(
             result, context_ticker=self.request.context_ticker, is_synthetic=False,
             charged=charged, questions_asked=session.quota.asked(self.session_id),
             question_limit=self.limit, **self._presentation_inputs())
+
+    def _guarded(self, result: Any) -> dict:
+        guarded = scopes.guard_result(result if isinstance(result, Mapping) else {}, self.filing_scope)
+        if guarded.get("filing_scope_violation"):
+            self._scope_failed = True
+        return {**guarded, **scopes.withheld_result(self.filing_scope)} if self._scope_failed and self.filing_scope else guarded
 
     # -- pipeline callbacks (worker thread) --
 
@@ -287,6 +337,8 @@ class AnswerRun:
             log.exception("the answer frame could not be built")
 
     def on_background(self, card: Mapping) -> None:
+        if self.filing_scope:
+            return
         safe_put(self.queue, "background", {"enrichment": sanitize_enrichment(card)})
 
     # -- the call --
@@ -297,6 +349,8 @@ class AnswerRun:
         return f"{self.session_id}:{self.request.conversation_id}"
 
     def _enrich(self) -> bool:
+        if self.filing_scope:
+            return False
         # Always an explicit bool: the pipeline's own default for None differs
         # from the deployment default the runtime reports.
         if self.request.enrich is not None:
@@ -313,12 +367,13 @@ class AnswerRun:
         """Worker thread entry point: call the pipeline, settle, close.
         Exactly one terminal frame leaves, whatever raises."""
         try:
+            scope_options = {"filing_scope": self.request.filing_scope.model_dump()} if self.request.filing_scope else {}
             final = backend.answer(
                 self.request.question, session_id=self._pipeline_session_id(),
                 api_key=self.api_key, on_event=self.on_event, on_token=self.on_token,
                 on_answer=self.on_answer, context_ticker=self.request.context_ticker,
                 enrich=self._enrich(), web_tiers=self.request.web_tiers,
-                on_background=self.on_background)
+                on_background=self.on_background, **scope_options)
             self._settle(final)
         except Exception as error:
             # The type only in the message; redaction covers the traceback.
@@ -329,6 +384,7 @@ class AnswerRun:
             safe_close(self.queue)
 
     def _settle(self, final: Any) -> None:
+        final = self._guarded(final)
         if isinstance(final, Mapping):
             if chat.should_refund(final):
                 self._refund()
@@ -344,12 +400,18 @@ def _keepalive(value: float | None) -> float:
 
 
 async def stream(request: AnswerRequest, *, session_id: str, api_key: str | None,
-                 keepalive: float | None = None) -> AsyncIterator[str]:
+                 keepalive: float | None = None, filing_scope: scopes.ValidatedScope | None = None) -> AsyncIterator[str]:
     """The frames for one question, in contract order.
 
     Stops being produced when the client goes away; the pipeline keeps
     running on its detached worker and settles the quota on its own.
     """
+    if request.filing_scope and filing_scope is None:
+        try:
+            filing_scope = await anyio.to_thread.run_sync(lambda: validate_filing_scope(request))
+        except scopes.ScopeUnavailable as error:
+            yield streaming.frame("error", {"route": "invalid_request", "error_code": error.code, "message": str(error)})
+            return
     limit = runtime.question_limit()
     # A free re-ask is spent from a token the previous answer granted; a
     # bare ``charge: false`` is charged like any other question.
@@ -362,7 +424,7 @@ async def stream(request: AnswerRequest, *, session_id: str, api_key: str | None
     status = await anyio.to_thread.run_sync(runtime.runtime_status)
     if status.effective_mode is AppMode.DEMO:
         frames = await anyio.to_thread.run_sync(
-            lambda: demo_frames(request, session_id=session_id, charged=charged, limit=limit))
+            lambda: demo_frames(request, session_id=session_id, charged=charged, limit=limit, filing_scope=filing_scope))
         for text in frames:
             yield text
         return
@@ -377,7 +439,7 @@ async def stream(request: AnswerRequest, *, session_id: str, api_key: str | None
     queue = EventQueue()
     queue.put("status", {"label": chat.READING_LABEL, "node": START_NODE, "draft": 0})
     run = AnswerRun(request, session_id=session_id, api_key=api_key, queue=queue,
-                    charged=charged, limit=limit)
+                    charged=charged, limit=limit, filing_scope=filing_scope)
     run_detached(run.run, backend)
     async for text in streaming.sse_frames(queue, _keepalive(keepalive)):
         yield text

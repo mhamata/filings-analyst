@@ -1,0 +1,41 @@
+.company-metrics { min-width: 0; padding: 12px; font-size: 12px; }
+.company-metric-controls { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 9px; }
+.company-metric-controls button { padding: 6px 10px; border: 1px solid var(--border); border-radius: 5px; background: var(--raised); color: var(--text); cursor: pointer; }
+.company-metric-controls button[aria-pressed="true"] { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+.metric-scope, .company-metric-notice { color: var(--muted); line-height: 1.5; }
+.metric-scope > details { margin: 8px 0; }
+.metric-scope > details ul { max-height: 260px; overflow: auto; padding-right: 8px; }
+.metric-scope .company-metric-controls { margin-top: 8px; }
+.metric-scope button:disabled { cursor: default; opacity: .6; }
+.company-metric-notice { border: 1px solid var(--border); padding: 10px; border-radius: 5px; margin: 10px 0; overflow-wrap: anywhere; }
+.company-metric-notice p { margin: 5px 0; }
+.company-metrics small { display: block; font-size: 10px; color: var(--muted); font-weight: 400; line-height: 1.45; margin-top: 4px; }
+.company-metric-scroll { max-width: 100%; overflow: auto; border: 1px solid var(--border); border-radius: 5px; }
+.company-metric-table, .company-performance-table { border-collapse: collapse; width: 100%; text-align: left; }
+.company-metric-table { min-width: 700px; }
+.company-performance-table { min-width: 470px; }
+.company-metrics caption { text-align: left; color: var(--muted); padding: 9px; line-height: 1.45; font-size: 11px; }
+.company-metrics th, .company-metrics td { padding: 10px; vertical-align: top; border-top: 1px solid var(--border); }
+.company-metrics thead th { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .035em; }
+.company-metric-table td:nth-child(2) { min-width: 170px; }
+.company-metric-table td:nth-child(3) { min-width: 125px; }
+.company-metric-table td:nth-child(5) { min-width: 110px; }
+.company-metric-table th[scope="row"] { width: 150px; min-width: 130px; }
+.metric-group th { color: var(--accent); background: var(--raised); padding: 8px 10px; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; }
+.metric-source { color: var(--accent); font: inherit; font-variant-numeric: tabular-nums; border: 0; padding: 0; background: none; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.company-metrics details summary { cursor: pointer; line-height: 1.45; }
+.company-metrics details p { color: var(--muted); font-weight: 400; line-height: 1.5; }
+.company-metrics details ul { padding-left: 16px; }
+.company-metrics details li { margin-bottom: 9px; font-weight: 400; line-height: 1.45; overflow-wrap: anywhere; }
+.metric-earnings-meaning { white-space: pre-line; overflow-wrap: anywhere; }
+.metric-history svg { width: 90px; height: 34px; vertical-align: middle; }
+.metric-history path { fill: none; stroke: var(--accent); stroke-width: 1.7; stroke-linecap: round; }
+.metric-history ul { min-width: 180px; }
+.metric-history li span { display: block; color: var(--muted); margin-bottom: 4px; }
+.metric-method { margin: 12px 0; line-height: 1.5; }
+.company-valuations article { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.valuation-heading { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.valuation-heading h3 { margin: 0; font-size: 12px; }
+.valuation-heading > strong { font-variant-numeric: tabular-nums; }
+.company-valuations article > p { color: var(--muted); line-height: 1.5; }
+.company-valuations li > span, .company-valuations li > strong { display: block; }

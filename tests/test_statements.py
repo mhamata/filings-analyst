@@ -92,6 +92,25 @@ def test_every_cell_carries_its_filing_identity(apple_rows):
     assert latest["start"] == "2026-03-29" and latest["end"] == "2026-06-27"
 
 
+@pytest.mark.parametrize("key", ["eps_basic", "eps_diluted", "shares_basic", "shares_diluted"])
+def test_non_additive_quarters_remain_unavailable_instead_of_being_subtracted(apple_rows, key):
+    table = statements.build_from_rows(apple_rows, "income")
+    line = next(line for line in table["lines"] if line["key"] == key)
+
+    assert line["cells"]["Q:2025-09-27"] is None
+
+
+@pytest.mark.parametrize("key", ["eps_basic", "eps_diluted", "shares_basic", "shares_diluted"])
+def test_non_additive_series_preserve_reported_quarters_without_ytd_differencing(key):
+    item = statements.line_item(key)
+    quarter = _row(item.concepts[0], date(2025, 3, 31), 10, start=date(2025, 1, 1), unit=item.unit)
+    half = _row(item.concepts[0], date(2025, 6, 30), 15, start=date(2025, 1, 1), unit=item.unit)
+    nine = _row(item.concepts[0], date(2025, 9, 30), 20, start=date(2025, 1, 1), unit=item.unit)
+    annual = _row(item.concepts[0], date(2025, 12, 31), 25, start=date(2025, 1, 1), unit=item.unit)
+
+    assert statements.canonical_series(item, [quarter, half, nine, annual])["quarter"] == [quarter]
+
+
 def test_lines_the_filer_never_tags_are_reported_not_invented(apple_rows):
     table = statements.build_from_rows(apple_rows, "income")
     by_key = {line["key"]: line for line in table["lines"]}

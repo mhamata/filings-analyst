@@ -95,7 +95,7 @@ class DimensionConformingEmbeddings(Embeddings):
 
 
 def get_embeddings(provider: str | None = None, model: str | None = None,
-                   api_key: str | None = None) -> Embeddings:
+                   api_key: str | None = None, *, max_retries: int | None = None) -> Embeddings:
     """api_key optionally carries a session-scoped BYOK key; when None the
     operator key from the environment applies. Never persisted either way."""
     provider = provider or settings.embed_provider
@@ -109,7 +109,8 @@ def get_embeddings(provider: str | None = None, model: str | None = None,
             "model": model,
             "dimensions": settings.embed_dim,
             "timeout": settings.model_request_timeout_seconds,
-            "max_retries": provider_max_retries(settings.model_max_retries),
+            "max_retries": (provider_max_retries(settings.model_max_retries)
+                            if max_retries is None else max_retries),
         }
         if api_key:
             kwargs["api_key"] = api_key

@@ -10,6 +10,8 @@ import { fallbackPresentation } from "../src/features/chat/fallbacks";
 import { EvidenceBadge, EvidencePane } from "../src/features/evidence/EvidencePane";
 import { EMPTY_COPY, copyIdentity, evidenceKind, factLine, highlight, passageBinding } from "../src/features/evidence/copy";
 import { useChatStore, type AssistantMessage } from "../src/state/chat";
+import { openStandaloneEvidence } from "../src/features/evidence/open";
+import { useDocumentStore } from "../src/features/documents/state";
 
 interface FixtureCase {
   name: string;
@@ -166,14 +168,47 @@ describe("evidence copy", () => {
     expect(highlight("Nothing here.", "missing")).toBeNull();
   });
 
+  it("keeps the full trailing-year dates when a shorter fiscal label is also supplied", () => {
+    const presentation = fallbackPresentation({ route: "narrative", tickers: ["AAPL"], next_actions: [], tier: 1, is_synthetic: false, citations: [{
+      n: "D1", ticker: "AAPL", company: "Apple", form: "derived", period_label: "Q3 2026", period_end: "2026-06-27",
+      evidence_span: { kind: "derived_fact", start_date: "2025-06-29", period_end: "2026-06-27" },
+    }] });
+    expect(presentation.citations[0].meta).toBe("derived · period 2025-06-29 to 2026-06-27");
+  });
+
   it("spells the filing out for a compact card on the clipboard, with its section and accession", () => {
     const cards = passages().presentation?.citations ?? [];
     expect(copyIdentity(cards[0])).toBe("Robinhood Markets, Inc. (HOOD) · 10-Q · 10-Q · period ended 2026-06-30 · 1A: Risk Factors · Filed 2026-08-05 · Accession 0001783879-26-000041");
-    expect(copyIdentity(cards[1])).toBe("Robinhood Markets, Inc. (HOOD) · 10-Q · Section 7: MD&A · Accession 0001783879-26-000041");
+    expect(copyIdentity(cards[1])).toBe("Robinhood Markets, Inc. (HOOD) · 10-Q · period ended 2026-06-30 · Section 7: MD&A · Accession 0001783879-26-000041");
   });
 });
 
 describe("evidence pane", () => {
+  it("opens financial sources without creating an answer or charging a question", () => {
+    const citations = factAnswer().citations;
+    openStandaloneEvidence({ id: "financials:AAPL", title: "AAPL financial statements", ticker: "AAPL", is_synthetic: false, citations }, "F1");
+    render(<EvidencePane />);
+    expect(screen.getByText("AAPL financial statements · Filing sources")).toBeInTheDocument();
+    expect(useChatStore.getState().messages).toEqual([]);
+    expect(useChatStore.getState().questionsAsked).toBe(0);
+    fireEvent.click(screen.getByRole("button", { name: "Read document" }));
+    expect(useDocumentStore.getState().target?.accession).toBe(citations[0].accession);
+  });
+
+  it("keeps bracket navigation in the selected older answer", () => {
+    const older = passages();
+    seed(["older", older], ["newer", factAnswer()]);
+    useChatStore.getState().openEvidence("older", String(older.citations[0].n));
+    useChatStore.getState().stepEvidence(1);
+    expect(useChatStore.getState().evidence).toEqual({ answerId: "older", n: String(older.citations[1].n) });
+  });
+
+  it("follows the input citation within a standalone formula bundle", () => {
+    const fact = factAnswer().citations[0];
+    openStandaloneEvidence({ id: "financials:AAPL", title: "AAPL financial statements", ticker: "AAPL", is_synthetic: true, citations: [fact, { ...fact, n: "F2" }] }, "F1");
+    useChatStore.getState().stepEvidence(1);
+    expect(useChatStore.getState().evidence).toEqual({ answerId: "financials:AAPL", n: "F2" });
+  });
   it("rests on the empty copy until a chip opens a citation", () => {
     seed(["a1", passages()]);
     render(<><EvidenceBadge /><EvidencePane /></>);
@@ -237,7 +272,7 @@ describe("evidence pane", () => {
     const pane = screen.getByTestId("evidence");
     // The compact card reads "Same filing as [1]" beside its sibling; alone in the pane the filing is spelled out.
     expect(within(pane).getByText("Robinhood Markets, Inc. (HOOD) · 10-Q")).toHaveClass("doc");
-    expect(within(pane).getByText("Section 7: MD&A")).toHaveClass("doctitle");
+    expect(within(pane).getByText("period ended 2026-06-30 · Section 7: MD&A")).toHaveClass("doctitle");
     expect(within(pane).getByText("0001783879-26-000041", { selector: ".acc" })).toBeInTheDocument();
     expect(pane.querySelector(".excerpt mark.hl")).toHaveTextContent("Transaction-based revenues increased in the quarter.");
     expect(pane.querySelector(".binding")).toHaveTextContent("Sentence in 7: MD&A of the 10-Q for 2026-06-30");
@@ -248,14 +283,15 @@ describe("evidence pane", () => {
   });
 
   it("uses the facts table as the navigator when the answer carries a report", () => {
-    seed(["demo", demoReport()]);
+    const result = demoReport();
+    seed(["demo", result]);
     render(<EvidencePane />);
     act(() => useChatStore.getState().openEvidence("demo", "F1"));
     const facts = screen.getByTestId("facts");
     expect(facts).toHaveAttribute("open");
-    expect(within(facts).getByText("Facts used · 3 statement cells")).toBeInTheDocument();
+    expect(within(facts).getByText(`Facts used · ${result.report!.sources!.length} statement cells`)).toBeInTheDocument();
     const rows = within(facts).getAllByRole("row").slice(1);
-    expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual(["F1", "F2", "F3"]);
+    expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual(result.report!.sources!.map((source) => source.evidence_id));
     expect(rows[0]).toHaveClass("hl");
     expect(rows[0]).toHaveAttribute("aria-current", "true");
     // The navigator carries no anchors: those belong to the answer card's table.
@@ -301,7 +337,7 @@ describe("evidence pane", () => {
     fireEvent.click(screen.getByRole("button", { name: "Copy with citation" }));
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(2));
     expect(writeText.mock.calls[1][0]).toContain(
-      "“Transaction-based revenues increased in the quarter.” [2] Robinhood Markets, Inc. (HOOD) · 10-Q · Section 7: MD&A · Accession 0001783879-26-000041",
+      "“Transaction-based revenues increased in the quarter.” [2] Robinhood Markets, Inc. (HOOD) · 10-Q · period ended 2026-06-30 · Section 7: MD&A · Accession 0001783879-26-000041",
     );
     Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
     fireEvent.click(screen.getByRole("button", { name: "Copy with citation" }));

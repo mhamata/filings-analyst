@@ -10,14 +10,17 @@ from __future__ import annotations
 import hashlib
 import logging
 import math
-from collections.abc import Sequence
+import re
+from collections.abc import Callable, Sequence
+from datetime import date, datetime, timedelta
 
 from urllib.parse import urlparse
 
+from bs4 import BeautifulSoup
 from langchain_core.embeddings import Embeddings
 from pgvector import Vector
 
-from fa import facts, fiscal
+from fa import facts
 from fa.chunking import SectionAwareSplitter, embedding_input
 from fa.config import settings
 from fa.db import connect
@@ -27,14 +30,19 @@ from fa.ingestion_jobs import (
     AttemptState,
     FilingAttempt,
     IngestionError,
+    ProviderQuotaExhausted,
     company_readiness,
+    is_provider_quota_exhausted,
+    is_provider_access_denied,
     mark_filing_failed,
     mark_filing_skipped,
     release_filing_claim,
     try_claim_filing,
 )
+from fa.ingestion_budget import IngestionBudget, IngestionBudgetError, require_budget, validate_dispatch_provider
 from fa.operations import advance_corpus_version
 from fa.parse import html_to_text, split_items, split_press_release
+from fa.public_ingestion import acquire_public_ingestion_lock, five_years_ago
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +51,12 @@ PRESS_RELEASE_NOT_FOUND_ERROR_CODE = "PressReleaseExhibitNotFound"
 PRESS_RELEASE_NOT_FOUND_ERROR_DETAIL = (
     "No indexable HTML earnings-release exhibit matched the SEC filing index"
 )
+DEFAULT_LOOKBACK_YEARS = 5
+
+
+def default_ingestion_since() -> str:
+    """Return the standard historical boundary for a complete corpus load."""
+    return five_years_ago()
 
 
 class IngestionIntegrityError(ValueError):
@@ -125,17 +139,130 @@ def upsert_company(conn, cik: int, ticker: str, name: str,
     )
 
 
-def fiscal_label_for(form: str, report_date, fiscal_year_end: str | None) -> str | None:
-    """The filer's own name for a report period: "Q3 FY2026" or "FY2025".
+def _namespace(node, prefix: str) -> str | None:
+    """Resolve the QName at its own element, including local namespace overrides."""
+    for parent in (node, *node.parents):
+        value = parent.attrs.get(f"xmlns:{prefix}") if getattr(parent, "attrs", None) else None
+        if value is not None:
+            return value
+    return None
 
-    Only annual and quarterly reports carry one; an 8-K's report date is the
-    event date, not a period end.
-    """
-    month = fiscal.fiscal_year_end_month(fiscal_year_end)
-    if not month or not report_date or not str(form).startswith(("10-K", "10-Q")):
+
+def _source_period_end(node) -> date | None:
+    text = node.get_text(" ", strip=True)
+    transform = node.get("format")
+    if not transform:
+        try:
+            parsed = date.fromisoformat(text)
+            return parsed if parsed.isoformat() == text else None
+        except ValueError:
+            return None
+    prefix, _, name = transform.partition(":")
+    namespace = _namespace(node, prefix)
+    if not namespace or not re.fullmatch(r"https?://www\.xbrl\.org/inlineXBRL/transformation/\d{4}-\d{2}-\d{2}", namespace):
         return None
-    year, quarter = fiscal.fiscal_label(report_date, month)
-    return f"FY{year}" if str(form).startswith("10-K") else f"Q{quarter} FY{year}"
+    formats = {"date-monthname-day-year-en": ("%B %d, %Y", "%b %d, %Y"),
+               "datemonthdayyearen": ("%B %d, %Y", "%b %d, %Y"),
+               "date-month-day-year": ("%m/%d/%Y", "%m-%d-%Y")}.get(name, ())
+    for pattern in formats:
+        try:
+            return datetime.strptime(text, pattern).date()
+        except ValueError:
+            pass
+    return None
+
+
+def _fiscal_context_matches(context, cik: int, report_end: date) -> bool:
+    # Dimensional or duplicate contexts cannot establish the issuer-wide report focus.
+    if any(parent.name in {"del", "s", "strike"} for parent in (context, *context.parents)):
+        return False
+    tags = list(context.find_all(True))
+    if any(tag.name.rsplit(":", 1)[-1] in {"segment", "scenario", "explicitmember", "typedmember"} for tag in tags):
+        return False
+    children = context.find_all(True, recursive=False)
+    if sorted(tag.name for tag in children) != ["xbrli:entity", "xbrli:period"]:
+        return False
+    entity = next(tag for tag in children if tag.name == "xbrli:entity")
+    period = next(tag for tag in children if tag.name == "xbrli:period")
+    identifiers = entity.find_all(True, recursive=False)
+    dates = period.find_all(True, recursive=False)
+    if len(identifiers) != 1 or identifiers[0].name != "xbrli:identifier":
+        return False
+    if sorted(tag.name for tag in dates) not in (["xbrli:enddate", "xbrli:startdate"], ["xbrli:instant"]):
+        return False
+    identifier = identifiers[0]
+    end = next(tag for tag in dates if tag.name in {"xbrli:enddate", "xbrli:instant"})
+    for node in dates:
+        try:
+            parsed = date.fromisoformat(node.get_text(strip=True))
+        except ValueError:
+            return False
+        if parsed.isoformat() != node.get_text(strip=True) or parsed > report_end:
+            return False
+    return (all(_namespace(tag, "xbrli") == "http://www.xbrl.org/2003/instance" for tag in (context, entity, period, identifier, *dates))
+            and identifier.get("scheme") in {"http://www.sec.gov/CIK", "https://www.sec.gov/CIK"}
+            and re.fullmatch(r"[0-9]{1,10}", identifier.get_text(strip=True)) is not None
+            and int(identifier.get_text(strip=True)) == cik
+            and end.get_text(strip=True) == report_end.isoformat())
+
+
+def fiscal_label_for(form: str, report_date, fiscal_year_end: str | None = None,
+                     *, source_html: str | None = None, cik: int | None = None) -> str | None:
+    """Name only a fiscal focus explicitly bound to this filing's source context.
+
+    The old fiscal_year_end parameter is retained for call compatibility, but
+    month arithmetic cannot prove the issuer's year convention. Missing proof
+    leaves the existing chunk header's exact report end visible without a FY.
+    """
+    if (form not in {"10-K", "10-K/A", "10-Q", "10-Q/A"} or not source_html
+            or type(cik) is not int or not 0 < cik < 10_000_000_000):
+        return None
+    try:
+        report_end = date.fromisoformat(str(report_date))
+    except (TypeError, ValueError):
+        return None
+    if str(report_date) != report_end.isoformat():
+        return None
+    soup = BeautifulSoup(source_html, "html.parser")
+    contexts = {}
+    for context in soup.find_all("xbrli:context"):
+        contexts.setdefault(context.get("id"), []).append(context)
+    fields = {"DocumentFiscalYearFocus", "DocumentFiscalPeriodFocus", "DocumentPeriodEndDate", "DocumentType"}
+    grouped = {}
+    for node in soup.find_all(attrs={"name": True}):
+        prefix, _, field = node["name"].partition(":")
+        if field not in fields:
+            continue
+        namespace = _namespace(node, prefix)
+        if not namespace or not re.fullmatch(r"https?://xbrl\.sec\.gov/dei/\d{4}(?:-\d{2}-\d{2})?", namespace):
+            continue
+        context_id = node.get("contextref")
+        matches = contexts.get(context_id, [])
+        if len(matches) != 1 or not _fiscal_context_matches(matches[0], cik, report_end):
+            continue
+        values = grouped.setdefault(context_id, {})
+        inline_prefix, _, inline_name = node.name.partition(":")
+        valid = (inline_name == "nonnumeric"
+                 and _namespace(node, inline_prefix) in {"http://www.xbrl.org/2013/inlineXBRL", "http://www.xbrl.org/2008/inlineXBRL"}
+                 and not any(key in node.attrs for key in ("continuedat", "xsi:nil", "escape"))
+                 and not any(child.name.rsplit(":", 1)[-1] in {"exclude", "nonnumeric", "nonfraction"} for child in node.find_all(True))
+                 and not any(parent.name in {"del", "s", "strike"} for parent in (node, *node.parents)))
+        value = (_source_period_end(node) if field == "DocumentPeriodEndDate" else node.get_text(" ", strip=True)) if valid else None
+        if field != "DocumentPeriodEndDate" and node.get("format"):
+            value = None
+        values.setdefault(field, set()).add(value)
+    labels = set()
+    for values in grouped.values():
+        if set(values) != fields or any(len(value) != 1 or None in value for value in values.values()):
+            return None
+        year, focus, end, source_form = (next(iter(values[field])) for field in (
+            "DocumentFiscalYearFocus", "DocumentFiscalPeriodFocus", "DocumentPeriodEndDate", "DocumentType"))
+        if (not re.fullmatch(r"[0-9]{4}", year) or not 1900 <= int(year) <= 2200
+                or end != report_end or source_form != form
+                or focus not in ({"FY"} if form.startswith("10-K") else {"Q1", "Q2", "Q3"})):
+            return None
+        labels.add(f"FY{year}" if focus == "FY" else f"{focus} FY{year}")
+    return next(iter(labels)) if len(labels) == 1 else None
 
 
 def register_filing(conn, cik: int, filing: dict) -> bool:
@@ -160,7 +287,8 @@ def register_filing(conn, cik: int, filing: dict) -> bool:
     return inserted.rowcount > 0
 
 
-def register_filings(conn, client: EdgarClient, cik: int, since: str) -> int:
+def register_filings(conn, client: EdgarClient, cik: int, since: str, *,
+                     allow_automatic_retry: bool = True) -> int:
     """Insert pending filing rows. Only earnings 8-Ks (Item 2.02) qualify."""
     registered_accessions: list[str] = []
     for filing in client.iter_filings(cik, INGEST_FORMS, since=since):
@@ -179,13 +307,22 @@ def register_filings(conn, client: EdgarClient, cik: int, since: str) -> int:
                where accession = any(%s)""",
             (corpus_version, registered_accessions),
         )
+        if not allow_automatic_retry:
+            # New manual registrations cannot become an unattended spend queue
+            # if the reviewed run stops before reaching them. This is in the
+            # registration transaction; existing rows are never reactivated.
+            conn.execute("update filings set retryable = false, next_retry_at = null where accession = any(%s)",
+                         (registered_accessions,))
     conn.commit()
     return len(registered_accessions)
 
 
 def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
-                  splitter: SectionAwareSplitter, accession: str) -> int:
+                  splitter: SectionAwareSplitter, accession: str, *,
+                  budget: IngestionBudget | None = None,
+                  allow_automatic_retry: bool = True) -> int:
     """One filing end to end: fetch, parse, chunk, embed, store. Returns chunks."""
+    budget = require_budget(budget, model=settings.embed_model, provider=settings.embed_provider)
     row = conn.execute(
         """select f.cik, f.form, f.filing_date, f.report_date, f.primary_doc, c.name,
                   c.fiscal_year_end
@@ -205,6 +342,7 @@ def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
                 accession,
                 error_code=PRESS_RELEASE_NOT_FOUND_ERROR_CODE,
                 error_detail=PRESS_RELEASE_NOT_FOUND_ERROR_DETAIL,
+                allow_automatic_retry=allow_automatic_retry,
             )
             return 0
     else:
@@ -219,10 +357,13 @@ def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
         sections, company=company, form=form,
         report_date=str(report_date) if report_date else None,
         filing_date=str(filing_date),
-        fiscal_label=fiscal_label_for(form, report_date, fiscal_year_end))
+        fiscal_label=fiscal_label_for(form, report_date, fiscal_year_end, source_html=html, cik=cik))
     if not documents:
         raise IngestionIntegrityError("filing parser produced no indexable chunks")
-    vectors = embedder.embed_documents([embedding_input(d) for d in documents])
+    embedding_texts = [embedding_input(d) for d in documents]
+    validate_dispatch_provider(embedder, budget)
+    budget.reserve(embedding_texts)
+    vectors = embedder.embed_documents(embedding_texts)
     _validate_embedding_batch(documents, vectors)
     source_bytes = html if isinstance(html, bytes) else str(html).encode("utf-8")
     content_hash = hashlib.sha256(source_bytes).hexdigest()
@@ -273,30 +414,42 @@ def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
     return len(documents)
 
 
-def ingest_ticker(ticker: str, since: str = "2024-01-01",
-                  limit: int | None = None, api_key: str | None = None) -> dict:
+def ingest_ticker(ticker: str, since: str | None = None,
+                  limit: int | None = None, api_key: str | None = None, *,
+                  budget: IngestionBudget | None = None, public_run: bool = False,
+                  progress: Callable[[str, str], None] | None = None) -> dict:
     """The lazy-ingestion entry point: everything for one company, cached forever.
 
     api_key optionally carries a session-scoped BYOK key for the embedding
     calls; it is used for this run only and never stored.
     """
+    budget = require_budget(budget, model=settings.embed_model, provider=settings.embed_provider)
     normalized_ticker = facts.normalize_ticker(ticker)
+    since = since or default_ingestion_since()
     client = EdgarClient()
-    embedder = get_embeddings(api_key=api_key)
+    report = progress or (lambda label, detail: None)
+    # SDK retries would dispatch work outside the pre-call reservation. A
+    # later explicit retry must reserve again against the same run budget.
+    embedder = get_embeddings(api_key=api_key, max_retries=0)
     splitter = SectionAwareSplitter()
     conn = connect()
     try:
+        if public_run:
+            acquire_public_ingestion_lock(conn)
+        report("Discovering filings", f"Supported filings filed since {since}; earnings Item 2.02 for 8-Ks.")
         company = client.ticker_map()[normalized_ticker]
         submissions = client.submissions(company["cik"])
         upsert_company(conn, company["cik"], normalized_ticker, company["name"],
                        submissions.get("fiscalYearEnd"),
                        site_domain=website_domain(submissions))
-        registered = register_filings(conn, client, company["cik"], since)
+        registered = register_filings(conn, client, company["cik"], since,
+                                      **({"allow_automatic_retry": False} if public_run else {}))
+        report("Loading financial facts", "Loading the available SEC companyfacts record; this is separate from filing-text coverage.")
         fact_rows = facts.load_companyfacts(conn, client, company["cik"])
 
         claimable = [r[0] for r in conn.execute(
             """select accession from filings
-               where cik = %s
+               where cik = %s and filing_date >= %s
                  and (
                    status = 'pending'
                    or ((status = 'failed'
@@ -308,26 +461,60 @@ def ingest_ticker(ticker: str, since: str = "2024-01-01",
                        and last_attempt_at < now() - interval '15 minutes')
                  )
                order by filing_date desc""",
-            (company["cik"], settings.ingest_max_attempts)).fetchall()]
+            (company["cik"], since, settings.ingest_max_attempts)).fetchall()]
+        if public_run:
+            # Imported terminal registrations remain stopped for unattended
+            # workers. A reviewed click selects them once without reactivating
+            # the queue or overwriting any existing indexed source evidence.
+            claimable = [r[0] for r in conn.execute(
+                """select accession from filings f where cik = %s and filing_date >= %s
+                     and (form in ('10-K','10-K/A','10-Q','10-Q/A')
+                          or (form = '8-K' and items like '%%2.02%%'))
+                     and not exists (select 1 from chunks ch where ch.accession = f.accession)
+                     and ((status in ('pending','failed','skipped')
+                           and (next_retry_at is null or next_retry_at <= now()))
+                          or (status = 'processing'
+                              and last_attempt_at < now() - interval '15 minutes'))
+                   order by filing_date desc, accession""",
+                (company["cik"], since)).fetchall()]
+        candidate_count = len(claimable)
         if limit is not None:
             claimable = claimable[:limit]
 
+        stopped_reason = "filing_limit" if len(claimable) < candidate_count else None
         chunk_total = 0
         attempts: list[FilingAttempt] = []
-        for accession in claimable:
-            if not try_claim_filing(conn, accession):
+        for position, accession in enumerate(claimable, 1):
+            report(f"Indexing filing {position} of {len(claimable)}", accession)
+            claim_options = {"manual_scope": (company["cik"], since), "allow_automatic_retry": False} if public_run else {}
+            if not try_claim_filing(conn, accession, **claim_options):
                 attempts.append(FilingAttempt(accession, AttemptState.BUSY))
                 continue
             try:
-                chunks = ingest_filing(conn, client, embedder, splitter, accession)
+                chunks = ingest_filing(conn, client, embedder, splitter, accession, budget=budget,
+                                       **({"allow_automatic_retry": False} if public_run else {}))
                 chunk_total += chunks
                 state = AttemptState.INGESTED if chunks else AttemptState.SKIPPED
                 attempts.append(FilingAttempt(accession, state, chunks=chunks))
-            except Exception as error:  # keep going; preserve retry eligibility
+            except Exception as error:
                 conn.rollback()
-                log.exception("failed %s", accession)
                 structured_error = IngestionError.from_exception(error)
-                mark_filing_failed(conn, accession, structured_error)
+                mark_filing_failed(conn, accession, structured_error,
+                                   **({"allow_automatic_retry": False} if public_run else {}))
+                if public_run and (isinstance(error, IngestionBudgetError) or is_provider_quota_exhausted(error) or is_provider_access_denied(error)):
+                    attempts.append(FilingAttempt(accession, AttemptState.FAILED, error=structured_error))
+                    stopped_reason = ("embedding_budget" if isinstance(error, IngestionBudgetError)
+                                      else "provider_access" if is_provider_access_denied(error) else "provider_quota")
+                    break
+                if isinstance(error, IngestionBudgetError):
+                    raise error from None
+                if is_provider_quota_exhausted(error):
+                    # Stop before claiming other filings: their retry budgets
+                    # cannot repair an account-wide provider quota block.
+                    log.error("filing ingestion stopped accession=%s error_code=%s",
+                              accession, structured_error.error_type)
+                    raise ProviderQuotaExhausted() from None
+                log.exception("failed %s", accession)
                 attempts.append(
                     FilingAttempt(
                         accession,
@@ -348,10 +535,35 @@ def ingest_ticker(ticker: str, since: str = "2024-01-01",
         failures = sum(attempt.state is AttemptState.FAILED for attempt in attempts)
         ingested = sum(attempt.state is AttemptState.INGESTED for attempt in attempts)
         readiness = company_readiness(conn, company["cik"])
+        coverage = public_scope_coverage(conn, company["cik"], since) if public_run else {}
         return {"ticker": normalized_ticker, "filings_registered": registered,
                 "filings_ingested": ingested, "failed": failures,
                 "chunks": chunk_total, "fact_rows": fact_rows,
                 "readiness": readiness.as_dict(),
-                "attempts": [attempt.as_dict() for attempt in attempts]}
+                "attempts": [attempt.as_dict() for attempt in attempts],
+                "embedding_budget": budget.summary(),
+                "since_date": since, "stopped_reason": stopped_reason,
+                "remaining_filings": candidate_count - sum(a.state is not AttemptState.BUSY for a in attempts),
+                **coverage}
     finally:
         conn.close()
+
+
+def public_scope_coverage(conn, cik: int, since: str) -> dict:
+    """Observed indexed text coverage, not a claim about all SEC publications.
+
+    A status alone is insufficient. A failed registration with existing text
+    stays a gap requiring operator review instead of replacing citation IDs.
+    """
+    total, indexed, protected = conn.execute(
+        """select count(*),
+                  count(*) filter (where status = 'ingested' and has_chunks),
+                  count(*) filter (where status <> 'ingested' and has_chunks)
+           from (select f.status, exists (
+                     select 1 from chunks ch where ch.accession = f.accession) as has_chunks
+                 from filings f where cik = %s and filing_date >= %s
+                   and (form in ('10-K','10-K/A','10-Q','10-Q/A')
+                        or (form = '8-K' and items like '%%2.02%%'))) scoped""",
+        (cik, since)).fetchone()
+    return {"scoped_filings": total, "indexed_filings": indexed,
+            "scope_gaps": total - indexed, "protected_filings": protected}

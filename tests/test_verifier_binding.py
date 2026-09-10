@@ -193,13 +193,15 @@ def test_a_fiscal_filers_quarter_label_is_read_on_its_own_calendar(monkeypatch):
                         lambda: {"AAPL": (320193, "Apple Inc.")})
     monkeypatch.setattr(graph, "_fiscal_year_end_months", lambda: {"AAPL": 9})
     monkeypatch.setattr(graph, "_model", lambda fast=False: _QuarterModel())
+    identities = {"2025-06-28": {"fiscal_year": 2025, "fiscal_quarter": 3, "period_kind": "quarter"}}
+    monkeypatch.setattr(graph, "_company_fiscal_identities", lambda companies: {"AAPL": identities})
 
     analysis = graph.analyze({
         "standalone_question": "What was Apple's revenue in Q3 2025?",
         "context_ticker": "AAPL"})["analysis"]
 
     assert analysis["fiscal_quarter"] == {
-        "year": 2025, "quarter": 3, "fiscal_year_end_month": 9}
+        "year": 2025, "quarter": 3, "fiscal_year_end_month": 9, "fiscal_identities": identities}
     assert analysis["calendar_frame"] is None
 
 
@@ -208,6 +210,7 @@ def test_the_word_calendar_keeps_the_sec_frame(monkeypatch):
                         lambda: {"AAPL": (320193, "Apple Inc.")})
     monkeypatch.setattr(graph, "_fiscal_year_end_months", lambda: {"AAPL": 9})
     monkeypatch.setattr(graph, "_model", lambda fast=False: _QuarterModel())
+    monkeypatch.setattr(graph, "_company_fiscal_identities", lambda companies: {"AAPL": {}})
 
     analysis = graph.analyze({
         "standalone_question": "What was Apple's revenue in calendar Q3 2025?",
@@ -217,10 +220,12 @@ def test_the_word_calendar_keeps_the_sec_frame(monkeypatch):
     assert analysis["fiscal_quarter"] is None
 
 
-def test_december_filers_keep_calendar_frames(monkeypatch):
+def test_december_filers_use_verified_issuer_quarters_unless_calendar_is_explicit(monkeypatch):
     monkeypatch.setattr(graph, "_ingested_companies",
                         lambda: {"TSLA": (1318605, "Tesla, Inc.")})
     monkeypatch.setattr(graph, "_fiscal_year_end_months", lambda: {"TSLA": 12})
+    identities = {"2025-09-30": {"fiscal_year": 2025, "fiscal_quarter": 3, "period_kind": "quarter"}}
+    monkeypatch.setattr(graph, "_company_fiscal_identities", lambda companies: {"TSLA": identities})
 
     class TeslaModel(_QuarterModel):
         def invoke(self, messages):
@@ -233,8 +238,9 @@ def test_december_filers_keep_calendar_frames(monkeypatch):
         "standalone_question": "What was Tesla's revenue in Q3 2025?",
         "context_ticker": "TSLA"})["analysis"]
 
-    assert analysis["calendar_frame"] == "CY2025Q3"
-    assert analysis["fiscal_quarter"] is None
+    assert analysis["calendar_frame"] is None
+    assert analysis["fiscal_quarter"] == {
+        "year": 2025, "quarter": 3, "fiscal_year_end_month": 12, "fiscal_identities": identities}
 
 
 def test_fact_scoping_uses_the_fiscal_quarter():

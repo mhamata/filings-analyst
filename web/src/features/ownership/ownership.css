@@ -1,0 +1,40 @@
+.company-ownership { padding: 14px; min-width: 0; }
+.company-ownership h2 { margin: 0 0 10px; font-size: 16px; }
+.ownership-source-notice { padding: 10px 12px; background: var(--raised); border: 1px solid var(--border); border-radius: 7px; }
+.ownership-source-notice strong { font-size: 12px; }
+.ownership-source-notice p, .ownership-qualification, .ownership-check-time, .ownership-source-notes { color: var(--muted); font-size: 12px; line-height: 1.55; }
+.ownership-source-notice p { margin: 5px 0 0; }
+.ownership-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.ownership-metrics article { min-width: 0; border: 1px solid var(--border); border-radius: 7px; padding: 12px; }
+.ownership-metrics h3 { font-size: 12px; font-weight: 500; line-height: 1.45; margin: 0 0 8px; }
+.ownership-metrics .ownership-figure { display: block; font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.4; }
+.ownership-metrics button.ownership-figure { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; text-align: left; }
+.ownership-metrics p { margin: 7px 0 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
+.company-ownership small { display: block; font-size: 11px; color: var(--muted); line-height: 1.5; overflow-wrap: anywhere; }
+.ownership-disclosure { border-top: 1px solid var(--border); padding: 12px 0; }
+.ownership-disclosure > summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.ownership-disclosure summary small { margin-top: 3px; font-weight: 400; }
+.ownership-observation { font-size: 12px; font-weight: 600; }
+.ownership-source-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 10px 0; font-size: 12px; }
+.ownership-source-actions button { border: 1px solid var(--border); background: var(--raised); color: var(--text); padding: 5px 8px; border-radius: 5px; cursor: pointer; }
+.ownership-context { margin: 8px 0; font-size: 12px; }
+.ownership-context summary { cursor: pointer; }
+.ownership-context p { max-height: 270px; overflow: auto; line-height: 1.7; white-space: pre-wrap; }
+.ownership-table-scroll { overflow: auto; margin: 10px 0; max-height: 480px; }
+.ownership-source-table { border-collapse: collapse; width: max-content; min-width: 100%; max-width: 1800px; font-size: 12px; }
+.ownership-source-table caption { text-align: left; padding: 8px 0; font-size: 11px; color: var(--muted); }
+.ownership-source-table th, .ownership-source-table td { border-bottom: 1px solid var(--border); padding: 6px 4px; max-width: 260px; line-height: 1.5; vertical-align: top; white-space: normal; }
+.ownership-source-table tr:first-child { background: var(--raised); font-weight: 600; }
+.ownership-source-table td:empty { padding-left: 0; padding-right: 0; }
+.ownership-source-table th:first-child, .ownership-source-table td:first-child { min-width: 180px; }
+@media (max-width: 650px) { .ownership-metrics { grid-template-columns: 1fr; } }
+.disclosed-holders { margin: 16px 0; font-size: 12px; }
+.disclosed-holders h3 { margin-bottom: 6px; }
+.disclosed-holders > p, .disclosed-holders > small { color: var(--muted); line-height: 1.5; }
+.holder-summary-list { display: grid; gap: 8px; margin: 10px 0; }
+.holder-summary { border: 1px solid var(--border); border-radius: 6px; padding: 8px; overflow-wrap: anywhere; }
+.holder-summary-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.holder-summary-heading strong:last-child { flex-shrink: 0; }
+.holder-summary p { margin: 3px 0; color: var(--muted); font-size: 11px; }
+.holder-summary small { display: block; margin: 4px 0 6px; color: var(--muted); }
+.ownership-selected-row { outline: 2px solid var(--accent); outline-offset: -2px; background: var(--mark); }

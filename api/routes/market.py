@@ -52,10 +52,12 @@ def history(ticker: str, range: str = Query(default="1M", pattern="^(1D|5D|1M|6M
 def stats(ticker: str) -> StatsOut:
     ticker = ticker.upper()
     if runtime.runtime_status().is_synthetic:
-        return StatsOut(ticker=ticker, is_synthetic=True, exchange="Synthetic example",
-                        profile={"summary": None})
+        from api.services import market_context
+        return StatsOut(ticker=ticker, is_synthetic=True, **market_context.demo_statistics(ticker))
     details = market.stats(ticker)
     if details is None:
         raise HTTPException(status_code=503, detail={"error": {"code": "unavailable", "service": "market data",
                                                                "message": "Key statistics unavailable."}})
+    from api.services import market_context
+    details = {**details, "volume_context": market_context.volume_context(ticker, details.get("observation") or {}, details.get("current_volume"))}
     return StatsOut(ticker=ticker, is_synthetic=False, **details)

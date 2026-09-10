@@ -1,0 +1,16 @@
+{
+  "observed_at": "2026-09-08T08:05:12.130007+00:00",
+  "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000037996.json",
+  "scope": "Single current public source observation; no application cache or database writes",
+  "status": "observed",
+  "http_status": 200,
+  "content_type": "application/json",
+  "source_sha256": "db9621054cffb365bcb65cde1f53e4161fb26ac56ebf8a95b9066b3d2375203e",
+  "bytes": 3672318,
+  "cik": 37996,
+  "entity_name": "Ford Motor Co",
+  "observations": 24139,
+  "latest_end": "2026-03-31",
+  "q2_accession_observations": 0,
+  "q2_own_period_observations": 0
+}

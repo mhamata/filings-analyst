@@ -3,6 +3,8 @@
 import type { PeerCompany, PeerRow } from "../../api/answers";
 import { MISSING_VALUE, PEER_MEASURE_COLUMN, peerValueText } from "../../lib/report";
 import { CitationChip } from "../chat/CitationChip";
+import type { EarningsResolver } from "../financials/earningsMeaning";
+import { peerRowComparisonText, peerValueEarningsText } from "./peerEarnings";
 
 export interface PeerTableProps {
   rows: PeerRow[];
@@ -11,9 +13,10 @@ export interface PeerTableProps {
   answerId: string;
   /** Whether the evidence pane can show the cell behind an id. */
   canOpen: (id: string) => boolean;
+  resolve?: EarningsResolver;
 }
 
-export function PeerTable({ rows, companies, title, answerId, canOpen }: PeerTableProps) {
+export function PeerTable({ rows, companies, title, answerId, canOpen, resolve }: PeerTableProps) {
   return (
     <>
       <div className="rt">{title}</div>
@@ -33,7 +36,7 @@ export function PeerTable({ rows, companies, title, answerId, canOpen }: PeerTab
           <tbody>
             {rows.map((row) => (
               <tr key={row.metric}>
-                <td className="line">{row.label || row.metric}</td>
+                <td className="line">{row.label || row.metric}{peerRowComparisonText(row, resolve) && <p className="peer-earnings-note">{peerRowComparisonText(row, resolve)}</p>}</td>
                 {companies.map((company) => {
                   const value = row.values.find((candidate) => candidate.ticker === company.ticker);
                   return (
@@ -42,6 +45,7 @@ export function PeerTable({ rows, companies, title, answerId, canOpen }: PeerTab
                         <>
                           {peerValueText(value)}
                           {value.evidence_id && <CitationChip marker={value.evidence_id} target={value.evidence_id} answerId={answerId} canOpen={canOpen(value.evidence_id)} />}
+                          {peerValueEarningsText(value, resolve) && <details><summary>Earnings basis</summary><p className="peer-earnings-note">{peerValueEarningsText(value, resolve)}</p></details>}
                         </>
                       ) : (
                         <span className="flat">{MISSING_VALUE}</span>

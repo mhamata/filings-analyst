@@ -2323,7 +2323,9 @@ def test_last_quarter_is_deterministic_in_analysis_and_fact_scoping(monkeypatch)
         ["TSLA"],
         "quarter",
         True,
-        [{"end": "2026-06-30", "value": 28_236_000_000}],
+        [{"end": "2026-06-30", "value": 28_236_000_000,
+          "fiscal_identities": {}, "fiscal_identity": None,
+          "period_label": "Quarter ended 2026-06-30"}],
     )
 
 
@@ -2667,6 +2669,7 @@ class _NarrativeIdentityConnection:
 
 def test_narrative_block_identity_comes_from_every_stored_chunk(monkeypatch):
     monkeypatch.setattr(graph.db, "connect", _NarrativeIdentityConnection)
+    monkeypatch.setattr(graph.fiscal_identity, "load_identities", lambda conn, cik: {})
     text = "Supply constraints could increase component costs."
 
     blocks = graph._enrich_narrative_blocks([{
@@ -2687,6 +2690,8 @@ def test_narrative_block_identity_comes_from_every_stored_chunk(monkeypatch):
         "url": "https://www.sec.gov/Archives/edgar/data/320193/source.htm",
         "cik": 320193,
         "fiscal_year_end_month": None,
+        "fiscal_identities": {},
+        "fiscal_identity": None,
         "ticker": "AAPL",
         "company": "Apple Inc.",
         "form": "10-Q",

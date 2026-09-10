@@ -1,0 +1,13 @@
+.research-reading-view { position: fixed; inset: 0; z-index: 160; overflow-y: auto; color: var(--text); background: var(--bg); }
+.research-reading-header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px max(16px, calc((100% - 960px) / 2)); background: var(--bg); border-bottom: 1px solid var(--border); }
+.research-reading-header strong { min-width: 0; overflow-wrap: anywhere; color: var(--strong); }
+.research-reading-header button { flex-shrink: 0; }
+.research-reading-content { box-sizing: border-box; width: min(100%, 992px); margin: 0 auto; padding: 24px 16px 48px; min-width: 0; }
+.research-reading-content p, .research-reading-content li, .research-reading-content code, .research-reading-content summary { overflow-wrap: anywhere; }
+.research-reading-content button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.research-reading-content .economic-original-sources pre { font-size: 14px; line-height: 1.65; max-height: none; }
+@media (max-width: 600px) {
+  .research-reading-header { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .research-reading-header button { min-height: 44px; }
+  .research-reading-content { padding-top: 16px; }
+}

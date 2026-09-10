@@ -11,7 +11,9 @@ import { NextActions } from "./NextActions";
 import { SourcesList } from "./SourcesList";
 import { SuggestionChips } from "./SuggestionChips";
 import { WithheldNote } from "./WithheldNote";
+import { PrintSources } from "./PrintSources";
 import { presentationOf } from "./fallbacks";
+import { AnswerActions } from "./AnswerActions";
 
 /** The token behind a route tone; the trust dot and the card edge share it. */
 export function routeColor(tone: Tone): string {
@@ -49,6 +51,7 @@ export function AnswerCard({ message, isLast }: { message: AssistantMessage; isL
         {presentation.ticker_chips.map((ticker) => <span className="chip" key={ticker}>{ticker}</span>)}
         {presentation.tier_chip && <span className="chip subtle">{presentation.tier_chip}</span>}
       </div>
+      {result.filing_scope && <div className="source-note" role="note"><strong>Selected filing scope · {result.filing_scope.ticker}</strong><p>{result.filing_scope.accessions.join(" · ")}</p><p>{result.filing_scope.message}</p></div>}
       <AnswerBody text={result.answer} answerId={message.id} markers={citations.map((citation) => String(citation.n))} />
       {showReport && result.report && <ReportCard report={result.report} presentation={presentation} answerId={message.id} />}
       <WithheldNote presentation={presentation} />
@@ -56,16 +59,13 @@ export function AnswerCard({ message, isLast }: { message: AssistantMessage; isL
       {showStreamingWeb && <WebCard enrichment={message.background} presentation={presentation} answerId={message.id} queryId={null} streaming />}
       {showFinalWeb && <WebCard enrichment={result.enrichment} presentation={presentation} answerId={message.id} queryId={queryId} streaming={false} />}
       <SourcesList result={result} presentation={presentation} answerId={message.id} />
-      {presentation.citations.length > 0 && (
-        <div className="footnotes">
-          {presentation.citations.map((card) => (
-            <div key={card.n}>[{card.n}] {card.heading} · {card.meta}{card.details ? ` · ${card.details}` : ""}</div>
-          ))}
-        </div>
-      )}
+      {/* Printed references retain all raw facts and formula inputs, including
+          cells hidden from the compact on-screen source list. */}
+      <PrintSources citations={citations} synthetic={Boolean(result.is_synthetic)} report={showReport ? result.report : null} />
+      <AnswerActions message={message} />
       {canRate && queryId !== null && <Feedback message={message} queryId={queryId} rating={presentation.rating} />}
       {!pending && isLast && suggestions.length > 0 && (
-        <SuggestionChips questions={suggestions} disabled={streaming} onPick={(question) => void ask(question)} label="Follow-up questions" />
+        <SuggestionChips questions={suggestions} disabled={streaming} onPick={(question) => { if (message.filingScope) void ask(question, { ticker: message.ticker, filingScope: message.filingScope }); else void ask(question); }} label="Follow-up questions" />
       )}
     </article>
   );

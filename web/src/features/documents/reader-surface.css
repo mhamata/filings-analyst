@@ -1,0 +1,6 @@
+.reader-surface { display: flex; flex-direction: column; flex: 1; min-height: 0; min-width: 0; }
+.reader-placement { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 11px; }
+.reader-placement-empty { padding: 18px; color: var(--muted); font-size: 12px; }
+.reader-surface-pane .document-view { padding: 16px; }
+.reader-surface-pane .workspace-heading h2 { font-size: 19px; }
+@media (max-width: 960px) { .reader-placement button, .reader-placement-empty button { min-height: 44px; } }

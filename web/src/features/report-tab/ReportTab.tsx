@@ -1,11 +1,14 @@
 // The Report tab: the blueprints from the prototype, each a canned question
 // for the console symbol. Run asks it through the conversation store and
 // returns the workbench to the Ask tab, where the report card renders like
-// any other answer. The peer card needs a second watchlist symbol; without
+// any other answer. Returning here also reuses the company's last completed
+// report from this conversation, without issuing another request.
+// The peer card needs a second watchlist symbol; without
 // one it is left out rather than asking a question with a blank in it.
 import { useCompany } from "../../api/queries";
-import { useChatStore } from "../../state/chat";
+import { useChatStore, type AssistantMessage, type ChatMessage } from "../../state/chat";
 import { useAppStore } from "../../state/store";
+import { AnswerCard } from "../chat/AnswerCard";
 
 export type BlueprintKey = "income" | "balance" | "cash_flow" | "review" | "peer" | "changes";
 
@@ -68,14 +71,28 @@ export function blueprintCards(ticker: string, watchlist: readonly string[]): Bl
   });
 }
 
+export function latestCompanyReport(messages: readonly ChatMessage[], ticker: string): AssistantMessage | null {
+  for (let index = messages.length - 1; index >= 0; index -= 1) {
+    const message = messages[index];
+    if (message.role !== "assistant" || message.pending) continue;
+    const result = message.result;
+    if (!result?.report || result.error_code || result.verification_failed || result.evidence_unavailable) continue;
+    if (result.report.ticker !== ticker || !result.tickers.includes(ticker)) continue;
+    return message;
+  }
+  return null;
+}
+
 export function ReportTab() {
   const ticker = useAppStore((state) => state.ticker);
   const watchlist = useAppStore((state) => state.watchlist);
   const setWorkTab = useAppStore((state) => state.setWorkTab);
   const streaming = useChatStore((state) => state.streaming);
+  const messages = useChatStore((state) => state.messages);
   const company = useCompany(ticker);
   const notIndexed = company.data ? !company.data.ingested : false;
   const cards = blueprintCards(ticker, watchlist);
+  const latestReport = latestCompanyReport(messages, ticker);
 
   const run = (question: string) => {
     void useChatStore.getState().ask(question);
@@ -99,6 +116,11 @@ export function ReportTab() {
         Blueprints run on <b className="mono">{ticker}</b>
         {notIndexed ? " (not indexed: pick an indexed company first)" : ""}. Each report is verified sentence by sentence before it renders; recommendations and valuation opinions are withheld.
       </div>
+      <section aria-label={`Latest completed report for ${ticker}`}>
+        <h2>Latest completed report · {ticker}</h2>
+        {latestReport ? <><p className="faint">From this conversation · {latestReport.question}{latestReport.ticker !== ticker ? ` · Originally asked with ${latestReport.ticker} selected` : ""}</p><AnswerCard key={latestReport.id} message={latestReport} isLast={false} /></>
+          : <p className="document-empty">Run a blueprint to create a report. The latest completed report for {ticker} will remain here during this conversation.</p>}
+      </section>
     </div>
   );
 }

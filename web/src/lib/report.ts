@@ -13,6 +13,7 @@ import type {
   SeriesBlock,
   SeriesLine,
 } from "../api/answers";
+import { formatMultiple } from "./format";
 
 export const MISSING_VALUE = "—";
 export const DERIVED_TAG = "derived";
@@ -77,8 +78,13 @@ export function formatValue(value: number | null | undefined, unit: string): str
       if (magnitude >= 1e9) return `${sign}$${withDecimals(magnitude / 1e9, 1)}B`;
       if (magnitude >= 1e6) return `${sign}$${withDecimals(magnitude / 1e6, 1)}M`;
       return `${sign}$${withDecimals(magnitude, 0)}`;
-    case "ratio":
-      return `${(number * 100).toFixed(1)}%`;
+    case "ratio": {
+      const percent = number * 100, rounded = percent.toFixed(1);
+      // Fixed decimals hid small reported ratios as positive or negative
+      // zero. Keep ordinary percentages unchanged and reveal a nonzero
+      // amount with the same significant-digit convention as other figures.
+      return `${number !== 0 && Number(rounded) === 0 ? formatGeneral(percent) : rounded}%`;
+    }
     case "pp":
       return `${number >= 0 ? "+" : ""}${number.toFixed(1)} pp`;
     case "USD/shares":
@@ -284,9 +290,15 @@ export function reportCellCitation(report: Report | null | undefined, id: string
   const wanted = id.toUpperCase();
   const matches = (candidate: string | null | undefined): boolean => (candidate ?? "").toUpperCase() === wanted;
   const kind = isDerivedId(id) ? "derived_fact" : "structured_fact";
-  const identity = { company: report.company, ticker: report.ticker };
+  // A grouped report source may omit its own issuer. Keep that absence until
+  // its original citation supplies ownership; the group label is not a ticker.
+  const identity = /^[A-Z0-9][A-Z0-9.-]{0,11}$/.test(report.ticker) ? { company: report.company, ticker: report.ticker } : {};
   const row = (report.sources ?? []).find((source) => matches(source.evidence_id));
   if (row) {
+    // A derived-quarter summary names an associated filing, not a directly
+    // filed amount. Its original report row keeps that filing context; the
+    // citation's complete input graph owns each actual source identity.
+    const derived = row.derived || isDerivedId(row.evidence_id);
     return {
       n: row.evidence_id,
       ...identity,
@@ -295,11 +307,12 @@ export function reportCellCitation(report: Report | null | undefined, id: string
       unit: row.unit,
       period_end: row.end ?? null,
       period_label: row.period_label ?? null,
-      form: row.form ?? null,
-      filed_date: row.filed ?? null,
-      accession: row.accession ?? null,
-      url: row.url ?? null,
-      evidence_span: { kind, value: row.value, unit: row.unit, period_end: row.end ?? undefined },
+      form: derived ? "derived" : row.form ?? null,
+      filed_date: derived ? null : row.filed ?? null,
+      accession: derived ? null : row.accession ?? null,
+      url: derived ? null : row.url ?? null,
+      ...(derived ? { derived: true } : {}),
+      evidence_span: { kind: derived ? "derived_fact" : kind, value: row.value, unit: row.unit, period_end: row.end ?? undefined },
     };
   }
   for (const peer of report.peer_table ?? []) {
@@ -313,7 +326,11 @@ export function reportCellCitation(report: Report | null | undefined, id: string
         value: cell.value,
         unit: cell.unit ?? null,
         period_label: cell.period_label,
-        evidence_span: { kind, value: cell.value, unit: cell.unit ?? undefined },
+        earnings_scope: cell.earnings_scope,
+        earnings_scope_basis: cell.earnings_scope_basis,
+        earnings_context: cell.earnings_context,
+        evidence_span: { kind, value: cell.value, unit: cell.unit ?? undefined, display: cell.display ?? undefined,
+          earnings_scope: cell.earnings_scope, earnings_scope_basis: cell.earnings_scope_basis, earnings_context: cell.earnings_context },
       };
     }
   }
@@ -343,9 +360,9 @@ export function evidenceCitation(result: Pick<AnswerResult, "citations" | "repor
 
 // ---- peer and extracted tables ----
 
-/** Multiples read as 1.74x; everything else through formatValue. */
+/** Preserve small nonzero multiples; everything else uses its stated unit. */
 export function peerValueText(value: PeerValue): string {
-  if (value.display === "multiple") return `${Number(value.value).toFixed(2)}x`;
+  if (value.display === "multiple") return formatMultiple(value.value);
   return formatValue(value.value, value.unit || "ratio");
 }
 

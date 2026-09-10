@@ -1,0 +1,59 @@
+.company-disclosures { min-width: 0; padding: 12px; }
+.disclosure-notice, .disclosure-detail { border: 1px solid var(--border); border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+.disclosure-notice p, .disclosure-detail header p { margin: 6px 0; }
+.disclosure-notice small, .disclosure-detail small, .disclosure-method { display: block; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.disclosure-detail h3 { margin: 0; font-size: 16px; }
+.disclosure-selectors { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+.disclosure-selectors label { display: flex; flex: 1 1 220px; min-width: 0; flex-direction: column; gap: 5px; font-size: 12px; }
+.disclosure-selectors select { width: 100%; min-width: 0; min-height: 36px; padding: 7px; color: var(--text); background: var(--raised); border: 1px solid var(--border); border-radius: 5px; }
+.disclosure-source-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.disclosure-controls { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 8px; }
+.disclosure-controls button { padding: 6px 9px; background: var(--raised); color: var(--text); border: 1px solid var(--border); border-radius: 5px; cursor: pointer; }
+.disclosure-controls button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.disclosure-source { background: transparent; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-align: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.disclosure-accession, .disclosure-unit { overflow-wrap: anywhere; font-size: 12px; }
+.disclosure-scroll { max-width: 100%; overflow: auto; margin-top: 12px; }
+.disclosure-scroll table { width: 100%; min-width: 490px; border-collapse: collapse; font-size: 13px; }
+.disclosure-scroll caption { color: var(--muted); text-align: left; font-size: 12px; padding: 8px 0; }
+.disclosure-scroll th, .disclosure-scroll td { border-bottom: 1px solid var(--border); padding: 11px 9px; vertical-align: top; text-align: right; min-width: 120px; }
+.disclosure-scroll th:first-child { text-align: left; min-width: 180px; }
+.disclosure-scroll thead th { font-size: 12px; }
+.disclosure-definition, .disclosure-cell-note { margin-top: 6px; font-size: 12px; font-weight: normal; text-align: left; }
+.disclosure-definition p, .disclosure-cell-note p { white-space: pre-wrap; max-width: 420px; color: var(--muted); }
+.disclosure-missing small { max-width: 250px; }
+.disclosure-context { margin-top: 14px; font-size: 12px; }
+.disclosure-context pre { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; color: var(--muted); }
+.disclosure-context li { margin-bottom: 6px; }
+.company-disclosures :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.disclosure-comparison { min-width: 0; }
+.disclosure-comparison > p { font-size: 13px; line-height: 1.6; }
+.disclosure-comparison-picker { min-width: 0; border: 1px solid var(--border); border-radius: 8px; margin: 14px 0; padding: 10px; max-height: 300px; overflow: auto; }
+.disclosure-comparison-picker legend { font-size: 13px; padding: 0 5px; }
+.disclosure-comparison-picker label { display: flex; align-items: flex-start; gap: 8px; padding: 9px 4px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.disclosure-comparison-picker label:last-child { border-bottom: 0; }
+.disclosure-comparison-picker label span { min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+.disclosure-comparison small { display: block; color: var(--muted); font-size: 11px; font-weight: normal; line-height: 1.5; overflow-wrap: anywhere; }
+.disclosure-comparison .disclosure-detail p { overflow-wrap: anywhere; }
+.disclosure-comparison-source th { background: var(--raised); text-align: left; }
+.disclosure-comparison .disclosure-scroll { margin-bottom: 20px; }
+.disclosure-printed-value { white-space: pre-wrap; }
+.narrative-metrics { margin: 18px 0; min-width: 0; }
+.narrative-metrics > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.narrative-metrics h3 { margin: 0; font-size: 16px; }
+.narrative-metrics > header p { margin: 6px 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.narrative-metrics > header button { min-height: 40px; padding: 8px 10px; background: var(--raised); color: var(--text); border: 1px solid var(--border); border-radius: 6px; cursor: pointer; }
+.narrative-metric-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 10px; }
+.narrative-metric { padding: 14px; min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--card); overflow-wrap: anywhere; }
+.narrative-metric header { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.narrative-metric h4 { margin: 0; font-size: 13px; line-height: 1.5; }
+.narrative-metric header strong { font-size: 23px; font-variant-numeric: tabular-nums; }
+.narrative-metric p { font-size: 12px; line-height: 1.6; }
+.narrative-period { font-weight: 600; }
+.narrative-period span, .narrative-amount { display: block; font-weight: normal; color: var(--muted); }
+.narrative-quote { font-size: 12px; line-height: 1.6; margin: 12px 0; }
+.narrative-quote summary { cursor: pointer; padding: 6px 0; }
+.narrative-quote blockquote { margin: 10px 0; padding: 8px 10px; border-left: 2px solid var(--accent); white-space: pre-wrap; }
+.narrative-quote ul { padding-left: 18px; color: var(--muted); }
+.narrative-metric .disclosure-source:disabled { color: var(--muted); cursor: default; text-decoration: none; }
+@media (max-width: 640px) { .narrative-metrics > header button, .narrative-metric .disclosure-source { min-height: 44px; } }
+@media (max-width: 640px) { .disclosure-detail { padding: 10px; } .disclosure-selectors { display: grid; grid-template-columns: minmax(0, 1fr); } }

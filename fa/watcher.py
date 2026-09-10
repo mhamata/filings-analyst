@@ -22,7 +22,11 @@ from fa import db
 from fa.config import settings
 from fa.edgar_client import EdgarClient
 from fa.ingest import ingest_ticker, register_filing
-from fa.ingestion_jobs import IngestionError
+from fa.ingestion_jobs import IngestionError, ProviderQuotaExhausted, is_provider_quota_exhausted
+from fa.ingestion_budget import (IngestionBudget, IngestionBudgetError, add_budget_arguments,
+                                 argument_budget, configured_budget, require_budget)
+from fa.tier2_budget import (Tier2GenerationBudget, Tier2BudgetError, optional_configured_budget,
+                             require_tier2_budget as validate_tier2_budget)
 from fa.job_queue import (
     DEFAULT_LEASE_SECONDS,
     Job,
@@ -63,6 +67,12 @@ class Tier2KeyUnavailable(RuntimeError):
     transient = True
 
 
+def require_tier2_budget(budget: Tier2GenerationBudget | None) -> Tier2GenerationBudget:
+    # Generation becomes available only through its own priced allowance;
+    # an embedding budget or an API key alone does not authorize it.
+    return validate_tier2_budget(budget, settings.fast_model)
+
+
 @dataclass(frozen=True)
 class DiscoveredFiling:
     ticker: str
@@ -101,6 +111,9 @@ class ExecutionSummary:
     tier2_accessions: int = 0
     expired_jobs_marked_dead: int = 0
     jobs_ownership_lost: int = 0
+    stopped_reason: str | None = None
+    embedding_budget: dict | None = None
+    generation_budget: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -551,16 +564,21 @@ def execute_ticker_job(
     extract: Callable[..., dict[str, Any]] = extract_press_release_facts,
     reconcile: Callable[..., dict[str, int]] = reconcile_press_release_facts,
     lease_guard: LeaseHeartbeat | None = None,
+    budget: IngestionBudget | None = None,
+    generation_budget: Tier2GenerationBudget | None = None,
 ) -> dict[str, Any]:
     """Run ingestion, new-release Tier 2 extraction, then reconciliation."""
     if job.kind != "ticker" or not job.ticker or job.cik is None:
         raise ValueError("watcher workers only execute complete ticker jobs")
+    budget = require_budget(budget, model=settings.embed_model, provider=settings.embed_provider)
     _ensure_owned(lease_guard)
 
     resumable = set((job.result or {}).get("pending_tier2_accessions", []))
     completed = set((job.result or {}).get("completed_tier2_accessions", []))
     pending = _pending_tier2_accessions(connection, job.cik)
     tier2_accessions = sorted((pending | resumable) - completed)
+    if tier2_accessions:
+        generation_budget = require_tier2_budget(generation_budget)
     if tier2_accessions and not api_key:
         if not checkpoint_job(
             connection,
@@ -583,11 +601,14 @@ def execute_ticker_job(
         since=(job.since_date or date.today()).isoformat(),
         limit=job.filing_limit,
         api_key=api_key or None,
+        budget=budget,
     )
     _ensure_owned(lease_guard)
 
     pending = _pending_tier2_accessions(connection, job.cik)
     tier2_accessions = sorted((pending | resumable) - completed)
+    if tier2_accessions:
+        generation_budget = require_tier2_budget(generation_budget)
     tier2_results: list[dict[str, Any]] = []
     if tier2_accessions and not api_key:
         if not checkpoint_job(
@@ -623,7 +644,7 @@ def execute_ticker_job(
         for index, accession in enumerate(tier2_accessions):
             _ensure_owned(lease_guard)
             tier2_results.append(
-                extract(deferred_connection, accession, api_key=api_key)
+                extract(deferred_connection, accession, api_key=api_key, generation_budget=generation_budget)
             )
             _ensure_owned(lease_guard)
             completed.add(accession)
@@ -666,6 +687,8 @@ def _execute_with_lease_guard(
     *,
     api_key: str,
     lease_guard: LeaseHeartbeat,
+    budget: IngestionBudget,
+    generation_budget: Tier2GenerationBudget | None,
 ) -> dict[str, Any]:
     """Pass the guard to executors that explicitly support the boundary."""
     try:
@@ -680,6 +703,12 @@ def _execute_with_lease_guard(
     kwargs: dict[str, Any] = {"api_key": api_key}
     if accepts_guard:
         kwargs["lease_guard"] = lease_guard
+    if any(parameter.name == "budget" or parameter.kind is inspect.Parameter.VAR_KEYWORD
+           for parameter in parameters):
+        kwargs["budget"] = budget
+    if any(parameter.name == "generation_budget" or parameter.kind is inspect.Parameter.VAR_KEYWORD
+           for parameter in parameters):
+        kwargs["generation_budget"] = generation_budget
     return executor(connection, job, **kwargs)
 
 
@@ -693,10 +722,15 @@ def process_jobs(
     heartbeat_connect: Callable = db.connect,
     heartbeat_factory: Callable[..., LeaseHeartbeat] = LeaseHeartbeat,
     heartbeat_interval_seconds: float | None = None,
+    budget: IngestionBudget | None = None,
+    generation_budget: Tier2GenerationBudget | None = None,
 ) -> ExecutionSummary:
     """Drain up to ``max_jobs`` runnable jobs from the durable queue."""
     if not 1 <= max_jobs <= MAX_JOBS_PER_RUN:
         raise ValueError(f"max_jobs must be between 1 and {MAX_JOBS_PER_RUN}")
+    budget = require_budget(budget or configured_budget(settings), model=settings.embed_model, provider=settings.embed_provider)
+    generation_budget = (require_tier2_budget(generation_budget) if generation_budget is not None
+                         else optional_configured_budget(settings))
     summary = ExecutionSummary(
         expired_jobs_marked_dead=recover_expired_leases(
             connection, lease_seconds=lease_seconds
@@ -721,6 +755,8 @@ def process_jobs(
                     job,
                     api_key=api_key,
                     lease_guard=heartbeat,
+                    budget=budget,
+                    generation_budget=generation_budget,
                 )
                 heartbeat.ensure_owned()
                 if not complete_job(connection, job, result):
@@ -785,6 +821,9 @@ def process_jobs(
             )
         except Exception as error:
             connection.rollback()
+            quota_exhausted = is_provider_quota_exhausted(error)
+            if quota_exhausted:
+                error = ProviderQuotaExhausted()
             if heartbeat.ownership_lost:
                 summary.jobs_failed += 1
                 summary.jobs_ownership_lost += 1
@@ -804,6 +843,12 @@ def process_jobs(
                         "error_code": "LeaseOwnershipLost",
                     },
                 )
+                if quota_exhausted:
+                    summary.stopped_reason = "insufficient_quota"
+                    break
+                if isinstance(error, IngestionBudgetError):
+                    summary.stopped_reason = "generation_budget" if isinstance(error, Tier2BudgetError) else "embedding_budget"
+                    break
                 continue
             error_code = sanitize_error_code(error)
             log.error(
@@ -826,6 +871,15 @@ def process_jobs(
                     "disposition": disposition.status,
                 },
             )
+            if quota_exhausted:
+                # Do not claim another job on a blocked provider account.
+                # The current owned job is durably failed; other jobs retain
+                # their existing lease and attempt state for operator review.
+                summary.stopped_reason = "insufficient_quota"
+                break
+            if isinstance(error, IngestionBudgetError):
+                summary.stopped_reason = "generation_budget" if isinstance(error, Tier2BudgetError) else "embedding_budget"
+                break
         else:
             # Telemetry is deliberately outside the job-failure handler: the
             # durable job is already complete and must never be reverted merely
@@ -843,6 +897,8 @@ def process_jobs(
                     "tier2_accessions": len(result.get("tier2_accessions", [])),
                 },
             )
+    summary.embedding_budget = budget.summary()
+    summary.generation_budget = generation_budget.summary() if generation_budget else None
     return summary
 
 
@@ -921,10 +977,15 @@ def run_once(
     connect: Callable = db.connect,
     client_factory: Callable[[], EdgarClient] = EdgarClient,
     api_key: str | None = None,
+    budget: IngestionBudget | None = None,
+    generation_budget: Tier2GenerationBudget | None = None,
 ) -> WatcherSummary:
     """Run one bounded discovery and execution pass."""
     if not settings.watcher_enabled and not force:
         raise RuntimeError("watcher is disabled; set WATCHER_ENABLED=1")
+    budget = require_budget(budget or configured_budget(settings), model=settings.embed_model, provider=settings.embed_provider)
+    generation_budget = (require_tier2_budget(generation_budget) if generation_budget is not None
+                         else optional_configured_budget(settings))
     connection = connect()
     discovery = DiscoverySummary()
     execution = ExecutionSummary()
@@ -944,7 +1005,17 @@ def run_once(
             max_jobs=max_jobs,
             api_key=settings.openai_api_key if api_key is None else api_key,
             heartbeat_connect=connect,
+            budget=budget,
+            generation_budget=generation_budget,
         )
+        if execution.stopped_reason == "insufficient_quota":
+            # Preserve completed/failed job counts before reporting the pass
+            # as stopped. Throwing inside process_jobs would lose its summary.
+            raise ProviderQuotaExhausted()
+        if execution.stopped_reason == "embedding_budget":
+            raise IngestionBudgetError("The watcher stopped on an ingestion or separate extraction budget prerequisite.")
+        if execution.stopped_reason == "generation_budget":
+            raise Tier2BudgetError("The watcher stopped on its separate Tier 2 generation allowance.")
         _finish_run(
             connection, run_id, discovery, execution, status="succeeded"
         )
@@ -1003,6 +1074,7 @@ def _poll_seconds(value: str) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Operator SEC filing watcher")
+    add_budget_arguments(parser)
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--once", action="store_true", help="run one bounded pass")
     mode.add_argument("--poll", action="store_true", help="poll until terminated")
@@ -1042,9 +1114,15 @@ def main(argv: Iterable[str] | None = None) -> None:
         raise SystemExit(
             "--force is limited to --once so a test cannot create jobs forever."
         )
+    try:
+        budget = argument_budget(args, settings)
+        generation_budget = optional_configured_budget(settings)
+    except IngestionBudgetError as error:
+        raise SystemExit(str(error)) from None
     if args.once:
         summary = run_once(
-            since=args.since, max_jobs=args.max_jobs, force=args.force
+            since=args.since, max_jobs=args.max_jobs, force=args.force, budget=budget,
+            generation_budget=generation_budget,
         )
         print(summary.as_dict())
         return
@@ -1055,7 +1133,8 @@ def main(argv: Iterable[str] | None = None) -> None:
         started = datetime.now(timezone.utc)
         try:
             summary = run_once(
-                since=args.since, max_jobs=args.max_jobs, force=args.force
+                since=args.since, max_jobs=args.max_jobs, force=args.force, budget=budget,
+                generation_budget=generation_budget,
             )
             print(summary.as_dict())
         except Exception as error:
@@ -1065,6 +1144,12 @@ def main(argv: Iterable[str] | None = None) -> None:
                 "watcher polling pass failed error_code=%s",
                 sanitize_error_code(error),
             )
+            if is_provider_quota_exhausted(error):
+                # A polling loop must stop too, or its next pass would spend
+                # the retry budgets of the remaining companies.
+                raise SystemExit(str(ProviderQuotaExhausted())) from None
+            if isinstance(error, IngestionBudgetError):
+                raise SystemExit(str(error)) from None
         elapsed = (datetime.now(timezone.utc) - started).total_seconds()
         remaining = max(0.0, args.poll_seconds - elapsed)
         stop.wait(remaining)

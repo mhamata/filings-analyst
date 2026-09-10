@@ -1,11 +1,181 @@
 # Shipped implementation ledger
 
-This ledger records the completed local-product units on
-`codex/end-to-end-hardening`. “Shipped” here means checked into the branch with
+This ledger records completed local-product units, originally on
+`codex/end-to-end-hardening` and now continued on `codex/full-workspace`.
+“Shipped” here means checked into the branch with
 automated coverage; it does not mean cloud-deployed or paid-benchmarked.
+
+The September 7 full-workspace continuation is recorded in detail in
+[HANDOFF-full-workspace.md](HANDOFF-full-workspace.md), including earlier source,
+calendar, reader, financials, chart, ownership, research and export increments.
+The latest backend passes 4,584 tests with one opt-in corpus-anchor skip. The
+separate ten database integration tests are skipped without TEST_DATABASE_URL.
+All 165 golden IDs, compilation and dependency checks pass. All 1,105 interface
+tests across 74 files, all 70 browser workflows and the current production web build pass;
+generated API types are current.
+Metrics now compares the complete watchlist through sequential twenty-peer
+requests. Raw eligible values determine the median across unique issuer CIKs;
+partial coverage, per-metric exclusions, source read times and targeted retries
+remain visible. A shared bounded loader reuses lean normalized statements while
+preserving full Financials behavior. The earlier loader-stage acceptance covered
+six actual companies and 108 independent
+median comparisons, 1,824 metric-history comparisons and 6,747 filed-leaf
+comparisons. The live interface opens a peer calculation and its exact filing
+without changing the active company or consuming a question. The current
+metric contract now derives a missing gross-profit subtotal from compatible
+filed revenue and cost, with separate subtraction and division source nodes.
+Metrics, Grid, Financials TTM and Overview agree. Four additional issuers gain
+verified calculations; six existing results are preserved. Separately reported
+financial activity prevents a misleading reconstruction for Ford and Robinhood.
+TTM resolves and sums each compatible quarter before dividing; original filed
+statement cells remain unchanged. See the [source audit](GROSS-MARGIN-SOURCE-AUDIT-2026-09-07.md).
+CPI and Employment Situation read official BLS PDFs, reconcile six headline
+readings and supported priors against the dated narrative/tables, and expose
+reference months, embargo times and source provenance. Transport-only feed
+fallbacks are visibly degraded. The source parsers passed independent review,
+and the real live calendar screens visibly match their source readings.
+PPI supplies four exact final-demand changes, separating monthly seasonally
+adjusted rates from annual unadjusted rates. The exclusion basket explicitly
+omits foods, energy and trade services. Two same-release monthly priors,
+preliminary flags, publication time and source evidence remain visible. Both
+the current and January rollover PDFs pass independent source and package
+checks; production reads only the current PDF, without fallback or inferred
+annual priors. See the [source audit](PPI-SOURCE-AUDIT-2026-09-07.md).
+Census Retail Sales now supplies its printed monthly dollar total, monthly and
+annual changes, prior comparisons and sampling uncertainty. Four actual PDFs
+verify current and December/January/February table layouts. Treasury's next
+refunding date is corroborated by its index and policy statement; an unstated
+future clock remains unverified. The live screens passed visual inspection.
+FOMC adds the latest two explicitly linked dated policy statements with both
+target-range endpoints and separately sourced prior comparisons. Ambiguous latest
+evidence is withheld; an unavailable or inconsistent prior degrades the comparison.
+Grid now selects any five watched companies, Financials retains display choices,
+and exact disclosure selections survive evidence visits with source revalidation.
+Mouse Watch and 320/390px phone search controls passed browser acceptance.
+Meta now exposes bounded DAP and advertising metrics stated in indexed filing
+text, retaining literal quotes and monthly, quarterly or annual measurement
+bases. The actual saved passages produce 33 observations: 31 available and two
+explicitly unsupported older annual clauses. Historical selection, CSV and exact
+filing-source navigation passed independent review and live inspection.
+Navigator finds saved pins across companies without changing the active company
+when opening evidence. Preference storage failures keep navigation usable, show
+save retries and preserve explicit reset intent. Conflicting pin values are
+rejected before normalization; original saved records remain untouched.
+Census Housing Starts now supplies the national annualized rate, printed
+monthly/yearly changes, revised prior and sampling margins. Durable Goods
+supplies exact monthly new-order totals and changes, both total and excluding
+transportation, with revised same-table priors. Independent source review,
+actual current/archive PDF extraction, live screens and wide/phone workflows
+passed. Unknown source qualifications withhold data; these are current snapshots,
+not complete archives. Search now restarts at page one when its company scope
+changes, preserving submitted filters and any separate unsent draft.
+Michigan sentiment now supplies the official current snapshot's three index
+levels, six prior-month/year levels and six printed percentage changes. The
+source's unknown publication date and clock stay explicit; its reference month,
+retrieval time and exact source hash remain separate. The live API/UI and
+independent source review agree; date-only and unknown-time browser cases also
+pass at both phone widths. This is current-page coverage, without historical
+or preliminary-to-final reconstruction. See the [source audit](MICHIGAN-SENTIMENT-SOURCE-AUDIT-2026-09-07.md).
+Earnings now pages through the complete saved watchlist or tracked pool in groups
+of at most twenty companies per request. Upcoming schedules, reported history and
+the mixed preview share that selection. Empty watchlists retain economic schedules
+while skipping earnings adapters. Exact reported-source navigation preserves the
+active company and consumes no question. Removed anchors are cleared across inactive
+scope/runtime groups, and schedule outages leave reported exhibits accessible.
+Source availability remains limited to the existing adapters and indexed corpus.
+Reader sentence selection preserves exact source offsets through Ask/Pin/Copy;
+Search highlights submitted literal terms, and individual Changes questions
+retain both exact filing identities, including one-sided heading matches.
+Completed answers now copy/save full reports and source dependencies; saved
+research reopens independently of a cleared conversation, and Report retains
+the selected company's latest verified report without another request.
+Source-backed
+fiscal periods are verified against the real corpus/API for LULU, NVIDIA,
+Apple and Microsoft, including the LULU Financials screen and evidence link.
+All 581 LULU statement cells preserve their complete values, dates and source
+fields. Independent source/table/query reviews passed. See the
+[fiscal identity audit](FISCAL-IDENTITY-2026-09-07.md).
+
+The current local image `filings-analyst:earnings-pages-qa-20260907` verifies the actual
+Michigan homepage and its three readings, 225
+actual indexed Meta rows, three actual Fed HTML sources and fourteen actual PDF
+cases: thirteen accepted CPI/Employment/Retail/Housing/Durable/PPI snapshots and the
+correctly withheld special combined-month Housing release, under
+Python 3.12.10 with network disabled and read-only source/filesystem mounts.
+Its 46 checked runtime/lock hashes and all five built web assets match the
+final workspace. Image identity is
+`sha256:12c763dd5d521a3c1128cf11dda6d38f45d21aff2045d0f179deaf4a6be74694`.
+Its isolated calendar route checks verify empty-scope adapter omission, retained
+economic schedules, the twenty-company input bound and exact demo selection.
+The package replays twelve captured statement books through 24 primary margins,
+24 gross-profit subtotals, 24 independent peer medians, twelve Grid margins,
+twelve Financials TTM margins and twelve Overview series checks. Its 232 complete
+graphs retain 1,692 filed-leaf occurrences, one snapshot load per company and
+unchanged original books. The pipeline import uses a separately hash-verified
+read-only tokenizer fixture; this test does not prove a cold offline model startup.
+The preceding gross-margin live acceptance passed 52 GET checks, and the strict frontend validator
+accepts all 216 median rows from the actual quarterly/TTM responses.
+The complete browser suite includes a 45-peer comparison with scoped retry and
+390/320px controls, narrative metrics, historical exports,
+cross-company pins, exact disclosure restoration and both phone widths.
+PPI browser coverage checks exact basket labels, signed and zero monthly rates,
+absent annual priors, source evidence and 320/390px layouts.
+The earnings browser contract reaches forty-five fictional companies in 20/20/5
+pages, opens the exact last-company exhibit and restores its selection, and checks
+empty economic-only access at both phone widths. Real live inspection separately
+opened NVIDIA's exact August 26 exhibit among eighteen results for five watched
+companies, preserving META as the active company and Questions 0/40.
+Narrative browser fixtures are isolated synthetic contracts; actual extraction
+is separately verified against indexed passages and the live API/UI.
+Clipboard capture and questions use isolated demo contexts. The packaged check
+is local and offline, not a deployment.
+The ninth checkpoint separately
+passed 10 disposable-database tests and 30 read-only corpus-anchor checks; those
+checks were not rerun after subsequent changes. The fiscal correction adds no
+schema change or paid call; the optional recovery ledger was applied earlier
+for the approved pilot.
+Production deployment has not run. After the initial authentication failure,
+the user authorized one fresh LULU retry using the local `.env` credential.
+It succeeded with one document and 178 passages; see [its result](INGESTION-RECOVERY-result-LULU-retry-2026-09-07.json).
+Its durable reservation was $0.00119434 within the $0.002 limit; settled billing
+was not retrieved. No broader recovery or generation was run.
 
 | Date | Commit | Unit | Evidence |
 |---|---|---|---|
+| 2026-09-07 | `907b828`, `cb8be9b`, `4b46117` | Complete earnings company paging and independent reported history | At most twenty companies per request across the full saved pool; exact reported/preview scope, inactive-anchor cleanup and empty economic-only reads; 45-company browser flow, real source navigation, 1,105 interface tests, 70 browser workflows and matching package pass |
+| 2026-09-07 | `9955107`, `ee7ab37` | Exact published PPI readings and source evidence | Four rates, two same-release monthly priors, explicit SA/NSA bases and preliminary revisions; current and January source proof, independent review, live API/UI and matching offline package; 1,091 interface tests and 69 browser workflows pass |
+| 2026-09-07 | `8ef3f64`, `d6ee7ad` | Official Michigan sentiment readings and publication precision | Three index levels, six prior values and six printed percentage changes; unknown current publication remains explicit; exact source hash, independent review, real API/UI and offline package verified; 1,082 interface tests and 68 browser workflows pass |
+| 2026-09-07 | `56b9b48` | Deterministic Settings focus acceptance | Two offline probes reproduce the browser-runtime precondition race; desktop/phone tests wait for the actual demo Reset control before unchanged focus-wrap assertions; production focus behavior unchanged |
+| 2026-09-07 | `991e0fc`, `ddafd5c` | Compatible gross-profit reconstruction and consistent margin explanations | Four source-verified issuer gains; Ford finance-scope exclusion; exact quarterly/mixed TTM source chains, preserved original cells, 49 historical gains with no unrelated value changes across 3,648 points; 52 live checks, 216 frontend medians and matching offline package pass |
+| 2026-09-07 | `5c145bb`, `8ab0dcd` | Complete watchlist metric medians with bounded source loading | Sequential twenty-peer batches, raw-value medians and unique CIKs; partial coverage/exclusions/retries and full source graphs; 108 actual-source medians, 67 browser workflows and matching offline package pass |
+| 2026-09-07 | `0a992f6`, `a6e1271` | Verified Housing Starts and Durable Goods readings | Exact source units, publication/reference identities, revised priors and uncertainty; generic qualification and copied-model failures withhold; independent source review, actual live API/UI and twelve-PDF packaged proof pass |
+| 2026-09-07 | `e90603a` | Company-scope-aware Search pagination | Company/watchlist membership changes request page one before rendering; submitted filters and unsent draft retained, stale responses withheld; 12 focused interface tests and complete browser workflow pass |
+| 2026-09-07 | `886cb14`, `452a1b8` | Source-bound Meta narrative operating metrics | Bounded primary filing passages retain literal values, periods and source identities; 33 actual observations, two explicitly unavailable; independent source/UI review, live filing navigation, historical CSV and packaged replay pass |
+| 2026-09-07 | `0114c52` | Saved pins across companies | Navigator filter, pagination and exact source reopening; active company retained unless opening owner notes; conflicting raw values rejected before normalization, original records retained; wide/phone and reload workflows pass |
+| 2026-09-07 | `3d7f75e` | Recoverable browser preferences and reset intent | Storage failures no longer interrupt navigation; changed fields merge with validated records, explicit reset defaults survive initial read outages and retry; unknown records and credentials preserved |
+| 2026-09-07 | `ead185f` | Deterministic ingestion status verification | Test awaits the received status detail and proves completion/query refreshes remain gated; no production behavior change |
+| 2026-09-07 | `facf05e`, `e7d2aac` | Dated FOMC target ranges and sourced prior decisions | Fixed calendar and two published statements, both bounds and publication clocks; calendar/source ambiguity and incompatible priors fail closed; independent review, actual live API/UI and nine-source offline Linux package pass |
+| 2026-09-07 | `a22beca` | Exact disclosure navigation restoration | Historical filing/category/table, up to four comparison tables and value-view choices survive evidence visits; changed identities and synthetic/live contexts revalidate; focused and real browser checks pass |
+| 2026-09-07 | `1638087` | Grid company selection and Financials view retention | Choose any five watched companies without changing the watchlist; empty/cancel/removal handling and exact CSV/source identity; Financials display choices persist, with reviewed demo reset integration |
+| 2026-09-07 | `4b06b53` | Usable mouse Watch and narrow phone headers | Decorative keyboard hints no longer overlay Watch; search, full-width results and 44px actions work at 320/390px, with theme/density retained in Settings and shortcuts |
+| 2026-09-07 | `898c1c7`, `a96fa88`, `1388cf3` | Verified Census Retail Sales readings | Shared bounded agency reader; exact adjusted monthly totals, printed changes, same-release priors and uncertainty; four actual layouts, independent source review, live API/UI and six-PDF Linux package check pass |
+| 2026-09-07 | `b9f30b3` | Sentence selection, literal Search highlights and per-change questions | Original text/source offsets and saved pins survive company changes; both exact filings retained for wording questions; keyboard behavior, safe highlights and wide/phone browser acceptance pass |
+| 2026-09-07 | `ab22f22` | Verified next Treasury refunding date | Fixed index and its uniquely linked policy statement agree on November 4, 2026; future release clock remains absent, medium importance is editorial; conflicts/withdrawals are rejected; ordinary live source and calendar screen pass |
+| 2026-09-07 | `87373cb` | Complete answer snapshots and retained reports | Copy/save retains full report values, tables, notes and source dependencies; company ownership, storage failures, ambiguous evidence and synthetic-only reset are covered; independent review, compact saved tables and both clear/reload browser workflows pass |
+| 2026-09-07 | `a5065bf`, `2fcc00e`, `9f965a7` | Verified full CPI release readings | Official PDF binds four current/prior changes, SA/NSA and month/year/embargo identity; shared bounded BLS reader, transport-only feed fallback, independent adversarial review, real live UI and packaged two-PDF check pass |
+| 2026-09-07 | `d2173a6`, `ee15f45` | Verified Employment Situation readings | Official PDF binds monthly payroll jobs, unemployment-rate level, explicit reference month/year, embargo and prior revisions; isolated reader, transport-only degraded feed fallback, source-shaped adversarial checks and real calendar view passed |
+| 2026-09-07 | `9609acf`, `de1430f`, `df0b9f2` | Verified issuer fiscal identities and source headers | LULU Q2 FY2026 and NVIDIA Q2 FY2027 retain their distinct conventions; explicit query scope, comparative table dates and future DEI headers are source-bound; 581 LULU cells unchanged; real Financials/evidence path and independent review passed |
+| 2026-09-07 | `eb67df9` | Company-scoped filing search before passage ranking | Resolves primary and alternate tickers once, filters through the existing chunk company index and preserves source/rank/page identity; repeated live LULU timeout reduced to a healthy 20-result response in 92 ms; 38 focused checks and independent review passed |
+| 2026-09-07 | `29896e3`, `a280339` | Verified DOL readings and dated schedule exceptions | Latest official PDF reconciles initial claims, four-week average, exact measured dates and prior revisions across narrative and tables; bounded isolated extraction; only explicit holiday exception dates enter the schedule; independent source review, live screen and packaged Linux worker verified |
+| 2026-09-07 | `7b2ca11` | Predictable local browser-test concurrency | Local runs use the same two-worker limit as CI; all 55 workflows pass without relaxing assertions |
+| 2026-09-07 | `1f112b2` | Six complete demo Report blueprints | Shared financial books, analytical tie-outs, all ordered peer pairs and exact annual risk-heading sources; independent financial/source review |
+| 2026-09-07 | `8e502ee`, `ea9ec32` | Dated quote ranges and volume context | Shared-snapshot ranges/currency, twenty prior supplied sessions, separate observation/retrieval times and explicitly estimated earnings ranges |
+| 2026-09-07 | `e7227be`, `24ed772` | Published sentiment/PMI schedules and CPI feed readings | Unknown-time calendar export; official latest CPI summary with distinct feed timestamp, SA/NSA bases and no inferred measured year or priors; source failures visible |
+| 2026-09-07 | `4f62ff5`, `e8f7437` | Reliable navigation and selected-market priority | Phone Hide/header controls, keyboard Watch, bounded background quote concurrency and runtime-aware polling/manual refresh |
+| 2026-09-07 | `0af1498`, `1dd2ee8`, `d83d01a` | Side-pane Reader and whole-Item Find | Exact source retained across placement/page changes, original matching-block navigation, late-response guards and synthetic-only reset cleanup |
+| 2026-09-07 | `de3510f`, `b4f9daf` | Rebuild and API/static routing safeguards | Generated contract drift check, pinned CI actions, real JSON API errors, contained static files; fresh database and packaged demo verified locally |
+| 2026-09-07 | `03f5e96`, `d9e0bef` | Company-specific demo disclosures | All eleven prototype companies have clearly fictional revenue categories tied to shared financial statements, native KPI units, readable titles and explicit annual-only/discontinued examples; exact Reader identities preserved |
+| 2026-09-07 | `5677954`, `a37c677` | Filing-version comparison and Financials integration | Four exact tables and eight observed period keys at most; separate duration/instant groups; original-table fallback; raw values with explicit normalized amounts, per-cell evidence and source CSV; independent review and assembled browser coverage |
 | 2026-08-30 | `7a4ed5a` | Operations and provenance foundation | Corpus versions, query/source telemetry, durable job schema |
 | 2026-08-30 | `71e14ef` | Source-bound Tier 2 facts | Exact press-release facts and reconciliation path |
 | 2026-08-30 | `4c40f1e` | SEC safety and retry | Shared limiter, bounded backoff, retryable ingestion claims |

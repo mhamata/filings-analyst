@@ -214,8 +214,8 @@ describe("report values", () => {
     expect(changeText(null)).toEqual({ text: "—", direction: "flat" });
   });
 
-  it("reads a peer multiple as 1.74x and a ratio as a percent", () => {
-    expect(peerValueText({ ticker: "AAPL", company: "Apple", period_label: "Q3 2026", value: 1.7389, unit: "ratio", display: "multiple", evidence_id: "D3" })).toBe("1.74x");
+  it("preserves peer multiple precision and reads a ratio as a percent", () => {
+    expect(peerValueText({ ticker: "AAPL", company: "Apple", period_label: "Q3 2026", value: 1.7389, unit: "ratio", display: "multiple", evidence_id: "D3" })).toBe("1.7389×");
     expect(peerValueText({ ticker: "AAPL", company: "Apple", period_label: "Q3 2026", value: 0.465, unit: "ratio", display: "percent", evidence_id: "D4" })).toBe("46.5%");
   });
 });
@@ -314,7 +314,11 @@ describe("report card", () => {
   });
 
   it("opens a headline cell the narrative never cited, rebuilt from the report", () => {
-    const { result, presentation } = fixtureCase("demo analysis report");
+    const { result, presentation } = structuredClone(fixtureCase("demo analysis report"));
+    const identifier = result.report!.headline!.find((row) => row.key === "net_income")!.prior!.evidence_id;
+    // Exercise an incomplete response explicitly; the actual demo now closes every source.
+    result.citations = result.citations.filter((citation) => String(citation.n) !== identifier);
+    result.report!.sources = result.report!.sources?.filter((row) => row.evidence_id !== identifier);
     seed("demo", { ...result, presentation });
     render(
       <>
@@ -322,21 +326,21 @@ describe("report card", () => {
         <EvidencePane />
       </>,
     );
-    // F4 is the year-ago net income: not a citation of the answer and not a facts row.
-    expect(result.citations.some((citation) => String(citation.n) === "F4")).toBe(false);
-    expect(result.report?.sources?.some((row) => row.evidence_id === "F4")).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Go to source F4" }));
-    expect(useChatStore.getState().evidence).toEqual({ answerId: "demo", n: "F4" });
+    // The prior net-income cell must still be inspectable without a source card.
+    expect(result.citations.some((citation) => String(citation.n) === identifier)).toBe(false);
+    expect(result.report?.sources?.some((row) => row.evidence_id === identifier)).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: `Go to source ${identifier}` }));
+    expect(useChatStore.getState().evidence).toEqual({ answerId: "demo", n: identifier });
     const pane = screen.getByTestId("evidence");
-    expect(within(pane).getByText("[F4]")).toHaveClass("n");
-    expect(within(pane).getByText("Apple Inc. (AAPL) · Form unavailable")).toHaveClass("doc");
+    expect(within(pane).getByText(`[${identifier}]`)).toHaveClass("n");
+    expect(within(pane).getByText("Apple Inc. (AAPL) · SYNTHETIC")).toHaveClass("doc");
     expect(within(pane).getByText("Net income: $24.6 billion")).toHaveClass("fact");
     const cell = pane.querySelector(".excerpt tr.hl") as HTMLElement;
     expect(cell).toHaveTextContent("Net income");
     expect(cell).toHaveTextContent("Q2 2025");
     expect(within(cell).getByText("$24.6B")).toHaveClass("num");
-    expect(pane.querySelector(".binding")).toHaveTextContent("Binding · [F4]Cell Net income · USD · period ended Q2 2025");
-    expect(screen.getByRole("button", { name: "Go to source F4" })).toHaveClass("on");
+    expect(pane.querySelector(".binding")).toHaveTextContent(`Binding · [${identifier}]Cell Net income · USD · period ended Q2 2025`);
+    expect(screen.getByRole("button", { name: `Go to source ${identifier}` })).toHaveClass("on");
   });
 
   it("rebuilds a cell from the facts row first, then a peer cell, then a headline cell, and a D id as a computed figure", () => {
@@ -417,7 +421,7 @@ describe("report card", () => {
     const peer = document.querySelector("table.peer") as HTMLElement;
     const headers = within(peer).getAllByRole("columnheader").map((cell) => cell.textContent);
     expect(headers).toEqual(["Measure", "AAPLQ3 2026", "MSFTQ4 2026"]);
-    expect(screen.getByText("1.74x")).toBeInTheDocument();
+    expect(screen.getByText("1.7389×")).toBeInTheDocument();
     expect(screen.getByText("69.0%")).toBeInTheDocument();
     const conversion = screen.getByText("cash conversion").closest("tr") as HTMLElement;
     expect(within(conversion).getByText("—")).toHaveClass("flat");

@@ -24,8 +24,8 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.middleware.body_limit import RequestBodyLimitMiddleware
 
 from api import redaction, runtime, session, sse
-from api.routes import (answers, companies, console, filings, health, ingest, keys, market,
-                        runtime as runtime_routes, symbols)
+from api.routes import (activity, answers, calendar, changes, charts, companies, company_disclosures, company_metrics, console, documents, economic_mentions, economic_releases, filings, financials, grid, health, ingest, keys, market, ownership, reported_earnings,
+                        runtime as runtime_routes, symbols, watchlist)
 
 log = logging.getLogger(__name__)
 
@@ -106,8 +106,8 @@ def create_app() -> FastAPI:
             content = {"error": {"code": "http_error", "message": str(detail)}}
         return JSONResponse(status_code=error.status_code, content=content, headers=error.headers)
 
-    for module in (health, runtime_routes, symbols, companies, filings, market,
-                   answers, keys, console, ingest):
+    for module in (health, runtime_routes, symbols, companies, filings, market, calendar, economic_releases, economic_mentions, reported_earnings, documents, financials, changes, charts, grid, activity, company_metrics, ownership, company_disclosures,
+                   answers, keys, console, ingest, watchlist):
         app.include_router(module.router)
 
     generated_openapi = app.openapi
@@ -120,16 +120,34 @@ def create_app() -> FastAPI:
 
     app.openapi = openapi_with_event_streams  # type: ignore[method-assign]
 
-    index = STATIC_DIR / "index.html"
+    # Normalize the configured root once; relative WEB_DIST values otherwise
+    # cannot match the absolute parents used by the file containment check.
+    static_root = STATIC_DIR.resolve()
+    index = static_root / "index.html"
     if index.is_file():
-        assets = STATIC_DIR / "assets"
+        assets = static_root / "assets"
         if assets.is_dir():
             app.mount("/assets", StaticFiles(directory=assets), name="assets")
 
         @app.get("/{path:path}", include_in_schema=False)
         def spa(path: str) -> FileResponse:
-            candidate = STATIC_DIR / path
-            if path and candidate.is_file() and STATIC_DIR in candidate.resolve().parents:
+            # History fallback belongs to browser pages. Unknown API paths
+            # must keep a JSON failure instead of masquerading as healthy HTML.
+            if path == "api" or path.startswith("api/"):
+                raise StarletteHTTPException(404, detail={"error": {
+                    "code": "not_found", "message": "API route not found."}})
+            try:
+                candidate = (static_root / path).resolve(strict=True)
+                within_root = static_root in candidate.parents and candidate.is_file()
+            except FileNotFoundError:
+                # A browser history URL normally has no physical file.
+                return FileResponse(index)
+            except (ValueError, OSError, RuntimeError):
+                # Invalid filenames and symlink loops are missing resources,
+                # not server errors; never echo the requested filesystem path.
+                raise StarletteHTTPException(404, detail={"error": {
+                    "code": "not_found", "message": "Resource not found."}}) from None
+            if path and within_root:
                 return FileResponse(candidate)
             return FileResponse(index)
 

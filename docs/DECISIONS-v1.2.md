@@ -528,3 +528,455 @@ and the `/_stcore/health` check are gone from the runtime image.
 4. “Cached forever” applies only to integrity-checked immutable SEC source
    bytes. Derived answers have bounded TTL/size, and raw query/checkpoint
    content has an operator-run retention lifecycle.
+
+## September 7, 2026 — bounded operating-metric source context
+
+The company disclosure workspace may normalize reviewed issuer narrative shapes
+when the literal value, company, source, reporting basis, dates, currency, scale
+and definition have separately inspectable owners. This workspace capability does
+not change the filing-answer pipeline's structured-number verification contract.
+
+Microsoft Cloud revenue, Azure and other cloud services reported growth, and
+commercial remaining performance obligations use distinct metric keys. Quarterly
+revenue, annual revenue, quarterly/annual reported YoY and instant balances remain
+separate. Source-provided values retain their printed resolution; an issuer's
+rounded amount does not become exact underlying economic precision. An undated
+release backlog headline cannot borrow the annual filing's observation date.
+
+Each period, unit and definition reference retains its own original document.
+Contemporaneous annual definitions can support a release only with explicit
+attribution. Indexed passages retain original chunk offsets and hashes; cached
+inline XML units, dimensions and dates remain original-source metadata with
+separate offsets and hashes. They are never labelled as invented indexed text.
+Changed or incomplete definitions leave the original wording available while
+withholding the affected normalized value. Earlier filing versions are preserved.
+
+History, evidence navigation, saved pins, copied citations and exports retain the
+source graph. A supporting-source CSV row identifies its own filing; optional new
+fields are appended after established columns. Research memos preserve saved
+periods, source locations, precision, dates and unresolved save states. Unknown
+metadata remains unknown. Implementation and acceptance limits are recorded in
+the twenty-seventh checkpoint of `HANDOFF-full-workspace.md`.
+
+## September 7, 2026 — personal investigations and dated updates
+
+An investigation is a personal research question with a working conclusion,
+assumptions, open questions, reconsideration conditions and complete embedded
+evidence/answer snapshots. A company can have several separate investigations.
+Supporting, opposing and context classifications are the author's judgment;
+they do not verify a claim, approve a report or schedule monitoring. Each attached
+source keeps its original company, source mode, financial meaning and citation
+graph, including mixed-company or synthetic research when explicitly attached.
+
+Drafts autosave in the current browser origin. An explicit Save update records
+an immutable dated version containing the entire selected draft and its original
+source snapshots. Later library changes, source removal or new conclusions do
+not rewrite that update. Search runs locally across companies, including older
+updates and report content inside saved answers. A draft search result opens the
+matched original for inspection before an explicit editing action. Exports retain
+the exact selected record, personal judgments, source details and its save status.
+The existing company memo remains scoped to its note, saved pins and saved answers;
+an investigation has its own draft/update export.
+
+Each update has a separate UUID storage key and explicit parent versions. Each
+editor resumes another editor's draft into its own key. Reopening the same
+unchanged draft reuses that editor's existing copy without replacing later edits.
+No shared mutable latest-version key decides which concurrent save wins. Separate
+current updates remain visible; the client reviews their contents and deliberately
+records the parents of a combined update. Combining ancestry does not merge text
+or attachments. A failed explicit save retains its original pending version for
+an idempotent retry, while later draft edits remain separate.
+
+A save is confirmed only after exact storage readback. Missing, changed,
+unreadable, unknown-schema or oversized records remain distinguishable from saved
+work. Readable local content remains available for inspection and export; unknown
+stored bytes are left untouched. Investigation envelopes have strict known fields;
+source and report payloads retain their original metadata. Bounds are 300 title
+characters, 50,000 characters per research field or attachment explanation,
+64 attachments, and 4,000,000 serialized characters per complete record. A record
+that cannot be preserved within those bounds is rejected rather than shortened.
+
+This implementation is browser-local personal research, with explicit storage
+failure recovery and portable Markdown snapshots. It does not establish account
+sync, a server backup, import restoration, team access control, authorship
+authentication, reviewer approval, background monitoring or institutional
+durability. Those remain separate acceptance work under the standing mandate.
+
+## September 7, 2026 — retained economic context in investigations
+
+Published economic releases can be attached to a deliberately selected company
+investigation. They are economic publisher snapshots, separate from SEC evidence
+pins and saved filing answers. The company owns the research question; it does
+not become the publisher of the economic readings. An attachment begins as
+Context, and any supporting/opposing classification remains the client's judgment.
+
+An economic snapshot copies one exact release together with its original response
+provenance: publisher, source status, check time, coverage explanation, notes and
+synthetic flag. It preserves all available readings, units, adjustment/basis,
+prior-period and prior-estimate observations, revision notes, excerpts, source
+links and supplied fingerprints. Missing fingerprints stay absent or null as
+originally supplied. Publication timestamp, date-only publication, unstated
+publication, retrieval time, source update time, policy decision date and effective
+date retain separate meanings. No revision or percentage change is recalculated
+while saving, searching, reopening or exporting an investigation.
+
+The selected release must match a unique member of its supplied response. The
+complete copied JSON must satisfy the supported economic release contract; an
+incomplete or inconsistent snapshot is rejected without shortening it. Opening
+saved economic research reads the embedded snapshot, without fetching a newer
+publisher response or sending an answer request. Current-PDF, homepage and feed
+links may point to changed material. Saved readings/excerpts are retained; this
+feature does not promise an archive of the complete original source document.
+Latest/healthy coverage flags describe the response at capture, not current
+freshness or a new source verification. Search and exact-version exports include
+the preserved economic content and these limitations.
+
+Investigation envelope schema 2 admits economic attachments. Schema 1 remains
+readable for its original pin/answer records, and economic content in a schema-1
+record is invalid. New drafts, explicit updates and deliberate draft edits use
+schema 2; hydration never migrates or rewrites earlier stored bytes. The existing
+storage key namespace remains stable, and unsupported schemas remain untouched
+with recovery status. Original immutable versions, failed-write recovery and
+concurrent-update ancestry retain the previous investigation guarantees.
+
+This connection uses existing supported release families and browser-local
+research. It does not expand source coverage, change the filing-answer verifier,
+create an economic forecast, infer an event-to-release match, schedule monitoring,
+or establish account sync, team permissions or reviewer approval.
+
+## September 7, 2026 — portable investigation recovery
+
+A portable investigation backup contains every available draft and saved update
+for the deliberately selected investigations, with original parent links and
+complete embedded filing, answer/report and economic snapshots. It preserves
+record IDs, source identities, timestamps and capture-time save states. It does
+not include separate company notes, unattached library items, alerts or account
+state. Preparation freezes a dated selection; downloading that prepared file does
+not silently include later edits. Unreadable or unavailable history remains a
+visible limitation, and an incomplete file is never called a complete history.
+
+The version-1 transfer envelope is strict and bounded to 25,000,000 UTF-8 bytes
+and 10,000 records. Existing record bounds continue to apply. Unsupported schemas,
+duplicate IDs or decoded JSON field names, invalid/nonfinite data, non-JSON
+metadata and records that normalization would alter are rejected without
+shortening them. Imported text remains literal and existing safe-link rules apply.
+A file import does not authenticate its author, verify financial claims, refresh
+source coverage or archive a publisher's complete original document.
+
+Restore first previews the chosen investigations, source classes, dates, counts,
+capture limitations, duplicates and conflicting identities. A separate explicit
+action adds that exact reviewed selection. Relevant destination changes require
+another preview and action. Existing identities with different content, removed
+drafts or pending edits are preserved; the import cannot overwrite them. Identical
+records are idempotent. Missing parents can be recovered later, with the original
+incomplete record available for inspection in the meantime. Contradictory known
+ancestry is rejected; separate concurrent updates never acquire a timestamp winner.
+
+Recovery writes only previously absent records into one immutable batch under a
+new UUID in the `fa-investigation-restore-v1:` namespace. A single localStorage
+write avoids partially written per-record histories and never writes another
+editor's draft/update key. Complete readback is required. A retry after a lost
+acknowledgement checks the exact retained set; no rollback deletes concurrent
+work. If a concurrent native write or another recovery batch supplies different
+content for an ID, both stored payloads remain intact and that identity is
+unconfirmed or unavailable rather than selected arbitrarily. Earlier app builds
+do not index recovery batches; the updated app is required to use this history.
+
+The existing Markdown export can recover its one unambiguous top-level exact
+record. This is explicitly single-record recovery with unverified original save
+status, not a complete backup. Parent updates are not inferred from IDs or prose.
+Recovering compatible parents can make the original history continuable. Editing
+a recovered draft resumes a separate editor-owned copy; original records and
+earlier source snapshots remain unchanged.
+
+This is portable recovery of browser-local personal investigations. It does not
+establish server backup, account synchronization, shared permissions, authenticated
+authorship, reviewer approval or persistent background monitoring. Verification
+and remaining limits belong in the dated workspace checkpoint.
+
+## September 7, 2026 — calendar preparation and publication review
+
+The next local workflow connects both calendars to investigation history. An
+explicit preparation captures the complete selected schedule event and its
+non-event response provenance. The original event remains fixed when the schedule
+changes or disappears. Later schedule observations are separate client-selected
+records; they never overwrite the original date, estimate, time, source or context.
+An economic event's research company remains separate from its publisher.
+
+Each preparation owns individually identified questions, personal expectations,
+references to prior attached evidence, subsequent review text and unresolved
+questions. Later publications are explicitly selected complete reported-earnings
+or economic snapshots. Their sources retain their original issuer/publisher,
+document and period, release/filing date distinctions, unknown times, revisions,
+financial units, original source text and capture provenance. Schedule matching
+by ticker, date or release family does not prove an event-publication relationship;
+the relationship is labelled a client association. Wrong issuer or known wrong
+release family cannot be presented as the event's follow-through publication.
+
+Question review status is client judgment, not answer verification or reviewer
+approval. An addressed or partly addressed question requires an explanation and
+an explicit reference to retained publication or evidence; a partly addressed
+question also retains what remains unresolved. Referenced sources must exist in
+the same investigation record. Removing a referenced attachment requires the
+client first to revise the question's references and review. Source identities
+cannot be repurposed for different snapshots through draft edits.
+
+Investigation schema 3 requires the calendar preparations property, including an
+explicit empty array when present. Schema 1 and 2 cannot carry that property and
+remain readable with their exact original content and bytes. Records without
+calendar preparations continue to use schema 2 for new edits; adding calendar
+research selects schema 3. Hydration never migrates old records. Existing bounds,
+immutable update ancestry, concurrent-edit review and reviewed backup/restore
+continue to apply. Preparation, observations and question review must remain
+readable in original drafts/updates, local search, exports and recovered histories.
+
+This is personal research using existing supported sources. It creates no
+background check, notification, provider dispatch, generated answer, forecast,
+account synchronization or shared approval. Explicit existing filing questions
+retain their selected filing scope and normal allowance. Implementation and
+acceptance status are recorded separately in the dated workspace checkpoint.
+
+Source capture preserves all plain JSON response metadata or rejects the complete
+capture; it never evaluates getters or silently discards array properties.
+Ambiguous duplicate decoded JSON keys are rejected in native investigation records
+as well as recovery files, with original stored bytes retained. Abbreviated demo
+economic schedule labels may identify synthetic publication families only; they
+do not expand official publisher matching or verify an event relationship.
+
+## September 8, 2026 — exact original economic source retention
+
+The existing bounded economic readers retain their exact HTTP response body
+after transport decoding. They preserve original byte-order marks and encodings;
+decoded text is not re-encoded and called an original. Older text-only inputs
+remain without captured bytes. Existing parser fingerprints, financial values,
+periods, revisions and missing structured hashes retain their meanings. A parsed
+text fingerprint can differ from a body fingerprint, and some older parsers keep
+their source digest in notes rather than in `source_sha256`.
+
+Newly returned releases add optional `original_sources` metadata. Its explicit
+requirements identify the primary document and every separately sourced displayed
+comparison by original URL, role and reading dependency paths. A capture belongs
+to the displayed release but retains its own input's clock, original header,
+body hash/length, parser identity and extracted-view hash. FOMC's prior statement
+is a distinct comparison input. Captured feeds remain complete feed responses,
+not their linked release pages; the FOMC selection calendar is not a publication.
+Existing saved snapshots are neither migrated nor supplemented from current URLs.
+
+Each canonical immutable manifest has its own SHA-256 identity. Bodies and inert
+views are deduplicated in a separate SQLite archive beneath the configured cache
+directory (`economic-originals-v1.sqlite3`). A transaction reserves writer access
+before checking the 250,000,000-byte retained-payload and 5,000-capture limits.
+These are payload/count limits, not a maximum physical database-file size. No
+automatic eviction removes retained originals. The original download/extraction
+limits remain unchanged; PDF worker output adds only the bounded base64 allowance.
+
+Archive failure does not turn verified readings into a publisher outage or permit
+fallback to a different publication. Retained, partial and unavailable statuses
+describe only the required original-file set. Complete capture commits are atomic;
+retrieval verifies manifest, body, view and ownership identities. Normal reads
+require no write access. An explicit SQLite rollback-required error permits one
+bounded existing-file recovery attempt after an interrupted writer, without a
+new capture or source fetch. Missing archives are never created by reads.
+
+The exact-source API accepts capture IDs, never caller-supplied URLs or paths.
+It serves verified metadata and inert page/text views separately from exact
+original downloads. HTML originals download as non-executable attachments with
+`nosniff` and a restrictive response policy. Text renditions do not claim to
+reproduce all original layout, images or table geometry. Missing/inconsistent
+stored data is reported instead of replaced by a current publisher response.
+
+Checkpoint 32 establishes the local reader/archive/API foundation. Browser-local
+original saving, explicit reference validation, offline viewing and portable
+asset recovery remain under the [source-preservation contract](SOURCE-PRESERVATION-CONTRACT.md)
+and [workflow proposal](SOURCE-PRESERVATION-WORKFLOW.md); they are not yet accepted
+client capabilities. This does not establish server disaster recovery, account
+synchronization, shared access, authenticated imported authorship, redistribution
+rights, institutional retention or deployment.
+
+## September 8, 2026 — browser original files and explicit source saving
+
+Optional original-source references are validated as a complete reading dependency
+graph when a snapshot is captured or normalized. Release ownership, separately
+sourced comparisons, primary provenance and microsecond retrieval precision remain
+intact. Synchronous record validation checks structure and relationships; it does
+not establish that a source file exists or that its digest is valid. Browser file
+operations verify canonical manifest identity and exact body/view hashes before
+using or retaining their copied inputs. Imported file integrity does not establish
+publisher authenticity.
+
+Public original bytes, inert extracted views and complete manifests use separate
+content-addressed stores in `fa-economic-source-assets-v1` IndexedDB. The browser's
+quota governs total bytes; each explicit copy is bounded to 25,000,000 unique
+payload bytes and 128 requested capture identities, with 5,000 retained captures
+per database. This copy limit differs from the eventual encoded portable-file
+ceiling. There is no automatic eviction. Complete sets commit in one transaction,
+deduplicate only verified equal objects, and require readback. Missing or altered
+objects never authorize a current publisher fetch or overwrite corrupt data.
+
+Attaching a release or associating a publication explicitly copies exact archived
+files before updating research metadata. Both forms freeze their source and
+destination and recheck the complete investigation, history and save state after
+asynchronous copying. A changed destination requires review even when a failed
+copy is followed by the explicit keep-readings choice. Failed attempts retain the
+exact snapshot in the mounted form for retry; persistent interrupted-operation
+receipts remain unfinished. Existing research and any verified shared files remain
+available if metadata saving fails.
+
+Reading a retained original checks local storage first. A missing file offers an
+explicit exact-archive retrieval. Rendering a saved record alone makes no source
+request. Text is inert; original HTML is never rendered as an executable page.
+Original downloads use a fixed filename and an octet-stream blob. Publisher links
+remain separately labelled as current sources. Local availability, original
+server capture status and research-save status are distinct.
+
+Existing version-1 backups and Markdown remain research-only. New reference-bearing
+selections expose an explicit research-only backup action and carry a missing-file
+warning; restore previews derive that limitation from record content even if a
+supplied warning is absent. These formats keep references, readings and prior
+record bytes, but do not carry IndexedDB assets. Portable source bundles and
+two-store recovery remain unfinished under the standing source-preservation
+contract. Implementation, test evidence and remaining gaps belong in checkpoint 33;
+these decisions do not establish deployment or the complete item-2 workflow.
+
+## September 8, 2026 — verified portable originals and reviewed recovery
+
+Checkpoint 34 supersedes the earlier unfinished portable-transfer status. Strict
+version-2 recovery files carry complete selected research plus deduplicated
+original bodies, extracted views and capture manifests, within the unchanged
+25,000,000-byte UTF-8 encoded transfer limit. Version-1 and Markdown remain
+explicitly research-only. Validation checks exact source closure, ownership,
+canonical encoding, digests and required comparisons before review or writes.
+
+Offline import validates all selected originals, commits the complete set in one
+append-only IndexedDB transaction, and reads it back. Recovery intent uses a
+separate bounded local database; it is not an account service. Reviewed metadata
+batches bind the exact attempt, metadata digest and source-set digest, and never
+include binaries. The sequence saves intent, originals and research, checks both
+parts, then acknowledges completion. A failed or interrupted attempt preserves
+existing work and reusable files. Reload requires explicit fresh review.
+
+Completed receipts are historical acknowledgements, not current availability
+proof. Pre-restore inspection uses the exact verified file or saved-review assets;
+it cannot silently substitute other browser/archive copies. Restored records keep
+their original identity and financial meaning. Source integrity does not verify
+authorship, publisher authenticity or factual accuracy.
+
+The dated checkpoint records the actual source API exit and fresh-browser recovery
+of retained publication bytes. It does not establish deployment, organizational
+durability or the complete original-source workflow. Initial attachment/publication
+save recovery remains the next implementation under the
+[stage 35 workflow contract](SOURCE-PRESERVATION-WORKFLOW.md).
+
+## September 8, 2026 — exact initial saves and explicit recovery
+
+Checkpoint 35 extends durable intent to initial economic attachments and calendar
+publication associations that declare retained originals. Before reading/copying
+files, the action retains and reads back the exact source, private entered fields,
+starting record, history baseline and complete proposed draft. One fixed operation
+identity supplies its result draft identity. Starting from a draft or saved update
+creates one separate complete draft with the selected content and ancestry; later
+edits in a resumed editor require explicit selection. Zero-capture legacy paths
+retain their existing useful behavior.
+
+The bounded `fa-economic-source-save-intents-v1` journal keeps at most 256 attempts,
+each at most 12,000,000 UTF-8 encoded bytes, with five-second storage operations,
+browser quota and no automatic eviction. It stores references/private research,
+never original binaries. Verified headers can be listed without decoding every
+complete proposal. Full intent and header identities are checked before review.
+A failed journal save offers an explicit readings-only fallback without claiming
+durable recovery or confirmed originals.
+
+The Navigator exposes explicit discovery and review of interrupted source saves.
+The client can inspect the complete proposed research, original/current starting
+records and exact attempted publication in an expanded reading view. Current
+destination and ancestry are checked again before saving. Missing originals offer
+deliberate exact-archive retrieval; unreadable originals remain untouched and do
+not hide valid research or its readings-only option. No private question travels
+to an original-source endpoint.
+
+After metadata is saved, every declared available original is checked again.
+Final metadata confirmation is read-only: a concurrently deleted or changed result
+is never recreated or overwritten by acknowledgement. Unconfirmed attempts retain
+the exact identity for review/retry. Earlier completed clocks remain historical;
+partial originals and readings-only completion remain distinct. Closing a view
+removes authority for a new research write; an already authorized write may finish
+readback/acknowledgement without another research mutation.
+
+These are locally implemented personal preservation decisions. Full-scope proof,
+remaining source coverage and deployment status belong in the dated checkpoint;
+none of this establishes account synchronization, institutional retention,
+professional review permissions or new sharing/source rights.
+
+## September 8, 2026 — earnings attribution follows original inputs
+
+Parent earnings, consolidated earnings including noncontrolling interests, and
+earnings available to common stockholders remain separate measures. The recorded
+US GAAP concept establishes attribution, independently of the issuer's printed
+row wording. Amount ordering does not establish an ownership adjustment or EPS
+numerator. Source annotations survive financial cells, formulas, citations,
+saved research and readable exports without changing earlier saved records.
+
+Quarter/YTD/Q4/TTM derivations and dependent analytics require complete, compatible
+earnings inputs. The selector may recover a derivation from available same-basis
+originals; otherwise it withholds that derived amount and explains the gap while
+keeping useful filed observations. Headline year-ago comparisons retain their
+complete current/prior graphs, exact values and native units, and matching fiscal
+quarters in adjacent years. Current source selection remains intact; a comparable
+prior may be selected explicitly without rewriting statement history. Invalid
+optional comparisons do not replace usable headline amounts.
+
+Loss-to-profit, profit-to-loss, changing losses and zero bases receive distinct
+descriptions. Cash conversion requires positive earnings and names its actual
+denominator, including the distinction between consolidated cash flow and parent
+or common-stockholder earnings. Return on equity requires compatible earnings
+and equity attribution. Small nonzero multiples retain six significant digits
+and their exact source values. Filtering calculations preserves identifiers;
+subsequent companies allocate after the largest retained derived identifier.
+
+These decisions are verified at the bounded source and workflow scopes in
+[checkpoint 38's evidence](research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md).
+Cross-issuer peer membership and peer output/answer qualification are addressed
+by the separately recorded attribution repair below; the same-definition median
+convention is not accepted across differing earnings bases. The full research, client,
+confidentiality, deployment and competitive gates remain separate and open.
+
+## September 8, 2026 — peer earnings and grouped research identity
+
+An earnings-sensitive peer median is conditional on the selected company's
+complete original graph, known earnings attribution and ratio role. Net margin,
+cash conversion and ROE require the same supported basis in each admitted peer.
+An unavailable selected basis leaves the comparison unassessed; it is never
+inferred from available peers. Existing population, fiscal-date and snapshot
+rules remain. Matching attribution does not establish economic equivalence.
+
+Valid excluded observations retain their own amount, original source bundle and
+reason outside the median. Missing or invalid graphs cannot establish source
+support. Research peer rows preserve useful separately qualified observations
+and their complete comparison notes instead of producing unsupported rankings
+or pooled statistics. A numeric net-income comparison can return supported
+original amounts even when differing attribution prevents the requested ranking.
+Source-only deterministic replies remain subject to source/value verification.
+
+The native statement and analytical source shapes remain distinct. Legacy
+embedded originals inherit only absent native owner/unit fields; explicit child
+values take precedence. Missing fields in an identifier-linked graph do not
+gain invented source metadata. Multi-sentence source-builder limitations must
+survive sentence-level answer verification in full. Earnings-change prose names
+the absolute prior-year denominator, and small percentages retain sufficient
+precision for source verification.
+
+A peer report's group label is not a single-company storage key or source owner.
+Saving requires explicit unique group members consistent with the answer and
+report rows; original citations retain their own issuer. The selected member is
+the saved-research company, while the original request context and full company
+group remain recorded. Summary report rows cannot overwrite complete original
+calculation citations. An absent headline title is valid for a peer-only report.
+Research versions and exports retain the exact saved group, sources and
+qualifications; earlier records are not rewritten.
+
+Implementation and verification scope are recorded in
+[the peer earnings evidence](research-benchmark/PEER-EARNINGS-VERIFICATION-2026-09-08.md).
+The separately diagnosed analytical TTM start dates and chronological-input
+metadata remain an open correctness defect. Peer attribution and preservation
+checks do not certify every analytical duration, the full institutional task,
+shared review permissions, deployment, or the wider benchmark.

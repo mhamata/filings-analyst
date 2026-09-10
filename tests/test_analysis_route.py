@@ -172,6 +172,8 @@ def _node_state(question="analyze apple's income statement and create an analyst
 
 def test_statement_node_stages_cells_and_computed_facts_as_evidence(monkeypatch, apple_rows):
     monkeypatch.setattr(graph.db, "connect", _Conn)
+    # These legacy report fixtures intentionally retain their synthetic calendar.
+    monkeypatch.setattr(statements.fiscal_identity, "load_identities", lambda *args, **kwargs: None)
     monkeypatch.setattr(statements, "fetch_rows",
                         lambda conn, cik, concepts, **kwargs: list(apple_rows))
 
@@ -197,6 +199,7 @@ def test_statement_node_stages_cells_and_computed_facts_as_evidence(monkeypatch,
 
 def test_statement_node_prepares_the_report_card_and_the_passage_search(monkeypatch, apple_rows):
     monkeypatch.setattr(graph.db, "connect", _Conn)
+    monkeypatch.setattr(statements.fiscal_identity, "load_identities", lambda *args, **kwargs: None)
     monkeypatch.setattr(statements, "fetch_rows",
                         lambda conn, cik, concepts, **kwargs: list(apple_rows))
 
@@ -225,6 +228,7 @@ def test_statement_node_prepares_the_report_card_and_the_passage_search(monkeypa
 
 def test_statement_node_falls_back_to_prose_when_nothing_is_tagged(monkeypatch):
     monkeypatch.setattr(graph.db, "connect", _Conn)
+    monkeypatch.setattr(statements.fiscal_identity, "load_identities", lambda *args, **kwargs: None)
     monkeypatch.setattr(statements, "fetch_rows", lambda conn, cik, concepts, **kwargs: [])
     token = rule_events.start()
     try:

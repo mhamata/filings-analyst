@@ -48,6 +48,14 @@ def test_provider_budget_rejects_input_before_dispatch_and_tracks_unreported_cal
     assert (budget.calls, budget.unreported_calls) == (1, 1)
 
 
+@pytest.mark.parametrize("reservation", [-1, True, 1.5])
+def test_invalid_precounted_reservations_cannot_bypass_the_input_envelope(reservation):
+    budget = RequestModelBudget(max_input_tokens=100, max_calls=2)
+    with pytest.raises(ModelBudgetExceeded, match="nonnegative integer"):
+        budget.consume_tokens(reservation, usage_reported=False)
+    assert (budget.calls, budget.input_tokens) == (0, 0)
+
+
 def test_usage_bearing_calls_settle_only_after_successful_completion():
     budget = RequestModelBudget(max_input_tokens=100, max_calls=2)
     token = set_budget(budget)

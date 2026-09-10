@@ -1,9 +1,7 @@
-// The console's ingest call to action, shown when the deployment allows
-// visitors to ingest. The button starts the stream; the frames render under
-// it: the status label with its detail while running, the done label, or the
-// error message. The same progress markup serves the answer card's action.
+// Existing entry points now open the same explicit scope/budget review. The
+// former per-button stream is owned by IngestControl at the workspace root.
 import type { IngestProgress } from "./useIngest";
-import { useIngest } from "./useIngest";
+import { useIngestReview } from "./ingestReview";
 
 export function IngestProgressView({ progress }: { progress: IngestProgress | null }) {
   if (!progress) return null;
@@ -18,17 +16,17 @@ export function IngestProgressView({ progress }: { progress: IngestProgress | nu
       </div>
     );
   }
-  if (progress.state === "done") return <div className="note" role="status">{progress.label}</div>;
+  if (progress.state === "done") return <div className="note" role="status">{progress.ticker}: {progress.label}</div>;
+  if (progress.state === "partial") return <div className="note" role="status">{progress.ticker}: Partial coverage · {progress.label}</div>;
   return <div className="error" role="alert">{progress.label}</div>;
 }
 
 export function IngestButton({ ticker }: { ticker: string }) {
-  const { progress, running, run } = useIngest();
+  const open = useIngestReview((state) => state.open);
   const symbol = ticker.toUpperCase();
   return (
     <div className="ingest">
-      <button type="button" disabled={running} onClick={() => void run(symbol)}>Ingest {symbol} now</button>
-      <IngestProgressView progress={progress} />
+      <button type="button" onClick={() => open(symbol)}>Ingest {symbol} now</button>
     </div>
   );
 }

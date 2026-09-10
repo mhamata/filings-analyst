@@ -1,0 +1,18 @@
+.investigation-transfer { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin: 14px 0; min-width: 0; }
+.investigation-transfer summary { color: var(--strong); cursor: pointer; line-height: 1.6; padding: 5px 0; }
+.investigation-transfer section { border-top: 1px solid var(--border); margin-top: 16px; padding-top: 8px; min-width: 0; }
+.investigation-transfer h3 { font-size: 14px; }.investigation-transfer h4 { font-size: 13px; color: var(--strong); }
+.investigation-transfer p, .investigation-transfer li, .investigation-transfer code { overflow-wrap: anywhere; }
+.investigation-transfer fieldset { border: 0; padding: 0; margin: 14px 0; min-width: 0; }
+.investigation-transfer legend { font-weight: 600; color: var(--strong); margin-bottom: 8px; }
+.investigation-transfer label.investigation-transfer-choice { display: flex; gap: 8px; align-items: flex-start; padding: 8px; border: 1px solid var(--border); border-radius: 6px; }
+.investigation-transfer .investigation-transfer-choice input { flex: 0 0 18px; width: 18px; min-height: 18px; margin-top: 3px; }
+.investigation-transfer-choice span { min-width: 0; overflow-wrap: anywhere; }.investigation-transfer-choice small { display: block; color: var(--muted); margin-top: 4px; }
+.investigation-transfer input[type="file"] { width: 100%; max-width: 100%; box-sizing: border-box; }
+.investigation-transfer input::file-selector-button { font: inherit; white-space: normal; max-width: 100%; }
+.investigation-transfer button { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.investigation-transfer-preview { border: 1px solid var(--border); padding: 10px; border-radius: 6px; margin-top: 14px; }
+.investigation-transfer-rows, .investigation-transfer-records > ul { list-style: none; padding: 0; }
+.investigation-transfer-rows > li, .investigation-transfer-records > ul > li { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 10px; }
+.investigation-transfer-text { white-space: pre-wrap; }.investigation-transfer nav { display: flex; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 960px) { .investigation-transfer summary, .investigation-transfer button, .investigation-transfer input::file-selector-button, .investigation-transfer-choice { min-height: 44px; } }

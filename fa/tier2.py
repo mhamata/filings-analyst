@@ -14,12 +14,14 @@ from decimal import Decimal
 from typing import Any, Callable, Iterable
 
 from langchain_openai import ChatOpenAI
+from langchain_core.utils.function_calling import convert_to_openai_tool
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from fa import facts
 from fa.config import settings
 from fa.operations import advance_corpus_version
+from fa.tier2_budget import Tier2GenerationBudget, require_tier2_budget
 
 EXTRACTION_VERSION = "press-release-v3"
 MIN_CONFIDENCE = 0.75
@@ -601,7 +603,7 @@ def _chunk_batches(chunks: list[SourceChunk]) -> Iterable[list[SourceChunk]]:
         yield batch
 
 
-def _default_extractor(api_key: str, model: str):
+def _default_extractor(api_key: str, model: str, *, max_output_tokens: int):
     # method="function_calling" is load-bearing: under the default strict
     # json_schema method this schema's constrained decoding never terminates
     # for the fast model - every request burns its whole output budget and the
@@ -613,8 +615,8 @@ def _default_extractor(api_key: str, model: str):
         model=model,
         api_key=api_key,
         timeout=settings.model_request_timeout_seconds,
-        max_retries=settings.model_max_retries,
-        max_tokens=settings.tier2_max_output_tokens,
+        max_retries=0,
+        max_tokens=max_output_tokens,
     ).with_structured_output(ExtractionBatch, method="function_calling")
 
 
@@ -636,7 +638,8 @@ def extract_press_release_facts(
     *,
     api_key: str,
     model: str | None = None,
-    extractor_factory: Callable[[str, str], Any] = _default_extractor,
+    extractor_factory: Callable[..., Any] = _default_extractor,
+    generation_budget: Tier2GenerationBudget | None = None,
 ) -> dict[str, Any]:
     """Extract, validate, and upsert facts for one ingested earnings release."""
     if not api_key:
@@ -646,7 +649,9 @@ def extract_press_release_facts(
         return {"accession": accession, "extracted": 0, "stored": 0, "rejected": 0}
 
     model_name = model or settings.fast_model
-    extractor = extractor_factory(api_key, model_name)
+    generation_budget = require_tier2_budget(generation_budget, model_name)
+    extractor = extractor_factory(api_key, model_name, max_output_tokens=generation_budget.max_output_tokens)
+    tool_schema = convert_to_openai_tool(ExtractionBatch)
     system_prompt = EXTRACTION_SYSTEM.format(metrics=", ".join(sorted(facts.METRICS)))
     prompt_hash = hashlib.sha256(system_prompt.encode("utf-8")).hexdigest()
     validated: list[ValidatedFact] = []
@@ -655,10 +660,12 @@ def extract_press_release_facts(
         context = "\n\n".join(
             f"<chunk id={chunk.id}>\n{chunk.content}\n</chunk>" for chunk in batch
         )
-        result = extractor.invoke([
+        messages = [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": context},
-        ])
+        ]
+        generation_budget.reserve(messages, tool_schema)
+        result = extractor.invoke(messages)
         extracted_count += len(result.facts)
         by_id = {chunk.id: chunk for chunk in batch}
         validated.extend(

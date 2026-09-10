@@ -36,7 +36,7 @@ from fa.graph import (
     _FACT_MARKER_RE,
     _model,
     fact_answer_discrepancies,
-    fact_citation,
+    fact_citations,
 )
 from fa.retrievers import build_hybrid_retriever, expand_parents
 
@@ -330,9 +330,13 @@ def finish(state: AgentState) -> dict:
         result = evidence["result"]
         if str(result.get("evidence_id") or "").upper() not in used_fact_ids:
             continue
-        citation = fact_citation(evidence["company"], result)
-        if citation is not None:
-            citations.append(citation)
+        # Keep the same cited F-number and include its complete source graph.
+        sources = fact_citations(evidence["company"], result)
+        if not sources:
+            return {"answer": "I could not verify the complete filing source chain for this calculation. No numeric answer was returned.",
+                    "citations": [], "route": "agent", "tier": None, "verification_failed": True, "messages": usage_messages}
+        existing = {str(citation["n"]) for citation in citations}
+        citations.extend(source for source in sources if str(source["n"]) not in existing)
     used_tiers = {citation.get("tier") for citation in citations}
     return {"answer": answer, "citations": citations, "route": "agent",
             "tier": 1 if 1 in used_tiers else 2 if 2 in used_tiers else None,

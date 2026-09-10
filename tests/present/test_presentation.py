@@ -38,7 +38,7 @@ def test_a_demo_numeric_answer_is_labelled_synthetic_everywhere():
     assert presentation["badge"] == {"label": "NUMERIC DEMO · SYNTHETIC", "tone": "numeric"}
     assert presentation["route_tone"] == "numeric"
     assert presentation["sources_title"] == "Illustrative demo fixtures"
-    assert presentation["sources_count"] == "1 passage from 1 filing"
+    assert presentation["sources_count"] == "1 passage"
     (card,) = presentation["citations"]
     assert card["n"] == "1" and card["kind"] == "passage"
     assert card["heading"] == "Apple Inc. (AAPL) · SYNTHETIC FIXTURE"
@@ -55,16 +55,18 @@ def test_a_demo_narrative_answer_lists_three_fixture_cards():
     presentation = build(_demo("What are the main risk factors Tesla lists in its latest 10-K?"))
     assert presentation["badge"]["label"] == "NARRATIVE DEMO · SYNTHETIC"
     assert [card["n"] for card in presentation["citations"]] == ["1", "2", "3"]
-    assert presentation["sources_count"] == "3 passages from 3 filings"
+    assert presentation["sources_count"] == "3 passages"
     assert all(card["heading"] == "Tesla, Inc. (TSLA) · SYNTHETIC FIXTURE" for card in presentation["citations"])
     assert all(card["synthetic_note"] for card in presentation["citations"])
 
 
 def test_a_demo_report_keeps_its_cards_and_titles():
-    presentation = build(_demo("Analyze Apple's income statement and create an analyst report"))
+    result = _demo("Analyze Apple's income statement and create an analyst report")
+    presentation = build(result)
     assert presentation["badge"] == {"label": "STATEMENT ANALYSIS", "tone": "analysis"}
     assert presentation["sources_hide_facts"] is False
-    assert [card["n"] for card in presentation["citations"]] == ["F1", "F2", "F3", "F5", "D1", "D2", "D3"]
+    # The full sample books replaced the seven incomplete placeholder cards.
+    assert {card["n"] for card in presentation["citations"]} == {str(citation["n"]) for citation in result["citations"]}
     report = presentation["report"]
     assert report["headline_title"] == "Headline · Q2 2026 vs Q2 2025"
     assert list(report["chart_titles"]) == ["income", "margins"]
@@ -124,7 +126,7 @@ def test_a_real_report_hides_fact_cells_from_the_cards():
     assert presentation["trust_line"] == "Statement analysis of Apple Inc. · 2 facts from 2 filings, every figure checked"
     assert presentation["sources_hide_facts"] is True
     assert [card["n"] for card in presentation["citations"]] == ["D171"]
-    assert presentation["sources_count"] == "1 passage from 1 filing"
+    assert presentation["sources_count"] == "1 calculation"
     assert presentation["report"]["facts_summary"] == "Facts used · 2 statement cells from 2 filings"
     assert presentation["report"]["headline_title"] == "Headline · Q3 2026 vs Q3 2025"
     assert presentation["report"]["show_notes"] is True

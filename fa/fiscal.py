@@ -1,4 +1,4 @@
-"""Fiscal calendars: which fiscal quarter or year a period end belongs to.
+"""Calendar geometry for a nominal fiscal year-end month.
 
 Companies label periods by their own fiscal calendar. Apple's "third quarter
 of 2025" ended June 28, 2025 (the SEC frames it CY2025Q2); Microsoft's fiscal
@@ -6,11 +6,13 @@ of 2025" ended June 28, 2025 (the SEC frames it CY2025Q2); Microsoft's fiscal
 Reading "Q3 2025" as a calendar quarter answers the wrong period for every
 filer whose year does not end in December.
 
-Convention used throughout, matching how filers label their own reports: a
-fiscal year is named for the calendar year in which it ends, and quarter n
-ends (4 - n) quarters before the year end. 52/53-week calendars end within a
-few weeks of a month end, so a period ending on the first days of a month is
-read as belonging to the previous month.
+These mathematical helpers use a year-ending convention, which is NOT proof
+of the issuer's fiscal-year name. For example, lululemon's fiscal 2025 ended
+in February 2026, whereas NVIDIA calls its January 2026 year-end fiscal 2026.
+Use ``fa.fiscal_identity`` for source-backed live names and explicit fiscal
+period selection. Geometry remains useful for legacy/synthetic fixtures and
+nominal calendar calculations. The unchanged 52/53-week slack treats early
+month ends as belonging to the previous month.
 """
 from __future__ import annotations
 
@@ -47,7 +49,7 @@ def nominal_year_month(period_end: date) -> tuple[int, int]:
 
 
 def fiscal_label(period_end: date, year_end_month: int) -> tuple[int, int]:
-    """(fiscal year, fiscal quarter) of the period ending on period_end."""
+    """Year-ending convention (year, quarter), not a proven issuer FY label."""
     year, month = nominal_year_month(period_end)
     fiscal_year = year if month <= year_end_month else year + 1
     months_into_year = (month - year_end_month - 1) % 12

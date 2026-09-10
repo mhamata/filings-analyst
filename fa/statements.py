@@ -49,7 +49,7 @@ from typing import Any
 
 import psycopg
 
-from fa import fiscal
+from fa import fiscal, fiscal_identity, earnings
 from fa.facts import METRICS, derive_q4, pick_canonical
 
 STATEMENTS = ("income", "balance", "cash_flow")
@@ -92,6 +92,16 @@ class LineItem:
     # a "liability_change" is filed as the increase in the liability (cash
     # effect is itself). Empty for lines outside the reconciliation.
     bridge: str = ""
+
+
+# These income lines identify financial activity whose costs may be reported
+# outside the ordinary cost-of-revenue subtotal. An absent GrossProfit tag
+# cannot safely be reconstructed across those scopes from only two amounts.
+GROSS_PROFIT_SCOPE_LINES = ("net_interest_income", "noninterest_expense", "provision_for_credit_losses")
+GROSS_PROFIT_SCOPE_REASON = (
+    "A comparable gross-profit subtotal is not established: financial activity is reported "
+    "separately from the available revenue and cost lines."
+)
 
 
 def _item(key, statement, label, concepts, *, kind="duration", unit="USD",
@@ -450,7 +460,7 @@ def period_key(kind: str, end: date) -> str:
 
 
 def period_label(kind: str, end: date, year_end_month: int) -> str:
-    """The filer's own label: "Q3 2026" for a quarter, "FY2025" for a year."""
+    """Legacy/synthetic year-ending label; live names require fiscal identity."""
     fiscal_year, quarter = fiscal.fiscal_label(end, year_end_month)
     return f"FY{fiscal_year}" if kind == "annual" else f"Q{quarter} {fiscal_year}"
 
@@ -486,8 +496,11 @@ def _rows_for(item: LineItem, rows: list[dict]) -> dict[str, list[dict]]:
     return buckets
 
 
-def _difference(longer: dict, shorter: dict) -> dict:
+def _difference(longer: dict, shorter: dict) -> dict | None:
     """The quarter between two nested year-to-date rows, as a derived row."""
+    if earnings.is_earnings(longer) or earnings.is_earnings(shorter):
+        if not earnings.compatible_earnings([longer, shorter]):
+            return None
     return {"concept": longer["concept"], "val": longer["val"] - shorter["val"],
             "start_date": shorter["end_date"] + timedelta(days=1),
             "end_date": longer["end_date"], "frame": None,
@@ -516,14 +529,21 @@ def derive_ytd_quarters(quarters: list[dict], halves: list[dict],
                       and q["end_date"] < half["end_date"]), None)
         if first is None or half["end_date"] in known_ends:
             continue
-        out.append(_difference(half, first))
+        quarter = _difference(half, first)
+        # Valid aggregate buckets do not guarantee a valid residual quarter.
+        if quarter is None or _bucket(quarter) != "quarter":
+            continue
+        out.append(quarter)
         known_ends.add(half["end_date"])
     for nine in nines:
         half = next((h for h in halves if h.get("start_date") == nine["start_date"]
                      and h["end_date"] < nine["end_date"]), None)
         if half is None or nine["end_date"] in known_ends:
             continue
-        out.append(_difference(nine, half))
+        quarter = _difference(nine, half)
+        if quarter is None or _bucket(quarter) != "quarter":
+            continue
+        out.append(quarter)
         known_ends.add(nine["end_date"])
     out.sort(key=lambda row: row["end_date"], reverse=True)
     return out
@@ -532,10 +552,23 @@ def derive_ytd_quarters(quarters: list[dict], halves: list[dict],
 def canonical_series(item: LineItem, rows: list[dict]) -> dict[str, list[dict]]:
     """Canonical rows per bucket, newest first, with the quarters a filer
     never reports as quarters derived from year-to-date and annual rows."""
+    if item.key == 'net_income' and len(item.concepts) > 1:
+        # Derive each reported attribution independently before preserving the
+        # established alias preference for directly filed or valid derived levels.
+        from dataclasses import replace
+        variants = [canonical_series(replace(item, concepts=(name,)), rows) for name in item.concepts]
+        return {period: pick_canonical([row for series in variants for row in series[period]], list(item.concepts))
+                for period in ('quarter', 'annual')}
     buckets = _rows_for(item, rows)
     concepts = list(item.concepts)
     if item.kind == "instant":
         return {"quarter": pick_canonical(buckets["instant"], concepts), "annual": []}
+    # EPS and weighted-average shares are not additive across periods. The
+    # former blanket subtraction produced negative Q4 share counts and EPS
+    # with the wrong denominator. Keep only directly filed values for them.
+    if item.unit != "USD":
+        return {"quarter": pick_canonical(buckets["quarter"], concepts),
+                "annual": pick_canonical(buckets["annual"], concepts)}
     quarters = derive_ytd_quarters(
         pick_canonical(buckets["quarter"], concepts),
         pick_canonical(buckets["half"], concepts),
@@ -544,6 +577,12 @@ def canonical_series(item: LineItem, rows: list[dict]) -> dict[str, list[dict]]:
     known_ends = {row["end_date"] for row in quarters}
     for annual in annuals:
         q4 = derive_q4(annual, quarters)
+        if q4 is None and item.key == 'net_income':
+            nine = next((row for row in pick_canonical(buckets['nine'], concepts)
+                         if row['start_date'] == annual['start_date'] and row['end_date'] < annual['end_date']), None)
+            residual = _difference(annual, nine) if nine is not None else None
+            if residual is not None and _bucket(residual) == 'quarter':
+                q4 = residual
         if q4 and q4["end_date"] not in known_ends:
             quarters.append(q4)
             known_ends.add(q4["end_date"])
@@ -558,12 +597,19 @@ def infer_year_end_month(annual_rows: list[dict], fallback: int = 12) -> int:
 
 
 def spine_periods(series: dict[str, list[dict]], kind: str, horizon: Horizon,
-                  year_end_month: int) -> list[dict]:
+                  year_end_month: int, fiscal_identities: dict | None = None) -> list[dict]:
     """The statement's columns: last N quarter ends, then last M year ends,
     each oldest to newest. For instant lines the year ends are the quarter
     ends that close a fiscal year."""
     quarter_rows = series["quarter"][:horizon.quarters]
-    if kind == "instant":
+    if kind == "instant" and fiscal_identities is not None:
+        # An instant has no annual duration. Only a proven annual filing end
+        # promotes it to the annual spine; today's calendar cannot name history.
+        annual_rows = [row for row in series["quarter"]
+                       if fiscal_identities.get(row["end_date"].isoformat(), {}).get(
+                           "period_kind") == "annual"][:horizon.years]
+    elif kind == "instant":
+        # Preserve the explicit legacy/synthetic fixture convention.
         annual_rows = [row for row in series["quarter"]
                        if fiscal.fiscal_label(row["end_date"], year_end_month)[1] == 4
                        ][:horizon.years]
@@ -577,13 +623,21 @@ def spine_periods(series: dict[str, list[dict]], kind: str, horizon: Horizon,
                 "kind": period_kind,
                 "end": row["end_date"].isoformat(),
                 "start": row["start_date"].isoformat() if row.get("start_date") else None,
-                "label": period_label(period_kind, row["end_date"], year_end_month),
+                "label": (period_label(period_kind, row["end_date"], year_end_month)
+                          if fiscal_identities is None else fiscal_identity.label(
+                              period_kind, row["end_date"], fiscal_identities)),
             })
+            identity = (fiscal_identities or {}).get(row["end_date"].isoformat())
+            if identity and (period_kind == "quarter" or identity["period_kind"] == "annual"):
+                periods[-1]["fiscal_identity"] = identity
     return periods
 
 
-def _cell(row: dict, unit: str) -> dict:
+def _cell(row: dict, unit: str) -> dict | None:
+    if row.get('derived') and earnings.is_earnings(row) and earnings.source_earnings_scope(row) not in earnings.KNOWN:
+        return None
     return {
+        **earnings.earnings_metadata(row),
         "value": float(row["val"]),
         "unit": unit,
         "concept": row.get("concept"),
@@ -621,7 +675,9 @@ def fill_line(item: LineItem, series: dict[str, list[dict]], periods: list[dict]
     return {"key": item.key, "label": item.label, "unit": item.unit,
             "kind": item.kind, "flow": item.flow,
             "tagged": any(cell is not None for cell in cells.values()),
-            "cells": cells}
+            "cells": cells,
+            **({'missing_reasons': {period['key']: 'No directly filed or same-attribution earnings derivation is available for this period.'
+                                   for period in periods if cells[period['key']] is None}} if item.key == 'net_income' else {})}
 
 
 def restatements(item: LineItem, rows: list[dict], periods: list[dict],
@@ -693,8 +749,10 @@ def quality_flags(statement: str, lines: list[dict], periods: list[dict],
 
 
 def build_from_rows(rows: list[dict], statement: str, horizon: Horizon = Horizon(),
-                    *, cik: int | None = None, year_end_month: int | None = None) -> dict:
-    """Build one statement from raw fact rows (pure; the fixture tests use it)."""
+                    *, cik: int | None = None, year_end_month: int | None = None,
+                    fiscal_identities: dict | None = None) -> dict:
+    """Build a statement without I/O. None retains legacy/synthetic labels;
+    an explicit identity map (including empty) requires proven live names."""
     items = items_for(statement)
     spine = next(item for item in items if item.spine)
     spine_series = canonical_series(spine, rows)
@@ -702,7 +760,8 @@ def build_from_rows(rows: list[dict], statement: str, horizon: Horizon = Horizon
         income_spine = canonical_series(line_item("revenue"), rows)
         year_end_month = infer_year_end_month(
             income_spine["annual"] or spine_series["annual"])
-    periods = spine_periods(spine_series, spine.kind, horizon, year_end_month)
+    periods = spine_periods(spine_series, spine.kind, horizon, year_end_month,
+                           fiscal_identities)
     lines = []
     for item in items:
         series = spine_series if item is spine else canonical_series(item, rows)
@@ -712,6 +771,7 @@ def build_from_rows(rows: list[dict], statement: str, horizon: Horizon = Horizon
         "label": STATEMENT_LABELS[statement],
         "cik": cik,
         "year_end_month": year_end_month,
+        "fiscal_identities": fiscal_identities,
         "periods": periods,
         "lines": lines,
         "flags": quality_flags(statement, lines, periods, items, rows),
@@ -771,14 +831,16 @@ def fetch_rows(conn: psycopg.Connection, cik: int, concepts: list[str],
 def build_statements(conn: psycopg.Connection, cik: int, statements: list[str],
                      horizon: Horizon = Horizon(), *, year_end_month: int | None = None,
                      end_before: date | None = None) -> dict[str, dict]:
-    """Build the requested statements with one facts query."""
+    """Build statements with one values query and one bounded identity query."""
     wanted = statements_for(statements)
     concepts = sorted({concept for item in LINE_ITEMS
                        if item.statement in wanted or item.key == "revenue"
                        for concept in item.concepts})
     rows = fetch_rows(conn, cik, concepts, end_before=end_before)
+    identities = fiscal_identity.load_identities(conn, cik, end_before=end_before)
     return {statement: build_from_rows(rows, statement, horizon, cik=cik,
-                                       year_end_month=year_end_month)
+                                       year_end_month=year_end_month,
+                                       fiscal_identities=identities)
             for statement in wanted}
 
 

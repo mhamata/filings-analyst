@@ -5,9 +5,16 @@ the event shapes reach the generated types even though the route returns
 """
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from fa.filing_scope import FilingScope, FilingScopeOut
+from api.statement_coverage_schemas import StatementCoverage, validate_coverage_owner
+from fa.statement_coverage import exact_date
+from api.earnings_schemas import HeadlineComparison, validate_headline_owner
+from fa import earnings
+from fa.facts import METRICS as SOURCE_METRIC_CONCEPTS
 
 # The pipeline's own cap (``settings.question_max_chars``) defaults to the
 # same figure; the request model rejects longer questions before any work.
@@ -38,6 +45,28 @@ class ReadinessOut(BaseModel):
     details: dict[str, Any] = Field(default_factory=dict)
 
 
+class IngestionPolicyOut(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    policy_id: str = Field(pattern=r"^[a-f0-9]{64}$", min_length=64, max_length=64)
+    lookback_years: Literal[5] = 5
+    since_date: str
+    supported_forms: list[str]
+    earnings_8k_only: Literal[True] = True
+    requires_user_key: Literal[True] = True
+    embedding_model: str
+    max_input_tokens: int = Field(gt=0)
+    max_usd: str
+    input_usd_per_million: str
+    filing_limit: int | None = None
+    scope: Literal["embedding_input_only"] = "embedding_input_only"
+    sdk_retries: Literal[0] = 0
+
+
+class IngestRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    policy_id: str = Field(min_length=64, max_length=64, pattern=r"^[a-f0-9]{64}$")
+
+
 class RuntimeOut(BaseModel):
     mode: str
     requested_mode: str
@@ -49,8 +78,11 @@ class RuntimeOut(BaseModel):
     require_user_key: bool
     question_limit: int
     can_ingest: bool
+    ingest_unavailable_reason: str | None = None
+    ingestion_policy: IngestionPolicyOut | None = None
     web_enrich_default: bool
     watcher_enabled: bool
+    filing_scope_supported: bool = Field(default=False, description="True only when this server enforces validated exact filing scope throughout the answer pipeline.")
 
 
 class CoverageOut(BaseModel):
@@ -71,6 +103,7 @@ class CompanyOut(BaseModel):
     placeholder: str
     example_note: str | None
     can_ingest: bool
+    ingest_unavailable_reason: str | None = None
     is_synthetic: bool
     error: str | None = None
 
@@ -78,21 +111,65 @@ class CompanyOut(BaseModel):
 class OverviewOut(BaseModel):
     """The headline XBRL dashboard; extra keys carry metric provenance."""
     model_config = ConfigDict(extra="allow")
+    statement_coverage: StatementCoverage | None = None
+    metric_comparisons: dict[Literal['revenue', 'net_income', 'eps'], HeadlineComparison] | None = None
 
     ticker: str
+    cik: int | None = None
     name: str
     source: str
     is_synthetic: bool
     period: str = ""
     filed_date: str | None = None
-    revenue_b: float = 0.0
-    revenue_yoy: float = 0.0
-    net_income_b: float = 0.0
-    net_income_yoy: float = 0.0
-    eps: float = 0.0
-    eps_yoy: float = 0.0
+    revenue_b: float | None = None
+    revenue_yoy: float | None = None
+    net_income_b: float | None = None
+    net_income_yoy: float | None = None
+    eps: float | None = None
+    eps_yoy: float | None = None
     gross_margin: float | None = None
-    gross_margin_pp: float = 0.0
+    gross_margin_pp: float | None = None
+    metric_unavailable_reasons: dict[str, str] = Field(default_factory=dict)
+
+    @model_validator(mode='after')
+    def coverage_retains_headline_owner(self):
+        provenance = (self.model_extra or {}).get('metric_provenance')
+        sources = provenance if isinstance(provenance, dict) else {}
+        primary = sources.get('revenue') or next((source for source in sources.values() if isinstance(source, dict) and source), None)
+        end = exact_date(primary.get('period_end')) if isinstance(primary, dict) else None
+        validate_coverage_owner(self.statement_coverage, self.ticker, self.cik, scopes={'headline'},
+                                period_ends={'headline': end})
+        return self
+
+    @model_validator(mode='after')
+    def comparisons_retain_headline_values_and_owner(self):
+        if self.metric_comparisons is None:
+            return self
+        sources = (self.model_extra or {}).get('metric_provenance') or {}
+        for key, comparison in self.metric_comparisons.items():
+            metric = 'eps_diluted' if key == 'eps' else key
+            native_unit = 'USD/shares' if key == 'eps' else 'USD'
+            scalar = getattr(self, key if key == 'eps' else f'{key}_b')
+            expected = None if comparison.current is None else comparison.current.value / (1 if key == 'eps' else 1e9)
+            if scalar != expected or getattr(self, f'{key}_yoy') != comparison.change_ratio:
+                raise ValueError('Headline scalars must match their exact current and comparative observations.')
+            for observation in (comparison.current, comparison.prior):
+                if observation is not None and observation.unit != native_unit:
+                    raise ValueError('Headline amounts must retain the metric’s canonical native unit.')
+                if observation is not None and observation.source is not None:
+                    if observation.source.get('metric') != metric:
+                        raise ValueError('Headline evidence must retain its metric identity.')
+                    validate_headline_owner(observation.source, self.cik)
+                    # Unknown observations remain inspectable when no comparison
+                    # is claimed. Comparable amounts must resolve entirely to
+                    # this metric's existing source concepts, not just its name.
+                    if comparison.change_kind != 'unavailable' and any(
+                        earnings.concept(node) not in SOURCE_METRIC_CONCEPTS[metric]
+                        for node in observation.source['sources'] + observation.source['derivations']):
+                        raise ValueError('Comparable headline inputs must belong to the underlying metric concepts.')
+            if comparison.current is not None and comparison.current.source != sources.get(key):
+                raise ValueError('Headline comparison evidence must match the current headline evidence.')
+        return self
 
 
 class MetricPoint(BaseModel):
@@ -125,6 +202,8 @@ class QuoteOut(BaseModel):
     currency: str
     live: bool
     is_synthetic: bool
+    observed_at: datetime | None = None
+    retrieved_at: datetime | None = None
 
 
 class HistoryOut(BaseModel):
@@ -132,6 +211,33 @@ class HistoryOut(BaseModel):
     range: str
     points: list[dict[str, Any]]
     is_synthetic: bool
+
+
+class MarketRangeOut(BaseModel):
+    label: str
+    low: float
+    high: float
+    value: float
+    currency: str
+
+
+class EarningsEstimateOut(BaseModel):
+    date: str
+    date_end: str | None = None
+    note: str
+
+
+class VolumeContextOut(BaseModel):
+    average: float | None = None
+    current: float | None = None
+    relative: float | None = None
+    session_date: str | None = None
+    from_date: str | None = None
+    to_date: str | None = None
+    sessions: int = 0
+    history_retrieved_at: datetime | None = None
+    history_source_url: str | None = None
+    note: str
 
 
 class StatsOut(BaseModel):
@@ -142,6 +248,13 @@ class StatsOut(BaseModel):
     exchange: str | None = None
     profile: dict[str, Any] = Field(default_factory=dict)
     is_synthetic: bool
+    retrieved_at: datetime | None = None
+    quote_observed_at: datetime | None = None
+    currency: str | None = None
+    source_url: str | None = None
+    earnings_estimate: EarningsEstimateOut | None = None
+    ranges: list[MarketRangeOut] = Field(default_factory=list)
+    volume_context: VolumeContextOut | None = None
 
 
 # ------------------------------------------------------------ answers, in --
@@ -164,6 +277,7 @@ class AnswerRequest(BaseModel):
     enrich: bool | None = Field(default=None, description="Web background on or off; null means "
                                                           "the deployment default.")
     web_tiers: Literal["all", "press", "official"] = "all"
+    filing_scope: FilingScope | None = Field(default=None, description="Optional exact filing scope. One company's one or two indexed filings; primary documents and exhibits are included. No latest filing substitution or web background.")
     charge: bool = Field(default=True, description="False for a retry or a console switch, which "
                                                    "do not count against the session quota.")
 
@@ -180,6 +294,14 @@ class AnswerRequest(BaseModel):
         if isinstance(value, str):
             return value.upper() or None
         return value
+
+    @model_validator(mode="after")
+    def _match_filing_company(self):
+        if self.filing_scope:
+            if self.context_ticker and self.context_ticker != self.filing_scope.ticker:
+                raise ValueError("The filing scope must match the question's company.")
+            self.context_ticker = self.filing_scope.ticker
+        return self
 
 
 class RatingIn(BaseModel):
@@ -405,6 +527,7 @@ class AnswerResult(BaseModel):
     questions_asked: int = 0
     question_limit: int = 0
     presentation: Presentation | None = None
+    filing_scope: FilingScopeOut | None = None
 
 
 # -------------------------------------------------------- stream frames --
@@ -468,6 +591,14 @@ class IngestResult(BaseModel):
     readiness: dict[str, Any] = Field(default_factory=dict)
     attempts: list[IngestAttempt] = Field(default_factory=list)
     label: str = ""
+    embedding_budget: dict[str, Any] | None = None
+    stopped_reason: Literal["embedding_budget", "provider_quota", "provider_access", "filing_limit"] | None = None
+    remaining_filings: int = 0
+    since_date: str | None = None
+    scoped_filings: int = 0
+    indexed_filings: int = 0
+    scope_gaps: int = 0
+    protected_filings: int = 0
 
 
 class IngestStatusEvent(BaseModel):

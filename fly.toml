@@ -18,11 +18,22 @@ kill_timeout = 120
 
 [env]
   APP_MODE = "live"
+  CACHE_DIR = "/data/edgar"
   # Shared-deployment posture: every chat and ingest click runs on the
   # visitor's own OpenAI key; the operator key secret funds only the watcher.
   REQUIRE_USER_KEY = "1"
   ALLOW_PUBLIC_INGEST = "1"
-  WATCHER_ENABLED = "1"
+  # Existing-corpus demo transfer does not authorize expanded automatic ingestion.
+  WATCHER_ENABLED = "0"
+  # A visitor reviews this ceiling before explicitly starting a five-year
+  # company import with their own key. No generation runs as part of indexing.
+  INGEST_MAX_INPUT_TOKENS = "50000000"
+  INGEST_MAX_USD = "1.00"
+  INGEST_EMBEDDING_USD_PER_MILLION = "0.02"
+  INGEST_EMBEDDING_MODEL = "text-embedding-3-small"
+  PUBLIC_INGEST_FILING_LIMIT = "0"
+  # Clear only after the existing-corpus copy and reconciliation finish.
+  CORPUS_TRANSFER_ACTIVE = "1"
   WEB_ENRICH = "1"
   # API process limits. Detached workers (answers and public ingestions that
   # outlive their request) get their own thread budget so a burst never
@@ -73,11 +84,15 @@ kill_timeout = 120
     method = "GET"
     path = "/api/health/live"
 
-# Zero-downtime releases: the new machine must pass its health check before
-# traffic moves and the old one stops. Without this every deploy took the
-# single app machine down for its restart and dropped every open session.
+# The verified SEC corpus lives on a persistent volume. Rolling releases keep
+# that volume attached; blue-green replacements cannot share its writable disk.
 [deploy]
-  strategy = "bluegreen"
+  strategy = "rolling"
+
+[[mounts]]
+  source = "edgar_sources"
+  destination = "/data"
+  processes = ["app"]
 
 # The Streamlit UI idled near 450 MB with LangChain, pandas and Altair loaded
 # and grew with each open session; 1 GB left too little headroom before the

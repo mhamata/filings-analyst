@@ -6,6 +6,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import type { WebTiers } from "../api/answers";
+import { preferenceFields, preferenceStorage } from "../lib/preferenceStorage";
 
 const KEY_STORAGE = "fa-key";
 
@@ -64,6 +65,17 @@ export function webEnabledOf(state: Pick<SettingsState, "webEnabled" | "webDefau
 }
 
 const remembered = readRememberedKey();
+type WebPreferences = Pick<SettingsState, "webEnabled" | "webTiers">;
+const webStorage = preferenceStorage<WebPreferences>("fa-settings-v1", { webEnabled: null, webTiers: "all" },
+  (value): value is Partial<WebPreferences> => preferenceFields(value, {
+    webEnabled: (entry) => entry === null || typeof entry === "boolean",
+    webTiers: (entry) => typeof entry === "string" && ["all", "press", "official"].includes(entry),
+  }));
+
+/** Explicit reset intent includes only the two persisted web preferences. */
+export function saveDefaultWebPreferences(): void {
+  webStorage.saveExplicit({ webEnabled: null, webTiers: "all" });
+}
 
 export const useSettingsStore = create<SettingsState>()(
   persist(
@@ -93,6 +105,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: "fa-settings-v1",
+      storage: webStorage,
       // The key is deliberately absent: only preferences reach localStorage.
       partialize: (state) => ({ webEnabled: state.webEnabled, webTiers: state.webTiers }),
     },

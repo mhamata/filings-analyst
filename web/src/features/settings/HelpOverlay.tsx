@@ -7,6 +7,8 @@ import { useDialogFocus } from "./useDialogFocus";
 const ROWS: [React.ReactNode, string][] = [
   [<><span className="kbd">/</span> or <span className="kbd">⌘K</span></>, "Focus the command bar"],
   [<span className="kbd">Enter</span>, "Open the highlighted company, or ask the typed question"],
+  [<span className="kbd">&gt;</span>, "Type > in the command bar to find tools and actions"],
+  [<span className="kbd">1–9</span>, "Open a workbench tab in its displayed order"],
   [<><span className="kbd">[</span> <span className="kbd">]</span></>, "Step through the sources of the latest answer"],
   [<span className="kbd">E</span>, "Show or hide the evidence pane"],
   [<><span className="kbd">Shift</span> <span className="kbd">N</span></>, "New conversation"],
@@ -17,7 +19,7 @@ const ROWS: [React.ReactNode, string][] = [
 
 export function HelpOverlay({ open, onClose }: { open: boolean; onClose: () => void }) {
   const root = useRef<HTMLDivElement>(null);
-  useDialogFocus(open, root);
+  useDialogFocus(open, root, onClose);
   if (!open) return null;
   return (
     <div className="overlay" onClick={onClose}>

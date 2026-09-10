@@ -1,0 +1,28 @@
+.calendar-research-action, .calendar-preparation-section { margin-top: 1rem; }
+.calendar-research-action { padding: .75rem; border: 1px solid var(--border); border-radius: 8px; }
+.calendar-research-action summary, .calendar-preparation summary { cursor: pointer; line-height: 1.5; }
+.calendar-research-action label, .calendar-preparation label { display: flex; flex-direction: column; gap: .4rem; margin: .75rem 0; }
+.calendar-research-action input, .calendar-research-action select, .calendar-research-action textarea,
+.calendar-preparation select, .calendar-preparation textarea { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; padding: .65rem; color: var(--text); background: var(--raised); border: 1px solid var(--border); border-radius: 6px; font: inherit; }
+.calendar-research-action button, .calendar-preparation button { min-height: 44px; white-space: normal; }
+.calendar-research-action p, .calendar-preparation p, .calendar-preparation dd, .calendar-preparation summary { overflow-wrap: anywhere; }
+.calendar-preparation { border: 1px solid var(--border); border-radius: 8px; padding: 1rem; margin: 1rem 0; min-width: 0; }
+.calendar-preparation h5 { margin: .75rem 0; font-size: .95rem; }
+.calendar-question { padding: 1rem; margin: 1rem 0; border-left: 3px solid var(--border); background: var(--panel-soft); }
+.calendar-selected-preparation { padding: .65rem; margin: .75rem 0; border-left: 3px solid var(--border); background: var(--panel-soft); }
+.calendar-question h6 { font-size: .9rem; margin: 0 0 .75rem; }
+.calendar-question fieldset { margin: .75rem 0; border: 1px solid var(--border); min-width: 0; }
+.calendar-question fieldset label { flex-direction: row; align-items: flex-start; line-height: 1.6; }
+.calendar-question input[type=checkbox] { flex: 0 0 auto; margin-top: .3rem; min-height: 20px; min-width: 20px; }
+.calendar-question-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.calendar-question-text p { margin-top: .3rem; }
+.calendar-preparation details { margin: .75rem 0; }
+.calendar-preparation pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 28rem; overflow: auto; font-size: .78rem; }
+.calendar-retained-source dl { display: grid; gap: .5rem; }
+.calendar-retained-source dd { margin: .15rem 0; }
+.calendar-retained-source dt { font-weight: 600; }
+.calendar-retained-source blockquote { margin: 1rem 0; padding-left: .75rem; border-left: 2px solid var(--border); white-space: pre-wrap; }
+@media (max-width: 600px) {
+  .calendar-preparation, .calendar-question { padding: .65rem; }
+  .calendar-research-action button, .calendar-preparation button { width: 100%; margin: .3rem 0; }
+}

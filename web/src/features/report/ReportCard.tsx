@@ -12,6 +12,8 @@ import { HeadlineTable } from "./HeadlineTable";
 import { PeerTable } from "./PeerTable";
 import { ReportCharts } from "./ReportCharts";
 import { ReportNotes } from "./ReportNotes";
+import { earningsCitationResolver } from "../financials/earningsMeaning";
+import { printReferences } from "../chat/printReferences";
 
 export interface ReportCardProps {
   report: Report;
@@ -41,7 +43,8 @@ export function ReportCard({ report, presentation, answerId, answer, synthetic }
   // The peer table replaces extracted tables, which replace the headline table.
   let table: React.ReactNode = null;
   if (peerRows.length && companies.length && words.peer_title) {
-    table = <PeerTable rows={peerRows} companies={companies} title={words.peer_title} answerId={answerId} canOpen={canOpen} />;
+    const resolve = earningsCitationResolver(printReferences(result?.citations ?? [], report).map((entry) => entry.citation));
+    table = <PeerTable rows={peerRows} companies={companies} title={words.peer_title} answerId={answerId} canOpen={canOpen} resolve={resolve} />;
   } else if (tables.length && words.table_titles.length) {
     table = <ExtractedTables tables={tables} titles={words.table_titles} />;
   } else if (headlineRows.length && words.headline_title) {

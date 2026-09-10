@@ -20,12 +20,17 @@ the trickiest behavior in the pipeline is unit-testable without a database.
 from __future__ import annotations
 
 from datetime import date, timedelta
+from decimal import Decimal
+import hashlib
+import json
+import math
 from typing import Any
 
 import psycopg
 
 from fa.edgar_client import EdgarClient
 from fa.operations import advance_corpus_version
+from fa import earnings
 
 # Metric name users ask for -> ordered XBRL concept aliases (first match wins).
 METRICS: dict[str, list[str]] = {
@@ -154,6 +159,91 @@ def pick_canonical(rows: list[dict], concepts: list[str] | None = None) -> list[
     return canonical
 
 
+def source_snapshot(row: dict, unit: str | None = None, *, _path: set[int] | None = None,
+                    _budget: list[int] | None = None, _depth: int = 0) -> dict:
+    """Keep a bounded, JSON-ready source tree without turning derived rows into filings.
+
+    Values retain their original numeric precision. Source identity is computed
+    separately from display floats, so distinct Decimal facts never coalesce.
+    """
+    path, budget = _path if _path is not None else set(), _budget if _budget is not None else [256]
+    if not isinstance(row, dict) or id(row) in path or _depth > 16 or budget[0] <= 0:
+        raise ValueError("The calculation source graph is cyclic or exceeds its bound.")
+    budget[0] -= 1
+    value = row.get("val") if "val" in row else row.get("value")
+    if (isinstance(value, bool) or not isinstance(value, (int, float, Decimal))
+            or not (value.is_finite() if isinstance(value, Decimal) else math.isfinite(value))):
+        raise ValueError("A calculation source value is missing or nonfinite.")
+    source_unit = row.get("unit") or unit
+    if unit and source_unit != unit:
+        raise ValueError("Calculation source units do not match.")
+    def iso(value):
+        return value.isoformat() if hasattr(value, "isoformat") else str(value or "")
+    snapshot = {"concept": row.get("concept"), "value": value,
+                "start": iso(row.get("start_date") or row.get("start")),
+                "end": iso(row.get("end_date") or row.get("end")),
+                "form": row.get("form"), "filed": iso(row.get("filed")),
+                "accession": row.get("accession"), "primary_doc": row.get("primary_doc"),
+                "unit": source_unit, "derived": bool(row.get("derived"))}
+    children = row.get("derivation_sources")
+    if snapshot["derived"]:
+        if not isinstance(children, list) or len(children) < 2:
+            raise ValueError("A derived source is missing its calculation inputs.")
+        path.add(id(row))
+        try:
+            snapshot["derived_from"] = row.get("derived_from") or "annual"
+            if snapshot["derived_from"] not in ("annual", "year_to_date"):
+                raise ValueError("The calculation source operation is unsupported.")
+            snapshot["derivation_sources"] = [source_snapshot(child, source_unit, _path=path,
+                _budget=budget, _depth=_depth + 1) for child in children]
+        finally:
+            path.remove(id(row))
+        values = [Decimal(str(child["value"])) for child in snapshot["derivation_sources"]]
+        expected = values[0] - sum(values[1:])
+        actual = Decimal(str(value))
+        if abs(expected - actual) > max(Decimal("0.000001"), abs(actual) * Decimal("0.000000001")):
+            raise ValueError("A derived source cannot be recomputed from its inputs.")
+    elif children:
+        raise ValueError("A filed source cannot contain calculation inputs.")
+    metadata = earnings.earnings_metadata(snapshot)
+    if snapshot['derived'] and metadata.get('earnings_scope') in ('unknown', 'mixed'):
+        raise ValueError('A derived earnings amount requires the same known attribution on every original input.')
+    snapshot.update(metadata)
+    return snapshot
+
+
+def source_fingerprint(snapshot: dict) -> str:
+    """Identity for an already validated snapshot, including its full derivation."""
+    exact = format(Decimal(str(snapshot["value"])), "f")
+    if "." in exact:
+        exact = exact.rstrip("0").rstrip(".")
+    identity = {key: snapshot.get(key) for key in
+                ("concept", "unit", "start", "end", "form", "filed", "accession", "primary_doc", "derived", "derived_from")}
+    identity["value"] = exact
+    identity["inputs"] = [source_fingerprint(child) for child in snapshot.get("derivation_sources", [])]
+    return hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def validate_filed_source_identity(snapshot: dict) -> None:
+    """Validate a normalized live graph without imposing filings on demo rows."""
+    end = date.fromisoformat(snapshot["end"])
+    start = date.fromisoformat(snapshot["start"]) if snapshot["start"] else None
+    if start and start > end:
+        raise ValueError("A source period ends before it begins.")
+    if any(not isinstance(snapshot.get(key), str) or not snapshot[key].strip() for key in ("concept", "unit")):
+        raise ValueError("A filed source must identify its concept and unit.")
+    if snapshot["derived"]:
+        for child in snapshot["derivation_sources"]:
+            validate_filed_source_identity(child)
+        return
+    if any(not isinstance(snapshot.get(key), str) or not snapshot[key].strip() for key in ("accession", "form")):
+        raise ValueError("A filed source must identify its filing.")
+    if snapshot.get("primary_doc") is not None and not isinstance(snapshot["primary_doc"], str):
+        raise ValueError("A source document name is malformed.")
+    if date.fromisoformat(snapshot["filed"]) < end:
+        raise ValueError("A source filing predates its reporting period.")
+
+
 def derive_q4(annual: dict, quarters: list[dict]) -> dict | None:
     """FY total minus the three quarters inside it. None unless exactly three fit."""
     if annual.get("start_date") is None:
@@ -163,23 +253,34 @@ def derive_q4(annual: dict, quarters: list[dict]) -> dict | None:
               and q["end_date"] < annual["end_date"]]
     if len(inside) != 3:
         return None
+    if earnings.is_earnings(annual) and not earnings.compatible_earnings([annual, *inside]):
+        return None
+    inside.sort(key=lambda row: row["end_date"])
+    expected_start = annual["start_date"]
+    low, high = _DURATION_DAYS["quarter"]
+    for quarter in inside:
+        if (quarter["start_date"] != expected_start
+                or not low <= (quarter["end_date"] - quarter["start_date"]).days <= high):
+            # Subtracting overlapping or gapped periods cannot yield Q4.
+            return None
+        expected_start = quarter["end_date"] + timedelta(days=1)
+    if not low <= (annual["end_date"] - expected_start).days <= high:
+        return None
     value = annual["val"] - sum(q["val"] for q in inside)
-    q4_start = max(q["end_date"] for q in inside) + timedelta(days=1)
-    source_rows = [annual, *sorted(inside, key=lambda row: row["end_date"])]
+    q4_start = expected_start
+    source_rows = [annual, *inside]
+    # A Q2/Q3 derived from YTD amounts remains a calculation node. Its original
+    # filed leaves must survive when Q4 uses it as an intermediate input.
+    try:
+        sources = [source_snapshot(source, annual.get("unit") or "USD") for source in source_rows]
+    except ValueError:
+        return None
     return {"concept": annual["concept"], "val": value, "start_date": q4_start,
             "end_date": annual["end_date"], "frame": None,
             "form": annual.get("form"), "filed": annual.get("filed"),
             "accession": annual.get("accession"),
             "primary_doc": annual.get("primary_doc"),
-            "derivation_sources": [
-                {"concept": source.get("concept"), "value": source.get("val"),
-                 "start": str(source.get("start_date") or ""),
-                 "end": str(source.get("end_date") or ""),
-                 "form": source.get("form"), "filed": source.get("filed"),
-                 "accession": source.get("accession"),
-                 "primary_doc": source.get("primary_doc")}
-                for source in source_rows
-            ],
+            "derivation_sources": sources,
             "derived": True}
 
 
@@ -217,16 +318,23 @@ def _fetch(conn: psycopg.Connection, cik: int, concepts: list[str], unit: str,
 
 def get_metric(conn: psycopg.Connection, cik: int, metric: str,
                period: str = "quarter", n: int = 1,
-               end_before: date | None = None) -> list[dict]:
+               end_before: date | None = None, *, earnings_scope: str | None = None) -> list[dict]:
     """Up to n most recent canonical values for one metric, newest first."""
     concepts = METRICS[metric]
+    if earnings_scope is not None:
+        if metric != 'net_income' or earnings_scope not in earnings.KNOWN:
+            return []
+        concepts = [name for name in concepts if earnings.SCOPES.get(name) == earnings_scope]
     unit = default_unit(metric)
     effective_period = "instant" if metric in INSTANT_METRICS else period
 
     rows = pick_canonical(
         _fetch(conn, cik, concepts, unit, effective_period, end_before), concepts)
 
-    if effective_period == "quarter" and metric not in INSTANT_METRICS:
+    # Quarter subtraction applies to additive dollar totals. Annual EPS and
+    # weighted-average shares cannot be subtracted into a valid Q4 figure;
+    # preserve their directly reported quarters and leave gaps unavailable.
+    if effective_period == "quarter" and metric not in INSTANT_METRICS and unit == "USD":
         annuals = pick_canonical(
             _fetch(conn, cik, concepts, unit, "annual", end_before), concepts)
         known_ends = {r["end_date"] for r in rows}

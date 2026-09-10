@@ -1,0 +1,77 @@
+/* Calendar uses the workspace's shared dark/paper tokens. All seven days
+   stay visible through a horizontal scroll on compact workbenches. */
+.calendar-view { overflow:auto; padding:20px; }
+.calendar-header { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:16px; }
+.calendar-eyebrow { font:10px "IBM Plex Mono",monospace; letter-spacing:.13em; color:var(--accent); }
+.calendar-header h1 { margin:5px 0 4px; font-size:28px; letter-spacing:-.7px; color:var(--strong); }
+.calendar-header p { margin:0; font-size:12px; color:var(--muted); }
+.calendar-header > .badge { white-space:nowrap; margin-top:4px; }
+.calendar-notice { display:flex; flex-direction:column; gap:4px; border:1px solid var(--chip-border); border-radius:8px; background:var(--chip-bg); padding:11px 13px; margin-bottom:16px; font-size:11.5px; color:var(--text); }
+.calendar-notice strong { font:10px "IBM Plex Mono",monospace; color:var(--accent); letter-spacing:.06em; }
+.calendar-source-status { min-width:0; }
+.calendar-source-status .calendar-feed-status { margin:0; padding:0; border:0; }
+.calendar-source-status summary { cursor:pointer; padding:7px 0; color:var(--text); }
+.calendar-source-status p { margin:8px 0; line-height:1.6; overflow-wrap:anywhere; }
+.calendar-source-status .calendar-source-feed { border-top:1px solid var(--border-soft); margin-top:10px; padding-top:3px; }
+.calendar-source-status .calendar-source-feed strong { color:var(--text); font:inherit; letter-spacing:normal; }
+.calendar-toolbar, .calendar-week-toolbar, .calendar-actions { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+.calendar-toolbar { padding:0 0 14px; border-bottom:1px solid var(--border-soft); }
+.calendar-toolbar label { display:flex; align-items:center; gap:5px; font-size:11px; color:var(--muted); }
+.calendar-toolbar select { background:var(--raised); color:var(--text); border:1px solid var(--border); border-radius:5px; padding:5px; }
+.calendar-toolbar button, .calendar-actions button { min-height:32px; padding:4px 9px; font-size:11px; }
+.calendar-toolbar button[aria-pressed="true"], .calendar-actions button[aria-pressed="true"] { color:var(--accent); border-color:var(--chip-border); background:var(--chip-bg); }
+.calendar-week-toolbar { justify-content:space-between; margin:15px 0 10px; }
+.calendar-week-toolbar h2, .calendar-list-heading h2 { margin:0; font-size:13px; font-weight:600; color:var(--strong); }
+.calendar-week { display:grid; grid-template-columns:repeat(7,minmax(80px,1fr)); gap:5px; overflow-x:auto; padding-bottom:6px; }
+.calendar-day { padding:9px 6px; min-height:96px; border:1px solid var(--border); border-radius:7px; background:var(--side-bg); }
+.calendar-day.reference-day { border-color:var(--accent); }
+.calendar-day > time { display:block; font:10px "IBM Plex Mono",monospace; color:var(--muted); margin-bottom:10px; }
+.calendar-day-event { display:flex; flex-direction:column; gap:3px; text-align:left; padding:5px; width:100%; border-color:var(--chip-border); background:var(--chip-bg); color:var(--accent); font-size:10px; margin-top:5px; overflow-wrap:anywhere; }
+.calendar-day-event span { color:var(--muted); font-size:9px; }
+.calendar-no-events { font-size:10px; color:var(--muted); }
+.calendar-list-heading { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:19px 0 4px; }
+.calendar-list-heading > span { font-size:10px; color:var(--muted); }
+.calendar-event { display:grid; grid-template-columns:105px minmax(0,1fr); gap:14px; padding:16px 0; border-bottom:1px solid var(--border-soft); }
+.calendar-when { display:flex; flex-direction:column; gap:4px; color:var(--muted); font:10px "IBM Plex Mono",monospace; }
+.calendar-when time { color:var(--strong); font-size:11px; }
+.calendar-event-heading { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
+.calendar-event-heading h3 { margin:0; font-size:13px; font-weight:600; color:var(--strong); }
+.calendar-badge { font:9px "IBM Plex Mono",monospace; text-transform:uppercase; padding:3px 6px; border:1px solid var(--border); border-radius:4px; color:var(--muted); }
+.calendar-badge.confirmed, .calendar-badge.reported { color:var(--up); }
+.calendar-badge.expected, .calendar-badge.high { color:var(--accent); border-color:var(--chip-border); background:var(--chip-bg); }
+.calendar-context { font-size:11.5px; line-height:1.6; color:var(--muted); margin:7px 0; }
+.calendar-context strong { color:var(--text); font-weight:500; }
+.calendar-exposure { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:11px; color:var(--muted); margin:9px 0; }
+.calendar-exposure button, .calendar-event-heading button { min-height:30px; }
+.calendar-actions a { font-size:11px; color:var(--accent); }
+.calendar-download-note { flex-basis:100%; color:var(--muted); font-size:11px; }
+.calendar-empty { border:1px dashed var(--border); border-radius:8px; padding:24px; margin:16px 0; color:var(--muted); font-size:12px; text-align:center; }
+.calendar-empty h2 { font-size:15px; color:var(--strong); }
+.calendar-empty p { line-height:1.6; }
+.calendar-footnote { color:var(--muted); font-size:10.5px; line-height:1.6; margin-top:18px; }
+.calendar-feed-status { margin: 12px 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 11px; }
+.calendar-feed-status summary { cursor: pointer; color: var(--text); }
+.calendar-preview .sec-h { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.calendar-preview .sec-h button { font:11px "IBM Plex Sans",sans-serif; text-transform:none; }
+.calendar-preview > p { font-size:10px; margin:7px 0; }
+.calendar-preview-event { display:flex; flex-direction:column; text-align:left; width:100%; gap:3px; margin:5px 0; padding:8px; min-height:44px; }
+.calendar-preview-event strong { font-size:11px; color:var(--text); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.calendar-preview-event span, .calendar-preview-event small { font-size:10px; color:var(--muted); }
+/* Company pages are distinct from week navigation and remain usable before
+   sources load. Long selections wrap without widening the workbench. */
+.calendar-company-pager { min-width:0; padding:12px 0; border-bottom:1px solid var(--border-soft); font-size:11px; color:var(--muted); }
+.calendar-company-coverage { font-size:11px; line-height:1.6; margin:9px 0; }
+.calendar-company-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.calendar-company-controls button, .calendar-company-controls select { min-height:44px; max-width:100%; font-size:11px; }
+.calendar-company-controls label { display:flex; flex-wrap:wrap; gap:6px; align-items:center; min-width:0; }
+.calendar-company-controls select { border:1px solid var(--border); background:var(--raised); color:var(--text); border-radius:5px; padding:5px; }
+.calendar-company-pager details { margin-top:9px; }
+.calendar-company-symbols { overflow-wrap:anywhere; line-height:1.7; }
+@media(max-width:960px) {
+  .calendar-view { padding:14px; }
+  .calendar-toolbar button, .calendar-actions button, .calendar-exposure button, .calendar-event-heading button, .calendar-toolbar select { min-height:44px; }
+  .calendar-toolbar label { min-height:44px; }
+  .calendar-event { grid-template-columns:1fr; gap:8px; }
+  .calendar-when { flex-direction:row; flex-wrap:wrap; gap:9px; }
+  .calendar-week { grid-template-columns:repeat(7,minmax(92px,1fr)); }
+}

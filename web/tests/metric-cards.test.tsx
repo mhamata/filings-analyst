@@ -1,5 +1,5 @@
-// The four XBRL cards say where each figure came from and never invent a
-// gross margin for a filer that does not tag gross profit.
+// The four XBRL cards retain source context and explain withheld figures
+// without replacing a valid number with a stale source limitation.
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -39,10 +39,38 @@ describe("metric cards", () => {
     expect(cards[1].provenance).toBe("SEC XBRL");
   });
 
-  it("shows an untagged gross margin as not tagged instead of a number", () => {
+  it("shows missing gross margin coverage without claiming the issuer never tagged it", () => {
     render(<MetricCards overview={overview} />);
-    expect(screen.getByText("Not tagged")).toBeInTheDocument();
-    expect(screen.getByText("the filer does not tag gross profit")).toBeInTheDocument();
+    expect(screen.getByText("Unavailable")).toBeInTheDocument();
+    expect(screen.getByText("Matching gross profit and revenue are unavailable")).toBeInTheDocument();
+  });
+
+  it("explains the supplied source limitation when gross margin is unavailable", () => {
+    const reason = "Revenue includes a financing business whose separately classified costs do not establish a comparable gross margin.";
+    render(<MetricCards overview={{ ...overview, metric_unavailable_reasons: { gross_margin: reason } }} />);
+    expect(screen.getByText("Unavailable")).toBeInTheDocument();
+    expect(screen.getByText(reason)).toBeInTheDocument();
+    expect(screen.queryByText("Matching gross profit and revenue are unavailable")).not.toBeInTheDocument();
+  });
+
+  it.each([0, 0.42])("removes a stale source limitation when a valid margin of %s arrives", (margin) => {
+    const reason = "The matching cost scope is unavailable.";
+    const unavailable = { ...overview, metric_unavailable_reasons: { gross_margin: reason } };
+    const { rerender } = render(<MetricCards overview={unavailable} />);
+    expect(screen.getByText(reason)).toBeInTheDocument();
+    rerender(<MetricCards overview={{ ...unavailable, gross_margin: margin, metric_provenance: {
+      ...overview.metric_provenance,
+      gross_margin: { form: "10-Q", period_end: "2026-06-30", accession: "0001783879-26-000041" },
+    } }} />);
+    expect(screen.getByText(fmtPct(margin))).toBeInTheDocument();
+    expect(screen.queryByText(reason)).not.toBeInTheDocument();
+    expect(cardsFor({ ...unavailable, gross_margin: margin })[3].provenance).toBe("SEC XBRL");
+  });
+
+  it("distinguishes an unavailable figure and comparison from a filed zero", () => {
+    const cards = cardsFor({ ...overview, revenue_b: null, revenue_yoy: null, eps: 0, eps_yoy: null });
+    expect(cards[0]).toMatchObject({ value: "Unavailable", delta: "Comparison unavailable", up: null });
+    expect(cards[2]).toMatchObject({ value: "$0.00", delta: "Comparison unavailable", up: null });
   });
 
   it("formats helpers the way the console shows figures", () => {

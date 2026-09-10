@@ -1,6 +1,27 @@
 // Number and date formatting the way the console shows figures.
 
-export const fmtBillions = (value: number): string => `$${value.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}B`;
+// Significant digits keep a small filed amount visible. Fixed decimal places
+// can turn real cash generation into zero or round millions to a tenth billion.
+function significantNumber(value: number): string {
+  const magnitude = Math.abs(value);
+  return new Intl.NumberFormat("en-US", { maximumSignificantDigits: 6,
+    notation: magnitude !== 0 && (magnitude < 1e-6 || magnitude >= 1e9) ? "scientific" : "standard" }).format(value);
+}
+
+export function formatMultiple(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return "Unavailable";
+  return `${significantNumber(Object.is(value, -0) ? 0 : value)}×`;
+}
+
+export function formatHeadlineMoney(value: number): string {
+  if (!Number.isFinite(value)) return "Unavailable";
+  const magnitude = Math.abs(value);
+  const [divisor, suffix] = magnitude >= 1e9 ? [1e9, "B"] as const : magnitude >= 1e6 ? [1e6, "M"] as const
+    : magnitude >= 1e3 ? [1e3, "K"] as const : [1, ""] as const;
+  return `${value < 0 ? "-" : ""}$${significantNumber(magnitude / divisor)}${suffix}`;
+}
+
+export const fmtBillions = (value: number): string => formatHeadlineMoney(value * 1e9);
 
 export const fmtEps = (value: number): string => `$${value.toFixed(2)}`;
 

@@ -8,8 +8,9 @@ as text, normalize whitespace, and cut the document into its Items.
 Item detection is a heuristic, not a library, on purpose: every filing-splitter
 library breaks on some filer's formatting, and owning the heuristic means
 owning the fix. The known failure it handles: the table of contents also says
-"Item 1A", so for duplicate labels we keep the occurrence followed by the most
-text before the next heading. TOC entries are short; real sections are long.
+"Item 1A". Explicit page references identify contents entries before duplicate
+body headings compete for a section; an unusually long preamble must not make
+the contents page look like the real final Item.
 """
 from __future__ import annotations
 
@@ -48,8 +49,18 @@ TENK_TITLES = {
 ITEM_RE = re.compile(r"(?im)^\s*item\s+(\d{1,2}[a-c]?)\s*[.:\-–—]?\s*(.{0,120})$")
 PART_RE = re.compile(r"(?im)^\s*part\s+(i{1,3}|iv)\b")
 
-MIN_SECTION_CHARS = 200  # anything shorter is a TOC fragment or a "[Reserved]" stub
+MIN_SECTION_CHARS = 200  # ambiguous short fragments need explicit body evidence
 _CONTINUED_RE = re.compile(r"\s*\((?:continued|cont\.?)\)\s*$", re.IGNORECASE)
+# Normalized tables retain their page-number column. Dot leaders express the
+# same navigation structure in plain-text contents pages. A bare trailing
+# number is deliberately insufficient: it may be part of the actual title.
+_CONTENTS_PAGE_RE = re.compile(
+    r"(?:\|\s*|\.{2,}\s*)(?:\d{1,4}(?:\s*[-–]\s*\d{1,4})?|"
+    r"(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3}))\s*$",
+    re.IGNORECASE,
+)
+_SIGNATURES_RE = re.compile(r"(?im)^\s*signatures\s*$")
+_EXPLICIT_SHORT_BODY_RE = re.compile(r"(?:none|not applicable|\[?reserved\]?)[.]?", re.IGNORECASE)
 
 
 @dataclass
@@ -143,7 +154,7 @@ def split_items(text: str, form: str) -> list[Section]:
         if part_match:
             part = part_match.group(1).upper()
         item_match = ITEM_RE.match(line)
-        if item_match:
+        if item_match and not _CONTENTS_PAGE_RE.search(item_match.group(2)):
             label = item_match.group(1).upper()
             if form.startswith("10-Q"):
                 label = f"P{part or 'I'}-{label}"
@@ -163,10 +174,19 @@ def split_items(text: str, form: str) -> list[Section]:
             continue
         runs.append((pos, label, _CONTINUED_RE.sub("", title).strip(" .:-")))
 
-    # Duplicates (TOC vs body): keep the run with the most text after it.
+    # Explicit contents entries have already been excluded by their source
+    # structure. Preserve the existing longest-run fallback for remaining
+    # ambiguous duplicates, including filers without page-reference columns.
     spans: dict[str, tuple[int, int, str]] = {}
     for i, (pos, label, title) in enumerate(runs):
         end = runs[i + 1][0] if i + 1 < len(runs) else len(text)
+        if label == "16" and form.startswith("10-K"):
+            # Signatures are outside the final body Item. Keeping this boundary
+            # makes an explicit "None" summary honest without assigning the
+            # signature block (or an earlier contents preamble) to that Item.
+            signatures = _SIGNATURES_RE.search(text, pos, end)
+            if signatures:
+                end = signatures.start()
         if label not in spans or (end - pos) > (spans[label][1] - spans[label][0]):
             spans[label] = (pos, end, title)
 
@@ -174,7 +194,8 @@ def split_items(text: str, form: str) -> list[Section]:
     ordered = sorted(spans.items(), key=lambda kv: kv[1][0])
     for ordinal, (label, (start, end, title)) in enumerate(ordered):
         body = text[start:end].strip()
-        if len(body) < MIN_SECTION_CHARS:  # TOC fragments and "[Reserved]" stubs
+        remainder = body.partition("\n")[2].strip()
+        if len(body) < MIN_SECTION_CHARS and not _EXPLICIT_SHORT_BODY_RE.fullmatch(remainder):
             continue
         default_title = TENK_TITLES.get(label.split("-")[-1], "")
         sections.append(Section(label, title or default_title, body, ordinal))

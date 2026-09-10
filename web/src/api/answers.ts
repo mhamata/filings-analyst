@@ -4,6 +4,10 @@
 // carries a word count only.
 import { paths, postJson } from "./client";
 import { postStream, type StreamEvent } from "./stream";
+import type { components } from "./types";
+
+export type FilingScope = components["schemas"]["FilingScope"];
+export type FilingScopeOut = components["schemas"]["FilingScopeOut"];
 
 export type WebTiers = "all" | "press" | "official";
 
@@ -14,6 +18,7 @@ export interface AnswerRequest {
   enrich: boolean | null;
   web_tiers: WebTiers;
   charge: boolean;
+  filing_scope?: FilingScope | null;
 }
 
 export type AnswerRoute =
@@ -197,6 +202,9 @@ export interface PeerValue {
   unit?: string | null;
   display?: string | null;
   evidence_id: string;
+  earnings_scope?: components["schemas"]["CompanyMetricRow"]["latest"]["earnings_scope"];
+  earnings_scope_basis?: components["schemas"]["CompanyMetricRow"]["latest"]["earnings_scope_basis"];
+  earnings_context?: components["schemas"]["EarningsContext"] | null;
 }
 
 export interface PeerRow {
@@ -204,6 +212,8 @@ export interface PeerRow {
   label: string;
   kind?: string;
   values: PeerValue[];
+  comparison_status?: "comparable" | "not_comparable" | null;
+  comparison_note?: string | null;
 }
 
 export interface ExtractedTable {
@@ -367,7 +377,7 @@ export interface PresentationRating {
 }
 
 export interface PresentationReport {
-  headline_title: string;
+  headline_title: string | null;
   facts_summary: string | null;
   peer_title: string | null;
   table_titles: string[];
@@ -404,6 +414,7 @@ export interface Presentation {
 // ---- AnswerResult (contract section 3) ----
 
 export interface AnswerResult {
+  filing_scope?: FilingScopeOut | null;
   answer: string;
   route: AnswerRoute | string;
   tier: number | null;
@@ -553,6 +564,14 @@ export interface IngestDoneEvent {
   readiness: Record<string, unknown>;
   attempts: IngestAttempt[];
   label: string;
+  embedding_budget?: Record<string, unknown> | null;
+  stopped_reason?: string | null;
+  remaining_filings?: number;
+  since_date?: string | null;
+  scoped_filings?: number;
+  indexed_filings?: number;
+  scope_gaps?: number;
+  protected_filings?: number;
 }
 
 export interface IngestErrorEvent {
@@ -568,12 +587,32 @@ export type IngestStreamEvent =
 
 const INGEST_EVENTS: ReadonlySet<string> = new Set(["status", "done", "error"]);
 
-/** Ingest a company and yield its status, done or error frames. The endpoint
- *  takes no body; an empty object keeps the JSON content type consistent. */
-export async function* ingestStream(ticker: string, options: StreamCallOptions = {}): AsyncGenerator<IngestStreamEvent> {
-  const stream = postStream(paths.ingest(ticker), {}, { signal: options.signal, headers: keyHeaders(options.apiKey) });
+export function toIngestEvent(raw: StreamEvent): IngestStreamEvent | null {
+  if (!INGEST_EVENTS.has(raw.event)) return null;
+  if (!raw.data || typeof raw.data !== "object" || Array.isArray(raw.data)) throw new Error("Invalid ingestion status");
+  const data = raw.data as Record<string, unknown>;
+  const text = (value: unknown) => typeof value === "string" && value.length <= 20_000;
+  const count = (value: unknown) => typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+  if (raw.event === "status" && (!text(data.label) || !text(data.detail)) ||
+      raw.event === "error" && (!text(data.error_code) || !text(data.message)) ||
+      raw.event === "done" && (!text(data.ticker) || !text(data.label) ||
+        ![data.filings_registered, data.filings_ingested, data.failed, data.chunks, data.fact_rows].every(count) ||
+        !Array.isArray(data.attempts) || data.attempts.some((entry) => !entry || typeof entry !== "object" ||
+          !text(entry.accession) || !text(entry.state) || !count(entry.chunks) ||
+          !(entry.error === null || entry.error && text(entry.error.error_type) && typeof entry.error.transient === "boolean")) ||
+        data.remaining_filings !== undefined && !count(data.remaining_filings) ||
+        [data.scoped_filings, data.indexed_filings, data.scope_gaps, data.protected_filings].some((value) => value !== undefined && !count(value)) ||
+        data.stopped_reason !== undefined && data.stopped_reason !== null && !text(data.stopped_reason) ||
+        data.since_date !== undefined && data.since_date !== null && !text(data.since_date))) throw new Error("Invalid ingestion status");
+  return { event: raw.event, data: raw.data } as IngestStreamEvent;
+}
+
+/** The reviewed policy is the only request-body field; the visitor key is
+ * sent exclusively as a header and this transport never reconnects/retries. */
+export async function* ingestStream(ticker: string, options: StreamCallOptions & { policyId: string }): AsyncGenerator<IngestStreamEvent> {
+  const stream = postStream(paths.ingest(ticker), { policy_id: options.policyId }, { signal: options.signal, headers: keyHeaders(options.apiKey) });
   for await (const raw of stream) {
-    if (!INGEST_EVENTS.has(raw.event) || typeof raw.data !== "object" || raw.data === null) continue;
-    yield { event: raw.event, data: raw.data } as IngestStreamEvent;
+    const event = toIngestEvent(raw);
+    if (event) yield event;
   }
 }

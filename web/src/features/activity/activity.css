@@ -1,0 +1,31 @@
+.company-activity { border-top: 1px solid var(--border); padding: 16px 0; margin-top: 12px; min-width: 0; }
+.activity-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.activity-title [role="tablist"] { display: flex; gap: 3px; }
+.company-activity button, .company-activity select { color: var(--text); background: var(--raised); border: 1px solid var(--border); border-radius: 4px; font: inherit; font-size: 11px; padding: 5px 8px; cursor: pointer; }
+.company-activity button[aria-selected="true"], .company-activity button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.company-activity button:disabled { opacity: .5; cursor: default; }
+.company-activity a { color: var(--accent); text-decoration: none; }
+.company-activity a:hover { text-decoration: underline; }
+.activity-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; font-size: 11px; }
+.activity-filters [role="group"] { display: flex; gap: 3px; }
+.activity-filters [role="group"] button { padding: 4px 6px; font-size: 10px; }
+.activity-filters label { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+.activity-provenance { font-size: 10px; color: var(--muted); margin: 8px 0; }
+.activity-provenance summary, .activity-transaction summary { cursor: pointer; padding: 5px 0; }
+.activity-provenance p, .activity-transaction details p { line-height: 1.65; margin: 7px 0; }
+.activity-note, .activity-meta { font-size: 10px; line-height: 1.6; color: var(--muted); margin: 7px 0; }
+.activity-headline, .activity-events article, .activity-transaction { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.activity-headline > time, .activity-events time, .activity-transaction header time { color: var(--muted); font-family: var(--mono, monospace); font-size: 10px; }
+.activity-headline h4, .activity-events h4 { margin: 5px 0; font-size: 12px; line-height: 1.6; font-weight: 500; }
+.activity-headline h4 a { color: var(--text); }
+.activity-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; font-size: 10px; margin-top: 7px; }
+.activity-events header, .activity-transaction header { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; }
+.activity-events ul, .activity-transaction details ul { margin: 7px 0; padding-left: 15px; color: var(--muted); font-size: 10px; line-height: 1.7; }
+.activity-transaction > p { font-size: 11px; line-height: 1.6; margin: 7px 0; }
+.activity-transaction-values { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.activity-transaction-values dt { font-size: 9px; color: var(--muted); margin-bottom: 4px; }
+.activity-transaction-values dd { font-family: var(--mono, monospace); font-size: 11px; margin: 0; overflow-wrap: anywhere; }
+.activity-transaction details { font-size: 10px; color: var(--muted); overflow-wrap: anywhere; }
+.activity-code-filter { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; }
+.activity-empty { color: var(--muted); font-size: 11px; text-align: center; padding: 20px 8px; line-height: 1.7; }
+.activity-notice { font-size: 11px; line-height: 1.6; color: var(--muted); }

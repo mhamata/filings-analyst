@@ -5,9 +5,13 @@ from dataclasses import dataclass
 from datetime import date
 from types import SimpleNamespace
 
+import pytest
+
 from fa import ingest
+from tests.ingestion_helpers import fake_budget
 from fa.ingestion_jobs import (
     IngestionError,
+    ProviderQuotaExhausted,
     ReadinessState,
     company_readiness,
     mark_filing_failed,
@@ -87,6 +91,10 @@ class FakeConnection:
             return Result(rows=rows)
         if normalized.startswith("update filings set status = 'failed'"):
             self.database.status = "failed"
+            self.database.error_code = params[0]
+            self.database.error_detail = params[1]
+            self.database.retryable = params[2]
+            self.database.next_retry_scheduled = params[2] and self.database.attempt_count < params[3]
             return Result(rowcount=1)
         if normalized.startswith("update filings set status = 'skipped'"):
             self.database.status = "skipped"
@@ -204,18 +212,18 @@ def test_ingest_ticker_retries_a_previously_failed_filing(monkeypatch) -> None:
     connection = FakeConnection(database)
 
     monkeypatch.setattr(ingest, "EdgarClient", FakeEdgarClient)
-    monkeypatch.setattr(ingest, "get_embeddings", lambda api_key=None: object())
+    monkeypatch.setattr(ingest, "get_embeddings", lambda api_key=None, max_retries=None: object())
     monkeypatch.setattr(ingest, "SectionAwareSplitter", lambda: object())
     monkeypatch.setattr(ingest, "connect", lambda: connection)
     monkeypatch.setattr(ingest.facts, "load_companyfacts", lambda *_args: 1)
 
-    def succeed_on_retry(*_args) -> int:
+    def succeed_on_retry(*_args, **_kwargs) -> int:
         database.status = "ingested"
         return 1
 
     monkeypatch.setattr(ingest, "ingest_filing", succeed_on_retry)
 
-    result = ingest.ingest_ticker("acme")
+    result = ingest.ingest_ticker("acme", budget=fake_budget())
 
     assert result["filings_ingested"] == 1
     assert result["readiness"]["ready"] is True
@@ -226,18 +234,18 @@ def test_ingest_ticker_retries_a_previously_skipped_filing(monkeypatch) -> None:
     connection = FakeConnection(database)
 
     monkeypatch.setattr(ingest, "EdgarClient", FakeEdgarClient)
-    monkeypatch.setattr(ingest, "get_embeddings", lambda api_key=None: object())
+    monkeypatch.setattr(ingest, "get_embeddings", lambda api_key=None, max_retries=None: object())
     monkeypatch.setattr(ingest, "SectionAwareSplitter", lambda: object())
     monkeypatch.setattr(ingest, "connect", lambda: connection)
     monkeypatch.setattr(ingest.facts, "load_companyfacts", lambda *_args: 1)
 
-    def succeed_on_retry(*_args) -> int:
+    def succeed_on_retry(*_args, **_kwargs) -> int:
         database.status = "ingested"
         return 1
 
     monkeypatch.setattr(ingest, "ingest_filing", succeed_on_retry)
 
-    result = ingest.ingest_ticker("acme")
+    result = ingest.ingest_ticker("acme", budget=fake_budget())
 
     assert result["filings_ingested"] == 1
     assert result["readiness"]["ready"] is True
@@ -254,6 +262,7 @@ def test_missing_press_release_records_a_retryable_skipped_filing() -> None:
         SimpleNamespace(),
         SimpleNamespace(),
         "0001-00-000001",
+        budget=fake_budget(),
     )
 
     assert chunks == 0
@@ -283,6 +292,7 @@ def test_missing_press_release_stops_scheduling_at_the_attempt_limit() -> None:
         SimpleNamespace(),
         SimpleNamespace(),
         "0001-00-000001",
+        budget=fake_budget(),
     )
 
     assert (database.status, database.next_retry_scheduled) == ("skipped", False)
@@ -319,6 +329,78 @@ def test_rate_limit_failures_are_classified_as_retryable() -> None:
     result = IngestionError.from_exception(ProviderError("slow down"))
 
     assert result.transient is True
+
+
+@pytest.mark.parametrize("body", [
+    {"code": "insufficient_quota"},
+    {"type": "insufficient_quota"},
+    {"error": {"code": "insufficient_quota"}},
+])
+def test_account_quota_errors_are_distinct_from_temporary_rate_limits(body) -> None:
+    error = RuntimeError("private provider request details")
+    error.status_code = 429
+    error.body = body
+
+    result = IngestionError.from_exception(error)
+
+    assert result == IngestionError(
+        "ProviderQuotaExhausted", str(ProviderQuotaExhausted()), False
+    )
+
+
+@pytest.mark.parametrize("message", [
+    "Error code: 429, insufficient_quota",
+    "You exceeded your current quota, please check your plan and billing details.",
+])
+def test_legacy_quota_messages_require_operator_recovery(message) -> None:
+    result = IngestionError.from_exception(RuntimeError(message))
+    assert (result.error_type, result.transient) == ("ProviderQuotaExhausted", False)
+
+
+def test_temporary_request_quota_throttling_remains_retryable() -> None:
+    error = RuntimeError("Request quota reached; slow down and retry shortly")
+    error.status_code = 429
+    error.code = "rate_limit_exceeded"
+
+    assert IngestionError.from_exception(error).transient is True
+
+
+def test_quota_exhaustion_stops_before_claiming_another_filing(monkeypatch, caplog) -> None:
+    class MultipleFilingConnection(FakeConnection):
+        def execute(self, sql, params=()):
+            if "select accession from filings" in " ".join(sql.lower().split()):
+                return Result(rows=[("first",), ("untouched",)])
+            return super().execute(sql, params)
+
+    database = SharedDatabase(status="pending", facts=1)
+    connection = MultipleFilingConnection(database)
+    claimed = []
+    monkeypatch.setattr(ingest, "EdgarClient", FakeEdgarClient)
+    monkeypatch.setattr(ingest, "get_embeddings", lambda api_key=None, max_retries=None: object())
+    monkeypatch.setattr(ingest, "SectionAwareSplitter", lambda: object())
+    monkeypatch.setattr(ingest, "connect", lambda: connection)
+    monkeypatch.setattr(ingest.facts, "load_companyfacts", lambda *_args: 1)
+
+    def claim(conn, accession):
+        claimed.append(accession)
+        return try_claim_filing(conn, accession)
+
+    def rejected(*_args, **_kwargs):
+        error = RuntimeError("private payload insufficient_quota")
+        error.code = "insufficient_quota"
+        raise error
+
+    monkeypatch.setattr(ingest, "try_claim_filing", claim)
+    monkeypatch.setattr(ingest, "ingest_filing", rejected)
+
+    with pytest.raises(ProviderQuotaExhausted):
+        ingest.ingest_ticker("ACME", budget=fake_budget())
+
+    assert claimed == ["first"]
+    assert (database.attempt_count, database.retryable, database.next_retry_scheduled) == (1, False, False)
+    assert database.error_code == "ProviderQuotaExhausted"
+    assert database.lock_available and connection.closed
+    assert "private payload" not in caplog.text
 
 
 def test_claim_rolls_back_before_unlocking_after_a_database_error() -> None:

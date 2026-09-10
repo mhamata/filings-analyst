@@ -40,6 +40,8 @@ def staged() -> dict:
              "filed": _iso(row["filed"])} for row in json.loads(FIXTURE.read_text())]
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(graph.db, "connect", _Conn)
+        # Explicit legacy fixture mode; live loading always supplies a map.
+        patch.setattr(statements.fiscal_identity, "load_identities", lambda *args, **kwargs: None)
         patch.setattr(statements, "fetch_rows", lambda conn, cik, concepts, **kwargs: list(rows))
         out = graph.statement_analysis({
             "standalone_question": "Give me an analyst report on Apple's financial statements",
@@ -117,7 +119,9 @@ def test_prompt_falls_back_to_the_table_when_a_payload_carries_no_findings(stage
     assert f"Q3 2026 {_pct(margin)} [{margin['evidence_id']}]" in text
     assert "LARGEST MOVERS (latest quarter, year over year): D" in text
     current_ratio = _derived(staged, "current_ratio", "Q3 2026")
-    assert f"{current_ratio['value']:.2f}x [{current_ratio['evidence_id']}]" in text
+    # Multiple displays preserve six significant digits, including small filed
+    # cash-conversion ratios that fixed two-decimal output reduced to zero.
+    assert f"{current_ratio['value']:.6g}x [{current_ratio['evidence_id']}]" in text
 
 
 def test_the_report_rules_and_derived_markers_reach_the_model(staged, monkeypatch):

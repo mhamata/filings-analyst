@@ -35,14 +35,16 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
-from fa import db, facts, model_budget, operations, privacy, rule_events
-from fa import clarify
+from fa import analytics, db, facts, fiscal, fiscal_identity, model_budget, operations, privacy, rule_events, statements
+from fa import clarify, filing_scope as scopes
 from fa.config import settings
 from fa.edgar_client import EdgarClient
 from fa.feedback import RATING_COMMENT_MAX_CHARS, RATING_REASONS
 from fa.graph import (BYOK_KEY, ENRICH_ENABLED, ENRICH_ON_PARTIAL, ENRICH_TIERS,
                       build_graph)
 from fa.ingestion_jobs import company_readiness
+from fa.statement_coverage import read_statement_coverage
+from fa import earnings
 
 _graph = None
 _standalone_graph = None
@@ -681,7 +683,7 @@ def _response_cache_requested(
 
 
 def _response_cache_key(
-    question: str, context_ticker: str | None, corpus_version: int
+    question: str, context_ticker: str | None, corpus_version: int, filing_scope: dict | None = None
 ) -> str:
     payload = {
         "question": " ".join(question.split()),
@@ -695,6 +697,8 @@ def _response_cache_key(
         "context_budget_tokens": settings.context_budget_tokens,
         "use_rerank": settings.use_rerank,
     }
+    if filing_scope is not None:
+        payload["filing_scope"] = scopes.identity(filing_scope)
     encoded = json.dumps(
         payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
     ).encode("utf-8", errors="surrogatepass")
@@ -735,7 +739,7 @@ def _cleanup_response_cache(connection) -> None:
 
 
 def _lookup_response_cache(
-    question: str, context_ticker: str | None
+    question: str, context_ticker: str | None, filing_scope: dict | None = None
 ) -> _CacheLookup:
     """Fail open: cache/schema trouble must never make answering unavailable."""
     connection = None
@@ -744,7 +748,7 @@ def _lookup_response_cache(
         corpus_version = operations.current_corpus_version(connection)
         if corpus_version is None:
             return _CacheLookup()
-        cache_key = _response_cache_key(question, context_ticker, corpus_version)
+        cache_key = _response_cache_key(question, context_ticker, corpus_version, filing_scope)
         _cleanup_response_cache(connection)
         row = connection.execute(
             """select response
@@ -819,6 +823,7 @@ def _cacheable_response(result: dict[str, Any]) -> dict[str, Any] | None:
         "selected_accessions": result.get("selected_accessions", []),
         "tickers": result.get("tickers", []),
         "source_state": result["source_state"],
+        "filing_scope": result.get("filing_scope"),
     }
 
 
@@ -958,7 +963,7 @@ def _public_result(merged: dict, *, context_ticker: str | None, started: float,
     """
     latency_ms = int((time.perf_counter() - started) * 1000)
     error_code = _graph_error_code(merged)
-    return {
+    result = {
         "answer": merged.get("answer") or merged.get("draft") or
                   "No answer was produced. Try rephrasing the question.",
         "route": merged.get("route", "narrative"),
@@ -990,7 +995,9 @@ def _public_result(merged: dict, *, context_ticker: str | None, started: float,
         # Statement analysis: headline rows, chart series, data notes, and
         # the facts the report used, for the report card in the UI.
         "report": merged.get("report") if not error_code else None,
+        "filing_scope_violation": bool(merged.get("filing_scope_violation")),
     }
+    return scopes.guard_result(result, merged.get("filing_scope"))
 
 
 def answer(question: str, session_id: str = "", api_key: str | None = None,
@@ -999,7 +1006,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
            context_ticker: str | None = None,
            standalone: bool = False, on_answer=None,
            web_tiers: str | tuple[str, ...] | None = None,
-           on_background=None) -> dict:
+           on_background=None, filing_scope: dict | None = None) -> dict:
     """on_event receives node labels; on_token receives generation text deltas
     (from the generate node only), so the UI can stream the draft as it forms.
     on_answer receives the complete grounded result (answer, citations, route,
@@ -1019,6 +1026,17 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
     reuse; ordinary chat is never cached.
     """
     started = time.perf_counter()
+    scope_state = None
+    if filing_scope is not None:
+        try:
+            scope_request = scopes.request_scope(filing_scope, context_ticker)
+            validated_scope = scopes.validate_live(scope_request)
+            scope_state = validated_scope.state()
+            context_ticker = scope_request.ticker
+        except scopes.ScopeUnavailable as error:
+            return _error_result(str(error), "invalid_request" if error.status < 500 else "service_error", error.code)
+        except (ValueError, TypeError):
+            return _error_result("Choose one company's one or two valid exact filing IDs.", "invalid_request", "invalid_filing_scope")
     key = _effective_key(api_key)
     if not key:
         message = (_BYOK_REQUIRED_ANSWER if settings.require_user_key
@@ -1041,7 +1059,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
     usage_identity = _usage_identity(
         key, operator_funded=operator_funded, session_id=session_id
     )
-    enrichment_enabled = settings.web_enrich if enrich is None else enrich
+    enrichment_enabled = False if scope_state else settings.web_enrich if enrich is None else enrich
     enrichment_paused_reason: str | None = None
     if (enrichment_enabled and operator_funded
             and settings.operator_daily_spend_limit_usd > 0):
@@ -1058,9 +1076,13 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         on_token=on_token,
     )
     cache_lookup = (
-        _lookup_response_cache(question, context_ticker)
+        (_lookup_response_cache(question, context_ticker, scope_state) if scope_state else _lookup_response_cache(question, context_ticker))
         if cache_enabled else _CacheLookup()
     )
+    if cache_lookup.response is not None and scope_state:
+        checked_cache = scopes.guard_result(cache_lookup.response, scope_state)
+        cache_lookup = _CacheLookup(cache_lookup.cache_key, cache_lookup.corpus_version,
+            None if checked_cache.get("filing_scope_violation") else checked_cache)
     if cache_lookup.response is not None:
         try:
             reservation = _reserve_question(
@@ -1089,6 +1111,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
     node_timings: dict[str, int] = defaultdict(int)
     first_token_ms: int | None = None
     merged: dict = {"question": question, "context_ticker": context_ticker,
+                    "filing_scope": scope_state,
                     "history": [{"role": "user", "content": question}]}
     token = BYOK_KEY.set(key)  # ContextVar, never near the checkpoint
     enrich_token = ENRICH_ENABLED.set(enrichment_enabled)
@@ -1130,7 +1153,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         budget_token = model_budget.set_budget(request_budget)
 
         config = {"configurable": {
-            "thread_id": privacy.stable_session_identifier(session_id)
+            "thread_id": privacy.stable_session_identifier(f"{session_id}:filing:{scopes.identity(scope_state)}" if scope_state else session_id)
         }}
         if request_budget is not None:
             config["callbacks"] = [_ProviderBudgetCallback()]
@@ -1148,6 +1171,11 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
                             on_event(_EVENT_LABELS.get(node, node))
                         if values:
                             merged.update(values)
+                        if node == "finish" and scope_state:
+                            merged.update(scopes.guard_result(merged, scope_state))
+                            # Public scope omits trusted ownership. The local
+                            # state retains it for later frame checks.
+                            merged["filing_scope"] = scope_state
                         if node == "finish" and on_answer:
                             # Answer, citations, route, and suggestions are
                             # final here; only the optional web background
@@ -1203,7 +1231,7 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
         collected_events = rule_events.drain(events_token)
         _answer_slots.release()
 
-    if merged.get("route") == "out_of_scope":
+    if merged.get("route") == "out_of_scope" or merged.get("filing_scope_violation"):
         # A scope or advice refusal is a redirect, not an answer; it must not
         # cost the user one of the session's questions.
         _refund_question(usage_identity)
@@ -1455,22 +1483,27 @@ def record_console_view(ticker: str) -> None:
         conn.close()
 
 
-def ingest(ticker: str, api_key: str | None = None) -> dict:
+def ingest(ticker: str, api_key: str | None = None, *, policy: dict | None = None,
+           progress=None) -> dict:
     """Lazy ingestion for the UI: one company, fetched and embedded once."""
-    key = _effective_key(api_key)
+    # A public click never inherits the operator's key, even in a deployment
+    # that permits operator-funded answers. Its own reviewed allowance is required.
+    key = (api_key or "").strip()
     if not key:
         raise RuntimeError("This shared demo ingests new companies with your "
                            "own OpenAI key; add one in the sidebar first.")
     from fa.ingest import ingest_ticker
-    # Complete by default: a user who clicks ingest must end up able to ask
-    # about every discovered filing, not a four-filing sample stranded as
-    # pending. A shared deployment that needs a per-click cost bound sets
-    # PUBLIC_INGEST_FILING_LIMIT. At least three years of history, so
-    # multi-year questions work; the marginal embedding cost is under a cent
-    # per company.
-    since = (date.today() - timedelta(days=3 * 366)).isoformat()
-    limit = settings.public_ingest_filing_limit or None
-    return ingest_ticker(ticker, since=since, limit=limit, api_key=key)
+    from fa.ingestion_budget import configured_budget
+    from fa.public_ingestion import require_no_transfer, require_reviewed_policy
+    require_no_transfer()
+    reviewed = require_reviewed_policy(settings, policy)
+    budget = configured_budget(settings)
+    # Retain the five-year discovery window, but every embedding call now
+    # shares this click's explicit token/USD allowance. The optional filing
+    # count limit is an additional bound, not a substitute for spending caps.
+    return ingest_ticker(ticker, since=reviewed["since_date"],
+                         limit=reviewed["filing_limit"], api_key=key, budget=budget,
+                         public_run=True, progress=progress)
 
 
 def recent_filings(limit: int = 6, ticker: str | None = None) -> list[dict]:
@@ -1611,11 +1644,15 @@ def _log_query(session_id: str, question: str, result: dict) -> int | None:
 
 # ----------------------------------------------------- dashboard from facts --
 
-_QUARTER_LABEL = "Q{q} {year}"
+def _label(end_date, fiscal_identities: dict | None = None) -> str:
+    # Fiscal year-end geometry cannot establish an issuer's fiscal year name.
+    return fiscal_identity.label("quarter", end_date, fiscal_identities or {})
 
 
-def _label(end_date) -> str:
-    return _QUARTER_LABEL.format(q=(end_date.month - 1) // 3 + 1, year=end_date.year)
+def _company_fiscal_month(conn, cik: int) -> int | None:
+    # Legacy geometry helper retained for existing offline callers; live labels use verified identities.
+    row = conn.execute("select fiscal_year_end from companies where cik = %s", (cik,)).fetchone()
+    return fiscal.fiscal_year_end_month(row[0]) if row else None
 
 
 def is_ingested(ticker: str) -> bool:
@@ -1646,13 +1683,19 @@ def ingested_tickers() -> list[str]:
 
 
 def _series(conn, cik: int, metric: str, n: int = 8) -> list[dict]:
-    return list(reversed(facts.get_metric(conn, cik, metric, period="quarter", n=n)))
+    # Console charts and the full statement view must select the same facts,
+    # including safe year-to-date derivation and non-additive EPS/share gaps.
+    item = statements.line_item(metric)
+    rows = statements.fetch_rows(conn, cik, list(item.concepts))
+    selected = statements.canonical_series(item, rows)["quarter"][:n]
+    return [{**row, "unit": item.unit} for row in reversed(selected)]
 
 
 def _source_record(cik: int, row: dict) -> dict[str, Any]:
     accession = row.get("accession") or ""
     primary_doc = row.get("primary_doc") or ""
     return {
+        **earnings.earnings_metadata(row),
         "concept": f"us-gaap:{row.get('concept')}" if row.get("concept") else None,
         "value": float(row["val"]) if row.get("val") is not None else row.get("value"),
         "period_start": str(row.get("start_date") or row.get("start") or ""),
@@ -1661,15 +1704,37 @@ def _source_record(cik: int, row: dict) -> dict[str, Any]:
         "form": row.get("form"),
         "accession": accession or None,
         "primary_doc": primary_doc or None,
-        "url": (EdgarClient.document_url(cik, accession, primary_doc)
-                if accession and primary_doc else None),
+        "url": (EdgarClient.document_url(cik, accession, primary_doc or f"{accession}-index.htm")
+                if accession else None),
     }
 
 
-def _fact_source_records(cik: int, row: dict) -> list[dict[str, Any]]:
-    if not row.get("derived") or not row.get("derivation_sources"):
-        return [_source_record(cik, row)]
-    return [_source_record(cik, source) for source in row["derivation_sources"]]
+def _provenance_graph(cik: int, rows: list[dict], unit: str) -> tuple[list[dict], list[dict], list[str]]:
+    """Return filed leaves, explicit subtraction nodes, and ordered metric inputs."""
+    leaves, derivations = {}, {}
+    budget = [1024]
+    def visit(source: dict) -> str:
+        prefix = "SD" if source["derived"] else "SF"
+        identifier = f"{prefix}-{cik}-{facts.source_fingerprint(source)[:24]}"
+        if identifier in leaves or identifier in derivations:
+            return identifier
+        if not source["derived"]:
+            leaves[identifier] = {**_source_record(cik, source), "id": identifier,
+                                  "unit": source["unit"], "derived": False}
+            return identifier
+        inputs = [visit(child) for child in source["derivation_sources"]]
+        derivations[identifier] = {"id": identifier, "concept": f"us-gaap:{source['concept']}" if source.get("concept") else None,
+            **earnings.earnings_metadata(source),
+            "value": source["value"], "unit": source["unit"], "period_start": source["start"], "period_end": source["end"],
+            "derived": True, "derived_from": source["derived_from"], "op": "subtract",
+            "formula": " − ".join(inputs), "inputs": inputs}
+        return identifier
+    roots = []
+    for row in rows:
+        snapshot = facts.source_snapshot(row, row.get("unit") or unit, _budget=budget)
+        facts.validate_filed_source_identity(snapshot)
+        roots.append(visit(snapshot))
+    return list(leaves.values()), list(derivations.values()), roots
 
 
 def _metric_provenance(
@@ -1679,19 +1744,20 @@ def _metric_provenance(
     *,
     period_end=None,
     formula: str | None = None,
+    year_end_month: int | None = None,
+    fiscal_identities: dict | None = None,
+    unit: str | None = None,
 ) -> dict[str, Any] | None:
+    # year_end_month remains accepted for older callers, but cannot prove a fiscal label.
     if not rows:
         return None
-    source_records: list[dict[str, Any]] = []
-    seen: set[tuple] = set()
-    for row in rows:
-        for source in _fact_source_records(cik, row):
-            identity = (source["accession"], source["concept"], source["period_end"])
-            if identity not in seen:
-                seen.add(identity)
-                source_records.append(source)
-
     direct = rows[0]
+    # Provenance used to flatten one level and mislabel normalized Q2/Q3 as
+    # filed inputs of Q4. Keep all intermediate formulas beside raw leaves.
+    try:
+        source_records, derivations, root_inputs = _provenance_graph(cik, rows, direct.get("unit") or facts.default_unit(metric))
+    except (TypeError, ValueError):
+        return None
     end = period_end or direct.get("end_date")
     filed_dates = [source["filed_date"] for source in source_records
                    if source["filed_date"]]
@@ -1704,40 +1770,78 @@ def _metric_provenance(
     derived = bool(formula or any(row.get("derived") for row in rows))
     return {
         "metric": metric,
-        "period": _label(end) if end else "",
+        **(earnings.earnings_metadata({**direct, 'metric': metric}) if len(rows) == 1 else
+           {'earnings_scope': earnings.source_earnings_scope(direct), 'earnings_scope_basis': 'same_scope_inputs'}
+           if metric == 'net_income_yoy' and earnings.compatible_earnings(rows) else {}),
+        **({'value': float(direct['val']), 'period_start': str(direct.get('start_date') or '') or None}
+           if len(rows) == 1 and formula is None else {}),
+        "period": _label(end, fiscal_identities) if end else "",
         "period_end": str(end or ""),
         "filed_date": max(filed_dates, default=""),
         "form": ", ".join(forms),
         "accession": accessions[0] if len(accessions) == 1 else None,
         "accessions": accessions,
         "concept": " + ".join(concepts),
-        "unit": ("ratio" if metric == "gross_margin"
+        "unit": unit or ("ratio" if metric == "gross_margin"
                  else direct.get("unit") or facts.default_unit(metric)),
         "source": "Derived from SEC XBRL" if derived else "SEC XBRL",
         "url": next((source["url"] for source in source_records if source["url"]), None),
         "derived": derived,
-        "formula": formula or ("full year minus Q1–Q3" if derived else None),
+        "formula": formula or (("year-to-date amount minus the preceding year-to-date amount"
+                                 if direct.get("derived_from") == "year_to_date" else "full year minus Q1–Q3")
+                                if derived else None),
         "sources": source_records,
+        "derivations": derivations,
+        "root_inputs": root_inputs,
     }
 
 
-def _margin_series(conn, cik: int, n: int = 8) -> list[dict[str, Any]]:
+def _financial_activity_ends(conn, cik: int, revenue_ends: set[date]) -> set[date]:
+    """Match the selected revenue dates before limiting financing observations."""
+    matched: set[date] = set()
+    for key in statements.GROSS_PROFIT_SCOPE_LINES:
+        item = statements.line_item(key)
+        rows = statements.fetch_rows(conn, cik, list(item.concepts))
+        # Each bounded source may have newer quarters than the revenue source.
+        # Slicing it independently could conceal an older matching activity.
+        matched.update(row["end_date"] for row in statements.canonical_series(item, rows)["quarter"]
+                       if row["end_date"] in revenue_ends)
+    return matched
+
+
+def _margin_series(conn, cik: int, n: int = 8, *, unavailable_reasons: dict | None = None) -> list[dict[str, Any]]:
     """Gross margin with the exact numerator and denominator facts retained."""
     revenue = {row["end_date"]: row for row in _series(conn, cik, "revenue", n)}
     gross = {row["end_date"]: row for row in _series(conn, cik, "gross_profit", n)}
-    cost = {} if gross else {
+    cost = {
         row["end_date"]: row for row in _series(conn, cik, "cost_of_revenue", n)
     }
     points: list[dict[str, Any]] = []
+    financial_activity = None
     for end, revenue_row in revenue.items():
         revenue_value = float(revenue_row["val"])
-        if not revenue_value:
+        if revenue_value <= 0:
+            if unavailable_reasons is not None:
+                unavailable_reasons[end] = "A positive revenue denominator is required for gross margin."
             continue
         if end in gross:
+            if gross[end].get("start_date") != revenue_row.get("start_date"):
+                if unavailable_reasons is not None:
+                    unavailable_reasons[end] = "The filed gross-profit subtotal does not match the revenue period."
+                continue
             numerator = float(gross[end]["val"])
             source_rows = [gross[end], revenue_row]
             formula = "gross profit ÷ revenue"
-        elif end in cost:
+        elif end in cost and cost[end].get("start_date") == revenue_row.get("start_date"):
+            # Matching dates do not establish matching economic scope. Read
+            # the bounded source once, only when a missing subtotal needs
+            # reconstruction, and retain genuine zero financial-activity rows.
+            if financial_activity is None:
+                financial_activity = _financial_activity_ends(conn, cik, set(revenue))
+            if end in financial_activity:
+                if unavailable_reasons is not None:
+                    unavailable_reasons[end] = statements.GROSS_PROFIT_SCOPE_REASON
+                continue
             numerator = revenue_value - float(cost[end]["val"])
             source_rows = [revenue_row, cost[end]]
             formula = "(revenue − cost of revenue) ÷ revenue"
@@ -1752,6 +1856,25 @@ def _margin_series(conn, cik: int, n: int = 8) -> list[dict[str, Any]]:
     return sorted(points, key=lambda point: point["end_date"])
 
 
+def _aligned_row(rows: list[dict], anchor: dict | None) -> dict | None:
+    if anchor is None:
+        return None
+    return next((row for row in rows if row["end_date"] == anchor["end_date"]
+                 and row.get("start_date") == anchor.get("start_date")), None)
+
+
+def _year_ago_row(rows: list[dict], current: dict | None, fiscal_identities: dict) -> dict | None:
+    if current is None:
+        return None
+    identity = fiscal_identities.get(str(current["end_date"]))
+    if identity is None:
+        return None
+    return next((row for row in reversed(rows)
+                 if (prior := fiscal_identities.get(str(row["end_date"])))
+                 and prior["fiscal_year"] == identity["fiscal_year"] - 1
+                 and prior["fiscal_quarter"] == identity["fiscal_quarter"]), None)
+
+
 def overview(ticker: str) -> dict:
     conn = db.connect()
     try:
@@ -1759,48 +1882,108 @@ def overview(ticker: str) -> dict:
         if company is None:
             raise LookupError(f"Unknown ticker: {facts.normalize_ticker(ticker)}")
         cik, name, primary_ticker = company
-        revenue = _series(conn, cik, "revenue", 5)
-        net_income = _series(conn, cik, "net_income", 5)
-        eps = _series(conn, cik, "eps_diluted", 5)
-        margins = _margin_series(conn, cik, 8)
+        identities = fiscal_identity.load_identities(conn, cik)
+        series = {key: _series(conn, cik, metric, 8) for key, metric in (
+            ("revenue", "revenue"), ("net_income", "net_income"), ("eps", "eps_diluted"))}
+        margin_reasons: dict = {}
+        margins = _margin_series(conn, cik, 8, unavailable_reasons=margin_reasons)
+        candidates = [row for rows in series.values() for row in rows]
+        anchor = series["revenue"][-1] if series["revenue"] else max(candidates, key=lambda row: row["end_date"], default=None)
+        current = {key: _aligned_row(rows, anchor) for key, rows in series.items()}
+        metric_provenance: dict[str, dict | None] = {}
+        changes: dict[str, float | None] = {}
+        comparisons = {}
+        for key, now in current.items():
+            metric = "eps_diluted" if key == "eps" else key
+            metric_provenance[key] = _metric_provenance(cik, metric, [now] if now else [], fiscal_identities=identities)
+            prior = _year_ago_row(series[key], now, identities)
+            if key == 'net_income' and now is not None and prior is not None and not earnings.compatible_earnings([now, prior]):
+                scope = earnings.source_earnings_scope(now)
+                if scope in earnings.KNOWN:
+                    # Retain the current source-selected level. Only its comparison
+                    # searches the original candidates for the same attribution.
+                    from dataclasses import replace
+                    item = statements.line_item('net_income')
+                    item = replace(item, concepts=tuple(name for name in item.concepts if earnings.SCOPES.get(name) == scope))
+                    rows = statements.fetch_rows(conn, cik, list(item.concepts))
+                    candidates = statements.canonical_series(item, rows)['quarter']
+                    matched = _year_ago_row(list(reversed(candidates)), now, identities)
+                    if matched is not None:
+                        prior = {**matched, 'unit': item.unit}
+            change_key = f"{key}_yoy"
+            changes[change_key] = None
+            metric_provenance[change_key] = None
+            compatible = now is not None and prior is not None
+            if compatible and key == 'net_income':
+                compatible = earnings.compatible_earnings([now, prior])
+            if compatible and key == 'eps':
+                compatible = all(earnings.concept(row) == 'EarningsPerShareDiluted' and not row.get('derived') for row in (now, prior))
+            if compatible and float(prior["val"]) != 0:
+                # Reuse the analytical engine's signed-base convention so
+                # an improving loss does not appear as negative growth.
+                changes[change_key] = analytics.OPS["growth"]([float(now["val"]), float(prior["val"])], {})
+                formula = f"({metric} {_label(now['end_date'], identities)} − {metric} {_label(prior['end_date'], identities)}) ÷ |prior-year {metric}|"
+                metric_provenance[change_key] = _metric_provenance(cik, change_key, [now, prior],
+                    formula=formula, fiscal_identities=identities, unit="ratio")
+            prior_source = _metric_provenance(cik, metric, [prior] if prior else [], fiscal_identities=identities)
+            compatible = compatible and earnings.comparable_headline_periods(metric_provenance[key], prior_source)
+            def observation(row, source):
+                if row is None:
+                    return None
+                return {'value': float(row['val']), 'unit': row.get('unit') or facts.default_unit(metric),
+                    'period_start': str(row.get('start_date') or '') or None, 'period_end': str(row.get('end_date') or '') or None,
+                    **((earnings.earnings_metadata({**row, 'metric': 'net_income'}) if source else
+                        {'earnings_scope': 'unknown', 'earnings_scope_basis': 'unknown'}) if key == 'net_income' else {}), 'source': source}
+            reason = None
+            if not compatible or metric_provenance[key] is None or prior_source is None:
+                changes[change_key] = None
+                metric_provenance[change_key] = None
+                kind = 'unavailable'
+                reason = 'The matching source-owned prior period and compatible attribution are required for a comparison.'
+            elif float(prior['val']) == 0:
+                kind = 'zero_base'; reason = 'The prior value is zero; a percentage change is not meaningful.'
+            else:
+                current_value, prior_value = float(now['val']), float(prior['val'])
+                kind = ('loss_to_profit' if prior_value < 0 < current_value else 'profit_to_loss' if current_value < 0 < prior_value
+                        else 'increase' if current_value > prior_value else 'decrease' if current_value < prior_value else 'unchanged')
+            comparisons[key] = {'current': observation(now, metric_provenance[key]), 'prior': observation(prior, prior_source),
+                                'change_kind': kind, 'change_ratio': changes[change_key], 'reason': reason}
 
-        def yoy(series: list[dict]) -> float:
-            if len(series) < 5 or not float(series[0]["val"]):
-                return 0.0
-            return float(series[-1]["val"]) / float(series[0]["val"]) - 1
-
-        margin_now = margins[-1]["value"] if margins else None
-        margin_then = margins[-5]["value"] if len(margins) >= 5 else margin_now
-        metric_provenance = {
-            "revenue": _metric_provenance(cik, "revenue", revenue[-1:]),
-            "net_income": _metric_provenance(cik, "net_income", net_income[-1:]),
-            "eps": _metric_provenance(cik, "eps_diluted", eps[-1:]),
-            "gross_margin": (_metric_provenance(
-                cik,
-                "gross_margin",
-                margins[-1]["source_rows"],
-                period_end=margins[-1]["end_date"],
-                formula=margins[-1]["formula"],
-            ) if margins else None),
-        }
+        margin_now = next((point for point in margins if anchor and point["end_date"] == anchor["end_date"]
+                           and point["source_rows"][0].get("start_date") == anchor.get("start_date")), None)
+        prior_margin_row = _year_ago_row([{"end_date": point["end_date"], "point": point} for point in margins],
+                                        {"end_date": margin_now["end_date"]} if margin_now else None, identities)
+        margin_then = prior_margin_row["point"] if prior_margin_row else None
+        metric_provenance["gross_margin"] = (_metric_provenance(cik, "gross_margin", margin_now["source_rows"],
+            period_end=margin_now["end_date"], formula=margin_now["formula"], fiscal_identities=identities) if margin_now else None)
+        metric_provenance["gross_margin_pp"] = (_metric_provenance(cik, "gross_margin_pp",
+            margin_now["source_rows"] + margin_then["source_rows"], period_end=margin_now["end_date"],
+            formula="(current-quarter gross margin − same-quarter prior-year gross margin) × 100",
+            fiscal_identities=identities, unit="pp") if margin_now and margin_then else None)
         primary_source = metric_provenance["revenue"] or next(
             (source for source in metric_provenance.values() if source), None)
+        coverage = read_statement_coverage(conn, facts.normalize_ticker(ticker), cik,
+            # An unavailable source period cannot acquire a coverage date from
+            # an unverified anchor, even when the existing value is displayed.
+            {"headline": primary_source.get("period_end") if primary_source else None})
         return {
             "ticker": facts.normalize_ticker(ticker), "primary_ticker": primary_ticker,
             "name": name, "cik": cik,
-            "period": _label(revenue[-1]["end_date"]) if revenue else "",
+            "period": _label(anchor["end_date"], identities) if anchor else "",
             "filed_date": primary_source["filed_date"] if primary_source else "",
             "source": primary_source["source"] if primary_source else "SEC XBRL",
             "metric_provenance": metric_provenance,
-            "revenue_b": float(revenue[-1]["val"]) / 1e9 if revenue else 0.0,
-            "revenue_yoy": yoy(revenue),
-            "net_income_b": float(net_income[-1]["val"]) / 1e9 if net_income else 0.0,
-            "net_income_yoy": yoy(net_income),
-            "eps": float(eps[-1]["val"]) if eps else 0.0,
-            "eps_yoy": yoy(eps),
-            "gross_margin": margin_now,
-            "gross_margin_pp": ((margin_now - margin_then) * 100
-                                if margin_now is not None and margin_then else 0.0),
+            "metric_comparisons": comparisons,
+            "statement_coverage": coverage,
+            "metric_unavailable_reasons": ({"gross_margin": margin_reasons[anchor["end_date"]]}
+                                          if anchor and anchor["end_date"] in margin_reasons else {}),
+            "revenue_b": float(current["revenue"]["val"]) / 1e9 if current["revenue"] else None,
+            "net_income_b": float(current["net_income"]["val"]) / 1e9 if current["net_income"] else None,
+            "eps": float(current["eps"]["val"]) if current["eps"] else None,
+            **changes,
+            "gross_margin": margin_now["value"] if margin_now else None,
+            "gross_margin_pp": (analytics.OPS["pp_change"]([margin_now["value"], margin_then["value"]], {})
+                                if margin_now and margin_then else None),
         }
     finally:
         conn.close()
@@ -1818,14 +2001,15 @@ def metric_series(ticker: str, metric: str) -> list[tuple[str, float]]:
         if not company:
             return []
         cik = company[0]
+        identities = fiscal_identity.load_identities(conn, cik)
         if metric == "gross_margin":
-            return [(_label(point["end_date"]), round(point["value"], 3))
+            return [(_label(point["end_date"], identities), point["value"])
                     for point in _margin_series(
                         conn, cik, METRIC_SERIES_QUARTERS)]
         column = {"revenue": "revenue", "net_income": "net_income",
                   "eps": "eps_diluted"}[metric]
         scale = 1.0 if metric == "eps" else 1e9
-        return [(_label(r["end_date"]), round(float(r["val"]) / scale, 2))
+        return [(_label(r["end_date"], identities), float(r["val"]) / scale)
                 for r in _series(conn, cik, column, METRIC_SERIES_QUARTERS)]
     finally:
         conn.close()

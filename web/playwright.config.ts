@@ -44,7 +44,9 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: CI,
   retries: CI ? 1 : 0,
-  workers: CI ? 2 : undefined,
+  // Use the same bounded load locally and in CI. Letting local core count
+  // select many browsers can starve the shared API and obscure report results.
+  workers: 2,
   timeout: 30_000,
   reporter: [["list"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   use: {

@@ -5,11 +5,19 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 import type { MetricKey, RangeKey } from "../api/models";
+import { RANGE_KEYS } from "../api/models";
+import { preferenceFields, preferenceStorage } from "../lib/preferenceStorage";
 
 export type Theme = "dark" | "light" | "system";
 export type Density = "comfortable" | "compact";
-/** The workbench tab: the conversation, or the report blueprints. */
-export type WorkTab = "ask" | "report";
+/** Extend the existing conversation/report workbench as prototype stages land. */
+export type WorkTab = "ask" | "search" | "document" | "report" | "calendar" | "financials" | "changes" | "chart" | "grid";
+
+// The demo reset restores these same presentation defaults after review.
+export const DEFAULT_WORKSPACE_PREFERENCES = {
+  ticker: "AAPL", watchlist: ["AAPL", "MSFT", "NVDA", "HOOD", "TSLA"],
+  theme: "dark" as Theme, density: "comfortable" as Density, range: "1M" as RangeKey, metric: "revenue" as MetricKey,
+};
 
 interface AppState {
   ticker: string;
@@ -19,6 +27,7 @@ interface AppState {
   range: RangeKey;
   metric: MetricKey;
   evidenceOpen: boolean;
+  evidenceExpanded: boolean;
   settingsOpen: boolean;
   helpOpen: boolean;
   workTab: WorkTab;
@@ -33,6 +42,7 @@ interface AppState {
   setMetric: (metric: MetricKey) => void;
   toggleEvidence: () => void;
   setEvidenceOpen: (open: boolean) => void;
+  setEvidenceExpanded: (expanded: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   toggleSettings: () => void;
   setHelpOpen: (open: boolean) => void;
@@ -40,16 +50,28 @@ interface AppState {
   setWorkTab: (tab: WorkTab) => void;
 }
 
+type WorkspacePreferences = Pick<AppState, "ticker" | "watchlist" | "theme" | "density" | "range" | "metric">;
+const symbol = (value: unknown) => typeof value === "string" && /^[A-Z0-9][A-Z0-9.-]{0,11}$/.test(value);
+const workspaceStorage = preferenceStorage<WorkspacePreferences>("fa-web-v1", DEFAULT_WORKSPACE_PREFERENCES,
+  (value): value is Partial<WorkspacePreferences> => preferenceFields(value, {
+    ticker: symbol, watchlist: (entry) => Array.isArray(entry) && entry.every(symbol),
+    theme: (entry) => typeof entry === "string" && ["dark", "light", "system"].includes(entry),
+    density: (entry) => typeof entry === "string" && ["comfortable", "compact"].includes(entry),
+    range: (entry) => RANGE_KEYS.includes(entry as RangeKey),
+    metric: (entry) => typeof entry === "string" && ["revenue", "net_income", "eps", "gross_margin"].includes(entry),
+  }));
+
+/** Called only by a confirmed demo reset, after updating the visible choices. */
+export function saveDefaultWorkspacePreferences(): void {
+  workspaceStorage.saveExplicit({ ...DEFAULT_WORKSPACE_PREFERENCES, watchlist: [...DEFAULT_WORKSPACE_PREFERENCES.watchlist] });
+}
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
-      ticker: "AAPL",
-      watchlist: ["AAPL", "MSFT", "NVDA", "HOOD", "TSLA"],
-      theme: "dark",
-      density: "comfortable",
-      range: "1M",
-      metric: "revenue",
+      ...DEFAULT_WORKSPACE_PREFERENCES,
       evidenceOpen: true,
+      evidenceExpanded: false,
       settingsOpen: false,
       helpOpen: false,
       workTab: "ask",
@@ -65,16 +87,20 @@ export const useAppStore = create<AppState>()(
       toggleDensity: () => set({ density: get().density === "compact" ? "comfortable" : "compact" }),
       setRange: (range) => set({ range }),
       setMetric: (metric) => set({ metric }),
-      toggleEvidence: () => set({ evidenceOpen: !get().evidenceOpen }),
-      setEvidenceOpen: (open) => set({ evidenceOpen: open }),
+      toggleEvidence: () => set({ evidenceOpen: !get().evidenceOpen, evidenceExpanded: false }),
+      setEvidenceOpen: (open) => set({ evidenceOpen: open, ...(!open ? { evidenceExpanded: false } : {}) }),
+      setEvidenceExpanded: (expanded) => set({ evidenceExpanded: expanded, evidenceOpen: true }),
       setSettingsOpen: (open) => set({ settingsOpen: open }),
       toggleSettings: () => set({ settingsOpen: !get().settingsOpen }),
       setHelpOpen: (open) => set({ helpOpen: open }),
       toggleHelp: () => set({ helpOpen: !get().helpOpen }),
-      setWorkTab: (tab) => set({ workTab: tab }),
+      // An explicit workbench destination restores that pane, including opening
+      // an exact source while the company or research pane is expanded.
+      setWorkTab: (tab) => set({ workTab: tab, evidenceExpanded: false }),
     }),
     {
       name: "fa-web-v1",
+      storage: workspaceStorage,
       partialize: (state) => ({
         ticker: state.ticker,
         watchlist: state.watchlist,

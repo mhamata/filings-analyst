@@ -1,7 +1,25 @@
 """The fy/fp gotchas, tested without a database (fa.facts pure functions)."""
 from datetime import date
 
+import pytest
+
+from fa import facts
+
 from fa.facts import METRICS, derive_q4, pick_canonical
+
+
+@pytest.mark.parametrize("metric", ["eps_basic", "eps_diluted", "shares_diluted"])
+def test_metric_lookup_never_derives_non_additive_q4_values(monkeypatch, metric):
+    concept = METRICS[metric][0]
+    quarters = [row(date(2025, 3, 31), 10, date(2025, 1, 1), concept=concept),
+                row(date(2025, 6, 30), 11, date(2025, 4, 1), concept=concept),
+                row(date(2025, 9, 30), 12, date(2025, 7, 1), concept=concept)]
+    annuals = [row(date(2025, 12, 31), 11, date(2025, 1, 1), concept=concept)]
+    monkeypatch.setattr(facts, "_fetch", lambda _conn, _cik, _concepts, _unit, period, _before:
+                        quarters if period == "quarter" else annuals)
+
+    assert [result["end_date"] for result in facts.get_metric(None, 1, metric, n=8)] == [
+        date(2025, 9, 30), date(2025, 6, 30), date(2025, 3, 31)]
 
 
 def row(end, val=100.0, start=None, frame=None, filed=None, concept="Revenues"):

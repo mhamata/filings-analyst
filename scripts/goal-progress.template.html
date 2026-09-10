@@ -1,0 +1,151 @@
+<div id="filings-analyst-goal-progress" aria-label="Filings Analyst goal progress">
+  <h2>Filings Analyst progress</h2>
+  <p id="goal-progress-count" class="tabular-nums"></p>
+  <p id="goal-progress-date" class="text-small text-muted"></p>
+  <p class="text-small">Checked means verified evidence. Whole goals stay unchecked until their full standard is met.</p>
+  <ol id="goal-progress-items"></ol>
+  <hr>
+  <details>
+    <summary>How work keeps moving</summary>
+    <ul id="goal-progress-rules"></ul>
+  </details>
+  <p id="goal-progress-feedback" aria-live="polite" class="text-small"></p>
+</div>
+<style>
+  #filings-analyst-goal-progress { color: var(--foreground); overflow-wrap: anywhere; }
+  #filings-analyst-goal-progress ol { padding-inline-start: 1.6rem; }
+  #filings-analyst-goal-progress li { margin-block: .7rem; }
+  #filings-analyst-goal-progress summary { cursor: pointer; padding-block: .45rem; }
+  #filings-analyst-goal-progress summary strong { font-weight: 500; }
+  #filings-analyst-goal-progress .goal-status { display: block; margin-block-start: .3rem; }
+  #filings-analyst-goal-progress .goal-detail { margin-block: .8rem 1.3rem; }
+  #filings-analyst-goal-progress .goal-detail p { margin-block: .6rem; }
+  #filings-analyst-goal-progress .goal-evidence { padding-inline-start: 1.3rem; }
+  #filings-analyst-goal-progress .goal-evidence-path { white-space: normal; overflow-wrap: anywhere; }
+  #filings-analyst-goal-progress .goal-requirement { white-space: pre-wrap; }
+</style>
+<script type="application/json" id="filings-analyst-progress-data">__GOAL_PROGRESS_JSON__</script>
+<script>
+(() => {
+  const root = document.getElementById("filings-analyst-goal-progress");
+  const dataElement = document.getElementById("filings-analyst-progress-data");
+  if (!root || !dataElement) return;
+  const data = JSON.parse(dataElement.textContent);
+  const list = root.querySelector("#goal-progress-items");
+  const count = root.querySelector("#goal-progress-count");
+  const date = root.querySelector("#goal-progress-date");
+  const rules = root.querySelector("#goal-progress-rules");
+  const feedback = root.querySelector("#goal-progress-feedback");
+  const statuses = { active: "In progress", next: "Next", ready: "Can progress now", partial: "Partial foundation", planned: "Planned", waiting: "Dependency outstanding", complete: "Locally verified" };
+  function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  }
+  function paragraph(label, text, parent) {
+    const node = element("p");
+    node.append(element("strong", label + " "), document.createTextNode(text));
+    parent.append(node);
+  }
+  function checkbox(label, checked) {
+    const wrapper = element("label", undefined, "form-check");
+    const input = element("input", undefined, "form-check-input");
+    input.type = "checkbox";
+    input.checked = checked;
+    input.disabled = true;
+    wrapper.append(input, element("span", label, "form-check-label"));
+    return wrapper;
+  }
+  function evidenceList(entries, parent) {
+    const evidence = element("ul", undefined, "goal-evidence");
+    for (const entry of entries) {
+      const row = element("li");
+      row.append(element("span", entry.label));
+      // Plain wrapping references avoid padded inline-code overflow on phones.
+      if (entry.path) row.append(element("div", entry.path, "text-small goal-evidence-path"));
+      evidence.append(row);
+    }
+    parent.append(evidence);
+  }
+  async function followUp(item, intent, button) {
+    const action = intent === "priority" ? "Prioritize this item" : "Ask for update";
+    const instruction = intent === "priority"
+      ? "Reassess this item's priority and progress its next authorized independent step. Keep material trust defects and other ready work visible; do not silently abandon the full checklist."
+      : "Check the current evidence for this item, explain what changed or remains blocked, update its durable progress record, and re-render the checklist. Continue independent work when a dependency is outstanding.";
+    const prompt = `${action}: Filings Analyst checklist item ${item.id}, ${item.title}. Current status: ${item.status}. Displayed snapshot: ${data.updatedAt}. ${instruction} Status source: docs/goal-progress.json. Scope: ${item.requirement} Do not mark completion without acceptance evidence, send external messages, incur unapproved provider spending, or create an automation.`;
+    if (!window.openai || typeof window.openai.sendFollowUpMessage !== "function") {
+      feedback.textContent = `Follow-up is unavailable in this view. Ask in the conversation about checklist item ${item.id}: ${item.title}.`;
+      return;
+    }
+    button.disabled = true;
+    try {
+      await window.openai.sendFollowUpMessage({ prompt, title: `${action} · Item ${item.id}` });
+      feedback.textContent = `Follow-up requested for item ${item.id}. Completion status will change only after the evidence is reviewed and this dated view is updated.`;
+    } catch {
+      feedback.textContent = `No follow-up was confirmed for item ${item.id}. You can retry or ask in the conversation.`;
+    } finally {
+      button.disabled = false;
+    }
+  }
+  const completed = data.items.filter(item => item.status === "complete").length;
+  const milestones = data.items.flatMap(item => item.milestones);
+  const verified = milestones.filter(item => item.complete).length;
+  count.textContent = `${completed} of ${data.items.length} checklist items complete · ${verified} verified milestones recorded`;
+  date.textContent = `Snapshot updated ${data.updatedAt}. Updates appear after meaningful changes and at turn-end; this view does not refresh automatically.`;
+  for (const item of data.items) {
+    const row = element("li");
+    const detail = element("details");
+    detail.open = item.status === "active";
+    const summary = element("summary");
+    const completion = element("input", undefined, "form-check-input");
+    completion.type = "checkbox";
+    completion.checked = item.status === "complete";
+    completion.disabled = true;
+    completion.setAttribute("aria-label", `Item ${item.id} full completion standard met`);
+    const completionLabel = element("span", undefined, "form-check");
+    completionLabel.append(completion, element("span", item.title, "form-check-label"));
+    summary.append(completionLabel, element("span", statuses[item.status], "goal-status text-small"));
+    detail.append(summary);
+    const body = element("div", undefined, "goal-detail");
+    const latest = item.activity[item.activity.length - 1];
+    paragraph("Latest update · " + latest.at, latest.text, body);
+    paragraph("Next action:", item.nextAction, body);
+    paragraph("Dependency:", item.dependency || "No external dependency for the next local step.", body);
+    if (item.blocker) paragraph("Current obstacle:", item.blocker, body);
+    if (item.attemptsWithoutNewEvidence) paragraph("Attempts without new evidence:", String(item.attemptsWithoutNewEvidence), body);
+    if (item.nextExperiment) paragraph("Next experiment:", item.nextExperiment, body);
+    if (item.milestones.length) {
+      body.append(element("p", "Milestones"));
+      for (const milestone of item.milestones) body.append(checkbox(milestone.label, milestone.complete));
+    }
+    const acceptance = element("details");
+    acceptance.append(element("summary", "Full scope and completion evidence"), element("p", item.requirement.replace(/\*\*/g, ""), "goal-requirement"));
+    body.append(acceptance);
+    const evidence = element("details");
+    evidence.append(element("summary", `Evidence · ${item.evidence.length} references`));
+    if (item.evidence.length) evidenceList(item.evidence, evidence);
+    else evidence.append(element("p", "No completion evidence recorded yet."));
+    body.append(evidence);
+    if (item.activity.length > 1) {
+      const history = element("details");
+      history.append(element("summary", "Earlier updates"));
+      for (const update of item.activity.slice(0, -1).reverse()) paragraph(update.at, update.text, history);
+      body.append(history);
+    }
+    const actions = element("div", undefined, "viz-row");
+    for (const [intent, label] of [["update", "Ask for update"], ["priority", "Prioritize this item"]]) {
+      const button = element("button", label, "btn");
+      button.type = "button";
+      button.setAttribute("aria-label", `${label}: ${item.id}. ${item.title}`);
+      button.addEventListener("click", () => followUp(item, intent, button));
+      actions.append(button);
+    }
+    body.append(actions);
+    detail.append(body);
+    row.append(detail);
+    list.append(row);
+  }
+  for (const rule of data.operatingRules) rules.append(element("li", rule));
+})();
+</script>

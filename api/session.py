@@ -122,7 +122,15 @@ def set_session_cookie(request: Request, response: Response) -> None:
 async def session_middleware(request: Request, call_next):
     """Every response from a new visitor carries the session cookie."""
     session_id_for(request)
-    response = await call_next(request)
+    try:
+        response = await call_next(request)
+    except RuntimeError as error:
+        # A reader may finish silently after the browser cancels navigation.
+        # Starlette turns that confirmed disconnect into this sentinel error;
+        # keep real route failures and connected empty responses observable.
+        if str(error) == "No response returned." and await request.is_disconnected():
+            return Response(status_code=204)
+        raise
     set_session_cookie(request, response)
     return response
 

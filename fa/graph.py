@@ -25,6 +25,7 @@ import operator
 import os
 import logging
 import re
+from fa.present.report_text import format_multiple
 from contextvars import ContextVar
 from datetime import date, datetime, timedelta
 from typing import Annotated, Any, TypedDict
@@ -33,11 +34,12 @@ from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-from fa import analytics, bridge, db, deltas, facts, findings, fiscal, peers, review, session_memory, statements, tables, tier2
+from fa import analytics, bridge, db, deltas, earnings, facts, findings, fiscal, fiscal_identity, peers, peer_earnings, review, session_memory, statements, tables, tier2
 from fa.config import settings
 from fa import evidence as evnorm
 from fa import numbers as numkinds
 from fa import rule_events
+from fa import filing_scope as scopes
 from fa.embeddings import get_embeddings
 from pgvector import Vector
 from fa.model_budget import provider_max_retries
@@ -49,6 +51,8 @@ from fa.retrievers import (LexicalFilingRetriever, build_hybrid_retriever,
 class AnswerState(TypedDict, total=False):
     question: str
     context_ticker: str | None
+    filing_scope: dict | None
+    filing_scope_violation: bool
     history: Annotated[list[dict], operator.add]   # checkpointed conversation
     standalone_question: str
     analysis: dict
@@ -696,6 +700,25 @@ def _explicit_period_end(question: str) -> str | None:
         return None
 
 
+def _company_fiscal_identities(companies: dict[str, int]) -> dict[str, dict]:
+    """Read only selected issuers' own-period SEC anchors; absence is explicit."""
+    identities = {ticker: {} for ticker in companies}
+    if not companies:
+        return identities
+    try:
+        conn = db.connect()
+        try:
+            by_cik = {cik: fiscal_identity.load_identities(conn, cik)
+                      for cik in set(companies.values())}
+            identities = {ticker: by_cik[cik] for ticker, cik in companies.items()}
+        finally:
+            conn.close()
+    except Exception:
+        # An unavailable identity must withhold a fiscal label, not invent one.
+        logging.getLogger(__name__).warning("Fiscal identities unavailable for selected companies")
+    return identities
+
+
 def _explicit_calendar_frame(question: str) -> str | None:
     match = re.search(r"\bQ([1-4])\s*(20\d{2})\b", question, re.IGNORECASE)
     return f"CY{match.group(2)}Q{match.group(1)}" if match else None
@@ -750,13 +773,22 @@ def _fiscal_quarter_end(year_end_month: int, fiscal_year: int, quarter: int) -> 
 
 
 def _question_requests_future_period(question: str,
-                                     year_end_months: dict[str, int] | None = None) -> bool:
+                                     year_end_months: dict[str, int] | None = None,
+                                     fiscal_identities: dict[str, dict] | None = None) -> bool:
     """Does the question name a period that has not ended? A quarter label is
     read on the filer's own calendar when one is known: "Q3 2026" is the
     current calendar quarter, but Apple's fiscal Q3 2026 ended in June."""
     today = date.today()
+    if any(value > today.isoformat() for value in _explicit_dates(question)):
+        return True
+    if fiscal_identities is not None and not fiscal.label_is_calendar(question):
+        # An issuer's FY name cannot be projected from its closing month.
+        # Exact recorded periods are resolved downstream; an unknown FY is
+        # unavailable evidence, not proof that its quarter is in the future.
+        return False
     current_quarter = (today.month - 1) // 3 + 1
-    calendars = [month for month in (year_end_months or {}).values() if month]
+    calendars = ([] if fiscal.label_is_calendar(question) else
+                 [month for month in (year_end_months or {}).values() if month])
     quarter_years: set[int] = set()
     for year, quarter in _explicit_quarters(question):
         quarter_years.add(year)
@@ -943,18 +975,8 @@ def analyze(state: AnswerState) -> dict:
     if analysis["metric"] is None and requested_metrics:
         analysis["metric"] = requested_metrics[0]
     analysis["metrics"] = requested_metrics
-    # "By July 26, 2026" for NVIDIA is fiscal 2027: when the model's year
-    # label matches the filer's fiscal year for the explicit date, treat it
-    # as fiscal rather than calendar so no filing is excluded by mistake.
-    if analysis.get("period_end") and analysis.get("fiscal_year"):
-        try:
-            explicit_end = date.fromisoformat(str(analysis["period_end"]))
-            for ticker, month in (analysis.get("fiscal_year_end_months") or {}).items():
-                if month and fiscal.fiscal_label(explicit_end, int(month))[0] == int(analysis["fiscal_year"]) \
-                        and explicit_end.year != int(analysis["fiscal_year"]):
-                    analysis["fiscal_year_is_fiscal"] = True
-        except (TypeError, ValueError):
-            pass
+    # Explicit dates settle scope downstream. The analyzer cannot infer an
+    # issuer's fiscal-year identity from a calendar ending year.
     # A question about why or how, even one naming a metric, is answered from
     # prose: the numeric route has no passage to explain anything with.
     if analysis.get("route") in ("numeric", "comparison") and question_intent(question) == "explain":
@@ -1020,11 +1042,26 @@ def analyze(state: AnswerState) -> dict:
         analysis["tickers"] = explicit_tickers
     else:
         analysis["tickers"] = model_tickers
-    # The filers' own calendars decide whether a quarter label is still in
-    # the future: "Q3 2026" is a reported quarter for Apple in September 2026.
     known_year_ends = _fiscal_year_end_months()
     fiscal_months = {ticker: known_year_ends[ticker] for ticker in analysis.get("tickers", [])
                      if ticker in known_year_ends}
+    analysis["fiscal_identities"] = _company_fiscal_identities({
+        ticker: known[ticker] for ticker in analysis.get("tickers", [])})
+    named_quarters = _explicit_quarters(question)
+    named_years = {int(year) for year in re.findall(
+        r"\b(?:FY|fiscal(?:\s+year)?)\s*(20\d{2})\b", question, re.IGNORECASE)}
+    if named_years and not fiscal.label_is_calendar(question):
+        # The user's explicit FY survives a missing or contradictory model
+        # year/latest hint. Multiple named years retain their full scope.
+        analysis["fiscal_year"] = max(named_years)
+        analysis["fiscal_years"] = sorted(named_years)
+        analysis["latest"] = False
+    unresolved_fiscal_period = not fiscal.label_is_calendar(question) and any(
+        (named_quarters and not named_quarters <= {
+            (identity["fiscal_year"], identity["fiscal_quarter"]) for identity in (identities or {}).values()})
+        or (named_years and not named_years <= {
+            identity["fiscal_year"] for identity in (identities or {}).values()})
+        for identities in analysis["fiscal_identities"].values())
     # The question names an ingested company, so it is in scope whatever the
     # model concluded; only the console-mismatch and not-ingested paths above
     # may refuse by scope.
@@ -1034,7 +1071,7 @@ def analyze(state: AnswerState) -> dict:
             and not analysis.get("not_ingested_ticker") and not analysis.get("console_redirect")
             and not _INVESTMENT_ADVICE_RE.search(question) and not _PREDICTION_RE.search(question)
             and not _FUTURE_DELIVERY_RE.search(question)
-            and not _question_requests_future_period(question, fiscal_months)):
+            and not _question_requests_future_period(question, fiscal_months, analysis["fiscal_identities"])):
         # The model called the question out of scope, but the question names
         # an ingested company by its distinctive word and either the model
         # did not recognise the company or the question is one the
@@ -1102,9 +1139,11 @@ def analyze(state: AnswerState) -> dict:
             analysis["route"] = "narrative"
         wants_analysis = False
     if (wants_analysis and analysis.get("tickers") and not call_only
+            and not unresolved_fiscal_period and len(named_years) <= 1
+            and not (named_years and len(analysis["tickers"]) > 1)
             and not analysis.get("not_ingested_ticker") and not analysis.get("console_redirect")
             and not _INVESTMENT_ADVICE_RE.search(question)
-            and not _question_requests_future_period(question, fiscal_months)):
+            and not _question_requests_future_period(question, fiscal_months, analysis["fiscal_identities"])):
         if analysis.get("route") != "analysis":
             rule_events.record("route_guard", "pass", question, token=analysis.get("route"),
                                reason="statement analysis intent routed to analysis",
@@ -1115,7 +1154,7 @@ def analyze(state: AnswerState) -> dict:
     elif analysis.get("route") == "analysis":
         analysis["route"] = "out_of_scope" if not analysis.get("tickers") or (
             _INVESTMENT_ADVICE_RE.search(question)
-            or _question_requests_future_period(question, fiscal_months)) else "narrative"
+            or _question_requests_future_period(question, fiscal_months, analysis["fiscal_identities"])) else "narrative"
     deterministic_delivery_scope = bool(
         vehicle_delivery_breakdown
         and not _INVESTMENT_ADVICE_RE.search(question)
@@ -1150,7 +1189,7 @@ def analyze(state: AnswerState) -> dict:
     if not explicit_frame and len(explicit_quarters) == 1:
         (quarter_year, quarter_number), = explicit_quarters
         explicit_frame = f"CY{quarter_year}Q{quarter_number}"
-    fiscal_year_ends = _fiscal_year_end_months()
+    fiscal_year_ends = known_year_ends
     analysis["fiscal_year_end_months"] = {
         ticker: fiscal_year_ends[ticker]
         for ticker in analysis["tickers"] if ticker in fiscal_year_ends
@@ -1161,24 +1200,36 @@ def analyze(state: AnswerState) -> dict:
     analysis["fiscal_year_is_fiscal"] = bool(re.search(
         r"\bfiscal\b|\bFY\s*['’]?\d{2,4}\b", question, re.IGNORECASE))
     analysis["fiscal_quarter"] = None
+    analysis["fiscal_quarters"] = []
+    if (len(explicit_quarters) > 1 and not fiscal.label_is_calendar(question)
+            and (len(analysis["tickers"]) == 1 or analysis["fiscal_year_is_fiscal"])):
+        analysis["fiscal_quarters"] = [{"year": year, "quarter": quarter}
+                                        for year, quarter in sorted(explicit_quarters)]
+        analysis["fiscal_years"] = sorted({year for year, quarter in explicit_quarters})
+        analysis["fiscal_year"] = max(analysis["fiscal_years"])
+        analysis["fiscal_year_is_fiscal"] = True
+        analysis["latest"] = False
+        analysis["calendar_frame"] = None
+        explicit_frame = None
     if explicit_frame:
         analysis["calendar_frame"] = explicit_frame
         frame_match = re.fullmatch(r"CY(20\d{2})Q([1-4])", explicit_frame)
-        fiscal_months = [
-            month for month in analysis["fiscal_year_end_months"].values()
-            if month != 12
-        ]
-        if (frame_match and fiscal_months and len(analysis["tickers"]) == 1
+        if (frame_match and analysis["tickers"]
+                and (len(analysis["tickers"]) == 1 or analysis["fiscal_year_is_fiscal"])
                 and not fiscal.label_is_calendar(question)):
-            # Filers label quarters by their own fiscal calendar: "Apple Q3
-            # 2025" is Apple's third fiscal quarter, which ended June 28, 2025
-            # and which the SEC frames as CY2025Q2. Only the word "calendar"
-            # keeps the calendar reading. Comparisons stay on SEC frames.
+            # A named issuer's quarter uses exact source anchors even when
+            # its configured year-end month is absent, stale, or December.
+            ticker = analysis["tickers"][0]
             analysis["fiscal_quarter"] = {
                 "year": int(frame_match.group(1)),
                 "quarter": int(frame_match.group(2)),
-                "fiscal_year_end_month": fiscal_months[0],
+                "fiscal_year_end_month": fiscal_year_ends.get(ticker),
             }
+            if len(analysis["tickers"]) == 1:
+                analysis["fiscal_quarter"]["fiscal_identities"] = analysis["fiscal_identities"].get(ticker, {})
+            analysis["fiscal_year"] = int(frame_match.group(1))
+            analysis["fiscal_year_is_fiscal"] = True
+            analysis["latest"] = False
             analysis["calendar_frame"] = None
     if simple_latest_revenue:
         # This picker-scoped question is fully deterministic; a transient
@@ -1244,6 +1295,20 @@ def analyze(state: AnswerState) -> dict:
     analysis["company_names"] = [
         companies[ticker][1] for ticker in analysis["tickers"]
     ]
+    exact_scope = state.get("filing_scope")
+    if exact_scope:
+        # A validated filing identity is stronger than model-selected dates,
+        # forms or company guesses. Scoped numeric questions read quoted
+        # passages; the companyfacts/report paths are not accession-bounded.
+        if analysis.get("route") != "out_of_scope" or analysis.get("console_redirect") or analysis.get("not_ingested_ticker"):
+            analysis["route"] = "narrative"
+        analysis.update(tickers=[exact_scope["ticker"]], ciks=[exact_scope["cik"]],
+            company_names=[next((name for cik, name in companies.values() if cik == exact_scope["cik"]), exact_scope["ticker"])],
+            filing_scope=exact_scope, latest=False, fiscal_year=None, period_end=None, calendar_frame=None,
+            forms=list(dict.fromkeys(filing["form"] for filing in exact_scope["filings"])),
+            compare_filings=None, extract_table=None, deterministic_delivery_breakdown=False)
+        analysis.pop("console_redirect", None)
+        analysis.pop("not_ingested_ticker", None)
     if not analysis["tickers"] and analysis["route"] not in ("out_of_scope",):
         analysis["route"] = "out_of_scope"
     # Reset every per-turn field. The checkpointer persists state across turns
@@ -1258,6 +1323,7 @@ def analyze(state: AnswerState) -> dict:
             "selected_accessions": [], "verification_failed": False,
             "evidence_unavailable": False,
             "outside_corpus_transcript": call_only,
+            "filing_scope_violation": False,
             "latest_filing_status": None}
 
 
@@ -1320,13 +1386,36 @@ def facts_node(state: AnswerState) -> dict:
                     target_end = date.fromisoformat(analysis["period_end"])
                 except ValueError:
                     target_end = None
-            frame = analysis.get("calendar_frame") or facts.latest_common_frame(
+            source_fiscal_scope = (analysis.get("fiscal_year_is_fiscal")
+                                   and "fiscal_identities" in analysis and target_end is None)
+            if source_fiscal_scope:
+                if len(analysis.get("fiscal_years") or []) > 1:
+                    return {"facts_payload": {
+                        "metric": metric, "period": period, "frame": None, "per_company": [],
+                        "alignment_error": "This comparison supports one fiscal period at a time. Request each fiscal year separately to compare every company for that year.",
+                    }}
+                requested_quarters = _explicit_quarters(state.get("standalone_question", ""))
+                ends_per_company = [
+                    {end for end, identity in analysis["fiscal_identities"].get(ticker, {}).items()
+                     if identity["fiscal_year"] == analysis.get("fiscal_year")
+                     and (period != "annual" or identity["period_kind"] == "annual")
+                     and (not requested_quarters or
+                          (identity["fiscal_year"], identity["fiscal_quarter"]) in requested_quarters)}
+                    for ticker in analysis["tickers"]]
+                shared = set.intersection(*ends_per_company) if ends_per_company else set()
+                if len(shared) != 1:
+                    return {"facts_payload": {
+                        "metric": metric, "period": period, "frame": None, "per_company": [],
+                        "alignment_error": "The requested fiscal periods do not share one verified end date, so the figures were not compared.",
+                    }}
+                target_end = date.fromisoformat(next(iter(shared)))
+            frame = (None if source_fiscal_scope else analysis.get("calendar_frame")) or facts.latest_common_frame(
                 conn,
                 metric,
                 analysis["ciks"],
                 period=period,
                 end_on=target_end,
-                fiscal_year=analysis.get("fiscal_year"),
+                fiscal_year=None if source_fiscal_scope else analysis.get("fiscal_year"),
             )
             framed = (facts.get_metric_for_frame(
                 conn, metric, frame, analysis["ciks"]) if frame else {})
@@ -1346,10 +1435,19 @@ def facts_node(state: AnswerState) -> dict:
             for cik in analysis["ciks"]:
                 ticker, company_name = company_rows[cik]
                 result = framed.get(cik)
+                public_result = _public_fact(result, ticker, company_name) if result else None
+                if target_end and (public_result is None
+                        or _result_end_date(public_result) != target_end
+                        or not _fact_satisfies_question(public_result, analysis)):
+                    # Frame selection may have several exact ends. Recheck
+                    # the final chosen facts, not just the candidate frame.
+                    return {"facts_payload": {
+                        "metric": metric, "period": period, "frame": None, "per_company": [],
+                        "alignment_error": "The selected facts do not match every requested verified period, so the figures were not compared.",
+                    }}
                 per_company.append({
                     "company": company_name, "ticker": ticker, "cik": cik,
-                    "results": [_public_fact(result, ticker, company_name)]
-                    if result else [],
+                    "results": [public_result] if public_result else [],
                 })
         else:
             frame = None
@@ -1397,8 +1495,21 @@ def facts_node(state: AnswerState) -> dict:
             # this company's own calendar.
             result.setdefault("fiscal_year_end_month", fiscal_months.get(
                 str(result.get("ticker") or company.get("ticker") or "")))
+            identities = _result_identity_map(result, analysis)
+            if identities is not None:
+                _attach_fiscal_identity(result, identities)
     payload = {"metric": metric, "period": period, "frame": frame,
                "per_company": per_company}
+    if analysis['route'] == 'comparison' and metric == 'net_income':
+        # A shared SEC frame establishes dates, not earnings attribution.
+        # Preserve the originals when the comparison itself is unsupported.
+        scopes = [(company['ticker'], peer_earnings.comparison_scope(metric, result, {})
+                   if result.get('cik') == company.get('cik') else 'unknown')
+                  for company in per_company for result in company.get('results', [])]
+        status, note = peer_earnings.comparison_note(scopes)
+        payload.update(comparison_status=status, comparison_note=note)
+        if status != 'comparable':
+            payload['alignment_error'] = note
     has_any = any(company.get("results") for company in per_company)
     return {"facts_payload": payload if has_any else None}
 
@@ -1407,7 +1518,7 @@ _ANALYSIS_SECTIONS = ["7", "PI-2", "1A", "PII-1A"]
 
 
 def _analysis_fact(entry: dict, ticker: str, company_name: str, cik: int,
-                   year_end_month: int | None) -> dict:
+                   year_end_month: int | None, identities: dict | None = None) -> dict:
     """One statement cell as public evidence: the numeric-route shape plus
     the statement, line label, prose aliases, and fiscal period label the
     analysis verifier binds against."""
@@ -1432,6 +1543,9 @@ def _analysis_fact(entry: dict, ticker: str, company_name: str, cik: int,
         "fiscal_year_end_month": year_end_month,
         "derived_from": cell.get("derived_from"),
     })
+    if identities is not None:
+        public["fiscal_identities"] = identities
+        public["fiscal_identity"] = identities.get(str(cell["end"]))
     return public
 
 
@@ -1500,6 +1614,18 @@ def _period_end_for(tables: dict[str, dict], label: str) -> str | None:
     return None
 
 
+def _analysis_fiscal_end(analysis: dict, ticker: str) -> date | None:
+    """Bound a historical report to the requested, verified issuer period."""
+    if not analysis.get("fiscal_year_is_fiscal") or not analysis.get("fiscal_year"):
+        return None
+    requested_quarter = (analysis.get("fiscal_quarter") or {}).get("quarter")
+    ends = [date.fromisoformat(end)
+            for end, identity in (analysis.get("fiscal_identities") or {}).get(ticker, {}).items()
+            if identity["fiscal_year"] == analysis["fiscal_year"]
+            and (not requested_quarter or identity["fiscal_quarter"] == requested_quarter)]
+    return max(ends, default=None)
+
+
 def _change_search_queries(short_name: str, change: tuple[str, str, str],
                            tables: dict[str, dict]) -> list[str]:
     line, earlier, later = change
@@ -1516,6 +1642,12 @@ def _peer_analysis(state: AnswerState, analysis: dict) -> dict:
     and derived facts on their own id ranges, the peer findings across
     them, and passages from every company's latest filings."""
     tickers = [t for t in analysis.get("tickers") or [] if t]
+    if analysis.get("fiscal_year_is_fiscal") and analysis.get("fiscal_year"):
+        # Peer report findings and captions describe each company's latest
+        # quarter. Historical FY questions retain scoped filing retrieval.
+        return {"facts_payload": None, "report": None,
+                "analysis": {**analysis, "route": "narrative",
+                             "route_fallback": "historical_peer_period"}}
     ciks = analysis.get("ciks") or []
     names = analysis.get("company_names") or tickers
     horizon = statements.Horizon(8, 5)
@@ -1529,22 +1661,33 @@ def _peer_analysis(state: AnswerState, analysis: dict) -> dict:
         for ticker, cik, name in zip(tickers, ciks, names):
             year_end = (analysis.get("fiscal_year_end_months") or {}).get(ticker)
             tables = statements.build_statements(conn, int(cik), list(statements.STATEMENTS), horizon,
-                                                 year_end_month=int(year_end) if year_end else None)
+                                                 year_end_month=int(year_end) if year_end else None,
+                                                 end_before=_analysis_fiscal_end(analysis, ticker))
             numbered = statements.number_cells(tables, start=fact_start)
             if not numbered:
                 continue
             fact_start += len(numbered)
             computed = analytics.analyze(tables, start=derived_start)
-            derived_start += len(computed.derived)
+            # Attribution checks can withhold calculations while preserving
+            # the remaining IDs. Advance beyond the largest retained ID so
+            # another company's graph never reuses a gap-adjacent number.
+            derived_start = max((int(fact['evidence_id'][1:]) for fact in computed.derived), default=derived_start - 1) + 1
             resolved_month = next((tb.get("year_end_month") for tb in tables.values() if tb.get("year_end_month")), year_end)
-            results = [_analysis_fact(entry, ticker, name, int(cik), resolved_month) for entry in numbered]
+            identities = next(iter(tables.values())).get("fiscal_identities")
+            results = [_analysis_fact(entry, ticker, name, int(cik), resolved_month, identities)
+                       for entry in numbered]
             for fact in computed.derived:
                 fact.update({"ticker": ticker, "company": name, "cik": int(cik),
                              "fiscal_year_end_month": resolved_month, "tier": 1})
+                if identities is not None:
+                    fact["fiscal_identities"] = identities
             primary = next(iter(tables.values()))
             latest = next((p["label"] for p in reversed(primary["periods"]) if p["kind"] == "quarter"), "")
             grid = analytics._Grid(tables, start=1)
-            cells = {key: {**cell, "evidence_id": cell["evidence_id"]} for key, cell in grid.cells.items()}
+            # Peer composition and verification inspect the same normalized
+            # public originals, including embedded cash-flow derivations.
+            public_cells = {result['evidence_id']: result for result in results}
+            cells = {key: public_cells[cell['evidence_id']] for key, cell in grid.cells.items()}
             short = re.sub(r",?\s+(?:incorporated|inc\.?|corporation|corp\.?|company|co\.?|limited|ltd\.?|llc|plc)$",
                            "", name, flags=re.IGNORECASE)
             companies.append(peers.Company(ticker, name, short, latest, computed.derived, cells))
@@ -1556,11 +1699,12 @@ def _peer_analysis(state: AnswerState, analysis: dict) -> dict:
         return {"facts_payload": None, "report": None,
                 "analysis": {**analysis, "route": "narrative", "route_fallback": "peer_statements_missing"}}
     found, table, sections = peers.peer_findings(companies)
+    comparison_notes = [row['comparison_note'] for row in table if row.get('comparison_note')]
     report = findings.Report(peers.FRAME, found, sections)
     ranked = report.to_dict()
     payload = {
         "metric": None, "period": "analysis", "frame": ranked["frame"], "per_company": per_company,
-        "derived": derived_all, "notes": [], "movers": [], "headline": [],
+        "derived": derived_all, "notes": comparison_notes, "movers": [], "headline": [],
         "findings": ranked["findings"], "sections": ranked["sections"], "headings": ranked["headings"],
         "statements": list(statements.STATEMENTS), "horizon": {"quarters": 8, "years": 5},
         "focus_metrics": [], "latest_label": companies[0].latest_label,
@@ -1570,7 +1714,7 @@ def _peer_analysis(state: AnswerState, analysis: dict) -> dict:
         "companies": [{"ticker": c.ticker, "company": c.name, "latest_label": c.latest_label} for c in companies],
         "statements": list(statements.STATEMENTS), "horizon": {"quarters": 8, "years": 5},
         "periods": [], "latest_label": companies[0].latest_label, "headline": [], "series": {},
-        "notes": [], "flags": {}, "fact_count": sum(len(c["results"]) for c in per_company),
+        "notes": comparison_notes, "flags": {}, "fact_count": sum(len(c["results"]) for c in per_company),
         "filing_count": len({r.get("accession") for c in per_company for r in c["results"] if r.get("accession")}),
         "frame": ranked["frame"], "findings": [{"key": f["key"], "title": f["title"], "family": f["family"]}
                                               for f in ranked["findings"]],
@@ -1623,10 +1767,12 @@ def statement_analysis(state: AnswerState) -> dict:
     # equity, and the verifier binds only what was staged. The scope still
     # decides which charts the report card draws.
     conn = db.connect()
+    requested_fiscal_end = _analysis_fiscal_end(analysis, ticker)
     try:
         tables = statements.build_statements(
             conn, int(cik), list(statements.STATEMENTS), horizon,
-            year_end_month=int(year_end_month) if year_end_month else None)
+            year_end_month=int(year_end_month) if year_end_month else None,
+            end_before=requested_fiscal_end)
     finally:
         conn.close()
     numbered = statements.number_cells(tables)
@@ -1642,11 +1788,14 @@ def statement_analysis(state: AnswerState) -> dict:
     computed = analytics.analyze(tables, change=change, review=review_mode)
     resolved_month = next((t.get("year_end_month") for t in tables.values()
                            if t.get("year_end_month")), year_end_month)
-    results = [_analysis_fact(entry, ticker, company_name, int(cik), resolved_month)
+    identities = next(iter(tables.values())).get("fiscal_identities")
+    results = [_analysis_fact(entry, ticker, company_name, int(cik), resolved_month, identities)
                for entry in numbered]
     for fact in computed.derived:
         fact.update({"ticker": ticker, "company": company_name, "cik": int(cik),
                      "fiscal_year_end_month": resolved_month, "tier": 1})
+        if identities is not None:
+            fact["fiscal_identities"] = identities
     primary = tables.get(scope["statements"][0]) or next(iter(tables.values()))
     latest_label = next((p["label"] for p in reversed(primary["periods"])
                          if p["kind"] == "quarter"), None) or (
@@ -1715,13 +1864,17 @@ def statement_analysis(state: AnswerState) -> dict:
                            else _analysis_search_queries(short_name, latest_label, frame.key)),
         # A change question reads the filing that covers the later period;
         # any other report reads the latest filings.
-        "period_end": _period_end_for(tables, change[2]) if change is not None else None,
+        "period_end": (_period_end_for(tables, change[2]) if change is not None
+                       else requested_fiscal_end.isoformat() if requested_fiscal_end else None),
         "calendar_frame": None, "fiscal_quarter": None, "fiscal_year": None,
     })
     if change is not None:
         analysis["latest"] = False
         analysis["forms"] = ["10-K", "10-Q"]
         analysis["question_type"] = "explain_change"
+    elif requested_fiscal_end:
+        analysis["latest"] = False
+        analysis["forms"] = ["10-K", "10-Q"]
     if review_mode:
         analysis["question_type"] = "analytical_review"
         analysis["forms"] = ["10-K", "10-Q"]
@@ -1733,6 +1886,7 @@ def _public_fact(result: dict, ticker: str, company_name: str) -> dict:
     value = float(result["val"])
     clean_value: float | int = int(value) if value.is_integer() else value
     return {
+        **earnings.earnings_metadata(result),
         "metric": result["metric"], "concept": result["concept"],
         "value": clean_value, "unit": result["unit"],
         "start": str(result.get("start_date") or ""),
@@ -1761,8 +1915,45 @@ def _result_end_date(result: dict) -> date | None:
         return None
 
 
-def _result_in_fiscal_quarter(result: dict, fiscal_quarter: dict) -> bool:
+def _result_identity_map(result: dict, analysis: dict) -> dict | None:
+    if "fiscal_identities" in result:
+        return result["fiscal_identities"]
+    if "fiscal_identities" in analysis:
+        ticker = result.get("ticker")
+        if ticker not in analysis["fiscal_identities"] and result.get("cik"):
+            ticker = next((symbol for symbol, cik in zip(
+                analysis.get("tickers") or [], analysis.get("ciks") or [])
+                if cik == result["cik"]), ticker)
+        if not ticker and len(analysis.get("tickers") or []) == 1:
+            ticker = analysis["tickers"][0]
+        return analysis["fiscal_identities"].get(ticker, {})
+    return None  # Pure legacy fixtures may omit source metadata.
+
+
+def _attach_fiscal_identity(result: dict, identities: dict) -> None:
+    end = str(result.get("end") or result.get("end_date") or "")
+    result["fiscal_identities"] = identities
+    result["fiscal_identity"] = identities.get(end)
+    if _result_end_date(result) is None:
+        return
+    start = str(result.get("start") or result.get("start_date") or "")
+    try:
+        annual = bool(start) and (date.fromisoformat(end) - date.fromisoformat(start)).days >= 350
+    except ValueError:
+        annual = False
+    result["period_label"] = fiscal_identity.label("annual" if annual else "quarter", end, identities)
+
+
+def _result_in_fiscal_quarter(result: dict, fiscal_quarter: dict,
+                              analysis: dict | None = None) -> bool:
     end = _result_end_date(result)
+    identities = _result_identity_map(result, analysis or {})
+    if identities is None:
+        identities = fiscal_quarter.get("fiscal_identities")
+    if identities is not None:
+        identity = identities.get(end.isoformat(), {}) if end else {}
+        return (identity.get("fiscal_year"), identity.get("fiscal_quarter")) == (
+            int(fiscal_quarter["year"]), int(fiscal_quarter["quarter"]))
     return end is not None and fiscal.in_fiscal_quarter(
         end, int(fiscal_quarter["fiscal_year_end_month"]),
         int(fiscal_quarter["year"]), int(fiscal_quarter["quarter"]))
@@ -1781,15 +1972,24 @@ def _scope_fact_results(results: list[dict], analysis: dict) -> list[dict]:
     """Apply the question's period constraint before generation or verification."""
     if not results:
         return []
+    for result in results:
+        identities = _result_identity_map(result, analysis)
+        if identities is not None:
+            _attach_fiscal_identity(result, identities)
     period_end = analysis.get("period_end")
     if period_end:
         return [result for result in results
                 if str(result.get("end") or result.get("end_date") or "") == period_end]
+    if analysis.get("fiscal_quarters"):
+        return [result for result in results if any(
+            _result_in_fiscal_quarter(result, quarter, analysis) for quarter in analysis["fiscal_quarters"])]
     fiscal_quarter = analysis.get("fiscal_quarter")
     if fiscal_quarter:
         return [result for result in results
-                if _result_in_fiscal_quarter(result, fiscal_quarter)]
+                if _result_in_fiscal_quarter(result, fiscal_quarter, analysis)]
     frame = analysis.get("calendar_frame")
+    if analysis.get("fiscal_year_is_fiscal") and "fiscal_identities" in analysis:
+        frame = None
     if frame:
         framed = [result for result in results if result.get("frame") == frame]
         if framed:
@@ -1810,13 +2010,18 @@ def _scope_fact_results(results: list[dict], analysis: dict) -> list[dict]:
         return []
     fiscal_year = analysis.get("fiscal_year")
     if fiscal_year:
+        requested_years = set(analysis.get("fiscal_years") or [int(fiscal_year)])
         scoped = []
         for result in results:
             end = _result_end_date(result)
             if end is None:
                 continue
             month = _fact_year_end_month(result, analysis)
-            if month and analysis.get("fiscal_year_is_fiscal"):
+            identities = _result_identity_map(result, analysis)
+            if analysis.get("fiscal_year_is_fiscal") and identities is not None:
+                if identities.get(end.isoformat(), {}).get("fiscal_year") in requested_years:
+                    scoped.append(result)
+            elif month and analysis.get("fiscal_year_is_fiscal"):
                 # "Fiscal 2025" spans the filer's own year, not the calendar
                 # year: Microsoft's ended June 30, 2025.
                 if fiscal.in_fiscal_year(end, month, int(fiscal_year)):
@@ -1866,6 +2071,8 @@ def _enrich_narrative_blocks(blocks: list[dict]) -> list[dict]:
                where ch.id = any(%s)""",
             (chunk_ids,),
         ).fetchall()
+        fiscal_maps = {cik: fiscal_identity.load_identities(conn, int(cik))
+                       for cik in {row[2] for row in rows}}
     finally:
         conn.close()
 
@@ -1921,6 +2128,28 @@ def _enrich_narrative_blocks(blocks: list[dict]) -> list[dict]:
                 "chunk_ids": list(block.get("chunk_ids", [])),
             },
         })
+        # Stored embedding headers remain immutable. Correct their display
+        # context at read time; a legacy guessed FY must not instruct answers.
+        fiscal_map = fiscal_maps.get(cik, {}) if accession and source_url else {}
+        relevant_ends = _explicit_dates(exact_text) | {str(period_end or "")}
+        block["fiscal_identities"] = {end: identity for end, identity in fiscal_map.items()
+                                      if end in relevant_ends}
+        block["fiscal_identity"] = fiscal_map.get(str(period_end))
+        header = str(block.get("header") or "")
+        if "period ended " in header:
+            kind = "annual" if str(form).startswith("10-K") else "quarter"
+            identity = block["fiscal_identity"]
+            label = (fiscal_identity.label(kind, str(period_end), fiscal_map)
+                     if identity and str(form).startswith(("10-K", "10-Q")) else None)
+            if label and label.startswith("Q"):
+                label = label.replace(" ", " FY", 1)
+            # Only the generated header's period clause is changed. Body
+            # text, offsets, accession, and historical embedding stay intact.
+            block["header"] = re.sub(
+                r"(period ended \d{4}-\d{2}-\d{2})(?:, (?:Q[1-4] )?FY\d{4})?(?=\))",
+                lambda match: match.group(1) + (f", {label}" if label else ""), header)
+            if block["header"] != header:
+                block["stored_header"] = header
         enriched.append(block)
     return enriched
 
@@ -1955,6 +2184,26 @@ def _fiscal_year_filter(analysis: dict, ciks: list[int], fiscal_year: int) -> tu
     months = analysis.get("fiscal_year_end_months") or {}
     tickers = analysis.get("tickers") or []
     if analysis.get("fiscal_year_is_fiscal"):
+        if "fiscal_identities" in analysis:
+            clauses = []
+            params = []
+            requested_quarter = (analysis.get("fiscal_quarter") or {}).get("quarter")
+            requested_years = set(analysis.get("fiscal_years") or [fiscal_year])
+            requested_quarters = {(period["year"], period["quarter"])
+                                  for period in analysis.get("fiscal_quarters") or []}
+            for cik, ticker in zip(ciks, tickers):
+                ends = [date.fromisoformat(end)
+                        for end, identity in analysis["fiscal_identities"].get(ticker, {}).items()
+                        if identity["fiscal_year"] in requested_years
+                        and (not requested_quarters or (identity["fiscal_year"], identity["fiscal_quarter"]) in requested_quarters)
+                        and (not requested_quarter or identity["fiscal_quarter"] == requested_quarter)]
+                if ends:
+                    clauses.append("(f.cik = %s and f.report_date = any(%s) "
+                                   "and f.form in ('10-K', '10-K/A', '10-Q', '10-Q/A'))")
+                    params.extend([cik, ends])
+            return ("(" + " or ".join(clauses) + ")", params) if clauses else ("false", [])
+        # Compatibility for isolated callers without identity metadata;
+        # analyze() always supplies a map, including explicit empty maps.
         clauses: list[str] = []
         params: list = []
         for cik, ticker in zip(ciks, tickers):
@@ -2006,6 +2255,8 @@ def _resolve_by_period_end(ciks: list[int], forms: list[str], period_end: str):
 
 def _resolve_filing_accessions(analysis: dict) -> list[str] | None:
     """Resolve date language to filing identities before semantic retrieval."""
+    if analysis.get("filing_scope"):
+        return _ResolvedAccessions(analysis["filing_scope"]["accessions"])
     ciks = analysis.get("ciks") or []
     latest = analysis.get("latest") or analysis.get("route") == "recent"
     fiscal_year = analysis.get("fiscal_year")
@@ -2248,10 +2499,12 @@ def _entity_guarantee(question: str, analysis: dict, ciks: list[int] | None,
         conn = db.connect()
         try:
             for term in unseen:
+                strict = bool(analysis.get("filing_scope"))
+                accession_filter = " and accession = any(%s)" if strict else ""
                 count = conn.execute(
                     """select count(*) from chunks
-                       where cik = any(%s) and tsv @@ plainto_tsquery('english', %s)""",
-                    (ciks, term)).fetchone()[0]
+                       where cik = any(%s) and tsv @@ plainto_tsquery('english', %s)""" + accession_filter,
+                    (ciks, term, accessions or []) if strict else (ciks, term)).fetchone()[0]
                 if count == 0:
                     absent.append(term)
                 elif count <= _ENTITY_MAX_CHUNKS:
@@ -2269,7 +2522,8 @@ def _entity_guarantee(question: str, analysis: dict, ciks: list[int] | None,
     }
     for term in rare[:2]:
         documents = []
-        for scope in ((accessions,) if accessions else ()) + (None,):
+        source_options = (accessions or [],) if analysis.get("filing_scope") else ((accessions,) if accessions else ()) + (None,)
+        for scope in source_options:
             try:
                 documents = LexicalFilingRetriever(
                     k=20, ciks=ciks, accessions=scope).invoke(term)
@@ -2344,7 +2598,8 @@ def _auditor_guarantee(analysis: dict, ciks: list[int] | None, accessions: list[
     if any(review.CAM_DESCRIPTION_RE.search(str(block.get("text") or "")) for block in blocks):
         return []
     documents: list = []
-    for scope in ((accessions,) if accessions else ()) + (None,):
+    source_options = (accessions or [],) if analysis.get("filing_scope") else ((accessions,) if accessions else ()) + (None,)
+    for scope in source_options:
         try:
             documents = [d for d in LexicalFilingRetriever(k=20, ciks=ciks, accessions=scope).invoke("critical audit matter")
                          if review.CAM_DESCRIPTION_RE.search(d.page_content or "")]
@@ -2400,7 +2655,52 @@ def _entity_hints(terms: list[str], blocks: list[dict]) -> list[str]:
     return hints
 
 
+def _scoped_retrieve(state: AnswerState) -> dict:
+    """Read each selected filing with bounded retrieval and no latest fallback."""
+    scope = state["filing_scope"]
+    analysis = state["analysis"]
+    accessions = scope["accessions"]
+    ciks = [scope["cik"]]
+    sections = analysis.get("target_sections") or None
+    budget = max(512, settings.context_budget_tokens // len(accessions))
+    queries = (analysis.get("search_queries") or [])[:2] + [state["standalone_question"]]
+    blocks, embeddings = [], None
+    for accession in accessions:
+        found = fetch_section_blocks(ciks[0], sections, budget_tokens=budget, accessions=[accession]) if analysis.get("enumerate") and sections else []
+        if not found:
+            if embeddings is None:
+                embeddings = get_embeddings(api_key=BYOK_KEY.get())
+            seen, documents = set(), []
+            if sections:
+                scoped = build_hybrid_retriever(embeddings, ciks=ciks, accessions=[accession], section_labels=sections,
+                    top_n=20, use_rerank=settings.use_rerank, rerank_top_n=6)
+                _run_queries(scoped, queries, seen, documents)
+            if len(documents) < 3:
+                broad = build_hybrid_retriever(embeddings, ciks=ciks, accessions=[accession],
+                    top_n=20, use_rerank=settings.use_rerank, rerank_top_n=6)
+                _run_queries(broad, queries, seen, documents)
+            found = expand_parents(documents[:6], budget_tokens=budget)
+        for block in _block_dicts(found):
+            block["n"] = len(blocks) + 1
+            block["header"] = f"{block['header']} | indexed passages from selected filing {accession}"
+            blocks.append(block)
+    additions, missing, hints = _entity_guarantee(state["standalone_question"], analysis, ciks, accessions, blocks, next_n=len(blocks) + 1)
+    blocks.extend(additions)
+    blocks.extend(_auditor_guarantee(analysis, ciks, accessions, blocks, next_n=len(blocks) + 1))
+    # Enrichment reads actual stored chunk ownership; a malformed mixed
+    # parent window loses its identity and is withheld before generation.
+    enriched = _enrich_narrative_blocks(blocks)
+    if any(not scopes.block_in_scope(block, scope) for block in enriched):
+        return {"blocks": [], "selected_accessions": accessions, "filing_scope_violation": True, "evidence_unavailable": True}
+    if {block["accession"] for block in enriched} != set(accessions):
+        return {"blocks": [], "selected_accessions": accessions, "evidence_unavailable": True}
+    return {"blocks": enriched, "selected_accessions": accessions, "missing_entities": missing, "entity_hints": hints,
+            "deltas": "", "latest_filing_status": None}
+
+
 def retrieve(state: AnswerState) -> dict:
+    if state.get("filing_scope"):
+        return _scoped_retrieve(state)
     analysis = state["analysis"]
     ciks = analysis.get("ciks") or None
     sections = analysis.get("target_sections") or None
@@ -2417,9 +2717,11 @@ def retrieve(state: AnswerState) -> dict:
         }
 
     compare = analysis.get("compare_filings")
-    if compare and ciks and len(ciks) == 1:
+    if (compare and ciks and len(ciks) == 1
+            and not any(analysis.get(key) for key in ("period_end", "fiscal_year", "fiscal_quarter", "calendar_frame"))):
         # What changed between two filings: the changed passages of both,
-        # with the deterministic diff the generator narrates.
+        # with the deterministic diff the generator narrates. This fast
+        # path chooses the latest pair, so dated requests keep scoped retrieval.
         found = deltas.detect(ciks[0], list(compare.get("sections") or ["1A"]), str(compare.get("form") or "10-K"))
         if found is not None and found.blocks:
             rule_events.record("filing_resolution", "pass", state["standalone_question"],
@@ -2546,6 +2848,13 @@ def _evidence_unavailable_answer(state: AnswerState) -> str:
             "not available yet. No older filing was substituted."
         )
     accessions = state.get("selected_accessions") or []
+    if (not accessions and analysis.get("fiscal_year_is_fiscal")
+            and "fiscal_identities" in analysis and analysis.get("fiscal_year")):
+        quarter = analysis.get("fiscal_quarter")
+        period = (f"Q{quarter['quarter']} FY{quarter['year']}" if quarter
+                  else ", ".join(f"FY{year}" for year in analysis.get("fiscal_years") or [analysis["fiscal_year"]]))
+        return (f"Verified filing evidence for {tickers} {period} is unavailable in this request. "
+                "The requested fiscal identity may be missing or conflicting, or its filing passages may be unavailable.")
     if not accessions and (
         analysis.get("latest") or analysis.get("fiscal_year")
     ):
@@ -2809,8 +3118,27 @@ def _extract_tables_step(state: AnswerState) -> dict | None:
             "analysis": {**analysis, "route": "analysis", "extracted": kind}}
 
 
+def _earnings_comparison_draft(state: AnswerState) -> str | None:
+    """An unsupported ranking still has useful, separately sourced amounts."""
+    payload = state.get('facts_payload') or {}
+    if (state.get('analysis') or {}).get('route') != 'comparison' or payload.get('metric') != 'net_income' or payload.get('comparison_status') != 'not_comparable':
+        return None
+    observations = []
+    for company in payload.get('per_company', []):
+        for fact in company.get('results', []):
+            if fact.get('cik') != company.get('cik'):
+                observations.append(f"{company['company']}'s selected observation has an unverified source owner; inspect the retained source before using the amount.")
+                continue
+            scope = peer_earnings.comparison_scope('net_income', fact, {})
+            label = earnings.LABELS.get(scope, earnings.LABELS['unknown'])
+            value = fact['value']
+            amount = ('negative ' if value < 0 else '') + f'${abs(value):,.15g}'
+            observations.append(f"{company['company']}'s net income was {amount} for the period ended {fact['end']} (source measure: {label}) [{fact['evidence_id']}].")
+    return '\n\n'.join([payload['comparison_note'], *observations])
+
+
 def generate(state: AnswerState) -> dict:
-    extracted = _extract_tables_step(state)
+    extracted = None if state.get("filing_scope") else _extract_tables_step(state)
     if extracted is not None:
         state = {**state, **extracted}
     analysis = state["analysis"]
@@ -2819,10 +3147,15 @@ def generate(state: AnswerState) -> dict:
             "draft": _evidence_unavailable_answer(state),
             "evidence_unavailable": True,
         }
+    earnings_observations = _earnings_comparison_draft(state)
+    if earnings_observations is not None:
+        return {'draft': earnings_observations}
     deterministic_delivery = _deterministic_vehicle_delivery_draft(state)
     if deterministic_delivery is not None:
         return {"draft": deterministic_delivery}
     parts = [f"QUESTION: {state['standalone_question']}"]
+    if state.get("filing_scope"):
+        parts.append("EXACT FILING SCOPE: " + ", ".join(state["filing_scope"]["accessions"]) + ". " + scopes.COVERAGE_NOTE + " Do not describe these excerpts as a complete filing or infer that an unmentioned risk is absent. A comparison must cite evidence from each selected filing; otherwise explain the evidence gap.")
     is_analysis = analysis.get("route") == "analysis" and bool(state.get("facts_payload"))
     covered = session_memory.merge(state.get("history") or [])
     already_said = session_memory.already_said_block(covered)
@@ -2949,6 +3282,10 @@ def _facts_for_prompt(payload: dict) -> dict:
     graph state; in the prompt they were several thousand tokens of noise.
     """
     slim = {key: value for key, value in payload.items() if key != "per_company"}
+    if "derived" in slim:
+        slim["derived"] = [{key: value for key, value in result.items()
+                            if key not in {"fiscal_identities", "fiscal_identity"}}
+                           for result in slim["derived"]]
     slim["per_company"] = [
         {
             **{key: value for key, value in company.items() if key != "results"},
@@ -3013,7 +3350,7 @@ def _format_evidence_value(value: float, unit: str, display: str | None = None) 
     as one."""
     if unit == "ratio":
         if display == "multiple":
-            return f"{value:.2f}x"
+            return format_multiple(value)
         return f"{value * 100:.1f}%"
     if unit == "pp":
         return f"{value:+.1f} pp"
@@ -3131,7 +3468,8 @@ def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) 
         value = _format_evidence_value(float(fact.get("value")), str(fact.get("unit")),
                                        fact.get("display"))
         formula = f" (formula: {fact['formula']})" if fact.get("formula") else ""
-        return f"{value} [{fact_id.upper()}] = {_describe_fact(fact)}{formula}"
+        meaning = f" Attribution note: {fact['note']}" if fact.get('note') else ''
+        return f"{value} [{fact_id.upper()}] = {_describe_fact(fact)}{formula}{meaning}"
 
     ranked = payload.get("findings") or []
     matched = findings.match_passages(ranked, blocks or []) if ranked else {}
@@ -3188,6 +3526,8 @@ def _analysis_facts_for_prompt(payload: dict, blocks: list[dict] | None = None) 
                     f" [{fact.get('evidence_id')}]" for fact in facts)
                 lines.append(f"  {first.get('label')} [{first.get('kind')}; formula: "
                              f"{first.get('formula')}]: {values}")
+                for note in dict.fromkeys(fact['note'] for fact in facts if fact.get('note')):
+                    lines.append(f"  Attribution note: {note}")
     headline_rows = (payload.get("headline") or [])
     if headline_rows:
         lines.append("HEADLINE ROWS (latest quarter against a year earlier; for context, value [marker]):")
@@ -3683,6 +4023,8 @@ def verify(state: AnswerState) -> dict:
         analysis=state.get("analysis", {}),
         blocks=state.get("blocks", []),
     )
+    for sentence in _sentence_matches(state['draft']):
+        unsupported.extend(peer_earnings.sentence_problems(sentence.group(0), evidence))
     for problem in unsupported:
         rule_events.record(_fact_rule_for(problem), "fail", state["draft"][:400],
                            token=problem.split(" ")[0][:40], reason=problem[:300])
@@ -3829,8 +4171,40 @@ def _period_label_forms(fact: dict) -> list[str]:
     return forms
 
 
+def _printed_table_period_matches(sentence: str, fact: dict) -> bool:
+    """A source-printed fiscal header can name a period without dating it."""
+    if (not fact.get("extracted") or fact.get("period_basis") != "printed_header"
+            or fact.get("end") or _explicit_dates(sentence)):
+        return False
+    label = str(fact.get("period_label") or "")
+    parsed = analytics.parse_label(label)
+    expected_quarters = _explicit_quarters(label)
+    expected_years = ({parsed[0]} if parsed else
+                      {year for year, quarter in expected_quarters} | _explicit_fiscal_years(label))
+    if not _explicit_quarters(sentence) <= expected_quarters or not _explicit_fiscal_years(sentence) <= expected_years:
+        return False
+    normalized = " ".join(sentence.casefold().replace("\u2019", "'").split())
+    return any(form in normalized for form in _period_label_forms(fact))
+
+
 def _analysis_period_mentioned(sentence: str, fact: dict) -> bool:
     lowered = " ".join(sentence.casefold().replace("\u2019", "'").split())
+    if _printed_table_period_matches(sentence, fact):
+        return True
+    identities = fact.get("fiscal_identities")
+    named_dates = _explicit_dates(sentence)
+    if named_dates and not _fiscal_tokens_match_dates(sentence, named_dates, identities):
+        return False
+    if identities is not None and not fiscal.label_is_calendar(sentence):
+        named = _explicit_quarters(sentence)
+        if (named and not (named & _date_quarters({str(fact.get("end") or "")}, identities=identities))
+                and not (_RELATIVE_YEAR_RE.search(lowered) or _RELATIVE_QUARTER_RE.search(lowered))):
+            # Matching a printed date must not bless a contradictory FY.
+            return False
+        named_years = _explicit_fiscal_years(sentence)
+        if (named_years and identities.get(str(fact.get("end") or ""), {}).get("fiscal_year") not in named_years
+                and not (_RELATIVE_YEAR_RE.search(lowered) or _RELATIVE_QUARTER_RE.search(lowered))):
+            return False
     if any(form in lowered for form in _period_label_forms(fact)):
         return True
     label = str(fact.get("period_label") or "")
@@ -4229,6 +4603,8 @@ def _analysis_sentence_problems(sentence: str, evidence: dict[str, dict],
         rule = "derived_value" if any(d for _i, _f, d in facts) and not any(
             not d for _i, _f, d in facts) else "fact_value"
         problems.append((rule, f"{claim['text'].strip()} does not match any cited fact", claim["text"].strip()))
+    problems.extend(('fact_metric', problem, 'earnings attribution')
+                    for problem in peer_earnings.sentence_problems(sentence, evidence))
     return problems
 
 
@@ -4401,7 +4777,12 @@ def _verify_analysis(state: AnswerState) -> dict:
     if recited:
         _event("citation_repaired", "pass", draft[:200], None, token=str(recited),
                reason="passage-cited table figures re-cited to their cells")
-    notes = {" ".join(str(note).casefold().split()).rstrip(".") for note in payload.get("notes") or []}
+    # Source builders can record a limitation in several sentences. Preserve
+    # each exact sentence when verification reads the answer sentence by
+    # sentence; it must not discard the qualification and leave only amounts.
+    notes = {" ".join(text.casefold().split()).rstrip('.')
+             for note in payload.get('notes') or []
+             for text in [str(note), *(match.group(0) for match in _sentence_matches(str(note)))]}
     valid_numbers = {int(block["n"]) for block in blocks if block.get("n") is not None}
     unsupported: list[str] = []
     dropped_spans: list[tuple[int, int]] = []
@@ -5665,7 +6046,20 @@ def _metric_mentioned(text: str, fact: dict) -> bool:
 
 def _period_mentioned(text: str, fact: dict) -> bool:
     lowered = text.lower()
-    end = str(fact.get("end") or "")
+    if _printed_table_period_matches(text, fact):
+        return True
+    end = str(fact.get("end") or fact.get("end_date") or "")
+    identities = fact.get("fiscal_identities")
+    calendar_label = fiscal.label_is_calendar(text)
+    if identities is not None and not calendar_label:
+        # An exact date alongside a wrong FY must not make that FY pass.
+        named_quarters = _explicit_quarters(text)
+        if named_quarters and not named_quarters <= _date_quarters({end}, identities=identities):
+            return False
+        named_years = {int(year) for year in re.findall(
+            r"\b(?:fy|fiscal(?:\s+year)?)\s*(20\d{2})\b", lowered)}
+        if named_years and named_years != {identities.get(end, {}).get("fiscal_year")}:
+            return False
     if end and end in text:
         return True
     try:
@@ -5676,7 +6070,7 @@ def _period_mentioned(text: str, fact: dict) -> bool:
         pass
     frame = str(fact.get("frame") or "")
     frame_match = re.fullmatch(r"CY(\d{4})(?:Q(\d))?", frame)
-    if frame_match:
+    if frame_match and (identities is None or calendar_label):
         year, quarter = frame_match.groups()
         if quarter and f"q{quarter} {year}" in lowered:
             return True
@@ -5689,7 +6083,8 @@ def _period_mentioned(text: str, fact: dict) -> bool:
     # Apple's quarter ended June 28, 2025.
     quarters = _explicit_quarters(text)
     if quarters and quarters & _date_quarters(
-            {end}, fact.get("fiscal_year_end_month")):
+            {end}, None if calendar_label else fact.get("fiscal_year_end_month"),
+            identities if not calendar_label else None):
         return True
     fiscal_years = {
         int(year) for year in re.findall(
@@ -5702,10 +6097,14 @@ def _period_mentioned(text: str, fact: dict) -> bool:
             annual = bool(start) and (fact_end - date.fromisoformat(start)).days >= 350
         except ValueError:
             annual = False
-        if annual and fiscal.fiscal_label(
-                fact_end, int(fact.get("fiscal_year_end_month") or 12)
-        )[0] in fiscal_years:
-            return True
+        if annual:
+            if identities is not None and not calendar_label:
+                identity = identities.get(end, {})
+                return (identity.get("period_kind") == "annual"
+                        and identity.get("fiscal_year") in fiscal_years)
+            if (fact_end.year if calendar_label else fiscal.fiscal_label(
+                    fact_end, int(fact.get("fiscal_year_end_month") or 12))[0]) in fiscal_years:
+                return True
     return False
 
 
@@ -5716,10 +6115,14 @@ def _fact_satisfies_question(fact: dict, analysis: dict) -> bool:
         # An explicit period end settles the period by itself; the year hint
         # the analyzer also extracts must not re-judge it on another calendar.
         return fact_end == requested_end
+    if analysis.get("fiscal_quarters"):
+        return any(_result_in_fiscal_quarter(fact, quarter, analysis) for quarter in analysis["fiscal_quarters"])
     fiscal_quarter = analysis.get("fiscal_quarter")
     if fiscal_quarter:
-        return _result_in_fiscal_quarter(fact, fiscal_quarter)
+        return _result_in_fiscal_quarter(fact, fiscal_quarter, analysis)
     requested_frame = analysis.get("calendar_frame")
+    if analysis.get("fiscal_year_is_fiscal") and "fiscal_identities" in analysis:
+        requested_frame = None
     if requested_frame:
         if fact.get("frame") == requested_frame:
             return True
@@ -5739,6 +6142,10 @@ def _fact_satisfies_question(fact: dict, analysis: dict) -> bool:
         except ValueError:
             return str(fiscal_year) in str(fact.get("period_label") or "")
         month = _fact_year_end_month(fact, analysis)
+        identities = _result_identity_map(fact, analysis)
+        if analysis.get("fiscal_year_is_fiscal") and identities is not None:
+            return identities.get(fact_date.isoformat(), {}).get("fiscal_year") in set(
+                analysis.get("fiscal_years") or [int(fiscal_year)])
         if month and analysis.get("fiscal_year_is_fiscal"):
             return fiscal.in_fiscal_year(fact_date, month, int(fiscal_year))
         return fact_date.year == int(fiscal_year)
@@ -6216,7 +6623,7 @@ def _analysis_count_quarter(analysis: dict, block: dict) -> tuple[int, int] | No
     period = str(analysis.get("period_end") or "")
     if not period and analysis.get("latest"):
         period = str(block.get("period_end") or block.get("period") or "")
-    quarters = _date_quarters({period}, block.get("fiscal_year_end_month"))
+    quarters = _date_quarters({period}, block.get("fiscal_year_end_month"), block.get("fiscal_identities"))
     return next(iter(quarters), None)
 
 
@@ -6831,7 +7238,7 @@ def _explicit_quarters(text: str) -> set[tuple[int, int]]:
     quarters = {
         (int(year), int(quarter))
         for quarter, year in re.findall(
-            r"\bQ([1-4])\s*-?\s*(20\d{2})\b", text, re.IGNORECASE
+            r"\bQ([1-4])\s*-?\s*(?:FY\s*)?(20\d{2})\b", text, re.IGNORECASE
         )
     }
     quarters.update({
@@ -6909,19 +7316,40 @@ def _explicit_durations(text: str) -> set[tuple[str, int]]:
 
 
 def _date_quarters(values: set[str],
-                   fiscal_year_end_month: int | None = None) -> set[tuple[int, int]]:
-    """Quarter labels for period-end dates, on the filer's calendar when known."""
+                   fiscal_year_end_month: int | None = None,
+                   identities: dict | None = None) -> set[tuple[int, int]]:
+    """Resolve exact issuer anchors; omitted maps preserve legacy fixtures."""
     quarters: set[tuple[int, int]] = set()
     for value in values:
         try:
             parsed = date.fromisoformat(value)
         except ValueError:
             continue
+        if identities is not None:
+            identity = identities.get(parsed.isoformat())
+            if identity:
+                quarters.add((identity["fiscal_year"], identity["fiscal_quarter"]))
+            continue
         if fiscal_year_end_month:
             quarters.add(fiscal.fiscal_label(parsed, int(fiscal_year_end_month)))
         else:
             quarters.add((parsed.year, (parsed.month - 1) // 3 + 1))
     return quarters
+
+
+def _explicit_fiscal_years(text: str) -> set[int]:
+    return {int(year) for year in re.findall(
+        r"\b(?:FY|fiscal(?:\s+year)?)\s*(20\d{2})\b", text, re.IGNORECASE)}
+
+
+def _fiscal_tokens_match_dates(text: str, dates: set[str], identities: dict | None) -> bool:
+    """A matching exact date cannot excuse a contradictory issuer FY token."""
+    if identities is None or fiscal.label_is_calendar(text):
+        return True
+    quarters = _explicit_quarters(text)
+    years = _explicit_fiscal_years(text)
+    return (not quarters or quarters <= _date_quarters(dates, identities=identities)) and (
+        not years or years <= {identities[end]["fiscal_year"] for end in dates if end in identities})
 
 
 def _event_period_ends(block: dict) -> set[str]:
@@ -6987,15 +7415,22 @@ def _block_matches_named_period(sentence: str, local_evidence: str, block: dict,
         # increased 43%" in a bullet): the answer's duration must belong to
         # the filing's own period, judged on the block's period end.
         period_year = str(block.get("period_end") or block.get("period") or "")[:4]
-        # NVIDIA's quarter ended October 26, 2025 is a fiscal 2026 period:
-        # the filer's fiscal year counts as well as the calendar year.
         block_years = {period_year}
-        try:
-            block_years.add(str(fiscal.fiscal_label(
-                date.fromisoformat(str(block.get("period_end") or block.get("period") or "")),
-                int(block.get("fiscal_year_end_month") or 12))[0]))
-        except (TypeError, ValueError):
-            pass
+        identity_map = block.get("fiscal_identities")
+        period = str(block.get("period_end") or block.get("period") or "")
+        if identity_map is not None:
+            identity = identity_map.get(period, {})
+            if identity:
+                block_years.add(str(identity["fiscal_year"]))
+            if re.search(r"\bfiscal\b|\bFY\s*20\d{2}", sentence, re.IGNORECASE):
+                block_years = {str(identity.get("fiscal_year", ""))}
+        else:
+            # Legacy fixtures without source metadata retain their geometry.
+            try:
+                block_years.add(str(fiscal.fiscal_label(
+                    date.fromisoformat(period), int(block.get("fiscal_year_end_month") or 12))[0]))
+            except (TypeError, ValueError):
+                pass
         if not any(str(year) in block_years | {"0"} for _, year in claim_durations):
             return False
         if not (claim_dates or claim_years or claim_quarters):
@@ -7014,11 +7449,16 @@ def _block_matches_named_period(sentence: str, local_evidence: str, block: dict,
         period_date = None
 
     year_end_month = block.get("fiscal_year_end_month")
+    identity_map = block.get("fiscal_identities")
+    if fiscal.label_is_calendar(sentence):
+        year_end_month, identity_map = None, None
     if claim_dates:
+        if not _fiscal_tokens_match_dates(sentence, claim_dates, identity_map):
+            return False
         if evidence_dates:
             return bool(claim_dates & evidence_dates)
         if evidence_quarters:
-            return bool(_date_quarters(claim_dates, year_end_month) & evidence_quarters)
+            return bool(_date_quarters(claim_dates, year_end_month, identity_map) & evidence_quarters)
         if evidence_years and not ({date.fromisoformat(value).year for value in claim_dates}
                                    & evidence_years):
             if not (lenient_years and _years_in_block(claim_years, block)):
@@ -7027,7 +7467,7 @@ def _block_matches_named_period(sentence: str, local_evidence: str, block: dict,
 
     if claim_quarters:
         if evidence_dates:
-            return bool(claim_quarters & _date_quarters(evidence_dates, year_end_month))
+            return bool(claim_quarters & _date_quarters(evidence_dates, year_end_month, identity_map))
         if evidence_quarters:
             return bool(claim_quarters & evidence_quarters)
         # A window that names only a year ("in the same period of 2024")
@@ -7037,9 +7477,12 @@ def _block_matches_named_period(sentence: str, local_evidence: str, block: dict,
         if period_date is None:
             return False
         candidate_periods = _event_period_ends(block) or {period}
-        return bool(_date_quarters(candidate_periods, year_end_month) & claim_quarters)
+        return bool(_date_quarters(candidate_periods, year_end_month, identity_map) & claim_quarters)
 
     if evidence_dates:
+        if identity_map is not None and re.search(r"\bfiscal\b|\bFY\s*20\d{2}", sentence, re.IGNORECASE):
+            years = {identity_map[end]["fiscal_year"] for end in evidence_dates if end in identity_map}
+            return bool(claim_years & years)
         return bool(claim_years & {date.fromisoformat(value).year
                                   for value in evidence_dates}) or (
             lenient_years and _years_in_block(claim_years, block))
@@ -7051,6 +7494,8 @@ def _block_matches_named_period(sentence: str, local_evidence: str, block: dict,
             lenient_years and _years_in_block(claim_years, block))
     if period_date is None:
         return False
+    if identity_map is not None and re.search(r"\bfiscal\b|\bFY\s*20\d{2}", sentence, re.IGNORECASE):
+        return identity_map.get(period, {}).get("fiscal_year") in claim_years
     candidate_years = {int(value[:4]) for value in _event_period_ends(block)} | {period_date.year}
     return bool(candidate_years & claim_years)
 
@@ -7466,10 +7911,15 @@ def _table_cell_period_ok(sentence: str, cell: dict, block: dict) -> bool:
                 block.get("form") or "").startswith("10-Q"):
             return False  # an unqualified quarterly figure is the three-month column
     if cell.get("date"):
+        if not _fiscal_tokens_match_dates(sentence, {cell["date"]}, block.get("fiscal_identities")):
+            return False
         if claim_dates:
             return cell["date"] in claim_dates
         if claim_quarters:
-            return bool(_date_quarters({cell["date"]}, block.get("fiscal_year_end_month"))
+            return bool(_date_quarters(
+                {cell["date"]},
+                None if fiscal.label_is_calendar(sentence) else block.get("fiscal_year_end_month"),
+                None if fiscal.label_is_calendar(sentence) else block.get("fiscal_identities"))
                         & claim_quarters)
         return (cell["date"] == str(block.get("period_end") or "")
                 or bool(_RELATIVE_PERIOD_RE.search(sentence)))
@@ -7952,6 +8402,8 @@ def _route_after_analyze(state: AnswerState) -> str:
     if state["analysis"].get("outside_corpus_transcript"):
         return "refuse"
     route = state["analysis"]["route"]
+    if state.get("filing_scope") and route != "out_of_scope":
+        return "retrieve"
     if route in ("numeric", "comparison"):
         return "facts"
     if route == "analysis":
@@ -8212,6 +8664,7 @@ def _fact_evidence_span(result: dict, *, is_tier2: bool) -> dict:
         }
     return {
         "kind": "structured_fact",
+        **earnings.earnings_metadata(result),
         "taxonomy": result.get("taxonomy"),
         "concept": result.get("concept"),
         "value": result.get("value"),
@@ -8222,7 +8675,7 @@ def _fact_evidence_span(result: dict, *, is_tier2: bool) -> dict:
     }
 
 
-def fact_citation(company: dict, result: dict) -> dict | None:
+def _filed_fact_citation(company: dict, result: dict) -> dict | None:
     """Build the shared public citation for one exact structured fact."""
     accession = result.get("accession")
     cik = result.get("cik") or company.get("cik")
@@ -8247,6 +8700,7 @@ def fact_citation(company: dict, result: dict) -> dict | None:
         f"(period ended {period_end}; accession {accession})" + derived_note
     )
     return {
+        **(earnings.earnings_metadata(result) if not is_tier2 else {}),
         "n": evidence_id,
         "evidence_id": evidence_id,
         "header": (
@@ -8284,6 +8738,73 @@ def fact_citation(company: dict, result: dict) -> dict | None:
     }
 
 
+def fact_citations(company: dict, result: dict) -> list[dict]:
+    """Keep an answer's F-number while closing its normalized-quarter graph.
+
+    SF/SD source IDs occupy a separate namespace from answer F/D/P markers;
+    their company and exact source fingerprints prevent cross-filing aliases.
+    """
+    if not result.get("derived"):
+        citation = _filed_fact_citation(company, result)
+        return [citation] if citation else []
+    root_id = result.get("evidence_id")
+    cik = result.get("cik") or company.get("cik")
+    if not root_id or not cik:
+        return []
+    try:
+        snapshot = facts.source_snapshot(result, result.get("unit"))
+        facts.validate_filed_source_identity(snapshot)
+    except (TypeError, ValueError):
+        return []
+    citations: dict[str, dict] = {}
+
+    def visit(source: dict, identifier: str | None = None) -> str:
+        identifier = identifier or f"{'SD' if source['derived'] else 'SF'}-{cik}-{facts.source_fingerprint(source)[:24]}"
+        if identifier in citations:
+            return identifier
+        label = (result.get("label") or result.get("metric") or source["concept"])
+        period = result.get("period_label") if identifier == root_id else source["end"]
+        public = {**source, "evidence_id": identifier, "cik": cik,
+                  "company": result.get("company") or company.get("company"),
+                  "ticker": result.get("ticker") or company.get("ticker"),
+                  "metric": result.get("metric"), "label": label,
+                  "period_label": period, "tier": 1, "taxonomy": "us-gaap",
+                  # Public numeric fields must survive SSE as numbers. Exact
+                  # Decimal identity remains in the source fingerprint/tree.
+                  "value": float(source["value"])}
+        if not source["derived"]:
+            citations[identifier] = _filed_fact_citation(company, public)
+            return identifier
+        inputs = [visit(child) for child in source["derivation_sources"]]
+        formula = " − ".join(inputs)
+        citations[identifier] = {
+            **earnings.earnings_metadata(source),
+            "n": identifier, "evidence_id": identifier, "cik": cik,
+            "ticker": public["ticker"], "company": public["company"],
+            "header": f"{public['company']} | Derived | {label}",
+            "snippet": f"{label} = {source['value']:,} {source['unit']} for period ended {source['end']}; {formula}",
+            "value": public["value"], "unit": source["unit"], "metric": result.get("metric"),
+            "period": period or source["end"], "period_label": period, "period_end": source["end"],
+            "form": "derived", "filed_date": None, "accession": None, "url": None, "source_url": None,
+            "chunk_ids": [], "tier": 1, "derived": True, "derived_from": source["derived_from"],
+            "formula": formula, "inputs": inputs, "derivation_sources": source["derivation_sources"],
+            "evidence_span": {"kind": "derived_fact", "concept": source["concept"], "op": "subtract",
+                **earnings.earnings_metadata(source),
+                "formula": formula, "inputs": inputs, "value": public["value"], "unit": source["unit"],
+                "start_date": source["start"], "period_end": source["end"]},
+        }
+        return identifier
+
+    visit(snapshot, root_id)
+    return [citations[root_id], *(citation for identifier, citation in citations.items() if identifier != root_id)]
+
+
+def fact_citation(company: dict, result: dict) -> dict | None:
+    """One root card; final answer collectors use fact_citations for its inputs."""
+    citations = fact_citations(company, result)
+    return citations[0] if citations else None
+
+
 def _resolve_fact_inputs(fact_id: str, evidence: dict[str, dict], seen: set[str]) -> list[str]:
     """Every statement cell a derived fact rests on, transitively."""
     if fact_id in seen:
@@ -8300,18 +8821,69 @@ def _resolve_fact_inputs(fact_id: str, evidence: dict[str, dict], seen: set[str]
     return cells
 
 
+def _representative_fact_source(fact_id: str, evidence: dict[str, dict]) -> dict | None:
+    """Choose a filing link independently of the displayed traversal order.
+
+    Ordinary formulas keep their logical first input. A four-quarter TTM sum
+    links to its latest normalized quarter, including that quarter's selected
+    annual filing when it is Q4. The full source traversal remains unchanged.
+    """
+    root = evidence.get(fact_id)
+    if not isinstance(root, dict):
+        return None
+    owner = {key: root[key] for key in ('cik', 'ticker') if root.get(key) is not None}
+
+    def owned(row, seen):
+        if not isinstance(row, dict) or id(row) in seen or len(seen) > 24:
+            return False
+        if any(row.get(key) is not None and row[key] != value for key, value in owner.items()):
+            return False
+        children = row.get('derivation_sources') or []
+        return isinstance(children, list) and all(owned(child, seen | {id(row)}) for child in children)
+
+    def visit(identifier, seen):
+        if identifier in seen or len(seen) > 24:
+            return None
+        row = evidence.get(identifier)
+        if not owned(row, set()):
+            return None
+        if not identifier.startswith('D'):
+            return row
+        inputs = row.get('inputs')
+        if not isinstance(inputs, list) or not inputs or any(not isinstance(item, str) or not item for item in inputs):
+            return None
+        selected = inputs[0].upper()
+        if str(row.get('key') or '').endswith('_ttm') and row.get('op') == 'sum' and len(inputs) == 4:
+            children = [evidence.get(item.upper()) for item in inputs]
+            if (not isinstance(owner.get('cik'), int) or isinstance(owner['cik'], bool) or owner['cik'] <= 0
+                    or len(set(inputs)) != 4 or any(not owned(child, set()) or child.get('cik') != owner['cik'] for child in children)):
+                return None
+            try:
+                chronological = sorted(zip(inputs, children), key=lambda item: date.fromisoformat(item[1]['end']))
+                window = analytics.trailing_window([child for _, child in chronological])
+            except (KeyError, TypeError, ValueError):
+                return None
+            if window is None or window[1] != row.get('end'):
+                return None
+            selected = chronological[-1][0].upper()
+        return visit(selected, seen | {identifier})
+
+    return visit(fact_id, set())
+
+
 def derived_citation(fact: dict, evidence: dict[str, dict]) -> dict | None:
     """The public citation for a computed figure: its formula, its inputs,
-    and a link to the filing behind its first input cell."""
+    and a representative filing without changing its complete source graph."""
     evidence_id = fact.get("evidence_id")
     if not evidence_id:
         return None
-    cells = _resolve_fact_inputs(str(evidence_id).upper(), evidence, set())
-    first = evidence.get(cells[0]) if cells else None
+    first = _representative_fact_source(str(evidence_id).upper(), evidence)
     url = (_sec_source_url(first["cik"], first["accession"], first.get("primary_doc"))
            if first and first.get("cik") and first.get("accession") else None)
-    value = _format_evidence_value(float(fact.get("value") or 0.0), str(fact.get("unit") or ""))
+    value = _format_evidence_value(float(fact.get("value") or 0.0), str(fact.get("unit") or ""), fact.get('display'))
+    meaning = {key: fact[key] for key in ('earnings_scope', 'earnings_scope_basis', 'earnings_context') if fact.get(key) is not None}
     return {
+        **meaning,
         "n": evidence_id, "evidence_id": evidence_id,
         "header": f"{fact.get('company')} | derived | {fact.get('label')}",
         "snippet": (f"{fact.get('label')} for {fact.get('period_label')} = {value}; "
@@ -8325,7 +8897,10 @@ def derived_citation(fact: dict, evidence: dict[str, dict]) -> dict | None:
         "confidence": None, "period_label": fact.get("period_label"),
         "derivation_sources": [], "source": None, "derived": True,
         "formula": fact.get("formula"), "inputs": list(fact.get("inputs") or []),
+        'op': fact.get('op'), 'params': fact.get('params') or {}, 'display': fact.get('display'),
         "evidence_span": {"kind": "derived_fact", "formula": fact.get("formula"),
+                          **meaning, 'op': fact.get('op'), 'params': fact.get('params') or {}, 'display': fact.get('display'),
+                          'start_date': fact.get('start') or None, 'period_end': fact.get('end') or None,
                           "inputs": list(fact.get("inputs") or []), "value": fact.get("value"),
                           "unit": fact.get("unit")},
     }
@@ -8344,6 +8919,7 @@ def report_sources(used_ids: set[str], evidence: dict[str, dict]) -> list[dict]:
     for cell_id in sorted(cell_ids, key=lambda i: int(i[1:]) if i[1:].isdigit() else 0):
         fact = evidence.get(cell_id) or {}
         rows.append({
+            **{key: fact[key] for key in ('earnings_scope', 'earnings_scope_basis', 'earnings_context') if fact.get(key) is not None},
             "evidence_id": cell_id, "label": fact.get("label") or fact.get("metric"),
             "statement": fact.get("statement"), "period_label": fact.get("period_label"),
             "end": fact.get("end"), "value": fact.get("value"), "unit": fact.get("unit"),
@@ -8354,6 +8930,39 @@ def report_sources(used_ids: set[str], evidence: dict[str, dict]) -> list[dict]:
                     if fact.get("cik") and fact.get("accession") else None),
         })
     return rows
+
+
+def _collect_cited_facts(evidence: dict[str, dict], roots: list[str]) -> tuple[list[dict], bool]:
+    """Expand only cited roots, including uncited inputs of analytics formulas."""
+    collected: dict[str, dict] = {}
+    complete: set[str] = set()
+
+    def collect(identifier: str, path: frozenset[str] = frozenset()) -> bool:
+        if identifier in complete:
+            return True
+        if identifier in path or len(path) > 64 or len(collected) > 6000:
+            return False
+        fact = evidence.get(identifier)
+        if not fact:
+            return False
+        if identifier.startswith("D"):
+            citation = derived_citation(fact, evidence)
+            if not citation or not fact.get("inputs"):
+                return False
+            collected[identifier] = citation
+            if not all(collect(str(child).upper(), path | {identifier}) for child in fact["inputs"]):
+                return False
+        else:
+            sources = fact_citations(fact, fact)
+            if not sources:
+                return False
+            for citation in sources:
+                collected[str(citation["n"])] = citation
+        complete.add(identifier)
+        return True
+
+    valid = all(collect(identifier) for identifier in roots)
+    return (list(collected.values()), False) if valid else ([], True)
 
 
 def finish(state: AnswerState) -> dict:
@@ -8377,25 +8986,21 @@ def finish(state: AnswerState) -> dict:
     # A report cites every cell and computed figure it states; the UI lists
     # cells in a table, so the count is bounded only by the report itself.
     fact_cap = 200 if is_analysis else 8
-    if used_facts:
-        for company, r in used[:fact_cap]:
-            citation = fact_citation(company, r)
-            if citation is not None:
-                citations.append(citation)
     report_update: dict = {}
-    if is_analysis and used_facts:
+    invalid_sources = False
+    if used_facts:
         evidence, _values, _multi = _analysis_evidence(payload)
-        derived_used = [evidence[fact_id] for fact_id in sorted(
-            used_fact_ids, key=lambda i: (i[0], int(i[1:])))
-            if fact_id.startswith("D") and fact_id in evidence]
-        for fact in derived_used[:fact_cap]:
-            citation = derived_citation(fact, evidence)
-            if citation is not None:
-                citations.append(citation)
+        roots = [result["evidence_id"] for _, result in used[:fact_cap]]
+        if is_analysis:
+            roots.extend([identifier for identifier in sorted(used_fact_ids)
+                          if identifier.startswith("D") and identifier in evidence][:fact_cap])
+        source_citations, invalid_sources = _collect_cited_facts(evidence, roots)
+        citations.extend(source_citations)
+    if is_analysis and used_facts:
         if state.get("report"):
             report_update["report"] = {**state["report"],
                                        "sources": report_sources(used_fact_ids, evidence)}
-    return {"citations": citations, "tier": tier, **report_update,
+    output = {"citations": citations, "tier": tier, **report_update,
             "route": state["analysis"]["route"],
             "suggestions": (state.get("suggestions_override")
                             or suggested_followups(state["analysis"],
@@ -8406,6 +9011,19 @@ def finish(state: AnswerState) -> dict:
                              answer_text, state.get("blocks") or [], payload,
                              report_update.get("report") or state.get("report"),
                              state.get("analysis") or {})}]}
+    if invalid_sources:
+        # Verification already checked the answer's arithmetic. A damaged
+        # source graph must still prevent an apparently sourced final answer.
+        message = "I could not verify the complete filing source chain for this calculation. No numeric answer was returned."
+        output.update(answer=message, citations=[], tier=None, verification_failed=True,
+                      evidence_unavailable=True, report=None, history=[{"role": "assistant", "content": message}])
+    if state.get("filing_scope"):
+        checked = scopes.guard_result({**state, **output}, state["filing_scope"])
+        if checked.get("filing_scope_violation"):
+            output.update(scopes.withheld_result(state["filing_scope"]))
+            output.pop("filing_scope", None)
+            output["history"] = [{"role": "assistant", "content": output["answer"]}]
+    return output
 
 
 def build_graph(checkpointer=None):

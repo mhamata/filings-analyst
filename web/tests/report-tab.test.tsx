@@ -24,10 +24,18 @@ vi.mock("../src/api/queries", () => {
   };
 });
 
+vi.mock("../src/features/watchlist/useWatchlist", () => ({
+  useWatchlist: (symbols: string[]) => ({ selected: symbols, isLoading: false, isError: false, refetch: vi.fn() }),
+  useWatchlistFeed: () => ({ isLoading: false, isError: false, refetch: vi.fn() }),
+}));
+
 import App from "../src/App";
-import { BLUEPRINTS, ReportTab, blueprintCards, blueprintQuestion, peerFor } from "../src/features/report-tab/ReportTab";
-import { useChatStore } from "../src/state/chat";
+import { BLUEPRINTS, ReportTab, blueprintCards, blueprintQuestion, peerFor, latestCompanyReport } from "../src/features/report-tab/ReportTab";
+import { useChatStore, type AssistantMessage } from "../src/state/chat";
 import { useAppStore } from "../src/state/store";
+import type { AnswerResult } from "../src/api/answers";
+import answerRendering from "../../tests/fixtures/answer_rendering.json";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const originalAsk = useChatStore.getState().ask;
 const ask = vi.fn<typeof originalAsk>().mockResolvedValue(undefined);
@@ -108,14 +116,54 @@ describe("ReportTab", () => {
   });
 });
 
+const reportFixture = (answerRendering as unknown as { cases: { name: string; result: AnswerResult }[] }).cases.find((entry) => entry.name === "demo analysis report")!.result;
+function completedReport(id: string, ticker = "AAPL"): AssistantMessage {
+  const result = structuredClone(reportFixture); result.tickers = [ticker]; result.report!.ticker = ticker;
+  // Selection tests keep the actual headline table; browser acceptance covers
+  // chart rendering, which needs a measured container outside jsdom.
+  result.report!.series = {};
+  return { id, role: "assistant", pending: false, label: "Done", node: "final", step: 4, draft: 0, words: 0, result, background: null,
+    rating: 0, webRating: 0, ratingError: null, showNegativeFeedback: false, question: `${ticker} report question`, ticker, charge: false, enrich: false };
+}
+
+describe("completed report reuse", () => {
+  it("returns the latest verified primary-company report without selecting another company's result", () => {
+    const first = completedReport("first"), latest = completedReport("latest"), other = completedReport("other", "MSFT");
+    expect(latestCompanyReport([first, latest, other], "AAPL")?.id).toBe("latest");
+  });
+  it.each(["pending", "verification", "error", "unavailable", "mismatch"])("skips a %s report and retains the preceding completed report", (kind) => {
+    const prior = completedReport("prior"), invalid = completedReport("invalid");
+    if (kind === "pending") invalid.pending = true;
+    if (kind === "verification") invalid.result!.verification_failed = true;
+    if (kind === "error") invalid.result!.error_code = "service_error";
+    if (kind === "unavailable") invalid.result!.evidence_unavailable = true;
+    if (kind === "mismatch") invalid.result!.tickers = ["MSFT"];
+    expect(latestCompanyReport([prior, invalid], "AAPL")?.id).toBe("prior");
+  });
+  it("uses the verified report identity after an explicit company question overrides request context", () => {
+    const resolved = completedReport("resolved", "MSFT"); resolved.ticker = "AAPL";
+    expect([latestCompanyReport([resolved], "MSFT")?.id, latestCompanyReport([resolved], "AAPL")]).toEqual(["resolved", null]);
+  });
+  it("renders the existing report and original context without making another request", () => {
+    const resolved = completedReport("resolved", "MSFT"); resolved.ticker = "AAPL";
+    useChatStore.setState({ messages: [resolved] }); useAppStore.setState({ ticker: "MSFT" }); render(<QueryClientProvider client={new QueryClient()}><ReportTab /></QueryClientProvider>);
+    expect([screen.getByRole("region", { name: "Latest completed report for MSFT" }).textContent?.includes("Originally asked with AAPL selected"), screen.getAllByTestId("report").length, ask.mock.calls.length]).toEqual([true, 1, 0]);
+  });
+  it("removes the prior company report when the selection changes", () => {
+    useChatStore.setState({ messages: [completedReport("apple-only")] }); render(<QueryClientProvider client={new QueryClient()}><ReportTab /></QueryClientProvider>);
+    act(() => useAppStore.setState({ ticker: "MSFT" }));
+    expect([screen.queryByTestId("report"), screen.getByRole("region", { name: "Latest completed report for MSFT" }).textContent]).toEqual([null, expect.stringContaining("Run a blueprint")]);
+  });
+});
+
 describe("workbench tabs", () => {
-  it("opens the Report tab, keeps Search unavailable, and Run switches back to Ask", () => {
+  it("opens the Report tab alongside Search, and Run switches back to Ask", () => {
     useAppStore.setState({ workTab: "ask" });
-    render(<App />);
+    render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><App /></QueryClientProvider>);
     const report = screen.getByRole("tab", { name: "Report" });
     expect(report).toBeEnabled();
-    expect(screen.getByRole("tab", { name: "Search" })).toBeDisabled();
-    expect(screen.getByRole("tab", { name: "Search" })).toHaveAttribute("title", "Not available yet");
+    expect(screen.getByRole("tab", { name: "Search" })).toBeEnabled();
+    expect(screen.getByRole("tab", { name: "Search" })).toHaveAttribute("aria-controls", "wtab-panel-search");
     expect(screen.getByRole("tabpanel", { name: "Ask" })).toContainElement(screen.getByRole("textbox", { name: "Ask a question" }));
 
     fireEvent.click(report);

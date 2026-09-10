@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from fa import findings as findings_module
+from fa import findings as findings_module, earnings, peer_earnings
 from fa.findings import Finding, Frame, money, pct, times
 
 PEER_WORDS_RE = re.compile(
@@ -68,6 +68,17 @@ class Company:
     def cell(self, line: str) -> dict | None:
         return self.cells.get((line, self.latest_label))
 
+    def earnings_scope(self, metric: str, fact: dict) -> str:
+        records = [*self.cells.values(), *self.derived]
+        evidence = {}
+        for record in records:
+            identifier = record.get('evidence_id')
+            if identifier in evidence and evidence[identifier] != record:
+                return 'unknown'
+            if identifier:
+                evidence[identifier] = record
+        return peer_earnings.comparison_scope(metric, fact, evidence)
+
 
 def is_peer_question(question: str, known_named: int) -> bool:
     """Two or more known companies named, comparison language, and a
@@ -81,7 +92,9 @@ def is_peer_question(question: str, known_named: int) -> bool:
 
 
 def _format(value: float, kind: str) -> str:
-    return pct(value) if kind == "pct" else times(value)
+    # Peer prose is checked against each original amount. Retain enough
+    # precision for small percentages instead of rounding a real value to zero.
+    return f'{value * 100:.6g}%' if kind == "pct" else times(value)
 
 
 def peer_findings(companies: list[Company]) -> tuple[list[Finding], list[dict], list[dict]]:
@@ -97,20 +110,44 @@ def peer_findings(companies: list[Company]) -> tuple[list[Finding], list[dict], 
         for metric, name, template, kind in metrics:
             values = [(c, c.fact(metric)) for c in companies]
             values = [(c, f) for c, f in values if f is not None]
-            if len(values) < 2:
+            sensitive = metric in peer_earnings.SENSITIVE_METRICS
+            # Retain a sole useful earnings observation when its peers lack
+            # compatible inputs; the limitation belongs beside the value.
+            if not values or len(values) < 2 and not sensitive:
                 continue
-            table.append({"metric": metric, "label": name, "kind": kind,
+            scopes = {c.ticker: c.earnings_scope(metric, f) for c, f in values} if sensitive else {}
+            comparison = {}
+            if sensitive:
+                status, note = peer_earnings.comparison_note([(c.ticker, scopes.get(c.ticker, 'unknown')) for c in companies])
+                comparison = {'comparison_status': status, 'comparison_note': note}
+                sentences.append(note)
+            table.append({"metric": metric, "label": name, "kind": kind, **comparison,
                           "values": [{"ticker": c.ticker, "company": c.name, "period_label": c.latest_label,
                                       "value": float(f["value"]), "unit": f.get("unit"), "display": f.get("display"),
+                                      **{field: f[field] for field in ('earnings_scope', 'earnings_scope_basis', 'earnings_context') if f.get(field) is not None},
                                       "evidence_id": f["evidence_id"]} for c, f in values]})
             raw = [float(f["value"]) for _c, f in values]
-            spreads.append((max(raw) - min(raw)) / (abs(sum(raw) / len(raw)) or 1.0))
+            if not sensitive or comparison['comparison_status'] == 'comparable':
+                spreads.append((max(raw) - min(raw)) / (abs(sum(raw) / len(raw)) or 1.0))
             # Two companies per sentence, each naming its company and period,
             # in the words a person uses rather than the measure's label.
-            for start in range(0, len(values), 2):
-                pair = values[start:start + 2]
-                pieces = [f"{c.short_name}'s " + template.format(v=_format(float(f['value']), kind), L=c.latest_label)
-                          + f" {findings_module._cite(f)}" for c, f in pair]
+            width = 1 if sensitive and comparison['comparison_status'] != 'comparable' else 2
+            for start in range(0, len(values), width):
+                pair = values[start:start + width]
+                pieces = []
+                for c, f in pair:
+                    wording = template
+                    if metric == 'net_income_yoy':
+                        # An absolute loss denominator is not ordinary profit
+                        # growth. Name the existing calculation in every case.
+                        wording = 'the change in net income divided by the absolute prior-year earnings amount was {v} in {L}'
+                    if sensitive:
+                        basis = earnings.LABELS.get(scopes[c.ticker], earnings.LABELS['unknown'])
+                        wording = wording.replace('net income', basis)
+                        if 'net income' not in template:
+                            wording += f" (earnings numerator: {basis})"
+                    pieces.append(f"{c.short_name}'s " + wording.format(v=_format(float(f['value']), kind), L=c.latest_label)
+                                  + f" {findings_module._cite(f)}")
                 sentences.append(pieces[0][0].upper() + pieces[0][1:]
                                  + (f", while {pieces[1]}" if len(pieces) == 2 else "") + ".")
                 evidence.extend(f["evidence_id"] for _c, f in pair)

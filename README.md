@@ -5,6 +5,16 @@ facts support numeric answers, filing passages support narrative answers, and
 every supported claim keeps the identity of the filing evidence behind it.
 When the selected corpus cannot support an answer, the product says so.
 
+The [updated product goal](docs/PRODUCT-GOAL.md) defines the broader direction:
+investment research for hedge funds, financial advisors, asset managers,
+research teams, family offices, and individual investors. It connects evidence
+inspection, hypothesis testing, durable research, professional review workflows,
+monitoring, and deliverables, while distinguishing future goals from the current
+implementation.
+
+The [standing build mandate](docs/BUILD-MANDATE.md) sets the client outcomes,
+trust standards, and comparative evidence that guide continued development.
+
 The corpus covers SEC-filed 10-K, 10-Q, and eligible 8-K material, including
 indexable earnings-release exhibits. It does not contain earnings-call
 transcripts or call Q&A. Explicit call/transcript questions are labeled
@@ -16,6 +26,93 @@ The repository-root PDF is the original v1.0 product brief. The historical
 [v1.1 addendum](docs/PRD-v1.1-addendum.md) records the framework-era design.
 The current operating decisions are in
 [v1.2 decisions](docs/DECISIONS-v1.2.md); v1.2 wins where the records differ.
+
+The broader workspace build is tracked in the recovered
+[full-workspace handoff](docs/HANDOFF-full-workspace.md). Its reference is the
+[complete interactive prototype](docs/prototype/filings-analyst-web.html);
+run `make prototype` and open `http://127.0.0.1:8590/filings-analyst-web.html`.
+The prototype uses synthetic data throughout. The handoff's current feature
+checklist distinguishes working local features from remaining live-source gaps
+and optional integrations.
+
+The React workspace includes sourced calendars, indexed filing search, an exact
+document reader, quarterly/annual/trailing-year financial tables with source links and CSV
+export, risk-heading comparisons for the latest or an explicitly selected annual filing, full
+OHLCV charts and indicators, and a sourced cross-company comparison grid.
+The Reader moves between the workbench and a side pane while keeping its exact
+filing. Find searches the whole available selected Item, navigates matching
+original blocks across pages and preserves searches when changing placement.
+Later navigation cancels an older pending search jump.
+Company panels include publisher-dated headlines, filing events, actual Form 4
+transactions, filed key metrics, valuation inputs, dated ownership/capital-return
+sources, historical segment/operating tables and matched-session SPY price-return
+comparisons. Missing or incompatible inputs remain unavailable. Compact company
+charts share their settings and sourced OHLCV with the full Chart workspace.
+Quote details distinguish observation from retrieval time, show day/52-week
+ranges, and compare session volume with twenty prior supplied trading sessions.
+Provider-estimated earnings ranges remain separate from confirmed releases.
+An optional insider overlay plots non-derivative purchases and sales by actual
+transaction date, with exact Form 4 details and explicit partial coverage.
+Watchlists show company names, delayed quote context and exact registered filing
+updates, including measured ingestion freshness when its timestamps exist.
+Live calendars use agency schedules, exact indexed company announcements and
+a bounded official Micron announcement reader, alongside separately labelled
+provider-estimated earnings dates. Changed or cancelled notices withhold stale
+confirmations across sources; conference-call times never establish release
+times. Economic schedules also read Michigan's next published sentiment notice
+and supported ISM annual tables; publisher verification pages remain unavailable.
+DOL's explicitly dated holiday exceptions are included; ordinary weekly release
+dates are not inferred from its historical archive.
+An uncertain release clock stays unverified, with an all-day calendar export.
+Source status and missing coverage are visible. Economic →
+Published readings shows bounded dated BEA GDP and Income/PCE releases, with
+publication dates, measured periods and earlier estimates kept distinct. The
+live CPI view uses BLS's latest official feed summary, with separate feed
+publication timing, explicit seasonal-adjustment bases and no inferred measured
+year or prior reading. It links both the feed and its announced full release.
+Jobless claims reads the latest official DOL PDF: seasonally adjusted initial
+claims and their four-week average, in claims, with exact week-ending dates.
+Current readings, weekly changes, revised prior values and formerly published
+prior values stay separate. The PDF's narrative and dated tables must agree.
+The source link opens the publisher's current PDF and may later show a newer
+release; this view is one latest snapshot, not a historical release archive.
+The synthetic demo retains the prototype's September 6, 2026 reference date. Saving an event
+stores a browser bookmark; an explicit calendar download includes a one-day
+reminder for the user's calendar application. Saved source-alert rules check
+while the app is open and record new observations after an initial quiet
+baseline; closing the app stops those checks. Email and Slack are not connected.
+Research notes, complete evidence snapshots, memo/CSV exports, a command bar,
+and conversation printing with source references are also implemented.
+Notes distinguish confirmed save times, pending edits and unreadable storage.
+Beneficial-holder summaries preserve printed share classes, qualifiers and
+holder-specific dates, and open the exact original table row. They do not claim
+a complete institutional-ownership census.
+The offline demo covers all eleven prototype companies. Shared fictional books
+populate income, balance-sheet and cash-flow statements, eight quarters, five
+annual periods and all six Report blueprints, including analytical review,
+two-company comparisons and exact annual risk-heading changes. Cash, equity, annual totals and
+ownership cash returns reconcile across panels. Unsupported sample measures,
+including Robinhood's gross margin, remain unavailable.
+Company-specific demo revenue categories reconcile to those same statement totals;
+operating metrics keep their own units, annual-only and discontinued examples.
+Filing tables also open the historical disclosure workspace. Its comparison view
+keeps up to four exact tables separate, aligns only observed dates and period
+lengths, preserves printed values and opens each cell's original filing source.
+Ambiguous columns remain available in the original table and CSV export.
+The demo Settings reset first lists its affected data and preserves personal
+notes, live research, credentials, pending questions and the question allowance.
+Calendar reported history opens exact earnings exhibits independently of the
+upcoming schedule. Quarter figures retain their complete calculation inputs;
+economic-topic mentions and added risk-heading wording open exact filing sources.
+Reader questions and briefs retain the exact selected filing accession through
+retrieval and evidence verification, including retries; unsupported servers hold
+the request instead of silently answering over newer filings.
+
+Full prototype parity remains in progress. The September 7 corpus audit found
+financial facts for 501 companies but indexed filing text for only 331;
+historical provider-credit failures left gaps. A successful financial-fact
+read does not establish complete narrative coverage. See the continuation log
+in the full-workspace handoff for current validation and remaining work.
 
 ## What is built
 
@@ -146,10 +243,17 @@ and set `APP_MODE=live`.
 make up                          # start Postgres, wait, and migrate
 make migrate                     # apply the immutable migration ledger
 make health                      # readiness and corpus health as JSON
+make api                         # FastAPI with reload on http://localhost:8530
+make demo-api                    # the same API in APP_MODE=demo: no keys, no database
+make web                         # Vite dev server on http://localhost:5173, proxying /api to 8530
+make build-web                   # npm ci and a production build into web/dist
+make types                       # regenerate web/src/api/types.ts from the OpenAPI document
 make test                        # unit and opt-in DB integration tests
-make check                       # tests, golden IDs, compilation, dependency checks
+make check                       # tests, golden IDs, compilation of api/fa/eval/tests/scripts, dependency checks
 make e2e                         # Playwright against the demo API (web/e2e; run `cd web && npm run e2e:install` once)
 make ingest TICKER=AAPL LIMIT=4  # explicit bounded operator ingestion
+make ingest-sp500                 # current S&P 500, five-year SEC backfill
+make ingest-sp500 DRY_RUN=1       # resolve and validate membership only
 make watch-once                  # one operator-only watcher pass
 .venv/bin/python -m fa.operations freshness --json
 .venv/bin/python -m fa.privacy cleanup
@@ -205,6 +309,8 @@ docs/             decisions, operations, privacy, release status, and history
 
 ## Documentation
 
+- [Standing build mandate and client-value standards](docs/BUILD-MANDATE.md)
+- [Product goal and staged research vision](docs/PRODUCT-GOAL.md)
 - [Current decisions and architecture](docs/DECISIONS-v1.2.md)
 - [Operating and deployment guide](docs/DEPLOY.md)
 - [Production deployment record](docs/PRODUCTION.md)
