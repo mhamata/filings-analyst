@@ -137,10 +137,12 @@ LINE_ITEMS: tuple[LineItem, ...] = (
           aliases=("selling, general and administrative", "selling, general, and administrative",
                    "selling general and administrative", "sg&a", "sg&a expense",
                    "sg&a expenses")),
+    # Filers with no sales force (brokers, marketplaces) tag the line as plain
+    # MarketingExpense; keep the combined tag first when both exist.
     _item("sales_and_marketing", "income", "Sales and marketing",
-          ["SellingAndMarketingExpense"], flow="expense",
+          ["SellingAndMarketingExpense", "MarketingExpense"], flow="expense",
           aliases=("sales and marketing", "sales and marketing expense",
-                   "selling and marketing")),
+                   "selling and marketing", "marketing", "marketing expense")),
     _item("general_and_administrative", "income", "General and administrative",
           ["GeneralAndAdministrativeExpense"], flow="expense",
           aliases=("general and administrative", "g&a", "g&a expense")),
