@@ -1,11 +1,13 @@
 """Local behavior regressions for attributed earnings and portable headline meaning."""
 from copy import deepcopy
 from datetime import date, timedelta
+import json
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
-from api.earnings_schemas import HeadlineComparison, HeadlineObservation
+from api.earnings_schemas import HeadlineComparison, HeadlineObservation, source_root, validate_headline_owner
 from api.schemas import OverviewOut
 from fa import earnings, pipeline, statements
 from fa.present.report_text import format_multiple
@@ -225,3 +227,46 @@ def test_unavailable_attribution_keeps_its_original_observation_without_inventin
               'net_income_b':2.551,'net_income_yoy':None,'metric_comparisons':{'net_income':value},
               'metric_provenance':{'net_income':deepcopy(value['current']['source'])}}
     assert OverviewOut.model_validate(overview).metric_comparisons['net_income'].current.source==value['current']['source']
+
+
+def headline_provenance(name):
+    """Real overview source graphs captured from the hosted corpus on 2026-09-10."""
+    fixtures = Path(__file__).parent / 'fixtures' / 'overview_headline_provenance_2026-09-10.json'
+    return deepcopy(json.loads(fixtures.read_text())[name])
+
+
+def test_a_fourth_quarter_derived_from_iso_dated_annual_and_quarterly_inputs_resolves_to_its_root():
+    # Microsoft's June 2026 quarter is the full year minus Q1 to Q3. The period
+    # cursor used to add a timedelta to the ISO string exact_date() returns.
+    source = headline_provenance('msft_q4_2026_revenue')
+    root = source_root(source)
+    assert (root['value'], len(root['derivation_sources'])) == (source['value'], 4)
+
+
+def test_a_derived_fourth_quarter_headline_observation_validates_with_its_owner():
+    observation = HeadlineObservation(**headline_provenance('msft_q4_2026_revenue_observation'))
+    validate_headline_owner(observation.source, 789019)
+    assert observation.period_start == '2026-04-01'
+
+
+def test_headline_sources_without_an_indexed_primary_document_cite_the_filing_index_page():
+    source = headline_provenance('ibkr_q2_2026_revenue')
+    assert source['sources'][0]['primary_doc'] is None
+    validate_headline_owner(source, 1381197)
+    assert HeadlineObservation(**headline_provenance('ibkr_q2_2026_revenue_observation')).value == 760000000.0
+
+
+def test_an_index_page_citation_still_has_to_name_the_filing_owner_and_accession():
+    for wrong_path in ('/data/789019/', '/000138119726000146/'):
+        source = headline_provenance('ibkr_q2_2026_revenue')
+        original = source['sources'][0]['url']
+        source['sources'][0]['url'] = original.replace('/data/1381197/', wrong_path) if wrong_path.startswith('/data') else original.replace('/000138119726000147/', wrong_path)
+        with pytest.raises(ValueError, match='exact filing owner and document'):
+            validate_headline_owner(source, 1381197)
+
+
+def test_an_empty_primary_document_name_is_still_rejected():
+    source = headline_provenance('ibkr_q2_2026_revenue')
+    source['sources'][0]['primary_doc'] = ''
+    with pytest.raises(ValueError, match='exact filing owner and document'):
+        validate_headline_owner(source, 1381197)

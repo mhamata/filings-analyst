@@ -1,0 +1,298 @@
+{
+ "ibkr_q2_2026_revenue": {
+  "accession": "0001381197-26-000147",
+  "accessions": [
+   "0001381197-26-000147"
+  ],
+  "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+  "derivations": [],
+  "derived": false,
+  "filed_date": "2026-08-06",
+  "form": "10-Q",
+  "formula": null,
+  "metric": "revenue",
+  "period": "Quarter ended 2026-06-30",
+  "period_end": "2026-06-30",
+  "period_start": "2026-04-01",
+  "root_inputs": [
+   "SF-1381197-192a6d77f792828d8aea2acc"
+  ],
+  "source": "SEC XBRL",
+  "sources": [
+   {
+    "accession": "0001381197-26-000147",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+    "derived": false,
+    "filed_date": "2026-08-06",
+    "form": "10-Q",
+    "id": "SF-1381197-192a6d77f792828d8aea2acc",
+    "period_end": "2026-06-30",
+    "period_start": "2026-04-01",
+    "primary_doc": null,
+    "unit": "USD",
+    "url": "https://www.sec.gov/Archives/edgar/data/1381197/000138119726000147/0001381197-26-000147-index.htm",
+    "value": 760000000.0
+   }
+  ],
+  "unit": "USD",
+  "url": "https://www.sec.gov/Archives/edgar/data/1381197/000138119726000147/0001381197-26-000147-index.htm",
+  "value": 760000000.0
+ },
+ "ibkr_q2_2026_revenue_observation": {
+  "period_end": "2026-06-30",
+  "period_start": "2026-04-01",
+  "source": {
+   "accession": "0001381197-26-000147",
+   "accessions": [
+    "0001381197-26-000147"
+   ],
+   "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+   "derivations": [],
+   "derived": false,
+   "filed_date": "2026-08-06",
+   "form": "10-Q",
+   "formula": null,
+   "metric": "revenue",
+   "period": "Quarter ended 2026-06-30",
+   "period_end": "2026-06-30",
+   "period_start": "2026-04-01",
+   "root_inputs": [
+    "SF-1381197-192a6d77f792828d8aea2acc"
+   ],
+   "source": "SEC XBRL",
+   "sources": [
+    {
+     "accession": "0001381197-26-000147",
+     "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "derived": false,
+     "filed_date": "2026-08-06",
+     "form": "10-Q",
+     "id": "SF-1381197-192a6d77f792828d8aea2acc",
+     "period_end": "2026-06-30",
+     "period_start": "2026-04-01",
+     "primary_doc": null,
+     "unit": "USD",
+     "url": "https://www.sec.gov/Archives/edgar/data/1381197/000138119726000147/0001381197-26-000147-index.htm",
+     "value": 760000000.0
+    }
+   ],
+   "unit": "USD",
+   "url": "https://www.sec.gov/Archives/edgar/data/1381197/000138119726000147/0001381197-26-000147-index.htm",
+   "value": 760000000.0
+  },
+  "unit": "USD",
+  "value": 760000000.0
+ },
+ "msft_q4_2026_revenue": {
+  "accession": null,
+  "accessions": [
+   "0001193125-26-323660",
+   "0001193125-25-256321",
+   "0001193125-26-027207",
+   "0001193125-26-191507"
+  ],
+  "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+  "derivations": [
+   {
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+    "derived": true,
+    "derived_from": "annual",
+    "formula": "SF-789019-342483069c61edf594336f1b \u2212 SF-789019-98e874e7313db411fce55129 \u2212 SF-789019-fe4cbf7a3ff1ff66ea785e42 \u2212 SF-789019-4f53df453296f5e981c2a01a",
+    "id": "SD-789019-44fca666037cdf5af0a099f7",
+    "inputs": [
+     "SF-789019-342483069c61edf594336f1b",
+     "SF-789019-98e874e7313db411fce55129",
+     "SF-789019-fe4cbf7a3ff1ff66ea785e42",
+     "SF-789019-4f53df453296f5e981c2a01a"
+    ],
+    "op": "subtract",
+    "period_end": "2026-06-30",
+    "period_start": "2026-04-01",
+    "unit": "USD",
+    "value": 90007000000.0
+   }
+  ],
+  "derived": true,
+  "filed_date": "2026-07-29",
+  "form": "10-K, 10-Q",
+  "formula": "full year minus Q1\u2013Q3",
+  "metric": "revenue",
+  "period": "Q4 2026",
+  "period_end": "2026-06-30",
+  "period_start": "2026-04-01",
+  "root_inputs": [
+   "SD-789019-44fca666037cdf5af0a099f7"
+  ],
+  "source": "Derived from SEC XBRL",
+  "sources": [
+   {
+    "accession": "0001193125-26-323660",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+    "derived": false,
+    "filed_date": "2026-07-29",
+    "form": "10-K",
+    "id": "SF-789019-342483069c61edf594336f1b",
+    "period_end": "2026-06-30",
+    "period_start": "2025-07-01",
+    "primary_doc": "msft-20260630.htm",
+    "unit": "USD",
+    "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+    "value": 331839000000.0
+   },
+   {
+    "accession": "0001193125-25-256321",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+    "derived": false,
+    "filed_date": "2025-10-29",
+    "form": "10-Q",
+    "id": "SF-789019-98e874e7313db411fce55129",
+    "period_end": "2025-09-30",
+    "period_start": "2025-07-01",
+    "primary_doc": "msft-20250930.htm",
+    "unit": "USD",
+    "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312525256321/msft-20250930.htm",
+    "value": 77673000000.0
+   },
+   {
+    "accession": "0001193125-26-027207",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+    "derived": false,
+    "filed_date": "2026-01-28",
+    "form": "10-Q",
+    "id": "SF-789019-fe4cbf7a3ff1ff66ea785e42",
+    "period_end": "2025-12-31",
+    "period_start": "2025-10-01",
+    "primary_doc": "msft-20251231.htm",
+    "unit": "USD",
+    "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526027207/msft-20251231.htm",
+    "value": 81273000000.0
+   },
+   {
+    "accession": "0001193125-26-191507",
+    "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+    "derived": false,
+    "filed_date": "2026-04-29",
+    "form": "10-Q",
+    "id": "SF-789019-4f53df453296f5e981c2a01a",
+    "period_end": "2026-03-31",
+    "period_start": "2026-01-01",
+    "primary_doc": "msft-20260331.htm",
+    "unit": "USD",
+    "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526191507/msft-20260331.htm",
+    "value": 82886000000.0
+   }
+  ],
+  "unit": "USD",
+  "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+  "value": 90007000000.0
+ },
+ "msft_q4_2026_revenue_observation": {
+  "period_end": "2026-06-30",
+  "period_start": "2026-04-01",
+  "source": {
+   "accession": null,
+   "accessions": [
+    "0001193125-26-323660",
+    "0001193125-25-256321",
+    "0001193125-26-027207",
+    "0001193125-26-191507"
+   ],
+   "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+   "derivations": [
+    {
+     "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "derived": true,
+     "derived_from": "annual",
+     "formula": "SF-789019-342483069c61edf594336f1b \u2212 SF-789019-98e874e7313db411fce55129 \u2212 SF-789019-fe4cbf7a3ff1ff66ea785e42 \u2212 SF-789019-4f53df453296f5e981c2a01a",
+     "id": "SD-789019-44fca666037cdf5af0a099f7",
+     "inputs": [
+      "SF-789019-342483069c61edf594336f1b",
+      "SF-789019-98e874e7313db411fce55129",
+      "SF-789019-fe4cbf7a3ff1ff66ea785e42",
+      "SF-789019-4f53df453296f5e981c2a01a"
+     ],
+     "op": "subtract",
+     "period_end": "2026-06-30",
+     "period_start": "2026-04-01",
+     "unit": "USD",
+     "value": 90007000000.0
+    }
+   ],
+   "derived": true,
+   "filed_date": "2026-07-29",
+   "form": "10-K, 10-Q",
+   "formula": "full year minus Q1\u2013Q3",
+   "metric": "revenue",
+   "period": "Q4 2026",
+   "period_end": "2026-06-30",
+   "period_start": "2026-04-01",
+   "root_inputs": [
+    "SD-789019-44fca666037cdf5af0a099f7"
+   ],
+   "source": "Derived from SEC XBRL",
+   "sources": [
+    {
+     "accession": "0001193125-26-323660",
+     "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "derived": false,
+     "filed_date": "2026-07-29",
+     "form": "10-K",
+     "id": "SF-789019-342483069c61edf594336f1b",
+     "period_end": "2026-06-30",
+     "period_start": "2025-07-01",
+     "primary_doc": "msft-20260630.htm",
+     "unit": "USD",
+     "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+     "value": 331839000000.0
+    },
+    {
+     "accession": "0001193125-25-256321",
+     "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "derived": false,
+     "filed_date": "2025-10-29",
+     "form": "10-Q",
+     "id": "SF-789019-98e874e7313db411fce55129",
+     "period_end": "2025-09-30",
+     "period_start": "2025-07-01",
+     "primary_doc": "msft-20250930.htm",
+     "unit": "USD",
+     "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312525256321/msft-20250930.htm",
+     "value": 77673000000.0
+    },
+    {
+     "accession": "0001193125-26-027207",
+     "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "derived": false,
+     "filed_date": "2026-01-28",
+     "form": "10-Q",
+     "id": "SF-789019-fe4cbf7a3ff1ff66ea785e42",
+     "period_end": "2025-12-31",
+     "period_start": "2025-10-01",
+     "primary_doc": "msft-20251231.htm",
+     "unit": "USD",
+     "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526027207/msft-20251231.htm",
+     "value": 81273000000.0
+    },
+    {
+     "accession": "0001193125-26-191507",
+     "concept": "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax",
+     "derived": false,
+     "filed_date": "2026-04-29",
+     "form": "10-Q",
+     "id": "SF-789019-4f53df453296f5e981c2a01a",
+     "period_end": "2026-03-31",
+     "period_start": "2026-01-01",
+     "primary_doc": "msft-20260331.htm",
+     "unit": "USD",
+     "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526191507/msft-20260331.htm",
+     "value": 82886000000.0
+    }
+   ],
+   "unit": "USD",
+   "url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526323660/msft-20260630.htm",
+   "value": 90007000000.0
+  },
+  "unit": "USD",
+  "value": 90007000000.0
+ }
+}

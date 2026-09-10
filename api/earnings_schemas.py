@@ -2,7 +2,7 @@
 from typing import Any, Literal
 from math import isclose, isfinite
 from urllib.parse import urlsplit
-from datetime import timedelta
+from datetime import date, timedelta
 import re
 from pydantic import BaseModel, ConfigDict, FiniteFloat, model_validator
 from fa.statement_coverage import exact_date
@@ -46,7 +46,9 @@ def source_root(source: dict) -> dict:
                 child_end = exact_date(child.get('period_end'))
                 if cursor is None or child_end is None or exact_date(child.get('period_start')) != cursor or child_end < cursor:
                     raise ValueError('Headline subtraction inputs must cover consecutive periods.')
-                cursor = child_end + timedelta(days=1)
+                # exact_date() yields ISO strings; step the cursor as a date so the
+                # next input must begin the day after this one ends.
+                cursor = (date.fromisoformat(child_end) + timedelta(days=1)).isoformat()
             if first_end is None or cursor is None or cursor > first_end or exact_date(node.get('period_start')) != cursor or exact_date(node.get('period_end')) != first_end:
                 raise ValueError('The derived headline period must be the exact residual source period.')
             result['derivation_sources'] = children
@@ -71,8 +73,11 @@ def validate_headline_owner(source: dict, cik: int | None):
     for row in source.get('sources', []):
         accession, filename = row.get('accession'), row.get('primary_doc')
         url = urlsplit(str(row.get('url') or ''))
-        expected = f'/Archives/edgar/data/{cik}/{str(accession).replace("-", "")}/{filename}'
-        if not isinstance(accession, str) or re.fullmatch(r'[0-9]{10}-[0-9]{2}-[0-9]{6}', accession) is None or not filename or url.scheme != 'https' or url.netloc != 'www.sec.gov' or url.path != expected or url.query or url.fragment:
+        # A filing whose primary document is not indexed yet cites its SEC
+        # filing index page, which still names the exact owner and accession.
+        document = filename if filename is not None else f'{accession}-index.htm'
+        expected = f'/Archives/edgar/data/{cik}/{str(accession).replace("-", "")}/{document}'
+        if not isinstance(accession, str) or re.fullmatch(r'[0-9]{10}-[0-9]{2}-[0-9]{6}', accession) is None or not isinstance(document, str) or not document or url.scheme != 'https' or url.netloc != 'www.sec.gov' or url.path != expected or url.query or url.fragment:
             raise ValueError('Headline sources must preserve the exact filing owner and document.')
         filed, end = exact_date(row.get('filed_date')), exact_date(row.get('period_end'))
         if row.get('form') not in ('10-K', '10-Q', '10-K/A', '10-Q/A') or filed is None or end is None or filed < end:
