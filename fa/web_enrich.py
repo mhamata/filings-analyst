@@ -109,6 +109,10 @@ COMMUNITY_DOMAINS = frozenset({
     "elitetrader.com", "wallstreetoasis.com", "tradingview.com", "glassdoor.com",
     "teamblind.com", "investorshub.advfn.com", "discord.com",
 })
+# The web_search tool takes an allowlist of at most 20 domains; the second,
+# community-only pass uses the community list minus the host with the least
+# indexed text.
+COMMUNITY_SEARCH_DOMAINS: tuple[str, ...] = tuple(sorted(COMMUNITY_DOMAINS - {"tiktok.com"}))[:20]
 _BLOCKED_DOMAINS = frozenset({
     # document mirrors and content farms that repost filings without context
     "pinterest.com", "scribd.com", "coursehero.com", "slideshare.net", "issuu.com",
@@ -234,6 +238,29 @@ Rules:
   fines, settlements, and penalties whenever a source gives them.
 - No investment advice, price talk, or predictions.
 - If you cannot find reliable background, reply exactly NO_BACKGROUND."""
+
+
+_COMMUNITY_PROMPT = """A user asked about SEC filings and already has a filings-grounded answer
+plus a web background card built from official and press sources. Search
+community discussion only - Reddit threads, Hacker News, StockTwits,
+investor forums, and social posts - for how investors and users are
+discussing this, then write it up.
+
+User's question: {question}
+Company: {company}
+
+Rules:
+- Community sources are opinion: write every bullet as "Users on r/<sub>
+  argue ..." or "Commenters on <site> note ...", never as fact, and never
+  take a figure, price, or prediction from them.
+- The discussion must be about {company} specifically; skip threads about a
+  different company with a similar name or ticker. If nothing relevant
+  exists, reply exactly NO_BACKGROUND.
+- Output shape, plain text, no other markdown: 1 to 3 bullets. Each starts
+  with "- ", then the thread or post date as YYYY-MM-DD or YYYY-MM followed
+  by " · " when known, then a two-to-four-word label and a colon, then one
+  or two plain sentences. Cite the web source for every bullet.
+- No investment advice, price talk, or predictions."""
 
 
 def _domain(url: str) -> str:
@@ -796,6 +823,80 @@ def drop_shown(card: dict | None, exclude_urls: list[str] | set[str] | None) -> 
             "tiers": sorted({s["tier"] for s in sources}, key=lambda tier: rank.get(tier, 99))}
 
 
+def _shown_block(shown_titles: list[str], exclude_urls: list[str]) -> str:
+    if not (shown_titles or exclude_urls):
+        return ""
+    return ("\n\nALREADY SHOWN TO THIS READER EARLIER IN THE CONVERSATION (do not repeat these "
+            "items or their sources; find what is new for this question):\n"
+            + "\n".join(f"- {title[:100]}" for title in shown_titles[-10:])
+            + ("\n" if shown_titles else "")
+            + "\n".join(f"- {url}" for url in exclude_urls[-10:]))
+
+
+def _community_pass(client, *, question: str, company: str,
+                    company_domains: frozenset[str] | set[str],
+                    company_names: list[str] | None, tickers: list[str] | None,
+                    exclude_urls: list[str], shown_titles: list[str]) -> tuple[dict | None, dict | None]:
+    """A second, community-only search when the first cited no forum or
+    social discussion. The search is restricted to the community hosts at
+    the tool level, so the model cannot drift back to press; the card is
+    then bound to community sources only, under that tier's writing rules.
+    Any failure leaves the first card as it was."""
+    prompt = _COMMUNITY_PROMPT.format(question=question, company=company) + _shown_block(shown_titles, exclude_urls)
+    tool = {"type": "web_search",
+            "search_context_size": settings.enrich_search_context_size or "medium",
+            "filters": {"allowed_domains": list(COMMUNITY_SEARCH_DOMAINS)}}
+    model = settings.enrich_model or settings.gen_model
+    try:
+        consume_provider_request([prompt])
+        response = client.responses.create(model=model, tools=[tool], input=prompt,
+                                           max_output_tokens=settings.enrich_max_output_tokens)
+    except Exception:
+        return None, None
+    text, annotations = _collect_output(response)
+    card = drop_shown(assemble_card(text, annotations, tiers=("community",), extra_domains=company_domains,
+                                    company_names=company_names, tickers=tickers), exclude_urls)
+    return card, usage_of(response, str(model or ""))
+
+
+def _bulleted(text: str) -> list[str]:
+    # A single-unit card renders without the bullet prefix; merged cards
+    # always show bullets.
+    return [line if line.startswith("- ") else "- " + line
+            for line in str(text or "").split("\n") if line.strip()]
+
+
+def _merge_cards(first: dict, extra: dict) -> dict:
+    """Append the community bullets after the first card's, renumbering their
+    source markers to continue the first card's numbering. A URL both cards
+    cite keeps its first number. Follow-ups stay the first card's."""
+    number_by_url = {source["url"]: int(source["n"]) for source in first.get("sources") or []}
+    next_number = max(number_by_url.values(), default=0) + 1
+    sources = list(first.get("sources") or [])
+    remap: dict[int, int] = {}
+    for source in extra.get("sources") or []:
+        if source["url"] in number_by_url:
+            remap[int(source["n"])] = number_by_url[source["url"]]
+            continue
+        number_by_url[source["url"]] = next_number
+        remap[int(source["n"])] = next_number
+        sources.append({**source, "n": next_number})
+        next_number += 1
+    renumbered = re.sub(r"\[W(\d+)\]", lambda match: f"[W{remap.get(int(match.group(1)), int(match.group(1)))}]",
+                        str(extra.get("text") or ""))
+    rank = {tier: index for index, tier in enumerate(TIERS)}
+    return {**first, "text": "\n".join(_bulleted(first.get("text") or "") + _bulleted(renumbered)),
+            "sources": sources,
+            "tiers": sorted({source["tier"] for source in sources}, key=lambda tier: rank.get(tier, 99))}
+
+
+def _sum_usage(first: dict | None, second: dict | None) -> dict | None:
+    if not first or not second:
+        return first or second
+    return {**first, **{key: int(first.get(key, 0) or 0) + int(second.get(key, 0) or 0)
+                        for key in ("input_tokens", "output_tokens", "cached_tokens", "web_search_calls")}}
+
+
 def enrich(question: str, grounded_answer: str, company: str,
            api_key: str | None = None, movements: str = "",
            tickers: list[str] | None = None,
@@ -833,12 +934,7 @@ def enrich(question: str, grounded_answer: str, company: str,
         movements=movements or "(none provided)",
         tier_instruction=_tier_instruction(tiers),
     )
-    if shown_titles or exclude_urls:
-        prompt += ("\n\nALREADY SHOWN TO THIS READER EARLIER IN THE CONVERSATION (do not repeat these "
-                   "items or their sources; find what is new for this question):\n"
-                   + "\n".join(f"- {title[:100]}" for title in shown_titles[-10:])
-                   + ("\n" if shown_titles else "")
-                   + "\n".join(f"- {url}" for url in exclude_urls[-10:]))
+    prompt += _shown_block(shown_titles, exclude_urls)
     company_domains = _company_domains(tickers)
     # Filter at search time only when the user narrowed the tiers: the API
     # takes an allowlist of at most 20 domains, which cannot express "the
@@ -891,9 +987,18 @@ def enrich(question: str, grounded_answer: str, company: str,
 
     result = drop_shown(assemble_card(text, annotations, tiers=tiers, extra_domains=company_domains,
                                       company_names=company_names, tickers=tickers), exclude_urls)
+    usage = usage_of(final_response, str(kwargs.get("model") or ""))
+    if result and "community" in tiers and "community" not in (result.get("tiers") or []):
+        # The open-web search rarely surfaces forums; ask for them explicitly.
+        extra, extra_usage = _community_pass(
+            client, question=question, company=company, company_domains=company_domains,
+            company_names=company_names, tickers=tickers, exclude_urls=exclude_urls,
+            shown_titles=shown_titles)
+        if extra:
+            result = _merge_cards(result, extra)
+        usage = _sum_usage(usage, extra_usage)
     if result:
         _cache_store(cache_key, result)
-        usage = usage_of(final_response, str(kwargs.get("model") or ""))
         if usage:
             # A fresh call's usage travels with the card so the answer's cost
             # includes it; a cached card costs nothing and carries none.

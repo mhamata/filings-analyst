@@ -371,3 +371,121 @@ def test_advice_and_market_predictions_stay_out_of_the_background(text) -> None:
     ])
 
     assert result is None
+
+
+# ------------------------------------------------- community second pass --
+
+def _fake_response(text: str, citations: list[tuple[str, str]], searches: int = 1):
+    """A completed Responses object: one message whose citations cover the
+    named phrases, plus the web_search_call items usage_of() counts."""
+    from types import SimpleNamespace
+    annotations = []
+    for phrase, url in citations:
+        start = text.index(phrase)
+        annotations.append(SimpleNamespace(type="url_citation", title="Source", url=url,
+                                           start_index=start, end_index=start + len(phrase)))
+    message = SimpleNamespace(type="message", content=[SimpleNamespace(type="output_text", text=text, annotations=annotations)])
+    output = [SimpleNamespace(type="web_search_call") for _ in range(searches)] + [message]
+    usage = SimpleNamespace(input_tokens=100, output_tokens=40, input_tokens_details=SimpleNamespace(cached_tokens=0))
+    return SimpleNamespace(output=output, usage=usage)
+
+
+PRESS_TEXT = ("- 2026-06-16 · Workforce cut: Ford announced a reduction in force to stay lean.\n"
+              "- 2026-05-05 · Regulatory relief: The agency granted Ford no-action relief for the program.")
+COMMUNITY_TEXT = "- 2026-06 · Forum reaction: Users on r/investing argue Ford is leaning into the program despite the uncertainty."
+
+
+def _community_pass_client(monkeypatch, second_response=None, second_raises=False):
+    import openai
+
+    from fa import web_enrich
+
+    calls: list[dict] = []
+
+    class _FakeResponses:
+        def create(self, **kwargs):
+            calls.append(kwargs)
+            if len(calls) == 1:
+                return _fake_response(PRESS_TEXT, [("announced a reduction", "https://www.reuters.com/ford-cut"),
+                                                   ("granted Ford", "https://www.sec.gov/ford-relief")])
+            if second_raises:
+                raise RuntimeError("search unavailable")
+            return second_response
+
+    class _FakeClient:
+        def __init__(self, **kwargs):
+            self.responses = _FakeResponses()
+
+    class _MissConnection:
+        def execute(self, query, params=None):
+            return self
+
+        def fetchone(self):
+            return None
+
+        def fetchall(self):
+            return []
+
+        def commit(self):
+            return None
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(openai, "OpenAI", _FakeClient)
+    monkeypatch.setattr(web_enrich.db, "connect", lambda: _MissConnection())
+    monkeypatch.setattr(web_enrich, "consume_provider_request", lambda *args, **kwargs: None)
+    return web_enrich, calls
+
+
+def test_a_community_only_search_runs_when_the_first_card_cites_no_community_source(monkeypatch) -> None:
+    web_enrich, calls = _community_pass_client(
+        monkeypatch, second_response=_fake_response(COMMUNITY_TEXT, [("argue Ford", "https://www.reddit.com/r/investing/thread")]))
+
+    card = web_enrich.enrich("why is the program controversial", "grounded", company="Ford Motor Co",
+                             api_key="sk-test", tickers=["F"], company_names=["Ford Motor Co"])
+
+    assert len(calls) == 2
+    second_tool = calls[1]["tools"][0]
+    assert second_tool["type"] == "web_search"
+    assert set(second_tool["filters"]["allowed_domains"]) <= web_enrich.COMMUNITY_DOMAINS
+    assert len(second_tool["filters"]["allowed_domains"]) <= 20
+    assert "community discussion only" in calls[1]["input"]
+    assert card["tiers"] == ["official", "press", "community"]
+    assert [source["n"] for source in card["sources"]] == [1, 2, 3]
+    assert card["sources"][2]["domain"] == "reddit.com" and card["sources"][2]["tier"] == "community"
+    assert card["text"].split("\n")[-1].endswith("[W3]")
+    assert card["usage"]["web_search_calls"] == 2 and card["usage"]["input_tokens"] == 200
+
+
+def test_no_community_pass_when_the_reader_narrowed_sources_to_press(monkeypatch) -> None:
+    web_enrich, calls = _community_pass_client(monkeypatch)
+
+    card = web_enrich.enrich("why is the program controversial", "grounded", company="Ford Motor Co",
+                             api_key="sk-test", tickers=["F"], company_names=["Ford Motor Co"],
+                             tiers=("official", "press"))
+
+    assert len(calls) == 1 and card["tiers"] == ["official", "press"]
+
+
+def test_a_failed_community_pass_leaves_the_first_card_intact(monkeypatch) -> None:
+    web_enrich, calls = _community_pass_client(monkeypatch, second_raises=True)
+
+    card = web_enrich.enrich("why is the program controversial", "grounded", company="Ford Motor Co",
+                             api_key="sk-test", tickers=["F"], company_names=["Ford Motor Co"])
+
+    assert len(calls) == 2
+    assert card["tiers"] == ["official", "press"] and len(card["sources"]) == 2
+    assert card["usage"]["web_search_calls"] == 1
+
+
+def test_community_bullets_that_state_figures_are_still_dropped(monkeypatch) -> None:
+    figures = "- 2026-06 · Forum reaction: Users on r/investing say Ford revenue will hit 50 billion next year."
+    web_enrich, calls = _community_pass_client(
+        monkeypatch, second_response=_fake_response(figures, [("say Ford", "https://www.reddit.com/r/investing/thread")]))
+
+    card = web_enrich.enrich("why is the program controversial", "grounded", company="Ford Motor Co",
+                             api_key="sk-test", tickers=["F"], company_names=["Ford Motor Co"])
+
+    assert len(calls) == 2 and card["tiers"] == ["official", "press"] and len(card["sources"]) == 2
+
