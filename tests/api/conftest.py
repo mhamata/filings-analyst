@@ -18,7 +18,7 @@ from fastapi.testclient import TestClient
 
 from api import deps, runtime, session
 from api.main import app
-from api.services import console, ingest as ingest_service, keys
+from api.services import console, documents, financials, ingest as ingest_service, keys
 
 CSRF = {"X-Requested-With": "filings-analyst"}
 CONVERSATION = "conv-12345678"
@@ -57,6 +57,8 @@ def _clear_singletons() -> None:
     keys.global_limiter.clear()
     ingest_service.slots.clear()
     console.clear_caches()
+    financials.clear_caches()
+    documents.clear_caches()
     deps.reset()
 
 

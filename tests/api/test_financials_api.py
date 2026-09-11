@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from copy import deepcopy
 from datetime import date
 from pathlib import Path
 
@@ -296,3 +297,42 @@ def test_annual_only_sources_do_not_manufacture_a_latest_trailing_column(financi
         _retain_periods(table, lambda period: period["kind"] == "annual")
     body = financial_client.get("/api/companies/AAPL/financials").json()
     assert body["ttm_statements"] == [] and body["ttm_calculations"] == []
+
+
+def test_financials_are_served_from_the_per_mode_cache_until_it_is_cleared(monkeypatch):
+    rows = json.loads((Path(__file__).parents[1] / "fixtures" / "apple_facts.json").read_text())
+    for row in rows:
+        for key in ("start_date", "end_date", "filed"):
+            row[key] = date.fromisoformat(row[key]) if row[key] else None
+    built = {kind: statements.build_from_rows(rows, kind, financials.HORIZON, cik=320193, year_end_month=9) for kind in statements.STATEMENTS}
+    monkeypatch.setattr(runtime, "runtime_status", lambda: runtime.RuntimeStatus(
+        runtime.AppMode.LIVE, runtime.AppMode.LIVE, runtime.Availability.HEALTHY, "LIVE", "ready", False))
+    calls = []
+    def live_tables(ticker):
+        calls.append(ticker)
+        return {"ticker": ticker, "company": "Apple Inc.", "cik": 320193}, deepcopy(built), []
+    monkeypatch.setattr(financials, "_live_tables", live_tables)
+    first = financials.financials_view("AAPL")
+    second = financials.financials_view("AAPL")
+    assert calls == ["AAPL"] and first == second and first is not second
+    financials.clear_caches()
+    financials.financials_view("AAPL")
+    assert calls == ["AAPL", "AAPL"]
+
+
+def test_financials_responses_carry_an_entity_tag_and_answer_304_while_unchanged(demo_client):
+    first = demo_client.get("/api/companies/AAPL/financials")
+    assert first.status_code == 200 and first.headers["etag"].startswith('"')
+    assert first.headers["cache-control"] == "private, no-cache"
+    again = demo_client.get("/api/companies/AAPL/financials", headers={"If-None-Match": first.headers["etag"]})
+    assert again.status_code == 304 and again.content == b""
+    other = demo_client.get("/api/companies/AAPL/financials", headers={"If-None-Match": '"stale"'})
+    assert other.status_code == 200 and other.json() == first.json()
+
+
+def test_financials_body_is_still_the_validated_model_and_is_compressed_for_browsers(demo_client):
+    from api.financial_schemas import FinancialsOut
+    response = demo_client.get("/api/companies/AAPL/financials", headers={"Accept-Encoding": "gzip"})
+    assert response.headers.get("content-encoding") == "gzip"
+    assert FinancialsOut.model_validate(response.json()).ticker == "AAPL"
+

@@ -134,7 +134,10 @@ def financial_consumer(monkeypatch):
         company, built = original_tables(ticker)
         return {**company, "statement_coverage": deepcopy(context)}, built
     monkeypatch.setattr(financials, "_demo_tables", tables)
-    return SimpleNamespace(original=original, context=context, read=lambda: financials.financials_view("AAPL"))
+    def read():
+        financials.clear_caches()  # the context above is mutated between reads on purpose
+        return financials.financials_view("AAPL")
+    return SimpleNamespace(original=original, context=context, read=read)
 
 
 def _without_coverage(value):

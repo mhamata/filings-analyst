@@ -8,9 +8,13 @@ from __future__ import annotations
 
 from copy import deepcopy
 from datetime import date
+import hashlib
 from typing import Any
 
+from fastapi import Response
+
 from api import runtime
+from api.cache import cached
 from api.financial_schemas import FinancialCalculation, FinancialCell, FinancialLine, FinancialPeriod, FinancialSource, FinancialStatement, FinancialsOut
 from api.services.financial_values import FinancialValueBuilder
 from fa import analytics, db, demo_data, demo_financials, facts, fiscal, statements, tables
@@ -431,4 +435,35 @@ downstream metric builders can calculate just the requested trailing values.
 
 def financials_view(ticker: str) -> FinancialsOut:
     """Keep the full Financials presentation over the shared statement core."""
+    # Cached per runtime mode like the overview, so a demo-to-live recovery
+    # never serves a stale table. Callers receive their own copy to mutate.
+    return _financials_for_mode(ticker, runtime.runtime_status().effective_mode).model_copy(deep=True)
+
+
+@cached(ttl=300)
+def _financials_for_mode(ticker: str, mode: runtime.AppMode) -> FinancialsOut:
     return _with_trailing_statements(_statement_snapshot(ticker, include_disclosures=True))
+
+
+@cached(ttl=300)
+def _financials_payload(ticker: str, mode: runtime.AppMode) -> tuple[bytes, str]:
+    """The serialized view and its entity tag, built once per cache lifetime."""
+    body = _financials_for_mode(ticker, mode).model_dump_json().encode("utf-8")
+    return body, '"' + hashlib.sha256(body).hexdigest()[:32] + '"'
+
+
+def financials_response(ticker: str, *, if_none_match: str | None = None) -> Response:
+    """Serve the cached JSON bytes directly: no per-request model copy,
+    re-validation or re-serialization of a multi-megabyte body. Browsers
+    revalidate with the entity tag and get an empty 304 while it is unchanged."""
+    body, etag = _financials_payload(ticker, runtime.runtime_status().effective_mode)
+    headers = {"ETag": etag, "Cache-Control": "private, no-cache", "Vary": "Accept-Encoding"}
+    if if_none_match and etag in {tag.strip() for tag in if_none_match.split(",")}:
+        return Response(status_code=304, headers=headers)
+    return Response(content=body, media_type="application/json", headers=headers)
+
+
+def clear_caches() -> None:
+    """Forget cached financial views (tests and operator tooling)."""
+    _financials_for_mode.clear()
+    _financials_payload.clear()
