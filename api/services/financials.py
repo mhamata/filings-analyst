@@ -11,6 +11,7 @@ from datetime import date
 from typing import Any
 
 from api import runtime
+from api.cache import cached
 from api.financial_schemas import FinancialCalculation, FinancialCell, FinancialLine, FinancialPeriod, FinancialSource, FinancialStatement, FinancialsOut
 from api.services.financial_values import FinancialValueBuilder
 from fa import analytics, db, demo_data, demo_financials, facts, fiscal, statements, tables
@@ -431,4 +432,16 @@ downstream metric builders can calculate just the requested trailing values.
 
 def financials_view(ticker: str) -> FinancialsOut:
     """Keep the full Financials presentation over the shared statement core."""
+    # Cached per runtime mode like the overview, so a demo-to-live recovery
+    # never serves a stale table. Callers receive their own copy to mutate.
+    return _financials_for_mode(ticker, runtime.runtime_status().effective_mode).model_copy(deep=True)
+
+
+@cached(ttl=300)
+def _financials_for_mode(ticker: str, mode: runtime.AppMode) -> FinancialsOut:
     return _with_trailing_statements(_statement_snapshot(ticker, include_disclosures=True))
+
+
+def clear_caches() -> None:
+    """Forget cached financial views (tests and operator tooling)."""
+    _financials_for_mode.clear()

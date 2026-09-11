@@ -331,3 +331,21 @@ def test_database_transaction_is_read_only_and_returned_on_search_error(monkeypa
             raise psycopg.OperationalError("private database failure details")
 
     assert calls == ["set transaction read only", "set local statement_timeout = '5000ms'", "rollback", "close"]
+
+
+def test_the_reader_parses_a_verified_source_once_and_reuses_the_text(monkeypatch, live_source):
+    # Parsing the HTML is the reader's whole cost; a second open of the same
+    # verified document must not parse again.
+    calls = []
+    original = documents.parse.html_to_text
+    monkeypatch.setattr(documents.parse, "html_to_text", lambda html: calls.append(1) or original(html))
+    first = documents._source_text(live_source.document)
+    second = documents._source_text(live_source.document)
+    assert first and first == second and len(calls) == 1
+
+
+def test_a_rewritten_cache_file_is_read_again_instead_of_served_from_memory(live_source):
+    assert documents._source_text(live_source.document)
+    live_source.cache.write_bytes(b"<html><body><p>Replaced bytes with a different digest.</p></body></html>")
+    assert documents._source_text(live_source.document) is None
+

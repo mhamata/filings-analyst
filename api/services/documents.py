@@ -9,11 +9,13 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import threading
 from contextlib import contextmanager
 from datetime import date, datetime
 from pathlib import Path
 
 import psycopg
+from cachetools import LRUCache
 
 from api import runtime
 from api.workspace_schemas import (DocumentBlock, DocumentChoice, DocumentCoverage,
@@ -98,6 +100,27 @@ def _live_chunks(connection, document_id: int) -> list[dict]:
     """, (document_id, MAX_INDEXED_CHUNKS + 1))
 
 
+# Parsing a filing's HTML is the reader's whole cost (about 2 to 3 seconds for a
+# 10-K), so verified text is kept per URL, recorded digest and cache-file
+# identity. A rewritten cache or metadata file changes the key and is re-read.
+_SOURCE_TEXTS: LRUCache = LRUCache(maxsize=48)
+_SOURCE_TEXTS_GUARD = threading.Lock()
+
+
+def clear_caches() -> None:
+    """Forget parsed source texts (tests and operator tooling)."""
+    with _SOURCE_TEXTS_GUARD:
+        _SOURCE_TEXTS.clear()
+
+
+def _file_identity(path: Path) -> tuple[int, int] | None:
+    try:
+        stat = path.stat()
+    except OSError:
+        return None
+    return stat.st_mtime_ns, stat.st_size
+
+
 def _source_text(document: dict) -> str | None:
     """Only an integrity-checked local source can be called a full source."""
     url = safe_https_url(document.get("url"), expected_hosts=SEC_HOSTS)
@@ -105,6 +128,19 @@ def _source_text(document: dict) -> str | None:
         return None
     cache = Path(settings.cache_dir) / hashlib.sha256(url.encode()).hexdigest()
     metadata_path = cache.with_name(f"{cache.name}.meta.json")
+    expected = document.get("content_sha256")
+    key = (url, expected, _file_identity(cache), _file_identity(metadata_path))
+    with _SOURCE_TEXTS_GUARD:
+        if key in _SOURCE_TEXTS:
+            return _SOURCE_TEXTS[key]
+    text = _read_source_text(document, url, cache, metadata_path)
+    if text is not None and expected:
+        with _SOURCE_TEXTS_GUARD:
+            _SOURCE_TEXTS[key] = text
+    return text
+
+
+def _read_source_text(document: dict, url: str, cache: Path, metadata_path: Path) -> str | None:
     try:
         if cache.stat().st_size > MAX_SOURCE_BYTES:
             return None

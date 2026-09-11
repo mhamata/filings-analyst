@@ -81,6 +81,7 @@ def test_optional_context_keeps_every_existing_statement_value_and_evidence_id(m
         company, built = original_tables(ticker)
         return {**company, "statement_coverage": deepcopy(context)}, built
     monkeypatch.setattr(financials, "_demo_tables", tables)
+    financials.clear_caches()  # the swapped tables must be read, not the cached view
     with_context = financials.financials_view("AAPL")
     serialized = with_context.model_dump(mode="json")
     serialized["statement_coverage"] = None
