@@ -59,13 +59,15 @@ kill_timeout = 120
   EMBED_INPUT_COST_PER_MILLION_TOKENS = "0.02"
   # The built-in web search tool: $10 per 1,000 calls for reasoning models.
   WEB_SEARCH_COST_PER_CALL_USD = "0.01"
-  # The web background card runs on the fast model at low search depth:
-  # measured 2026-09-03 on 30 cards against gpt-5.4 at medium depth, the
-  # judge scored it level (relevance 2.0 vs 1.8, readability 1.9 vs 1.77,
-  # framing 1.83 vs 1.97, beyond-filing 1.97 vs 2.0) at a third of the cost
-  # ($0.035 vs $0.102 a card) and half the latency (10 s vs 21 s).
+  # The web background card runs on the fast model. Measured 2026-09-03 on
+  # 30 cards against gpt-5.4 at medium depth, the judge scored low depth
+  # level (relevance 2.0 vs 1.8, readability 1.9 vs 1.77, framing 1.83 vs
+  # 1.97, beyond-filing 1.97 vs 2.0) at a third of the cost ($0.035 vs
+  # $0.102 a card) and half the latency (10 s vs 21 s). Raised to medium on
+  # 2026-09-11 at the operator's request for more and more varied sources;
+  # the card runs on the visitor's key.
   ENRICH_MODEL = "gpt-5.4-mini"
-  ENRICH_SEARCH_CONTEXT_SIZE = "low"
+  ENRICH_SEARCH_CONTEXT_SIZE = "medium"
 
 [http_service]
   internal_port = 8080
