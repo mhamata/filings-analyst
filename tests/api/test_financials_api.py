@@ -318,3 +318,21 @@ def test_financials_are_served_from_the_per_mode_cache_until_it_is_cleared(monke
     financials.clear_caches()
     financials.financials_view("AAPL")
     assert calls == ["AAPL", "AAPL"]
+
+
+def test_financials_responses_carry_an_entity_tag_and_answer_304_while_unchanged(demo_client):
+    first = demo_client.get("/api/companies/AAPL/financials")
+    assert first.status_code == 200 and first.headers["etag"].startswith('"')
+    assert first.headers["cache-control"] == "private, no-cache"
+    again = demo_client.get("/api/companies/AAPL/financials", headers={"If-None-Match": first.headers["etag"]})
+    assert again.status_code == 304 and again.content == b""
+    other = demo_client.get("/api/companies/AAPL/financials", headers={"If-None-Match": '"stale"'})
+    assert other.status_code == 200 and other.json() == first.json()
+
+
+def test_financials_body_is_still_the_validated_model_and_is_compressed_for_browsers(demo_client):
+    from api.financial_schemas import FinancialsOut
+    response = demo_client.get("/api/companies/AAPL/financials", headers={"Accept-Encoding": "gzip"})
+    assert response.headers.get("content-encoding") == "gzip"
+    assert FinancialsOut.model_validate(response.json()).ticker == "AAPL"
+
