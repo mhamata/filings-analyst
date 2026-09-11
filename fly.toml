@@ -32,8 +32,9 @@ kill_timeout = 120
   INGEST_EMBEDDING_USD_PER_MILLION = "0.02"
   INGEST_EMBEDDING_MODEL = "text-embedding-3-small"
   PUBLIC_INGEST_FILING_LIMIT = "0"
-  # Clear only after the existing-corpus copy and reconciliation finish.
-  CORPUS_TRANSFER_ACTIVE = "1"
+  # The existing-corpus copy completed and passed postflight on 2026-09-11;
+  # set to "1" again only while another corpus transfer is running.
+  CORPUS_TRANSFER_ACTIVE = "0"
   WEB_ENRICH = "1"
   # API process limits. Detached workers (answers and public ingestions that
   # outlive their request) get their own thread budget so a burst never
