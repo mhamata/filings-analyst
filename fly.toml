@@ -2,7 +2,7 @@
 # one uvicorn worker serving the JSON API and the React workspace (web/dist)
 # from the same origin; the watcher polls SEC EDGAR, drains ingestion work,
 # extracts tier-2 facts, and reconciles them. Secrets (DATABASE_URL,
-# SEC_USER_AGENT, SESSION_SECRET, OPENAI_API_KEY for the watcher) are injected
+# SEC_USER_AGENT, SESSION_SECRET, OPENAI_API_KEY) are injected
 # with `fly secrets set` and never baked into the image or this file.
 app = "filings-analyst"
 primary_region = "iad"
@@ -19,9 +19,12 @@ kill_timeout = 120
 [env]
   APP_MODE = "live"
   CACHE_DIR = "/data/edgar"
-  # Shared-deployment posture: every chat and ingest click runs on the
-  # visitor's own OpenAI key; the operator key secret funds only the watcher.
-  REQUIRE_USER_KEY = "1"
+  # Session cookies travel only over the live HTTPS connection.
+  SESSION_COOKIE_SECURE = "1"
+  # The October 3 grading release uses the operator's server-side OpenAI
+  # secret so the professor can ask questions without entering a key.
+  # Per-session and per-answer limits still apply to funded requests.
+  REQUIRE_USER_KEY = "0"
   ALLOW_PUBLIC_INGEST = "1"
   # Existing-corpus demo transfer does not authorize expanded automatic ingestion.
   WATCHER_ENABLED = "0"
@@ -35,6 +38,8 @@ kill_timeout = 120
   # The existing-corpus copy completed and passed postflight on 2026-09-11;
   # set to "1" again only while another corpus transfer is running.
   CORPUS_TRANSFER_ACTIVE = "0"
+  # New visitors receive web background under answers by default. Their
+  # explicit preference can still turn it off for a particular session.
   WEB_ENRICH = "1"
   # API process limits. Detached workers (answers and public ingestions that
   # outlive their request) get their own thread budget so a burst never
@@ -65,7 +70,7 @@ kill_timeout = 120
   # 1.97, beyond-filing 1.97 vs 2.0) at a third of the cost ($0.035 vs
   # $0.102 a card) and half the latency (10 s vs 21 s). Raised to medium on
   # 2026-09-11 at the operator's request for more and more varied sources;
-  # the card runs on the visitor's key.
+  # the grading release funds the card with the server-side operator key.
   ENRICH_MODEL = "gpt-5.4-mini"
   ENRICH_SEARCH_CONTEXT_SIZE = "medium"
 

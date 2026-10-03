@@ -1,5 +1,34 @@
 # Operating and deploying Filings Analyst
 
+## Grading release, 3 October 2026
+
+The grading entry is https://filing-analyst-grading.vercel.app/. It redirects
+to the existing https://filings-analyst.fly.dev/ app and retains URL parameters.
+The professor can ask questions over indexed filings without entering an API
+key. The OpenAI credential is a Fly secret, used only on the server.
+`REQUIRE_USER_KEY=0`, `WEB_ENRICH=1` and `SESSION_COOKIE_SECURE=1` are the
+grading configuration. Explicit visitor web preferences remain respected.
+
+This release reuses the existing September 11 production image. It excludes
+the local Project 5 Earnings Review coordinator. Company imports retain their
+separate visitor-key requirement; existing company research does not need one.
+Per-session and per-answer limits remain active. No daily dollar ceiling was
+configured on this deployment; the existing ceiling mode disables funded web
+background, so it is not represented as covering this grading release.
+
+The live IBKR revenue question completed without a browser key. Its exact
+filing citation opened, four separate web sources were displayed and the web
+background switch was checked by default. The relevant backend suites passed
+104 tests. These checks establish functional access for this example, not
+general financial accuracy or completion of the Project 5 coordinator rubric.
+The sanitized evidence is under
+`/Users/zazu/Desktop/Capstone 5 projects/tmp/grading-audit/filing-analyst-live/`.
+
+The stopped spare app machine receives the same image and grading settings
+without being started. Watcher machines remain stopped. Their older secret
+versions can make the application-level secret list show partial deployment;
+that does not describe the active app's verified credential behavior.
+
 This repository provides local and container artifacts only. It does not create
 cloud accounts, databases, tunnels, DNS records, or paid model resources. A
 production operator must supply those deliberately and review the checklist
