@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "docs/goal-progress.json"
 CHECKLIST = ROOT / "docs/GOAL-COMPLETION-CHECKLIST.md"
 TEMPLATE = ROOT / "scripts/goal-progress.template.html"
-VISUALIZE_RENDERER = Path('/Users/zazu/.codex/plugins/cache/openai-bundled/visualize/1.0.29/skills/visualize/scripts/render.py')
+# The previous bundled version was removed; use the installed renderer for this host.
+VISUALIZE_RENDERER = Path('/Users/zazu/.codex/plugins/cache/openai-bundled/visualize/1.0.46/skills/visualize/scripts/render.py')
 STATUSES = {"active": "In progress", "next": "Next", "ready": "Can progress now", "partial": "Partial foundation",
             "planned": "Planned", "waiting": "Dependency outstanding", "complete": "Locally verified"}
 
