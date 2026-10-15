@@ -36,3 +36,9 @@ web/test-results/
 web/blob-report/
 web/tsconfig.tsbuildinfo
 web/openapi.json
+
+# Rust build output: hundreds of MB to GB the image never needs. The
+# ingest-native stage builds the wheel from sources alone.
+rust/target/
+rust/target-*/
+rust/*/target/
