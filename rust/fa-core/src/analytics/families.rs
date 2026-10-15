@@ -178,10 +178,10 @@ fn unreconciled_quarter_note(line_label: &str, label: &str, quarter: &str, amoun
 /// free cash flow and capital returned over the same windows. Returns the
 /// `(key, label)` index of these facts.
 pub fn ttm_facts(grid: &Grid, facts: &mut Vec<DerivedFact>) -> PyResult<FactIndex> {
-    let mut index = FactIndex::new();
+    let mut index = FactIndex::default();
     // `grid.unreconciled_years`: (line, label of the quarter closing the
     // fiscal year) -> that year's amounts text, recorded in label order.
-    let mut unreconciled: HashMap<(&str, String), String> = HashMap::new();
+    let mut unreconciled: HashMap<(&str, String), String, crate::fasthash::FastHash> = HashMap::default();
     for label in &grid.quarters {
         let Some(latest_first) = trailing_labels(grid, label, 4) else { continue };
         let labels: Vec<&str> = latest_first.iter().rev().map(String::as_str).collect();
@@ -221,6 +221,13 @@ pub fn ttm_facts(grid: &Grid, facts: &mut Vec<DerivedFact>) -> PyResult<FactInde
                     let quarters = format!("the four quarters ending with {label}");
                     let amounts = reconciliation_amounts(&quarters, item.unit, total, (start, end), &year, annual.dict)?;
                     unreconciled.insert((line, label.clone()), amounts);
+                    grid.unreconciled_years.borrow_mut().push(super::UnreconciledYear {
+                        line,
+                        label: label.clone(),
+                        total,
+                        window: (start.clone(), end.clone()),
+                        year: year.clone(),
+                    });
                 }
             }
             // `unreconciled_quarter(grid, line, labels)`: a later window that
@@ -481,7 +488,7 @@ pub fn tax_rate_facts(grid: &Grid, facts: &mut Vec<DerivedFact>) -> PyResult<()>
 /// securities, working capital, total debt and net cash / net debt per
 /// column. Returns their `(key, label)` index.
 pub fn amount_facts(grid: &Grid, facts: &mut Vec<DerivedFact>) -> PyResult<FactIndex> {
-    let mut index = FactIndex::new();
+    let mut index = FactIndex::default();
     for period_label in grid.columns() {
         let label = period_label.as_str();
         let (ocf, capex) = (grid.cell("operating_cash_flow", label), grid.cell("capex", label));

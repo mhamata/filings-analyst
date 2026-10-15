@@ -29,6 +29,7 @@
 
 mod families;
 pub mod gating;
+pub mod input;
 pub mod report;
 
 use std::borrow::Cow;
@@ -44,6 +45,7 @@ use crate::catalog::{LineItem, LINE_ITEMS, STATEMENTS};
 use crate::codec;
 use crate::earnings::RatioContext;
 use crate::error::{PyError, PyErrorKind, PyResult};
+use crate::fasthash::FastHash;
 use crate::labels::parse_label;
 use crate::pysum::SumSemantics;
 use crate::value::{get, index, to_float, PyDict, PyValue};
@@ -336,7 +338,7 @@ impl Equivalent<(String, String)> for Key<'_> {
 /// An index of derived facts by `(key, period label)`; values are positions
 /// in the creation-ordered fact list. Assignment keeps the first position
 /// and the last value, as a Python dict does.
-pub type FactIndex = IndexMap<(String, String), usize>;
+pub type FactIndex = IndexMap<(String, String), usize, FastHash>;
 
 pub(crate) fn index_get(index: &FactIndex, key: &str, label: &str) -> Option<usize> {
     index.get(&Key(key, label)).copied()
@@ -348,7 +350,7 @@ pub(crate) fn index_set(index: &mut FactIndex, key: &str, label: &str, position:
 
 /// `_by_key(facts)`: last wins on duplicates.
 pub fn by_key(facts: &[DerivedFact]) -> FactIndex {
-    let mut out = FactIndex::with_capacity(facts.len());
+    let mut out = FactIndex::with_capacity_and_hasher(facts.len(), FastHash::default());
     for (position, fact) in facts.iter().enumerate() {
         index_set(&mut out, &fact.key, &fact.period_label, position);
     }
@@ -368,15 +370,28 @@ pub(crate) fn update_by_key(index: &mut FactIndex, facts: &[DerivedFact]) {
 pub struct Grid<'t> {
     pub tables: &'t PyDict,
     counter: Counter<i64>,
-    pub(crate) cells: IndexMap<(String, String), GridCell<'t>>,
-    pub(crate) periods: IndexMap<String, &'t PyDict>,
+    pub(crate) cells: IndexMap<(String, String), GridCell<'t>, FastHash>,
+    pub(crate) periods: IndexMap<String, &'t PyDict, FastHash>,
     pub quarters: Vec<String>,
     pub years: Vec<String>,
-    quarter_set: HashSet<String>,
+    quarter_set: HashSet<String, FastHash>,
     /// `grid.reconciliation_notes`: one note per fiscal-year TTM that
     /// `ttm_facts` withholds because its quarters do not reconcile to the
     /// filed year; `analyze` reports them.
     pub(crate) reconciliation_notes: RefCell<Vec<String>>,
+    /// `grid.unreconciled_years`, in the order `ttm_facts` records them.
+    pub(crate) unreconciled_years: RefCell<Vec<UnreconciledYear>>,
+}
+
+/// One `grid.unreconciled_years[(line, label)]` entry: `{"total": total,
+/// "window": window, "year": year, "annual": grid.cell(line, year)}`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UnreconciledYear {
+    pub line: &'static str,
+    pub label: String,
+    pub total: f64,
+    pub window: (String, String),
+    pub year: String,
 }
 
 fn as_dict<'t>(value: &'t PyValue, what: &str) -> PyResult<&'t PyDict> {
@@ -438,8 +453,8 @@ pub(crate) fn axis_statement(tables: &PyDict) -> PyResult<Option<&'static str>> 
 impl<'t> Grid<'t> {
     /// `_Grid(tables, start)`.
     pub fn new(tables: &'t PyDict, start: i64) -> PyResult<Grid<'t>> {
-        let mut cells: IndexMap<(String, String), GridCell<'t>> = IndexMap::new();
-        let mut periods: IndexMap<String, &'t PyDict> = IndexMap::new();
+        let mut cells: IndexMap<(String, String), GridCell<'t>, FastHash> = IndexMap::default();
+        let mut periods: IndexMap<String, &'t PyDict, FastHash> = IndexMap::default();
         for statement in STATEMENTS {
             let Some(table) = statement_table(tables, statement)? else { continue };
             let table_periods = table_periods(table)?;
@@ -509,7 +524,54 @@ impl<'t> Grid<'t> {
             years,
             quarter_set,
             reconciliation_notes: RefCell::new(Vec::new()),
+            unreconciled_years: RefCell::new(Vec::new()),
         })
+    }
+
+    /// A grid from an existing `_Grid`'s state: its cells (`(line, label)`,
+    /// cell dict, evidence id) and periods in their dict order, its axes and
+    /// its counter. `tables` is what `grid.tables` reads (only `analyze`'s
+    /// report steps read it; `ttm_facts` does not).
+    pub fn from_parts(
+        tables: &'t PyDict,
+        counter: i64,
+        cells: Vec<((String, String), &'t PyDict, &'t str)>,
+        periods: Vec<(String, &'t PyDict)>,
+        quarters: Vec<String>,
+        years: Vec<String>,
+    ) -> Grid<'t> {
+        let mut cell_index: IndexMap<(String, String), GridCell<'t>, FastHash> =
+            IndexMap::with_capacity_and_hasher(cells.len(), FastHash::default());
+        for (key, dict, id) in cells {
+            cell_index.insert(key, GridCell { dict, id });
+        }
+        let mut period_index: IndexMap<String, &'t PyDict, FastHash> =
+            IndexMap::with_capacity_and_hasher(periods.len(), FastHash::default());
+        for (label, period) in periods {
+            period_index.insert(label, period);
+        }
+        let quarter_set = quarters.iter().cloned().collect();
+        Grid {
+            tables,
+            counter: Counter::new(counter),
+            cells: cell_index,
+            periods: period_index,
+            quarters,
+            years,
+            quarter_set,
+            reconciliation_notes: RefCell::new(Vec::new()),
+            unreconciled_years: RefCell::new(Vec::new()),
+        }
+    }
+
+    /// `grid.reconciliation_notes` so far.
+    pub fn reconciliation_notes(&self) -> Vec<String> {
+        self.reconciliation_notes.borrow().clone()
+    }
+
+    /// `grid.unreconciled_years` so far, in insertion order.
+    pub fn unreconciled_years(&self) -> Vec<UnreconciledYear> {
+        self.unreconciled_years.borrow().clone()
     }
 
     /// `grid.cell(line, label)`.

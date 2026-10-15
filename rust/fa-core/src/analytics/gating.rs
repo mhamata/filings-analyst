@@ -10,6 +10,7 @@ use indexmap::IndexMap;
 
 use crate::earnings::{compatible_earnings_dicts, dict_concept, ratio_context, source_earnings_scope_dict, Scope, EQUITY_SCOPES};
 use crate::error::PyResult;
+use crate::fasthash::FastHash;
 use crate::pychar::is_word;
 use crate::value::PyDict;
 
@@ -19,7 +20,7 @@ use super::{DerivedFact, Grid};
 /// and whose every input is a cell or an already accepted fact. Returns the
 /// accepted facts and the number withheld.
 pub fn period_safe_facts(grid: &Grid, candidates: Vec<DerivedFact>) -> (Vec<DerivedFact>, usize) {
-    let mut known: std::collections::HashSet<String> = grid.cells.values().map(|cell| cell.id.to_string()).collect();
+    let mut known: std::collections::HashSet<String, FastHash> = grid.cells.values().map(|cell| cell.id.to_string()).collect();
     let total = candidates.len();
     let mut accepted = Vec::with_capacity(total);
     for fact in candidates {
@@ -83,14 +84,14 @@ pub fn replace_net_income(text: &str, replacement: &str) -> String {
 pub fn attribution_safe_facts(grid: &Grid, candidates: Vec<DerivedFact>) -> PyResult<(Vec<DerivedFact>, usize)> {
     // evidence id -> (line, cell); a later duplicate id replaces the value
     // in place, as dict assignment does.
-    let mut cells: IndexMap<&str, (&str, &PyDict)> = IndexMap::with_capacity(grid.cells.len());
+    let mut cells: IndexMap<&str, (&str, &PyDict), FastHash> = IndexMap::with_capacity_and_hasher(grid.cells.len(), FastHash::default());
     for ((line, _), cell) in &grid.cells {
         cells.insert(cell.id, (line.as_str(), cell.dict));
     }
     // Root sets are sorted positions in `cells`; set iteration order is
     // irrelevant to the result because the compatibility gate requires one
     // known scope among all roots (see docs/rust/CANDIDATE-FIXES.md A6).
-    let mut leaves: std::collections::HashMap<String, Vec<usize>> =
+    let mut leaves: std::collections::HashMap<String, Vec<usize>, FastHash> =
         (0..cells.len()).map(|position| (cells.get_index(position).expect("in range").0.to_string(), vec![position])).collect();
     let total = candidates.len();
     let mut out = Vec::with_capacity(total);

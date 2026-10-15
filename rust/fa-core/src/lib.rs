@@ -22,6 +22,7 @@ pub mod analytics;
 pub mod bridge;
 pub mod catalog;
 pub mod earnings;
+pub mod fasthash;
 pub mod fiscal;
 pub mod fiscal_identity;
 pub mod labels;

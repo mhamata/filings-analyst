@@ -50,6 +50,20 @@ fn compare_analysis(case: &Case, actual: &Value) -> Result<(usize, usize), Strin
     Ok((expected_facts.len(), within))
 }
 
+/// The binding converts only what `analyze` reads
+/// (`fa_core::analytics::input`): on pruned tables `analyze` must return the
+/// same result, or raise the same error class. None when they agree.
+fn pruned_difference(args: &Value) -> Option<String> {
+    let Some(Value::Object(tables)) = args.get("tables") else { return None };
+    let full = fa_core::codec::decode_map(tables).ok()?;
+    let pruned = fa_core::analytics::input::prune_tables(&full);
+    let mut pruned_args = args.clone();
+    pruned_args["tables"] = fa_core::codec::encode_dict(&pruned).ok()?;
+    let class = |result: Result<Value, fa_core::PyError>| result.map_err(|error| error.class_name().to_string());
+    let (expected, actual) = (class(fa_core::analyze_value(args)), class(fa_core::analyze_value(&pruned_args)));
+    (expected != actual).then(|| format!("{:?} vs {:?}", expected.err(), actual.err()))
+}
+
 fn run_source(source: &str, statements: &str, analytics: &str) {
     let statements_group = format!("statements_{source}");
     let analytics_group = format!("analytics_{source}");
@@ -60,6 +74,9 @@ fn run_source(source: &str, statements: &str, analytics: &str) {
     for case in &golden.cases {
         assert_eq!(case.function, "analyze", "{}", case.id);
         let args = Value::Object(case.args.clone());
+        if let Some(difference) = pruned_difference(&args) {
+            failures.push(format!("{}: pruned tables differ: {difference}", case.id));
+        }
         match fa_core::analyze_value(&args) {
             Err(error) => {
                 if case.error.as_deref() != Some(error.class_name()) {
