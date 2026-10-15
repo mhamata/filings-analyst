@@ -22,9 +22,24 @@ Slice-by-slice record for phases 9, 10 and 11 ([protocol](../AUTONOMOUS-BUILD-SE
   - phase 10 preparation (task set v1, protocols, no-spend runs, cost model, launch readiness);
   - phase 11 webview profiling against Chromium and WebKit, with a decision rule fixed before measuring.
 
+- **Phase 10 preparation done** ([report](../evaluation/S10-PREP-REPORT.md), commits cc44f99–4ee6025). Graded-tasks-v1 is frozen: 108 tasks on 48 corpus issuers (34 individual, 42 institutional, 32 advisor), with SHA-256 values verified by the main loop. Protocols, cost model and launch readiness are written. The no-spend run is all green. External items are gates G12–G18 (cbd1714). CI has no ruff step, and ruff is not installed in the venv.
+- **Phase 9 server done** ([report](../collaboration/S9-SERVER-REPORT.md), commits 33df962, ab035ae, 4ddd2eb, 6d9c7d9, 09fdfb2, d7f70ad, eeeb1c0).
+  - Tests at build time: 129 spaces API tests (105 role-matrix cases), 19 Postgres tests, unit 6847 passed, integration 115 passed, desktop proxy 47 passed.
+  - The main loop reviewed:
+    - migration 020: triggers, the replaced unique index (018 named it `alert_events_rule_id_dedupe_key_key`), and the nullable `owner_id` with its one-principal check;
+    - `gate()`: the space row is locked, then active membership is re-checked inside the transaction;
+    - the evaluator's fan-out insert;
+    - the inbox, shown and read visibility filter (membership period must be active);
+    - `remove_owner` inside `delete_owner`;
+    - export audience forcing.
+  - No defect found. Spec amended (a7eedd3): T8 now reads as stale review; alerts from an earlier membership stay hidden after a rejoin.
+- **Launched (opus/high, background):** the phase 9 web builder (D9.10, T10) and an independent security review of the sharing surface (T11). The full unit and integration suites are being re-run by the main loop.
+
 ## Next
 
 1. Finalize M4 at 22:23Z, then mark `live-delivery-measured` and remove `fa-s3-m4db`.
-2. Review the phase 9 server hunks myself (migration 020, membership and role SQL, the evaluator insert, the deletion transaction). Then launch the phase 9 web builder.
-3. Run a security review of the sharing surface (T11).
-4. Read the phase 10 and 11 reports; add their external items to PENDING-APPROVALS.
+2. When the suites pass, fast-forward `codex/full-workspace` and check CI.
+3. Read the security review, fix findings (builder), delta review.
+4. Read the web report; verify T10.
+5. Read the phase 11 profile; decide skip or build.
+6. Write FINAL-REPORT.md.
