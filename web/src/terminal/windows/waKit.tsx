@@ -43,8 +43,10 @@ export function Loading({ what }: { what: string }) {
   return <p className="wa-state" role="status">Loading {what}…</p>;
 }
 
+// Polite, not an alert: up to 16 windows can fail together, and the shell
+// keeps role="alert" for command refusals (S3.5 convention for every window).
 export function Failure({ what, error, onRetry }: { what: string; error: unknown; onRetry?: () => void }) {
-  return <div className="wa-state wa-failure" role="alert">
+  return <div className="wa-state wa-failure" role="status">
     <b>{what} could not load.</b> <span>{errorText(error, "The source did not answer.")}</span>
     {onRetry && <button type="button" className="wa-btn" onClick={onRetry}>Retry</button>}
   </div>;

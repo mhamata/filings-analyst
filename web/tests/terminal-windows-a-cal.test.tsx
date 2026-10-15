@@ -73,7 +73,9 @@ describe("CAL window", () => {
     cleanup();
     calendarQuery.value = { ...calendarQuery.value, isLoading: false, isError: true, error: new Error("Calendar feed failed.") };
     renderWindow(<CALWindow />, storeWindow("CAL", "market"));
-    expect(screen.getByRole("alert")).toHaveTextContent("Calendar feed failed.");
+    // Hosted in a window, the calendar's load error is polite (role="status").
+    expect(screen.getByText("Calendar feed failed.").closest("[role=status]")).toHaveTextContent("Calendar unavailable");
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.getByRole("button", { name: "Retry calendar" })).toBeInTheDocument();
     cleanup();
     calendarQuery.value = { ...calendarQuery.value, isError: false, error: null, data: { ...calendar(), earnings: [] } };

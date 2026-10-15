@@ -84,7 +84,9 @@ describe("FA window", () => {
     installApi({ "/api/runtime": runtime, "/api/companies/AAPL/financials": fail(500, "Statement store offline.") });
     renderWindow(<FAWindow />, { fn: "FA" });
     expect(await screen.findByText("AAPL statements could not load.")).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("Statement store offline.");
+    // Window failures are polite (role="status"); role="alert" is for command refusals.
+    expect(screen.getByText("AAPL statements could not load.").closest("[role=status]")).toHaveTextContent("Statement store offline.");
+    expect(screen.queryByRole("alert")).toBeNull();
     cleanup();
 
     installApi({ "/api/runtime": runtime, "/api/companies/AAPL/financials": { ...financials(), availability: "unavailable", message: "No XBRL facts are filed for this company.", statements: [] } });

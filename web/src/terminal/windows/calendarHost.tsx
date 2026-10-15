@@ -30,7 +30,7 @@ export function HostedCalendar({ kind }: { kind: CalendarKind }) {
   const selectCompany = (ticker: string) => { useTerminalStore.getState().loadTicker(ticker, uid); };
   return <div className="wa wa-cal">
     <CalendarViewContext.Provider value={store}>
-      <CalendarTab fixedKind={kind} onSelectCompany={selectCompany} />
+      <CalendarTab fixedKind={kind} onSelectCompany={selectCompany} errorRole="status" />
     </CalendarViewContext.Provider>
   </div>;
 }

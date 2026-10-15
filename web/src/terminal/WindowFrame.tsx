@@ -56,7 +56,8 @@ class WindowBoundary extends Component<{ fn: string; children: ReactNode }, { er
   static getDerivedStateFromError(error: Error) { return { error }; }
   render() {
     if (!this.state.error) return this.props.children;
-    return <div className="tm-placeholder" role="alert"><p><b>{this.props.fn} failed to render.</b></p><p className="tm-placeholder-note mono">{this.state.error.message}</p></div>;
+    // Polite like every window state; role="alert" is kept for command refusals.
+    return <div className="tm-placeholder" role="status"><p><b>{this.props.fn} failed to render.</b></p><p className="tm-placeholder-note mono">{this.state.error.message}</p></div>;
   }
 }
 

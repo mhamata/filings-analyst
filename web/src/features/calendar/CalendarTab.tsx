@@ -240,7 +240,9 @@ function CalendarSchedule({ data, companyPage, kind, onSelectCompany }: { data: 
 
 /** `fixedKind` hosts one calendar (terminal CAL or ECO window): no kind switch
  *  or page header. `onSelectCompany` replaces opening the classic company pane. */
-export function CalendarTab({ fixedKind, onSelectCompany }: { fixedKind?: CalendarKind; onSelectCompany?: (ticker: string) => void } = {}) {
+/** `errorRole` lets a host announce a failed calendar load politely (the
+ *  terminal reserves role="alert" for command refusals); classic keeps "alert". */
+export function CalendarTab({ fixedKind, onSelectCompany, errorRole = "alert" }: { fixedKind?: CalendarKind; onSelectCompany?: (ticker: string) => void; errorRole?: "alert" | "status" } = {}) {
   const store = useCalendarViewStore();
   const view = useStore(store);
   const { economicView, scope, period } = view;
@@ -270,7 +272,7 @@ export function CalendarTab({ fixedKind, onSelectCompany }: { fixedKind?: Calend
         <label>Period <select aria-label="Earnings period" value={period} onChange={(event) => store.setState({ period: event.target.value as typeof period, selectedWeek: null })}><option value="upcoming">Upcoming</option><option value="reported">Reported</option></select></label>
       </div>}
       {kind === "earnings" && <CalendarCompanyPager page={companyPage} />}
-      {showReportedHistory ? <><ReportedEarningsHistory tickers={companyPage.symbols} /><p className="calendar-footnote">History covers the selected companies. Research actions use the normal question allowance.</p></> : kind === "economic" && economicView === "published" ? <EconomicReleaseHistory /> : query.isLoading ? <p className="calendar-empty" role="status">Loading the calendar…</p> : query.isError ? <div className="calendar-empty" role="alert"><h2>Calendar unavailable</h2><p>{query.error instanceof Error ? query.error.message : "The calendar could not be loaded."}</p><button type="button" onClick={() => void query.refetch()}>Retry calendar</button></div> : !data ? <p className="calendar-empty" role="status">Waiting for the workspace data mode.</p> : <>
+      {showReportedHistory ? <><ReportedEarningsHistory tickers={companyPage.symbols} /><p className="calendar-footnote">History covers the selected companies. Research actions use the normal question allowance.</p></> : kind === "economic" && economicView === "published" ? <EconomicReleaseHistory /> : query.isLoading ? <p className="calendar-empty" role="status">Loading the calendar…</p> : query.isError ? <div className="calendar-empty" role={errorRole}><h2>Calendar unavailable</h2><p>{query.error instanceof Error ? query.error.message : "The calendar could not be loaded."}</p><button type="button" onClick={() => void query.refetch()}>Retry calendar</button></div> : !data ? <p className="calendar-empty" role="status">Waiting for the workspace data mode.</p> : <>
         {/* Source policy and per-feed details now share one compact disclosure. */}
         <CalendarSourceStatus data={data} />
         {data.availability === "unavailable" ? <div className="calendar-empty" role="status"><h2>Live calendar sources are unavailable</h2><p>Release dates could not be loaded from the connected sources. Retry to check their availability.</p><button onClick={() => void query.refetch()}>Retry sources</button></div> : <CalendarSchedule key={`${data.source}-${data.is_synthetic}`} data={data} companyPage={companyPage} kind={kind} onSelectCompany={onSelectCompany} />}

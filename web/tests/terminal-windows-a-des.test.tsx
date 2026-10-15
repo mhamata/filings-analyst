@@ -64,7 +64,7 @@ describe("DES window", () => {
       "/api/market/AAPL/stats": fail(502, "Stats provider failed."), "/api/calendar": fail(500, "Calendar failed.") });
     renderWindow(<DESWindow />, { issuer: "AAPL" });
     const alert = await screen.findByText("AAPL identity could not load.");
-    expect(alert.closest("[role=alert]")).toHaveTextContent("The company index is down.");
+    expect(alert.closest("[role=status]")).toHaveTextContent("The company index is down.");
     expect(await screen.findByText(/Delayed quote/)).toBeInTheDocument();
     expect(screen.getByText(/unavailable \(Quote provider failed\.\)/)).toBeInTheDocument();
     expect(await screen.findByText("Calendar dates could not load.")).toBeInTheDocument();
