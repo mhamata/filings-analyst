@@ -30,3 +30,17 @@ Slice-by-slice record for phases 6, 7 and 8 ([protocol](../AUTONOMOUS-BUILD-SESS
   - The recovery key for the seeded account is in the scratchpad `m4/seed.json`. It is a local test value; do not commit it.
   - The headless inbox is opened once the phase 8 web builder lands.
 - **Goal progress** updated (315a4b4) with new milestones for items 5–8, 10 and 11.
+- **Incident 18:20:36Z.** Docker containers `filings-analyst-db` (corpus) and `fa-s3-workdb` received a fast shutdown (exit 0, not out of memory). The cause was not found, and this session did not issue it. The first live poller died with them (`AdminShutdown`, then a lost connection in `run_once`'s rollback). This exposed a defect: the poll loop does not survive a database restart. The alerts builder is resumed to fix it. Both containers were restarted with `docker start`.
+- **M4 restarted** at 2026-10-15T18:21:23Z on an isolated container `fa-s3-m4db` (127.0.0.1:5435, database `fa_m4_live`), so integration tests on 5434 cannot touch it.
+  - The poller runs under a shell restart loop that logs `SUPERVISOR` lines in `m4/poll.log`.
+  - A local live API runs on 127.0.0.1:8540. It uses `WEB_DIST` = a frozen copy of `web/dist` in `m4/dist` and `CACHE_DIR` = scratchpad.
+  - A headless Chromium (`m4/inbox.cjs`) is linked to the seeded account with `ALRT` open for 4 hours (until about 22:22Z). It logs `shown` posts to `m4/inbox.log` and screenshots to `m4/shots/`.
+  - Stop early by creating `m4/STOP`.
+- **Phase 8 web verified** ([S8-WEB-REPORT](../monitoring/S8-WEB-REPORT.md)):
+  - The classic pane, the `ALRT` window and `/status`.
+  - vitest 2816 passed; the new e2e spec passed 6/6 with axe clean.
+  - Full demo e2e: 219/220, with one failure caused by a concurrent `web/dist` rebuild; the spec passes alone.
+- **Open from phase 8 web:**
+  - The inbox shows the newest 50, so a burst of more than 50 between polls could hide older unseen events.
+  - `ALRT` is reachable only by command, not on a default page.
+  - The thesis rule's id is typed by hand.
