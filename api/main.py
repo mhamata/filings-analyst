@@ -36,6 +36,17 @@ MAX_BODY_BYTES = 64 * 1024
 DRAIN_TIMEOUT_SECONDS = float(os.environ.get("API_DRAIN_TIMEOUT", "90"))
 INTERNAL_ERROR_MESSAGE = "Something went wrong on the server. Please retry."
 INVALID_REQUEST_MESSAGE = "The request could not be accepted."
+# Research-account and alert responses are never cached, errors included (PHASE-9-SPEC D9.8, S9 F9).
+# Errors raised before a route's own headers apply (the CSRF check, request validation) get it here.
+NO_STORE_PREFIXES = ("/api/work", "/api/alerts")
+
+
+def no_store_headers(request: Request, headers: dict[str, str] | None = None) -> dict[str, str] | None:
+    """``headers`` plus ``Cache-Control: no-store`` on the research-account and alert paths only."""
+    path = request.url.path
+    if any(path == prefix or path.startswith(prefix + "/") for prefix in NO_STORE_PREFIXES):
+        return {**(headers or {}), "Cache-Control": "no-store"}
+    return headers
 STATIC_DIR = Path(os.environ.get("WEB_DIST", "web/dist"))
 
 
@@ -72,41 +83,45 @@ def create_app() -> FastAPI:
     redaction.install()
 
     @app.exception_handler(runtime.DataUnavailable)
-    async def unavailable(_request: Request, error: runtime.DataUnavailable) -> JSONResponse:
+    async def unavailable(request: Request, error: runtime.DataUnavailable) -> JSONResponse:
         return JSONResponse(status_code=503, content={"error": {
-            "code": "unavailable", "service": error.service, "message": error.user_message}})
+            "code": "unavailable", "service": error.service, "message": error.user_message}},
+            headers=no_store_headers(request))
 
     @app.exception_handler(LookupError)
-    async def not_found(_request: Request, error: LookupError) -> JSONResponse:
+    async def not_found(request: Request, error: LookupError) -> JSONResponse:
         # Services raise a bare LookupError for an unknown symbol. A KeyError
         # or IndexError is a bug, not a miss: it stays a 500 and its text
         # (internal key names) stays on the server.
         if type(error) is not LookupError:
             log.error("unhandled %s in a route", type(error).__name__)
             return JSONResponse(status_code=500, content={"error": {
-                "code": "internal_error", "message": INTERNAL_ERROR_MESSAGE}})
-        return JSONResponse(status_code=404, content={"error": {"code": "not_found", "message": str(error)}})
+                "code": "internal_error", "message": INTERNAL_ERROR_MESSAGE}}, headers=no_store_headers(request))
+        return JSONResponse(status_code=404, content={"error": {"code": "not_found", "message": str(error)}},
+                            headers=no_store_headers(request))
 
     @app.exception_handler(RequestValidationError)
-    async def invalid_request(_request: Request, error: RequestValidationError) -> JSONResponse:
+    async def invalid_request(request: Request, error: RequestValidationError) -> JSONResponse:
         # The default handler echoes the offending input; the fields are enough.
         fields = [{"loc": [str(part) for part in item.get("loc", [])],
                    "message": str(item.get("msg", ""))} for item in error.errors()]
         return JSONResponse(status_code=422, content={"error": {
-            "code": "invalid_request", "message": INVALID_REQUEST_MESSAGE, "fields": fields}})
+            "code": "invalid_request", "message": INVALID_REQUEST_MESSAGE, "fields": fields}},
+            headers=no_store_headers(request))
 
     @app.exception_handler(StarletteHTTPException)
-    async def http_error(_request: Request, error: StarletteHTTPException) -> Response:
+    async def http_error(request: Request, error: StarletteHTTPException) -> Response:
         # FastAPI would wrap the detail as {"detail": ...}; every error here
         # wears the same {"error": {code, message}} envelope instead.
         if not is_body_allowed_for_status_code(error.status_code):
-            return Response(status_code=error.status_code, headers=error.headers)
+            return Response(status_code=error.status_code, headers=no_store_headers(request, error.headers))
         detail = error.detail
         if isinstance(detail, dict) and isinstance(detail.get("error"), dict):
             content = {"error": detail["error"]}
         else:
             content = {"error": {"code": "http_error", "message": str(detail)}}
-        return JSONResponse(status_code=error.status_code, content=content, headers=error.headers)
+        return JSONResponse(status_code=error.status_code, content=content,
+                            headers=no_store_headers(request, error.headers))
 
     for module in (health, runtime_routes, symbols, companies, filings, market, calendar, economic_releases, economic_mentions, reported_earnings, documents, financials, changes, charts, grid, activity, company_metrics, ownership, company_disclosures,
                    answers, keys, console, ingest, watchlist, work, spaces, alerts, status):

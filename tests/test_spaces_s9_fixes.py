@@ -348,3 +348,30 @@ def test_comments_keep_ordinary_text_and_emoji(app):
     posted = call(admin, "POST", f"{path}/comments", {"text": text})
     assert posted.status_code == 201, posted.text
     assert posted.json()["text"] == text
+
+
+# ---------------------------------------------------------------- F9 --
+
+def test_every_error_from_the_work_and_alert_routes_is_no_store(app):
+    admin = owner_client(app)
+    space_id = create_space(admin)
+    fresh_limits()
+    responses = {
+        "403 csrf space": admin.post(f"/api/work/spaces/{space_id}/invites", json={"role": "viewer"}),
+        "403 csrf record": admin.post("/api/work/records", json={}),
+        "403 csrf alerts": admin.post(f"/api/alerts/spaces/{space_id}/rules", json={}),
+        "422 body": admin.post(f"/api/work/spaces/{space_id}/invites", json={"role": "boss"}, headers=CSRF),
+        "422 path": admin.get("/api/work/spaces/not-a-uuid"),
+        "422 query": admin.get(f"/api/work/spaces/{space_id}/items/{uuid.uuid4()}/export?format=pdf"),
+        "422 alerts path": admin.get("/api/alerts/spaces/not-a-uuid/rules"),
+        "404 item": admin.get(f"/api/work/spaces/{space_id}/items/{uuid.uuid4()}"),
+    }
+    caching = {name: (r.status_code, r.headers.get("cache-control")) for name, r in responses.items()}
+    assert all(header == "no-store" for _, header in caching.values()), caching
+    assert all(status >= 400 for status, _ in caching.values()), caching
+
+
+def test_errors_outside_the_work_and_alert_routes_keep_their_headers(app):
+    for path in ("/api/no-such-route", "/api/workspace", "/api/alertsx"):
+        response = TestClient(app).get(path)
+        assert response.status_code == 404 and "cache-control" not in response.headers, path
