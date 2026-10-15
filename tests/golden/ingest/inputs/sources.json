@@ -1,0 +1,381 @@
+{
+ "schema": "fa-ingest-golden-v1",
+ "note": "tier S sources: SEC bytes from the EDGAR cache, metadata from the corpus",
+ "companies": [
+  {
+   "ticker": "AAPL",
+   "cik": 320193,
+   "company": "Apple Inc.",
+   "fiscal_year_end": "0926"
+  },
+  {
+   "ticker": "F",
+   "cik": 37996,
+   "company": "FORD MOTOR CO",
+   "fiscal_year_end": "1231"
+  },
+  {
+   "ticker": "GOLD",
+   "cik": 1591588,
+   "company": "Gold.com, Inc.",
+   "fiscal_year_end": "0630"
+  },
+  {
+   "ticker": "GS",
+   "cik": 886982,
+   "company": "GOLDMAN SACHS GROUP INC",
+   "fiscal_year_end": "1231"
+  },
+  {
+   "ticker": "HOOD",
+   "cik": 1783879,
+   "company": "Robinhood Markets, Inc.",
+   "fiscal_year_end": "1231"
+  },
+  {
+   "ticker": "META",
+   "cik": 1326801,
+   "company": "Meta Platforms, Inc.",
+   "fiscal_year_end": "1231"
+  },
+  {
+   "ticker": "TSLA",
+   "cik": 1318605,
+   "company": "Tesla, Inc.",
+   "fiscal_year_end": "1231"
+  },
+  {
+   "ticker": "XOM",
+   "cik": 2115436,
+   "company": "ExxonMobil Holdings Corp",
+   "fiscal_year_end": "1231"
+  }
+ ],
+ "documents": [
+  {
+   "key": "0001628280-24-041816_ex991.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828024041816/ex991.htm",
+   "cik": 1318605,
+   "ticker": "TSLA",
+   "company": "Tesla, Inc.",
+   "fiscal_year_end": "1231",
+   "accession": "0001628280-24-041816",
+   "filename": "ex991.htm",
+   "doc_type": "ex99",
+   "form": "8-K",
+   "filing_date": "2024-10-02",
+   "report_date": "2024-10-02",
+   "full": true
+  },
+  {
+   "key": "0001783879-22-000219_ex991606a_crfnx2022q3xfi.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387922000219/ex991606a_crfnx2022q3xfi.htm",
+   "cik": 1783879,
+   "ticker": "HOOD",
+   "company": "Robinhood Markets, Inc.",
+   "fiscal_year_end": "1231",
+   "accession": "0001783879-22-000219",
+   "filename": "ex991606a_crfnx2022q3xfi.htm",
+   "doc_type": "ex99",
+   "form": "8-K",
+   "filing_date": "2022-10-31",
+   "report_date": "2022-10-31",
+   "full": true
+  },
+  {
+   "key": "0001193125-26-380542_gold-ex99_1.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/1591588/000119312526380542/gold-ex99_1.htm",
+   "cik": 1591588,
+   "ticker": "GOLD",
+   "company": "Gold.com, Inc.",
+   "fiscal_year_end": "0630",
+   "accession": "0001193125-26-380542",
+   "filename": "gold-ex99_1.htm",
+   "doc_type": "ex99",
+   "form": "8-K",
+   "filing_date": "2026-09-03",
+   "report_date": "2026-09-02",
+   "full": false
+  },
+  {
+   "key": "0000320193-26-000006_aapl-20251227.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000006/aapl-20251227.htm",
+   "cik": 320193,
+   "ticker": "AAPL",
+   "company": "Apple Inc.",
+   "fiscal_year_end": "0926",
+   "accession": "0000320193-26-000006",
+   "filename": "aapl-20251227.htm",
+   "doc_type": "primary",
+   "form": "10-Q",
+   "filing_date": "2026-01-30",
+   "report_date": "2025-12-27",
+   "full": false
+  },
+  {
+   "key": "0001628280-25-047240_meta-20250930.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828025047240/meta-20250930.htm",
+   "cik": 1326801,
+   "ticker": "META",
+   "company": "Meta Platforms, Inc.",
+   "fiscal_year_end": "1231",
+   "accession": "0001628280-25-047240",
+   "filename": "meta-20250930.htm",
+   "doc_type": "primary",
+   "form": "10-Q",
+   "filing_date": "2025-10-30",
+   "report_date": "2025-09-30",
+   "full": false
+  },
+  {
+   "key": "0000320193-25-000079_aapl-20250927.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+   "cik": 320193,
+   "ticker": "AAPL",
+   "company": "Apple Inc.",
+   "fiscal_year_end": "0926",
+   "accession": "0000320193-25-000079",
+   "filename": "aapl-20250927.htm",
+   "doc_type": "primary",
+   "form": "10-K",
+   "filing_date": "2025-10-31",
+   "report_date": "2025-09-27",
+   "full": false
+  },
+  {
+   "key": "0000037996-26-000015_f-20251231.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/f-20251231.htm",
+   "cik": 37996,
+   "ticker": "F",
+   "company": "FORD MOTOR CO",
+   "fiscal_year_end": "1231",
+   "accession": "0000037996-26-000015",
+   "filename": "f-20251231.htm",
+   "doc_type": "primary",
+   "form": "10-K",
+   "filing_date": "2026-02-11",
+   "report_date": "2025-12-31",
+   "full": false
+  },
+  {
+   "key": "0000886982-24-000012_gs-20231231.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/886982/000088698224000012/gs-20231231.htm",
+   "cik": 886982,
+   "ticker": "GS",
+   "company": "GOLDMAN SACHS GROUP INC",
+   "fiscal_year_end": "1231",
+   "accession": "0000886982-24-000012",
+   "filename": "gs-20231231.htm",
+   "doc_type": "primary",
+   "form": "10-K/A",
+   "filing_date": "2024-02-28",
+   "report_date": "2023-12-31",
+   "full": true
+  }
+ ],
+ "blobs": [
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828024041816/ex991.htm",
+   "url_sha256": "4573deaeb3aff57f97966c5f9592a6dc5954d3b2e310c54751e803c545f68a3d",
+   "content_sha256": "6d85d7042fc589165fa89fd213e2628af2f66dfaed3d171164069f44604065de",
+   "bytes": 11365,
+   "blob": "tests/golden/ingest/inputs/blobs/4573deaeb3aff57f97966c5f9592a6dc5954d3b2e310c54751e803c545f68a3d.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387922000219/ex991606a_crfnx2022q3xfi.htm",
+   "url_sha256": "20f26884658acbaa4ecfa3678ee7a211c3fdc95cf7c5d9eb9f3c5dfe13fd219c",
+   "content_sha256": "a15cb346c4dd04cf3b2a1f030438c5564d740883539617f7454942dc87b66407",
+   "bytes": 28324,
+   "blob": "tests/golden/ingest/inputs/blobs/20f26884658acbaa4ecfa3678ee7a211c3fdc95cf7c5d9eb9f3c5dfe13fd219c.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/1591588/000119312526380542/gold-ex99_1.htm",
+   "url_sha256": "c46f79e5b3b63314802a90838dab1f722aff1c893b3e01ca2cc67bc71fe603fd",
+   "content_sha256": "cce32daeea81e2bf3e1d78e805930ad8bcb17928585b5842e84527d1b9d5cd59",
+   "bytes": 2720678,
+   "blob": "tests/golden/ingest/inputs/blobs/c46f79e5b3b63314802a90838dab1f722aff1c893b3e01ca2cc67bc71fe603fd.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019326000006/aapl-20251227.htm",
+   "url_sha256": "7e7d3a9ca6fca897f0c4e11ac9152c25652d1fc250c06ba0a11ed3ec23bdd348",
+   "content_sha256": "3a3d9336a924488440e83b811ba354f654738cc822b6eb69ed6063e8cf348542",
+   "bytes": 765973,
+   "blob": "tests/golden/ingest/inputs/blobs/7e7d3a9ca6fca897f0c4e11ac9152c25652d1fc250c06ba0a11ed3ec23bdd348.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828025047240/meta-20250930.htm",
+   "url_sha256": "02a646935a9f37556aa395fd9de64cd57fa56847c48049003790d5d81c3c9697",
+   "content_sha256": "bfa9cb439b5ece90f11b47657f2975eb1ebbc360b99acce7f7f673755635eead",
+   "bytes": 1798449,
+   "blob": "tests/golden/ingest/inputs/blobs/02a646935a9f37556aa395fd9de64cd57fa56847c48049003790d5d81c3c9697.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
+   "url_sha256": "9a1590d0917107a7b31cc7b82b144987885c7c2fac68bc1d8c58fc81a10e3731",
+   "content_sha256": "548ae59778cf08ee0f2ee088e7ece20d947076c3c01f74d2d65db4c2777e436a",
+   "bytes": 1520208,
+   "blob": "tests/golden/ingest/inputs/blobs/9a1590d0917107a7b31cc7b82b144987885c7c2fac68bc1d8c58fc81a10e3731.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/f-20251231.htm",
+   "url_sha256": "9598444bab4b2aa98b980b1251e9a764266d19d06aad27ff1bf883b2db45914e",
+   "content_sha256": "3bbda349b5831cfb9a2686dbdb7d87614bcdbe2d195aa8ecd9b39215945361f9",
+   "bytes": 5281502,
+   "blob": "tests/golden/ingest/inputs/blobs/9598444bab4b2aa98b980b1251e9a764266d19d06aad27ff1bf883b2db45914e.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/886982/000088698224000012/gs-20231231.htm",
+   "url_sha256": "5d608a1e64ce4ce9a4051de85327ec7efa74b05eda4d812b27f4126184e7c40f",
+   "content_sha256": "d9c13b3d3a0408cf70dcff672957dd90466ef1ceb3ac8919669ff9f43f3f0949",
+   "bytes": 119027,
+   "blob": "tests/golden/ingest/inputs/blobs/5d608a1e64ce4ce9a4051de85327ec7efa74b05eda4d812b27f4126184e7c40f.gz"
+  },
+  {
+   "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0002115436.json",
+   "url_sha256": "852b451052c4fd70b18a9e06deb6e85bcf6b411d148cf1613090e2942288757a",
+   "content_sha256": "2719a5e960fbd38d2759a183008267387324a5d705cca2c8c72a6980b3ed199b",
+   "bytes": 77964,
+   "blob": "tests/golden/ingest/inputs/blobs/852b451052c4fd70b18a9e06deb6e85bcf6b411d148cf1613090e2942288757a.gz"
+  },
+  {
+   "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001783879.json",
+   "url_sha256": "e57d0585736ffa7c3251de6e864396dbc15d2d55b63900e332a5c5c3637984b5",
+   "content_sha256": "febaef3cd85df21b8c59dedc7a2b782497ad7a062a105bffddca8f5b863a5ef1",
+   "bytes": 1381849,
+   "blob": "tests/golden/ingest/inputs/blobs/e57d0585736ffa7c3251de6e864396dbc15d2d55b63900e332a5c5c3637984b5.gz"
+  },
+  {
+   "url": "https://data.sec.gov/submissions/CIK0002115436.json",
+   "url_sha256": "6184e86d63ee20e590a23859d25a9fa36503d36de0a23c67c4c766c07cbcb03c",
+   "content_sha256": "c8aee4327ac005e1db4dc0294f3af5a40300a1a06e373df76af16b3bec260db8",
+   "bytes": 6154,
+   "blob": "tests/golden/ingest/inputs/blobs/6184e86d63ee20e590a23859d25a9fa36503d36de0a23c67c4c766c07cbcb03c.gz"
+  },
+  {
+   "url": "https://data.sec.gov/submissions/CIK0001783879.json",
+   "url_sha256": "92542f56e1ee2fdd62f9acb44db0485c147872f04fd1773ff82288b1d5addc6f",
+   "content_sha256": "01cd66a28c509fcd0eb2f9f1f843ae0df3c963388233ddd3e0d1d15609eebae5",
+   "bytes": 161204,
+   "blob": "tests/golden/ingest/inputs/blobs/92542f56e1ee2fdd62f9acb44db0485c147872f04fd1773ff82288b1d5addc6f.gz"
+  },
+  {
+   "url": "https://data.sec.gov/submissions/CIK0001783879-submissions-001.json",
+   "url_sha256": "e944390b73ad725f8df0350013c0207f5aa2567b14697e9939133471641585d4",
+   "content_sha256": "a2ec9603b8f175bfdfacd8cf5cfb9deca919983a0f5d0758fb5b192b1a001669",
+   "bytes": 29563,
+   "blob": "tests/golden/ingest/inputs/blobs/e944390b73ad725f8df0350013c0207f5aa2567b14697e9939133471641585d4.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/1318605/000162828024041816/index.json",
+   "url_sha256": "5ccc5e326763a23e70b7dd474b48db146e40dc75ba49f9d26cabe3fb5445ab3b",
+   "content_sha256": "0604be120b0699351e4f7177f68130296121bacd8f6b665144552a9df378441c",
+   "bytes": 1767,
+   "blob": "tests/golden/ingest/inputs/blobs/5ccc5e326763a23e70b7dd474b48db146e40dc75ba49f9d26cabe3fb5445ab3b.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/1783879/000178387922000219/index.json",
+   "url_sha256": "8f0f325e3e6c896a9a0d8522e48f4080471f9b4baf3bf094858f22a7a8ec1e24",
+   "content_sha256": "d8a2966f6cdc51d56ebb7d42d724067340a99118447e54499aa3e59beb1f729b",
+   "bytes": 3639,
+   "blob": "tests/golden/ingest/inputs/blobs/8f0f325e3e6c896a9a0d8522e48f4080471f9b4baf3bf094858f22a7a8ec1e24.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/1591588/000119312526380542/index.json",
+   "url_sha256": "6ff31242ea4dec807280083293952c65dba8a010341b9b8a6162218184e9df97",
+   "content_sha256": "e6c4e57f301d6f01e546b946912a477e6208fed67723f00b6c6136c59df23292",
+   "bytes": 1667,
+   "blob": "tests/golden/ingest/inputs/blobs/6ff31242ea4dec807280083293952c65dba8a010341b9b8a6162218184e9df97.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/1001250/000100125023000110/index.json",
+   "url_sha256": "0018b8efbd2baacf23578c90eab98d482e2def5a3e72b0f0fe7333dc50e7c64e",
+   "content_sha256": "b2e82c09f579fc9942bb8ef303f708e77f1ce407508fda5bd6fb97dad6d35bad",
+   "bytes": 1870,
+   "blob": "tests/golden/ingest/inputs/blobs/0018b8efbd2baacf23578c90eab98d482e2def5a3e72b0f0fe7333dc50e7c64e.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/1097864/000114036125017228/index.json",
+   "url_sha256": "003bf2a8872eaa8ef6cd3d60cc659b3b5cf71aa257b37da41586f43243b5881f",
+   "content_sha256": "2d0dc06c116b57b1fcc9fb659364e46f464769c5f26967237aac3e4dc1a82b60",
+   "bytes": 1774,
+   "blob": "tests/golden/ingest/inputs/blobs/003bf2a8872eaa8ef6cd3d60cc659b3b5cf71aa257b37da41586f43243b5881f.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/1262039/000126203924000006/index.json",
+   "url_sha256": "004868d282b9841e032eb850b7080feab32fd39cc7e323008e97273ef54cc273",
+   "content_sha256": "6c9afbd85338ce2ea5af655ef11b6fceba07dbf79c09e52fc3f1af3ebfe3e51b",
+   "bytes": 1892,
+   "blob": "tests/golden/ingest/inputs/blobs/004868d282b9841e032eb850b7080feab32fd39cc7e323008e97273ef54cc273.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/1067983/000119312525172579/index.json",
+   "url_sha256": "004a3dfcacb066b87744bc806558f85f1dad266bc8f459e4b038f72303ca726f",
+   "content_sha256": "4237487ef1accc03b4359af473d9258f7895e9e7bac82368dbb63f7a13d1e1bb",
+   "bytes": 1775,
+   "blob": "tests/golden/ingest/inputs/blobs/004a3dfcacb066b87744bc806558f85f1dad266bc8f459e4b038f72303ca726f.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/1674101/000162828025005006/index.json",
+   "url_sha256": "000a5eb237c133e164872bad47fc5f7cfbe2ffeb63983c35cba66fe925f086fb",
+   "content_sha256": "598a44ae92a3b018ba589453f29c1ffe82d399d7a8e2a6bd410e1bd0aa2fb12d",
+   "bytes": 1979,
+   "blob": "tests/golden/ingest/inputs/blobs/000a5eb237c133e164872bad47fc5f7cfbe2ffeb63983c35cba66fe925f086fb.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/872589/000180422022000013/index.json",
+   "url_sha256": "0043190a41d688ee1d2d78ee1e668d9bb81528586d37a661dae0152c8ede8115",
+   "content_sha256": "821acc8f7dda19c5284a12e60bfc2902466b93a03057d0687ab9b08ebfbe5584",
+   "bytes": 1877,
+   "blob": "tests/golden/ingest/inputs/blobs/0043190a41d688ee1d2d78ee1e668d9bb81528586d37a661dae0152c8ede8115.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/849399/000084939922000010/index.json",
+   "url_sha256": "0060c55db9a335c78f7a982d051d5b50604acfe83ff9127054090378d985e5e4",
+   "content_sha256": "e71570b9798b584c39f51feff4dcb0a03f4d4e366a15acae820e8e62b2138a3d",
+   "bytes": 1871,
+   "blob": "tests/golden/ingest/inputs/blobs/0060c55db9a335c78f7a982d051d5b50604acfe83ff9127054090378d985e5e4.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/38777/000003877725000133/index.json",
+   "url_sha256": "00882a41ee7a1e61485b89cf577d569732cfb8a7d5d6756a6d5acbc22e51595d",
+   "content_sha256": "2675a51475265e461d9118d8f293702c8ec45d629a31c833a12ac3481facafb6",
+   "bytes": 1881,
+   "blob": "tests/golden/ingest/inputs/blobs/00882a41ee7a1e61485b89cf577d569732cfb8a7d5d6756a6d5acbc22e51595d.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000228/index.json",
+   "url_sha256": "1640b6da50fb77e731dfbf739e4f3986352ec7dacf9a0b922173c0d83501421d",
+   "content_sha256": "d6588a3973d3f6e3b19118048d0cf466d530354114ece490fb08444a805d93d9",
+   "bytes": 1876,
+   "blob": "tests/golden/ingest/inputs/blobs/1640b6da50fb77e731dfbf739e4f3986352ec7dacf9a0b922173c0d83501421d.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/766704/000076670425000037/index.json",
+   "url_sha256": "000b31d7cec9f1ec2d8a6cfe915d05769f418fc40baddf0e537dd25c3a5d86df",
+   "content_sha256": "43ad64ea68bf92968629d038b6d0cfa493df48ed1fa097b6babb6491cc3d4948",
+   "bytes": 2430,
+   "blob": "tests/golden/ingest/inputs/blobs/000b31d7cec9f1ec2d8a6cfe915d05769f418fc40baddf0e537dd25c3a5d86df.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/1964738/000196473826000005/index.json",
+   "url_sha256": "001c03e7f55c70127536b233a6145ecd2bf609fcd38485356ecdd6d9d9baea44",
+   "content_sha256": "4e669cc61eaffa7ab6a7055c1a2096cb0ab50f1f3c7b5db904da97565f8ff962",
+   "bytes": 1676,
+   "blob": "tests/golden/ingest/inputs/blobs/001c03e7f55c70127536b233a6145ecd2bf609fcd38485356ecdd6d9d9baea44.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/820027/000162828024017118/index.json",
+   "url_sha256": "004745451cd3105b38afd2b201c2e6c431554ae7e546f1d1f6f11e466727470b",
+   "content_sha256": "3d527ce8b021d9765d556a29bc9cacb1ba0a7a575318a508e2f10144fbfb5055",
+   "bytes": 1984,
+   "blob": "tests/golden/ingest/inputs/blobs/004745451cd3105b38afd2b201c2e6c431554ae7e546f1d1f6f11e466727470b.gz"
+  },
+  {
+   "url": "https://www.sec.gov/Archives/edgar/data/1004980/000100498025000085/index.json",
+   "url_sha256": "006452c9577be9ed5c732ea0c9670b767b6033b2d3e90c3769b243cdf3424e57",
+   "content_sha256": "eb145576e5fdbde3cc0e36e1e3059b97b9442be2b78d58803d143fe482b4e244",
+   "bytes": 7247,
+   "blob": "tests/golden/ingest/inputs/blobs/006452c9577be9ed5c732ea0c9670b767b6033b2d3e90c3769b243cdf3424e57.gz"
+  }
+ ]
+}
