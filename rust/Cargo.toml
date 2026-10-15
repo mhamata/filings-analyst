@@ -1,0 +1,26 @@
+# Rust workspace for Filings Analyst. `fa-core` is the pure calculation crate
+# (native, Python via PyO3, and wasm32); bindings live in their own crates so
+# the core stays free of FFI and I/O.
+[workspace]
+resolver = "2"
+members = ["fa-core"]
+
+[workspace.package]
+edition = "2021"
+rust-version = "1.80"
+license = "UNLICENSED"
+publish = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+# Lean debug builds: the host disk is nearly full, and debug info is most of
+# a target directory. Tests do not need it.
+[profile.dev]
+debug = 0
+incremental = false
+
+[profile.test]
+debug = 0
+incremental = false

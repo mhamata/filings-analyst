@@ -1,0 +1,3 @@
+# `cargo test --target wasm32-wasip1` runs the same golden tests under wasmtime.
+[target.wasm32-wasip1]
+runner = "wasmtime run --dir=."

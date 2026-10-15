@@ -1,0 +1,140 @@
+   Compiling fa-core v0.1.0 (/Users/zazu/Desktop/Projects/Stock Filing app/.claude/worktrees/build-session-1/rust/fa-core)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.57s
+     Running unittests src/lib.rs (target/debug/deps/fa_core-d1876840e7fe0c87)
+
+running 62 tests
+test fiscal::tests::fiscal_year_bounds_add_the_slack_on_both_sides ... ok
+test fiscal::tests::fiscal_labels_follow_the_filers_calendar ... ok
+test date::tests::adding_past_the_maximum_date_overflows ... ok
+test date::tests::strict_parsing_requires_the_canonical_form ... ok
+test fiscal::tests::quarter_and_year_membership ... ok
+test fiscal::tests::only_the_word_calendar_forces_a_calendar_reading ... ok
+test earnings::tests::earnings_follow_the_concept_not_the_amount ... ok
+test earnings::tests::year_ago_period_gate_counts_both_first_and_last_days ... ok
+test earnings::tests::serialized_scope_annotations_do_not_override_original_concepts ... ok
+test fiscal::tests::unusable_year_end_fields_are_none ... ok
+test fiscal::tests::year_end_month_absorbs_week_based_calendars ... ok
+test fiscal_identity::tests::a_calendar_change_preserves_each_proven_annual_end ... ok
+test fiscal_identity::tests::a_comparative_has_only_an_exact_date_label ... ok
+test fiscal_identity::tests::a_capped_read_does_not_hide_a_conflict_beyond_the_limit ... ok
+test fiscal_identity::tests::annual_anchors_name_q4_but_quarter_anchors_never_name_a_year ... ok
+test fiscal_identity::tests::agreeing_amendments_retain_sorted_accessions ... ok
+test fiscal_identity::tests::duplicate_fiscal_names_at_distinct_ends_are_both_withheld ... ok
+test labels::tests::period_label_helpers_walk_the_fiscal_calendar ... ok
+test earnings::tests::deep_or_over_budget_trees_are_unknown ... ok
+test labels::tests::python_regex_quirks_are_reproduced ... ok
+test fiscal_identity::tests::conflicting_amendments_withhold_the_name ... ok
+test ops::tests::ccc_with_list_params_escapes_as_attribute_error ... ok
+test fiscal_identity::tests::labels_follow_each_issuers_proven_focus ... ok
+test ops::tests::every_python_op_name_is_known ... ok
+test ops::tests::recompute_returns_none_for_a_missing_input_or_unknown_op ... ok
+test fiscal_identity::tests::unbound_or_incompatible_metadata_cannot_supply_a_fiscal_name ... ok
+test ops::tests::too_few_inputs_escape_as_index_error_like_python ... ok
+test periods::tests::bank_net_revenues_do_not_outrank_standard_tags ... ok
+test periods::tests::alias_rank_then_frame_then_filed ... ok
+test periods::tests::exact_ties_keep_input_order_like_a_stable_reverse_sort ... ok
+test periods::tests::framed_occurrence_beats_a_later_filed_comparative ... ok
+test periods::tests::distinct_period_ends_all_survive_newest_first ... ok
+test periods::tests::decimal_q4_subtracts_exactly_and_rejects_a_short_remainder ... ok
+test periods::tests::q4_is_not_derived_when_a_quarter_is_missing ... ok
+test periods::tests::trailing_year_start_accepts_compact_dates_and_returns_the_text_given ... ok
+test pychar::tests::int_strips_unicode_whitespace_and_rejects_blank_text ... ok
+test pychar::tests::unicode_digits_have_python_decimal_values ... ok
+test periods::tests::without_a_frame_the_most_recently_filed_wins ... ok
+test pychar::tests::word_characters_follow_python_not_rust ... ok
+test pydecimal::tests::infinities_and_signaling_nans_follow_the_default_context_traps ... ok
+test pydecimal::tests::str_matches_python_for_plain_and_scientific_forms ... ok
+test periods::tests::q4_is_full_year_minus_the_three_quarters_inside_it ... ok
+test pyfloat::tests::g_formats_the_review_day_counts ... ok
+test periods::tests::real_52_and_53_week_quarters_determine_the_trailing_window ... ok
+test pyfloat::tests::pow_mirrors_cpython_special_cases ... ok
+test periods::tests::quarters_from_another_fiscal_year_do_not_leak_into_q4 ... ok
+test periods::tests::deep_source_graphs_are_bounded ... ok
+test pyfloat::tests::repr_switches_to_exponent_form_like_python ... ok
+test periods::tests::unverified_quarter_windows_cannot_become_trailing_years ... ok
+test pysum::tests::a_tenth_ten_times_is_exactly_one ... ok
+test pysum::tests::an_empty_sum_is_the_int_zero ... ok
+test pysum::tests::ints_on_the_float_path_differ_between_312_and_314 ... ok
+test pysum::tests::negative_zero_sums_to_positive_zero ... ok
+test review::tests::days_follow_python_evaluation_order ... ok
+test review::tests::formulas_name_the_fixed_day_counts ... ok
+test valuation::tests::a_filing_after_the_observation_day_is_refused ... ok
+test valuation::tests::enterprise_value_over_ebitda_in_python_order ... ok
+test valuation::tests::the_first_failing_guard_names_the_reason ... ok
+test value::tests::int_and_float_compare_exactly ... ok
+test value::tests::mixed_decimal_and_float_arithmetic_is_a_type_error ... ok
+test value::tests::ordering_strings_against_dates_is_a_type_error ... ok
+test date::tests::ordinals_round_trip_across_the_whole_range ... ok
+
+test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden_earnings.rs (target/debug/deps/golden_earnings-8f1a6a16cc05ba00)
+
+running 1 test
+test earnings_golden_cases_match_python ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests/golden_fiscal.rs (target/debug/deps/golden_fiscal-b92c78320152ebb1)
+
+running 1 test
+test fiscal_golden_cases_match_python ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/golden_fiscal_identity.rs (target/debug/deps/golden_fiscal_identity-69ae114118fadfae)
+
+running 1 test
+test fiscal_identity_golden_cases_match_python ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/golden_labels.rs (target/debug/deps/golden_labels-417e7ccdac9f8f61)
+
+running 1 test
+test labels_golden_cases_match_python ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden_ops.rs (target/debug/deps/golden_ops-58602d74d94a333f)
+
+running 1 test
+test ops_golden_cases_match_python ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/golden_periods.rs (target/debug/deps/golden_periods-b34266cea0911e71)
+
+running 2 tests
+test periods_corpus_golden_cases_match_python ... ok
+test periods_golden_cases_match_python ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.14s
+
+     Running tests/golden_valuation.rs (target/debug/deps/golden_valuation-e3e417b8d92e5d06)
+
+running 1 test
+test valuation_golden_cases_match_python ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/py_probe.rs (target/debug/deps/py_probe-4331c7cbc5c8a70b)
+
+running 8 tests
+test decimal_context_arithmetic_matches_python ... ok
+test float_from_str_matches_python ... ok
+test str_strip_matches_python ... ok
+test randomized_recompute_matches_python ... ok
+test fiscal_and_label_vectors_match_python ... ok
+test float_repr_and_g_format_match_python ... ok
+test date_fromisoformat_matches_python ... ok
+test builtin_sum_matches_cpython_312_and_314 ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+
+   Doc-tests fa_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
