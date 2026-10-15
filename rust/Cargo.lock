@@ -252,6 +252,7 @@ name = "fa-ingest"
 version = "0.1.0"
 dependencies = [
  "flate2",
+ "miniz_oxide",
  "sha2",
 ]
 

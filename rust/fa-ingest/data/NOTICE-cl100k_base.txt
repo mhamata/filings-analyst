@@ -1,0 +1,48 @@
+cl100k_base.bpe.gz: the cl100k_base byte-pair ranks used by fa-ingest's tokenizer
+
+What it is
+  The 100,256 mergeable tokens of OpenAI's cl100k_base encoding, in rank
+  order, each stored as one length byte followed by the token bytes, then
+  gzip-compressed (mtime 0). Written by rust/fa-ingest/tools/gen_bpe.py.
+
+Source
+  tiktoken 0.14.0 loads this encoding from
+  https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken
+  and pins its sha256 (tiktoken_ext/openai_public.py, expected_hash):
+    223921b76ee99bde995b7ff738513eef100fb51d18c93597a113bcffe865b2a7
+  gen_bpe.py converted the copy tiktoken had already cached locally (no
+  download) after checking that hash. The file's lines are in rank order, so
+  the conversion is lossless: the unit test
+  bpe::tests::vendored_ranks_rebuild_tiktokens_file rebuilds the original
+  file from this one and checks the same sha256.
+
+  sha256 of the decompressed packed form: 6bfd43f7b31b50b645b3228413547e662af1ae4801e9b192b9791680a71d650c
+  (also in src/bpe_tables.rs as PACKED_SHA256)
+
+Licence
+  The ranks file has no licence statement of its own. It is published by
+  OpenAI for use with tiktoken, which is released under the MIT licence
+  reproduced below, and it is treated here as covered by it. Confirm this
+  reading before shipping the data inside a distributed product binary.
+
+  MIT License
+
+  Copyright (c) 2022 OpenAI, Shantanu Jain
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.

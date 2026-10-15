@@ -10,6 +10,8 @@ publish.workspace = true
 # No I/O and no FFI: builds natively and for wasm32-wasip1 / wasm32-unknown-unknown.
 [dependencies]
 sha2 = { version = "0.10", default-features = false }
+# Inflates the vendored cl100k_base ranks (data/cl100k_base.bpe.gz); pure Rust, wasm-safe.
+miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
 
 [dev-dependencies]
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }

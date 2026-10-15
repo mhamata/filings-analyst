@@ -11,7 +11,9 @@
 //! No I/O: callers pass bytes. Builds natively and for wasm32. Golden digests
 //! (`fa-ingest-golden-v1`) come from [`canon`] and `golden_result`-style helpers.
 
+pub mod bpe;
 pub mod canon;
+pub mod chunk;
 pub mod diff;
 pub mod error;
 pub mod exhibit;
