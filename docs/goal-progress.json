@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-10-15T18:29:52Z",
+  "updatedAt": "2026-10-15T18:46:08Z",
   "fragmentPath": "/Users/zazu/.codex/visualizations/2026/09/08/01a07e74-aece-7181-8498-d17b981d6944/filings-analyst-progress.html",
   "introduction": "Created September 8, 2026 at the user's request. This is the remaining-work checklist for the active build goal, grounded in [BUILD-MANDATE.md](BUILD-MANDATE.md), [PRODUCT-GOAL.md](PRODUCT-GOAL.md), and the [dated implementation handoff](HANDOFF-full-workspace.md). It does not replace [current implementation decisions](DECISIONS-v1.2.md).",
   "outcome": "**Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.",
@@ -941,7 +941,7 @@
       "title": "Make accumulated research durable and reusable.",
       "requirement": "Preserve notes, evidence pins, answers, questions and thesis updates as searchable dated research. Keep earlier versions inspectable when the current view changes. Completion evidence: reload, restart, interrupted save, retry, concurrent edit, export, restore and deletion behave correctly; complete source dependencies remain usable. Establish cross-device durability before claiming it. Extend the existing local guarantees to the eventual service without losing saved work.",
       "status": "partial",
-      "nextAction": "Keep local recovery guarantees intact through original-source preservation, then define the cross-device durability and migration contract before claiming that service.",
+      "nextAction": "Phase 7 waits on G8 (apply sql/work migrations to production and enable WORK_STORE_ENABLED). Cross-device durability is verified locally only.",
       "dependency": "Item 2 source assets; later service identity, storage and recovery decisions.",
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
@@ -960,7 +960,7 @@
         {
           "id": "account-sync-restore",
           "label": "Phase 7: browser saves mirror to the account with verified readback and restore into a cleared browser through the existing preview",
-          "complete": false
+          "complete": true
         },
         {
           "id": "account-production",
@@ -988,6 +988,10 @@
         {
           "label": "Phase 7 server report",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/workflows/S7-SERVER-REPORT.md"
+        },
+        {
+          "label": "Phase 7 web report",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/workflows/S7-WEB-REPORT.md"
         }
       ],
       "activity": [
@@ -1018,6 +1022,10 @@
         {
           "at": "2026-10-15T18:06:18Z",
           "text": "Build phase 7 (Session 3), server slice verified locally: a recovery-key research account (only sha256 of the key stored; owner cookie signed under its own context label with a generation for sign-out) and immutable work records kept as exact JSON text with a database trigger that rejects updates and unflagged deletes. Store contract passes on the memory and disposable-Postgres stores (32 Postgres tests); owner security 47 tests; full unit suite 6,649 passed. Work migrations live in sql/work/ and are applied with migrate.py --work, so the corpus health check is unchanged before gate G8. Not deployed; production needs G8."
+        },
+        {
+          "at": "2026-10-15T18:46:07Z",
+          "text": "Build phase 7 (Session 3) web slice verified locally (W3): explicit saves of investigation updates and saved answers mirror the exact stored string to the research account and compare SHA-256; states verified, not confirmed with idempotent retry, or not saved to an account; the local save is never blocked or altered. A fresh browser context links with the recovery key and restores byte-identical versions through the existing preview. Terminal layouts, note versions and thesis checklists with grade history save to the account. Full demo Playwright 220 passed; vitest 2821 passed. Phase 7 is complete except gate G8 (production migration)."
         }
       ]
     },
@@ -1040,7 +1048,7 @@
         {
           "id": "real-data-export-journey",
           "label": "Phase 7: Gold.com journey on real filings from investigation to account restore and linted exports",
-          "complete": false
+          "complete": true
         }
       ],
       "evidence": [
@@ -1055,6 +1063,10 @@
         {
           "label": "Verified earnings, source, version and export workflow with limits",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md"
+        },
+        {
+          "label": "Phase 7 acceptance (W1-W6)",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/workflows/S7-ACCEPTANCE.md"
         }
       ],
       "activity": [
@@ -1081,6 +1093,10 @@
         {
           "at": "2026-10-15T18:06:18Z",
           "text": "Build phase 7 (Session 3), server exports: memo (Markdown and HTML, private and client audiences), table CSV and cited answer from one saved version, with a claim lint that requires a resolving, dated source for every sourced claim; all pass at 100% on fixtures written by the browser's own code from the retained Ford and Gold.com answer. The client memo omits the author's judgment and private notes. The real-data journey (W6) is in progress."
+        },
+        {
+          "at": "2026-10-15T18:46:08Z",
+          "text": "Build phase 7 (Session 3) real-data journey verified (W6): on the read-only corpus with the work store on a disposable database, a Gold.com investigation pinned from 10-K 0001193125-25-200462 was saved as V1 and V2 to the account, restored byte-identical in a new browser context, and exported as private and client memos (Markdown and HTML), a table CSV and a cited answer from the retained saved answer (no paid answer generated; G5 untouched). A first run found derived table rows without sources; fixed (db901b7) so derived rows carry every input accession, the latest filed date and the stored derivation, and the lint now checks CSV rows. Rerun: all six exports lint clean, tables 37 of 37 rows."
         }
       ]
     },

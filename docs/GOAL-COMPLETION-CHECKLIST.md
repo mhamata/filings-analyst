@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-10-15T18:29:52Z · **2 of 15 checklist items complete** · 56 verified milestones recorded.
+**Snapshot:** 2026-10-15T18:46:08Z · **2 of 15 checklist items complete** · 58 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -211,15 +211,15 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 7. [ ] **Make accumulated research durable and reusable.** Status: Partial foundation. Preserve notes, evidence pins, answers, questions and thesis updates as searchable dated research. Keep earlier versions inspectable when the current view changes. Completion evidence: reload, restart, interrupted save, retry, concurrent edit, export, restore and deletion behave correctly; complete source dependencies remain usable. Establish cross-device durability before claiming it. Extend the existing local guarantees to the eventual service without losing saved work.
 
-   **Latest update — 2026-10-15T18:06:18Z:** Build phase 7 (Session 3), server slice verified locally: a recovery-key research account (only sha256 of the key stored; owner cookie signed under its own context label with a generation for sign-out) and immutable work records kept as exact JSON text with a database trigger that rejects updates and unflagged deletes. Store contract passes on the memory and disposable-Postgres stores (32 Postgres tests); owner security 47 tests; full unit suite 6,649 passed. Work migrations live in sql/work/ and are applied with migrate.py --work, so the corpus health check is unchanged before gate G8. Not deployed; production needs G8.
+   **Latest update — 2026-10-15T18:46:07Z:** Build phase 7 (Session 3) web slice verified locally (W3): explicit saves of investigation updates and saved answers mirror the exact stored string to the research account and compare SHA-256; states verified, not confirmed with idempotent retry, or not saved to an account; the local save is never blocked or altered. A fresh browser context links with the recovery key and restores byte-identical versions through the existing preview. Terminal layouts, note versions and thesis checklists with grade history save to the account. Full demo Playwright 220 passed; vitest 2821 passed. Phase 7 is complete except gate G8 (production migration).
 
-   **Next action:** Keep local recovery guarantees intact through original-source preservation, then define the cross-device durability and migration contract before claiming that service.
+   **Next action:** Phase 7 waits on G8 (apply sql/work migrations to production and enable WORK_STORE_ENABLED). Cross-device durability is verified locally only.
 
    **Dependency:** Item 2 source assets; later service identity, storage and recovery decisions.
 
    - [x] Checkpoint 30: local version history backup, restore and continuation verified
    - [x] Phase 7: recovery-key research account with immutable, exact-bytes records on the server (store contract on memory and Postgres; owner security tests)
-   - [ ] Phase 7: browser saves mirror to the account with verified readback and restore into a cleared browser through the existing preview
+   - [x] Phase 7: browser saves mirror to the account with verified readback and restore into a cleared browser through the existing preview
    - [ ] Phase 7: research account enabled in production (gate G8)
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
@@ -227,21 +227,23 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Verified earnings, source, version and export workflow with limits](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md>)
    - Evidence: [Phase 7 spec](</Users/zazu/Desktop/Projects/Stock Filing app/docs/workflows/PHASE-7-SPEC.md>)
    - Evidence: [Phase 7 server report](</Users/zazu/Desktop/Projects/Stock Filing app/docs/workflows/S7-SERVER-REPORT.md>)
+   - Evidence: [Phase 7 web report](</Users/zazu/Desktop/Projects/Stock Filing app/docs/workflows/S7-WEB-REPORT.md>)
 
 8. [ ] **Deliver useful, reusable research outputs.** Status: Partial foundation. Provide company briefs, earnings reviews, peer comparisons, thesis updates, investment-committee papers and advisor client briefs. Select an exact research version and deliberately choose the material included; carry dates, sources, calculations, assumptions, contrary evidence and limitations. Completion evidence: readers can inspect important claims without the originating conversation; unselected private notes remain excluded; changed content requires a new review; repeated reporting measurably reduces assembly work.
 
-   **Latest update — 2026-10-15T18:06:18Z:** Build phase 7 (Session 3), server exports: memo (Markdown and HTML, private and client audiences), table CSV and cited answer from one saved version, with a claim lint that requires a resolving, dated source for every sourced claim; all pass at 100% on fixtures written by the browser's own code from the retained Ford and Gold.com answer. The client memo omits the author's judgment and private notes. The real-data journey (W6) is in progress.
+   **Latest update — 2026-10-15T18:46:08Z:** Build phase 7 (Session 3) real-data journey verified (W6): on the read-only corpus with the work store on a disposable database, a Gold.com investigation pinned from 10-K 0001193125-25-200462 was saved as V1 and V2 to the account, restored byte-identical in a new browser context, and exported as private and client memos (Markdown and HTML), a table CSV and a cited answer from the retained saved answer (no paid answer generated; G5 untouched). A first run found derived table rows without sources; fixed (db901b7) so derived rows carry every input accession, the latest filed date and the stored derivation, and the lint now checks CSV rows. Rerun: all six exports lint clean, tables 37 of 37 rows.
 
    **Next action:** Specify a reusable brief from one immutable research version, deliberate source/section inclusion and private-note exclusion.
 
    **Dependency:** Source preservation and clear local review boundaries; shared review needs item 9. No sending is needed to prepare a local deliverable.
 
    - [x] Phase 7: memo (private and client), table CSV and cited-answer exports from one saved version pass the claim lint at 100%
-   - [ ] Phase 7: Gold.com journey on real filings from investigation to account restore and linted exports
+   - [x] Phase 7: Gold.com journey on real filings from investigation to account restore and linted exports
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
    - Evidence: [Verified downloads and limitations](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/FORD-COVERAGE-VERIFICATION-2026-09-08.md>)
    - Evidence: [Verified earnings, source, version and export workflow with limits](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md>)
+   - Evidence: [Phase 7 acceptance (W1-W6)](</Users/zazu/Desktop/Projects/Stock Filing app/docs/workflows/S7-ACCEPTANCE.md>)
 
 9. [ ] **Implement permissioned professional collaboration and review.** Status: Planned. Support ownership, contributions, analyst-to-reviewer handoffs, comments, access boundaries and approval of an exact version. Protect client and firm information in search, generation, storage, caches, exports and integrations. Completion evidence: attribution, tenant/client isolation, permission changes, revocation and concurrent review pass; edited content cannot inherit an earlier approval; no known material confidentiality defect remains in an accepted shared feature.
 
