@@ -207,3 +207,13 @@ def test_a_sign_change_is_never_rounding():
 
 def test_rounding_works_in_either_direction():
     assert rules.rounding_only(Decimal("96700000000"), Decimal("96662000000")) is True
+
+
+def test_thesis_rules_take_a_saved_record_lineage_id():
+    assert rules.normalize_params("thesis_check_changed", {"thesis_lineage_id": "thesis-aapl"}) == {
+        "thesis_lineage_id": "thesis-aapl"}
+
+
+def test_thesis_rules_reject_a_lineage_id_outside_the_record_pattern():
+    with pytest.raises(rules.RuleError):
+        rules.normalize_params("thesis_check_changed", {"thesis_lineage_id": "../etc"})

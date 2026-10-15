@@ -53,12 +53,16 @@ def _client(settings: alert_settings.AlertSettings):
     return EdgarClient(cache_dir=settings.cache_dir)
 
 
-def _thesis_hook():
+def _thesis_hook(work_url: str):
+    """Re-grades saved checklists with the phase 7 grader and work store."""
+    import functools
+
     try:
         from fa.alerts import thesis
+        from fa.user_work.postgres import PostgresWorkStore
     except ImportError:
         return None
-    return thesis.evaluate_thesis_rules
+    return functools.partial(thesis.evaluate_thesis_rules, store=PostgresWorkStore(work_url, pooled=False))
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -74,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
     client = None if args.no_discovery else _client(settings)
     corpus = None if args.no_corpus or not settings.corpus_database_url else _corpus_connector(
         settings.corpus_database_url)
-    hook = None if corpus is None else _thesis_hook()
+    hook = None if corpus is None else _thesis_hook(settings.work_database_url)
     stop = threading.Event()
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: stop.set())

@@ -98,10 +98,11 @@ def normalize_params(kind: str, params: Mapping[str, Any] | None) -> dict[str, A
         return {"concepts": sorted(set(concepts))}
     # thesis_check_changed
     lineage = params.get("thesis_lineage_id")
-    if not isinstance(lineage, str) or not re.fullmatch(r"[0-9a-fA-F-]{36}", lineage):
+    # Saved-record ids follow the research account's id pattern (fa.user_work.models.RECORD_ID).
+    if not isinstance(lineage, str) or not re.fullmatch(r"[A-Za-z0-9:_-]{1,160}", lineage):
         raise RuleError("thesis_lineage_id must be the saved checklist's lineage id")
     _no_extra(params, {"thesis_lineage_id"})
-    return {"thesis_lineage_id": lineage.lower()}
+    return {"thesis_lineage_id": lineage}
 
 
 def _no_extra(params: Mapping[str, Any], allowed: set[str]) -> None:
