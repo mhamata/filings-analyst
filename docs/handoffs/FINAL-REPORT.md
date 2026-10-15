@@ -91,7 +91,7 @@ Playwright WebKit shows the same profile, so the gap belongs to the engine. A na
 
   | Slice | Commits |
   |---|---|
-  | Phase 9 security fixes | c00c172, 3d8cf18, 450d0c8, 0051deb, c8753f0, a880899, 9c26d53, e96d121, 8a0864e |
+  | Phase 9 security fixes and CI fix | a9f9852, c00c172, 3d8cf18, 450d0c8, 0051deb, c8753f0, a880899, 9c26d53, e96d121, 8a0864e |
   | Phase 9 web | 1e7a6e7, 1771b2e, 54a5c66, 8251ca7, 0dcbec2, 428abf1, 0fe66db |
   | Phase 9 server | 09fdfb2, 6d9c7d9, 4ddd2eb, ab035ae, 33df962 |
   | Phase 10 | a81f014, cc44f99 |
@@ -156,7 +156,10 @@ Nothing in the session map follows Session 4. Further autonomous work needs a ne
 ## 7. Goal progress and CI
 
 - **Checklist.** `docs/goal-progress.json` `updatedAt` is **2026-10-15T22:24:14Z**.
-- **CI.** Green on all jobs at 39ab478. The run for the final commit is noted in [SESSION-4-PROGRESS.md](SESSION-4-PROGRESS.md).
+- **CI.**
+  - Green on all six jobs (test, web, e2e, image, rust, python-shadow) at **50d5e13**, published to `codex/full-workspace`. The desktop workflow was last green at 39ab478.
+  - The run at 10c4a84 failed one e2e check. Linux Chromium drew native selects in the `TEAM` window with light system colours in the dark theme, which fails axe colour contrast. a9f9852 fixed it with explicit theme colours.
+  - Commits after 50d5e13 are docs only.
 - **Containers.**
   - `fa-s3-m4db` was removed after the measurement.
   - `fa-s3-workdb` (the disposable test database on 5434) is kept for future integration runs. Remove it with `docker rm -f fa-s3-workdb` when no longer wanted.

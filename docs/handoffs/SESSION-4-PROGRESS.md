@@ -57,7 +57,8 @@ Slice-by-slice record for phases 9, 10 and 11 ([protocol](../AUTONOMOUS-BUILD-SE
   - `live-delivery-measured` verified.
   - Session 3 stopped its processes at 22:22:36Z; `fa-s3-m4db` was then removed.
 - **Carry-over not run.** The quiet-machine `rust-core-speed` benchmark: the 1-minute load stayed at 4–6 (macOS `mediaanalysisd` at about 95% CPU).
-- **[FINAL-REPORT.md](FINAL-REPORT.md) written.**
+- **CI.** 10c4a84 failed one e2e axe check: dark-theme contrast on native selects in Linux Chromium. Fixed in a9f9852. **CI is green on all six jobs at 50d5e13.**
+- **[FINAL-REPORT.md](FINAL-REPORT.md) written** and published.
 
 ## Next
 
