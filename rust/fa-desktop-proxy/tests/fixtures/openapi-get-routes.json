@@ -21,6 +21,13 @@
   "security": false
  },
  {
+  "path": "/api/alerts/spaces/{space_id}/rules",
+  "params": [
+   "path:space_id"
+  ],
+  "security": false
+ },
+ {
   "path": "/api/alerts/watchlists",
   "params": [],
   "security": false
@@ -342,6 +349,64 @@
   "path": "/api/work/records/{record_id}/export",
   "params": [
    "path:record_id",
+   "query:attachments",
+   "query:audience",
+   "query:format",
+   "query:include"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/work/spaces",
+  "params": [],
+  "security": false
+ },
+ {
+  "path": "/api/work/spaces/{space_id}",
+  "params": [
+   "path:space_id"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/work/spaces/{space_id}/events",
+  "params": [
+   "path:space_id",
+   "query:after_seq",
+   "query:item_id",
+   "query:limit"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/work/spaces/{space_id}/invites",
+  "params": [
+   "path:space_id"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/work/spaces/{space_id}/items",
+  "params": [
+   "path:space_id",
+   "query:cursor",
+   "query:limit"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/work/spaces/{space_id}/items/{item_id}",
+  "params": [
+   "path:item_id",
+   "path:space_id"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/work/spaces/{space_id}/items/{item_id}/export",
+  "params": [
+   "path:item_id",
+   "path:space_id",
    "query:attachments",
    "query:audience",
    "query:format",

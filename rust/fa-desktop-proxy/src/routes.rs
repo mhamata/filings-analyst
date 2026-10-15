@@ -25,7 +25,8 @@ pub enum Decision {
 use Decision::{Cache, Never, OfflineOnly};
 
 /// Classification of every `GET` route in `web/openapi.json` (2026-10-15, after the
-/// phase 7 work and phase 8 alert routes landed).
+/// phase 7 work, phase 8 alert and phase 9 team-space routes landed). Team-space
+/// routes are never cached: a revoked member must lose access on the next request.
 pub const GET_ROUTES: &[(&str, Decision)] = &[
     (
         "/api/alerts/inbox",
@@ -35,6 +36,10 @@ pub const GET_ROUTES: &[(&str, Decision)] = &[
     (
         "/api/alerts/rules/{rule_id}/changes",
         Never("alerts: owner-scoped"),
+    ),
+    (
+        "/api/alerts/spaces/{space_id}/rules",
+        Never("team space: membership is re-checked on every request"),
     ),
     ("/api/alerts/watchlists", Never("alerts: owner-scoped")),
     (
@@ -64,6 +69,34 @@ pub const GET_ROUTES: &[(&str, Decision)] = &[
     (
         "/api/work/records/{record_id}/export",
         Never("work: owner-scoped, served no-store"),
+    ),
+    (
+        "/api/work/spaces",
+        Never("team space: membership is re-checked on every request"),
+    ),
+    (
+        "/api/work/spaces/{space_id}",
+        Never("team space: membership is re-checked on every request"),
+    ),
+    (
+        "/api/work/spaces/{space_id}/events",
+        Never("team space: membership is re-checked on every request"),
+    ),
+    (
+        "/api/work/spaces/{space_id}/invites",
+        Never("team space: membership is re-checked on every request"),
+    ),
+    (
+        "/api/work/spaces/{space_id}/items",
+        Never("team space: membership is re-checked on every request"),
+    ),
+    (
+        "/api/work/spaces/{space_id}/items/{item_id}",
+        Never("team space: membership is re-checked on every request"),
+    ),
+    (
+        "/api/work/spaces/{space_id}/items/{item_id}/export",
+        Never("team space: membership is re-checked on every request"),
     ),
     ("/api/calendar", Cache),
     ("/api/calendar/earnings/reported", Cache),
@@ -276,5 +309,31 @@ mod tests {
         let decoded = normalised_api_path("/api/companies/BRK.B/%66ilings").unwrap();
         assert_eq!(decoded, "/api/companies/BRK.B/filings");
         assert!(is_cacheable(&decoded));
+    }
+
+    #[test]
+    fn team_space_routes_are_never_cached() {
+        let space = "/api/work/spaces/0b9a7c1e-55d4-4c47-8f0e-2b0c9d1e3f4a";
+        let item = "items/5d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
+        for path in [
+            "/api/work/spaces".to_string(),
+            space.to_string(),
+            format!("{space}/events"),
+            format!("{space}/invites"),
+            format!("{space}/items"),
+            format!("{space}/{item}"),
+            format!("{space}/{item}/export"),
+            "/api/alerts/spaces/0b9a7c1e-55d4-4c47-8f0e-2b0c9d1e3f4a/rules".to_string(),
+        ] {
+            assert!(!is_cacheable(&path), "{path} must never be cached");
+            assert!(
+                !is_offline_only(&path),
+                "{path} must never be served offline"
+            );
+            assert!(
+                matches!(decision_for(&path), Never(_)),
+                "{path} is classified Never"
+            );
+        }
     }
 }
