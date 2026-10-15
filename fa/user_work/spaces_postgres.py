@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Iterable
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import psycopg
 from psycopg.types.json import Jsonb
@@ -116,9 +116,14 @@ class PostgresSpaceTx:
                                 (owner_id,))
 
     def spaces_created_since(self, owner_id: uuid.UUID, since: datetime) -> int:
-        return int(self._one(
-            """select count(*) from space_events e join space_members m on m.member_id = e.actor_member_id
-               where e.kind = 'space_created' and m.owner_id = %s and e.at >= %s""", (owner_id, since))[0])
+        # sql/work/021: the creation log survives the purge of the spaces it counts (S9 F3).
+        return int(self._one("select count(*) from space_creations where owner_id = %s and created_at >= %s",
+                             (owner_id, since))[0])
+
+    def record_space_creation(self, owner_id: uuid.UUID, at: datetime) -> None:
+        self.connection.execute("delete from space_creations where owner_id = %s and created_at < %s",
+                                (owner_id, at - timedelta(days=2)))
+        self.connection.execute("insert into space_creations (owner_id, created_at) values (%s, %s)", (owner_id, at))
 
     def insert_invite(self, invite: Invite) -> None:
         self.connection.execute(f"insert into space_invites ({_INVITE}) values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",

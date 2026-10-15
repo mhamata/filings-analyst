@@ -10,7 +10,7 @@ import uuid
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from fa.user_work.models import StoredRecord
 from fa.user_work.spaces import Event, Invite, Item, Member, Space, utc_now
@@ -23,13 +23,14 @@ class MemorySpaceState:
         self.invites: dict[uuid.UUID, Invite] = {}
         self.items: dict[uuid.UUID, Item] = {}
         self.events: dict[uuid.UUID, list[Event]] = {}
+        self.creations: list[tuple[uuid.UUID, datetime]] = []  # sql/work/021 (S9 F3)
 
     def snapshot(self) -> tuple:
         return (dict(self.spaces), dict(self.members), dict(self.invites), dict(self.items),
-                {key: list(value) for key, value in self.events.items()})
+                {key: list(value) for key, value in self.events.items()}, list(self.creations))
 
     def restore(self, saved: tuple) -> None:
-        self.spaces, self.members, self.invites, self.items, self.events = saved
+        self.spaces, self.members, self.invites, self.items, self.events, self.creations = saved
 
 
 class MemorySpaceTx:
@@ -85,11 +86,15 @@ class MemorySpaceTx:
     def scrub_owner(self, owner_id: uuid.UUID) -> None:
         for member in self.owner_memberships(owner_id):
             self.state.members[member.member_id] = replace(member, owner_id=None, display_name=None)
+        # The Postgres creation log cascades with the owner row; account deletion is the only caller.
+        self.state.creations = [row for row in self.state.creations if row[0] != owner_id]
 
     def spaces_created_since(self, owner_id: uuid.UUID, since: datetime) -> int:
-        mine = {m.member_id for m in self.owner_memberships(owner_id)}
-        return sum(1 for events in self.state.events.values() for e in events
-                   if e.kind == "space_created" and e.actor_member_id in mine and e.at >= since)
+        return sum(1 for owner, at in self.state.creations if owner == owner_id and at >= since)
+
+    def record_space_creation(self, owner_id: uuid.UUID, at: datetime) -> None:
+        self.state.creations = [row for row in self.state.creations if row[1] >= at - timedelta(days=2)]
+        self.state.creations.append((owner_id, at))
 
     def insert_invite(self, invite: Invite) -> None:
         self.state.invites[invite.invite_id] = invite

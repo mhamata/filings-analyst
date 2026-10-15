@@ -149,3 +149,15 @@ def test_active_members_still_share_the_120_a_minute_space_budget(app):
         work.reset_limits()
         statuses.append(admin.post(f"/api/work/spaces/{space_id}/leave", headers=CSRF).status_code)
     assert statuses[:120] == [409] * 120 and statuses[120] == 429
+
+
+# ---------------------------------------------------------------- F3 --
+
+def test_deleting_spaces_does_not_reset_the_daily_creation_limit(app):
+    admin = owner_client(app)
+    for number in range(10):
+        space_id = create_space(admin, name=f"Desk {number}")
+        deleted = call(admin, "DELETE", f"/api/work/spaces/{space_id}", {"confirm": DELETE_SPACE_CONFIRMATION})
+        assert deleted.status_code == 200, deleted.text
+    eleventh = call(admin, "POST", "/api/work/spaces", {"name": "Desk 11", "display_name": "Ada"})
+    assert (eleventh.status_code, error_code(eleventh)) == (413, "space_limit")

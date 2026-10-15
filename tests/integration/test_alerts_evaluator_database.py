@@ -220,7 +220,8 @@ def test_the_migrate_command_applies_017_and_018_once(monkeypatch):
         assert (cli.main(["migrate"]), cli.main(["migrate"])) == (0, 0)
         with psycopg.connect(schema_url(base, schema)) as connection:
             names = [r[0] for r in connection.execute("select name from schema_migrations order by name").fetchall()]
-        assert names == ["017_user_work.sql", "018_alerts.sql", "019_alert_audit_immutable.sql", "020_spaces.sql"]
+        assert names == ["017_user_work.sql", "018_alerts.sql", "019_alert_audit_immutable.sql", "020_spaces.sql",
+                         "021_space_creations.sql"]
     finally:
         drop_schema(base, schema)
 
