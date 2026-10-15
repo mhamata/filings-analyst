@@ -19,6 +19,8 @@ from __future__ import annotations
 import re
 from datetime import date
 
+from fa.core_backend import dispatch
+
 # A period ending within this many days after a month end belongs to that
 # month (Apple's fiscal 2020 fourth quarter ended September 26; Micron's fiscal
 # 2020 ended September 3, which is an August year end in every other year).
@@ -27,6 +29,7 @@ MONTH_END_SLACK_DAYS = 20
 _CALENDAR_WORD_RE = re.compile(r"\bcalendar\b", re.IGNORECASE)
 
 
+@dispatch("fiscal.fiscal_year_end_month")
 def fiscal_year_end_month(mmdd: str | None) -> int | None:
     """Fiscal year-end month from SEC's MMDD field, or None when unusable."""
     if not mmdd or not re.fullmatch(r"\d{4}", str(mmdd).strip()):
@@ -39,6 +42,7 @@ def fiscal_year_end_month(mmdd: str | None) -> int | None:
     return month
 
 
+@dispatch("fiscal.nominal_year_month")
 def nominal_year_month(period_end: date) -> tuple[int, int]:
     """The month a period end nominally closes, absorbing 52/53-week drift."""
     if period_end.day <= MONTH_END_SLACK_DAYS:
@@ -48,6 +52,7 @@ def nominal_year_month(period_end: date) -> tuple[int, int]:
     return period_end.year, period_end.month
 
 
+@dispatch("fiscal.fiscal_label")
 def fiscal_label(period_end: date, year_end_month: int) -> tuple[int, int]:
     """Year-ending convention (year, quarter), not a proven issuer FY label."""
     year, month = nominal_year_month(period_end)
@@ -56,20 +61,24 @@ def fiscal_label(period_end: date, year_end_month: int) -> tuple[int, int]:
     return fiscal_year, months_into_year // 3 + 1
 
 
+@dispatch("fiscal.in_fiscal_quarter")
 def in_fiscal_quarter(period_end: date, year_end_month: int,
                       fiscal_year: int, quarter: int) -> bool:
     return fiscal_label(period_end, year_end_month) == (int(fiscal_year), int(quarter))
 
 
+@dispatch("fiscal.in_fiscal_year")
 def in_fiscal_year(period_end: date, year_end_month: int, fiscal_year: int) -> bool:
     return fiscal_label(period_end, year_end_month)[0] == int(fiscal_year)
 
 
+@dispatch("fiscal.label_is_calendar")
 def label_is_calendar(question: str) -> bool:
     """The user explicitly asked for a calendar period ("calendar Q3 2025")."""
     return bool(_CALENDAR_WORD_RE.search(question or ""))
 
 
+@dispatch("fiscal.fiscal_year_bounds")
 def fiscal_year_bounds(year_end_month: int, fiscal_year: int) -> tuple[date, date]:
     """Inclusive date window of period ends belonging to a fiscal year, with
     the month-end slack that 52/53-week calendars need."""

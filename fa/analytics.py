@@ -51,6 +51,7 @@ from typing import Any, Callable
 
 from fa.statements import LINE_ITEMS, STATEMENTS, line_item
 from fa import earnings
+from fa.core_backend import dispatch
 
 _LINE_KEYS = {item.key for item in LINE_ITEMS}
 
@@ -237,6 +238,7 @@ class Analysis:
     series: dict[str, dict]
 
 
+@dispatch("analytics.recompute")
 def recompute(fact: dict, values: dict[str, float]) -> float | None:
     """Recompute a derived fact from the values of its inputs (by evidence
     id). None when an input is missing or the formula cannot be evaluated."""
@@ -252,6 +254,7 @@ def recompute(fact: dict, values: dict[str, float]) -> float | None:
 
 # ----------------------------------------------------------------- periods --
 
+@dispatch("analytics.parse_label")
 def parse_label(label: str) -> tuple[int, int | None] | None:
     """"Q3 2026" -> (2026, 3); "FY2025" -> (2025, None)."""
     match = _LABEL_RE.match(label or "")
@@ -262,6 +265,7 @@ def parse_label(label: str) -> tuple[int, int | None] | None:
     return int(match.group("qy")), int(match.group("q"))
 
 
+@dispatch("analytics.year_ago_label")
 def year_ago_label(label: str) -> str | None:
     parsed = parse_label(label)
     if not parsed:
@@ -270,6 +274,7 @@ def year_ago_label(label: str) -> str | None:
     return f"FY{year - 1}" if quarter is None else f"Q{quarter} {year - 1}"
 
 
+@dispatch("analytics.prior_quarter_label")
 def prior_quarter_label(label: str) -> str | None:
     parsed = parse_label(label)
     if not parsed or parsed[1] is None:
@@ -352,6 +357,7 @@ def trailing_labels(grid: _Grid, label: str, count: int = 4) -> list[str] | None
     return labels
 
 
+@dispatch("analytics.trailing_window")
 def trailing_window(cells: list[dict]) -> tuple[str, str] | None:
     """Four selected normalized currency quarters, in chronological order.
 
@@ -1369,6 +1375,7 @@ def attribution_safe_facts(grid: _Grid, candidates: list[DerivedFact]) -> tuple[
     return out, len(candidates) - len(out)
 
 
+@dispatch("analytics.analyze")
 def analyze(tables: dict[str, dict], start: int = 1,
             change: tuple[str, str, str] | None = None, review: bool = False) -> Analysis:
     """Every derived fact for the built statements, numbered D{start}...,

@@ -1,0 +1,39 @@
+# 2026-10-15T03:24:32Z commit e3c1608 + uncommitted S1.3 binding (fa-core 1c25d7e), maturin --release, after the pick_canonical lookup change
+mode=python python=3.14.6 machine=arm64 macOS-15.6-arm64-arm-64bit-Mach-O native=yes
+function                                     served     python     native
+fiscal.fiscal_label                            0.14       0.14       0.10
+fiscal.in_fiscal_quarter                       0.18       0.18       0.12
+analytics.parse_label                          0.23       0.23       0.10
+analytics.recompute                            0.20       0.20       0.98
+analytics.trailing_window                      4.91       4.94       3.83
+financial_values.trailing_year_start           1.66       1.65       1.25
+facts.pick_canonical (80 rows)                10.97      10.99      66.55
+facts.derive_q4                                6.83       6.85      13.48
+valuation.ev_to_ebitda                         0.73       0.73       0.69
+
+mode=rust python=3.14.6 machine=arm64 macOS-15.6-arm64-arm-64bit-Mach-O native=yes
+function                                     served     python     native
+fiscal.fiscal_label                            0.27       0.32       0.10
+fiscal.in_fiscal_quarter                       0.28       0.30       0.12
+analytics.parse_label                          0.27       0.23       0.10
+analytics.recompute                            1.19       0.20       0.98
+analytics.trailing_window                      4.28       4.95       4.12
+financial_values.trailing_year_start           1.51       1.64       1.33
+facts.pick_canonical (80 rows)                63.85      10.86      64.11
+facts.derive_q4                               14.09       6.88      13.98
+valuation.ev_to_ebitda                         1.02       0.74       0.70
+counters: {'calls': 50472768, 'compared': 0, 'mismatches': 0, 'fallbacks': 0, 'rust_failures': 0}
+
+mode=shadow python=3.14.6 machine=arm64 macOS-15.6-arm64-arm-64bit-Mach-O native=yes
+function                                     served     python     native
+fiscal.fiscal_label                            2.34       1.23       0.10
+fiscal.in_fiscal_quarter                       3.01       2.39       0.12
+analytics.parse_label                          1.39       0.23       0.10
+analytics.recompute                            1.62       0.20       0.99
+analytics.trailing_window                     10.25       4.92       3.94
+financial_values.trailing_year_start           3.59       1.65       1.27
+facts.pick_canonical (80 rows)               174.15      10.90      65.10
+facts.derive_q4                               36.00       6.84      13.54
+valuation.ev_to_ebitda                         2.67       0.74       0.69
+counters: {'calls': 13652320, 'compared': 13652320, 'mismatches': 0, 'fallbacks': 0, 'rust_failures': 0}
+

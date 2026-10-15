@@ -1,0 +1,24 @@
+# run from the worktree root at 32eb50c (fa-core committed in 1c25d7e, unmodified), 2026-10-15T03:18:12Z
+VIRTUAL_ENV="/Users/zazu/Desktop/Projects/Stock Filing app/.venv" PATH="$HOME/.cargo/bin:/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin:$PATH" CARGO_TARGET_DIR="/Users/zazu/Desktop/Projects/Stock Filing app/.claude/worktrees/build-session-1/rust/target-py" maturin develop --release -m rust/fa-core-py/Cargo.toml
+🐍 Found CPython 3.14 at /Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python
+🔗 Found pyo3 bindings with abi3-py3.12 support
+📡 Using build options features from pyproject.toml
+   Compiling fa-core v0.1.0 (/Users/zazu/Desktop/Projects/Stock Filing app/.claude/worktrees/build-session-1/rust/fa-core)
+   Compiling fa-core-py v0.1.0 (/Users/zazu/Desktop/Projects/Stock Filing app/.claude/worktrees/build-session-1/rust/fa-core-py)
+    Finished `release` profile [optimized] target(s) in 7.89s
+📦 Built wheel for abi3 Python ≥ 3.12 to /var/folders/19/853vgcq95vj26mqr7dl4knr80000gp/T/.tmpLCOYtY/fa_core_native-0.1.0-cp312-abi3-macosx_11_0_arm64.whl
+✏️ Setting installed package as editable
+🛠 Installed fa-core-native-0.1.0
+exit=0
+
+# rebuild after a comment-only edit to rust/fa-core-py/src/lib.rs, 2026-10-15T03:24:22Z
+VIRTUAL_ENV="/Users/zazu/Desktop/Projects/Stock Filing app/.venv" PATH="$HOME/.cargo/bin:/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin:$PATH" CARGO_TARGET_DIR="/Users/zazu/Desktop/Projects/Stock Filing app/.claude/worktrees/build-session-1/rust/target-py" maturin develop --release -m rust/fa-core-py/Cargo.toml
+🐍 Found CPython 3.14 at /Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python
+🔗 Found pyo3 bindings with abi3-py3.12 support
+📡 Using build options features from pyproject.toml
+   Compiling fa-core-py v0.1.0 (/Users/zazu/Desktop/Projects/Stock Filing app/.claude/worktrees/build-session-1/rust/fa-core-py)
+    Finished `release` profile [optimized] target(s) in 4.18s
+📦 Built wheel for abi3 Python ≥ 3.12 to /var/folders/19/853vgcq95vj26mqr7dl4knr80000gp/T/.tmpFPC8fw/fa_core_native-0.1.0-cp312-abi3-macosx_11_0_arm64.whl
+✏️ Setting installed package as editable
+🛠 Installed fa-core-native-0.1.0
+exit=0

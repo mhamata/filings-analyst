@@ -31,6 +31,7 @@ import psycopg
 from fa.edgar_client import EdgarClient
 from fa.operations import advance_corpus_version
 from fa import earnings
+from fa.core_backend import dispatch
 
 # Metric name users ask for -> ordered XBRL concept aliases (first match wins).
 METRICS: dict[str, list[str]] = {
@@ -132,6 +133,7 @@ def load_companyfacts(conn: psycopg.Connection, client: EdgarClient, cik: int) -
 
 # --------------------------------------------------------------- pure logic --
 
+@dispatch("facts.pick_canonical")
 def pick_canonical(rows: list[dict], concepts: list[str] | None = None) -> list[dict]:
     """One row per period end using declared alias, frame, and filing priority.
 
@@ -244,6 +246,7 @@ def validate_filed_source_identity(snapshot: dict) -> None:
         raise ValueError("A source filing predates its reporting period.")
 
 
+@dispatch("facts.derive_q4")
 def derive_q4(annual: dict, quarters: list[dict]) -> dict | None:
     """FY total minus the three quarters inside it. None unless exactly three fit."""
     if annual.get("start_date") is None:

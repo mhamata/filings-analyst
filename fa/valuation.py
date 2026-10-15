@@ -15,6 +15,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 import math
 
+from fa.core_backend import dispatch
+
 MISSING_INPUT = ("A required timestamped market input or compatible filing value is unavailable. "
                  "Missing EPS is never reconstructed from income or share counts.")
 INVALID_PRICE = "A valid regular-session price from the same quote observation is unavailable."
@@ -28,6 +30,7 @@ PERIOD_END_MISMATCH = "The enterprise-value balance inputs and EBITDA period end
 NOT_FINITE = "The formula did not produce a finite value."
 
 
+@dispatch("valuation.ev_to_ebitda")
 def ev_to_ebitda(market_cap: float | None, total_debt: float | None,
                  cash_and_securities: float | None, ttm_ebitda: float | None, *,
                  price: float | None, currency: str | None, observed_on: str | None,

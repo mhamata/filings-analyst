@@ -14,8 +14,10 @@ from api.grid_schemas import GridEvidenceBundle
 from api.metrics_schemas import MetricChange, MetricPoint
 from api.schemas import Citation
 from fa import analytics, statements, earnings
+from fa.core_backend import dispatch
 
 
+@dispatch("financial_values.trailing_year_start")
 def trailing_year_start(ranges: list[tuple[str | None, str | None]]) -> str | None:
     """Require four contiguous source ranges spanning a complete fiscal year."""
     if len(ranges) != 4 or any(not start or not end for start, end in ranges):
