@@ -2,12 +2,12 @@
    stay visible through a horizontal scroll on compact workbenches. */
 .calendar-view { overflow:auto; padding:20px; }
 .calendar-header { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:16px; }
-.calendar-eyebrow { font:10px "IBM Plex Mono",monospace; letter-spacing:.13em; color:var(--accent); }
+.calendar-eyebrow { font:10px var(--font-mono); letter-spacing:.13em; color:var(--accent); }
 .calendar-header h1 { margin:5px 0 4px; font-size:28px; letter-spacing:-.7px; color:var(--strong); }
 .calendar-header p { margin:0; font-size:12px; color:var(--muted); }
 .calendar-header > .badge { white-space:nowrap; margin-top:4px; }
 .calendar-notice { display:flex; flex-direction:column; gap:4px; border:1px solid var(--chip-border); border-radius:8px; background:var(--chip-bg); padding:11px 13px; margin-bottom:16px; font-size:11.5px; color:var(--text); }
-.calendar-notice strong { font:10px "IBM Plex Mono",monospace; color:var(--accent); letter-spacing:.06em; }
+.calendar-notice strong { font:10px var(--font-mono); color:var(--accent); letter-spacing:.06em; }
 .calendar-source-status { min-width:0; }
 .calendar-source-status .calendar-feed-status { margin:0; padding:0; border:0; }
 .calendar-source-status summary { cursor:pointer; padding:7px 0; color:var(--text); }
@@ -25,18 +25,18 @@
 .calendar-week { display:grid; grid-template-columns:repeat(7,minmax(80px,1fr)); gap:5px; overflow-x:auto; padding-bottom:6px; }
 .calendar-day { padding:9px 6px; min-height:96px; border:1px solid var(--border); border-radius:7px; background:var(--side-bg); }
 .calendar-day.reference-day { border-color:var(--accent); }
-.calendar-day > time { display:block; font:10px "IBM Plex Mono",monospace; color:var(--muted); margin-bottom:10px; }
+.calendar-day > time { display:block; font:10px var(--font-mono); color:var(--muted); margin-bottom:10px; }
 .calendar-day-event { display:flex; flex-direction:column; gap:3px; text-align:left; padding:5px; width:100%; border-color:var(--chip-border); background:var(--chip-bg); color:var(--accent); font-size:10px; margin-top:5px; overflow-wrap:anywhere; }
 .calendar-day-event span { color:var(--muted); font-size:9px; }
 .calendar-no-events { font-size:10px; color:var(--muted); }
 .calendar-list-heading { display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:19px 0 4px; }
 .calendar-list-heading > span { font-size:10px; color:var(--muted); }
 .calendar-event { display:grid; grid-template-columns:105px minmax(0,1fr); gap:14px; padding:16px 0; border-bottom:1px solid var(--border-soft); }
-.calendar-when { display:flex; flex-direction:column; gap:4px; color:var(--muted); font:10px "IBM Plex Mono",monospace; }
+.calendar-when { display:flex; flex-direction:column; gap:4px; color:var(--muted); font:10px var(--font-mono); }
 .calendar-when time { color:var(--strong); font-size:11px; }
 .calendar-event-heading { display:flex; align-items:center; flex-wrap:wrap; gap:7px; }
 .calendar-event-heading h3 { margin:0; font-size:13px; font-weight:600; color:var(--strong); }
-.calendar-badge { font:9px "IBM Plex Mono",monospace; text-transform:uppercase; padding:3px 6px; border:1px solid var(--border); border-radius:4px; color:var(--muted); }
+.calendar-badge { font:9px var(--font-mono); text-transform:uppercase; padding:3px 6px; border:1px solid var(--border); border-radius:4px; color:var(--muted); }
 .calendar-badge.confirmed, .calendar-badge.reported { color:var(--up); }
 .calendar-badge.expected, .calendar-badge.high { color:var(--accent); border-color:var(--chip-border); background:var(--chip-bg); }
 .calendar-context { font-size:11.5px; line-height:1.6; color:var(--muted); margin:7px 0; }
@@ -52,7 +52,7 @@
 .calendar-feed-status { margin: 12px 0; padding: 12px; border: 1px solid var(--border); border-radius: 8px; color: var(--muted); font-size: 11px; }
 .calendar-feed-status summary { cursor: pointer; color: var(--text); }
 .calendar-preview .sec-h { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.calendar-preview .sec-h button { font:11px "IBM Plex Sans",sans-serif; text-transform:none; }
+.calendar-preview .sec-h button { font:11px var(--font-ui); text-transform:none; }
 .calendar-preview > p { font-size:10px; margin:7px 0; }
 .calendar-preview-event { display:flex; flex-direction:column; text-align:left; width:100%; gap:3px; margin:5px 0; padding:8px; min-height:44px; }
 .calendar-preview-event strong { font-size:11px; color:var(--text); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }

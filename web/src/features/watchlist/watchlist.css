@@ -3,7 +3,7 @@
 .watchlist-overview .wl .pick { min-height: 42px; }
 .watchlist-name { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 .watchlist-name .n { display: block; }
-.watchlist-change { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--muted); }
+.watchlist-change { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
 .watchlist-change.up { color: var(--accent); }
 .watchlist-change.down { color: var(--down); }
 .watchlist-quote-detail { font-size: 10px; color: var(--muted); margin: 0 8px 6px 22px; overflow-wrap: anywhere; }

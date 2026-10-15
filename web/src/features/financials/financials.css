@@ -1,13 +1,13 @@
 /* Financial statements retain row labels while the periods scroll. */
 .financials-view { overflow:auto; padding:20px; }
 .financials-header { display:flex; justify-content:space-between; align-items:start; gap:16px; margin-bottom:16px; }
-.financials-eyebrow { font:10px "IBM Plex Mono",monospace; color:var(--accent); letter-spacing:.12em; }
+.financials-eyebrow { font:10px var(--font-mono); color:var(--accent); letter-spacing:.12em; }
 .financials-header h1 { margin:6px 0; color:var(--strong); font-size:27px; letter-spacing:-.6px; }
 .financials-header h1 span { font-size:15px; color:var(--muted); margin-left:8px; }
 .financials-header p { margin:0; color:var(--muted); font-size:12px; }
 .financials-header > .badge { white-space:nowrap; }
 .financials-notice { display:flex; flex-direction:column; gap:5px; padding:12px; border:1px solid var(--chip-border); border-radius:8px; background:var(--chip-bg); color:var(--text); font-size:11px; margin-bottom:16px; }
-.financials-notice strong { font:10px "IBM Plex Mono",monospace; color:var(--accent); }
+.financials-notice strong { font:10px var(--font-mono); color:var(--accent); }
 .financials-toolbar,.financials-filters { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin-bottom:12px; }
 .financials-toolbar label,.financials-filters label,.financials-calculations > label { display:flex; align-items:center; gap:5px; color:var(--muted); font-size:11px; }
 .financials-toolbar button { min-height:32px; padding:6px 10px; font-size:11px; }
@@ -22,7 +22,7 @@
 .financials-table th:first-child { text-align:left; position:sticky; left:0; z-index:1; min-width:200px; max-width:250px; box-shadow:1px 0 var(--border); }
 .financials-table thead th { vertical-align:top; }
 .financials-table small { display:block; color:var(--muted); font-size:9px; font-weight:400; margin-top:5px; }
-.financials-value { display:inline-block; border:none; padding:3px 4px; color:var(--text); background:transparent; font:11px "IBM Plex Mono",monospace; text-align:right; min-height:30px; }
+.financials-value { display:inline-block; border:none; padding:3px 4px; color:var(--text); background:transparent; font:11px var(--font-mono); text-align:right; min-height:30px; }
 .financials-value:hover,.financials-value:focus-visible { color:var(--accent); background:var(--chip-bg); }
 .financials-value small { color:var(--accent); }
 .financials-missing { color:var(--muted); font-size:10px; }
@@ -31,7 +31,7 @@
 .financials-metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:8px; margin-top:12px; }
 .financials-metrics article { display:flex; flex-direction:column; gap:6px; padding:12px; background:var(--side-bg); border:1px solid var(--border); border-radius:7px; }
 .financials-metrics article > span { color:var(--text); }
-.financials-metrics article > button { align-self:start; padding:3px 0; border:none; background:none; color:var(--accent); font:18px "IBM Plex Mono",monospace; }
+.financials-metrics article > button { align-self:start; padding:3px 0; border:none; background:none; color:var(--accent); font:18px var(--font-mono); }
 .financials-metrics article code { font-size:9px; white-space:normal; overflow-wrap:anywhere; }
 .financials-empty { border:1px dashed var(--border); border-radius:8px; padding:26px; margin:16px 0; text-align:center; color:var(--muted); font-size:12px; }
 .financials-empty h2,.financials-disclosure h2,.financials-source h2 { font-size:14px; color:var(--strong); }

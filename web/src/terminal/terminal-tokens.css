@@ -1,0 +1,79 @@
+/* v3 terminal tokens (prototype p1-style.html lines 10-64), scoped to .term so
+   the classic workspace keeps its palette. The app store resolves "system" to
+   dark or light on <html data-theme>, so two blocks cover every case.
+   The second half re-points the classic token names that feature CSS reads, so
+   a hosted feature component picks up v3 values with no edits of its own. */
+
+.term {
+  --bg: #0B0D10; --ws: #0B0D10; --chrome: #111418; --panel: #121519; --panel-2: #171B21; --raise: #1E232B; --knob: #272D37;
+  --hover: rgba(255,255,255,.045); --hover-2: rgba(255,255,255,.075);
+  --line: rgba(255,255,255,.07); --line-2: rgba(255,255,255,.11); --line-3: rgba(255,255,255,.2); --line-soft: rgba(255,255,255,.045);
+  --fg: #E7EAF0; --fg-2: #A8AFBB; --muted: #7A8290;
+  --accent: #6E8BFF; --accent-strong: #4F6BEA; --on-accent: #FFFFFF; --accent-bg: rgba(110,139,255,.14); --accent-line: rgba(110,139,255,.5);
+  --link: #93A8FF; --link-bg: rgba(110,139,255,.14);
+  --amber: #F2B544; --amber-bg: rgba(242,181,68,.13); --warn: #E9B949; --warn-bg: rgba(233,185,73,.12);
+  --up: #3FCF8E; --down: #F2706A; --up-bg: rgba(63,207,142,.12); --down-bg: rgba(242,112,106,.13);
+  --g-red: #F2706A; --g-amber: #F2B544; --g-green: #3FCF8E; --g-blue: #4FB3F6; --g-none: #7A8290;
+  --shadow: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px -10px rgba(0,0,0,.6);
+  --shadow-lg: 0 2px 6px rgba(0,0,0,.35), 0 24px 56px -16px rgba(0,0,0,.75);
+  --hi: inset 0 1px 0 rgba(255,255,255,.04);
+  --glass: rgba(18,21,25,.78); --dot: rgba(255,255,255,.14); --scrim: rgba(5,7,10,.55);
+  --font-ui: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --font-data: var(--font-mono);
+  --r: 10px; --ease: cubic-bezier(.2,.8,.2,1);
+  --fs: 13px;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] .term {
+  --bg: #F3F4F7; --ws: #F3F4F7; --chrome: #FFFFFF; --panel: #FFFFFF; --panel-2: #F7F8FA; --raise: #ECEFF4; --knob: #FFFFFF;
+  --hover: rgba(16,24,40,.04); --hover-2: rgba(16,24,40,.07);
+  --line: rgba(16,24,40,.08); --line-2: rgba(16,24,40,.13); --line-3: rgba(16,24,40,.24); --line-soft: rgba(16,24,40,.06);
+  --fg: #0E1420; --fg-2: #3F4857; --muted: #646D7C;
+  --accent: #4A5FE0; --accent-strong: #4A5FE0; --on-accent: #FFFFFF; --accent-bg: rgba(74,95,224,.1); --accent-line: rgba(74,95,224,.45);
+  --link: #3B51D4; --link-bg: rgba(74,95,224,.09);
+  --amber: #A35F00; --amber-bg: rgba(222,150,20,.13); --warn: #8A5A00; --warn-bg: rgba(222,165,30,.14);
+  --up: #0E7A4C; --down: #C0362D; --up-bg: rgba(16,150,90,.1); --down-bg: rgba(210,60,50,.09);
+  --g-red: #D9453B; --g-amber: #C98600; --g-green: #16915A; --g-blue: #1D86D2; --g-none: #7A8494;
+  --shadow: 0 1px 2px rgba(16,24,40,.06), 0 6px 20px -8px rgba(16,24,40,.14);
+  --shadow-lg: 0 2px 6px rgba(16,24,40,.06), 0 24px 48px -16px rgba(16,24,40,.24);
+  --hi: inset 0 1px 0 rgba(255,255,255,.6);
+  --glass: rgba(255,255,255,.76); --dot: rgba(16,24,40,.16); --scrim: rgba(236,239,244,.6);
+  color-scheme: light;
+}
+
+/* Density S/M/L sets the data text size, as in the prototype (12/13/14 px). */
+.term[data-term-density="s"] { --fs: 12px; }
+.term[data-term-density="m"] { --fs: 13px; }
+.term[data-term-density="l"] { --fs: 14px; }
+
+/* Classic names re-pointed at v3 values. Names the two palettes share
+   (--bg, --hover, --muted, --accent, --up, --down, --amber, --shadow) are set
+   by the blocks above; tokens that derive from another token are declared
+   again here so they resolve against the terminal's values, not :root's. */
+.term {
+  --page-bg: var(--ws);
+  --side-bg: var(--chrome);
+  --raised: var(--panel-2);
+  --input-bg: var(--panel-2);
+  --card: var(--hover);
+  --panel-soft: var(--line-soft);
+  --border: var(--line-2);
+  --border-soft: var(--line);
+  --grid: var(--line);
+  --text: var(--fg);
+  --strong: var(--fg);
+  --faint: var(--muted);
+  --accent-dim: var(--accent-bg);
+  --chip-bg: var(--accent-bg);
+  --chip-bg-hover: color-mix(in srgb, var(--accent) 22%, transparent);
+  --chip-border: var(--accent-line);
+  --mark: color-mix(in srgb, var(--accent) 26%, transparent);
+  --user-bg: var(--accent-bg);
+  --user-border: var(--accent-line);
+  --amber-dim: var(--amber-bg);
+  --text-muted: var(--muted);
+  --mono: var(--font-mono);
+  --radius: 7px;
+}
