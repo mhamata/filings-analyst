@@ -1,0 +1,22 @@
+[package]
+name = "fa-search"
+version = "0.1.0"
+description = "Shadow lexical search over filing chunks: a tantivy index with a port of Postgres' 'english' text search (parser, stop words, Snowball stemmer, websearch_to_tsquery, ts_rank_cd) and the app's AND-then-OR top-up"
+edition.workspace = true
+# tantivy 0.26 needs Rust 1.86; CI pins 1.99.
+rust-version = "1.86"
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "fa-search"
+path = "src/main.rs"
+
+# I/O is allowed here: this crate owns its index files. It never talks to
+# Postgres; the index input is a JSONL export of `chunks`
+# (scripts/capture_search_golden.py export).
+[dependencies]
+tantivy = { version = "0.26", default-features = false, features = ["mmap", "lz4-compression"] }
+rust-stemmers = "1.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
