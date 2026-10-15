@@ -1,0 +1,43 @@
+// Every terminal shortcut (D6), listed once so the help sheet cannot drift
+// from the key handler's vocabulary. Classic workspace hotkeys are not bound
+// inside the terminal.
+
+export interface Shortcut { keys: readonly string[]; action: string }
+
+export const SHORTCUTS: readonly Shortcut[] = [
+  { keys: ["`", "/", "Ctrl/⌘ K"], action: "Focus the command line" },
+  { keys: ["↑", "↓"], action: "Move in suggestions, or step through command history when the list is closed" },
+  { keys: ["Tab"], action: "Complete the highlighted suggestion" },
+  { keys: ["Enter"], action: "Run the command (completes the top suggestion only when the typed word is not valid)" },
+  { keys: ["Esc"], action: "Close the list or message, then leave the command line" },
+  { keys: ["Alt 1–5"], action: "Switch page: Prep, Live print, Post-mortem, Company, Market" },
+  { keys: ["F6", "Shift F6"], action: "Next or previous window" },
+  { keys: ["Shift ←↑→↓"], action: "Move the focused window one cell" },
+  { keys: ["Ctrl/⌘ Shift ←↑→↓"], action: "Resize the focused window one cell (minimum 4 × 3)" },
+  { keys: ["Ctrl M"], action: "Maximize or restore the focused window (or double-click its title)" },
+  { keys: ["Ctrl/⌘ Z"], action: "Undo the last layout change or close" },
+  { keys: ["Esc Esc"], action: "Close the focused window" },
+  { keys: ["Ctrl/⌘ J"], action: "Ask AI about the focused window (arrives with the AI dock)" },
+  { keys: ["?"], action: "Show this help" },
+];
+
+export const SYNTAX: readonly { example: string; meaning: string }[] = [
+  { example: "AAPL", meaning: "Load the issuer into the focused window's link group" },
+  { example: "AAPL DES", meaning: "Load the issuer, then open or focus DES" },
+  { example: "AAPL FA Q ADJ", meaning: "FA quarterly with the adjusted basis requested" },
+  { example: "FA TTM CASH", meaning: "Trailing twelve months cash flow for the focused group" },
+  { example: "G 1Y", meaning: "Price chart, one-year range" },
+  { example: "$CF", meaning: "$ forces a ticker when it is also a function code (CF Industries, not Filings)" },
+  { example: "PREP · LIVE · POST · COMPANY · MARKET", meaning: "Switch page" },
+  { example: "TILE · UNDO · HELP", meaning: "Layout and help" },
+];
+
+export const RULES: readonly string[] = [
+  "Only the first word can name an issuer. An unknown word refuses the whole command and nothing changes.",
+  "A single word that is both a function code and a ticker means the function; type $ before it for the issuer.",
+  "One window per function per link group; opening it again focuses the existing window. Filings (CF) is one per page.",
+  "Undo covers open, close, split, move, resize, swap, tile and keyboard moves. Link, pin and page changes are not undoable.",
+  "Windows never overlap. Drop a window on another window's title bar to swap them.",
+  "A pinned window keeps its issuer when its group changes. Commands typed while a pinned window is focused use the Red group.",
+  "The layout is saved in this browser only.",
+];

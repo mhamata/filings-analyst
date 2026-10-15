@@ -162,6 +162,8 @@ export default function App() {
         </div>
         <SymbolSearch />
         <div className="cmd-right">
+          {/* The v3 terminal (D1) sits beside the classic workspace until it reaches parity. */}
+          <a className="open-terminal" href="/terminal" title="Open the v3 terminal workspace">Open terminal</a>
           {modePill}
           <button type="button" className="keychip" title="OpenAI key (bring your own key)" aria-expanded={settingsOpen} onClick={toggleSettings}>{keyChip}</button>
           {/* These duplicate appearance shortcuts yield room to phone search;

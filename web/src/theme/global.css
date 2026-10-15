@@ -50,6 +50,8 @@ a { color: var(--accent); }
 .brand-wordmark { display: inline-flex; align-items: center; gap: 8px; }
 .brand .dot { color: var(--accent); margin: 0 2px; }
 .cmd-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.open-terminal { font-size: 12px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.open-terminal:hover { color: var(--accent); text-decoration: underline; }
 .iconbtn { width: 30px; height: 30px; padding: 0; display: inline-grid; place-items: center; border-radius: 7px; }
 .pill { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
 .pill.demo { color: var(--form-10k); border-color: color-mix(in srgb, var(--form-10k) 40%, transparent); background: color-mix(in srgb, var(--form-10k) 10%, transparent); }
@@ -204,7 +206,7 @@ a { color: var(--accent); }
   .app { --header-height: 56px; }
   .cmdbar { position: relative; gap: 6px; padding: 0 8px; }
   .cmdbar .brand { flex: none; }
-  .brand-wordmark, .cmd-right .header-appearance { display: none; }
+  .brand-wordmark, .cmd-right .header-appearance, .cmd-right .open-terminal { display: none; }
   .cmd-right { flex: none; gap: 4px; margin-left: 0; }
   .cmd-right .iconbtn { width: 44px; height: 44px; flex: none; }
   /* Anchor the menu to the full header. The input decorations are omitted
