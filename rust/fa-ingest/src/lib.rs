@@ -13,10 +13,15 @@
 
 pub mod canon;
 pub mod error;
+pub mod exhibit;
 pub mod facts;
+pub mod isodate;
 pub mod pychar;
 pub mod pyfloat;
 pub mod pyjson;
+pub mod submissions;
 
 pub use error::Error;
+pub use exhibit::pick_press_release;
 pub use facts::{flatten_companyfacts, FactRow};
+pub use submissions::{submission_page_names, submissions_to_filings, FilingRecord, INGEST_FORMS};

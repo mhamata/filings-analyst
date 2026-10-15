@@ -46,6 +46,10 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
+pub(crate) fn key_error(key: &str) -> Error {
+    Error::py("KeyError", format!("'{key}'"))
+}
+
 pub(crate) fn attribute_error(type_name: &str, attribute: &str) -> Error {
     Error::py("AttributeError", format!("'{type_name}' object has no attribute '{attribute}'"))
 }
