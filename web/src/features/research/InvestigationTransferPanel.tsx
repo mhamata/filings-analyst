@@ -15,6 +15,9 @@ import {
   backupRecordMaps, createInvestigationBackup, downloadInvestigationBackup, parseInvestigationBackup, sameInvestigationJson, INVESTIGATION_BACKUP_LIMIT,
   type InvestigationBackup, type InvestigationBackupRecord, type InvestigationRestorePreview, type InvestigationRestoreResult,
 } from "./investigationTransfer";
+import { fetchInvestigationEnvelope, listAllRecords, workErrorText } from "../../api/work";
+import { AccountPanel } from "../account/AccountPanel";
+import { accountReady, useOwnerStore } from "../account/ownerStore";
 import "./investigation-transfer.css";
 
 const PAGE_SIZE = 20;
@@ -176,7 +179,8 @@ function RestorePanel() {
   const [receipts, setReceipts] = useState<EconomicSourceRestoreReceiptSummary[] | null>(null);
   const [result, setResult] = useState<InvestigationRestoreResult | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"file" | "preview" | "restore" | "receipts" | "resume" | null>(null);
+  const [busy, setBusy] = useState<"file" | "account" | "preview" | "restore" | "receipts" | "resume" | null>(null);
+  const linked = accountReady(useOwnerStore((owner) => owner.status));
   const [fileName, setFileName] = useState("");
   const readSequence = useRef(0);
   useEffect(() => () => { readSequence.current += 1; }, []);
@@ -216,6 +220,27 @@ function RestorePanel() {
       setBackup(parsed); setBundle(portable); setUploadedAssets(assets); setSelected([...new Set(parsed.records.map((item) => item.record.investigationId))]);
     } catch (error) {
       if (sequence === readSequence.current) setNotice(error instanceof Error ? error.message : "This file could not be read. Existing research remains unchanged.");
+    } finally { if (sequence === readSequence.current) setBusy(null); }
+  }
+  /** D7.6 restore from account: the server's version-1 envelope goes through
+   * the same strict parser and the same reviewed preview as a backup file. */
+  async function readAccount() {
+    const sequence = ++readSequence.current;
+    setBackup(null); setBundle(null); setUploadedAssets([]); setSelected([]); setPreview(null); setPlan(null); setResult(null); setNotice(null);
+    setReceiptSelection(false); setFileName(""); setBusy("account");
+    try {
+      const metas = await listAllRecords({ kind: "investigation_version" });
+      const ids = [...new Set(metas.map((meta) => meta.lineage_id).filter((id): id is string => Boolean(id)))];
+      if (sequence !== readSequence.current) return;
+      if (!ids.length) { setNotice("Your research account has no saved investigation updates yet."); return; }
+      if (ids.length > 50) throw new Error("Your account holds more than 50 investigations. Restore from a backup file, or contact support for a larger restore.");
+      const text = await fetchInvestigationEnvelope(ids);
+      if (sequence !== readSequence.current) return;
+      if (new TextEncoder().encode(text).byteLength > INVESTIGATION_BACKUP_LIMIT) throw new Error("The account copy exceeds the 25 MB recovery limit. Existing research remains unchanged.");
+      const parsed = parseInvestigationBackup(text);
+      setBackup(parsed); setFileName("Research account copy"); setSelected([...new Set(parsed.records.map((item) => item.record.investigationId))]);
+    } catch (error) {
+      if (sequence === readSequence.current) setNotice(error instanceof Error && !("status" in error) ? error.message : `The account copy could not be read. ${workErrorText(error, "Existing research remains unchanged.")}`);
     } finally { if (sequence === readSequence.current) setBusy(null); }
   }
   function chooseRestore(id: string, checked: boolean) {
@@ -288,8 +313,10 @@ function RestorePanel() {
   return <section aria-label="Restore investigations from a file"><h3>Restore investigations</h3>
     <p>Choose a JSON backup or an earlier single-record Markdown export, up to 25 MB. Files are read locally. A backup with originals verifies file hashes and source relationships before preview; this does not verify publisher authenticity, authorship, factual accuracy or current freshness.</p>
     <label>Investigation recovery file<input type="file" disabled={Boolean(busy)} accept=".json,.md,.markdown,application/json,text/markdown,text/plain" onChange={(event) => { void readFile(event.target.files?.[0]); event.target.value = ""; }} /></label>
+    {linked && <div className="investigation-account-restore"><button type="button" disabled={Boolean(busy)} onClick={() => void readAccount()}>Restore from research account</button>
+      <p>Reads every saved update in your linked research account into the same review below. Nothing is restored until you review and confirm it.</p></div>}
     {fileName && <p>Selected file: {fileName}</p>}
-    {busy && <p role="status">{({ file: "Reading and verifying the recovery file locally…", preview: "Preparing the exact selected recovery review…",
+    {busy && <p role="status">{({ file: "Reading and verifying the recovery file locally…", account: "Reading your research account copy…", preview: "Preparing the exact selected recovery review…",
       restore: "Recovering the reviewed original files and research, then checking both copies…", receipts: "Reading saved recovery records locally…", resume: "Reviewing the saved recovery and its exact retained files…" })[busy]}</p>}
     {notice && <p role="status">{notice}</p>}
     <div className="investigation-recovery-receipts">
@@ -337,6 +364,6 @@ export function InvestigationTransfer() {
   return <details className="investigation-transfer"><summary>Back up or restore investigations</summary>
     <p>Personal investigations only: questions, drafts, saved updates and their embedded sources. This does not transfer separate company notes, saved-research libraries, alerts, account access or synchronization.</p>
     <p>The backup contains private research text and copied source snapshots. A successful download lets you keep a portable local copy.</p>
-    <BackupPanel /><RestorePanel />
+    <AccountPanel /><BackupPanel /><RestorePanel />
   </details>;
 }

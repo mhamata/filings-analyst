@@ -3,6 +3,9 @@ import { openStandaloneEvidence } from "../evidence/open";
 import { answerText, referenceText, savedAnswerEvidence, type SavedAnswer } from "./answerSnapshot";
 import { SavedReport } from "./SavedReport";
 import { earningsCitationResolver } from "../financials/earningsMeaning";
+import { ANSWER_EXPORTS } from "../account/ExportButtons";
+import { AccountCopyStatus } from "./AccountCopyStatus";
+import { answerRecordInput } from "./accountSync";
 
 export function SavedAnswerCard({ answer, unsaved, unconfirmed, remove }: {
   answer: SavedAnswer; unsaved: boolean; unconfirmed: boolean; remove: () => void;
@@ -38,5 +41,7 @@ export function SavedAnswerCard({ answer, unsaved, unconfirmed, remove }: {
     </details>
     <div className="document-controls"><button type="button" onClick={() => void copy()}>Copy saved answer with citations</button><button type="button" onClick={remove} aria-label={`Remove saved answer ${answer.question || answer.answerId}`}>Remove saved answer</button></div>
     {notice && <p role="status">{notice}</p>}
+    {!unsaved && !unconfirmed && <AccountCopyStatus recordId={answer.id} build={() => answerRecordInput(answer.id)} localLabel="Answer saved on this device"
+      exports={ANSWER_EXPORTS} exportLabel={`Exports from the account copy of ${answer.question || "this answer"}`} />}
   </article>;
 }

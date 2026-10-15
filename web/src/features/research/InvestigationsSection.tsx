@@ -7,6 +7,9 @@ import { investigationSourceLabel, investigationViews, type InvestigationDraft, 
 import { useInvestigationNavigation } from "./investigationNavigation";
 import { useInvestigationStore } from "./investigationStore";
 import { CalendarPreparationSection } from "./CalendarPreparationSection";
+import { AccountCopyStatus } from "./AccountCopyStatus";
+import { investigationRecordInput, mirrorInvestigationVersion } from "./accountSync";
+import { MEMO_EXPORTS } from "../account/ExportButtons";
 import "./investigations.css";
 
 const sameIds = (left: string[], right: string[]) => [...left].sort().join("\n") === [...right].sort().join("\n");
@@ -107,6 +110,9 @@ export function InvestigationsSection({ ticker }: { ticker: string }) {
     if (result.status === "saved" && result.versionId) {
       select({ investigationId: draft.investigationId, versionId: result.versionId });
       setNotice("Update saved in this browser. Your working draft remains available in the history.");
+      // D7.6: mirror only after the local save and readback succeeded. The
+      // account copy never blocks or alters the local result shown above.
+      void mirrorInvestigationVersion(result.versionId);
     } else setNotice(result.message || "The update has not been confirmed as saved. Your working draft remains available.");
   }
   function exportRecord(record: InvestigationDraft | InvestigationVersion) {
@@ -155,6 +161,8 @@ export function InvestigationsSection({ ticker }: { ticker: string }) {
       {draft && !inspectDraft && !draftReady && <p>Reopening this working draft…</p>}
       {version && <InvestigationVersionView version={version} persistence={state.persistence[version.id] ?? "unconfirmed"} onExport={() => exportRecord(version)}
         onRevise={() => { const id = state.reviseVersion(version.id); if (id) selectDraft(id); else setNotice("A new draft could not be created from this update. Review its save status and the storage messages."); }} />}
+      {version && state.persistence[version.id] === "saved" && <AccountCopyStatus key={version.id} recordId={version.id}
+        build={() => investigationRecordInput(version.id)} exports={MEMO_EXPORTS} exportLabel="Exports from the account copy of this update" />}
       {!draft && !version && <p>Choose a working draft or a saved update above to inspect it.</p>}
     </>}
   </section>;
