@@ -97,6 +97,16 @@ From the [ingest inventory](../rust/INGEST-INVENTORY.md) §8. Readings taken (sa
 - **Related compliance check (needs counsel or you).** Today's delayed quotes come from the unofficial Yahoo (`yfinance`) source. Whether they may be shown to paying clients was not researched and is unverified. A licensed price feed (D2) removes the question.
 - **Meanwhile.** Windows that depend on these feeds render an explicit "not available" state; nothing is estimated or substituted.
 
+### G4. Retry the rate-limited ingestion failures and refresh stale XBRL facts (phase 4, goal item 3) — Session 2, 2026-10-15
+
+- **Why.** The [coverage matrix](../coverage/COVERAGE-MATRIX-2026-10-15.md) ([report](../coverage/S4.3-REPORT.md)) finds 1,857 primary 10-K/10-Q documents across 176 companies never indexed: 1,789 failed on `RateLimitError` and 64 on `APIConnectionError`. HD, HPE, JNJ, JPM, LOW and XOM have none indexed in the window. It also finds 2,832 missing 8-K Item 2.02 release cells across 282 companies (1,293 `RateLimitError`; 1,470 have no EX-99 exhibit, which is not retryable). For 65 companies the stored XBRL facts predate their latest 10-Q.
+- **Exact request.** In production:
+  - Re-run ingestion for the 1,789 + 64 primary documents and the 1,293 releases that failed transiently, with a lower request rate.
+  - Refresh companyfacts for the 65 stale companies.
+- **Spend.** Embeddings use `text-embedding-3-small` at $0.02 per million input tokens (configured). Rough estimate: about 150M tokens, about **$3** (assuming ~200 chunks of ~400 tokens per primary document and ~20 per release). Re-check with a dry-run token count before running.
+- **Storage.** This also writes roughly 400k–600k new `chunks` rows to the production Supabase database (now ~1.83M), which is on the Micro plan. Check plan storage headroom first, because an upgrade would be new paid spend.
+- **Prepared meanwhile.** Nothing runs without approval. The failure lists are in the matrix JSON. SEC fetches are free and the cache already holds every failed body, so a re-run mostly costs embeddings and writes.
+
 ## Human or external items
 
 - **Timed manual baselines** (phase 0, goal items 13/14): need a person with a timer following [the protocol](../baseline/MANUAL-BASELINE-PROTOCOL-v1.md). An agent must not supply these numbers.
