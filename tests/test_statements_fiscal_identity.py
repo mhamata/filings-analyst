@@ -70,14 +70,31 @@ def test_annual_identity_does_not_create_a_quarter_without_a_valid_duration_part
     assert [(p["kind"], p["label"]) for p in table["periods"]] == [("annual", "FY2025")]
 
 
-def test_annual_balances_follow_verified_historical_ends_across_a_calendar_change():
-    ends = ["2025-09-30", "2026-12-31"]
+def test_annual_balances_follow_verified_historical_ends_not_the_year_end_month():
+    # The ends close December years although year_end_month says September:
+    # only the proven annual identities promote an instant to the annual spine.
+    ends = ["2025-12-31", "2026-12-31"]
     identities = fiscal_identity.resolve_identities([source_identity(ends[0], 2025, 4),
                                                     source_identity(ends[1], 2026, 4)])
     table = statements.build_from_rows([row(end, 100, concept="Assets") for end in ends],
                                        "balance", year_end_month=9, fiscal_identities=identities)
     assert [(p["end"], p["label"], p["start"]) for p in table["periods"] if p["kind"] == "annual"] == [
-        ("2025-09-30", "FY2025", None), ("2026-12-31", "FY2026", None)]
+        ("2025-12-31", "FY2025", None), ("2026-12-31", "FY2026", None)]
+
+
+def test_a_calendar_change_seen_only_through_two_names_promotes_no_annual_balance():
+    # Until 2026-10-15 (S4.7) the pair below was the calendar-change case of the
+    # test above and both ends became FY columns. FY2025 (2025-09-30) -> FY2026
+    # (2026-12-31) advances one year over five quarters; two names cannot show
+    # which one is wrong, so the sequence rule withholds both
+    # (fiscal_identity._sequence_conflicts) and the balances keep exact dates.
+    ends = ["2025-09-30", "2026-12-31"]
+    identities = fiscal_identity.resolve_identities([source_identity(ends[0], 2025, 4),
+                                                    source_identity(ends[1], 2026, 4)])
+    table = statements.build_from_rows([row(end, 100, concept="Assets") for end in ends],
+                                       "balance", year_end_month=9, fiscal_identities=identities)
+    assert [(p["kind"], p["label"]) for p in table["periods"]] == [
+        ("quarter", "Quarter ended 2025-09-30"), ("quarter", "Quarter ended 2026-12-31")]
 
 
 def test_unverified_instants_are_not_promoted_to_an_annual_spine_by_month_geometry():

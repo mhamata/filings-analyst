@@ -7,7 +7,8 @@ For every company in the local corpus ``companies`` table:
   the ``corpus_tables`` loader the golden and shadow scripts use) with its
   label and fiscal-identity status: proven, or withheld with the exact rule
   from ``fa.fiscal_identity.explain_identities`` (invalid, ambiguous,
-  repeated_name, row_cap) or, when no own-period row binds the end, why not;
+  repeated_name, out_of_sequence, row_cap) or, when no own-period row binds
+  the end, why not;
 * every trailing-four-quarter (TTM) derived fact ``fa.analytics.analyze``
   returns (review off), with its four constituent quarters, checked for
   (a) four consecutive fiscal quarters, (b) no missing or duplicated quarter,
@@ -144,7 +145,8 @@ def identity_status(kind: str, end: str, explanation: dict, sec_report: dict | N
 
     ``proven``: the explanation proves the end (an annual column needs an
     annual identity). Otherwise ``withheld`` with the explain rule (invalid,
-    ambiguous, repeated_name, row_cap), ``quarter_identity_for_annual_period``,
+    ambiguous, repeated_name, out_of_sequence, row_cap),
+    ``quarter_identity_for_annual_period``,
     or, when no own-period row binds the end, one of
     ``no_sec_report_at_end`` (SEC lists no 10-K/10-Q reporting this end),
     ``own_period_filing_not_registered`` (SEC lists it; the corpus `filings`
@@ -506,7 +508,9 @@ def render_markdown(payload: dict, json_name: str) -> str:
         "",
         "Rules: `invalid` (a bound own-period row fails a form or fiscal-focus check), `ambiguous` (own-period "
         "rows disagree on the name), `repeated_name` (the same name is proven at two different ends; both are "
-        "withheld), `row_cap` (identity rows over the cap), `quarter_identity_for_annual_period` (an annual "
+        "withheld), `out_of_sequence` (the name contradicts the naming sequence a strict majority of the "
+        "company's other proven names share, or no majority exists), `row_cap` (identity rows over the cap), "
+        "`quarter_identity_for_annual_period` (an annual "
         "column whose end is proven only as a quarter), and `no_own_period_row` with why: "
         "`no_sec_report_at_end` (SEC lists no 10-K/10-Q reporting that end: a comparative-only end), "
         "`own_period_filing_not_registered` (listed at SEC, not in `filings`), "
@@ -535,7 +539,7 @@ def render_markdown(payload: dict, json_name: str) -> str:
                     for b in summary["proven_out_of_sequence"]]]
     else:
         lines.append("None.")
-    lines += ["", "### Withheld names, per company (ambiguous, invalid, repeated, quarter-for-annual)", ""]
+    lines += ["", "### Withheld names, per company (ambiguous, invalid, repeated, out of sequence, quarter-for-annual)", ""]
     for company in payload["companies"]:
         items = []
         for period in company["periods"]:
@@ -548,6 +552,16 @@ def render_markdown(payload: dict, json_name: str) -> str:
                 tag = f"FY{name['fiscal_year']}" if name["period_kind"] == "annual" else \
                     f"Q{name['fiscal_quarter']} {name['fiscal_year']}"
                 extra = f" ({tag} also at {', '.join(e for e in status['ends'] if e != period['end'])})"
+            elif status["rule"] == "out_of_sequence":
+                name, implied = status["name"], status.get("sequence_name")
+                tag = f"FY{name['fiscal_year']}" if name["period_kind"] == "annual" else \
+                    f"Q{name['fiscal_quarter']} {name['fiscal_year']}"
+                where = ((f"FY{implied['fiscal_year']}" if name["period_kind"] == "annual"
+                          else f"Q{implied['fiscal_quarter']} {implied['fiscal_year']}")
+                         if implied else "no majority")
+                extra = (f" (filed as {tag}; {status['agreeing_ends']} of {status['proven_ends']} proven "
+                         f"names place it at {where})" if implied else
+                         f" (filed as {tag}; no majority among {status['proven_ends']} proven names)")
             elif status["rule"] == "invalid":
                 extra = " (" + ", ".join(sorted({row["rule"] for row in status["rows"]})) + ")"
             elif status["rule"] == "ambiguous":

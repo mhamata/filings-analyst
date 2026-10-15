@@ -73,10 +73,16 @@ def test_duplicate_fiscal_names_at_distinct_exact_ends_are_both_withheld():
     assert fiscal_identity.resolve_identities(rows) == {}
 
 
-def test_a_fiscal_calendar_change_preserves_each_independently_proven_annual_end():
+def test_a_fiscal_calendar_change_seen_only_through_two_names_withholds_both():
+    # Until 2026-10-15 (S4.7) this test required both names to stay proven.
+    # The sequence rule now withholds a name that contradicts the issuer's
+    # other names: FY2025 -> FY2026 advances one year across five quarters, and
+    # two names cannot show which one (or whether a calendar change) explains
+    # it, so both show exact-date labels. A change with more history keeps the
+    # majority calendar's names (tests/test_fiscal_identity_sequence.py).
     rows = [anchor("2025-09-30", year=2025, focus="FY", form="10-K"),
             anchor("2026-12-31", year=2026, focus="FY", form="10-K", accession="second")]
-    assert list(fiscal_identity.resolve_identities(rows)) == ["2025-09-30", "2026-12-31"]
+    assert fiscal_identity.resolve_identities(rows) == {}
 
 
 def test_an_annual_anchor_can_name_a_separately_qualified_fourth_quarter():

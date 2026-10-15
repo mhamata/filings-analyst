@@ -151,7 +151,8 @@ pub fn resolve_identities_capped(rows: &[PyDict], max_rows: usize) -> PyResult<I
         );
     }
     // A calendar transition can repeat a fiscal name at different exact ends:
-    // withhold every end that shares a name.
+    // withhold every end that shares a name. (`candidates` keeps each
+    // surviving end's single candidate, whose issuer the sequence test reads.)
     let mut names: IndexMap<(i128, u8, PeriodKind), Vec<String>> = IndexMap::new();
     for (end, identity) in &identities {
         names.entry((identity.fiscal_year, identity.fiscal_quarter, identity.period_kind)).or_default().push(end.clone());
@@ -161,8 +162,64 @@ pub fn resolve_identities_capped(rows: &[PyDict], max_rows: usize) -> PyResult<I
             identities.shift_remove(end);
         }
     }
+    // A name that contradicts the issuer's own naming sequence is withheld.
+    // Only names that survived the rules above vote (`_sequence_conflicts`).
+    let issuers: IndexMap<String, i128> =
+        identities.keys().map(|end| (end.clone(), candidates[end.as_str()][0].0)).collect();
+    for end in sequence_conflicts(&identities, &issuers)? {
+        identities.shift_remove(&end);
+    }
     identities.sort_keys();
     Ok(identities)
+}
+
+/// `_QUARTER_DAYS_NUMERATOR / _QUARTER_DAYS_DENOMINATOR`: a quarter of the
+/// mean 365.25-day year, 1461/16 days.
+const QUARTER_DAYS_NUMERATOR: i128 = 1461;
+const QUARTER_DAYS_DENOMINATOR: i128 = 16;
+
+/// `_quarters_between(earlier, later)`: whole quarters between two ends
+/// (`days / 91.3125`, rounded half up, integer arithmetic).
+fn quarters_between(earlier: Date, later: Date) -> i128 {
+    let days = i128::from(later.days_since(earlier));
+    (2 * QUARTER_DAYS_DENOMINATOR * days + QUARTER_DAYS_NUMERATOR).div_euclid(2 * QUARTER_DAYS_NUMERATOR)
+}
+
+/// The ends `_sequence_conflicts(identities, issuers)` withholds, ascending
+/// within each issuer: per issuer, a name's fiscal position (year × 4 +
+/// quarter − 1) minus the whole quarters since the issuer's earliest proven
+/// end is its offset; when a strict majority shares one offset every other
+/// name is withheld, and without a strict majority every name is.
+pub fn sequence_conflicts(
+    identities: &IndexMap<String, FiscalIdentity>,
+    issuers: &IndexMap<String, i128>,
+) -> PyResult<Vec<String>> {
+    let mut ends: Vec<&String> = identities.keys().collect();
+    ends.sort();
+    let mut by_issuer: IndexMap<i128, Vec<&String>> = IndexMap::new();
+    for end in ends {
+        by_issuer.entry(issuers[end.as_str()]).or_default().push(end);
+    }
+    let mut conflicts = Vec::new();
+    for ends in by_issuer.values() {
+        let first = Date::fromisoformat(ends[0])?;
+        let mut offsets = Vec::with_capacity(ends.len());
+        for end in ends {
+            let identity = &identities[end.as_str()];
+            let position = quarters_between(first, Date::fromisoformat(end)?);
+            offsets.push(identity.fiscal_year * 4 + i128::from(identity.fiscal_quarter) - 1 - position);
+        }
+        let majority = offsets
+            .iter()
+            .copied()
+            .find(|offset| 2 * offsets.iter().filter(|other| *other == offset).count() > offsets.len());
+        for (end, offset) in ends.iter().zip(&offsets) {
+            if majority != Some(*offset) {
+                conflicts.push((*end).clone());
+            }
+        }
+    }
+    Ok(conflicts)
 }
 
 /// `label(kind, end, identities)`: `Q{n} {fy}` / `FY{fy}` when proven, else
@@ -302,15 +359,96 @@ mod tests {
         assert!(resolve_identities(&rows).unwrap().is_empty());
     }
 
-    // tests/test_fiscal_identity.py::test_a_fiscal_calendar_change_preserves_each_independently_proven_annual_end
+    // tests/test_fiscal_identity.py::test_a_fiscal_calendar_change_seen_only_through_two_names_withholds_both
+    // (until 2026-10-15 both names stayed proven; the sequence rule withholds
+    // two names that contradict each other when neither has a majority).
     #[test]
-    fn a_calendar_change_preserves_each_proven_annual_end() {
+    fn a_calendar_change_seen_only_through_two_names_withholds_both() {
         let rows = [
             anchor("2025-09-30", 2025, "FY", "10-K", "0001397187-26-000127", 1397187),
             anchor("2026-12-31", 2026, "FY", "10-K", "second", 1397187),
         ];
-        let keys: Vec<String> = resolve_identities(&rows).unwrap().keys().cloned().collect();
-        assert_eq!(keys, vec!["2025-09-30", "2026-12-31"]);
+        assert!(resolve_identities(&rows).unwrap().is_empty());
+    }
+
+    /// tests/test_fiscal_identity_sequence.py::own
+    fn own(end: &str, year: i64, focus: &str, cik: i64) -> PyDict {
+        let form = if focus == "FY" { "10-K" } else { "10-Q" };
+        anchor(end, year, focus, form, &format!("{cik}-{end}"), cik)
+    }
+
+    fn proven_ends(rows: &[PyDict]) -> Vec<String> {
+        resolve_identities(rows).unwrap().keys().cloned().collect()
+    }
+
+    const STX: [(&str, i64, &str); 13] = [
+        ("2023-06-30", 2023, "FY"), ("2023-09-29", 2024, "Q1"), ("2023-12-29", 2024, "Q2"),
+        ("2024-03-29", 2024, "Q3"), ("2024-06-28", 2024, "FY"), ("2024-09-27", 2025, "Q1"),
+        ("2024-12-27", 2025, "Q2"), ("2025-03-28", 2025, "Q3"), ("2025-06-27", 2027, "FY"),
+        ("2025-10-03", 2026, "Q1"), ("2026-01-02", 2026, "Q2"), ("2026-04-03", 2026, "Q3"),
+        ("2026-07-03", 2026, "FY"),
+    ];
+
+    // tests/test_fiscal_identity_sequence.py::test_a_year_end_named_out_of_the_issuers_sequence_is_withheld
+    // and ::test_withholding_one_name_leaves_every_consistent_neighbour_proven
+    #[test]
+    fn a_name_out_of_the_issuers_sequence_is_withheld_and_its_neighbours_kept() {
+        let rows: Vec<PyDict> = STX.iter().map(|(end, year, focus)| own(end, *year, focus, 1137789)).collect();
+        let identities = resolve_identities(&rows).unwrap();
+        assert_eq!(identities.len(), 12);
+        assert!(!identities.contains_key("2025-06-27"));
+        assert_eq!(label("annual", &PyValue::from("2025-06-27"), &identities).unwrap(), "Year ended 2025-06-27");
+        assert_eq!(label("quarter", &PyValue::from("2025-10-03"), &identities).unwrap(), "Q1 2026");
+    }
+
+    // tests/test_fiscal_identity_sequence.py::test_a_consistent_sequence_keeps_every_name (Kroger)
+    #[test]
+    fn a_consistent_16_and_12_week_sequence_keeps_every_name() {
+        let rows: Vec<PyDict> = [
+            ("2023-01-28", 2022, "FY"), ("2023-05-20", 2023, "Q1"), ("2023-08-12", 2023, "Q2"),
+            ("2023-11-04", 2023, "Q3"), ("2024-02-03", 2023, "FY"), ("2024-05-25", 2024, "Q1"),
+            ("2024-08-17", 2024, "Q2"), ("2024-11-09", 2024, "Q3"),
+        ]
+        .iter()
+        .map(|(end, year, focus)| own(end, *year, focus, 56873))
+        .collect();
+        assert_eq!(proven_ends(&rows).len(), 8);
+    }
+
+    // tests/test_fiscal_identity_sequence.py::test_a_fiscal_calendar_change_never_leaves_a_wrong_name_proven
+    #[test]
+    fn a_calendar_change_keeps_the_majority_calendar_and_withholds_the_rest() {
+        let rows: Vec<PyDict> = [
+            ("2024-07-31", 2024, "FY"), ("2024-10-31", 2025, "Q1"), ("2025-01-31", 2025, "Q2"),
+            ("2025-04-30", 2025, "Q3"), ("2025-07-31", 2025, "FY"), ("2025-10-31", 2026, "Q1"),
+            ("2026-03-31", 2026, "Q1"), ("2026-06-30", 2026, "Q2"),
+        ]
+        .iter()
+        .map(|(end, year, focus)| own(end, *year, focus, 2011641))
+        .collect();
+        assert_eq!(proven_ends(&rows), vec!["2024-07-31", "2024-10-31", "2025-01-31", "2025-04-30", "2025-07-31"]);
+    }
+
+    // tests/test_fiscal_identity_sequence.py::test_an_even_split_withholds_every_name_of_that_issuer
+    // and ::test_each_issuer_is_judged_against_its_own_names_only
+    #[test]
+    fn an_even_split_withholds_every_name_but_only_of_that_issuer() {
+        let split = [own("2024-03-31", 2024, "Q1", 9), own("2024-06-30", 2024, "Q2", 9),
+                     own("2024-09-30", 2023, "Q3", 9), own("2024-12-31", 2023, "FY", 9)];
+        assert!(proven_ends(&split).is_empty());
+        let mut mixed = split.to_vec();
+        mixed.extend([own("2025-01-26", 2025, "FY", 1045810), own("2025-04-27", 2026, "Q1", 1045810)]);
+        assert_eq!(proven_ends(&mixed), vec!["2025-01-26", "2025-04-27"]);
+    }
+
+    #[test]
+    fn quarters_between_rounds_elapsed_days_half_up() {
+        let day = |text: &str| Date::fromisoformat(text).unwrap();
+        assert_eq!(quarters_between(day("2025-01-01"), day("2025-01-01")), 0);
+        // 45 days is under half a quarter (45.66), 46 is over.
+        assert_eq!(quarters_between(day("2025-01-01"), day("2025-02-15")), 0);
+        assert_eq!(quarters_between(day("2025-01-01"), day("2025-02-16")), 1);
+        assert_eq!(quarters_between(day("2023-01-28"), day("2024-02-03")), 4);
     }
 
     // tests/test_fiscal_identity.py::test_an_annual_anchor_can_name_a_separately_qualified_fourth_quarter

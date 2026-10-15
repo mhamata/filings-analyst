@@ -4,10 +4,16 @@ Companyfacts ``fy``/``fp`` describe the filing, including its comparative facts.
 They identify a fact's period only when that fact ends on the same accession's
 report date. No year-end-month inference or historical extrapolation belongs
 here; ``fa.fiscal`` retains that separate calendar geometry for fixture use.
+
+A filing's own ``fy``/``fp`` can still be wrong (STX's 10-K for the year ended
+2025-06-27 says fiscal 2027). Such a name is caught only against the issuer's
+other proven names: it is withheld when it disagrees with the sequence that a
+strict majority of them share (``out_of_sequence``). The test uses the names
+and exact ends alone; it never supplies a replacement name.
 """
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 from typing import Iterable, Mapping
 
@@ -15,6 +21,11 @@ MAX_IDENTITY_ROWS = 2_000
 BASIS = "sec_own_period_focus"
 _FORMS = {"10-K": "annual", "10-K/A": "annual",
           "10-Q": "quarter", "10-Q/A": "quarter"}
+# A quarter of the mean 365.25-day year is 1461/16 days. Elapsed days are
+# rounded to whole quarters with integer arithmetic (half up), so Python and
+# the Rust port agree exactly. 52/53-week and 12/16-week calendars stay within
+# about 25 days of a multiple of this, far from the 45.7-day rounding edge.
+_QUARTER_DAYS_NUMERATOR, _QUARTER_DAYS_DENOMINATOR = 1461, 16
 
 
 def _date(value: object) -> date | None:
@@ -139,7 +150,68 @@ class _Scan:
                                      "name": {"fiscal_year": year, "fiscal_quarter": quarter,
                                               "period_kind": kind},
                                      "ends": sorted(ends), "accessions": identity["accessions"]}
+
+        # A name that contradicts the issuer's own naming sequence is withheld.
+        # Only names that survived the rules above count as evidence: a
+        # withheld name is unproven and cannot vouch for or against another.
+        issuers = {end: next(iter(self.candidates[end]))[0] for end in identities}
+        for end, detail in _sequence_conflicts(identities, issuers).items():
+            identity = identities.pop(end)
+            withheld[end] = {"rule": "out_of_sequence",
+                             "name": {"fiscal_year": identity["fiscal_year"],
+                                      "fiscal_quarter": identity["fiscal_quarter"],
+                                      "period_kind": identity["period_kind"]},
+                             **detail, "accessions": identity["accessions"]}
         return dict(sorted(identities.items())), dict(sorted(withheld.items()))
+
+
+def _quarters_between(earlier: str, later: str) -> int:
+    """Whole quarters from one exact end to a later one (days / 91.3125,
+    rounded half up)."""
+    days = (date.fromisoformat(later) - date.fromisoformat(earlier)).days
+    return ((2 * _QUARTER_DAYS_DENOMINATOR * days + _QUARTER_DAYS_NUMERATOR)
+            // (2 * _QUARTER_DAYS_NUMERATOR))
+
+
+def _sequence_conflicts(identities: Mapping[str, dict], issuers: Mapping[str, int]) -> dict[str, dict]:
+    """Proven names that contradict their issuer's naming sequence, with why.
+
+    Per issuer, each name's position in fiscal quarters (year × 4 + quarter,
+    a fiscal year counting as its fourth quarter) minus the whole quarters
+    elapsed since the issuer's earliest proven end is its sequence offset.
+    Names that follow one consistent calendar share one offset. When a strict
+    majority of the issuer's proven names share an offset, every name with a
+    different offset is withheld: two or more independent filings that agree
+    with each other prove it wrong. Without a strict majority nothing proves
+    which names are wrong, so every name of that issuer is withheld.
+
+    A genuine fiscal-calendar change also moves the offset. The names alone
+    cannot tell it from an error, so the minority side (or, without a
+    majority, every name) is withheld as well; it is never renamed.
+    """
+    by_issuer: dict[int, list[str]] = defaultdict(list)
+    for end in sorted(identities):
+        by_issuer[issuers[end]].append(end)
+    conflicts: dict[str, dict] = {}
+    for ends in by_issuer.values():
+        positions = {end: _quarters_between(ends[0], end) for end in ends}
+        offsets = {end: (identities[end]["fiscal_year"] * 4 + identities[end]["fiscal_quarter"] - 1)
+                   - positions[end] for end in ends}
+        counts = Counter(offsets.values())
+        majority = next((offset for offset, count in counts.items() if 2 * count > len(ends)), None)
+        for end in ends:
+            if majority is not None and offsets[end] == majority:
+                continue
+            detail: dict = {"proven_ends": len(ends),
+                            "agreeing_ends": counts[majority] if majority is not None else max(counts.values()),
+                            "majority": majority is not None, "sequence_name": None}
+            if majority is not None:
+                # Diagnostic only: where the majority's sequence places this
+                # end. It is never used as a label.
+                ordinal = majority + positions[end]
+                detail["sequence_name"] = {"fiscal_year": ordinal // 4, "fiscal_quarter": ordinal % 4 + 1}
+            conflicts[end] = detail
+    return conflicts
 
 
 def resolve_identities(rows: Iterable[Mapping]) -> dict[str, dict]:
@@ -150,6 +222,8 @@ def resolve_identities(rows: Iterable[Mapping]) -> dict[str, dict]:
     ``filing_form``, ``fy`` and ``fp``. Invalid focus metadata on an otherwise
     bound periodic filing poisons that endpoint, including disagreements in
     amendments. Comparative facts and unmatched source identities add nothing.
+    A name repeated at two ends, or one that contradicts the naming sequence a
+    strict majority of the issuer's other proven names share, is withheld.
     The row cap fails closed, rather than silently dropping later conflicts.
     """
     scan = _Scan(rows)
@@ -166,9 +240,14 @@ def explain_identities(rows: Iterable[Mapping]) -> dict:
     the identity ``resolve_identities`` returns, or ``withheld`` with its rule:
     ``invalid`` (a bound row's form or fiscal focus fails a check, named per
     row), ``ambiguous`` (bound rows disagree on the name), ``repeated_name``
-    (another end carries the same name) or ``row_cap`` (more than
-    MAX_IDENTITY_ROWS rows, so every name is withheld). An end that no row
-    binds is absent: no own-period filing proves anything about it.
+    (another end carries the same name), ``out_of_sequence`` (the name
+    contradicts the sequence a strict majority of the issuer's other proven
+    names share, or no majority exists; ``proven_ends``, ``agreeing_ends``,
+    ``majority`` and the diagnostic ``sequence_name`` the majority implies,
+    which is never a label) or ``row_cap`` (more than MAX_IDENTITY_ROWS rows,
+    so every name is withheld). The rules apply in that order and an end
+    reports the first that withholds it. An end that no row binds is absent:
+    no own-period filing proves anything about it.
     """
     scan = _Scan(rows)
     identities, withheld = scan.decide()

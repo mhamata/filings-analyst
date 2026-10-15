@@ -152,8 +152,9 @@ RULES: dict[tuple[str, str], str] = {
     ("conflicting", "identity_repeated_name"):
         "The same fiscal name is proven for two different ends (explain rule `repeated_name`).",
     ("conflicting", "identity_out_of_sequence"):
-        "The fiscal name is proven, but its distance from the end date differs from the company's "
-        "other proven names (identity_sequence_breaks): e.g. a year end named three fiscal years ahead.",
+        "The fiscal name contradicts the company's other proven names: withheld by fiscal_identity "
+        "(explain rule `out_of_sequence`), or, for a name still proven, flagged by this matrix's "
+        "calendar-quarter heuristic (identity_sequence_breaks): e.g. a year end named three fiscal years ahead.",
     ("conflicting", "identity_kind_mismatch"):
         "The annual period's end is proven only as a quarter (its own filing is a 10-Q).",
     ("conflicting", "report_date_mismatch"):

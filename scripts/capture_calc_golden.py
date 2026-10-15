@@ -657,6 +657,9 @@ def fiscal_identity_cases() -> tuple[str, Cases]:
         cases.add("resolve_identities", tag, rows=rows)
     cases.add("resolve_identities", "cap-2000-rows", rows=[lulu] + [{}] * 1999)
     cases.add("resolve_identities", "cap-2001-rows", rows=[lulu] + [{}] * 2000)
+    # Appended after the original cases so their ids stay stable (S4.7).
+    for tag, rows in _sequence_scenarios().items():
+        cases.add("resolve_identities", tag, rows=rows)
 
     identities = fiscal_identity.resolve_identities(mixed_issuers + [_anchor("2025-11-02", year=2025, focus="Q3")])
     for kind, end in [("quarter", "2026-08-02"), ("annual", "2026-02-01"), ("quarter", "2026-02-01"),
@@ -668,7 +671,52 @@ def fiscal_identity_cases() -> tuple[str, Cases]:
     cases.add("label", "empty-identities", kind="quarter", end="2026-08-02", identities={})
     return ("synthetic SEC own-period identity rows modelled on tests/test_fiscal_identity.py anchors "
             "(lululemon, NVIDIA, Apple, Microsoft): amendments, comparatives, poisoned endpoints, duplicate names, "
-            "the 2000-row cap; strict ISO date and CIK guards; proven and fallback labels"), cases
+            "the 2000-row cap; strict ISO date and CIK guards; proven and fallback labels; the naming-sequence "
+            "rule on real issuers' ends and names (Seagate, Kroger, Ferguson, CrowdStrike, PPL shapes, a "
+            "two-name change, an even split, mixed issuers)"), cases
+
+
+def _own(end: str, year: int, focus: str, cik: int) -> dict:
+    """An own-period identity row: a 10-K for FY, a 10-Q otherwise."""
+    return _anchor(end, year=year, focus=focus, form="10-K" if focus == "FY" else "10-Q",
+                   accession=f"{cik}-{end}", cik=cik)
+
+
+def _sequence_scenarios() -> dict[str, list[dict]]:
+    """The fixtures of tests/test_fiscal_identity_sequence.py (corpus ends and names)."""
+    def issuer(cik: int, names: list[tuple[str, int, str]]) -> list[dict]:
+        return [_own(end, year, focus, cik) for end, year, focus in names]
+    stx = issuer(1137789, [("2023-06-30", 2023, "FY"), ("2023-09-29", 2024, "Q1"), ("2023-12-29", 2024, "Q2"),
+                           ("2024-03-29", 2024, "Q3"), ("2024-06-28", 2024, "FY"), ("2024-09-27", 2025, "Q1"),
+                           ("2024-12-27", 2025, "Q2"), ("2025-03-28", 2025, "Q3"), ("2025-06-27", 2027, "FY"),
+                           ("2025-10-03", 2026, "Q1"), ("2026-01-02", 2026, "Q2"), ("2026-04-03", 2026, "Q3"),
+                           ("2026-07-03", 2026, "FY")])
+    kroger = issuer(56873, [("2023-01-28", 2022, "FY"), ("2023-05-20", 2023, "Q1"), ("2023-08-12", 2023, "Q2"),
+                            ("2023-11-04", 2023, "Q3"), ("2024-02-03", 2023, "FY"), ("2024-05-25", 2024, "Q1"),
+                            ("2024-08-17", 2024, "Q2"), ("2024-11-09", 2024, "Q3")])
+    ferguson = issuer(2011641, [("2024-07-31", 2024, "FY"), ("2024-10-31", 2025, "Q1"), ("2025-01-31", 2025, "Q2"),
+                                ("2025-04-30", 2025, "Q3"), ("2025-07-31", 2025, "FY"), ("2025-10-31", 2026, "Q1"),
+                                ("2026-03-31", 2026, "Q1"), ("2026-06-30", 2026, "Q2")])
+    crowdstrike = issuer(1535527, [("2021-07-31", 2021, "Q2"), ("2021-10-31", 2021, "Q3"), ("2022-01-31", 2022, "FY"),
+                                   ("2022-04-30", 2023, "Q1"), ("2022-07-31", 2023, "Q2"), ("2022-10-31", 2023, "Q3")])
+    ppl = issuer(922224, [(end, 2022, "Q3") for end in ("2022-09-30", "2023-03-31", "2023-06-30", "2023-09-30", "2024-03-31")]
+                 + [(end, 2021, "FY") for end in ("2021-12-31", "2022-12-31", "2023-12-31")]
+                 + [("2022-03-31", 2022, "Q1"), ("2022-06-30", 2022, "Q2"), ("2025-03-31", 2025, "Q1"),
+                    ("2025-06-30", 2025, "Q2"), ("2025-09-30", 2025, "Q3")])
+    split = issuer(9, [("2024-03-31", 2024, "Q1"), ("2024-06-30", 2024, "Q2"), ("2024-09-30", 2023, "Q3"),
+                       ("2024-12-31", 2023, "FY")])
+    nvidia = issuer(1045810, [("2025-01-26", 2025, "FY"), ("2025-04-27", 2026, "Q1")])
+    return {
+        "sequence-year-named-out-of-order": stx,
+        "sequence-16-12-week-consistent": kroger,
+        "sequence-calendar-change": ferguson,
+        "sequence-wrong-head-run": crowdstrike,
+        "sequence-repeats-do-not-vote": ppl,
+        "sequence-two-names-no-majority": issuer(9, [("2025-09-30", 2025, "FY"), ("2026-12-31", 2026, "FY")]),
+        "sequence-even-split": split,
+        "sequence-per-issuer": split + nvidia,
+        "sequence-reversed-row-order": list(reversed(stx)),
+    }
 
 
 def _leaf(concept, **extra):
