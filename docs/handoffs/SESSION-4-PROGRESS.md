@@ -46,10 +46,19 @@ Slice-by-slice record for phases 9, 10 and 11 ([protocol](../AUTONOMOUS-BUILD-SE
   - Playwright WebKit shows the same profile, so the gap belongs to the engine, not the shell.
   - New desktop item: in 3 of 5 webview runs the first frame was about 1.2 s late at cold start; time to a rendered terminal was unchanged.
 
+- **Phase 9 security fixes** ([fix report](../collaboration/S9-FIX-REPORT.md), 8a0864e–f5b020a). F1–F10, I2 and I4 are fixed, each with a regression test.
+  - The main loop reviewed F1 (the budget is charged only after a plain membership read) and F5 (savepoint retry of the fan-out insert; ON CONFLICT prevents duplicates; deletion retried whole).
+  - The main loop fixed the web side of F8 itself: the sole member of a space with no admin can now delete it (c00c172).
+- **Final verification on the combined code.** Python unit 6888, integration 125, vitest 2868, demo e2e 223.
+- **Phase 9 recorded complete except G8 and G11** (DECISIONS entry, G8 extended to 021, goal item 9 milestones). Published 10c4a84 to `codex/full-workspace`.
+- **M4 finalized** at 22:23Z for 18:21:23–22:22:00Z ([S8.4 §4](../monitoring/S8.4-LIVE-DELIVERY.md)).
+  - 12 8-K events, all shown on the web.
+  - Accepted → created p95 2.41 min; created → shown p95 0.65 min; accepted → shown at most 2.85 min.
+  - `live-delivery-measured` verified.
+  - Session 3 stopped its processes at 22:22:36Z; `fa-s3-m4db` was then removed.
+- **Carry-over not run.** The quiet-machine `rust-core-speed` benchmark: the 1-minute load stayed at 4–6 (macOS `mediaanalysisd` at about 95% CPU).
+- **[FINAL-REPORT.md](FINAL-REPORT.md) written.**
+
 ## Next
 
-1. Finalize M4 at 22:23Z, then mark `live-delivery-measured` and remove `fa-s3-m4db`.
-2. When the suites pass, fast-forward `codex/full-workspace` and check CI.
-3. Read the security review, fix findings (builder), delta review.
-4. Read the web report; verify T10.
-6. Write FINAL-REPORT.md.
+The session chain is complete. What follows needs the user: see FINAL-REPORT.md §6.

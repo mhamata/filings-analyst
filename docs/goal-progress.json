@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-10-15T21:42:49Z",
+  "updatedAt": "2026-10-15T22:24:14Z",
   "fragmentPath": "/Users/zazu/.codex/visualizations/2026/09/08/01a07e74-aece-7181-8498-d17b981d6944/filings-analyst-progress.html",
   "introduction": "Created September 8, 2026 at the user's request. This is the remaining-work checklist for the active build goal, grounded in [BUILD-MANDATE.md](BUILD-MANDATE.md), [PRODUCT-GOAL.md](PRODUCT-GOAL.md), and the [dated implementation handoff](HANDOFF-full-workspace.md). It does not replace [current implementation decisions](DECISIONS-v1.2.md).",
   "outcome": "**Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.",
@@ -1192,7 +1192,7 @@
       "title": "Make monitoring persistent and dependable.",
       "requirement": "Evaluate supported rules while the app is closed; explain each match, source, change, coverage and actual check; maintain an auditable inbox and authorized delivery. Completion evidence: known-event and revision replays measure missed events, duplicates, stale coverage and usefulness; retries and missed-run recovery work; pausing or withdrawing permission prevents subsequent delivery. Establish sustained operation for declared workloads.",
       "status": "partial",
-      "nextAction": "Finalize M4 (S8.4 section 4) and verify live-delivery-measured; then G8/G9 for production.",
+      "nextAction": "Production needs G8 and G9 (deploy, discovery and evaluation running; resolve WATCHER_ENABLED first) and G10 (external availability probe). Space alert rules (phase 9) ride on the same gates.",
       "dependency": "Persistent execution and permissioned delivery decisions. No external notification is authorized by this checklist.",
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
@@ -1216,7 +1216,7 @@
         {
           "id": "live-delivery-measured",
           "label": "Phase 8: accepted to discovered to created to shown measured live against SEC",
-          "complete": false
+          "complete": true
         },
         {
           "id": "alerts-production",
@@ -1270,6 +1270,10 @@
         {
           "at": "2026-10-15T20:02:53Z",
           "text": "Build phase 8 (Session 3): web inbox verified (terminal ALRT window and classic pane on the server inbox, rules with audit, watchlists, shown recorded once on first visible render, every unseen alert read each poll; demo e2e and axe clean). Live delivery (M4) interim on this Mac against SEC, 501 filing rules, 18:21-20:02Z: 3 events, accepted to created p50 0.78 min and max 1.01 min (SLO 10 min met on all), CAT 8-K accepted to shown in the web inbox 1.44 min; two after-close 8-Ks created but not yet shown at the cut-off. The run continues to about 22:22Z; finalizing steps are in S8.4. Security review fixes landed (account creation and write limits, payer-link bounds, append-only alert audit via sql/work/019). Not deployed; production needs G8 and G9."
+        },
+        {
+          "at": "2026-10-15T22:24:14Z",
+          "text": "Live delivery (M4) finalized by Session 4 for 18:21:23-22:22:00Z (4 h 01 min) against SEC on this Mac with 501 filing rules: 12 8-K events, all measured end to end and all shown on the web. Accepted to created p50 0.97 min, p95 2.41 min (SLO 10 min met); created to shown p95 0.65 min (SLO 2 min met); accepted to shown max 2.85 min. 240 alert runs with no errors. A small local sample, not a production SLO record. Phase 9 added space alert rules that fan out to active members only. Container fa-s3-m4db removed after the report."
         }
       ]
     },

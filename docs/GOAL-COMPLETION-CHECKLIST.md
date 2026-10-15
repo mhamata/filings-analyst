@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-10-15T21:42:49Z · **2 of 15 checklist items complete** · 66 verified milestones recorded.
+**Snapshot:** 2026-10-15T22:24:14Z · **2 of 15 checklist items complete** · 67 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -270,16 +270,16 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 10. [ ] **Make monitoring persistent and dependable.** Status: Partial foundation. Evaluate supported rules while the app is closed; explain each match, source, change, coverage and actual check; maintain an auditable inbox and authorized delivery. Completion evidence: known-event and revision replays measure missed events, duplicates, stale coverage and usefulness; retries and missed-run recovery work; pausing or withdrawing permission prevents subsequent delivery. Establish sustained operation for declared workloads.
 
-   **Latest update — 2026-10-15T20:02:53Z:** Build phase 8 (Session 3): web inbox verified (terminal ALRT window and classic pane on the server inbox, rules with audit, watchlists, shown recorded once on first visible render, every unseen alert read each poll; demo e2e and axe clean). Live delivery (M4) interim on this Mac against SEC, 501 filing rules, 18:21-20:02Z: 3 events, accepted to created p50 0.78 min and max 1.01 min (SLO 10 min met on all), CAT 8-K accepted to shown in the web inbox 1.44 min; two after-close 8-Ks created but not yet shown at the cut-off. The run continues to about 22:22Z; finalizing steps are in S8.4. Security review fixes landed (account creation and write limits, payer-link bounds, append-only alert audit via sql/work/019). Not deployed; production needs G8 and G9.
+   **Latest update — 2026-10-15T22:24:14Z:** Live delivery (M4) finalized by Session 4 for 18:21:23-22:22:00Z (4 h 01 min) against SEC on this Mac with 501 filing rules: 12 8-K events, all measured end to end and all shown on the web. Accepted to created p50 0.97 min, p95 2.41 min (SLO 10 min met); created to shown p95 0.65 min (SLO 2 min met); accepted to shown max 2.85 min. 240 alert runs with no errors. A small local sample, not a production SLO record. Phase 9 added space alert rules that fan out to active members only. Container fa-s3-m4db removed after the report.
 
-   **Next action:** Finalize M4 (S8.4 section 4) and verify live-delivery-measured; then G8/G9 for production.
+   **Next action:** Production needs G8 and G9 (deploy, discovery and evaluation running; resolve WATCHER_ENABLED first) and G10 (external availability probe). Space alert rules (phase 9) ride on the same gates.
 
    **Dependency:** Persistent execution and permissioned delivery decisions. No external notification is authorized by this checklist.
 
    - [x] Phase 8: owner-scoped watchlists and alert rules evaluated on the server with no browser open
    - [x] Phase 8: known-event replay (0 missed, 0 duplicates), recast replay and missed-run recovery on the local corpus
    - [x] Phase 8: inbox and rules in the terminal and classic views, recording when an alert is shown
-   - [ ] Phase 8: accepted to discovered to created to shown measured live against SEC
+   - [x] Phase 8: accepted to discovered to created to shown measured live against SEC
    - [ ] Phase 8: discovery and evaluation running in production (gates G8, G9)
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
