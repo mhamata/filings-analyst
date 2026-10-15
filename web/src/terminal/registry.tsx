@@ -20,11 +20,12 @@ import { NOTEWindow } from "./windows/NOTE";
 import { OWNWindow } from "./windows/OWN";
 import { PROFWindow } from "./windows/PROF";
 import { QMWindow } from "./windows/QM";
+import { TEAMWindow } from "./windows/TEAM";
 import { TRWindow } from "./windows/TR";
 import { VALWindow } from "./windows/VAL";
 
 export const WINDOW_COMPONENTS: Readonly<Record<FnCode, ComponentType>> = {
   DES: DESWindow, PROF: PROFWindow, VAL: VALWindow, KPI: KPIWindow, OWN: OWNWindow, G: GWindow,
   FA: FAWindow, ERN: ERNWindow, EE: EEWindow, GUID: GUIDWindow, EVT: EVTWindow, TR: TRWindow,
-  CF: CFWindow, N: NWindow, QM: QMWindow, CAL: CALWindow, ECO: ECOWindow, NOTE: NOTEWindow, ALRT: ALRTWindow,
+  CF: CFWindow, N: NWindow, QM: QMWindow, CAL: CALWindow, ECO: ECOWindow, NOTE: NOTEWindow, ALRT: ALRTWindow, TEAM: TEAMWindow,
 };

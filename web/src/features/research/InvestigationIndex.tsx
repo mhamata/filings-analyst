@@ -4,6 +4,7 @@ import { searchInvestigations } from "./investigationSearch";
 import { openInvestigation } from "./investigationNavigation";
 import { InvestigationTransfer } from "./InvestigationTransferPanel";
 import { AccountPanel } from "../account/AccountPanel";
+import { TeamSpaces } from "../spaces/TeamSpaces";
 import { EconomicSourceSaveRecoveryPanel } from "./EconomicSourceSaveRecoveryPanel";
 import "./investigation-index.css";
 
@@ -16,6 +17,16 @@ function AccountSection() {
   return <details className="investigation-transfer" onToggle={(event) => setOpen(event.currentTarget.open)}>
     <summary>Research account</summary>
     {open && <AccountPanel />}
+  </details>;
+}
+
+/** Team spaces (D9.10) beside the account; like the account, it contacts the
+ * server only once opened. */
+function TeamSpacesSection() {
+  const [open, setOpen] = useState(false);
+  return <details className="investigation-transfer" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>Team spaces</summary>
+    {open && <TeamSpaces heading="h4" />}
   </details>;
 }
 
@@ -43,6 +54,7 @@ export function InvestigationIndex() {
     <h2>Investigations</h2>
     <p>Search questions, conclusions, saved answers and source text in this browser. Results open the exact draft or saved update.</p>
     <AccountSection />
+    <TeamSpacesSection />
     <InvestigationTransfer />
     <EconomicSourceSaveRecoveryPanel />
     {issues.length > 0 && <div role="alert"><p>Some investigation records need attention. Search results may be incomplete.</p><button type="button" onClick={retryPersistence}>Retry investigation storage</button></div>}
