@@ -289,6 +289,19 @@ linux/amd64 build (CI, Fly) was not timed; CI's `image` job is the first measure
 - **Prepared.** Spaces, roles, exact-version sharing, review trails and revocation work with research accounts. Every name is shown with the member's short id. A verified identity would attach to the membership without changing the trail.
 - **Meanwhile.** Phase 9 can be at best "complete except gates G8 and G11". Inviting real people is also a contact gate: invitations are codes an admin hands over themselves.
 
+### G12–G18. Phase 10 evaluation needs people, spend and accounts — Session 4, 2026-10-15
+
+Phase 10 is prepared but not accepted ([plan](../evaluation/PHASE-10-PLAN.md), [preparation report](../evaluation/S10-PREP-REPORT.md)). The frozen graded task set v1 has 108 tasks on 48 corpus issuers: 34 individual, 42 institutional and 32 advisor. Each item below is a separate yes. The full requests are in the plan, §4 (E1–E7).
+
+- **G12. An independent answer key** (E1, goal item 13). One finance-literate verifier who is not the developer or a grader fills the expected answers for the 82 answerable tasks and confirms the 11 unanswerable and 4 unadjudicated ones. A second verifier is wanted for the 61 mandatory-correctness tasks. The key is frozen with a SHA-256 before any grading. Gate: engaging a person. No model spend.
+- **G13. A paid product run of the task set** (E2). 108 tasks, roughly 113–229 questions, through the local API on the local corpus. The estimate is **$10–$46**, from small measured samples, with a proposed cap of $60. Gate: new paid spend.
+- **G14. Independent graders** (E3, goal items 13 and 15). At least two blind graders per task, at least one per audience group with that audience's background, plus an adjudicator. Fees are to be quoted. Gate: engaging people.
+- **G15. Real-client usability sessions** (E4). Proposed: 2 participants for each of the seven profiles (14 sessions of 60–90 minutes), and more if material obstacles appear. Incentives are your call; model spend is under $5 per session. Gates: contacting people, G8 for server-side accounts, and paid spend.
+- **G16. Timed manual baselines with matched product runs** (E5, goal item 14). Performers and a timekeeper follow the [manual-baseline protocol](../baseline/MANUAL-BASELINE-PROTOCOL-v1.md) and the [effort-and-cost sheet](../evaluation/EFFORT-AND-COST-SHEET.md). First the Gold.com and HPE pair (HPE waits for G4), then 10 pairs per audience group chosen before timing. Gates: people, and the Q3 answers. An agent must not supply these numbers.
+- **G17. Competitive evaluation access** (E6, goal item 15). A dated AlphaSense tier (trial or paid), and other alternatives if you choose; a trained operator; confirmation that each product's terms permit evaluation and reporting. Gates: spend, accounts and contacting vendors.
+- **G18. A pricing decision** (E7). You choose the list prices and tiers. No new price claim has been made; the only dated proposal is the 2026-09-03 assessment ([cost model §5](../evaluation/COST-MODEL.md)).
+- **G4 (existing) also unblocks 11 graded tasks** whose sources failed ingestion: LULU, JPM ×3, HPE, FITB, NEE, FERG, HD/LOW, GE and JNJ. Until the retry, they are reported as excluded by coverage.
+
 ## Human or external items
 
 - **Timed manual baselines** (phase 0, goal items 13/14): need a person with a timer following [the protocol](../baseline/MANUAL-BASELINE-PROTOCOL-v1.md). An agent must not supply these numbers.

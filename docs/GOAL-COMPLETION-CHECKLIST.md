@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-10-15T20:34:25Z · **2 of 15 checklist items complete** · 60 verified milestones recorded.
+**Snapshot:** 2026-10-15T20:50:45Z · **2 of 15 checklist items complete** · 61 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -318,9 +318,9 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 13. [ ] **Pass the representative research benchmark and real-client usability evaluation.** Status: In progress. Establish a versioned set of at least **100 tasks across at least 20 issuers**, with at least **20 distinct tasks each for individual, institutional and advisor workflows**. Include fiscal irregularities, industry and definition differences, conflicts, and genuinely unanswerable questions. Set sources, grading and exclusions before evaluation. Completion evidence: at least **90% of predefined answerable tasks independently judged both correct and useful**, overall and in every audience group; all mandatory correctness cases pass. Separately observe representative clients completing supported journeys without developer assistance and resolve material obstacles. Include the intended hedge-fund, asset-manager, family-office, corporate-research and independent-investor needs in task and participant selection.
 
-   **Latest update — 2026-10-15T02:28:52Z:** Build phase 0 (Session 1, commits cdf483c, cddf791, 081d4b1): the recorded 100-task matrix is now a versioned, schema-checked dataset (eval/benchmark_tasks_v1.jsonl: 30 individual, 40 institutional, 30 advisor tasks over 20 issuers, five per issuer). All tasks remain draft and unadjudicated; the Gold.com and HPE packs are linked as bounded slices only. Every evaluation dataset is pinned by sha256 and row count. Seven client journeys (86 steps: 62 verified on synthetic demo data, 5 implemented, 19 planned; six journeys are drafts awaiting user confirmation) and a manual-baseline protocol with a blank recording template are written. No manual timing exists and none may be estimated; timed runs need a human performer.
+   **Latest update — 2026-10-15T20:50:45Z:** Build phase 10 (Session 4) preparation, not acceptance: graded-tasks-v1 frozen (108 tasks on 48 issuers in the local corpus; 82 answerable count toward the 90% gate, 11 unanswerable or expected-unanswerable, 4 unadjudicated, 11 blocked until the G4 ingestion retry; 61 mandatory-correctness), sitting inside the 2026-09-08 matrix. Grading and usability protocols written. No-spend run 2026-10-15: every check exited 0 (298 eval and calculation unit tests, 30/30 narrative anchors resolve in the corpus, Rust fa-core goldens). Not run because they need spend: the release benchmark, retrieval eval (embeddings), web-card and rule-grader evals, and the graded product run (estimated $10-$46). No expected answer, grade, usability finding or timing exists; external requests are gates G12-G15.
 
-   **Next action:** Execute and independently assess the complete frozen Gold.com historical institutional task under its source and generation conditions; prepare additional issuer packs. Do not treat the completed source-saving browser route or automated test duration as a usefulness grade or manual baseline.
+   **Next action:** Obtain the independent answer key (G12), then the paid product run (G13) and blind graders (G14); usability sessions need G15. Until then keep the frozen graded-tasks-v1 unchanged and rerun the no-spend checks after code changes.
 
    **Dependency:** Local specification can progress now. Real clients and independent graders are required for the later acceptance gates.
 
@@ -330,6 +330,10 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - [ ] Independent benchmark and real-client usability gates passed
    - [x] Gold.com bounded institutional source pack and proposed rubric independently verified
    - [x] Benchmark tasks versioned; client journeys and manual-baseline protocol written (no timings)
+   - [x] Phase 10: graded task set v1 frozen with a SHA-256 manifest (108 tasks, 48 corpus issuers, 34 individual / 42 institutional / 32 advisor; no answer key yet)
+   - [ ] Independent answer key for graded-tasks-v1 (gate G12)
+   - [ ] Graded product run judged by independent graders, >=90% per audience group (G13, G14)
+   - [ ] Real-client usability sessions without developer assistance (G15)
 
    - Evidence: [Full product scope and prospective acceptance standards](</Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md>)
    - Evidence: [Existing golden datasets and dated benchmark result](</Users/zazu/Desktop/Projects/Stock Filing app/eval/results/benchmark.json>)
@@ -343,26 +347,37 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Benchmark tasks v1 (versioned matrix)](</Users/zazu/Desktop/Projects/Stock Filing app/eval/benchmark_tasks_v1.jsonl>)
    - Evidence: [Client journeys v1](</Users/zazu/Desktop/Projects/Stock Filing app/docs/baseline/CLIENT-JOURNEYS-v1.md>)
    - Evidence: [Manual-baseline protocol v1](</Users/zazu/Desktop/Projects/Stock Filing app/docs/baseline/MANUAL-BASELINE-PROTOCOL-v1.md>)
+   - Evidence: [Phase 10 plan](</Users/zazu/Desktop/Projects/Stock Filing app/docs/evaluation/PHASE-10-PLAN.md>)
+   - Evidence: [Graded task set v1 guide](</Users/zazu/Desktop/Projects/Stock Filing app/docs/evaluation/BENCHMARK-TASKS-v1.md>)
+   - Evidence: [Graded task set v1 manifest](</Users/zazu/Desktop/Projects/Stock Filing app/eval/benchmark/MANIFEST-v1.json>)
+   - Evidence: [Grading protocol](</Users/zazu/Desktop/Projects/Stock Filing app/docs/evaluation/GRADING-PROTOCOL.md>)
+   - Evidence: [Usability protocol](</Users/zazu/Desktop/Projects/Stock Filing app/docs/evaluation/USABILITY-PROTOCOL.md>)
+   - Evidence: [No-spend run 2026-10-15](</Users/zazu/Desktop/Projects/Stock Filing app/docs/evaluation/runs/2026-10-15/README.md>)
+   - Evidence: [Phase 10 preparation report](</Users/zazu/Desktop/Projects/Stock Filing app/docs/evaluation/S10-PREP-REPORT.md>)
 
 14. [ ] **Demonstrate lower total research effort and measure cost.** Status: Planned. Establish a documented manual baseline and time the same completed research tasks, including evidence collection, verification, correction and deliverable assembly. Completion evidence: at least a **50% reduction in median completion time** without reduced correctness. Report audience results, conditions, variability and failures; separately account for setup, learning, source access, subscriptions, generation, review and maintenance costs. Automated test duration is not a client-efficiency measurement.
 
-   **Latest update — 2026-09-08T04:12:27Z:** No representative manual baseline or measured 50% reduction in client completion time has been established. Automated test duration is not client research time.
+   **Latest update — 2026-10-15T20:50:45Z:** Build phase 10 (Session 4): the effort-and-cost sheet adds stage pairing (collection, verification, correction, deliverable assembly) and a cost ledger (setup, learning, source access, subscriptions, generation, review, maintenance) to the manual-baseline protocol; a cost model records measured, configured and recorded inputs with every unknown stated. No timing or efficiency ratio exists; an agent must not supply them (G16).
 
-   **Next action:** Define paired manual/product tasks and a measurement sheet for collection, verification, correction, report assembly and total costs.
+   **Next action:** Timed manual baselines with matched product runs need performers and a timekeeper (G16) and the Q3 protocol answers; keep the paired sheet unchanged until then.
 
    **Dependency:** Comparable task scope and representative participants; baseline design can proceed with items 3 and 13.
 
    - Evidence: [Full product scope and prospective acceptance standards](</Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md>)
+   - Evidence: [Effort-and-cost sheet](</Users/zazu/Desktop/Projects/Stock Filing app/docs/evaluation/EFFORT-AND-COST-SHEET.md>)
+   - Evidence: [Cost model](</Users/zazu/Desktop/Projects/Stock Filing app/docs/evaluation/COST-MODEL.md>)
 
 15. [ ] **Evaluate competitive value and close the goal with evidence.** Status: Planned. Run dated comparisons with AlphaSense and relevant alternatives for meaningful client tasks, distinguishing shared-source comparisons from each product's broader available experience. Record versions, access tiers, source dates, task definitions, grading, operator preparation, costs, failures and audience-specific results; use independent assessment where practical. Completion evidence: report precisely where an advantage was demonstrated and where alternatives performed better. A selected win cannot establish general superiority. Complete the accepted product scope and its reliability, confidentiality, usefulness and efficiency gates before closing the broader goal.
 
-   **Latest update — 2026-09-08T04:12:27Z:** Comparative value remains unestablished. No dated evaluated AlphaSense access tier or representative head-to-head result closes the goal.
+   **Latest update — 2026-10-15T20:50:45Z:** Build phase 10 (Session 4): competitive evaluation protocol written (shared-source and full-experience comparisons, versions, tiers, dates, operator preparation, reporting where alternatives win) and a launch-readiness list against gates, questions and open defects: launch is not ready. Pricing remains the user's decision (G18); no new price claim.
 
-   **Next action:** Define fair shared-source and full-experience comparisons, then identify actual competitor access and independent evaluation requirements.
+   **Next action:** Competitive evaluation needs dated competitor access, a trained operator and permission in each product's terms (G17), plus independent graders (G14). No superiority claim is made.
 
    **Dependency:** Accepted product scope, correctness/confidentiality/reliability/usefulness/efficiency gates, and suitable competitor account access.
 
    - Evidence: [Full product scope and prospective acceptance standards](</Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md>)
+   - Evidence: [Competitive evaluation protocol](</Users/zazu/Desktop/Projects/Stock Filing app/docs/evaluation/COMPETITIVE-EVALUATION-PROTOCOL.md>)
+   - Evidence: [Launch readiness](</Users/zazu/Desktop/Projects/Stock Filing app/docs/evaluation/LAUNCH-READINESS.md>)
 
 Representative client participation, independent evaluation, approved source/provider access and an actual competitor account are external dependencies for their corresponding gates. Their absence does not convert an untested requirement into a completed one. Continue independent product and evaluation preparation while identifying the concrete access or participation needed. Sending messages, incurring new provider spend, and major access or deployment changes retain their applicable authorization requirements.
 
