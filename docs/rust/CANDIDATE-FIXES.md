@@ -69,3 +69,13 @@ Recorded 2026-10-14 by worker S1.2 (tiers 2c-2f). Line numbers are those of the 
 | A7 | `attribution_safe_facts` takes the scope of `earning_rows[0]`, and those rows come from iterating a Python `set` of root ids (hash order). The result is order-independent only because `compatible_earnings` already requires one known scope. Rust iterates roots in grid order. | `fa/analytics.py:1351-1357` | Relying on the gate to hide set order breaks if the gate changes. |
 | A8 | `_ratio_facts` skips only zero denominators (cash conversion also skips negative ones). A negative revenue gives margins and expense ratios with flipped signs. A negative pretax income gives an effective tax rate that ROIC then silently rejects (`0 <= tax < 1`). | `fa/analytics.py:511` | Ratios over negative denominators are unreadable and should be withheld or flagged. |
 | A9 | TTM sums run newest quarter first (`reversed(cells)`), while the formula and inputs are chronological. With whole-dollar values the compensated sum is exact in any order, so no filed-value TTM changes. | `fa/analytics.py:411` (`ttm_facts`) | Harmless today, but the stated order should match the computed order. |
+
+## Ingest (pinned by the phase-5 ingest goldens)
+
+Recorded 2026-10-15 by Session 2 slice S5.0 ([report](S5.0-REPORT.md), [drift](INGEST-DRIFT-2026-10-15.md)). The goldens pin current Python; a Rust port reproduces these until each fix lands in Python first, with the goldens regenerated on purpose.
+
+| # | Behaviour pinned | Location | Why it is wrong, and its effect |
+|---|---|---|---|
+| I1 | 10-K section split stops at the Item 16 signature boundary, so the financial statements that follow fall outside every section. Ford's 10-K sections cover only 63% of its text. | `fa/parse.py` `split_items` | Retrieval and citations cannot reach statement notes and tables placed after Item 16. A coverage defect (goal item 3); measure across the corpus before fixing. |
+| I2 | Only 2 of 47 tier-M 10-Ks get a fiscal-year label in chunk headers. | `fa/ingest.py` `fiscal_label_for` (~209-240) | Chunk headers lose the fiscal year, which weakens period-scoped retrieval for annual reports. |
+| I3 | 23 stored `acceptance_datetime` values differ from the SEC submissions value by exactly the US Eastern offset. | `filings.acceptance_datetime`, written by the ingest | DECISIONS §4 measures freshness from SEC acceptance, so freshness and "as of" times for those filings are off by 4–5 hours. Find which ingest path wrote them before fixing. |
