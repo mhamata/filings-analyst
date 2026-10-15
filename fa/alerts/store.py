@@ -83,7 +83,10 @@ def decode_cursor(cursor: str | None) -> tuple[datetime, str] | None:
     try:
         raw = base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)).decode()
         created, event_id = raw.split("|", 1)
-        return datetime.fromisoformat(created), str(uuid.UUID(event_id))
+        moment = datetime.fromisoformat(created)
+        if moment.tzinfo is None:
+            raise ValueError("a cursor time needs a zone")
+        return moment, str(uuid.UUID(event_id))
     except (ValueError, UnicodeDecodeError) as error:
         raise Invalid("cursor is not valid") from error
 

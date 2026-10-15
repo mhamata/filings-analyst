@@ -302,6 +302,20 @@ def unlink_owner(request: Request) -> Response:
     return response
 
 
+def _delete_memory_alert_data(store: WorkStore, owner: Owner) -> None:
+    """Demo mode: the memory alert store has no cascade, so the owner's alert data goes here.
+
+    In Postgres the alert tables cascade from work_owners inside the purge."""
+    if not isinstance(store, MemoryWorkStore):
+        return  # never open the Postgres alert pool just to delete
+    from api.routes import alerts
+    from fa.alerts.store import MemoryAlertStore
+
+    alert_store = alerts.current_store(store)
+    if isinstance(alert_store, MemoryAlertStore):
+        alert_store.delete_owner(str(owner.owner_id))
+
+
 @router.delete("/owner", response_model=DeleteOwnerOut, dependencies=[*WRITE, Depends(_write_budget)])
 def delete_owner(body: DeleteOwnerIn, request: Request, response: Response, owner: Owner = Depends(require_owner),
                  store: WorkStore = Depends(require_store)) -> DeleteOwnerOut:
@@ -309,6 +323,7 @@ def delete_owner(body: DeleteOwnerIn, request: Request, response: Response, owne
         raise _error(422, "confirmation_required", f'Type "{DELETE_CONFIRMATION}" to delete the account.')
     with _store_errors():
         removed = store.delete_owner(owner.owner_id)
+    _delete_memory_alert_data(store, owner)
     _clear_owner_cookie(request, response)
     return DeleteOwnerOut(deleted_records=removed)
 
@@ -350,7 +365,11 @@ def _decode_cursor(cursor: str | None) -> tuple[datetime, str] | None:
         return None
     try:
         created_at, record_id = json.loads(base64.urlsafe_b64decode(cursor.encode("ascii") + b"=="))
-        return datetime.fromisoformat(created_at), str(record_id)
+        moment = datetime.fromisoformat(created_at)
+        if moment.tzinfo is None:
+            # Comparing it with stored times would fail (memory) or depend on the session zone (Postgres).
+            raise ValueError("a cursor time needs a zone")
+        return moment, str(record_id)
     except (ValueError, TypeError, binascii.Error, UnicodeError):
         raise _error(422, "invalid_cursor", "The page cursor is not valid.") from None
 

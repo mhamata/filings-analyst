@@ -192,3 +192,29 @@ def test_the_status_page_is_public_on_the_real_application(app):
 
 def test_the_status_page_sets_no_cookie_on_the_real_application(app):
     assert "fa_session" not in TestClient(app).get("/api/status").headers.get("set-cookie", "")
+
+
+def test_deleting_the_account_in_demo_mode_clears_its_alert_data(app, stores):
+    """S3 security review finding 9: the memory alert store has no cascade."""
+    browser = owner_client(app)
+    owner = owner_of(browser)
+    create_rule(browser)
+    browser.put(f"/api/alerts/watchlists/{uuid.uuid4()}", json={"name": "Core", "tickers": ["AAPL"]}, headers=CSRF)
+    stores.add_event(owner, {"rule_id": str(uuid.uuid4()), "kind": "filing", "ticker": "AAPL", "title": "t",
+                             "body": "b", "explanation": {}})
+    deleted = browser.request("DELETE", "/api/work/owner", json={"confirm": "delete all my saved research"},
+                              headers=CSRF)
+    left = (stores.rules, [c for c in stores.changes if c["owner_id"] == owner], stores.watchlists, stores.events)
+    assert (deleted.status_code, left) == (200, ({}, [], {}, {}))
+
+
+def test_an_inbox_cursor_without_a_zone_is_a_client_error(app, stores):
+    """S3 security review finding 10: a naive cursor time is 422, not a 500."""
+    import base64
+
+    browser = owner_client(app)
+    stores.add_event(owner_of(browser), {"rule_id": str(uuid.uuid4()), "kind": "filing", "ticker": "AAPL",
+                                         "title": "t", "body": "b", "explanation": {}})
+    cursor = base64.urlsafe_b64encode(f"2026-01-01T00:00:00|{uuid.uuid4()}".encode()).decode().rstrip("=")
+    response = browser.get("/api/alerts/inbox", params={"cursor": cursor})
+    assert (response.status_code, response.json()["error"]["code"]) == (422, "invalid_alert_request")

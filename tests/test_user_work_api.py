@@ -424,3 +424,14 @@ def test_withdraw_refuses_a_tombstone_id_that_holds_something_else(monkeypatch, 
         meta=memory_store.get_record(owner_id, "note-2").meta, status="existing"))
     withdrawn = browser.post("/api/work/records/note-1/withdraw", headers=CSRF)
     assert (withdrawn.status_code, withdrawn.json()["error"]["code"]) == (409, "record_conflict")
+
+
+def test_a_record_cursor_without_a_zone_is_a_client_error(owned):
+    """S3 security review finding 10: a naive cursor time is 422 invalid_cursor, not a 500."""
+    import base64
+
+    browser, _key = owned
+    browser.post("/api/work/records", json=note_body(), headers=CSRF)
+    cursor = base64.urlsafe_b64encode(json.dumps(["2026-01-01T00:00:00", "x"]).encode()).decode().rstrip("=")
+    response = browser.get("/api/work/records", params={"cursor": cursor})
+    assert (response.status_code, response.json()["error"]["code"]) == (422, "invalid_cursor")
