@@ -469,6 +469,7 @@ name = "fa-ingest-cli"
 version = "0.1.0"
 dependencies = [
  "fa-ingest",
+ "html5ever",
 ]
 
 [[package]]
