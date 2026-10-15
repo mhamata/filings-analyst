@@ -66,8 +66,11 @@ CORPUS_TICKERS = ("AAPL", "AMZN", "F", "GOLD", "GOOGL", "GS", "HOOD", "META", "M
 # catalog reads from its fallback concept, RegulatedAndUnregulatedOperatingRevenue
 # (docs/coverage/S4.2-REPORT.md), and a consumer bank (SYF) whose income
 # statement has no revenue column, so the analysis axis falls back to the
-# balance sheet (docs/coverage/S4.1-REPORT.md).
-COVERAGE_TICKERS = ("DTE", "SYF", "XEL")
+# balance sheet (docs/coverage/S4.1-REPORT.md). Two more pin docs/coverage/
+# S4.7-REPORT.md: Seagate (STX), whose year ended 2025-06-27 is filed as fiscal
+# 2027 and is withheld as out of sequence, and NiSource (NI), whose fiscal-year
+# revenue TTM does not reconcile to the filed year and is withheld.
+COVERAGE_TICKERS = ("DTE", "SYF", "XEL", "STX", "NI")
 # Corpus statements use the app's look-back window measured from this fixed
 # date instead of date.today(), so a recapture on another day reads the same rows.
 CORPUS_AS_OF = date(2026, 10, 14)

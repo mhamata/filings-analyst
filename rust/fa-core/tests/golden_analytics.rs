@@ -129,8 +129,12 @@ golden_sources! {
     analytics_tsla: "tsla",
     analytics_xom: "xom",
     // Coverage issuers (COVERAGE_TICKERS): utility revenue from the fallback
-    // concept (DTE, XEL) and the balance-sheet axis fallback (SYF).
+    // concept (DTE, XEL), the balance-sheet axis fallback (SYF), a fiscal name
+    // withheld as out of sequence (STX) and a fiscal-year TTM withheld because
+    // it does not reconcile to the filed year (NI).
     analytics_dte: "dte",
     analytics_syf: "syf",
     analytics_xel: "xel",
+    analytics_stx: "stx",
+    analytics_ni: "ni",
 }
