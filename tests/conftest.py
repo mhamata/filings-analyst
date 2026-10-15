@@ -17,6 +17,16 @@ from fa import core_backend, ingest_backend
 
 
 @pytest.fixture(autouse=True)
+def _fresh_rate_limits():
+    """Research-account limits (per address and process-wide) are module state; each test starts clean."""
+    from api.routes import work
+
+    work.reset_limits()
+    yield
+    work.reset_limits()
+
+
+@pytest.fixture(autouse=True)
 def _fresh_read_caches():
     financials.clear_caches()
     documents.clear_caches()

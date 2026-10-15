@@ -30,6 +30,8 @@ from fa.user_work.store import MemoryWorkStore
 log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/alerts", tags=["alerts"], route_class=work.NoStoreRoute)
 WRITE = [Depends(session.require_csrf), Depends(work._write_budget)]
+# Rules and watchlists are also limited per research account, across sessions.
+OWNER_WRITE = [*WRITE, Depends(work.owner_write_budget)]
 UUID_PATH = r"^[0-9a-fA-F-]{36}$"
 
 _lock = threading.Lock()
@@ -137,7 +139,7 @@ def list_rules(owner: Owner = Depends(work.require_owner),
         return RuleListOut(rules=[RuleOut(**r) for r in store.list_rules(_owner_id(owner))], durable=store.durable)
 
 
-@router.post("/rules", response_model=RuleOut, status_code=201, dependencies=WRITE)
+@router.post("/rules", response_model=RuleOut, status_code=201, dependencies=OWNER_WRITE)
 def create_rule(body: RuleIn, owner: Owner = Depends(work.require_owner),
                 store: alert_store.AlertStore = Depends(current_store)) -> RuleOut:
     with _errors():
@@ -146,7 +148,7 @@ def create_rule(body: RuleIn, owner: Owner = Depends(work.require_owner),
                                            params=body.params))
 
 
-@router.put("/rules/{rule_id}", response_model=RuleOut, dependencies=WRITE)
+@router.put("/rules/{rule_id}", response_model=RuleOut, dependencies=OWNER_WRITE)
 def edit_rule(body: RuleEditIn, rule_id: str = Path(pattern=UUID_PATH), owner: Owner = Depends(work.require_owner),
               store: alert_store.AlertStore = Depends(current_store)) -> RuleOut:
     with _errors():
@@ -173,7 +175,7 @@ def _action(action: str):
 
 for _name in ("pause", "resume", "withdraw"):
     router.add_api_route(f"/rules/{{rule_id}}/{_name}", _action(_name), methods=["POST"], response_model=RuleOut,
-                         dependencies=WRITE, name=f"{_name}_rule")
+                         dependencies=OWNER_WRITE, name=f"{_name}_rule")
 
 
 # -------------------------------------------------------------- watchlists --
@@ -193,7 +195,7 @@ def get_watchlist(watchlist_id: str = Path(pattern=UUID_PATH), owner: Owner = De
         return WatchlistOut(**store.get_watchlist(_owner_id(owner), watchlist_id))
 
 
-@router.put("/watchlists/{watchlist_id}", response_model=WatchlistOut, dependencies=WRITE)
+@router.put("/watchlists/{watchlist_id}", response_model=WatchlistOut, dependencies=OWNER_WRITE)
 def put_watchlist(body: WatchlistIn, watchlist_id: str = Path(pattern=UUID_PATH),
                   owner: Owner = Depends(work.require_owner),
                   store: alert_store.AlertStore = Depends(current_store)) -> WatchlistOut:

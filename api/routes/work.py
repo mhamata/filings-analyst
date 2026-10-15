@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import binascii
 import json
+import os
 import threading
 import uuid
 from collections.abc import Iterator
@@ -40,6 +41,12 @@ from fa.user_work.store import MemoryWorkStore, WorkStore
 RECORD_REQUEST_MAX_BYTES = 16 * 1024 * 1024
 LINK_LIMIT_PER_SESSION = (5, 60.0)
 LINK_LIMIT_PER_ADDRESS = (30, 3600.0)
+# New research accounts: five an hour per client address, and a process-wide
+# ceiling (WORK_OWNER_CREATIONS_PER_HOUR), so dropping the session cookie
+# cannot mint unlimited owners. Writes are also limited per owner, across
+# every session and device that owner uses.
+OWNER_CREATE_LIMIT_PER_ADDRESS = (5, 3600.0)
+OWNER_WRITE_LIMIT = (60, 60.0)
 MAX_LIST_LIMIT = 200
 MAX_EXPORT_INVESTIGATIONS = 50
 NO_STORE = {"Cache-Control": "no-store"}
@@ -187,22 +194,53 @@ def _write_budget(identity: session.Identity = Depends(session.current_identity)
         raise _error(error.status_code, "rate_limited", session.WRITE_LIMITED_MESSAGE) from None
 
 
-# ------------------------------------------------------------ link limits --
+# ------------------------------------------------------------ rate limits --
 
 link_session_limiter = RateLimiter(*LINK_LIMIT_PER_SESSION)
 link_address_limiter = RateLimiter(*LINK_LIMIT_PER_ADDRESS, maxsize=200_000)
+owner_address_limiter = RateLimiter(*OWNER_CREATE_LIMIT_PER_ADDRESS, maxsize=200_000)
+owner_creation_limiter = RateLimiter(settings.work_owner_creations_per_hour, 3600.0, maxsize=10)
+owner_write_limiter = RateLimiter(*OWNER_WRITE_LIMIT, maxsize=200_000)
 
 
-def _client_address(request: Request) -> str:
-    # Fly's proxy sets Fly-Client-IP and overwrites any client-supplied value;
-    # without it (local development) the socket peer is the client.
-    return request.headers.get("fly-client-ip", "").strip() or (request.client.host if request.client else "unknown")
+def reset_limits() -> None:
+    """Forget every research-account rate limit (tests)."""
+    for limiter in (link_session_limiter, link_address_limiter, owner_address_limiter, owner_creation_limiter,
+                    owner_write_limiter):
+        limiter.clear()
+
+
+def client_address(request: Request) -> str:
+    """The client's address for per-address limits.
+
+    Fly's edge proxy sets Fly-Client-IP and overwrites any client-supplied
+    value, so the header is trusted only when this process runs on Fly
+    (FLY_APP_NAME is set). Anywhere else (local development, a self-hosted
+    server, the desktop proxy) a client could send any value, and the socket
+    peer is the client."""
+    if os.environ.get("FLY_APP_NAME", "").strip():
+        forwarded = request.headers.get("fly-client-ip", "").strip()
+        if forwarded:
+            return forwarded
+    return request.client.host if request.client else "unknown"
 
 
 def _check_link_budget(request: Request, identity: session.Identity) -> None:
     """Five attempts a minute per session and thirty an hour per client address, successful or not."""
-    if not link_session_limiter.allow(identity.session_id) or not link_address_limiter.allow(_client_address(request)):
+    if not link_session_limiter.allow(identity.session_id) or not link_address_limiter.allow(client_address(request)):
         raise _error(429, "rate_limited", "Too many attempts. Wait and try again.")
+
+
+def _check_owner_creation_budget(request: Request) -> None:
+    """Five new accounts an hour per client address, and the process-wide hourly ceiling."""
+    if not owner_address_limiter.allow(client_address(request)) or not owner_creation_limiter.allow("all"):
+        raise _error(429, "rate_limited", "Too many research accounts were created. Wait and try again.")
+
+
+def owner_write_budget(owner: Owner = Depends(require_owner)) -> None:
+    """Writes per research account, in addition to the per-session budget."""
+    if not owner_write_limiter.allow(str(owner.owner_id)):
+        raise _error(429, "rate_limited", session.WRITE_LIMITED_MESSAGE)
 
 
 # ------------------------------------------------------------------ owner --
@@ -225,6 +263,7 @@ def owner_status(request: Request) -> OwnerStatusOut:
 def create_owner(request: Request, response: Response, store: WorkStore = Depends(require_store)) -> RecoveryKeyOut:
     if _current_owner(request, store) is not None:
         raise _error(409, "owner_exists", "This device is already linked to a research account.")
+    _check_owner_creation_budget(request)
     recovery_key = owner_keys.new_recovery_key()
     owner = store.create_owner(owner_keys.key_hash(recovery_key))  # type: ignore[arg-type]
     _set_owner_cookie(request, response, owner)
@@ -302,7 +341,8 @@ def save_record(body: RecordIn, response: Response, owner: Owner = Depends(requi
 
 
 router.add_api_route("/records", save_record, methods=["POST"], response_model=RecordSavedOut, status_code=201,
-                     dependencies=[*WRITE, Depends(_write_budget)], route_class_override=LargeBodyRoute)
+                     dependencies=[*WRITE, Depends(_write_budget), Depends(owner_write_budget)],
+                     route_class_override=LargeBodyRoute)
 
 
 def _decode_cursor(cursor: str | None) -> tuple[datetime, str] | None:
@@ -354,7 +394,8 @@ def _tombstone_id(owner: Owner, record_id: str) -> str:
     return f"tombstone-{uuid.uuid5(_TOMBSTONE_NAMESPACE, f'{owner.owner_id}:{record_id}')}"
 
 
-@router.post("/records/{record_id}/withdraw", response_model=RecordSavedOut, dependencies=[*WRITE, Depends(_write_budget)])
+@router.post("/records/{record_id}/withdraw", response_model=RecordSavedOut,
+             dependencies=[*WRITE, Depends(_write_budget), Depends(owner_write_budget)])
 def withdraw_record(record_id: str = RecordIdPath, owner: Owner = Depends(require_owner),
                     store: WorkStore = Depends(require_store)) -> RecordSavedOut:
     """Writes a tombstone naming the record; nothing is rewritten or removed."""
