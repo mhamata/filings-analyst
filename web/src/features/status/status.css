@@ -1,0 +1,32 @@
+/* /status: classic tokens (theme/tokens.css), one column at phone width. */
+.st-page { box-sizing: border-box; max-width: 1080px; margin: 0 auto; padding: 24px 16px 40px; color: var(--text); overflow-y: auto; height: 100%; }
+.st-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.st-top h1 { margin: 0 0 6px; font-size: 22px; }
+.st-links { display: flex; gap: 14px; font-size: 13px; }
+.st-links a, .st-page a { color: var(--accent); }
+.st-note { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; max-width: 80ch; }
+.st-mono { font-family: ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+.st-error { margin: 16px 0; padding: 10px 12px; border: 1px solid var(--down); border-radius: 8px; }
+.st-error button { margin-left: 6px; }
+.st-summary { margin: 18px 0 12px; display: grid; gap: 4px; }
+.st-summary p { margin: 0; }
+/* State text stays in the body colour (contrast in both themes); the tone is
+   carried by the border and a leading mark, never by colour alone. */
+.st-overall::before, .st-state::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--muted); vertical-align: middle; }
+.st-overall.ok::before, .st-state.ok::before { background: var(--up); }
+.st-overall.degraded::before, .st-state.breached::before, .st-state.unavailable::before, .st-state.saturated::before { background: var(--down); }
+.st-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 10px; }
+.st-card { border: 1px solid var(--border); border-radius: 8px; padding: 12px; background: var(--card); min-width: 0; display: grid; gap: 8px; align-content: start; }
+.st-card.breached, .st-card.unavailable { border-color: var(--down); }
+.st-card-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.st-card h2 { margin: 0; font-size: 14px; }
+.st-state { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); color: var(--text); }
+.st-state.ok { border-color: var(--up); }
+.st-state.breached, .st-state.unavailable, .st-state.saturated { border-color: var(--down); }
+.st-state.unmeasured { border-style: dashed; }
+.st-state.unmeasured::before { background: transparent; border: 1px solid var(--muted); }
+.st-card dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 3px 10px; margin: 0; font-size: 12.5px; }
+.st-card dt { color: var(--muted); }
+.st-card dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.st-unmeasured { font-style: italic; color: var(--muted); }
+.st-detail { margin: 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
