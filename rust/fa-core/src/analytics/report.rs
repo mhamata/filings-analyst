@@ -57,16 +57,16 @@ fn format_amount(value: &PyValue) -> PyResult<String> {
     }
 }
 
-fn list(value: &PyValue, what: &str) -> PyResult<Vec<PyValue>> {
+fn list<'a>(value: &'a PyValue, what: &str) -> PyResult<&'a [PyValue]> {
     match value {
-        PyValue::List(items) => Ok(items.clone()),
+        PyValue::List(items) => Ok(items),
         other => Err(unsupported(format!("{what} is a {}, not a list", other.type_name()))),
     }
 }
 
-fn dict(value: &PyValue, what: &str) -> PyResult<PyDict> {
+fn dict<'a>(value: &'a PyValue, what: &str) -> PyResult<&'a PyDict> {
     match value {
-        PyValue::Dict(dict) => Ok(dict.clone()),
+        PyValue::Dict(dict) => Ok(dict),
         other => Err(unsupported(format!("{what} is a {}, not a dict", other.type_name()))),
     }
 }
@@ -177,15 +177,15 @@ pub fn data_notes(tables: &PyDict) -> PyResult<Vec<String>> {
         let periods = table_periods(table)?;
         let mut tagged_lines = 0usize;
         for line in list(index(table, "lines")?, "lines")? {
-            if index(&dict(&line, "a line")?, "tagged")?.truthy() {
+            if index(dict(line, "a line")?, "tagged")?.truthy() {
                 tagged_lines += 1;
             }
         }
         // `table['label'].lower()`, read only where a phrase needs it.
         let table_label = || as_text(index(table, "label")?, "a table label").map(str::to_lowercase);
-        let derived_quarters = list(index(&flags, "derived_quarters")?, "derived_quarters")?;
+        let derived_quarters = list(index(flags, "derived_quarters")?, "derived_quarters")?;
         for (source, bucket) in [("annual", &mut derived_annual), ("year_to_date", &mut derived_ytd)] {
-            let entries: Vec<PyDict> = derived_quarters
+            let entries: Vec<&PyDict> = derived_quarters
                 .iter()
                 .map(|entry| dict(entry, "a derived-quarter entry"))
                 .collect::<PyResult<Vec<_>>>()?
@@ -217,18 +217,18 @@ pub fn data_notes(tables: &PyDict) -> PyResult<Vec<String>> {
         }
         // A line the filer reports for periods the columns do not reach is not
         // "not tagged"; it gets its own note. `flags.get("filed_after_columns") or []`.
-        let filed: Vec<PyValue> = match get(&flags, "filed_after_columns") {
-            value if !value.truthy() => Vec::new(),
+        let filed: &[PyValue] = match get(flags, "filed_after_columns") {
+            value if !value.truthy() => &[],
             value => list(value, "filed_after_columns")?,
         };
-        for line in list(index(&flags, "not_tagged")?, "not_tagged")? {
-            let item = line_item(as_text(&line, "a line key")?)?;
-            if !item.optional && !filed.contains(&line) {
+        for line in list(index(flags, "not_tagged")?, "not_tagged")? {
+            let item = line_item(as_text(line, "a line key")?)?;
+            if !item.optional && !filed.contains(line) {
                 not_tagged.push(item.label_lower.to_string());
             }
         }
         let mut unshown: BTreeSet<&str> = BTreeSet::new();
-        for line in &filed {
+        for line in filed {
             let item = line_item(as_text(line, "a line key")?)?;
             if !item.optional {
                 unshown.insert(item.label_lower);
@@ -238,32 +238,32 @@ pub fn data_notes(tables: &PyDict) -> PyResult<Vec<String>> {
         if let Some(note) = unshown_note(table, statement, &unshown)? {
             coverage.push(note);
         }
-        for entry in list(index(&flags, "missing_quarters")?, "missing_quarters")? {
-            let entry = dict(&entry, "a missing-quarter entry")?;
-            let entry_periods = list(index(&entry, "periods")?, "periods")?;
+        for entry in list(index(flags, "missing_quarters")?, "missing_quarters")? {
+            let entry = dict(entry, "a missing-quarter entry")?;
+            let entry_periods = list(index(entry, "periods")?, "periods")?;
             let mut labels: Vec<&str> = Vec::new();
             for period in &periods {
                 if entry_periods.contains(index(period, "key")?) {
                     labels.push(as_text(index(period, "label")?, "a period label")?);
                 }
             }
-            let item = line_item(as_text(index(&entry, "line")?, "a line key")?)?;
+            let item = line_item(as_text(index(entry, "line")?, "a line key")?)?;
             notes.push(format!("{} is not tagged for {}.", item.label, labels.join(", ")));
         }
         // A fourth quarter withheld because its year was restated after its
         // quarters is filed, not untagged; the statement builder wrote its note.
         // `flags.get("withheld_quarters") or []`.
-        let withheld: Vec<PyValue> = match get(&flags, "withheld_quarters") {
-            value if !value.truthy() => Vec::new(),
+        let withheld: &[PyValue] = match get(flags, "withheld_quarters") {
+            value if !value.truthy() => &[],
             value => list(value, "withheld_quarters")?,
         };
         for entry in withheld {
-            let entry = dict(&entry, "a withheld-quarter entry")?;
-            notes.push(as_text(index(&entry, "note")?, "a withheld-quarter note")?.to_string());
+            let entry = dict(entry, "a withheld-quarter entry")?;
+            notes.push(as_text(index(entry, "note")?, "a withheld-quarter note")?.to_string());
         }
-        for entry in list(index(&flags, "restatements")?, "restatements")? {
-            let entry = dict(&entry, "a restatement entry")?;
-            let wanted = index(&entry, "period")?;
+        for entry in list(index(flags, "restatements")?, "restatements")? {
+            let entry = dict(entry, "a restatement entry")?;
+            let wanted = index(entry, "period")?;
             let mut label: Option<String> = None;
             for period in &periods {
                 if index(period, "key")? == wanted {
@@ -276,24 +276,24 @@ pub fn data_notes(tables: &PyDict) -> PyResult<Vec<String>> {
                 None => wanted.py_str(),
             };
             let mut versions: Vec<String> = Vec::new();
-            for version in list(index(&entry, "values")?, "values")? {
-                let version = dict(&version, "a restated value")?;
-                versions.push(format!("{} filed {}", format_amount(index(&version, "value")?)?, index(&version, "filed")?.py_str()));
+            for version in list(index(entry, "values")?, "values")? {
+                let version = dict(version, "a restated value")?;
+                versions.push(format!("{} filed {}", format_amount(index(version, "value")?)?, index(version, "filed")?.py_str()));
             }
-            let item = line_item(as_text(index(&entry, "line")?, "a line key")?)?;
+            let item = line_item(as_text(index(entry, "line")?, "a line key")?)?;
             notes.push(format!(
                 "{} for {label} was restated in a later filing ({}); the latest filed value is used.",
                 item.label,
                 versions.join("; ")
             ));
         }
-        for entry in list(index(&flags, "unit_changes")?, "unit_changes")? {
-            let entry = dict(&entry, "a unit-change entry")?;
-            let units = list(index(&entry, "units")?, "units")?
+        for entry in list(index(flags, "unit_changes")?, "unit_changes")? {
+            let entry = dict(entry, "a unit-change entry")?;
+            let units = list(index(entry, "units")?, "units")?
                 .iter()
                 .map(|unit| as_text(unit, "a unit").map(str::to_string))
                 .collect::<PyResult<Vec<_>>>()?;
-            let item = line_item(as_text(index(&entry, "line")?, "a line key")?)?;
+            let item = line_item(as_text(index(entry, "line")?, "a line key")?)?;
             notes.push(format!(
                 "{} is also tagged in {}; only {} values are used.",
                 item.label,
