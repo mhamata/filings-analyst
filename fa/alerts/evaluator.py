@@ -152,17 +152,44 @@ returning event_id
 """
 
 
+# S9 F5: what a concurrent account deletion can do to one insert. The deletion locks the owner row and then
+# the space rows; the insert's foreign-key checks lock them in the other order, so either side can be the
+# deadlock victim, or the owner can be gone by the time its key is checked. Each insert runs under a savepoint
+# and is retried: once the deletion commits, the fan-out reaches only members who are still active, and
+# ON CONFLICT keeps a retry from duplicating rows. The account deletion retries its side too.
+_RETRYABLE_INSERT = (psycopg.errors.DeadlockDetected, psycopg.errors.SerializationFailure,
+                     psycopg.errors.ForeignKeyViolation)
+INSERT_ATTEMPTS = 5
+
+
+def _insert_one(cursor, params: dict) -> int:
+    for attempt in range(1, INSERT_ATTEMPTS + 1):
+        cursor.execute("savepoint fa_alert_event")
+        try:
+            cursor.execute(_INSERT_EVENT, params)
+            created = len(cursor.fetchall())
+        except _RETRYABLE_INSERT as error:
+            cursor.execute("rollback to savepoint fa_alert_event")
+            if attempt == INSERT_ATTEMPTS:
+                raise
+            log.info("alert event insert retried after %s (attempt %d)", type(error).__name__, attempt)
+            time.sleep(0.05 * attempt)
+            continue
+        cursor.execute("release savepoint fa_alert_event")
+        return created
+    return 0
+
+
 def insert_events(connection, drafts: Iterable[EventDraft], run_id: int | None) -> int:
     """Insert drafts; returns how many were new. The caller commits."""
     created = 0
     with connection.cursor() as cursor:
         for draft in drafts:
-            cursor.execute(_INSERT_EVENT, {
+            created += _insert_one(cursor, {
                 "rule_id": draft.rule.rule_id, "dedupe_key": draft.dedupe_key, "accession": draft.accession,
                 "form": draft.form, "items": list(draft.items), "accepted_at": draft.accepted_at,
                 "discovered_at": draft.discovered_at, "title": draft.title, "body": draft.body,
                 "explanation": Jsonb(draft.explanation), "source_url": draft.source_url, "run_id": run_id})
-            created += len(cursor.fetchall())
     return created
 
 

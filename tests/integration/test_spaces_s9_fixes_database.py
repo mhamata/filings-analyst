@@ -120,3 +120,80 @@ def test_the_sole_member_of_a_space_without_an_admin_can_delete_it(db):
     db.work.delete_owner(admin)
     assert spaces.delete(vic, space_id) == 0
     assert code_of(lambda: spaces.get(vic, space_id)) == "space_not_found"
+
+
+# ---------------------------------------------------------------- F5 --
+
+def _draft(rule_id: str, dedupe_key: str = "k1"):
+    return SimpleNamespace(rule=SimpleNamespace(rule_id=rule_id), dedupe_key=dedupe_key,
+                           accession="0000320193-26-000001", form="10-Q", items=(), accepted_at=None,
+                           discovered_at=None, title="t", body="b", explanation={}, source_url=None)
+
+
+def _race_deletion_with_fan_out(db, monkeypatch, victim_role: str, *, evaluator_deadlock_timeout: str | None):
+    """Account deletion locks its owner row, then the evaluator's fan-out insert starts, then the deletion
+    goes on to lock the space: the order that deadlocked in the review's probe R5."""
+    import fa.user_work.postgres as work_postgres
+
+    spaces = db.work.spaces
+    first, second = new_owner(db), new_owner(db)
+    space_id = spaces.create(first, "Desk", "first")["space_id"]
+    spaces.join(second, spaces.create_invite(first, space_id, "admin")["code"], "second")
+    survivor, victim = (first, second) if victim_role == "joined" else (second, first)
+    rule = db.alerts.create_space_rule(str(first), space_id, ticker="AAPL", cik=320193, kind="filing", params={})
+    started, outcome = threading.Event(), {}
+    real_remove_owner, calls = work_postgres.remove_owner, []
+
+    def remove_owner_after_the_insert_starts(tx, owner_id):
+        calls.append(owner_id)
+        if len(calls) == 1:
+            tx.lock_owner(owner_id)
+            started.set()
+            time.sleep(0.7)
+        return real_remove_owner(tx, owner_id)
+
+    def evaluate():
+        started.wait(5)
+        with psycopg.connect(db.url) as connection:
+            if evaluator_deadlock_timeout:
+                connection.execute(f"set deadlock_timeout = '{evaluator_deadlock_timeout}'")
+            try:
+                outcome["created"] = evaluator.insert_events(connection, [_draft(rule["rule_id"])], None)
+                connection.commit()
+            except Exception as error:  # noqa: BLE001  (the outcome is the assertion)
+                outcome["error"] = type(error).__name__
+
+    monkeypatch.setattr(work_postgres, "remove_owner", remove_owner_after_the_insert_starts)
+    thread = threading.Thread(target=evaluate)
+    thread.start()
+    try:
+        db.work.delete_owner(victim)
+        outcome["deletion"] = "committed"
+    except Exception as error:  # noqa: BLE001
+        outcome["deletion"] = type(error).__name__
+    thread.join()
+    with psycopg.connect(db.url) as connection:
+        owners = [row[0] for row in connection.execute(
+            "select owner_id from alert_events where rule_id = %s", (rule["rule_id"],)).fetchall()]
+        rerun = evaluator.insert_events(connection, [_draft(rule["rule_id"])], None)
+        connection.commit()
+    return outcome, owners, rerun, survivor
+
+
+@pytest.mark.parametrize("victim_role", ["joined", "creator"])
+def test_account_deletion_racing_the_fan_out_neither_deadlocks_nor_fails_the_batch(db, monkeypatch, victim_role):
+    outcome, owners, rerun, survivor = _race_deletion_with_fan_out(db, monkeypatch, victim_role,
+                                                                   evaluator_deadlock_timeout=None)
+    assert outcome.get("deletion") == "committed" and "error" not in outcome, outcome
+    assert owners == [survivor]  # the survivor's event, once; none for the deleted account
+    assert rerun == 0  # a rerun of the batch duplicates nothing
+
+
+def test_account_deletion_chosen_as_the_deadlock_victim_is_retried(db, monkeypatch):
+    with psycopg.connect(db.url) as connection:
+        if connection.execute("select current_setting('is_superuser')").fetchone()[0] != "on":
+            pytest.skip("setting deadlock_timeout per session needs a superuser on the disposable server")
+    outcome, owners, rerun, survivor = _race_deletion_with_fan_out(db, monkeypatch, "joined",
+                                                                   evaluator_deadlock_timeout="10s")
+    assert outcome.get("deletion") == "committed" and "error" not in outcome, outcome
+    assert owners == [survivor] and rerun == 0

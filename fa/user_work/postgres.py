@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import atexit
 import threading
+import time
 import uuid
 from contextlib import contextmanager
 from typing import Iterator
@@ -45,6 +46,9 @@ def _owner(row: tuple | None) -> Owner | None:
     if row is None:
         return None
     return Owner(owner_id=row[0], generation=row[1], created_at=row[2])
+
+
+DELETE_ATTEMPTS = 3
 
 
 class PostgresWorkStore:
@@ -123,7 +127,21 @@ class PostgresWorkStore:
         It is set before anything is removed, even for an owner with no
         records, because sql/work/019 lets the cascade into alert_rules and
         alert_rule_changes (and the work_owners delete itself) run only under it.
-        Space memberships end first (PHASE-9-SPEC D9.6)."""
+        Space memberships end first (PHASE-9-SPEC D9.6).
+
+        S9 F5: the alert evaluator's fan-out insert can lock the space and owner rows in the
+        opposite order, so Postgres may pick this transaction as a deadlock victim. It is then
+        rolled back whole and run again; nothing is half-deleted."""
+        for attempt in range(1, DELETE_ATTEMPTS + 1):
+            try:
+                return self._delete_owner_once(owner_id)
+            except (psycopg.errors.DeadlockDetected, psycopg.errors.SerializationFailure):
+                if attempt == DELETE_ATTEMPTS:
+                    raise
+                time.sleep(0.05 * attempt)
+        raise AssertionError("unreachable")
+
+    def _delete_owner_once(self, owner_id: uuid.UUID) -> int:
         with self._connection() as connection:
             connection.execute("select set_config('fa.work_purge', 'on', true)")
             # D9.6: end this owner's memberships (purging spaces it was the only
