@@ -63,6 +63,17 @@ From the [ingest inventory](../rust/INGEST-INVENTORY.md) §8. Readings taken (sa
 3. Protocol settings, proposed as defaults until you say otherwise: a 240-minute time cap per task; performers find the filings themselves; product time includes waiting for generation, with the waits also logged separately; HPE's product run waits for its filings to be indexed rather than switching company.
 4. Today's investigation export includes private notes, so an advisor must clean a client brief by hand. Should exports leave private notes out by default? (A product change; not made.)
 
+### Q10. What a 10-Q risk-factor comparison is measured against — Session 2, 2026-10-15
+
+- **Reading taken (S5.3, [report](../rust/S5.3-REPORT.md)).** The base is the most recent earlier 10-Q or 10-K whose risk-factor section has headings, looking back up to four reports ("what changed since the last filing I read"). About half of 10-Q risk sections only refer back to the 10-K. In 423 of 1,814 comparisons an updates-only 10-Q is compared with a full base, so most rows come out as "removed"; the web labels these "not repeated in this 10-Q".
+- **Alternative.** Always compare with the latest 10-K. That gives cumulative change since the annual report and fewer "removed" rows.
+- **Needed from you.** Keep the reading, switch to the alternative, or offer both.
+
+### Q11. Wrong fiscal names: withhold by majority sequence — Session 2, 2026-10-15
+
+- **Reading taken (S4.7, [report](../coverage/S4.7-REPORT.md)).** A filing's own `fy`/`fp` can be wrong (STX's 10-K for the year ended 2025-06-27 says fiscal 2027). A proven name that disagrees with the sequence a strict majority of the issuer's other names follow is withheld, and the period shows its exact date. With no majority, all of that issuer's names are withheld. Corpus effect: 30 names in 19 companies withheld, none renamed. Ferguson's genuine calendar change loses its new-calendar Q2 2026 name.
+- **Needed from you.** Confirm, or say whether a documented calendar change should be accepted from an 8-K or 10-K transition report.
+
 ## Gates (prepared work waiting for your yes)
 
 ### G1. Free disk space on this Mac — Session 1, 2026-10-15T03:00Z — **resolved**
