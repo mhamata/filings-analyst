@@ -284,7 +284,7 @@ describe("KPI", () => {
     renderWindow(KPIWindow, { fn: "KPI" });
     const table = screen.getByRole("table", { name: "Quarterly metrics" });
     const headers = within(table).getAllByRole("columnheader").map((cell) => cell.textContent);
-    expect(headers.slice(0, 4)).toEqual(["Metric", "YoYlatest vs year-ago", "Q3 FY20262026-06-27", "Q2 FY20262026-03-28"]);
+    expect(headers.slice(0, 4)).toEqual(["Metric", "Q3 FY20262026-06-27", "YoYlatest vs year-ago", "Q2 FY20262026-03-28"]);
     expect(headers.at(-1)).toBe("Q4 FY20242024-09-28");
     expect(table).toHaveClass("wb-sticky");
   });
@@ -298,7 +298,7 @@ describe("KPI", () => {
     const table = screen.getByRole("table", { name: "Quarterly metrics" });
     const revenue = within(table).getByRole("button", { name: "Revenue" }).closest("tr")!;
     const cells = within(revenue).getAllByRole("cell");
-    expect(cells[2]).toHaveTextContent("$99.6B");
+    expect(cells[1]).toHaveTextContent("$99.6B");
     expect(cells.at(-1)).toHaveTextContent("—");
     expect(within(table).getByRole("button", { name: "Revenue, Q3 FY2026: $99.6B. 2026-03-29 to 2026-06-27, filed, evidence FR7" })).toBeInTheDocument();
   });
@@ -309,10 +309,12 @@ describe("KPI", () => {
     renderWindow(KPIWindow, { fn: "KPI" });
     const table = screen.getByRole("table", { name: "Quarterly metrics" });
     const revenue = within(table).getByRole("button", { name: "Revenue" }).closest("tr")!;
-    const yoy = within(revenue).getAllByRole("cell")[1];
+    const yoy = within(revenue).getAllByRole("cell")[2];
     expect(yoy).toHaveTextContent("+5.9%");
     expect(within(yoy).getByText("Q3 FY2026 vs year-ago quarter")).toBeInTheDocument();
-    expect(within(yoy).getByRole("button", { name: /Open evidence DR in CF/ })).toBeInTheDocument();
+    const change = within(yoy).getByRole("button", { name: "Revenue, YoY: +5.9%. Q3 FY2026 vs year-ago quarter, growth, evidence DR" });
+    fireEvent.focus(change);
+    expect(screen.getByText("Q3 FY2026 vs year-ago quarter, growth, evidence DR").closest("p")).toContainElement(screen.getByRole("button", { name: /Open evidence DR in CF/ }));
     fireEvent.focus(within(table).getByRole("button", { name: /^Diluted EPS, Q3 FY2026: \$1\.62\./ }));
     expect(screen.getByText("2026-03-29 to 2026-06-27, filed, evidence FE7").closest("p")).toHaveTextContent("Diluted EPS");
   });

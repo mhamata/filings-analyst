@@ -10,7 +10,7 @@ import { useState } from "react";
 import type { CompanyMetricRow, CompanyMetricsOut } from "../../features/company-metrics/models";
 import { useWindowScope } from "../WindowScope";
 import { useIssuerDisclosures, useIssuerMetrics } from "./dataB";
-import { periodColumns, pointsByPeriod, type PeriodColumn } from "./periods";
+import { periodColumns, pointsByPeriod } from "./periods";
 import { Empty, Evidence, NotAvailable, Pill, PrintedTable, SourceState, change, metric } from "./sharedB";
 
 type Point = CompanyMetricRow["history"][number];
@@ -52,18 +52,25 @@ function cellDescription(point: Point): string {
   return `${dates}, ${point.kind}${point.evidence_id ? `, evidence ${point.evidence_id}` : ", no evidence id"}`;
 }
 
-interface Inspected { row: CompanyMetricRow; column: PeriodColumn; point: Point }
+/** One inspected value: what it is, its text, its period and kind, and its evidence id. */
+interface Inspected { key: string; metric: string; period: string; value: string; description: string; evidenceId: string | null }
 
 /** The focused or hovered value with its evidence badge (opens CF), period and kind. */
 function CellInspector({ inspected, bundle }: { inspected: Inspected | null; bundle: CompanyMetricsOut["bundle"] }) {
   if (!inspected) return <p className="wb-inspect" aria-live="polite">Hover or focus a value to see its evidence id, period and kind.</p>;
-  const { row, column, point } = inspected;
   return (
     <p className="wb-inspect" aria-live="polite">
-      <b>{row.label}</b><span>{column.label ?? "period"}</span><span className="wb-mono">{metric(point.value, row.display, point.unit)}</span>
-      <span>{cellDescription(point)}</span><Evidence id={point.evidence_id} bundle={bundle} />
+      <b>{inspected.metric}</b><span>{inspected.period}</span><span className="wb-mono">{inspected.value}</span>
+      <span>{inspected.description}</span><Evidence id={inspected.evidenceId} bundle={bundle} />
     </p>
   );
+}
+
+/** A value cell that is a keyboard stop: its name carries the source, and focus shows it. */
+function ValueButton({ inspected, target, onInspect }: { inspected: Inspected | null; target: Inspected; onInspect: (target: Inspected) => void }) {
+  return <button type="button" className="wb-cell" aria-pressed={inspected?.key === target.key}
+    aria-label={`${target.metric}, ${target.period}: ${target.value}. ${target.description}`}
+    onFocus={() => onInspect(target)} onMouseEnter={() => onInspect(target)}>{target.value}</button>;
 }
 
 function StandardMetrics({ issuer }: { issuer: string }) {
@@ -85,8 +92,12 @@ function StandardMetrics({ issuer }: { issuer: string }) {
       <div className="wb-tw">
         <table className="wb-t wb-sticky" aria-label="Quarterly metrics">
           <thead>
-            <tr><th scope="col">Metric</th><th scope="col">YoY<small>latest vs year-ago</small></th>
-              {columns.map((column) => <th scope="col" key={column.key}>{column.label ?? "—"}<small>{column.end ?? ""}</small></th>)}</tr>
+            <tr><th scope="col">Metric</th>
+              {columns.map((column, index) => [
+                <th scope="col" key={column.key}>{column.label ?? "—"}<small>{column.end ?? ""}</small></th>,
+                // YoY sits beside the newest quarter it describes, so a narrow window shows both.
+                index === 0 ? <th scope="col" key="yoy">YoY<small>latest vs year-ago</small></th> : null,
+              ])}</tr>
           </thead>
           <tbody>
             {rows.flatMap((row) => {
@@ -97,26 +108,30 @@ function StandardMetrics({ issuer }: { issuer: string }) {
               }
               const points = pointsByPeriod(row);
               const hasYoy = row.yoy.value !== null && row.yoy.value !== undefined;
+              // The compared quarters stay visible; the change's own evidence id is in
+              // the cell's name and the inspector, like every other value (A12).
+              const compared = `${row.latest.period_label ?? row.latest.period_end ?? "latest"} vs ${row.prior?.period_label ?? row.prior?.period_end ?? "year-ago quarter"}`;
+              const yoyCell = (
+                <td key="yoy" title={row.yoy.reason ?? undefined}>
+                  {hasYoy ? <ValueButton inspected={inspected} onInspect={setInspected} target={{ key: `${row.key}/yoy`, metric: row.label, period: "YoY",
+                    value: change(row.yoy.value, row.yoy.unit), evidenceId: row.yoy.evidence_id ?? null,
+                    description: `${compared}, ${row.yoy.unit === "pp" ? "percentage-point change" : row.yoy.unit === "multiple" ? "multiple change" : "growth"}${row.yoy.evidence_id ? `, evidence ${row.yoy.evidence_id}` : ", no evidence id"}` }} /> : change(row.yoy.value, row.yoy.unit)}
+                  {hasYoy && <small className="wb-src">{compared}</small>}
+                  {!hasYoy && row.yoy.reason && <small className="wb-src">{row.yoy.reason}</small>}</td>
+              );
               lines.push(
                 <tr key={row.key} className={`click${row.key === selected.key ? " sel" : ""}`} onClick={() => setSt({ m: row.key })}>
                   <td><button type="button" className="wb-linkbtn" aria-pressed={row.key === selected.key} title={row.definition}
                     onClick={(event) => { event.stopPropagation(); setSt({ m: row.key }); }}>{row.label}</button></td>
-                  <td title={row.yoy.reason ?? undefined}>{change(row.yoy.value, row.yoy.unit)}
-                    {/* The compared periods and the change's own evidence id (A12). */}
-                    {hasYoy && <small className="wb-src">{row.latest.period_label ?? row.latest.period_end ?? "latest"} vs {row.prior?.period_label ?? row.prior?.period_end ?? "year-ago quarter"}</small>}
-                    {hasYoy && <Evidence id={row.yoy.evidence_id} bundle={data.bundle} />}
-                    {!hasYoy && row.yoy.reason && <small className="wb-src">{row.yoy.reason}</small>}</td>
-                  {columns.map((column) => {
+                  {columns.map((column, index) => {
                     const point = points.get(column.key);
+                    const yoy = index === 0 ? yoyCell : null;
                     if (!point || point.value === null || point.value === undefined) {
-                      return <td key={column.key} className="na" title={point?.reason ?? "No filed value"}>—</td>;
+                      return [<td key={column.key} className="na" title={point?.reason ?? "No filed value"}>—</td>, yoy];
                     }
-                    const text = metric(point.value, row.display, point.unit);
-                    const target = { row, column, point };
-                    return <td key={column.key}><button type="button" className="wb-cell"
-                      aria-pressed={inspected?.row.key === row.key && inspected.column.key === column.key}
-                      aria-label={`${row.label}, ${column.label ?? "period"}: ${text}. ${cellDescription(point)}`}
-                      onFocus={() => setInspected(target)} onMouseEnter={() => setInspected(target)}>{text}</button></td>;
+                    const target: Inspected = { key: `${row.key}/${column.key}`, metric: row.label, period: column.label ?? "period",
+                      value: metric(point.value, row.display, point.unit), description: cellDescription(point), evidenceId: point.evidence_id ?? null };
+                    return [<td key={column.key}><ValueButton inspected={inspected} target={target} onInspect={setInspected} /></td>, yoy];
                   })}
                 </tr>,
               );

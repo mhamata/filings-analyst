@@ -59,6 +59,8 @@ button.wb-pv:hover { background: var(--link-bg); }
 .wb-t caption { caption-side: top; text-align: left; padding: 0 0 4px; }
 /* A sticky label column so a narrow window keeps the metric names (KPI). */
 .wb-t.wb-sticky th:first-child, .wb-t.wb-sticky td:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); box-shadow: 1px 0 0 var(--line-2); }
+.wb-t.wb-sticky td:first-child { white-space: normal; min-width: 11ch; max-width: 18ch; }
+.wb-t.wb-sticky td:first-child .wb-linkbtn { text-align: left; }
 .wb-t.wb-sticky tbody tr:hover td:first-child { background: linear-gradient(var(--hover), var(--hover)), var(--panel); }
 .wb-t.wb-sticky tr.sel td:first-child { background: linear-gradient(var(--accent-bg), var(--accent-bg)), var(--panel); }
 /* Visible provenance under a value: sources, evidence ids and dates (A12); it wraps. */
