@@ -92,6 +92,45 @@ Positive feedback cannot carry negative reason/comment detail. The database
 enforces these bounds for new or updated rows, and the UI reports a save
 failure instead of pretending feedback was stored.
 
+## Research account and deletion
+
+Status 2026-10-15: implemented and tested on a disposable database; not
+deployed. Production use needs gate G8 (applying `sql/017_user_work.sql` to the
+production database). Until `WORK_STORE_ENABLED=1` is set in live mode the
+server stores no research work.
+
+What it is. A research account keeps saved research (investigation updates,
+note versions, thesis checklists and their grades, terminal layouts, saved
+answers and pins) on the server so it survives cleared site data and opens on
+another device. It holds no personal data: no name, email or password. It is
+identified by a recovery key the user is shown once (`fa1_` followed by 52
+characters). The server stores only the SHA-256 of that key, so it cannot show
+the key again; losing the key and every linked device means losing access.
+Each linked browser holds a signed `fa_owner` cookie (HttpOnly, SameSite=Lax,
+400 days). It is not an identity check, team access or reviewer approval.
+
+What is stored. Each saved record is the exact text the browser saved, with
+its SHA-256, size, kind, ticker, record and parent ids, and two timestamps
+(the browser's and the server's). Records are immutable: the database rejects
+every change. "Withdraw" hides a record by adding a withdrawal marker; it does
+not remove the original. Demo mode keeps records in server memory only and
+says so; they are lost when the server restarts.
+
+Keys and cookies in logs. Recovery keys and owner cookie values never appear
+in URLs, and the log redaction that removes OpenAI keys also removes anything
+shaped like a recovery key (`fa1_…`) or an owner cookie value. Owner responses
+are sent with `Cache-Control: no-store`.
+
+Deleting the account. `DELETE /api/work/owner` with the confirmation phrase
+"delete all my saved research" removes the account and everything it holds
+(records, and the watchlists, alert rules and alert events that reference it)
+in one database transaction. This is the only path that deletes saved research,
+and only the account holder can trigger it from a linked device; there is no
+operator retention job for this data. Database backups keep their own
+retention, as above. Signing out other devices (rotating the key with "sign out
+other devices") makes every older cookie stop working; unlinking clears the
+cookie on one device and deletes nothing.
+
 ## Operator responsibility
 
 Retention is not a background thread in the web process. The operator must
