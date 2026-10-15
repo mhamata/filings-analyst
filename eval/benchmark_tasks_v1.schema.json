@@ -1,0 +1,229 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Filings Analyst representative benchmark task, v1",
+  "description": "One row of eval/benchmark_tasks_v1.jsonl. Rows are extracted verbatim from prospective_matrix.tasks in docs/research-benchmark/BASELINE-INVENTORY-2026-09-08.json by eval/benchmark_tasks.py. Values marked 'verbatim' are recorded values; the remaining fields are documented normalisations. Nothing here is a grade, a timing or an adjudication unless a recorded value says so.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id", "benchmark_version", "position", "audience", "issuers",
+    "primary_issuer", "other_issuer", "workflow", "task_text", "deliverable",
+    "period_slots", "answerability", "answerability_note", "source_pack_id",
+    "source_pack_coverage", "bounded_slice", "rubric_id", "readiness",
+    "independent_grades", "manual_baseline_seconds",
+    "product_completion_seconds", "recorded_status", "provenance"
+  ],
+  "properties": {
+    "id": {
+      "description": "Verbatim task id, PROPOSED-<TICKER>-<NN>.",
+      "type": "string",
+      "pattern": "^PROPOSED-[A-Z][A-Z0-9.]*-[0-9]{2}$"
+    },
+    "benchmark_version": {
+      "description": "Version of the task set. A change to any task text, audience or rubric belongs in a new version.",
+      "const": "v1"
+    },
+    "position": {
+      "description": "1-based position in the source task list; source order is preserved.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "audience": {
+      "description": "Verbatim audience.",
+      "enum": ["individual", "institutional", "advisor"]
+    },
+    "issuers": {
+      "description": "Normalised: primary_issuer, then other_issuer when one is recorded.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/ticker"}
+    },
+    "primary_issuer": {
+      "description": "Verbatim primary issuer ticker label (identity is not yet frozen to a CIK; see prospective_matrix.issuer_identity_gate).",
+      "$ref": "#/$defs/ticker"
+    },
+    "other_issuer": {
+      "description": "Verbatim peer issuer ticker label, or null.",
+      "type": ["string", "null"],
+      "pattern": "^[A-Z][A-Z0-9.]*$"
+    },
+    "workflow": {
+      "description": "Verbatim workflow (task type).",
+      "enum": [
+        "company_understanding", "historical_analysis", "client_explanation",
+        "peer_and_thesis", "calendar_and_durability"
+      ]
+    },
+    "task_text": {
+      "description": "Verbatim recorded task text (inventory field 'prompt').",
+      "type": "string",
+      "minLength": 1
+    },
+    "deliverable": {
+      "description": "Verbatim deliverable.",
+      "type": "string",
+      "minLength": 1
+    },
+    "period_slots": {
+      "description": "The task's verbatim period requirement plus the verbatim issuer-level source slots from prospective_matrix.issuer_candidates, one entry per issuer in 'issuers'.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requirement", "issuer_slots"],
+      "properties": {
+        "requirement": {
+          "description": "Verbatim period_requirement.",
+          "enum": [
+            "all_eight_observed_quarters",
+            "eight_quarters_and_three_annual_periods",
+            "latest_release_and_prior_comparable_period",
+            "three_annual_periods_and_selected_quarters",
+            "captured_event_and_publication_with_separate_dates"
+          ]
+        },
+        "issuer_slots": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2,
+          "items": {"$ref": "#/$defs/issuer_slots"}
+        }
+      }
+    },
+    "answerability": {
+      "description": "Normalised adjudication. 'unadjudicated' unless an adjudicated value is recorded; the other values follow phase0-eval-inventory clause 1.4 (answerable, partial, unanswerable).",
+      "enum": ["unadjudicated", "answerable", "partial", "unanswerable"]
+    },
+    "answerability_note": {
+      "description": "Verbatim recorded answerability text.",
+      "type": "string",
+      "minLength": 1
+    },
+    "source_pack_id": {
+      "description": "Id recorded inside the linked source pack file, or null when no pack exists.",
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "source_pack_coverage": {
+      "description": "How much of THIS task the linked pack covers. 'bounded_slice' means the pack and rubric cover only part of the task; the parent task's full requirement still stands.",
+      "enum": [null, "bounded_slice", "whole_task"]
+    },
+    "bounded_slice": {
+      "description": "Details of a bounded-slice pack and rubric, or null.",
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "source_pack_path", "source_pack_sha256", "source_pack_recorded_status",
+        "rubric_path", "rubric_sha256", "recorded_link_pointer",
+        "recorded_scope", "recorded_scope_pointer"
+      ],
+      "properties": {
+        "source_pack_path": {"type": "string", "pattern": "^docs/research-benchmark/[^/]+\\.json$"},
+        "source_pack_sha256": {"$ref": "#/$defs/sha256"},
+        "source_pack_recorded_status": {"description": "Verbatim pack 'status'.", "type": "string", "minLength": 1},
+        "rubric_path": {"type": "string", "pattern": "^docs/research-benchmark/[^/]+\\.md$"},
+        "rubric_sha256": {"$ref": "#/$defs/sha256"},
+        "recorded_link_pointer": {"description": "JSON pointer inside the pack to the pack's own record of this task id.", "type": "string", "pattern": "^/"},
+        "recorded_scope": {"description": "Verbatim scope statement from the pack.", "type": "string", "minLength": 1},
+        "recorded_scope_pointer": {"type": "string", "pattern": "^/"}
+      }
+    },
+    "rubric_id": {
+      "description": "Rubric identifier, or null. No rubric id is recorded in the sources; the rubric document's file stem is used.",
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "readiness": {
+      "description": "draft: no frozen source pack and rubric. bounded_slice_frozen: a frozen pack and rubric exist for a bounded slice only; the parent task is NOT frozen and the slice may still be blocked from execution (see its rubric document). frozen: whole-task pack, rubric and adjudicated answerability.",
+      "enum": ["draft", "bounded_slice_frozen", "frozen"]
+    },
+    "independent_grades": {
+      "description": "Verbatim. v1 records no grades and no grading results schema exists yet (phase0-eval-inventory clause 1.8), so only null is accepted.",
+      "type": "null"
+    },
+    "manual_baseline_seconds": {
+      "description": "Verbatim matched manual baseline, in seconds, or null when not measured.",
+      "type": ["number", "null"],
+      "minimum": 0
+    },
+    "product_completion_seconds": {
+      "description": "Verbatim product completion time, in seconds, or null when not measured.",
+      "type": ["number", "null"],
+      "minimum": 0
+    },
+    "recorded_status": {
+      "description": "Verbatim task status from the inventory.",
+      "type": "string",
+      "minLength": 1
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inventory_path", "inventory_sha256", "inventory_date", "matrix_status", "json_pointer"],
+      "properties": {
+        "inventory_path": {"type": "string", "minLength": 1},
+        "inventory_sha256": {"$ref": "#/$defs/sha256"},
+        "inventory_date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+        "matrix_status": {"description": "Verbatim prospective_matrix.status.", "type": "string", "minLength": 1},
+        "json_pointer": {"type": "string", "pattern": "^/prospective_matrix/tasks/[0-9]+$"}
+      }
+    }
+  },
+  "allOf": [
+    {
+      "$comment": "Anything beyond draft needs both a source pack and a rubric.",
+      "if": {"properties": {"readiness": {"enum": ["bounded_slice_frozen", "frozen"]}}},
+      "then": {"properties": {"source_pack_id": {"type": "string"}, "rubric_id": {"type": "string"}}}
+    },
+    {
+      "$comment": "A bounded-slice freeze must say so and carry its slice record.",
+      "if": {"properties": {"readiness": {"const": "bounded_slice_frozen"}}},
+      "then": {"properties": {"source_pack_coverage": {"const": "bounded_slice"}}}
+    },
+    {
+      "$comment": "A whole-task freeze needs whole-task coverage and adjudicated answerability (grading_plan: freeze answerability before evaluation).",
+      "if": {"properties": {"readiness": {"const": "frozen"}}},
+      "then": {
+        "properties": {
+          "source_pack_coverage": {"const": "whole_task"},
+          "answerability": {"enum": ["answerable", "partial", "unanswerable"]}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"source_pack_coverage": {"const": "bounded_slice"}}},
+      "then": {"properties": {"bounded_slice": {"type": "object"}, "source_pack_id": {"type": "string"}}}
+    },
+    {
+      "$comment": "No pack means no coverage claim and no slice record.",
+      "if": {"properties": {"source_pack_id": {"type": "null"}}},
+      "then": {"properties": {"source_pack_coverage": {"const": null}, "bounded_slice": {"type": "null"}}}
+    }
+  ],
+  "$defs": {
+    "ticker": {"type": "string", "pattern": "^[A-Z][A-Z0-9.]*$"},
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "issuer_slots": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["issuer", "observed_quarter_source_slots", "annual_source_slots", "period_gate"],
+      "properties": {
+        "issuer": {"$ref": "#/$defs/ticker"},
+        "observed_quarter_source_slots": {
+          "description": "Verbatim eight observed-quarter slots. All were unfilled (null) at the 2026-09-08 snapshot; the filled-slot shape is defined when the first slot is frozen.",
+          "type": "array",
+          "minItems": 8,
+          "maxItems": 8,
+          "items": {"type": "null"}
+        },
+        "annual_source_slots": {
+          "description": "Verbatim three annual slots; all null at the snapshot.",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {"type": "null"}
+        },
+        "period_gate": {"description": "Verbatim issuer period gate.", "type": "string", "minLength": 1}
+      }
+    }
+  }
+}
