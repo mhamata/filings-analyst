@@ -107,6 +107,13 @@ From the [ingest inventory](../rust/INGEST-INVENTORY.md) §8. Readings taken (sa
 - **Storage.** This also writes roughly 400k–600k new `chunks` rows to the production Supabase database (now ~1.83M), which is on the Micro plan. Check plan storage headroom first, because an upgrade would be new paid spend.
 - **Prepared meanwhile.** Nothing runs without approval. The failure lists are in the matrix JSON. SEC fetches are free and the cache already holds every failed body, so a re-run mostly costs embeddings and writes.
 
+### G5. A small paid answer run to accept the terminal AI dock on real answers (phase 3, A8 and A9) — Session 2, 2026-10-15
+
+- **Why.** The dock's coverage block and citation-to-passage highlighting are verified on the demo answer stream and with fixtures ([acceptance](../terminal/S3.5-ACCEPTANCE.md)). Real answers need a paid model, so A8 and A9 are "partial" until a real answer is checked.
+- **Exact request.** Run 5 questions through the local API on the local corpus with the configured OpenAI key, using the existing per-question cost settings. Two are company questions, one is filing-scoped, one should be refused and one narrative. Then check that the coverage block and the cited passage match `evidence_span.text`.
+- **Spend.** Uses the configured `GEN_*`/`FAST_*` model prices. Expect well under $1 in total; the run stops after 5 questions. Nothing touches production.
+- **Meanwhile.** Phase 3 is reported as "complete except gate G5" for A8/A9 on real answers.
+
 ## Human or external items
 
 - **Timed manual baselines** (phase 0, goal items 13/14): need a person with a timer following [the protocol](../baseline/MANUAL-BASELINE-PROTOCOL-v1.md). An agent must not supply these numbers.
