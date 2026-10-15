@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-10-15T02:28:52Z · **2 of 15 checklist items complete** · 29 verified milestones recorded.
+**Snapshot:** 2026-10-15T03:28:00Z · **2 of 15 checklist items complete** · 30 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -193,7 +193,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 10. [ ] **Make monitoring persistent and dependable.** Status: Partial foundation. Evaluate supported rules while the app is closed; explain each match, source, change, coverage and actual check; maintain an auditable inbox and authorized delivery. Completion evidence: known-event and revision replays measure missed events, duplicates, stale coverage and usefulness; retries and missed-run recovery work; pausing or withdrawing permission prevents subsequent delivery. Establish sustained operation for declared workloads.
 
-   **Latest update — 2026-09-08T04:12:27Z:** Existing monitoring surfaces do not establish sustained closed-app checking, authorized delivery or missed-run recovery.
+   **Latest update — 2026-10-15T03:28:00Z:** Build phase 2 (Session 1): the gateway's edge cache for quotes, filings and calendars is built (single-flight, never past expiry, never storing Set-Cookie or key-carrying requests) but ships off: stacked on Python's caches it would let a quote reach 150 s instead of 120 s. Turning it on needs Python to expose its remaining freshness. No monitoring capability changed.
 
    **Next action:** Inventory supported rules and their current execution boundaries; define a known-event/revision replay and durable inbox contract.
 
@@ -203,16 +203,20 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 11. [ ] **Make the service understandable and operationally dependable.** Status: Partial foundation. Complete accessible navigation, keyboard use, readable layouts, mobile workflows, clear errors, saved unfinished work and truthful progress/stop controls. Define representative company universes, users, document volumes and recurring workloads. Completion evidence: measured latency, concurrent-use and recovery tests, resource use, deployment checks and service-specific availability/recovery targets. Verify deployed behavior before labelling a locally verified feature deployed.
 
-   **Latest update — 2026-10-15T02:28:52Z:** Build phase 0 (Session 1): the React + FastAPI cutover was confirmed read-only on production at 2026-10-15T01:46Z (React index at /, /api/health/live and /ready 200, Streamlit path falls back to the SPA, Fly release v68, image 465fa7b). The PRODUCTION.md cutover measurements (idle RSS, start-to-healthy, first status event, smoke) remain unrecorded and need fly ssh or model spend. Production is behind this branch; nothing was deployed.
+   **Latest update — 2026-10-15T03:28:00Z:** Build phase 2 (Session 1): a Rust edge gateway (rust/fa-gateway) now sits in front of FastAPI locally: byte-compatible fa_session minting and verification (Python accepts gateway-minted cookies), edge limits in log mode, optional edge caches, and an SSE passthrough tested against all 16 answer-stream invariants (182 tests). The same 138 API contract cases pass in process, direct and through the gateway; docs/CONTRACT-answers-v1.md is byte-identical. On one host the gateway adds about 0.1 ms p50 and 0.13 ms p95 per read at concurrency 1; higher-concurrency results are noisy or inconclusive with one uvicorn worker. A Python defect found by the parity vectors (a non-ASCII session signature answered 500) is fixed (893a32f). Deploy is prepared but gated (PENDING-APPROVALS G2): implemented and verified locally, not deployed; production behaviour, availability and Fly-side latency are not established.
 
    **Next action:** Define representative workloads and service targets alongside the task matrix; retain accessible recovery and truthful source/error states.
 
    **Dependency:** Representative client observation and eventual deployment-specific operating conditions. Local workload design can proceed.
 
    - [x] React + FastAPI cutover confirmed in production (read-only)
+   - [x] Rust gateway serves sessions, limits, quotes, filings, events and SSE passthrough locally with an unchanged answer contract
+   - [ ] Gateway deployed blue-green with rollback and measured on production
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
    - Evidence: [Production cutover check, 2026-10-15](</Users/zazu/Desktop/Projects/Stock Filing app/docs/baseline/PRODUCTION-CUTOVER-CHECK-2026-10-15.md>)
+   - Evidence: [Gateway latency before/after, one host](</Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/GATEWAY-LATENCY-2026-10-15.md>)
+   - Evidence: [Gateway deploy runbook (gated)](</Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/GATEWAY-DEPLOY-RUNBOOK.md>)
 
 12. [ ] **Add approved organizational knowledge and integrations where client evidence justifies them.** Status: Planned. Identify the actual task before adding firm administration, internal content, selected licensed sources or external integrations. Define each selected extension's source access, retention/export rights, identity, attribution and permission contract. Completion evidence: demonstrated task benefit, safe isolation, revocation, durability and representative performance for the agreed extensions. This item does not imply an unlimited content catalogue or silently include previously excluded consensus, transcripts, price targets, scenarios or generated investment opinions.
 
