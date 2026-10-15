@@ -45,7 +45,7 @@ Numbering is left to the main loop (G1–G10 are taken). Each request is a separ
 
 - **Who/what.** Run each task through the local API on the local corpus with the configured model keys, record the answer, citations, cost and timings per task (no production changes).
 - **How many.** 108 tasks. Single-question tasks: one question. Deliverable and peer tasks: estimate 2–4 questions each.
-- **Cost.** Estimate **$11–$115** from the measured per-question costs in [COST-MODEL §2](COST-MODEL.md) (108 to about 250 questions at $0.0065–$0.26 per question measured; small samples). Use the existing per-question spend limits; stop at a cap the user sets (proposed $60 for the first pass).
+- **Cost.** Estimate **$10–$46** from the measured per-question costs in [COST-MODEL §4](COST-MODEL.md) (about 113–229 questions at $0.002–$0.26 per question measured; small samples). Use the existing per-question spend limits; stop at a cap the user sets (proposed $60 for the first pass).
 - **Gate.** New paid spend (model calls).
 
 ### E3. Independent graders (goal items 13 and 15)
