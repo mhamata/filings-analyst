@@ -13,6 +13,9 @@ vi.mock("../src/api/queries", () => {
     useRuntime: () => ({ data: runtime, isError: false, isLoading: false }),
     useSymbols: () => ({ data: rows, isError: false, isLoading: false }),
     useIngested: () => ({ data: ["AAPL", "MSFT", "NVDA", "AMZN"], isError: false, isLoading: false }),
+    // The AI dock (S3.4) reads the issuer's company record and filings.
+    useCompany: (ticker: string) => ({ data: { ticker, name: ticker, indexed: true, coverage: null, examples: [] }, isError: false, isLoading: false }),
+    useFilings: () => ({ data: { filings: [], source: "demo", availability: "healthy", is_synthetic: true, message: "" }, isError: false, isLoading: false }),
   };
 });
 

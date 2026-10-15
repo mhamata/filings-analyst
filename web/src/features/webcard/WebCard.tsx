@@ -140,9 +140,12 @@ export interface WebCardProps {
   answerId: string;
   queryId: number | null;
   streaming: boolean;
+  /** Where a follow-up chip asks; the shared chat store by default. The
+   *  terminal's AI dock passes its own so the question keeps the dock's issuer. */
+  onAsk?: (question: string) => void;
 }
 
-export function WebCard({ enrichment, presentation, answerId, queryId, streaming }: WebCardProps) {
+export function WebCard({ enrichment, presentation, answerId, queryId, streaming, onAsk }: WebCardProps) {
   // One question at a time: the follow-up chips wait while another streams.
   const busy = useChatStore((state) => state.streaming);
   const web = presentation.web ?? null;
@@ -155,7 +158,7 @@ export function WebCard({ enrichment, presentation, answerId, queryId, streaming
   const label = streaming && !view.label.endsWith(STILL_SEARCHING) ? `${view.label}${STILL_SEARCHING}` : view.label;
   const { filings, web: webQuestions } = view.followups;
   const showFollowups = !streaming && (filings.length > 0 || webQuestions.length > 0);
-  const ask = (question: string) => void useChatStore.getState().ask(question);
+  const ask = (question: string) => { if (onAsk) onAsk(question); else void useChatStore.getState().ask(question); };
 
   return (
     <section className={`webcard${streaming ? " streaming" : ""}`} aria-label={label}>

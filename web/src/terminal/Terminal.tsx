@@ -1,7 +1,8 @@
 // The v3 terminal shell at /terminal: command line and context ribbon, page
 // tabs with the multi-issuer warning, the window workspace, and a status line
-// with the runtime trust badge and the window tray. Below 760px it shows one
-// window at a time with a switcher. Theme is shared with the classic app.
+// with the runtime trust badge and the window tray, and the AI dock beside the
+// workspace. Below 760px it shows one window at a time with a switcher and the
+// dock becomes a bottom sheet. Theme is shared with the classic app.
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { useIngested, useRuntime, useSymbols } from "../api/queries";
@@ -11,6 +12,8 @@ import { useAppStore } from "../state/store";
 import { useAppearance } from "../theme/useAppearance";
 import { FUNCTIONS, GROUP_NAME, PAGE_DEFS } from "./catalog";
 import { CommandBar } from "./CommandBar";
+import { AiDock, DockToggle } from "./dock/AiDock";
+import { useDockStore } from "./dock/dockStore";
 import { effectiveIssuer, issuerWarning, type Density } from "./layout";
 import { RULES, SHORTCUTS, SYNTAX } from "./shortcuts";
 import { focusedWindow, useTerminalStore, type Toast } from "./store";
@@ -35,6 +38,7 @@ export default function Terminal() {
   const density = useTerminalStore((state) => state.density);
   const page = useTerminalStore((state) => state.page);
   const narrow = useMediaQuery(NARROW);
+  const dockVisible = useDockStore((state) => state.visible);
   const commandLine = useRef<HTMLInputElement>(null);
   useTerminalKeys(commandLine, narrow);
 
@@ -58,7 +62,10 @@ export default function Terminal() {
       </header>
       <PagesBar narrow={narrow} />
       {narrow && <WindowList label="Windows on this page" className="tm-mswitch" />}
-      <Workspace narrow={narrow} tabId={tabId(page)} />
+      <div className={`tm-main${dockVisible || narrow ? "" : " ai-off"}`}>
+        <Workspace narrow={narrow} tabId={tabId(page)} />
+        <AiDock narrow={narrow} />
+      </div>
       <StatusLine />
       <Toasts />
       <HelpSheet />
@@ -76,6 +83,7 @@ function Tools() {
           <button key={entry.value} type="button" aria-label={entry.name} aria-pressed={density === entry.value} onClick={() => setDensity(entry.value)}>{entry.label}</button>
         ))}
       </div>
+      <DockToggle />
       <button type="button" className="tm-tbtn" aria-label="Switch between light and dark" title="Switch between light and dark" onClick={() => useAppStore.getState().toggleTheme()}>◐</button>
       <button type="button" className="tm-tbtn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" onClick={() => useTerminalStore.getState().setHelpOpen(true)}>?</button>
       <a className="tm-classic" href="/" aria-label="Open classic workspace">
