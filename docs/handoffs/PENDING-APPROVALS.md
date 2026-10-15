@@ -74,6 +74,16 @@ From the [ingest inventory](../rust/INGEST-INVENTORY.md) §8. Readings taken (sa
 - **Reading taken (S4.7, [report](../coverage/S4.7-REPORT.md)).** A filing's own `fy`/`fp` can be wrong (STX's 10-K for the year ended 2025-06-27 says fiscal 2027). A proven name that disagrees with the sequence a strict majority of the issuer's other names follow is withheld, and the period shows its exact date. With no majority, all of that issuer's names are withheld. Corpus effect: 30 names in 19 companies withheld, none renamed. Ferguson's genuine calendar change loses its new-calendar Q2 2026 name.
 - **Needed from you.** Confirm, or say whether a documented calendar change should be accepted from an 8-K or 10-K transition report.
 
+### Q12. Which filings may supply financial figures — Session 2, 2026-10-15
+
+- **Finding (S4.8, [report](../coverage/S4.8-REPORT.md)).** 1,003 statement cells in 151 companies came from DEF 14A pay-versus-performance tags, some in unscaled millions (PG&E FY2025 net income shown as $2,593). Another 1,485 cells came from 8-Ks, mostly identical to the periodic reports. Some 8-Ks are the issuer's own recasts (GPN, KMB, D, GE, CVS), but one is an acquired company's statements filed under the buyer's CIK (Amcor showing Berry Global's fiscal years as its own).
+- **Reading taken.**
+  - Figures come from periodic reports: 10-K, 10-Q, 10-KT, 10-QT, 20-F, 40-F and their amendments.
+  - Proxies and registration forms are excluded.
+  - An 8-K row is admitted only when it restates a period the issuer's own periodic reports cover (slice S4.9).
+  - A derived fourth quarter is withheld when the year was restated after its quarters were filed. Example: GPN's Q4 2024 would otherwise be the recast year minus as-filed quarters.
+- **Needed from you.** Confirm, or say if recast 8-K figures should be shown differently (for example side by side with the as-filed figures).
+
 ## Gates (prepared work waiting for your yes)
 
 ### G1. Free disk space on this Mac — Session 1, 2026-10-15T03:00Z — **resolved**
