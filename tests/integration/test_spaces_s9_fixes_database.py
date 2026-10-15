@@ -43,3 +43,56 @@ def test_the_creation_log_goes_with_the_research_account(db):
     with psycopg.connect(db.url) as connection:
         assert connection.execute("select count(*) from space_creations where owner_id = %s",
                                   (admin,)).fetchone()[0] == 0
+
+
+# ---------------------------------------------------------------- F2 --
+
+def _limited_store(db, **limits):
+    from fa.user_work.postgres import PostgresWorkStore
+
+    return PostgresWorkStore(db.url, Limits(**limits), pooled=False)
+
+
+def test_copies_shared_across_spaces_count_against_the_owners_record_limit(db):
+    store = _limited_store(db, owner_max_records=3)
+    ann = new_owner(db)
+    sha = save(db, ann, "v1")
+    save(db, ann, "v2", lineage="inv-2")
+    first, second = (store.spaces.create(ann, f"Desk {n}", "Ann")["space_id"] for n in (1, 2))
+    store.spaces.share(ann, first, "v1", sha)
+    assert code_of(lambda: store.spaces.share(ann, second, "v1", sha)) == "quota_exceeded"
+
+
+def test_concurrent_shares_into_different_spaces_respect_the_owner_limit(db):
+    store = _limited_store(db, owner_max_records=3)
+    ann = new_owner(db)
+    sha = save(db, ann, "v1")
+    space_ids = [store.spaces.create(ann, f"Desk {n}", "Ann")["space_id"] for n in range(4)]
+    barrier, outcomes = threading.Barrier(4), []
+
+    def attempt(space_id):
+        barrier.wait()
+        try:
+            store.spaces.share(ann, space_id, "v1", sha)
+            outcomes.append("ok")
+        except Exception as error:  # noqa: BLE001  (the outcome is the assertion)
+            outcomes.append(getattr(error, "code", type(error).__name__))
+
+    threads = [threading.Thread(target=attempt, args=(space_id,)) for space_id in space_ids]
+    [thread.start() for thread in threads]
+    [thread.join() for thread in threads]
+    assert sorted(outcomes) == ["ok", "ok", "quota_exceeded", "quota_exceeded"]
+
+
+def test_space_rules_created_by_one_owner_are_capped_at_the_personal_rule_cap(db, monkeypatch):
+    from fa.alerts import store as alert_store_module
+
+    monkeypatch.setattr(alert_store_module, "MAX_RULES_PER_OWNER", 2)
+    ann = new_owner(db)
+    first, second = (db.work.spaces.create(ann, f"Desk {n}", "Ann")["space_id"] for n in (1, 2))
+    made = db.alerts.create_space_rule(str(ann), first, ticker="AAPL", cik=320193, kind="filing", params={})
+    db.alerts.create_space_rule(str(ann), second, ticker="MSFT", cik=789019, kind="filing", params={})
+    with pytest.raises(TooMany):
+        db.alerts.create_space_rule(str(ann), second, ticker="NVDA", cik=1045810, kind="filing", params={})
+    db.alerts.change_space_rule_status(str(ann), first, made["rule_id"], "withdraw")
+    assert db.alerts.create_space_rule(str(ann), second, ticker="NVDA", cik=1045810, kind="filing", params={})

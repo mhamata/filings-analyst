@@ -90,7 +90,12 @@ class MemoryWorkStore:
         self._records: dict[uuid.UUID, dict[str, StoredRecord]] = {}
         self._lock = threading.RLock()
         self._space_state = MemorySpaceState()
-        self.spaces = Spaces(memory_transaction(self._lock, self._space_state, self._source_record))
+        self.spaces = Spaces(memory_transaction(self._lock, self._space_state, self._source_record, self._usage_pair),
+                             owner_limits=self.limits)
+
+    def _usage_pair(self, owner_id: uuid.UUID) -> tuple[int, int]:
+        usage = self.usage(owner_id)
+        return usage.record_count, usage.stored_chars
 
     def _source_record(self, owner_id: uuid.UUID, record_id: str) -> StoredRecord | None:
         try:

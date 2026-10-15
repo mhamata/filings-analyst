@@ -200,3 +200,14 @@ class PostgresSpaceTx:
         row = self._one(f"select {_META_COLUMNS}, r.body from work_records r where r.owner_id = %s and r.record_id = %s",
                         (owner_id, record_id))
         return StoredRecord(meta=_meta(row), body=row[12]) if row else None
+
+    def owner_usage(self, owner_id: uuid.UUID) -> tuple[int, int]:
+        count, chars = self._one("select count(*), coalesce(sum(body_chars), 0) from work_records where owner_id = %s",
+                                 (owner_id,))
+        return int(count), int(chars)
+
+    def shared_usage(self, owner_id: uuid.UUID) -> tuple[int, int]:
+        """Copies shared by any membership period of this owner, in every space (S9 F2)."""
+        count, chars = self._one("select count(*), coalesce(sum(i.body_chars), 0) from space_items i "
+                                 "join space_members m on m.member_id = i.shared_by where m.owner_id = %s", (owner_id,))
+        return int(count), int(chars)

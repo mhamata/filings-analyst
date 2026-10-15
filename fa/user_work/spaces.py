@@ -28,7 +28,7 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta, timezone
 from typing import Any, Protocol
 
-from fa.user_work.models import RECORD_ID, StoredRecord, WorkError
+from fa.user_work.models import RECORD_ID, Limits, StoredRecord, WorkError
 
 ROLES = ("viewer", "author", "reviewer", "admin")
 MEMBER_STATUSES = ("active", "revoked", "left", "removed")
@@ -231,6 +231,8 @@ class SpaceTx(Protocol):
                kinds: Iterable[str] | None = None, limit: int | None = None) -> list[Event]: ...
     def latest_seq(self, space_id: uuid.UUID) -> int: ...
     def source_record(self, owner_id: uuid.UUID, record_id: str) -> StoredRecord | None: ...
+    def owner_usage(self, owner_id: uuid.UUID) -> tuple[int, int]: ...
+    def shared_usage(self, owner_id: uuid.UUID) -> tuple[int, int]: ...
 
 
 Transaction = Callable[[], AbstractContextManager[SpaceTx]]
@@ -493,9 +495,12 @@ def remove_owner(tx: SpaceTx, owner_id: uuid.UUID) -> list[uuid.UUID]:
 class Spaces:
     """The D9 operations; every method takes the caller's owner id first."""
 
-    def __init__(self, transaction: Transaction, limits: SpaceLimits | None = None) -> None:
+    def __init__(self, transaction: Transaction, limits: SpaceLimits | None = None, *,
+                 owner_limits: Limits | None = None) -> None:
         self.transaction = transaction
         self.limits = limits or SpaceLimits()
+        # The research account's record and character limits; shared copies count against them (S9 F2).
+        self.owner_limits = owner_limits or Limits()
 
     # ---------------------------------------------------------------- spaces --
     def list_mine(self, owner_id: uuid.UUID) -> list[dict]:
@@ -725,6 +730,9 @@ class Spaces:
             raise SpaceError("The record id does not match the saved-record id format.")
         expected = (expected_sha256 or "").lower()
         with self.transaction() as tx:
+            # S9 F2: one owner's shares into different spaces are counted under the owner's own lock,
+            # taken before the space lock (the order join, create and account deletion use).
+            tx.lock_owner(owner_id)
             space, me = gate(tx, owner_id, space_id, "contribute", lock=True)
             stored = tx.source_record(owner_id, record_id)
             if stored is None:
@@ -753,6 +761,7 @@ class Spaces:
             if count + 1 > self.limits.items_per_space or chars + meta.chars > self.limits.chars_per_space:
                 raise SpaceLimit(f"A space holds at most {self.limits.items_per_space:,} items and "
                                  f"{self.limits.chars_per_space:,} characters.")
+            self._check_owner_quota(tx, owner_id, meta.chars)
             item = Item(item_id=uuid.uuid4(), space_id=space.space_id, shared_by=me.member_id,
                         source_record_id=meta.record_id, kind=meta.kind, subject=meta.subject,
                         lineage_id=meta.lineage_id, supersedes_item_id=supersedes, schema_version=meta.schema_version,
@@ -763,6 +772,17 @@ class Spaces:
                    data={"source_record_id": meta.record_id,
                          **({"supersedes_item_id": str(supersedes)} if supersedes else {})})
             return self._view(tx, space.space_id, item), True
+
+    def _check_owner_quota(self, tx: SpaceTx, owner_id: uuid.UUID, chars: int) -> None:
+        """S9 F2: every copy an owner has shared, in any space and any membership period, counts
+        against the same record and character limits as the owner's own saved records."""
+        records, stored = tx.owner_usage(owner_id)
+        shared, shared_chars = tx.shared_usage(owner_id)
+        limits = self.owner_limits
+        if records + shared + 1 > limits.owner_max_records or stored + shared_chars + chars > limits.owner_max_chars:
+            raise SpaceError(f"A research account holds at most {limits.owner_max_records:,} records and "
+                             f"{limits.owner_max_chars:,} characters, counting the copies it has shared to spaces.",
+                             status=413, code="quota_exceeded")
 
     def list_items(self, owner_id: uuid.UUID, space_id: str, *, limit: int = 50,
                    after: tuple[datetime, str] | None = None) -> tuple[list[dict], tuple[datetime, str] | None]:

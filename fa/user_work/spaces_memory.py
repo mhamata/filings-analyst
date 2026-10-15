@@ -34,9 +34,11 @@ class MemorySpaceState:
 
 
 class MemorySpaceTx:
-    def __init__(self, state: MemorySpaceState, source: Callable[[uuid.UUID, str], StoredRecord | None]) -> None:
+    def __init__(self, state: MemorySpaceState, source: Callable[[uuid.UUID, str], StoredRecord | None],
+                 usage: Callable[[uuid.UUID], tuple[int, int]] | None = None) -> None:
         self.state = state
         self._source = source
+        self._usage = usage
 
     def now(self) -> datetime:
         return utc_now()
@@ -149,14 +151,23 @@ class MemorySpaceTx:
     def source_record(self, owner_id: uuid.UUID, record_id: str) -> StoredRecord | None:
         return self._source(owner_id, record_id)
 
+    def owner_usage(self, owner_id: uuid.UUID) -> tuple[int, int]:
+        return self._usage(owner_id) if self._usage is not None else (0, 0)
 
-def memory_transaction(lock, state: MemorySpaceState, source: Callable[[uuid.UUID, str], StoredRecord | None]):
+    def shared_usage(self, owner_id: uuid.UUID) -> tuple[int, int]:
+        mine = {m.member_id for m in self.owner_memberships(owner_id)}
+        rows = [i for i in self.state.items.values() if i.shared_by in mine]
+        return len(rows), sum(i.body_chars for i in rows)
+
+
+def memory_transaction(lock, state: MemorySpaceState, source: Callable[[uuid.UUID, str], StoredRecord | None],
+                       usage: Callable[[uuid.UUID], tuple[int, int]] | None = None):
     @contextmanager
     def transaction() -> Iterator[MemorySpaceTx]:
         with lock:
             saved = state.snapshot()
             try:
-                yield MemorySpaceTx(state, source)
+                yield MemorySpaceTx(state, source, usage)
             except BaseException:
                 state.restore(saved)
                 raise

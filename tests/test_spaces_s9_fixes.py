@@ -161,3 +161,60 @@ def test_deleting_spaces_does_not_reset_the_daily_creation_limit(app):
         assert deleted.status_code == 200, deleted.text
     eleventh = call(admin, "POST", "/api/work/spaces", {"name": "Desk 11", "display_name": "Ada"})
     assert (eleventh.status_code, error_code(eleventh)) == (413, "space_limit")
+
+
+# ---------------------------------------------------------------- F2 --
+
+def _service_record(record_id: str):
+    from fa.user_work.models import RecordInput
+
+    record = investigation(record_id)
+    return RecordInput(record_id=record_id, kind=record["kind"], subject=record["subject"],
+                       lineage_id=record["lineage_id"], parent_ids=(), schema_version=1, client_created_at=None,
+                       body=record["body"])
+
+
+def test_copies_shared_across_spaces_count_against_the_owners_record_limit():
+    from fa.user_work.spaces import SpaceError
+
+    store = MemoryWorkStore(Limits(owner_max_records=3))
+    ann = store.create_owner(b"k" * 32).owner_id
+    sha = store.put_record(ann, _service_record("v1")).meta.sha256.hex()
+    store.put_record(ann, _service_record("v2"))
+    first, second = (store.spaces.create(ann, f"Desk {n}", "Ann")["space_id"] for n in (1, 2))
+    assert store.spaces.share(ann, first, "v1", sha)[1] is True  # 2 records + 1 shared copy = 3
+    with pytest.raises(SpaceError) as refused:
+        store.spaces.share(ann, second, "v1", sha)
+    assert (refused.value.status, refused.value.code) == (413, "quota_exceeded")
+
+
+def test_copies_shared_across_spaces_count_against_the_owners_character_limit():
+    from fa.user_work.spaces import SpaceError
+
+    probe = MemoryWorkStore(Limits())
+    chars = probe.put_record(probe.create_owner(b"p" * 32).owner_id, _service_record("v1")).meta.chars
+    store = MemoryWorkStore(Limits(record_max_chars=chars, owner_max_chars=chars * 5 // 2))
+    ann = store.create_owner(b"k" * 32).owner_id
+    sha = store.put_record(ann, _service_record("v1")).meta.sha256.hex()
+    first, second = (store.spaces.create(ann, f"Desk {n}", "Ann")["space_id"] for n in (1, 2))
+    store.spaces.share(ann, first, "v1", sha)
+    with pytest.raises(SpaceError) as refused:
+        store.spaces.share(ann, second, "v1", sha)
+    assert (refused.value.status, refused.value.code) == (413, "quota_exceeded")
+
+
+def test_space_rules_created_by_one_owner_are_capped_at_the_personal_rule_cap(monkeypatch):
+    from fa.alerts import store as alert_store_module
+
+    monkeypatch.setattr(alert_store_module, "MAX_RULES_PER_OWNER", 2)
+    store, rules = MemoryWorkStore(Limits()), MemoryAlertStore()
+    rules.bind_spaces(store.spaces)
+    ann = store.create_owner(b"k" * 32).owner_id
+    first, second = (store.spaces.create(ann, f"Desk {n}", "Ann")["space_id"] for n in (1, 2))
+    made = rules.create_space_rule(str(ann), first, ticker="AAPL", cik=320193, kind="filing", params={})
+    rules.create_space_rule(str(ann), second, ticker="MSFT", cik=789019, kind="filing", params={})
+    with pytest.raises(alert_store_module.TooMany) as refused:
+        rules.create_space_rule(str(ann), second, ticker="NVDA", cik=1045810, kind="filing", params={})
+    assert refused.value.status == 413
+    rules.change_space_rule_status(str(ann), first, made["rule_id"], "withdraw")
+    assert rules.create_space_rule(str(ann), second, ticker="NVDA", cik=1045810, kind="filing", params={})

@@ -40,6 +40,16 @@ MAX_RULES_PER_SPACE = 200
 SPACE_RULE_EVENTS = {"pause": "rule_paused", "resume": "rule_resumed", "withdraw": "rule_withdrawn"}
 
 MAX_RULES_PER_OWNER = 200
+# S9 F2: the space rules one research account creates (in all its spaces, paused ones included) are capped
+# at the personal rule cap, so membership in many spaces does not multiply evaluator load.
+SPACE_RULES_BY_OWNER_MESSAGE = ("at most {limit} team-space rules created by one research account; "
+                                "withdraw one to add another")
+_SPACE_RULES_BY_OWNER = """
+select count(*) from alert_rules r
+join space_events e on e.space_id = r.space_id and e.rule_id = r.rule_id and e.kind = 'rule_created'
+join space_members m on m.member_id = e.actor_member_id
+where r.space_id is not null and r.status <> 'withdrawn' and m.owner_id = %s
+"""
 MAX_WATCHLISTS_PER_OWNER = 50
 MAX_WATCHLIST_TICKERS = 200
 INBOX_LIMIT_MAX = 200
@@ -382,6 +392,8 @@ class MemoryAlertStore:
             with self._lock:
                 if sum(1 for r in self.rules.values() if r.get("space_id") == str(space.space_id)) >= MAX_RULES_PER_SPACE:
                     raise TooMany(f"at most {MAX_RULES_PER_SPACE} rules per space")
+                if self._space_rules_by(tx, owner) >= MAX_RULES_PER_OWNER:
+                    raise TooMany(SPACE_RULES_BY_OWNER_MESSAGE.format(limit=MAX_RULES_PER_OWNER))
                 now = _iso(_now())
                 rule = {"rule_id": str(uuid.uuid4()), "owner_id": None, "space_id": str(space.space_id),
                         "ticker": ticker, "cik": int(cik), "kind": kind, "params": params, "status": "active",
@@ -389,6 +401,18 @@ class MemoryAlertStore:
                 self.rules[rule["rule_id"]] = rule
             team.append(tx, space.space_id, me, "rule_created", rule_id=rule["rule_id"], data=_audit_view(rule))
             return self._public_rule(rule)
+
+    def _space_rules_by(self, tx, owner: str) -> int:
+        """Space rules not withdrawn that any membership period of this owner created (S9 F2)."""
+        owner_id, count = _owner_uuid(owner), 0
+        for rule in self.rules.values():
+            if not rule.get("space_id") or rule["status"] == "withdrawn":
+                continue
+            created = next((e for e in tx.events(uuid.UUID(rule["space_id"]), kinds=("rule_created",))
+                            if e.rule_id is not None and str(e.rule_id) == rule["rule_id"]), None)
+            actor = tx.member(created.actor_member_id) if created and created.actor_member_id else None
+            count += actor is not None and actor.owner_id == owner_id
+        return count
 
     def change_space_rule_status(self, owner, space_id, rule_id, action, *, version=None):
         if action not in ACTIONS:
@@ -703,6 +727,10 @@ class PostgresAlertStore:
                                        (space.space_id,)).fetchone()[0]
             if count >= MAX_RULES_PER_SPACE:
                 raise TooMany(f"at most {MAX_RULES_PER_SPACE} rules per space")
+            # S9 F2: serialised with this owner's other rule creates (the personal create's lock key).
+            connection.execute("select pg_advisory_xact_lock(hashtext(%s))", (f"alert_rules:{owner}",))
+            if connection.execute(_SPACE_RULES_BY_OWNER, (_owner_uuid(owner),)).fetchone()[0] >= MAX_RULES_PER_OWNER:
+                raise TooMany(SPACE_RULES_BY_OWNER_MESSAGE.format(limit=MAX_RULES_PER_OWNER))
             row = connection.execute(
                 f"""insert into alert_rules (rule_id, space_id, ticker, cik, kind, params)
                     values (%s, %s, %s, %s, %s, %s) returning {_RULE_COLUMNS}""",

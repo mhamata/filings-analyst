@@ -58,7 +58,7 @@ class PostgresWorkStore:
         self._pooled = pooled
         self._pool = None
         self._pool_lock = threading.Lock()
-        self.spaces = Spaces(self._space_transaction)
+        self.spaces = Spaces(self._space_transaction, owner_limits=self.limits)
 
     @contextmanager
     def _space_transaction(self) -> Iterator[PostgresSpaceTx]:
