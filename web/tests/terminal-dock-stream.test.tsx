@@ -238,6 +238,42 @@ describe("setup and error paths (A7)", () => {
     expect(composer()).toHaveValue("What was Apple's revenue?");
     expect(answerCard()).toHaveAttribute("data-route", "service_error");
   });
+
+  const serverKeyRejected = "The answer service's model key was rejected; the operator needs to update it.";
+  const visitorKeyRejected = "Your API key was rejected; check it and try again.";
+
+  it("says the operator must replace a rejected server key and offers no Retry", async () => {
+    const result = base({ route: "service_error", error_code: "provider_auth", answer: serverKeyRejected, citations: [], tier: null, next_actions: [] });
+    streamMock.mockImplementation(async function* () { yield { event: "done", data: result }; });
+    renderDock();
+    ask("What was Apple's revenue?");
+    await flush();
+    expect(screen.getByRole("alert")).toHaveTextContent(`Service unavailable · ${serverKeyRejected}`);
+    expect(answerCard()).toHaveTextContent(serverKeyRejected);
+    expect(screen.queryByRole("button", { name: "Retry this question" })).toBeNull();
+  });
+
+  it("offers no Retry when a raised server key rejection arrives as an error frame", async () => {
+    streamMock.mockImplementation(async function* () {
+      yield { event: "error", data: { route: "service_error", error_code: "provider_auth", message: serverKeyRejected } };
+    });
+    renderDock();
+    ask("What was Apple's revenue?");
+    await flush();
+    expect(screen.getByRole("alert")).toHaveTextContent(`Service unavailable · ${serverKeyRejected}`);
+    expect(screen.queryByRole("button", { name: "Retry this question" })).toBeNull();
+  });
+
+  it("calls a rejected visitor key a setup to fix and keeps Retry for after the fix", async () => {
+    const result = base({ route: "setup_required", error_code: "provider_auth", answer: visitorKeyRejected, citations: [], tier: null, next_actions: [{ kind: "retry" }] });
+    streamMock.mockImplementation(async function* () { yield { event: "done", data: result }; });
+    renderDock();
+    ask("What was Apple's revenue?");
+    await flush();
+    expect(screen.getByRole("alert")).toHaveTextContent(`Setup required · ${visitorKeyRejected}`);
+    expect(composer()).toHaveValue("What was Apple's revenue?");
+    expect(screen.getByRole("button", { name: "Retry this question" })).toBeInTheDocument();
+  });
 });
 
 describe("context follows focus or is locked", () => {

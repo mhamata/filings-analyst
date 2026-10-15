@@ -201,6 +201,30 @@ describe("chat store", () => {
     expect(useChatStore.getState()).toMatchObject({ questionsAsked: 0, streaming: false });
   });
 
+  it("turns a rejected server key into an operator card with no retry action", async () => {
+    const message = "The answer service's model key was rejected; the operator needs to update it.";
+    streamMock.mockImplementation(async function* () {
+      yield { event: "error", data: { route: "service_error", error_code: "provider_auth", message } };
+    });
+    await useChatStore.getState().ask("q");
+    expect(assistant()).toMatchObject({ pending: false, label: "Service unavailable" });
+    expect(assistant().result).toMatchObject({ route: "service_error", error_code: "provider_auth", answer: message });
+    expect(presentationOf(assistant().result!).actions).toEqual([]);
+    expect(useChatStore.getState().questionsAsked).toBe(0);
+  });
+
+  it("turns a rejected visitor key into a setup card that keeps the retry for after the fix", async () => {
+    const message = "Your API key was rejected; check it and try again.";
+    streamMock.mockImplementation(async function* () {
+      yield { event: "error", data: { route: "setup_required", error_code: "provider_auth", message } };
+    });
+    await useChatStore.getState().ask("q");
+    expect(assistant()).toMatchObject({ pending: false, label: "Setup required" });
+    expect(assistant().result).toMatchObject({ route: "setup_required", error_code: "provider_auth", answer: message });
+    expect(presentationOf(assistant().result!).actions.map((action) => action.label)).toEqual(["Retry this question"]);
+    expect(presentationOf(assistant().result!).badge.label).toBe("SETUP REQUIRED");
+  });
+
   it("pins the counter at the limit and shows the notice on a quota error", async () => {
     const notice = "Session limit reached (40 questions). Start a new browser session later or contact the operator for access.";
     streamMock.mockImplementation(async function* () {

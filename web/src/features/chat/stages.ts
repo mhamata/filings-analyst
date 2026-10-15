@@ -8,6 +8,13 @@ export const REDRAFT_LABEL = "Verifier flagged an issue · redrafting";
 export const ANSWER_READY_LABEL = "Answer ready · searching the web for background";
 export const DONE_LABEL = "Done";
 export const SERVICE_UNAVAILABLE_LABEL = "Service unavailable";
+export const SETUP_REQUIRED_LABEL = "Setup required";
+
+/** What a question that ended without an answer is called: a setup the
+ *  reader can fix (their own key was rejected) is not a service outage. */
+export function failureLabel(route: string): string {
+  return route === "setup_required" ? SETUP_REQUIRED_LABEL : SERVICE_UNAVAILABLE_LABEL;
+}
 
 /** Four step bars; k < step is lit. */
 export const STEP_COUNT = 4;

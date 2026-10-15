@@ -5,6 +5,7 @@
 // a live answer always carries the words the API composed.
 import type {
   AnswerResult,
+  AnswerRoute,
   Citation,
   ErrorEvent,
   NextAction,
@@ -19,6 +20,10 @@ export const KEY_REQUIRED_NOTICE = "Add an OpenAI API key to ask live questions.
 export const UNEXPECTED_ERROR_MESSAGE = "The answer service encountered an unexpected problem. Please retry.";
 export const INGEST_FAILED_MESSAGE = "Ingestion failed. Retry later or contact the operator.";
 export const EXCERPT_UNAVAILABLE = "Excerpt unavailable.";
+/** OpenAI rejected the key (contract section 2). With `service_error` the
+ *  server's key failed and only the operator can fix it; with
+ *  `setup_required` the visitor's key failed and they can fix it and retry. */
+export const PROVIDER_AUTH_CODE = "provider_auth";
 
 export const limitReachedMessage = (limit: number): string =>
   `Session limit reached (${limit} questions). Start a new browser session later or contact the operator for access.`;
@@ -171,10 +176,18 @@ export function presentationOf(result: AnswerResult): Presentation {
   return result.presentation ?? fallbackPresentation(result);
 }
 
+/** Whether asking again could change the outcome. A rejected server key
+ *  fails every retry until the operator replaces it; a rejected visitor key
+ *  is worth retrying once the visitor has fixed it in the key box. */
+function offersRetry(route: AnswerRoute, errorCode: string): boolean {
+  if (errorCode === PROVIDER_AUTH_CODE) return route === "setup_required";
+  return route === "service_error";
+}
+
 /** The card for a stream that ended in an error frame: the server's message,
- *  a retry action when the service (not the quota) failed, no rating. */
+ *  a retry action when asking again could help, no rating. */
 export function clientErrorResult(error: ErrorEvent): AnswerResult {
-  const route = error.route === "quota_exceeded" ? "quota_exceeded" : "service_error";
+  const route: AnswerRoute = error.route === "quota_exceeded" || error.route === "setup_required" ? error.route : "service_error";
   const base = {
     answer: error.message,
     route,
@@ -192,7 +205,7 @@ export function clientErrorResult(error: ErrorEvent): AnswerResult {
     source_state: "unavailable",
     omitted_sentences: 0,
     omitted_details: [],
-    next_actions: route === "service_error" ? [{ kind: "retry" }] : [],
+    next_actions: offersRetry(route, error.error_code) ? [{ kind: "retry" }] : [],
     report: null,
     query_id: null,
     is_synthetic: false,
