@@ -6,6 +6,10 @@ Written 2026-10-14 at the user's request. This file governs how fresh Claude ses
 
 > Each session should work to complete 3 phases before creating a handoff for the next session. The agent is free to work autonomously to complete all sessions. Context can be removed for each session.
 
+Clarified the same day:
+
+> Ignore the context window restriction and make the agent complete at least 3 phases in the same session before writing a handoff for the next session.
+
 The user gave a standing authorization: build, test, commit and push on `codex/full-workspace` without asking at each step. It covers the whole session chain below. It does **not** cover the gates listed under "Still needs the user's yes", which AGENTS.md and the global safety rules keep.
 
 This file overrides the "ask first" and "confirm with the user" notes in earlier briefs, including the phase-1 brief:
@@ -61,9 +65,11 @@ git switch -c build/session-<n> origin/codex/full-workspace
    - Write the exact request in `docs/handoffs/PENDING-APPROVALS.md`.
    - Send a push notification if available, then continue with the next independent work.
    - The phase is then "complete except gate N", stated plainly.
-6. **Context cap.**
-   - At about 300k main context, stop and write an interim handoff, `SESSION-<n>b-HANDOFF.md`, even if three phases are not finished.
-   - The next session continues the same phases.
+6. **No context cap (user override, 2026-10-14).**
+   - Do not stop or hand off because of context size. For these build sessions, the user explicitly overrides the 300k cap in CLAUDE.md and in the token-conservation skill (Rule 5).
+   - A session hands off only after at least its three phases are complete, or complete except a gate or an external dependency.
+   - Long sessions get auto-summarized by the harness. After every slice, update `docs/handoffs/SESSION-<n>-PROGRESS.md` with what is done, its evidence and the next step, so a summary loses nothing. Re-read that file after any summary.
+   - Keep the main loop lean anyway: heavy reading goes to subagents, which return paths, not file dumps.
 7. **End.**
    - Write the next handoff using the template below, then commit and push.
    - Create a one-click chip for the next session (`spawn_task`), using the starting prompt at the bottom of this file with the session number filled in.
