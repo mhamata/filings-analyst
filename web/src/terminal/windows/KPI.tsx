@@ -3,9 +3,14 @@
 // and period dates) plus the company's own operating-metric tables and
 // narrative metrics from /api/companies/{t}/disclosures, cells as printed.
 // There is no consensus column: no estimates source exists (gate G3).
-import type { CompanyMetricRow } from "../../features/company-metrics/models";
+// Quarters run newest first behind a sticky metric column, matched by period;
+// the chart below stays chronological.
+import { useState } from "react";
+
+import type { CompanyMetricRow, CompanyMetricsOut } from "../../features/company-metrics/models";
 import { useWindowScope } from "../WindowScope";
 import { useIssuerDisclosures, useIssuerMetrics } from "./dataB";
+import { periodColumns, pointsByPeriod, type PeriodColumn } from "./periods";
 import { Empty, Evidence, NotAvailable, Pill, PrintedTable, SourceState, change, metric } from "./sharedB";
 
 type Point = CompanyMetricRow["history"][number];
@@ -41,48 +46,78 @@ function Bars({ row }: { row: CompanyMetricRow }) {
   );
 }
 
-function cellTitle(point: Point): string {
-  if (point.value === null || point.value === undefined) return point.reason ?? "Unavailable";
-  const dates = point.period_start ? `${point.period_start} to ${point.period_end}` : `as of ${point.period_end}`;
-  return `${dates} · ${point.kind}${point.evidence_id ? ` · ${point.evidence_id}` : ""}`;
+/** A value's period, kind and evidence id, as one readable phrase. */
+function cellDescription(point: Point): string {
+  const dates = point.period_start ? `${point.period_start} to ${point.period_end}` : `as of ${point.period_end ?? "date unavailable"}`;
+  return `${dates}, ${point.kind}${point.evidence_id ? `, evidence ${point.evidence_id}` : ", no evidence id"}`;
+}
+
+interface Inspected { row: CompanyMetricRow; column: PeriodColumn; point: Point }
+
+/** The focused or hovered value with its evidence badge (opens CF), period and kind. */
+function CellInspector({ inspected, bundle }: { inspected: Inspected | null; bundle: CompanyMetricsOut["bundle"] }) {
+  if (!inspected) return <p className="wb-inspect" aria-live="polite">Hover or focus a value to see its evidence id, period and kind.</p>;
+  const { row, column, point } = inspected;
+  return (
+    <p className="wb-inspect" aria-live="polite">
+      <b>{row.label}</b><span>{column.label ?? "period"}</span><span className="wb-mono">{metric(point.value, row.display, point.unit)}</span>
+      <span>{cellDescription(point)}</span><Evidence id={point.evidence_id} bundle={bundle} />
+    </p>
+  );
 }
 
 function StandardMetrics({ issuer }: { issuer: string }) {
   const { st, setSt } = useWindowScope();
   const query = useIssuerMetrics(issuer, "quarterly");
+  const [inspected, setInspected] = useState<Inspected | null>(null);
   if (query.isError || query.isLoading) return <SourceState query={query} what={`${issuer} quarterly metrics`} />;
   const data = query.data;
   if (!data) return null;
   const rows = data.rows.filter((row) => row.history.some((point) => point.value !== null && point.value !== undefined));
   if (!rows.length) return <Empty>No filed quarterly metrics for {issuer}. {data.message}</Empty>;
-  const header = rows.reduce((best, row) => (row.history.length > best.history.length ? row : best), rows[0]).history;
+  // Newest quarter first, matched by period, so a narrow window shows the latest quarter.
+  const columns = periodColumns(rows);
   const selected = rows.find((row) => row.key === st.m) ?? rows[0];
   let group = "";
   return (
     <section role="group" aria-label="Filed metrics by quarter">
-      <div className="wb-h">Filed metrics · last {header.length} quarters <span className="wb-pv" title={data.message}>{data.source}</span></div>
+      <div className="wb-h">Filed metrics · last {columns.length} quarters, newest first <span className="wb-pv" title={data.message}>{data.source}</span></div>
       <div className="wb-tw">
-        <table className="wb-t" aria-label="Quarterly metrics">
+        <table className="wb-t wb-sticky" aria-label="Quarterly metrics">
           <thead>
-            <tr><th scope="col">Metric</th>{header.map((point, index) => <th scope="col" key={index}>{point.period_label ?? "—"}<small>{point.period_end ?? ""}</small></th>)}<th scope="col">YoY</th></tr>
+            <tr><th scope="col">Metric</th><th scope="col">YoY<small>latest vs year-ago</small></th>
+              {columns.map((column) => <th scope="col" key={column.key}>{column.label ?? "—"}<small>{column.end ?? ""}</small></th>)}</tr>
           </thead>
           <tbody>
             {rows.flatMap((row) => {
               const lines = [];
               if (row.group !== group) {
                 group = row.group;
-                lines.push(<tr key={`g-${row.group}`}><td className="wb-h" colSpan={header.length + 2} style={{ paddingTop: 8 }}>{row.group}</td></tr>);
+                lines.push(<tr key={`g-${row.group}`}><td className="wb-h" colSpan={columns.length + 2} style={{ paddingTop: 8 }}>{row.group}</td></tr>);
               }
+              const points = pointsByPeriod(row);
+              const hasYoy = row.yoy.value !== null && row.yoy.value !== undefined;
               lines.push(
                 <tr key={row.key} className={`click${row.key === selected.key ? " sel" : ""}`} onClick={() => setSt({ m: row.key })}>
                   <td><button type="button" className="wb-linkbtn" aria-pressed={row.key === selected.key} title={row.definition}
                     onClick={(event) => { event.stopPropagation(); setSt({ m: row.key }); }}>{row.label}</button></td>
-                  {header.map((_, index) => {
-                    const point = row.history[index];
-                    return <td key={index} className={point && point.value !== null && point.value !== undefined ? undefined : "na"} title={point ? cellTitle(point) : "No filed value"}>
-                      {point ? metric(point.value, row.display, point.unit) : "—"}</td>;
+                  <td title={row.yoy.reason ?? undefined}>{change(row.yoy.value, row.yoy.unit)}
+                    {/* The compared periods and the change's own evidence id (A12). */}
+                    {hasYoy && <small className="wb-src">{row.latest.period_label ?? row.latest.period_end ?? "latest"} vs {row.prior?.period_label ?? row.prior?.period_end ?? "year-ago quarter"}</small>}
+                    {hasYoy && <Evidence id={row.yoy.evidence_id} bundle={data.bundle} />}
+                    {!hasYoy && row.yoy.reason && <small className="wb-src">{row.yoy.reason}</small>}</td>
+                  {columns.map((column) => {
+                    const point = points.get(column.key);
+                    if (!point || point.value === null || point.value === undefined) {
+                      return <td key={column.key} className="na" title={point?.reason ?? "No filed value"}>—</td>;
+                    }
+                    const text = metric(point.value, row.display, point.unit);
+                    const target = { row, column, point };
+                    return <td key={column.key}><button type="button" className="wb-cell"
+                      aria-pressed={inspected?.row.key === row.key && inspected.column.key === column.key}
+                      aria-label={`${row.label}, ${column.label ?? "period"}: ${text}. ${cellDescription(point)}`}
+                      onFocus={() => setInspected(target)} onMouseEnter={() => setInspected(target)}>{text}</button></td>;
                   })}
-                  <td title={row.yoy.reason ?? undefined}>{change(row.yoy.value, row.yoy.unit)}</td>
                 </tr>,
               );
               return lines;
@@ -90,6 +125,7 @@ function StandardMetrics({ issuer }: { issuer: string }) {
           </tbody>
         </table>
       </div>
+      <CellInspector inspected={inspected} bundle={data.bundle} />
       <div className="wb-row wb-between" style={{ marginTop: 8 }}>
         <span className="wb-h" style={{ margin: 0 }}>{selected.label} · select a row to chart</span>
         <span className="wb-row">

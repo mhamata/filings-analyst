@@ -135,6 +135,12 @@ describe("PROF", () => {
   });
 });
 
+// Fixtures are plain JSON shapes; tests reshape them freely.
+type Json = any;
+const peerMember = (ticker: string, value: number, id: string) => ({ ticker, cik: 1, snapshot_at: "2026-10-15T12:00:00Z", value, period_end: "2026-06-30", evidence_id: id,
+  bundle: { id: `bundle-${ticker}`, title: `${ticker} sources`, ticker, is_synthetic: false,
+    citations: [{ n: id, form: "10-K", filed_date: "2026-07-30", accession: "0000950170-26-000001", ticker, chunk_id: 1 }] } });
+
 describe("VAL", () => {
   function valData() {
     route(VALUATION, { data: valuationOut() });
@@ -206,6 +212,48 @@ describe("VAL", () => {
     expect(screen.getByText(/No valuation figures were returned for AAPL/)).toBeInTheDocument();
   });
 
+  it("prints the input sources and dates under every multiple, selected or not (A12)", () => {
+    valData();
+    renderWindow(VALWindow, { fn: "VAL" });
+    const table = screen.getByRole("table", { name: "Valuation multiples" });
+    const evRow = within(table).getByRole("button", { name: "EV / EBITDA" }).closest("tr")!;
+    expect(within(evRow).getByText("quote Oct 14, 2026, 4:00 PM EDT · FD1 as of 2026-06-27 · FC1 as of 2026-06-27 · DEB 2025-06-29 to 2026-06-27")).toBeInTheDocument();
+  });
+
+  it("shows each peer median's convention, peer period and members with their evidence (A12)", () => {
+    const metrics: Json = metricsOut("AAPL", "ttm", { peers: true });
+    metrics.peer_reference_period_end = "2026-06-27";
+    metrics.rows.find((row: Json) => row.key === "fcf_margin").median.members = [peerMember("MSFT", 0.25, "M1"), peerMember("NVDA", 0.17, "N1")];
+    route(VALUATION, { data: valuationOut() });
+    route(METRICS_TTM, { data: metrics });
+    renderWindow(VALWindow, { fn: "VAL" });
+    const peers = screen.getByRole("table", { name: "Peer medians" });
+    expect(within(peers).getAllByText("watchlist median · peer periods to 2026-06-27").length).toBeGreaterThan(0);
+    fireEvent.click(within(peers).getByRole("button", { name: "2 peers in the FCF margin median: show each peer's value, period and evidence" }));
+    expect(within(peers).getByText("MSFT").closest("li")).toHaveTextContent("MSFT 25.0% · period end 2026-06-30");
+    expect(within(peers).getByRole("button", { name: /Open evidence M1 in CF \(10-K · filed 2026-07-30\)/ })).toBeInTheDocument();
+  });
+
+  it("labels the EV bridge inputs by what they are, not their order, and drops the signs for an unknown set", () => {
+    const reordered: Json = valuationOut();
+    const ev = reordered.valuations.find((figure: Json) => figure.key === "ev_ebitda");
+    ev.inputs = [ev.inputs[3], ev.inputs[2], ev.inputs[1], ev.inputs[0]];
+    route(VALUATION, { data: reordered });
+    route(METRICS_TTM, { data: metricsOut("AAPL", "ttm") });
+    renderWindow(VALWindow, { fn: "VAL" });
+    const bridge = screen.getByRole("table", { name: "Enterprise value bridge" });
+    expect(within(bridge).getAllByRole("row").map((row) => row.firstElementChild?.textContent)).toEqual(
+      ["Input", " Provider market capitalization", "+ Period-end total debt", "− Period-end cash and securities", "= Enterprise value", "÷ TTM EBITDA", "= EV / EBITDA"]);
+    cleanup();
+    resetRoutes();
+    ev.inputs = [...ev.inputs, { label: "Minority interest", value: 1e9, unit: "USD", source_kind: "filed", evidence_id: "FM1", period_end: "2026-06-27" }];
+    route(VALUATION, { data: reordered });
+    route(METRICS_TTM, { data: metricsOut("AAPL", "ttm") });
+    renderWindow(VALWindow, { fn: "VAL" });
+    expect(screen.getByText("Enterprise value bridge · inputs as the server lists them")).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "Enterprise value bridge" })).not.toBeInTheDocument();
+  });
+
   it("shows loading and error states", () => {
     loadingEverywhere();
     renderWindow(VALWindow, { fn: "VAL" });
@@ -228,6 +276,45 @@ describe("KPI", () => {
     expect(within(table).getByText("Q3 FY2026")).toBeInTheDocument();
     expect(within(table).getByText("2026-06-27")).toBeInTheDocument();
     expect(within(table).getByText("$99.6B")).toBeInTheDocument();
+  });
+
+  it("shows the newest quarter first behind a sticky metric column (A12 check 2)", () => {
+    route(METRICS_Q, { data: metricsOut() });
+    route(DISCLOSURES, { data: disclosures });
+    renderWindow(KPIWindow, { fn: "KPI" });
+    const table = screen.getByRole("table", { name: "Quarterly metrics" });
+    const headers = within(table).getAllByRole("columnheader").map((cell) => cell.textContent);
+    expect(headers.slice(0, 4)).toEqual(["Metric", "YoYlatest vs year-ago", "Q3 FY20262026-06-27", "Q2 FY20262026-03-28"]);
+    expect(headers.at(-1)).toBe("Q4 FY20242024-09-28");
+    expect(table).toHaveClass("wb-sticky");
+  });
+
+  it("matches each value to its quarter by period, not by position in the row", () => {
+    const metrics: Json = metricsOut();
+    metrics.rows[0].history = metrics.rows[0].history.slice(1);
+    route(METRICS_Q, { data: metrics });
+    route(DISCLOSURES, { data: disclosures });
+    renderWindow(KPIWindow, { fn: "KPI" });
+    const table = screen.getByRole("table", { name: "Quarterly metrics" });
+    const revenue = within(table).getByRole("button", { name: "Revenue" }).closest("tr")!;
+    const cells = within(revenue).getAllByRole("cell");
+    expect(cells[2]).toHaveTextContent("$99.6B");
+    expect(cells.at(-1)).toHaveTextContent("—");
+    expect(within(table).getByRole("button", { name: "Revenue, Q3 FY2026: $99.6B. 2026-03-29 to 2026-06-27, filed, evidence FR7" })).toBeInTheDocument();
+  });
+
+  it("shows each YoY with its compared quarters and evidence, and a focused value's evidence (A12)", () => {
+    route(METRICS_Q, { data: metricsOut() });
+    route(DISCLOSURES, { data: disclosures });
+    renderWindow(KPIWindow, { fn: "KPI" });
+    const table = screen.getByRole("table", { name: "Quarterly metrics" });
+    const revenue = within(table).getByRole("button", { name: "Revenue" }).closest("tr")!;
+    const yoy = within(revenue).getAllByRole("cell")[1];
+    expect(yoy).toHaveTextContent("+5.9%");
+    expect(within(yoy).getByText("Q3 FY2026 vs year-ago quarter")).toBeInTheDocument();
+    expect(within(yoy).getByRole("button", { name: /Open evidence DR in CF/ })).toBeInTheDocument();
+    fireEvent.focus(within(table).getByRole("button", { name: /^Diluted EPS, Q3 FY2026: \$1\.62\./ }));
+    expect(screen.getByText("2026-03-29 to 2026-06-27, filed, evidence FE7").closest("p")).toHaveTextContent("Diluted EPS");
   });
 
   it("charts the selected metric", () => {
@@ -298,6 +385,17 @@ describe("OWN", () => {
     expect(screen.queryByText("Beta (5Y monthly)")).not.toBeInTheDocument();
   });
 
+  it("names the short-interest provider and the figure's own date, or says it is not stated (A12)", () => {
+    route(OWNERSHIP, { data: ownershipOut });
+    route(INSIDERS, { data: insidersOut() });
+    route(STATS, { data: { ...statsOut, rows: [...statsOut.rows, { label: "Shares short", value: "1,000,000" }] } });
+    renderWindow(OWNWindow, { fn: "OWN" });
+    const short = screen.getByRole("group", { name: "Short interest" });
+    expect(within(short).getByRole("link", { name: "finance.yahoo.com ↗" })).toHaveAttribute("href", "https://finance.yahoo.com/quote/AAPL");
+    expect(within(short).getByText("0.71%").closest("dd")).toHaveTextContent("0.71%finance.yahoo.com");
+    expect(within(short).getByText("Shares short").closest("dt")).toHaveTextContent("Shares short · figure date not stated by the provider");
+  });
+
   it("says 13F holders are not available", () => {
     ownData();
     renderWindow(OWNWindow, { fn: "OWN" });
@@ -350,7 +448,7 @@ describe("ERN", () => {
     renderWindow(ERNWindow, { fn: "ERN" });
     const actuals = screen.getByRole("table", { name: "Quarterly actuals" });
     expect(within(actuals).getAllByRole("row")).toHaveLength(9);
-    expect(within(actuals).getByRole("button", { name: "$1.62" })).toBeInTheDocument();
+    expect(within(actuals).getByRole("button", { name: "Diluted EPS, Q3 FY2026: $1.62. Evidence FE7 · 10-Q · filed 2026-08-01. Opens the source in CF" })).toBeInTheDocument();
     expect(screen.getByText(/Estimates and surprise: not available/)).toBeInTheDocument();
   });
 
@@ -367,6 +465,21 @@ describe("ERN", () => {
     renderWindow(ERNWindow, { fn: "ERN" });
     expect(screen.getByText("+5.0%")).toBeInTheDocument();
     expect(screen.getByText("2026-07-30 $200.00 → 2026-07-31 $210.00")).toBeInTheDocument();
+  });
+
+  it("lists filed actuals newest first, matched by period, with the quarter count", () => {
+    ernData();
+    const metrics: Json = metricsOut();
+    metrics.rows[0].history = metrics.rows[0].history.slice(1);
+    route(METRICS_Q, { data: metrics });
+    renderWindow(ERNWindow, { fn: "ERN" });
+    const actuals = screen.getByRole("table", { name: "Quarterly actuals" });
+    expect(within(actuals).getByText("Last 8 filed quarters, newest first")).toBeInTheDocument();
+    const rows = within(actuals).getAllByRole("row");
+    expect(rows[1]).toHaveTextContent("Q3 FY2026");
+    expect(rows.at(-1)).toHaveTextContent("Q4 FY2024");
+    expect(within(rows.at(-1)!).getAllByRole("cell")[1]).toHaveTextContent("—");
+    expect(within(rows.at(-1)!).getAllByRole("cell")[2]).toHaveTextContent("$0.97");
   });
 
   it("shows the next scheduled print from the calendar", () => {

@@ -13,6 +13,7 @@ import { useWindowScope } from "../WindowScope";
 import { useDailyBars, useEarningsCalendar, useIssuerMetrics, useReported } from "./dataB";
 import { deriveEventState, releaseSession } from "./eventState";
 import { releaseMove } from "./marketMove";
+import { periodColumns, pointsByPeriod } from "./periods";
 import { Empty, EvidenceValue, NotAvailable, Pill, SourceState, day, metric, newYorkDate, percent, perShare, useOpenFunction, useOpenInCF } from "./sharedB";
 
 const ACTUAL_ROWS = [["revenue", "Revenue"], ["eps", "Diluted EPS"], ["net_income", "Net income"]] as const;
@@ -22,26 +23,30 @@ function Actuals({ issuer }: { issuer: string }) {
   if (query.isError || query.isLoading) return <SourceState query={query} what={`${issuer} quarterly actuals`} />;
   const data = query.data;
   if (!data) return null;
-  const rows = ACTUAL_ROWS.map(([key, label]) => ({ label, row: data.rows.find((row) => row.key === key) })).filter((entry) => entry.row);
-  const quarters = rows[0]?.row?.history ?? [];
+  const rows = ACTUAL_ROWS.flatMap(([key, label]) => {
+    const row = data.rows.find((entry) => entry.key === key);
+    return row ? [{ label, row, points: pointsByPeriod(row) }] : [];
+  });
+  // Quarters newest first, each value matched by its period, never by position.
+  const quarters = periodColumns(rows.map((entry) => entry.row));
   if (!rows.length || !quarters.length) return <Empty>No filed quarterly revenue or EPS for {issuer}. {data.message}</Empty>;
-  const ordered = quarters.map((_, index) => quarters.length - 1 - index);
   return (
     <div className="wb-tw">
       <table className="wb-t" aria-label="Quarterly actuals">
+        <caption className="wb-note">Last {quarters.length} filed {quarters.length === 1 ? "quarter" : "quarters"}, newest first</caption>
         <thead>
           <tr><th scope="col">Quarter</th>{rows.map((entry) => <th scope="col" key={entry.label}>{entry.label}</th>)}<th scope="col">EPS est.</th><th scope="col">Surprise</th></tr>
         </thead>
         <tbody>
-          {ordered.map((index) => {
-            const period = quarters[index];
+          {quarters.map((period) => {
             return (
-              <tr key={index}>
-                <td>{period.period_label ?? "—"}<small>{period.period_start && period.period_end ? `${period.period_start} to ${period.period_end}` : period.period_end ?? ""}</small></td>
-                {rows.map(({ label, row }) => {
-                  const point = row!.history[index];
+              <tr key={period.key}>
+                <td>{period.label ?? "—"}<small>{period.start && period.end ? `${period.start} to ${period.end}` : period.end ?? ""}</small></td>
+                {rows.map(({ label, row, points }) => {
+                  const point = points.get(period.key);
                   if (!point || point.value === null || point.value === undefined) return <td key={label} className="na" title={point?.reason ?? "No filed value"}>—</td>;
-                  return <td key={label}><EvidenceValue id={point.evidence_id} bundle={data.bundle}>{metric(point.value, row!.display, point.unit)}</EvidenceValue></td>;
+                  const text = metric(point.value, row.display, point.unit);
+                  return <td key={label}><EvidenceValue id={point.evidence_id} bundle={data.bundle} label={`${label}, ${period.label ?? "quarter"}: ${text}`}>{text}</EvidenceValue></td>;
                 })}
                 <td className="na" title="No estimates source (gate G3)">n/a</td>
                 <td className="na" title="Surprise rule pending (PENDING-APPROVALS Q1)">n/a</td>
@@ -136,7 +141,7 @@ export function ERNWindow() {
       </NotAvailable>
       <Releases issuer={issuer} />
       <section role="group" aria-label="Filed quarterly actuals">
-        <div className="wb-h">Filed actuals · last eight quarters</div>
+        <div className="wb-h">Filed actuals · by quarter</div>
         <Actuals issuer={issuer} />
       </section>
       <details className="wb-defs">
