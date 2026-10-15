@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-10-15T17:03:04Z · **2 of 15 checklist items complete** · 47 verified milestones recorded.
+**Snapshot:** 2026-10-15T18:06:18Z · **2 of 15 checklist items complete** · 55 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -170,7 +170,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 5. [ ] **Finish and connect the entire agreed prototype.** Status: Partial foundation. Verify company discovery and overview, statements, operating metrics, charts, filings and reading, search, comparisons, both calendars, notes, monitoring and reports as complete research journeys. Preserve company, document, period, question, evidence and unfinished work between views. Completion evidence: a reconciled prototype inventory with no silently omitted capability, supported live desktop and mobile journeys, and useful recovery when one source fails.
 
-   **Latest update — 2026-10-15T14:41:42Z:** Session 2 phase 3 complete except gate G5: the v3 terminal at /terminal runs all 18 windows on real endpoints (DES, FA, G, CF, N, CAL, ECO, PROF, VAL, KPI, OWN, ERN, GUID, EVT, QM, NOTE, EE, TR) with explicit not-available states for consensus, transcripts, 13F and implied move, an AI dock on the real answer stream with coverage block and citations into CF, and diff scopes for 10-K MD&A and 10-Q risk factors. Acceptance (docs/terminal/S3.5-ACCEPTANCE.md, S3.6): full Playwright 206/206 in both projects, axe zero serious/critical, keyboard-only journey, local-corpus spec 7/7 on NFLX, AVGO, MDT, XEL with read-only DB. A8/A9 on real paid answers wait for gate G5. Classic stays the default at /; not deployed.
+   **Latest update — 2026-10-15T18:06:18Z:** Build phase 6 (Session 3): rust/fa-desktop-proxy (loopback proxy with Host/Origin checks, cookie rewrite, SSE streaming and an allowlisted offline SQLite cache; 35 Rust tests, clippy clean) and a Tauri 2 shell (desktop/src-tauri) without IPC for web content. The demo Playwright suite passes 212/212 through the proxy. macOS arm64: unsigned build installs, updates 0.1.0 to 0.1.1 through a signature-checked loopback feed, and rejects a tampered signature. Offline relaunch and the Windows CI run are in progress; signing is gate G7.
 
    **Next action:** Advance the complete Gold.com institutional investigation beyond the verified financial/source-saving route, while preserving every remaining workflow in the 27-row prototype matrix. HPE remains conditional on its existing recovery approval.
 
@@ -180,6 +180,10 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - [x] All 18 terminal windows on real endpoints with explicit not-available states (S3.2, S3.3, S3.6)
    - [x] Terminal AI dock on the real answer stream contract with coverage block and citations into CF, verified on the demo stream (S3.4)
    - [x] Terminal acceptance A1-A15 verified on the demo API and local corpus incl. axe and 390px, except A8/A9 on real paid answers (gate G5) (S3.5, S3.6)
+   - [x] Phase 6: the desktop app's loopback proxy serves the same web UI (demo Playwright suite 212/212 through it) with an offline response cache
+   - [x] Phase 6: unsigned macOS build installs, updates to a new version through the signed updater feed, and rejects a tampered update
+   - [ ] Phase 6: Windows build installs and updates in CI
+   - [ ] Phase 6: signed desktop builds with a production update feed (gate G7)
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
    - Evidence: [Complete prototype workflow inventory and remaining acceptance gaps](</Users/zazu/Desktop/Projects/Stock Filing app/docs/PROTOTYPE-CAPABILITY-MATRIX.md>)
@@ -188,38 +192,51 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [S3.1 report](<docs/terminal/S3.1-REPORT.md>)
    - Evidence: [Terminal acceptance](<docs/terminal/S3.5-ACCEPTANCE.md>)
    - Evidence: [A12 review and fixes](<docs/terminal/S3.6-REPORT.md>)
+   - Evidence: [Phase 6 spec](</Users/zazu/Desktop/Projects/Stock Filing app/docs/desktop/PHASE-6-SPEC.md>)
+   - Evidence: [Phase 6 builder report](</Users/zazu/Desktop/Projects/Stock Filing app/docs/desktop/S6-BUILDER-REPORT.md>)
 
 6. [ ] **Complete evidence-based investigation and thesis workflows.** Status: Partial foundation. Support follow-up research, cross-document and peer investigation, competing explanations, assumptions, supporting and opposing evidence, unresolved questions and reconsideration triggers. Keep reported facts, calculations, guidance, estimates, assistant interpretation and client judgment distinct. Completion evidence: predefined investigations produce source-supported answers and useful next questions; unsupported claims and unnecessary refusals are measured separately; context survives follow-up and new evidence.
 
-   **Latest update — 2026-09-08T04:12:27Z:** Named versioned investigations preserve questions, conclusions, assumptions and supporting/opposing/context research. Broader assistant follow-up, peer synthesis and measured usefulness remain open.
+   **Latest update — 2026-10-15T18:06:18Z:** Build phase 7 (Session 3): the terminal's thesis grader is ported to the server and matches the browser on 86 shared cases (vitest and pytest). Real-data grades for F and GOLD on the local corpus carry evidence id, period, form, accession and filing date; each run can be saved as an immutable grade linked to its checklist. Consensus, guidance and commentary checks stay cannot-grade (G3).
 
    **Next action:** Choose complete individual and professional investigations from the benchmark matrix and identify unsupported claims, context loss and false refusals.
 
    **Dependency:** Supported source/task matrix and later independent usefulness grading.
 
+   - [x] Phase 7: thesis checks graded on the server with the browser grader's verdicts (86 shared cases), evidence id, period and filing date, and a saved grade history
+
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
+   - Evidence: [Thesis grading on real data](</Users/zazu/Desktop/Projects/Stock Filing app/docs/workflows/S7.4-THESIS-REPORT.md>)
 
 7. [ ] **Make accumulated research durable and reusable.** Status: Partial foundation. Preserve notes, evidence pins, answers, questions and thesis updates as searchable dated research. Keep earlier versions inspectable when the current view changes. Completion evidence: reload, restart, interrupted save, retry, concurrent edit, export, restore and deletion behave correctly; complete source dependencies remain usable. Establish cross-device durability before claiming it. Extend the existing local guarantees to the eventual service without losing saved work.
 
-   **Latest update — 2026-09-08T10:58:53Z:** Final grouped research retention is committed in d794f73: all 37 original citations per answer, both complete versions and the earlier personal view survive normal save, export, reload and source reopening in eight retained-source journeys. Shared/cross-device durability and professional permissions remain separate unfinished work.
+   **Latest update — 2026-10-15T18:06:18Z:** Build phase 7 (Session 3), server slice verified locally: a recovery-key research account (only sha256 of the key stored; owner cookie signed under its own context label with a generation for sign-out) and immutable work records kept as exact JSON text with a database trigger that rejects updates and unflagged deletes. Store contract passes on the memory and disposable-Postgres stores (32 Postgres tests); owner security 47 tests; full unit suite 6,649 passed. Work migrations live in sql/work/ and are applied with migrate.py --work, so the corpus health check is unchanged before gate G8. Not deployed; production needs G8.
 
    **Next action:** Keep local recovery guarantees intact through original-source preservation, then define the cross-device durability and migration contract before claiming that service.
 
    **Dependency:** Item 2 source assets; later service identity, storage and recovery decisions.
 
    - [x] Checkpoint 30: local version history backup, restore and continuation verified
+   - [x] Phase 7: recovery-key research account with immutable, exact-bytes records on the server (store contract on memory and Postgres; owner security tests)
+   - [ ] Phase 7: browser saves mirror to the account with verified readback and restore into a cleared browser through the existing preview
+   - [ ] Phase 7: research account enabled in production (gate G8)
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
    - Evidence: [Retained Ford saved-record equality](</tmp/goal-stage37-ford-browser/download-verification.json>)
    - Evidence: [Verified earnings, source, version and export workflow with limits](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md>)
+   - Evidence: [Phase 7 spec](</Users/zazu/Desktop/Projects/Stock Filing app/docs/workflows/PHASE-7-SPEC.md>)
+   - Evidence: [Phase 7 server report](</Users/zazu/Desktop/Projects/Stock Filing app/docs/workflows/S7-SERVER-REPORT.md>)
 
 8. [ ] **Deliver useful, reusable research outputs.** Status: Partial foundation. Provide company briefs, earnings reviews, peer comparisons, thesis updates, investment-committee papers and advisor client briefs. Select an exact research version and deliberately choose the material included; carry dates, sources, calculations, assumptions, contrary evidence and limitations. Completion evidence: readers can inspect important claims without the originating conversation; unselected private notes remain excluded; changed content requires a new review; repeated reporting measurably reduces assembly work.
 
-   **Latest update — 2026-09-08T10:58:53Z:** Final 16 versioned peer-comparison memos preserve all original native amounts, sources and qualifications. Saved/readable cash multiples and the small negative cash-flow margin retain their meaning. Reusable audience-specific briefs and reviewed sharing boundaries remain the next independent output work.
+   **Latest update — 2026-10-15T18:06:18Z:** Build phase 7 (Session 3), server exports: memo (Markdown and HTML, private and client audiences), table CSV and cited answer from one saved version, with a claim lint that requires a resolving, dated source for every sourced claim; all pass at 100% on fixtures written by the browser's own code from the retained Ford and Gold.com answer. The client memo omits the author's judgment and private notes. The real-data journey (W6) is in progress.
 
    **Next action:** Specify a reusable brief from one immutable research version, deliberate source/section inclusion and private-note exclusion.
 
    **Dependency:** Source preservation and clear local review boundaries; shared review needs item 9. No sending is needed to prepare a local deliverable.
+
+   - [x] Phase 7: memo (private and client), table CSV and cited-answer exports from one saved version pass the claim lint at 100%
+   - [ ] Phase 7: Gold.com journey on real filings from investigation to account restore and linted exports
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
    - Evidence: [Verified downloads and limitations](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/FORD-COVERAGE-VERIFICATION-2026-09-08.md>)
@@ -237,17 +254,26 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 10. [ ] **Make monitoring persistent and dependable.** Status: Partial foundation. Evaluate supported rules while the app is closed; explain each match, source, change, coverage and actual check; maintain an auditable inbox and authorized delivery. Completion evidence: known-event and revision replays measure missed events, duplicates, stale coverage and usefulness; retries and missed-run recovery work; pausing or withdrawing permission prevents subsequent delivery. Establish sustained operation for declared workloads.
 
-   **Latest update — 2026-10-15T03:28:00Z:** Build phase 2 (Session 1): the gateway's edge cache for quotes, filings and calendars is built (single-flight, never past expiry, never storing Set-Cookie or key-carrying requests) but ships off: stacked on Python's caches it would let a quote reach 150 s instead of 120 s. Turning it on needs Python to expose its remaining freshness. No monitoring capability changed.
+   **Latest update — 2026-10-15T18:06:18Z:** Build phase 8 (Session 3), server slice verified locally: discovery ledger from the EDGAR current feed and submissions JSON, owner-scoped watchlists and rules with an append-only audit, a cursor evaluator with deduplicated events, and an inbox API. Replay on the read-only corpus: 135 of 135 known events, 0 missed, 0 duplicates, 0 on rerun; all 7 S4.9 recast filings fire figure_revised with both filed values and accessions and no control-set false positives; 93 of 93 events recovered after a simulated outage. Guidance: no cited dated guidance values exist, so the rule is guidance_disclosure (Items 2.02/7.01, guidance not compared). Live measurement (M4) started 2026-10-15 18:05Z against SEC on a disposable database. Production needs G8 and G9.
 
    **Next action:** Inventory supported rules and their current execution boundaries; define a known-event/revision replay and durable inbox contract.
 
    **Dependency:** Persistent execution and permissioned delivery decisions. No external notification is authorized by this checklist.
 
+   - [x] Phase 8: owner-scoped watchlists and alert rules evaluated on the server with no browser open
+   - [x] Phase 8: known-event replay (0 missed, 0 duplicates), recast replay and missed-run recovery on the local corpus
+   - [ ] Phase 8: inbox and rules in the terminal and classic views, recording when an alert is shown
+   - [ ] Phase 8: accepted to discovered to created to shown measured live against SEC
+   - [ ] Phase 8: discovery and evaluation running in production (gates G8, G9)
+
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
+   - Evidence: [Phase 8 spec](</Users/zazu/Desktop/Projects/Stock Filing app/docs/monitoring/PHASE-8-SPEC.md>)
+   - Evidence: [Phase 8 server report](</Users/zazu/Desktop/Projects/Stock Filing app/docs/monitoring/S8-SERVER-REPORT.md>)
+   - Evidence: [Alert replay report](</Users/zazu/Desktop/Projects/Stock Filing app/docs/monitoring/S8.3-REPLAY-REPORT.md>)
 
 11. [ ] **Make the service understandable and operationally dependable.** Status: Partial foundation. Complete accessible navigation, keyboard use, readable layouts, mobile workflows, clear errors, saved unfinished work and truthful progress/stop controls. Define representative company universes, users, document volumes and recurring workloads. Completion evidence: measured latency, concurrent-use and recovery tests, resource use, deployment checks and service-specific availability/recovery targets. Verify deployed behavior before labelling a locally verified feature deployed.
 
-   **Latest update — 2026-10-15T03:28:00Z:** Build phase 2 (Session 1): a Rust edge gateway (rust/fa-gateway) now sits in front of FastAPI locally: byte-compatible fa_session minting and verification (Python accepts gateway-minted cookies), edge limits in log mode, optional edge caches, and an SSE passthrough tested against all 16 answer-stream invariants (182 tests). The same 138 API contract cases pass in process, direct and through the gateway; docs/CONTRACT-answers-v1.md is byte-identical. On one host the gateway adds about 0.1 ms p50 and 0.13 ms p95 per read at concurrency 1; higher-concurrency results are noisy or inconclusive with one uvicorn worker. A Python defect found by the parity vectors (a non-ASCII session signature answered 500) is fixed (893a32f). Deploy is prepared but gated (PENDING-APPROVALS G2): implemented and verified locally, not deployed; production behaviour, availability and Fly-side latency are not established.
+   **Latest update — 2026-10-15T18:06:18Z:** Build phase 8 (Session 3): public GET /api/status with freshness, watcher, evaluator, delivery and capacity components (unmeasured stays unmeasured) and written SLOs; API availability waits for an external probe (G10). Cost per research account per day from session_usage through owner-to-payer links plus alert work shares, verified on synthetic data; the answer route change is a best-effort dependency and fa/pipeline.py spend code is untouched.
 
    **Next action:** Define representative workloads and service targets alongside the task matrix; retain accessible recovery and truthful source/error states.
 
@@ -256,11 +282,14 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - [x] React + FastAPI cutover confirmed in production (read-only)
    - [x] Rust gateway serves sessions, limits, quotes, filings, events and SSE passthrough locally with an unchanged answer contract
    - [ ] Gateway deployed blue-green with rollback and measured on production
+   - [ ] Phase 8: public status endpoint and page with written SLOs; unmeasured values stay unmeasured
+   - [x] Phase 8: cost per research account per day from answer usage and alert work
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
    - Evidence: [Production cutover check, 2026-10-15](</Users/zazu/Desktop/Projects/Stock Filing app/docs/baseline/PRODUCTION-CUTOVER-CHECK-2026-10-15.md>)
    - Evidence: [Gateway latency before/after, one host](</Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/GATEWAY-LATENCY-2026-10-15.md>)
    - Evidence: [Gateway deploy runbook (gated)](</Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/GATEWAY-DEPLOY-RUNBOOK.md>)
+   - Evidence: [SLOs](</Users/zazu/Desktop/Projects/Stock Filing app/docs/monitoring/SLO.md>)
 
 12. [ ] **Add approved organizational knowledge and integrations where client evidence justifies them.** Status: Planned. Identify the actual task before adding firm administration, internal content, selected licensed sources or external integrations. Define each selected extension's source access, retention/export rights, identity, attribution and permission contract. Completion evidence: demonstrated task benefit, safe isolation, revocation, durability and representative performance for the agreed extensions. This item does not imply an unlimited content catalogue or silently include previously excluded consensus, transcripts, price targets, scenarios or generated investment opinions.
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-10-15T17:03:04Z",
+  "updatedAt": "2026-10-15T18:06:18Z",
   "fragmentPath": "/Users/zazu/.codex/visualizations/2026/09/08/01a07e74-aece-7181-8498-d17b981d6944/filings-analyst-progress.html",
   "introduction": "Created September 8, 2026 at the user's request. This is the remaining-work checklist for the active build goal, grounded in [BUILD-MANDATE.md](BUILD-MANDATE.md), [PRODUCT-GOAL.md](PRODUCT-GOAL.md), and the [dated implementation handoff](HANDOFF-full-workspace.md). It does not replace [current implementation decisions](DECISIONS-v1.2.md).",
   "outcome": "**Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.",
@@ -787,6 +787,26 @@
           "id": "terminal-acceptance",
           "label": "Terminal acceptance A1-A15 verified on the demo API and local corpus incl. axe and 390px, except A8/A9 on real paid answers (gate G5) (S3.5, S3.6)",
           "complete": true
+        },
+        {
+          "id": "desktop-proxy-same-ui",
+          "label": "Phase 6: the desktop app's loopback proxy serves the same web UI (demo Playwright suite 212/212 through it) with an offline response cache",
+          "complete": true
+        },
+        {
+          "id": "desktop-install-update-macos",
+          "label": "Phase 6: unsigned macOS build installs, updates to a new version through the signed updater feed, and rejects a tampered update",
+          "complete": true
+        },
+        {
+          "id": "desktop-install-update-windows",
+          "label": "Phase 6: Windows build installs and updates in CI",
+          "complete": false
+        },
+        {
+          "id": "desktop-signed",
+          "label": "Phase 6: signed desktop builds with a production update feed (gate G7)",
+          "complete": false
         }
       ],
       "evidence": [
@@ -817,6 +837,14 @@
         {
           "label": "A12 review and fixes",
           "path": "docs/terminal/S3.6-REPORT.md"
+        },
+        {
+          "label": "Phase 6 spec",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/desktop/PHASE-6-SPEC.md"
+        },
+        {
+          "label": "Phase 6 builder report",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/desktop/S6-BUILDER-REPORT.md"
         }
       ],
       "activity": [
@@ -855,6 +883,10 @@
         {
           "at": "2026-10-15T14:41:42Z",
           "text": "Session 2 phase 3 complete except gate G5: the v3 terminal at /terminal runs all 18 windows on real endpoints (DES, FA, G, CF, N, CAL, ECO, PROF, VAL, KPI, OWN, ERN, GUID, EVT, QM, NOTE, EE, TR) with explicit not-available states for consensus, transcripts, 13F and implied move, an AI dock on the real answer stream with coverage block and citations into CF, and diff scopes for 10-K MD&A and 10-Q risk factors. Acceptance (docs/terminal/S3.5-ACCEPTANCE.md, S3.6): full Playwright 206/206 in both projects, axe zero serious/critical, keyboard-only journey, local-corpus spec 7/7 on NFLX, AVGO, MDT, XEL with read-only DB. A8/A9 on real paid answers wait for gate G5. Classic stays the default at /; not deployed."
+        },
+        {
+          "at": "2026-10-15T18:06:18Z",
+          "text": "Build phase 6 (Session 3): rust/fa-desktop-proxy (loopback proxy with Host/Origin checks, cookie rewrite, SSE streaming and an allowlisted offline SQLite cache; 35 Rust tests, clippy clean) and a Tauri 2 shell (desktop/src-tauri) without IPC for web content. The demo Playwright suite passes 212/212 through the proxy. macOS arm64: unsigned build installs, updates 0.1.0 to 0.1.1 through a signature-checked loopback feed, and rejects a tampered signature. Offline relaunch and the Windows CI run are in progress; signing is gate G7."
         }
       ]
     },
@@ -868,17 +900,31 @@
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
       "nextExperiment": "",
-      "milestones": [],
+      "milestones": [
+        {
+          "id": "server-thesis-grader",
+          "label": "Phase 7: thesis checks graded on the server with the browser grader's verdicts (86 shared cases), evidence id, period and filing date, and a saved grade history",
+          "complete": true
+        }
+      ],
       "evidence": [
         {
           "label": "Dated implementation and verification checkpoints",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md"
+        },
+        {
+          "label": "Thesis grading on real data",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/workflows/S7.4-THESIS-REPORT.md"
         }
       ],
       "activity": [
         {
           "at": "2026-09-08T04:12:27Z",
           "text": "Named versioned investigations preserve questions, conclusions, assumptions and supporting/opposing/context research. Broader assistant follow-up, peer synthesis and measured usefulness remain open."
+        },
+        {
+          "at": "2026-10-15T18:06:18Z",
+          "text": "Build phase 7 (Session 3): the terminal's thesis grader is ported to the server and matches the browser on 86 shared cases (vitest and pytest). Real-data grades for F and GOLD on the local corpus carry evidence id, period, form, accession and filing date; each run can be saved as an immutable grade linked to its checklist. Consensus, guidance and commentary checks stay cannot-grade (G3)."
         }
       ]
     },
@@ -897,6 +943,21 @@
           "id": "local-history-recovery",
           "label": "Checkpoint 30: local version history backup, restore and continuation verified",
           "complete": true
+        },
+        {
+          "id": "server-research-account",
+          "label": "Phase 7: recovery-key research account with immutable, exact-bytes records on the server (store contract on memory and Postgres; owner security tests)",
+          "complete": true
+        },
+        {
+          "id": "account-sync-restore",
+          "label": "Phase 7: browser saves mirror to the account with verified readback and restore into a cleared browser through the existing preview",
+          "complete": false
+        },
+        {
+          "id": "account-production",
+          "label": "Phase 7: research account enabled in production (gate G8)",
+          "complete": false
         }
       ],
       "evidence": [
@@ -911,6 +972,14 @@
         {
           "label": "Verified earnings, source, version and export workflow with limits",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md"
+        },
+        {
+          "label": "Phase 7 spec",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/workflows/PHASE-7-SPEC.md"
+        },
+        {
+          "label": "Phase 7 server report",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/workflows/S7-SERVER-REPORT.md"
         }
       ],
       "activity": [
@@ -937,6 +1006,10 @@
         {
           "at": "2026-09-08T10:58:53Z",
           "text": "Final grouped research retention is committed in d794f73: all 37 original citations per answer, both complete versions and the earlier personal view survive normal save, export, reload and source reopening in eight retained-source journeys. Shared/cross-device durability and professional permissions remain separate unfinished work."
+        },
+        {
+          "at": "2026-10-15T18:06:18Z",
+          "text": "Build phase 7 (Session 3), server slice verified locally: a recovery-key research account (only sha256 of the key stored; owner cookie signed under its own context label with a generation for sign-out) and immutable work records kept as exact JSON text with a database trigger that rejects updates and unflagged deletes. Store contract passes on the memory and disposable-Postgres stores (32 Postgres tests); owner security 47 tests; full unit suite 6,649 passed. Work migrations live in sql/work/ and are applied with migrate.py --work, so the corpus health check is unchanged before gate G8. Not deployed; production needs G8."
         }
       ]
     },
@@ -950,7 +1023,18 @@
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
       "nextExperiment": "",
-      "milestones": [],
+      "milestones": [
+        {
+          "id": "cited-exports-lint",
+          "label": "Phase 7: memo (private and client), table CSV and cited-answer exports from one saved version pass the claim lint at 100%",
+          "complete": true
+        },
+        {
+          "id": "real-data-export-journey",
+          "label": "Phase 7: Gold.com journey on real filings from investigation to account restore and linted exports",
+          "complete": false
+        }
+      ],
       "evidence": [
         {
           "label": "Dated implementation and verification checkpoints",
@@ -985,6 +1069,10 @@
         {
           "at": "2026-09-08T10:58:53Z",
           "text": "Final 16 versioned peer-comparison memos preserve all original native amounts, sources and qualifications. Saved/readable cash multiples and the small negative cash-flow margin retain their meaning. Reusable audience-specific briefs and reviewed sharing boundaries remain the next independent output work."
+        },
+        {
+          "at": "2026-10-15T18:06:18Z",
+          "text": "Build phase 7 (Session 3), server exports: memo (Markdown and HTML, private and client audiences), table CSV and cited answer from one saved version, with a claim lint that requires a resolving, dated source for every sourced claim; all pass at 100% on fixtures written by the browser's own code from the retained Ford and Gold.com answer. The client memo omits the author's judgment and private notes. The real-data journey (W6) is in progress."
         }
       ]
     },
@@ -1022,11 +1110,49 @@
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
       "nextExperiment": "",
-      "milestones": [],
+      "milestones": [
+        {
+          "id": "server-alert-rules",
+          "label": "Phase 8: owner-scoped watchlists and alert rules evaluated on the server with no browser open",
+          "complete": true
+        },
+        {
+          "id": "alert-replay",
+          "label": "Phase 8: known-event replay (0 missed, 0 duplicates), recast replay and missed-run recovery on the local corpus",
+          "complete": true
+        },
+        {
+          "id": "alert-inbox-web",
+          "label": "Phase 8: inbox and rules in the terminal and classic views, recording when an alert is shown",
+          "complete": false
+        },
+        {
+          "id": "live-delivery-measured",
+          "label": "Phase 8: accepted to discovered to created to shown measured live against SEC",
+          "complete": false
+        },
+        {
+          "id": "alerts-production",
+          "label": "Phase 8: discovery and evaluation running in production (gates G8, G9)",
+          "complete": false
+        }
+      ],
       "evidence": [
         {
           "label": "Dated implementation and verification checkpoints",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md"
+        },
+        {
+          "label": "Phase 8 spec",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/monitoring/PHASE-8-SPEC.md"
+        },
+        {
+          "label": "Phase 8 server report",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/monitoring/S8-SERVER-REPORT.md"
+        },
+        {
+          "label": "Alert replay report",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/monitoring/S8.3-REPLAY-REPORT.md"
         }
       ],
       "activity": [
@@ -1037,6 +1163,10 @@
         {
           "at": "2026-10-15T03:28:00Z",
           "text": "Build phase 2 (Session 1): the gateway's edge cache for quotes, filings and calendars is built (single-flight, never past expiry, never storing Set-Cookie or key-carrying requests) but ships off: stacked on Python's caches it would let a quote reach 150 s instead of 120 s. Turning it on needs Python to expose its remaining freshness. No monitoring capability changed."
+        },
+        {
+          "at": "2026-10-15T18:06:18Z",
+          "text": "Build phase 8 (Session 3), server slice verified locally: discovery ledger from the EDGAR current feed and submissions JSON, owner-scoped watchlists and rules with an append-only audit, a cursor evaluator with deduplicated events, and an inbox API. Replay on the read-only corpus: 135 of 135 known events, 0 missed, 0 duplicates, 0 on rerun; all 7 S4.9 recast filings fire figure_revised with both filed values and accessions and no control-set false positives; 93 of 93 events recovered after a simulated outage. Guidance: no cited dated guidance values exist, so the rule is guidance_disclosure (Items 2.02/7.01, guidance not compared). Live measurement (M4) started 2026-10-15 18:05Z against SEC on a disposable database. Production needs G8 and G9."
         }
       ]
     },
@@ -1065,6 +1195,16 @@
           "id": "gateway-deployed",
           "label": "Gateway deployed blue-green with rollback and measured on production",
           "complete": false
+        },
+        {
+          "id": "status-slo",
+          "label": "Phase 8: public status endpoint and page with written SLOs; unmeasured values stay unmeasured",
+          "complete": false
+        },
+        {
+          "id": "cost-per-user",
+          "label": "Phase 8: cost per research account per day from answer usage and alert work",
+          "complete": true
         }
       ],
       "evidence": [
@@ -1083,6 +1223,10 @@
         {
           "label": "Gateway deploy runbook (gated)",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/GATEWAY-DEPLOY-RUNBOOK.md"
+        },
+        {
+          "label": "SLOs",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/monitoring/SLO.md"
         }
       ],
       "activity": [
@@ -1101,6 +1245,10 @@
         {
           "at": "2026-10-15T03:28:00Z",
           "text": "Build phase 2 (Session 1): a Rust edge gateway (rust/fa-gateway) now sits in front of FastAPI locally: byte-compatible fa_session minting and verification (Python accepts gateway-minted cookies), edge limits in log mode, optional edge caches, and an SSE passthrough tested against all 16 answer-stream invariants (182 tests). The same 138 API contract cases pass in process, direct and through the gateway; docs/CONTRACT-answers-v1.md is byte-identical. On one host the gateway adds about 0.1 ms p50 and 0.13 ms p95 per read at concurrency 1; higher-concurrency results are noisy or inconclusive with one uvicorn worker. A Python defect found by the parity vectors (a non-ASCII session signature answered 500) is fixed (893a32f). Deploy is prepared but gated (PENDING-APPROVALS G2): implemented and verified locally, not deployed; production behaviour, availability and Fly-side latency are not established."
+        },
+        {
+          "at": "2026-10-15T18:06:18Z",
+          "text": "Build phase 8 (Session 3): public GET /api/status with freshness, watcher, evaluator, delivery and capacity components (unmeasured stays unmeasured) and written SLOs; API availability waits for an external probe (G10). Cost per research account per day from session_usage through owner-to-payer links plus alert work shares, verified on synthetic data; the answer route change is a best-effort dependency and fa/pipeline.py spend code is untouched."
         }
       ]
     },
