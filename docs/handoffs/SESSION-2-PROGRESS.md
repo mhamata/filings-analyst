@@ -123,6 +123,20 @@ Status: **planned**, S5.0 in progress. [Ingest inventory](../rust/INGEST-INVENTO
     - suite 6,270 in each FA_CORE mode.
   - Not run: CPython 3.12.10.
   - Third and final bounded attempt S5.P2 launched (native handles or typed input tables, quiet-machine and 3.12.10 benchmark), allowed because S5.P brought new evidence.
+- **S5.P2: faster than Python on every measure under both Pythons, quiet-machine confirmation pending (Session 2B, 2026-10-15)** (a2db390, a487427, 925409e): [report §S5.P2](../rust/S5.P-REPORT.md).
+  - The app builds fresh tables per request and makes one `analyze` call with TTM inside it. So native handles or once-per-company typed tables would save nothing; instead the single conversion was made cheaper: static dict keys, the Fx hasher, and strict-date checks instead of formatting.
+  - New binding against Python, median / total:
+
+    | Measure | 3.14.6 | 3.12.10 |
+    |---|---|---|
+    | TTM | 1.33× / 1.29× | 1.22× / 1.19× |
+    | `analyze`, review off | 1.21× / 1.22× | 1.22× / 1.28× |
+    | `analyze`, review on | 1.22× / 1.24× | 1.26× / 1.32× |
+
+  - The old binding (59b0902), in the same window, still fails: TTM 0.99× and 0.89×.
+  - Parity: shadow 2,172,579 calls, 0 mismatches; goldens 0 differ under both Pythons; cargo 149 native and wasm; suite 6,273 in each mode.
+  - Every run was at load 3.4–4.3, from macOS indexing, not the builders. So `rust-core-speed` is "met under load, quiet-machine rerun pending" (`docs/rust/logs/s5p2-bench.sh`).
+  - R9: the coarse boundary is met. Typed input tables are not done, because the app's call pattern gets no speed from them.
 - **S5.10 verified up to gate G6 (Session 2B, 2026-10-15)** (6ae3bd5, c6962a2, bacdb7e, 5fa8e93, 0a34440; main-loop review of the shadow dispatch): [report](../rust/S5.10-REPORT.md).
   - `fa_ingest_native` exposes all seven ported stages with one call per blob, document or body.
   - `fa/ingest_backend.py` reads `FA_INGEST=python|rust|shadow` and `FA_INGEST_STAGES` on each call.
@@ -148,6 +162,12 @@ The previous process ended with three builders mid-slice:
 
 The work in progress is backed up to `.claude/worktrees/wip-session-2-2026-10-15/`. `origin/build/session-2` holds every commit; `origin/codex/full-workspace` is still at fde0694. Phase 3 is complete except gate G5; phases 4 and 5 are partial. Continue from [SESSION-2B-HANDOFF.md](SESSION-2B-HANDOFF.md).
 
+## Session 2B close (2026-10-15)
+
+- Phases: 3 complete except G5; 4 complete except G3; 5 complete except G6 (R9 typed input tables not built; `rust-core-speed` awaits a quiet-machine rerun).
+- Second integrated check (HEAD after 925409e): maturin rebuild; calc goldens 37/3,480 and ingest goldens 10/98, 0 differ; pytest 6,273 passed in each FA_CORE mode; cargo 455 passed, clippy clean; gateway deploy check and goal-progress check pass; web lint, vitest 2,670, build, Playwright 212/212.
+- Goal progress `updatedAt` 2026-10-15T17:03:04Z.
+
 ## Next step
 
-Follow [SESSION-2B-HANDOFF.md](SESSION-2B-HANDOFF.md) §5. In order: verify S4.9; finish S5.6–5.7 and S5.9; run the integrated check and push; then S4.6, S5.P and G6; then the Session 3 handoff.
+Session 2 is closed. Continue from [SESSION-3-HANDOFF.md](SESSION-3-HANDOFF.md).
