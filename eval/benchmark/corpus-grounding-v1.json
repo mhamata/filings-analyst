@@ -1,0 +1,6239 @@
+{
+ "generated_at": "2026-10-15T20:35:07Z",
+ "source": "local read-only corpus copy (filings-analyst-db, 127.0.0.1:5433)",
+ "latest_corpus_version": {
+  "id": "13026",
+  "created_at": "2026-09-08T20:34:13.322036+00:00"
+ },
+ "issuers": [
+  {
+   "ticker": "AAPL",
+   "present": true,
+   "cik": 320193,
+   "name": "Apple Inc.",
+   "fiscal_year_end": "0926",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 20
+   },
+   "annual_report_dates": [
+    "2025-09-27",
+    "2024-09-28",
+    "2023-09-30",
+    "2022-09-24"
+   ],
+   "latest_10k": {
+    "accession": "0000320193-25-000079",
+    "form": "10-K",
+    "report_date": "2025-09-27",
+    "filing_date": "2025-10-31",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 12,
+     "10": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 18,
+     "16": 3,
+     "1A": 51,
+     "1C": 2,
+     "2": 1,
+     "3": 6,
+     "5": 3,
+     "7": 17,
+     "7A": 3,
+     "8": 68,
+     "9A": 3,
+     "9B": 1
+    },
+    "chunk_count": 192
+   },
+   "latest_10q": {
+    "accession": "0000320193-26-000020",
+    "form": "10-Q",
+    "report_date": "2026-06-27",
+    "filing_date": "2026-07-31",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 42,
+     "PI-2": 24,
+     "PI-3": 1,
+     "PI-4": 1,
+     "PII-1": 7,
+     "PII-1A": 15,
+     "PII-2": 2,
+     "PII-5": 1,
+     "PII-6": 1
+    },
+    "chunk_count": 94
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2018-09-29",
+     "rows": 11
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-06-27",
+     "rows": 117
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-27",
+     "rows": 313
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-27",
+     "rows": 128
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-27",
+     "rows": 313
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-09-25",
+     "end": "2017-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000320193-17-000070",
+      "0000320193-18-000145",
+      "0000320193-19-000119"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-09-25",
+     "end": "2017-07-01",
+     "distinct_values": 2,
+     "accessions": [
+      "0000320193-17-000009",
+      "0000320193-18-000100"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-09-25",
+     "end": "2017-04-01",
+     "distinct_values": 2,
+     "accessions": [
+      "0000320193-18-000070",
+      "0001628280-17-004790"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2015-09-27",
+     "end": "2016-09-24",
+     "distinct_values": 2,
+     "accessions": [
+      "0000320193-17-000070",
+      "0000320193-18-000145"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2008-09-28",
+     "end": "2009-09-26",
+     "distinct_values": 2,
+     "accessions": [
+      "0001193125-09-214859",
+      "0001193125-10-012091",
+      "0001193125-10-238044",
+      "0001193125-11-282113"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "MSFT",
+   "present": true,
+   "cik": 789019,
+   "name": "MICROSOFT CORP",
+   "fiscal_year_end": "0630",
+   "filing_status_counts": {
+    "10-K:failed": 2,
+    "10-K:ingested": 3,
+    "10-Q:failed": 7,
+    "10-Q:ingested": 8,
+    "8-K:failed": 9,
+    "8-K:ingested": 11
+   },
+   "annual_report_dates": [
+    "2026-06-30",
+    "2025-06-30",
+    "2024-06-30",
+    "2023-06-30"
+   ],
+   "latest_10k": {
+    "accession": "0001193125-26-323660",
+    "form": "10-K",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-29",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 31,
+     "10": 1,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 24,
+     "16": 2,
+     "1A": 63,
+     "1B": 1,
+     "1C": 6,
+     "2": 1,
+     "3": 1,
+     "5": 2,
+     "7": 45,
+     "7A": 2,
+     "8": 108,
+     "9A": 5,
+     "9B": 2
+    },
+    "chunk_count": 298
+   },
+   "latest_10q": {
+    "accession": "0001193125-26-191507",
+    "form": "10-Q",
+    "report_date": "2026-03-31",
+    "filing_date": "2026-04-29",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 82,
+     "PI-2": 54,
+     "PI-3": 2,
+     "PI-4": 1,
+     "PII-1": 1,
+     "PII-1A": 58,
+     "PII-2": 2,
+     "PII-5": 2,
+     "PII-6": 2
+    },
+    "chunk_count": 204
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2010-12-31",
+     "rows": 31
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-06-30",
+     "rows": 131
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 311
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 163
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 311
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2016-07-01",
+     "end": "2017-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001564590-17-014900",
+      "0001564590-18-019062",
+      "0001564590-19-027952"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2017-04-01",
+     "end": "2017-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001564590-17-014900",
+      "0001564590-18-019062"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2016-07-01",
+     "end": "2017-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001564590-17-007547",
+      "0001564590-18-009307"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2017-01-01",
+     "end": "2017-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001564590-17-007547",
+      "0001564590-17-014900",
+      "0001564590-18-009307",
+      "0001564590-18-019062"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2016-07-01",
+     "end": "2016-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001564590-17-000654",
+      "0001564590-18-001129"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "NVDA",
+   "present": true,
+   "cik": 1045810,
+   "name": "NVIDIA CORP",
+   "fiscal_year_end": "0131",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 19,
+    "8-K:skipped": 2
+   },
+   "annual_report_dates": [
+    "2026-01-25",
+    "2025-01-26",
+    "2024-01-28",
+    "2023-01-29"
+   ],
+   "latest_10k": {
+    "accession": "0001045810-26-000021",
+    "form": "10-K",
+    "report_date": "2026-01-25",
+    "filing_date": "2026-02-25",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 40,
+     "10": 2,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 115,
+     "16": 4,
+     "1A": 84,
+     "1C": 3,
+     "2": 1,
+     "5": 6,
+     "7": 29,
+     "7A": 3,
+     "8": 1,
+     "9A": 3,
+     "9B": 1,
+     "9C": 1
+    },
+    "chunk_count": 297
+   },
+   "latest_10q": {
+    "accession": "0001045810-26-000075",
+    "form": "10-Q",
+    "report_date": "2026-07-26",
+    "filing_date": "2026-08-26",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 71,
+     "PI-2": 42,
+     "PI-3": 2,
+     "PI-4": 2,
+     "PII-1": 1,
+     "PII-1A": 28,
+     "PII-2": 3,
+     "PII-5": 2,
+     "PII-6": 5
+    },
+    "chunk_count": 156
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-07-26",
+     "rows": 280
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2022-01-30",
+     "rows": 28
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-07-26",
+     "rows": 309
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-07-26",
+     "rows": 161
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-07-26",
+     "rows": 309
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2017-01-30",
+     "end": "2017-07-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001045810-17-000123",
+      "0001045810-18-000010",
+      "0001045810-18-000114"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2017-01-30",
+     "end": "2017-07-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001045810-17-000123",
+      "0001045810-18-000010",
+      "0001045810-18-000114"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-02-01",
+     "end": "2016-07-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001045810-16-000300",
+      "0001045810-16-000353",
+      "0001045810-17-000027",
+      "0001045810-17-000123"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2016-02-01",
+     "end": "2016-07-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001045810-16-000300",
+      "0001045810-16-000353",
+      "0001045810-17-000027",
+      "0001045810-17-000123"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2016-05-02",
+     "end": "2016-07-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001045810-16-000300",
+      "0001045810-16-000353",
+      "0001045810-17-000027",
+      "0001045810-17-000123",
+      "0001045810-18-000010"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "LULU",
+   "present": true,
+   "cik": 1397187,
+   "name": "lululemon athletica inc.",
+   "fiscal_year_end": "0202",
+   "filing_status_counts": {
+    "10-K:failed": 5,
+    "10-Q:failed": 15,
+    "10-Q:ingested": 1,
+    "8-K:failed": 21
+   },
+   "annual_report_dates": [
+    "2026-02-01",
+    "2025-02-02",
+    "2024-01-28",
+    "2023-01-29"
+   ],
+   "latest_10k": {
+    "accession": "0001397187-26-000020",
+    "form": "10-K",
+    "report_date": "2026-02-01",
+    "filing_date": "2026-03-17",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "latest_10q": {
+    "accession": "0001397187-26-000127",
+    "form": "10-Q",
+    "report_date": "2026-08-02",
+    "filing_date": "2026-09-03",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 58,
+     "PI-2": 52,
+     "PI-3": 5,
+     "PI-4": 1,
+     "PII-1": 1,
+     "PII-1A": 53,
+     "PII-2": 4,
+     "PII-5": 1,
+     "PII-6": 3
+    },
+    "chunk_count": 178
+   },
+   "concepts": {
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-08-02",
+     "rows": 99
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-08-02",
+     "rows": 276
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-08-02",
+     "rows": 146
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-08-02",
+     "rows": 284
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-02-01",
+     "end": "2017-01-29",
+     "distinct_values": 2,
+     "accessions": [
+      "0001397187-17-000008",
+      "0001397187-18-000013",
+      "0001397187-19-000011"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-02-01",
+     "end": "2016-10-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001397187-16-000134",
+      "0001397187-17-000048"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-02-01",
+     "end": "2016-07-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001397187-16-000127",
+      "0001397187-17-000039"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-02-01",
+     "end": "2016-05-01",
+     "distinct_values": 2,
+     "accessions": [
+      "0001397187-16-000108",
+      "0001397187-17-000027"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2015-02-02",
+     "end": "2016-01-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001397187-16-000089",
+      "0001397187-17-000008",
+      "0001397187-18-000013"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "COST",
+   "present": true,
+   "cik": 909832,
+   "name": "COSTCO WHOLESALE CORP /NEW",
+   "fiscal_year_end": "0830",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 20
+   },
+   "annual_report_dates": [
+    "2025-08-31",
+    "2024-09-01",
+    "2023-09-03",
+    "2022-08-28"
+   ],
+   "latest_10k": {
+    "accession": "0000909832-25-000101",
+    "form": "10-K",
+    "report_date": "2025-08-31",
+    "filing_date": "2025-10-08",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 19,
+     "10": 1,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 10,
+     "16": 4,
+     "1A": 33,
+     "1C": 4,
+     "2": 1,
+     "5": 5,
+     "6": 23,
+     "7A": 4,
+     "8": 82,
+     "9A": 3,
+     "9B": 1
+    },
+    "chunk_count": 194
+   },
+   "latest_10q": {
+    "accession": "0000909832-26-000051",
+    "form": "10-Q",
+    "report_date": "2026-05-10",
+    "filing_date": "2026-06-03",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 47,
+     "PI-2": 37,
+     "PI-3": 1,
+     "PI-4": 1,
+     "PII-1A": 1,
+     "PII-2": 1,
+     "PII-6": 2
+    },
+    "chunk_count": 90
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-02-15",
+     "rows": 323
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-05-10",
+     "rows": 128
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-05-10",
+     "rows": 306
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-05-10",
+     "rows": 114
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-05-10",
+     "rows": 306
+    }
+   },
+   "differing_values": []
+  },
+  {
+   "ticker": "MU",
+   "present": true,
+   "cik": 723125,
+   "name": "MICRON TECHNOLOGY INC",
+   "fiscal_year_end": "0903",
+   "filing_status_counts": {
+    "10-K:failed": 3,
+    "10-K:ingested": 2,
+    "10-Q:failed": 7,
+    "10-Q:ingested": 8,
+    "8-K:failed": 10,
+    "8-K:ingested": 10
+   },
+   "annual_report_dates": [
+    "2025-08-28",
+    "2024-08-29",
+    "2023-08-31",
+    "2022-09-01"
+   ],
+   "latest_10k": {
+    "accession": "0000723125-25-000028",
+    "form": "10-K",
+    "report_date": "2025-08-28",
+    "filing_date": "2025-10-03",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 47,
+     "15": 16,
+     "16": 9,
+     "1A": 75,
+     "1C": 4,
+     "2": 5,
+     "3": 1,
+     "5": 4,
+     "7": 37,
+     "7A": 4,
+     "8": 111,
+     "9A": 3,
+     "9B": 2,
+     "9C": 1
+    },
+    "chunk_count": 319
+   },
+   "latest_10q": {
+    "accession": "0000723125-26-000015",
+    "form": "10-Q",
+    "report_date": "2026-05-28",
+    "filing_date": "2026-06-25",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 69,
+     "PI-2": 33,
+     "PI-3": 1,
+     "PI-4": 1,
+     "PII-1": 1,
+     "PII-1A": 80,
+     "PII-2": 2,
+     "PII-5": 4,
+     "PII-6": 9
+    },
+    "chunk_count": 200
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2018-08-30",
+     "rows": 11
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-05-28",
+     "rows": 117
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-05-28",
+     "rows": 314
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-05-28",
+     "rows": 107
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-05-28",
+     "rows": 287
+    }
+   },
+   "differing_values": []
+  },
+  {
+   "ticker": "STX",
+   "present": true,
+   "cik": 1137789,
+   "name": "Seagate Technology Holdings plc",
+   "fiscal_year_end": "0627",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 1,
+    "8-K:skipped": 21
+   },
+   "annual_report_dates": [
+    "2026-07-03",
+    "2025-06-27",
+    "2024-06-28",
+    "2023-06-30"
+   ],
+   "latest_10k": {
+    "accession": "0001137789-26-000159",
+    "form": "10-K",
+    "report_date": "2026-07-03",
+    "filing_date": "2026-08-04",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 19,
+     "10": 1,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 47,
+     "1A": 78,
+     "1C": 5,
+     "2": 2,
+     "5": 5,
+     "7": 23,
+     "7A": 4,
+     "8": 113,
+     "9A": 2,
+     "9B": 1
+    },
+    "chunk_count": 304
+   },
+   "latest_10q": {
+    "accession": "0001137789-26-000088",
+    "form": "10-Q",
+    "report_date": "2026-04-03",
+    "filing_date": "2026-04-29",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 63,
+     "PI-2": 26,
+     "PI-3": 4,
+     "PI-4": 1,
+     "PII-1": 1,
+     "PII-1A": 79,
+     "PII-2": 2,
+     "PII-5": 1,
+     "PII-6": 4
+    },
+    "chunk_count": 181
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2023-06-30",
+     "rows": 18
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-07-03",
+     "rows": 104
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-07-03",
+     "rows": 206
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-07-03",
+     "rows": 144
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-07-03",
+     "rows": 208
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2020-07-04",
+     "end": "2021-07-02",
+     "distinct_values": 2,
+     "accessions": [
+      "0001137789-21-000049",
+      "0001137789-22-000031",
+      "0001137789-22-000055",
+      "0001137789-23-000049"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-07-02",
+     "end": "2016-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001193125-16-751593",
+      "0001193125-17-323042"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2014-06-28",
+     "end": "2015-07-03",
+     "distinct_values": 2,
+     "accessions": [
+      "0001047469-15-006787",
+      "0001047469-16-014732",
+      "0001193125-17-248796"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "HPE",
+   "present": true,
+   "cik": 1645590,
+   "name": "Hewlett Packard Enterprise Co",
+   "fiscal_year_end": "1031",
+   "filing_status_counts": {
+    "10-K:failed": 5,
+    "10-Q:failed": 16,
+    "8-K:failed": 25
+   },
+   "annual_report_dates": [
+    "2025-10-31",
+    "2024-10-31",
+    "2023-10-31",
+    "2022-10-31"
+   ],
+   "latest_10k": {
+    "accession": "0001645590-25-000130",
+    "form": "10-K",
+    "report_date": "2025-10-31",
+    "filing_date": "2025-12-18",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "latest_10q": {
+    "accession": "0001645590-26-000080",
+    "form": "10-Q",
+    "report_date": "2026-07-31",
+    "filing_date": "2026-09-03",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-07-31",
+     "rows": 167
+    },
+    "OperatingLeaseLeaseIncome": {
+     "latest_end": "2026-07-31",
+     "rows": 83
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-07-31",
+     "rows": 143
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-07-31",
+     "rows": 92
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-07-31",
+     "rows": 159
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-11-01",
+     "end": "2017-10-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001628280-17-012383",
+      "0001628280-18-015054",
+      "0001645590-19-000044"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-11-01",
+     "end": "2017-07-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001628280-17-009143",
+      "0001628280-18-011596"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2016-11-01",
+     "end": "2017-07-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001628280-17-009143",
+      "0001628280-18-011596"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2017-05-01",
+     "end": "2017-07-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001628280-17-009143",
+      "0001628280-18-011596",
+      "0001628280-18-015054"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-11-01",
+     "end": "2017-04-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001628280-17-006325",
+      "0001628280-18-007715"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "DHI",
+   "present": true,
+   "cik": 882184,
+   "name": "HORTON D R INC /DE/",
+   "fiscal_year_end": "0930",
+   "filing_status_counts": {
+    "10-K:failed": 3,
+    "10-K:ingested": 2,
+    "10-Q:failed": 11,
+    "10-Q:ingested": 4,
+    "8-K:failed": 11,
+    "8-K:ingested": 9
+   },
+   "annual_report_dates": [
+    "2025-09-30",
+    "2024-09-30",
+    "2023-09-30",
+    "2022-09-30"
+   ],
+   "latest_10k": {
+    "accession": "0000882184-25-000081",
+    "form": "10-K",
+    "report_date": "2025-09-30",
+    "filing_date": "2025-11-19",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 32,
+     "10": 1,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 28,
+     "16": 3,
+     "1A": 48,
+     "1C": 5,
+     "2": 1,
+     "3": 4,
+     "5": 4,
+     "7": 102,
+     "7A": 5,
+     "8": 153,
+     "9A": 2,
+     "9B": 1
+    },
+    "chunk_count": 393
+   },
+   "latest_10q": {
+    "accession": "0000882184-26-000081",
+    "form": "10-Q",
+    "report_date": "2026-03-31",
+    "filing_date": "2026-04-23",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 87,
+     "PI-2": 119,
+     "PI-3": 6,
+     "PI-4": 1,
+     "PII-1": 4,
+     "PII-2": 2,
+     "PII-5": 1,
+     "PII-6": 5
+    },
+    "chunk_count": 225
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-06-30",
+     "rows": 279
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 147
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 146
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 292
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-10-01",
+     "end": "2017-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000882184-17-000103",
+      "0000882184-18-000120",
+      "0000882184-19-000147"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-10-01",
+     "end": "2017-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000882184-17-000080",
+      "0000882184-18-000083"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-10-01",
+     "end": "2017-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000882184-17-000073",
+      "0000882184-18-000075"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-10-01",
+     "end": "2016-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000882184-17-000020",
+      "0000882184-18-000019"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2015-10-01",
+     "end": "2016-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000882184-16-000203",
+      "0000882184-17-000103",
+      "0000882184-18-000120"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "HD",
+   "present": true,
+   "cik": 354950,
+   "name": "HOME DEPOT, INC.",
+   "fiscal_year_end": "0131",
+   "filing_status_counts": {
+    "10-K:failed": 5,
+    "10-Q:failed": 15,
+    "8-K:failed": 20
+   },
+   "annual_report_dates": [
+    "2026-02-01",
+    "2025-02-02",
+    "2024-01-28",
+    "2023-01-29"
+   ],
+   "latest_10k": {
+    "accession": "0001628280-26-019436",
+    "form": "10-K",
+    "report_date": "2026-02-01",
+    "filing_date": "2026-03-18",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "latest_10q": {
+    "accession": "0001628280-26-058715",
+    "form": "10-Q",
+    "report_date": "2026-08-02",
+    "filing_date": "2026-08-25",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2010-10-31",
+     "rows": 21
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-08-02",
+     "rows": 120
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-08-02",
+     "rows": 289
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-08-02",
+     "rows": 146
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-08-02",
+     "rows": 289
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2019-02-04",
+     "end": "2020-02-02",
+     "distinct_values": 2,
+     "accessions": [
+      "0000354950-20-000015",
+      "0000354950-21-000089",
+      "0000354950-22-000070"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2019-02-04",
+     "end": "2019-11-03",
+     "distinct_values": 2,
+     "accessions": [
+      "0000354950-19-000066",
+      "0000354950-20-000103"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2019-02-04",
+     "end": "2019-08-04",
+     "distinct_values": 2,
+     "accessions": [
+      "0000354950-19-000057",
+      "0000354950-20-000068"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2019-02-04",
+     "end": "2019-05-05",
+     "distinct_values": 2,
+     "accessions": [
+      "0000354950-19-000024",
+      "0000354950-20-000041"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2018-01-29",
+     "end": "2019-02-03",
+     "distinct_values": 2,
+     "accessions": [
+      "0000354950-19-000010",
+      "0000354950-20-000015",
+      "0000354950-21-000089"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "LOW",
+   "present": true,
+   "cik": 60667,
+   "name": "LOWES COMPANIES INC",
+   "fiscal_year_end": "0131",
+   "filing_status_counts": {
+    "10-K:failed": 5,
+    "10-Q:failed": 15,
+    "8-K:failed": 20
+   },
+   "annual_report_dates": [
+    "2026-01-30",
+    "2025-01-31",
+    "2024-02-02",
+    "2023-02-03"
+   ],
+   "latest_10k": {
+    "accession": "0000060667-26-000029",
+    "form": "10-K",
+    "report_date": "2026-01-30",
+    "filing_date": "2026-03-23",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "latest_10q": {
+    "accession": "0000060667-26-000117",
+    "form": "10-Q",
+    "report_date": "2026-07-31",
+    "filing_date": "2026-08-27",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "concepts": {
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-07-31",
+     "rows": 108
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-07-31",
+     "rows": 164
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-07-31",
+     "rows": 120
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-07-31",
+     "rows": 222
+    }
+   },
+   "differing_values": []
+  },
+  {
+   "ticker": "WMT",
+   "present": true,
+   "cik": 104169,
+   "name": "Walmart Inc.",
+   "fiscal_year_end": "0131",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 16,
+    "8-K:ingested": 1,
+    "8-K:skipped": 19
+   },
+   "annual_report_dates": [
+    "2026-01-31",
+    "2025-01-31",
+    "2024-01-31",
+    "2023-01-31"
+   ],
+   "latest_10k": {
+    "accession": "0000104169-26-000055",
+    "form": "10-K",
+    "report_date": "2026-01-31",
+    "filing_date": "2026-03-13",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 31,
+     "10": 2,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 12,
+     "16": 7,
+     "1A": 66,
+     "1C": 5,
+     "2": 3,
+     "3": 6,
+     "5": 4,
+     "7": 54,
+     "7A": 5,
+     "8": 107,
+     "9A": 3,
+     "9B": 1
+    },
+    "chunk_count": 310
+   },
+   "latest_10q": {
+    "accession": "0000104169-26-000154",
+    "form": "10-Q",
+    "report_date": "2026-07-31",
+    "filing_date": "2026-08-28",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 49,
+     "PI-2": 46,
+     "PI-3": 1,
+     "PI-4": 2,
+     "PII-1": 6,
+     "PII-1A": 1,
+     "PII-2": 2,
+     "PII-5": 12,
+     "PII-6": 4
+    },
+    "chunk_count": 123
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-07-31",
+     "rows": 289
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-07-31",
+     "rows": 120
+    },
+    "InterestIncomeExpenseNet": {
+     "latest_end": "2024-04-30",
+     "rows": 195
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-07-31",
+     "rows": 305
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-07-31",
+     "rows": 155
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-07-31",
+     "rows": 306
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-02-01",
+     "end": "2017-01-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000104169-17-000021",
+      "0000104169-18-000028",
+      "0000104169-19-000016"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-02-01",
+     "end": "2016-10-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000104169-16-000140",
+      "0000104169-17-000081"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2015-02-01",
+     "end": "2016-01-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000104169-16-000079",
+      "0000104169-17-000021",
+      "0000104169-18-000028"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2013-02-01",
+     "end": "2013-07-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000104169-13-000037",
+      "0000104169-14-000057"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2013-05-01",
+     "end": "2013-07-31",
+     "distinct_values": 3,
+     "accessions": [
+      "0000104169-13-000037",
+      "0000104169-14-000019",
+      "0000104169-14-000057",
+      "0000104169-15-000011"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "NKE",
+   "present": true,
+   "cik": 320187,
+   "name": "NIKE, Inc.",
+   "fiscal_year_end": "0531",
+   "filing_status_counts": {
+    "10-K:failed": 5,
+    "10-Q:failed": 15,
+    "8-K:failed": 20,
+    "8-K:skipped": 1
+   },
+   "annual_report_dates": [
+    "2026-05-31",
+    "2025-05-31",
+    "2024-05-31",
+    "2023-05-31"
+   ],
+   "latest_10k": {
+    "accession": "0000320187-26-000088",
+    "form": "10-K",
+    "report_date": "2026-05-31",
+    "filing_date": "2026-07-15",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "latest_10q": {
+    "accession": "0000320187-26-000037",
+    "form": "10-Q",
+    "report_date": "2026-02-28",
+    "filing_date": "2026-04-01",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "concepts": {
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-05-31",
+     "rows": 98
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-05-31",
+     "rows": 229
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-05-31",
+     "rows": 161
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-05-31",
+     "rows": 221
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-06-01",
+     "end": "2017-05-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000320187-17-000090",
+      "0000320187-18-000142",
+      "0000320187-19-000051"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-06-01",
+     "end": "2017-02-28",
+     "distinct_values": 2,
+     "accessions": [
+      "0000320187-17-000031",
+      "0000320187-18-000041"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-06-01",
+     "end": "2016-11-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000320187-17-000003",
+      "0000320187-18-000007"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-06-01",
+     "end": "2016-08-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000320187-16-000381",
+      "0000320187-17-000184"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2015-06-01",
+     "end": "2016-05-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000320187-16-000336",
+      "0000320187-17-000090",
+      "0000320187-18-000142"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "FDX",
+   "present": true,
+   "cik": 1048911,
+   "name": "FEDEX CORP",
+   "fiscal_year_end": "0531",
+   "filing_status_counts": {
+    "10-K:failed": 5,
+    "10-Q:failed": 15,
+    "8-K:failed": 18,
+    "8-K:skipped": 5
+   },
+   "annual_report_dates": [
+    "2026-05-31",
+    "2025-05-31",
+    "2024-05-31",
+    "2023-05-31"
+   ],
+   "latest_10k": {
+    "accession": "0001048911-26-000105",
+    "form": "10-K",
+    "report_date": "2026-05-31",
+    "filing_date": "2026-07-20",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "latest_10q": {
+    "accession": "0001048911-26-000011",
+    "form": "10-Q",
+    "report_date": "2026-02-28",
+    "filing_date": "2026-03-19",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2019-11-30",
+     "rows": 197
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-05-31",
+     "rows": 114
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-05-31",
+     "rows": 301
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-05-31",
+     "rows": 133
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-05-31",
+     "rows": 301
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2014-06-01",
+     "end": "2015-02-28",
+     "distinct_values": 2,
+     "accessions": [
+      "0001193125-15-098477",
+      "0001193125-16-508426"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2014-12-01",
+     "end": "2015-02-28",
+     "distinct_values": 2,
+     "accessions": [
+      "0001193125-15-098477",
+      "0001193125-15-252494",
+      "0001193125-16-508426",
+      "0001193125-16-650267"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2014-06-01",
+     "end": "2014-11-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001193125-14-446673",
+      "0001193125-15-406264"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2014-09-01",
+     "end": "2014-11-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001193125-14-446673",
+      "0001193125-15-252494",
+      "0001193125-15-406264",
+      "0001193125-16-650267"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2014-06-01",
+     "end": "2014-08-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001193125-14-345549",
+      "0001193125-15-252494",
+      "0001193125-15-322538",
+      "0001193125-16-650267"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "DE",
+   "present": true,
+   "cik": 315189,
+   "name": "DEERE & CO",
+   "fiscal_year_end": "1101",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 20
+   },
+   "annual_report_dates": [
+    "2025-11-02",
+    "2024-10-27",
+    "2023-10-29",
+    "2022-10-30"
+   ],
+   "latest_10k": {
+    "accession": "0001104659-25-122321",
+    "form": "10-K",
+    "report_date": "2025-11-02",
+    "filing_date": "2025-12-18",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 44,
+     "10": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 4,
+     "16": 413,
+     "1A": 42,
+     "1C": 3,
+     "2": 4,
+     "3": 2,
+     "5": 5,
+     "7A": 1,
+     "9A": 2
+    },
+    "chunk_count": 524
+   },
+   "latest_10q": {
+    "accession": "0001104659-26-102213",
+    "form": "10-Q",
+    "report_date": "2026-08-02",
+    "filing_date": "2026-08-27",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 214,
+     "PI-2": 93,
+     "PI-4": 1,
+     "PII-1": 1,
+     "PII-1A": 1,
+     "PII-2": 3,
+     "PII-6": 4
+    },
+    "chunk_count": 317
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-08-02",
+     "rows": 313
+    },
+    "PremiumsEarnedNet": {
+     "latest_end": "2017-10-29",
+     "rows": 15
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-08-02",
+     "rows": 306
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-08-02",
+     "rows": 110
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-08-02",
+     "rows": 313
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2018-10-29",
+     "end": "2019-04-28",
+     "distinct_values": 2,
+     "accessions": [
+      "0001558370-19-005380",
+      "0001558370-20-007066"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2018-10-29",
+     "end": "2019-04-28",
+     "distinct_values": 2,
+     "accessions": [
+      "0001558370-19-005380",
+      "0001558370-20-007066"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2019-01-28",
+     "end": "2019-04-28",
+     "distinct_values": 2,
+     "accessions": [
+      "0001558370-19-005380",
+      "0001558370-19-011614",
+      "0001558370-20-007066",
+      "0001558370-20-014436"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2019-01-28",
+     "end": "2019-04-28",
+     "distinct_values": 2,
+     "accessions": [
+      "0001558370-19-005380",
+      "0001558370-19-011614",
+      "0001558370-20-007066",
+      "0001558370-20-014436"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2018-10-29",
+     "end": "2019-01-27",
+     "distinct_values": 2,
+     "accessions": [
+      "0001558370-19-001282",
+      "0001558370-20-001593"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "JNJ",
+   "present": true,
+   "cik": 200406,
+   "name": "JOHNSON & JOHNSON",
+   "fiscal_year_end": "0103",
+   "filing_status_counts": {
+    "10-K:failed": 5,
+    "10-Q:failed": 15,
+    "8-K:failed": 22
+   },
+   "annual_report_dates": [
+    "2025-12-28",
+    "2024-12-29",
+    "2023-12-31",
+    "2023-01-01"
+   ],
+   "latest_10k": {
+    "accession": "0000200406-26-000016",
+    "form": "10-K",
+    "report_date": "2025-12-28",
+    "filing_date": "2026-02-11",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "latest_10q": {
+    "accession": "0000200406-26-000153",
+    "form": "10-Q",
+    "report_date": "2026-06-28",
+    "filing_date": "2026-07-23",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2014-09-28",
+     "rows": 18
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-06-28",
+     "rows": 128
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-28",
+     "rows": 270
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-28",
+     "rows": 155
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-28",
+     "rows": 313
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2023-01-02",
+     "end": "2023-07-02",
+     "distinct_values": 2,
+     "accessions": [
+      "0000200406-23-000082",
+      "0000200406-24-000075"
+     ]
+    },
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2023-04-03",
+     "end": "2023-07-02",
+     "distinct_values": 2,
+     "accessions": [
+      "0000200406-23-000082",
+      "0000200406-24-000013",
+      "0000200406-24-000075"
+     ]
+    },
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2023-01-02",
+     "end": "2023-04-02",
+     "distinct_values": 2,
+     "accessions": [
+      "0000200406-23-000056",
+      "0000200406-24-000013",
+      "0000200406-24-000049"
+     ]
+    },
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2022-01-03",
+     "end": "2023-01-01",
+     "distinct_values": 2,
+     "accessions": [
+      "0000200406-23-000016",
+      "0000200406-24-000013",
+      "0000200406-25-000038"
+     ]
+    },
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2022-01-03",
+     "end": "2022-10-02",
+     "distinct_values": 2,
+     "accessions": [
+      "0000200406-22-000086",
+      "0000200406-23-000102"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "TGT",
+   "present": true,
+   "cik": 27419,
+   "name": "TARGET CORP",
+   "fiscal_year_end": "0201",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 20,
+    "8-K:skipped": 1
+   },
+   "annual_report_dates": [
+    "2026-01-31",
+    "2025-02-01",
+    "2024-02-03",
+    "2023-01-28"
+   ],
+   "latest_10k": {
+    "accession": "0000027419-26-000016",
+    "form": "10-K",
+    "report_date": "2026-01-31",
+    "filing_date": "2026-03-11",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 16,
+     "10": 1,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 18,
+     "16": 2,
+     "1A": 42,
+     "1C": 5,
+     "2": 4,
+     "3": 3,
+     "5": 4,
+     "7": 36,
+     "7A": 2,
+     "8": 77,
+     "9A": 2,
+     "9C": 1
+    },
+    "chunk_count": 217
+   },
+   "latest_10q": {
+    "accession": "0000027419-26-000042",
+    "form": "10-Q",
+    "report_date": "2026-08-01",
+    "filing_date": "2026-08-28",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 31,
+     "PI-2": 30,
+     "PI-3": 1,
+     "PI-4": 1,
+     "PII-1": 1,
+     "PII-1A": 1,
+     "PII-2": 1,
+     "PII-6": 4
+    },
+    "chunk_count": 70
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2015-01-31",
+     "rows": 98
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-08-01",
+     "rows": 126
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-08-01",
+     "rows": 166
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-08-01",
+     "rows": 126
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-08-01",
+     "rows": 305
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2018-02-04",
+     "end": "2018-08-04",
+     "distinct_values": 2,
+     "accessions": [
+      "0000027419-18-000027",
+      "0000027419-19-000021"
+     ]
+    },
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2018-05-06",
+     "end": "2018-08-04",
+     "distinct_values": 2,
+     "accessions": [
+      "0000027419-18-000027",
+      "0000027419-19-000006",
+      "0000027419-19-000021",
+      "0000027419-20-000008"
+     ]
+    },
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2018-02-04",
+     "end": "2018-05-05",
+     "distinct_values": 2,
+     "accessions": [
+      "0000027419-18-000018",
+      "0000027419-19-000006",
+      "0000027419-19-000013",
+      "0000027419-20-000008"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-29",
+     "end": "2018-02-03",
+     "distinct_values": 2,
+     "accessions": [
+      "0000027419-18-000010",
+      "0000027419-19-000006",
+      "0000027419-20-000008"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-29",
+     "end": "2017-10-28",
+     "distinct_values": 2,
+     "accessions": [
+      "0000027419-17-000034",
+      "0000027419-18-000036"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "JPM",
+   "present": true,
+   "cik": 19617,
+   "name": "JPMORGAN CHASE & CO",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:failed": 5,
+    "10-Q:failed": 15,
+    "8-K:failed": 20
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001628280-26-008131",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-13",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "latest_10q": {
+    "accession": "0001628280-26-054343",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-06",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2025-12-31",
+     "rows": 109
+    },
+    "OperatingLeaseLeaseIncome": {
+     "latest_end": "2026-06-30",
+     "rows": 89
+    },
+    "InterestIncomeExpenseNet": {
+     "latest_end": "2026-06-30",
+     "rows": 225
+    },
+    "NoninterestIncome": {
+     "latest_end": "2026-06-30",
+     "rows": 225
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 225
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 155
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 225
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "Revenues",
+     "start": "2020-01-01",
+     "end": "2020-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000019617-21-000236",
+      "0000019617-22-000272",
+      "0000019617-23-000231"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2020-01-01",
+     "end": "2020-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000019617-20-000372",
+      "0000019617-21-000373"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2020-01-01",
+     "end": "2020-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000019617-20-000299",
+      "0000019617-21-000292"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2019-01-01",
+     "end": "2019-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000019617-20-000257",
+      "0000019617-21-000236",
+      "0000019617-22-000272"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2019-01-01",
+     "end": "2019-12-31",
+     "distinct_values": 3,
+     "accessions": [
+      "0000019617-20-000257",
+      "0000019617-21-000236",
+      "0000019617-22-000272"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "GS",
+   "present": true,
+   "cik": 886982,
+   "name": "GOLDMAN SACHS GROUP INC",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K/A:ingested": 1,
+    "10-K:failed": 2,
+    "10-K:ingested": 3,
+    "10-Q:failed": 7,
+    "10-Q:ingested": 8,
+    "8-K:failed": 9,
+    "8-K:ingested": 8,
+    "8-K:skipped": 4
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0000886982-26-000091",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-25",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 123,
+     "10": 1,
+     "11": 1,
+     "12": 2,
+     "13": 1,
+     "14": 1,
+     "15": 21,
+     "1A": 110,
+     "1B": 1,
+     "1C": 1,
+     "2": 2,
+     "3": 1,
+     "5": 2,
+     "7": 280,
+     "7A": 1,
+     "8": 484,
+     "9": 1,
+     "9A": 1,
+     "9B": 1
+    },
+    "chunk_count": 1035
+   },
+   "latest_10q": {
+    "accession": "0000886982-26-000297",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-03",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 465,
+     "PI-2": 297,
+     "PI-3": 1,
+     "PI-4": 1,
+     "PII-1": 1,
+     "PII-2": 2,
+     "PII-5": 1,
+     "PII-6": 3
+    },
+    "chunk_count": 771
+   },
+   "concepts": {
+    "InterestIncomeExpenseNet": {
+     "latest_end": "2026-06-30",
+     "rows": 173
+    },
+    "NoninterestIncome": {
+     "latest_end": "2026-06-30",
+     "rows": 169
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 228
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 74
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 227
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2022-01-01",
+     "end": "2022-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000886982-22-000002",
+      "0000886982-23-000011"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2022-01-01",
+     "end": "2022-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000886982-23-000008",
+      "0001193125-22-211433"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2022-01-01",
+     "end": "2022-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000886982-23-000005",
+      "0001193125-22-134459"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2021-01-01",
+     "end": "2021-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000886982-23-000003",
+      "0000886982-24-000006",
+      "0001193125-22-052682"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2020-01-01",
+     "end": "2020-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000886982-23-000003",
+      "0001193125-21-049380",
+      "0001193125-22-052682"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "FITB",
+   "present": true,
+   "cik": 35527,
+   "name": "FIFTH THIRD BANCORP",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:failed": 5,
+    "10-Q:failed": 15,
+    "8-K:skipped": 20
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0000035527-26-000124",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-24",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "latest_10q": {
+    "accession": "0000035527-26-000202",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-04",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "concepts": {
+    "OperatingLeaseLeaseIncome": {
+     "latest_end": "2026-06-30",
+     "rows": 82
+    },
+    "InterestIncomeExpenseNet": {
+     "latest_end": "2026-06-30",
+     "rows": 225
+    },
+    "NoninterestIncome": {
+     "latest_end": "2026-06-30",
+     "rows": 225
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 225
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 105
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 229
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2018-01-01",
+     "end": "2018-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001193125-18-319637",
+      "0001193125-19-288323"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2018-07-01",
+     "end": "2018-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001193125-18-319637",
+      "0001193125-19-288323"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2018-01-01",
+     "end": "2018-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001193125-18-242791",
+      "0001193125-19-216480"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2018-04-01",
+     "end": "2018-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001193125-18-242791",
+      "0001193125-19-216480"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2018-01-01",
+     "end": "2018-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001193125-18-152814",
+      "0001193125-19-144213"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "RF",
+   "present": true,
+   "cik": 1281761,
+   "name": "REGIONS FINANCIAL CORP",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 21
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001281761-26-000019",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-24",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 59,
+     "10": 1,
+     "12": 1,
+     "13": 1,
+     "15": 16,
+     "16": 12,
+     "1A": 94,
+     "1C": 6,
+     "2": 1,
+     "3": 1,
+     "4": 3,
+     "5": 5,
+     "7": 147,
+     "8": 278,
+     "9A": 2,
+     "9B": 1
+    },
+    "chunk_count": 628
+   },
+   "latest_10q": {
+    "accession": "0001281761-26-000055",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-06",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 161,
+     "PI-2": 108,
+     "PI-4": 1,
+     "PII-1": 1,
+     "PII-2": 1,
+     "PII-5": 1,
+     "PII-6": 9
+    },
+    "chunk_count": 282
+   },
+   "concepts": {
+    "OperatingLeaseLeaseIncome": {
+     "latest_end": "2021-12-31",
+     "rows": 10
+    },
+    "InterestIncomeExpenseNet": {
+     "latest_end": "2026-06-30",
+     "rows": 222
+    },
+    "NoninterestIncome": {
+     "latest_end": "2026-06-30",
+     "rows": 222
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 262
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 152
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 222
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-01",
+     "end": "2017-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001281761-18-000016",
+      "0001281761-19-000019",
+      "0001281761-20-000010"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-01",
+     "end": "2017-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001281761-17-000104",
+      "0001281761-18-000114"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-01",
+     "end": "2017-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001281761-17-000078",
+      "0001281761-18-000092"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-01",
+     "end": "2017-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001281761-17-000047",
+      "0001281761-18-000054"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-01-01",
+     "end": "2016-12-31",
+     "distinct_values": 3,
+     "accessions": [
+      "0001281761-17-000026",
+      "0001281761-18-000016",
+      "0001281761-19-000019"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "SYF",
+   "present": true,
+   "cik": 1601712,
+   "name": "Synchrony Financial",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:skipped": 21
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001601712-26-000006",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-06",
+    "status": "ingested",
+    "chunk_sections": {
+     "16": 504
+    },
+    "chunk_count": 504
+   },
+   "latest_10q": {
+    "accession": "0001601712-26-000033",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-23",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 76,
+     "PI-2": 75,
+     "PI-3": 1,
+     "PI-4": 1,
+     "PII-1": 1,
+     "PII-1A": 1,
+     "PII-2": 2,
+     "PII-5": 1,
+     "PII-6": 8
+    },
+    "chunk_count": 166
+   },
+   "concepts": {
+    "InterestIncomeExpenseNet": {
+     "latest_end": "2026-06-30",
+     "rows": 208
+    },
+    "NoninterestIncome": {
+     "latest_end": "2026-06-30",
+     "rows": 160
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 252
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 91
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 208
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-01",
+     "end": "2017-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001601712-18-000107",
+      "0001601712-19-000053",
+      "0001601712-20-000038"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-01",
+     "end": "2017-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001601712-17-000148",
+      "0001601712-18-000265"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-01",
+     "end": "2017-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001601712-17-000089",
+      "0001601712-18-000209"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-01",
+     "end": "2017-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001601712-17-000056",
+      "0001601712-18-000155"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-01-01",
+     "end": "2016-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001601712-17-000031",
+      "0001601712-18-000107",
+      "0001601712-19-000053"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "TFC",
+   "present": true,
+   "cik": 92230,
+   "name": "TRUIST FINANCIAL CORP",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 20
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0000092230-26-000030",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-24",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 59,
+     "15": 22,
+     "16": 20,
+     "1A": 102,
+     "1C": 8,
+     "2": 1,
+     "3": 1,
+     "5": 8,
+     "7": 153,
+     "7A": 1,
+     "8": 262,
+     "9A": 3,
+     "9B": 1
+    },
+    "chunk_count": 641
+   },
+   "latest_10q": {
+    "accession": "0000092230-26-000099",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-31",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 1,
+     "PI-2": 1,
+     "PII-1": 146,
+     "PII-1A": 1,
+     "PII-2": 116,
+     "PII-4": 1,
+     "PII-5": 1,
+     "PII-6": 12
+    },
+    "chunk_count": 279
+   },
+   "concepts": {
+    "InterestIncomeExpenseNet": {
+     "latest_end": "2026-06-30",
+     "rows": 217
+    },
+    "NoninterestIncome": {
+     "latest_end": "2026-06-30",
+     "rows": 217
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 151
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 217
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-01-01",
+     "end": "2016-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000092230-17-000021",
+      "0000092230-17-000033",
+      "0000092230-18-000021",
+      "0000092230-19-000017"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-01-01",
+     "end": "2016-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000092230-16-000202",
+      "0000092230-17-000085"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2015-01-01",
+     "end": "2015-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000092230-16-000125",
+      "0000092230-17-000021",
+      "0000092230-17-000033",
+      "0000092230-18-000021"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2015-01-01",
+     "end": "2015-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000092230-15-000092",
+      "0000092230-16-000202"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2015-01-01",
+     "end": "2015-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000092230-15-000073",
+      "0000092230-16-000183"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "DTE",
+   "present": true,
+   "cik": 936340,
+   "name": "DTE ENERGY CO",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:failed": 3,
+    "10-K:ingested": 2,
+    "10-Q:failed": 12,
+    "10-Q:ingested": 3,
+    "8-K:failed": 30,
+    "8-K:ingested": 10
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0000936340-26-000054",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-17",
+    "status": "ingested",
+    "chunk_sections": {
+     "14": 2,
+     "15": 44,
+     "16": 46,
+     "1A": 27,
+     "1C": 7,
+     "3": 1,
+     "5": 4,
+     "7": 68,
+     "7A": 7,
+     "8": 302,
+     "9A": 1,
+     "9B": 1,
+     "9C": 1
+    },
+    "chunk_count": 511
+   },
+   "latest_10q": {
+    "accession": "0000936340-26-000081",
+    "form": "10-Q",
+    "report_date": "2026-03-31",
+    "filing_date": "2026-04-30",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 142,
+     "PI-2": 38,
+     "PI-3": 7,
+     "PI-4": 3,
+     "PII-1": 1,
+     "PII-1A": 1,
+     "PII-2": 1,
+     "PII-5": 1,
+     "PII-6": 11
+    },
+    "chunk_count": 205
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2018-03-31",
+     "rows": 105
+    },
+    "RegulatedAndUnregulatedOperatingRevenue": {
+     "latest_end": "2026-03-31",
+     "rows": 136
+    },
+    "OperatingLeaseLeaseIncome": {
+     "latest_end": "2026-03-31",
+     "rows": 85
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-03-31",
+     "rows": 315
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-03-31",
+     "rows": 149
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-03-31",
+     "rows": 307
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-01-01",
+     "end": "2016-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000936340-16-000370",
+      "0000936340-17-000199"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-01-01",
+     "end": "2016-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000936340-16-000312",
+      "0000936340-17-000134"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2015-01-01",
+     "end": "2015-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000936340-16-000243",
+      "0000936340-17-000064",
+      "0000936340-18-000082"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2015-01-01",
+     "end": "2015-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000936340-15-000171",
+      "0000936340-16-000415"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2014-01-01",
+     "end": "2014-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000936340-15-000014",
+      "0000936340-16-000243",
+      "0000936340-17-000064"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "XEL",
+   "present": true,
+   "cik": 72903,
+   "name": "XCEL ENERGY INC",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:skipped": 19
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0000072903-26-000009",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-25",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 45,
+     "10": 1,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 59,
+     "16": 2,
+     "1A": 30,
+     "1C": 4,
+     "2": 12,
+     "3": 1,
+     "5": 1,
+     "7": 94,
+     "8": 171,
+     "9A": 2,
+     "9B": 1
+    },
+    "chunk_count": 427
+   },
+   "latest_10q": {
+    "accession": "0000072903-26-000154",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-30",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 79,
+     "PI-2": 51,
+     "PI-3": 1,
+     "PI-4": 1,
+     "PII-1": 1,
+     "PII-1A": 1,
+     "PII-2": 1,
+     "PII-5": 1,
+     "PII-6": 8
+    },
+    "chunk_count": 144
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2019-09-30",
+     "rows": 210
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2019-03-31",
+     "rows": 11
+    },
+    "RegulatedAndUnregulatedOperatingRevenue": {
+     "latest_end": "2026-06-30",
+     "rows": 115
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 291
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 155
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 321
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2021-07-01",
+     "end": "2021-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000072903-21-000084",
+      "0000072903-22-000010",
+      "0000072903-22-000063"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2021-04-01",
+     "end": "2021-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000072903-21-000064",
+      "0000072903-22-000010",
+      "0000072903-22-000053"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2021-01-01",
+     "end": "2021-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000072903-21-000030",
+      "0000072903-22-000010",
+      "0000072903-22-000027"
+     ]
+    },
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2018-01-01",
+     "end": "2018-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000072903-18-000017",
+      "0000072903-19-000019"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-01",
+     "end": "2017-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000072903-17-000064",
+      "0000072903-18-000056"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "AWK",
+   "present": true,
+   "cik": 1410636,
+   "name": "American Water Works Company, Inc.",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 20
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001410636-26-000034",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-18",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 70,
+     "10": 2,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 1,
+     "16": 40,
+     "1A": 106,
+     "1C": 7,
+     "2": 2,
+     "3": 47,
+     "5": 2,
+     "7": 106,
+     "7A": 5,
+     "8": 219,
+     "9A": 3,
+     "9B": 1
+    },
+    "chunk_count": 615
+   },
+   "latest_10q": {
+    "accession": "0001410636-26-000120",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-29",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 131,
+     "PI-2": 60,
+     "PI-3": 1,
+     "PI-4": 1,
+     "PII-1": 9,
+     "PII-1A": 1,
+     "PII-2": 2,
+     "PII-5": 1,
+     "PII-6": 14
+    },
+    "chunk_count": 220
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2015-06-30",
+     "rows": 101
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-06-30",
+     "rows": 32
+    },
+    "RegulatedAndUnregulatedOperatingRevenue": {
+     "latest_end": "2026-06-30",
+     "rows": 227
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 364
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 132
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 324
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-01",
+     "end": "2017-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001410636-17-000011",
+      "0001410636-18-000169"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-01-01",
+     "end": "2016-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001410636-18-000076",
+      "0001410636-19-000041",
+      "0001564590-17-001899"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2015-01-01",
+     "end": "2015-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001410636-18-000076",
+      "0001564590-16-013247",
+      "0001564590-17-001899"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2015-01-01",
+     "end": "2015-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001564590-15-006249",
+      "0001564590-16-022379"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2015-04-01",
+     "end": "2015-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001564590-15-006249",
+      "0001564590-16-013247",
+      "0001564590-16-022379",
+      "0001564590-17-001899"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "PCG",
+   "present": true,
+   "cik": 1004980,
+   "name": "PG&E Corp",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:skipped": 20
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001004980-26-000009",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-12",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 72,
+     "10": 2,
+     "11": 1,
+     "12": 3,
+     "13": 1,
+     "14": 1,
+     "15": 49,
+     "16": 19,
+     "1A": 55,
+     "1C": 3,
+     "2": 1,
+     "3": 2,
+     "4": 5,
+     "5": 1,
+     "7": 78,
+     "7A": 1,
+     "8": 257,
+     "9A": 2,
+     "9B": 5
+    },
+    "chunk_count": 558
+   },
+   "latest_10q": {
+    "accession": "0001004980-26-000048",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-23",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 158,
+     "PI-1A": 1,
+     "PI-2": 48,
+     "PI-3": 1,
+     "PI-4": 1,
+     "PII-1": 2,
+     "PII-5": 1,
+     "PII-6": 7
+    },
+    "chunk_count": 219
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-06-30",
+     "rows": 192
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2021-09-30",
+     "rows": 33
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2021-09-30",
+     "rows": 27
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 155
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 225
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-01-01",
+     "end": "2016-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001004980-16-000097",
+      "0001004980-17-000023"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-01-01",
+     "end": "2016-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001004980-16-000088",
+      "0001004980-17-000020"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-01-01",
+     "end": "2016-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001004980-16-000073",
+      "0001004980-17-000012"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2015-01-01",
+     "end": "2015-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001004980-16-000065",
+      "0001004980-17-000006",
+      "0001004980-18-000003"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2014-01-01",
+     "end": "2014-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001004980-15-000010",
+      "0001004980-16-000065",
+      "0001004980-17-000006"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "NEE",
+   "present": true,
+   "cik": 753308,
+   "name": "NEXTERA ENERGY INC",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:failed": 5,
+    "10-Q:failed": 15,
+    "8-K:failed": 20,
+    "8-K:skipped": 1
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0000753308-26-000015",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-13",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "latest_10q": {
+    "accession": "0000753308-26-000060",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-24",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2013-09-30",
+     "rows": 84
+    },
+    "RegulatedAndUnregulatedOperatingRevenue": {
+     "latest_end": "2026-03-31",
+     "rows": 251
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-03-31",
+     "rows": 284
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-03-31",
+     "rows": 153
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-03-31",
+     "rows": 306
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2018-01-01",
+     "end": "2018-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000753308-18-000159",
+      "0000753308-19-000207"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2018-01-01",
+     "end": "2018-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000753308-18-000159",
+      "0000753308-19-000207"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2018-07-01",
+     "end": "2018-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000753308-18-000159",
+      "0000753308-19-000039",
+      "0000753308-19-000207",
+      "0000753308-20-000021"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2018-01-01",
+     "end": "2018-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000753308-18-000114",
+      "0000753308-19-000165"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2018-01-01",
+     "end": "2018-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000753308-18-000114",
+      "0000753308-19-000165"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "O",
+   "present": true,
+   "cik": 726728,
+   "name": "REALTY INCOME CORP",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 7,
+    "8-K:skipped": 13
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0000726728-26-000011",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-25",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 148,
+     "10": 1,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 49,
+     "16": 31,
+     "1A": 66,
+     "1C": 3,
+     "5": 3,
+     "7": 68,
+     "7A": 7,
+     "8": 8,
+     "9A": 4,
+     "9B": 1
+    },
+    "chunk_count": 393
+   },
+   "latest_10q": {
+    "accession": "0000726728-26-000048",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-06",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 124,
+     "PI-2": 82,
+     "PI-3": 7,
+     "PI-4": 2,
+     "PII-1A": 1,
+     "PII-2": 2,
+     "PII-5": 1,
+     "PII-6": 5
+    },
+    "chunk_count": 224
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-06-30",
+     "rows": 139
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2018-12-31",
+     "rows": 13
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2025-12-31",
+     "rows": 214
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 146
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 120
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "Revenues",
+     "start": "2021-01-01",
+     "end": "2021-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000726728-21-000104",
+      "0000726728-22-000121"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2021-07-01",
+     "end": "2021-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000726728-21-000104",
+      "0000726728-22-000121"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2021-01-01",
+     "end": "2021-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000726728-21-000092",
+      "0000726728-22-000103"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2021-04-01",
+     "end": "2021-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000726728-21-000092",
+      "0000726728-22-000103"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2021-01-01",
+     "end": "2021-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000726728-21-000049",
+      "0000726728-22-000056"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "PLD",
+   "present": true,
+   "cik": 1045609,
+   "name": "Prologis, Inc.",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 20
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001193125-26-051453",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-13",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 33,
+     "10": 1,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 1,
+     "16": 274,
+     "1A": 42,
+     "1C": 3,
+     "2": 13,
+     "3": 1,
+     "5": 3,
+     "7": 53,
+     "7A": 6,
+     "8": 1,
+     "9A": 4,
+     "9B": 1
+    },
+    "chunk_count": 440
+   },
+   "latest_10q": {
+    "accession": "0001193125-26-323746",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-29",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 110,
+     "PI-2": 66,
+     "PI-3": 5,
+     "PI-4": 2,
+     "PII-1": 1,
+     "PII-2": 1,
+     "PII-5": 2,
+     "PII-6": 5
+    },
+    "chunk_count": 192
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-03-31",
+     "rows": 168
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-03-31",
+     "rows": 191
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-03-31",
+     "rows": 106
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-03-31",
+     "rows": 310
+    }
+   },
+   "differing_values": []
+  },
+  {
+   "ticker": "SPG",
+   "present": true,
+   "cik": 1063761,
+   "name": "SIMON PROPERTY GROUP INC.",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 20
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001104659-26-019419",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-25",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 26,
+     "10": 1,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 3,
+     "15": 4,
+     "16": 95,
+     "1A": 65,
+     "1C": 3,
+     "2": 156,
+     "3": 1,
+     "5": 6,
+     "7": 84,
+     "7A": 1,
+     "8": 257,
+     "9A": 7,
+     "9B": 1
+    },
+    "chunk_count": 713
+   },
+   "latest_10q": {
+    "accession": "0001104659-26-093360",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-10",
+    "status": "ingested",
+    "chunk_sections": {
+     "PII-1": 1,
+     "PII-1A": 1,
+     "PII-2": 65,
+     "PII-3": 1,
+     "PII-4": 3,
+     "PII-5": 1,
+     "PII-6": 4
+    },
+    "chunk_count": 76
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-06-30",
+     "rows": 357
+    },
+    "OperatingLeaseLeaseIncome": {
+     "latest_end": "2026-06-30",
+     "rows": 88
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 145
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 204
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "Revenues",
+     "start": "2018-01-01",
+     "end": "2018-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001558370-19-000875",
+      "0001558370-20-001135",
+      "0001558370-21-001700"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2018-10-01",
+     "end": "2018-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001558370-19-000875",
+      "0001558370-20-001135"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2018-01-01",
+     "end": "2018-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001558370-18-008301",
+      "0001558370-19-010077"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2018-07-01",
+     "end": "2018-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001558370-18-008301",
+      "0001558370-19-000875",
+      "0001558370-19-010077",
+      "0001558370-20-001135"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2018-01-01",
+     "end": "2018-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001558370-18-006144",
+      "0001558370-19-007355"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "AMT",
+   "present": true,
+   "cik": 1053507,
+   "name": "AMERICAN TOWER CORP /MA/",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:skipped": 20
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001053507-26-000035",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-24",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 37,
+     "10": 9,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "15": 52,
+     "16": 261,
+     "1A": 56,
+     "1C": 7,
+     "2": 4,
+     "3": 3,
+     "5": 6,
+     "7": 112,
+     "7A": 5,
+     "9": 1,
+     "9A": 5,
+     "9B": 1
+    },
+    "chunk_count": 562
+   },
+   "latest_10q": {
+    "accession": "0001053507-26-000133",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-28",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 124,
+     "PI-2": 92,
+     "PI-3": 3,
+     "PI-4": 1,
+     "PII-1": 3,
+     "PII-2": 2,
+     "PII-6": 9
+    },
+    "chunk_count": 234
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-03-31",
+     "rows": 124
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-03-31",
+     "rows": 97
+    },
+    "OperatingLeaseLeaseIncome": {
+     "latest_end": "2026-03-31",
+     "rows": 91
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2022-09-30",
+     "rows": 252
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-03-31",
+     "rows": 112
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-03-31",
+     "rows": 309
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2024-01-01",
+     "end": "2024-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001053507-24-000105",
+      "0001053507-25-000120"
+     ]
+    },
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2024-04-01",
+     "end": "2024-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001053507-24-000105",
+      "0001053507-25-000120"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2024-01-01",
+     "end": "2024-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001053507-24-000105",
+      "0001053507-25-000120"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2024-04-01",
+     "end": "2024-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001053507-24-000105",
+      "0001053507-25-000025",
+      "0001053507-25-000120"
+     ]
+    },
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2024-01-01",
+     "end": "2024-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001053507-24-000084",
+      "0001053507-25-000102"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "VMRK",
+   "present": true,
+   "cik": 906107,
+   "name": "VIVMARK RESIDENTIAL",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 20
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001193125-26-051433",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-13",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 21,
+     "15": 1,
+     "16": 307,
+     "1A": 44,
+     "1C": 4,
+     "2": 10,
+     "3": 1,
+     "5": 5,
+     "7": 49,
+     "7A": 4,
+     "9A": 4,
+     "9B": 1,
+     "9C": 3
+    },
+    "chunk_count": 454
+   },
+   "latest_10q": {
+    "accession": "0001193125-26-326170",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-30",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 1,
+     "PII-1": 1,
+     "PII-1A": 29,
+     "PII-2": 36,
+     "PII-3": 1,
+     "PII-4": 2,
+     "PII-5": 1,
+     "PII-6": 100
+    },
+    "chunk_count": 171
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2020-03-31",
+     "rows": 136
+    },
+    "OperatingLeaseLeaseIncome": {
+     "latest_end": "2026-06-30",
+     "rows": 63
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 225
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 155
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 261
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-01",
+     "end": "2017-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001564590-17-020797",
+      "0001564590-18-025620"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-01",
+     "end": "2017-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001564590-17-015496",
+      "0001564590-18-018904"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-01",
+     "end": "2017-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001564590-17-008789",
+      "0001564590-18-010687"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-01-01",
+     "end": "2016-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000906107-17-000007",
+      "0001564590-18-002873",
+      "0001564590-19-003683"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2015-01-01",
+     "end": "2015-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000906107-16-000029",
+      "0000906107-17-000007",
+      "0001564590-18-002873"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "MET",
+   "present": true,
+   "cik": 1099219,
+   "name": "METLIFE INC",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 20,
+    "8-K:skipped": 6
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001099219-26-000013",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-19",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 79,
+     "10": 2,
+     "11": 1,
+     "12": 8,
+     "13": 1,
+     "14": 1,
+     "15": 1,
+     "16": 42,
+     "1A": 56,
+     "1C": 5,
+     "5": 4,
+     "7": 222,
+     "7A": 14,
+     "8": 602,
+     "9A": 5,
+     "9B": 1
+    },
+    "chunk_count": 1044
+   },
+   "latest_10q": {
+    "accession": "0001099219-26-000050",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-06",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 307,
+     "PI-2": 143,
+     "PI-3": 1,
+     "PI-4": 1,
+     "PII-1A": 1,
+     "PII-2": 2,
+     "PII-5": 1,
+     "PII-6": 9
+    },
+    "chunk_count": 465
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-06-30",
+     "rows": 321
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-06-30",
+     "rows": 97
+    },
+    "OperatingLeaseLeaseIncome": {
+     "latest_end": "2025-12-31",
+     "rows": 6
+    },
+    "PremiumsEarnedNet": {
+     "latest_end": "2026-06-30",
+     "rows": 225
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 321
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 155
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 321
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2022-01-01",
+     "end": "2022-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001099219-23-000045",
+      "0001099219-24-000035",
+      "0001099219-25-000044"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2022-01-01",
+     "end": "2022-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001099219-23-000045",
+      "0001099219-24-000035",
+      "0001099219-25-000044"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2022-01-01",
+     "end": "2022-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001099219-23-000045",
+      "0001099219-24-000035",
+      "0001099219-25-000044"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2022-01-01",
+     "end": "2022-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001099219-22-000174",
+      "0001099219-23-000268"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2022-01-01",
+     "end": "2022-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001099219-22-000174",
+      "0001099219-23-000268"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "PRU",
+   "present": true,
+   "cik": 1137774,
+   "name": "PRUDENTIAL FINANCIAL INC",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 23,
+    "8-K:skipped": 4
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001137774-26-000048",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-12",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 63,
+     "10": 2,
+     "12": 3,
+     "13": 1,
+     "15": 29,
+     "16": 28,
+     "1A": 54,
+     "1C": 4,
+     "2": 1,
+     "3": 1,
+     "5": 2,
+     "7": 273,
+     "7A": 18,
+     "8": 601,
+     "9A": 1,
+     "9B": 1
+    },
+    "chunk_count": 1082
+   },
+   "latest_10q": {
+    "accession": "0001137774-26-000176",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-05",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 357,
+     "PI-2": 229,
+     "PI-3": 1,
+     "PI-4": 1,
+     "PII-1": 1,
+     "PII-1A": 1,
+     "PII-2": 2,
+     "PII-5": 1,
+     "PII-6": 9
+    },
+    "chunk_count": 602
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-06-30",
+     "rows": 317
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2018-09-30",
+     "rows": 8
+    },
+    "PremiumsEarnedNet": {
+     "latest_end": "2026-06-30",
+     "rows": 221
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 317
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 153
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 269
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2022-01-01",
+     "end": "2022-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001137774-23-000040",
+      "0001137774-24-000045",
+      "0001137774-25-000044"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2022-01-01",
+     "end": "2022-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001137774-23-000040",
+      "0001137774-24-000045",
+      "0001137774-25-000044"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2022-01-01",
+     "end": "2022-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001137774-22-000110",
+      "0001137774-23-000117"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2022-07-01",
+     "end": "2022-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001137774-22-000110",
+      "0001137774-23-000117",
+      "0001137774-24-000045"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2022-01-01",
+     "end": "2022-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001137774-22-000110",
+      "0001137774-23-000117"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "PGR",
+   "present": true,
+   "cik": 80661,
+   "name": "PROGRESSIVE CORP/OH/",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 20
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0000080661-26-000086",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-03-02",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 51,
+     "10": 4,
+     "11": 1,
+     "12": 2,
+     "13": 1,
+     "14": 1,
+     "15": 14,
+     "16": 27,
+     "1A": 56,
+     "1C": 5,
+     "2": 1,
+     "4": 1,
+     "5": 2,
+     "7": 1,
+     "7A": 1,
+     "8": 1,
+     "9A": 1,
+     "9B": 1
+    },
+    "chunk_count": 171
+   },
+   "latest_10q": {
+    "accession": "0000080661-26-000308",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-03",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 85,
+     "PI-2": 76,
+     "PI-3": 1,
+     "PI-4": 1,
+     "PII-1A": 1,
+     "PII-2": 2,
+     "PII-5": 1,
+     "PII-6": 3
+    },
+    "chunk_count": 170
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-06-30",
+     "rows": 225
+    },
+    "PremiumsEarnedNet": {
+     "latest_end": "2026-06-30",
+     "rows": 22
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 225
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 155
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 225
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2024-01-01",
+     "end": "2024-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000080661-24-000045",
+      "0000080661-25-000129"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2024-01-01",
+     "end": "2024-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000080661-24-000045",
+      "0000080661-25-000129"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2024-07-01",
+     "end": "2024-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000080661-24-000045",
+      "0000080661-25-000129"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2024-01-01",
+     "end": "2024-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000080661-24-000045",
+      "0000080661-25-000129"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2024-01-01",
+     "end": "2024-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000080661-24-000031",
+      "0000080661-25-000051"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "TRV",
+   "present": true,
+   "cik": 86312,
+   "name": "TRAVELERS COMPANIES, INC.",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:failed": 1,
+    "10-Q:ingested": 14,
+    "8-K:ingested": 1,
+    "8-K:skipped": 20
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0000086312-26-000065",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-12",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 140,
+     "10": 9,
+     "11": 1,
+     "12": 3,
+     "13": 1,
+     "15": 12,
+     "16": 16,
+     "1A": 61,
+     "1C": 7,
+     "2": 1,
+     "3": 1,
+     "4": 1,
+     "5": 6,
+     "7": 189,
+     "7A": 6,
+     "8": 253,
+     "9A": 6,
+     "9B": 1
+    },
+    "chunk_count": 714
+   },
+   "latest_10q": {
+    "accession": "0000086312-26-000145",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-17",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 1,
+     "PII-1": 82,
+     "PII-1A": 1,
+     "PII-2": 127,
+     "PII-3": 1,
+     "PII-4": 2,
+     "PII-5": 1,
+     "PII-6": 6
+    },
+    "chunk_count": 221
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-06-30",
+     "rows": 309
+    },
+    "PremiumsEarnedNet": {
+     "latest_end": "2026-06-30",
+     "rows": 221
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 187
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 99
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 309
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-01",
+     "end": "2017-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000086312-19-000009",
+      "0000086312-20-000011",
+      "0001047469-18-000812"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2017-01-01",
+     "end": "2017-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000086312-18-000038",
+      "0001104659-17-062842"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2016-01-01",
+     "end": "2016-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000086312-19-000009",
+      "0001047469-18-000812"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2015-01-01",
+     "end": "2015-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001047469-16-010107",
+      "0001047469-17-000695",
+      "0001047469-18-000812",
+      "0001104659-17-040284"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2015-10-01",
+     "end": "2015-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001047469-16-010107",
+      "0001047469-17-000695",
+      "0001104659-17-040284"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "CB",
+   "present": true,
+   "cik": 896159,
+   "name": "Chubb Ltd",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 20
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0000896159-26-000005",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-27",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 59,
+     "10": 1,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 40,
+     "16": 420,
+     "1A": 57,
+     "1C": 6,
+     "2": 1,
+     "3": 1,
+     "5": 5,
+     "7": 185,
+     "7A": 17,
+     "9A": 1,
+     "9B": 1
+    },
+    "chunk_count": 798
+   },
+   "latest_10q": {
+    "accession": "0000896159-26-000017",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-28",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 162,
+     "PI-2": 135,
+     "PI-3": 1,
+     "PI-4": 1,
+     "PII-2": 2,
+     "PII-5": 2,
+     "PII-6": 6
+    },
+    "chunk_count": 309
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-03-31",
+     "rows": 301
+    },
+    "InterestIncomeExpenseNet": {
+     "latest_end": "2026-03-31",
+     "rows": 178
+    },
+    "PremiumsEarnedNet": {
+     "latest_end": "2026-03-31",
+     "rows": 301
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-03-31",
+     "rows": 301
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-03-31",
+     "rows": 124
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-03-31",
+     "rows": 301
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2022-01-01",
+     "end": "2022-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000896159-23-000007",
+      "0000896159-24-000003",
+      "0000896159-25-000004"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2022-01-01",
+     "end": "2022-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000896159-23-000007",
+      "0000896159-24-000003",
+      "0000896159-25-000004"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2022-01-01",
+     "end": "2022-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000896159-23-000007",
+      "0000896159-24-000003",
+      "0000896159-25-000004"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2022-01-01",
+     "end": "2022-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000896159-22-000014",
+      "0000896159-23-000016"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2022-01-01",
+     "end": "2022-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000896159-22-000014",
+      "0000896159-23-000016"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "GPN",
+   "present": true,
+   "cik": 1123360,
+   "name": "GLOBAL PAYMENTS INC",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:failed": 5,
+    "10-Q:failed": 15,
+    "8-K:failed": 21
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001123360-26-000008",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-20",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "latest_10q": {
+    "accession": "0001123360-26-000084",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-05",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2018-03-31",
+     "rows": 137
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-06-30",
+     "rows": 136
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 285
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 145
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 285
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2025-01-01",
+     "end": "2025-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001123360-25-000040",
+      "0001123360-26-000084"
+     ]
+    },
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2025-04-01",
+     "end": "2025-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001123360-25-000040",
+      "0001123360-26-000084"
+     ]
+    },
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2025-01-01",
+     "end": "2025-03-31",
+     "distinct_values": 3,
+     "accessions": [
+      "0001123360-25-000030",
+      "0001123360-25-000080",
+      "0001123360-26-000072"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2024-01-01",
+     "end": "2024-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001123360-25-000011",
+      "0001123360-25-000080",
+      "0001123360-26-000008"
+     ]
+    },
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2024-01-01",
+     "end": "2024-12-31",
+     "distinct_values": 3,
+     "accessions": [
+      "0001123360-25-000011",
+      "0001123360-25-000080",
+      "0001123360-26-000008"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "KMB",
+   "present": true,
+   "cik": 55785,
+   "name": "KIMBERLY CLARK CORP",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:failed": 5,
+    "10-Q:failed": 15,
+    "8-K:failed": 20
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001628280-26-007567",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-12",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "latest_10q": {
+    "accession": "0001628280-26-052348",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-04",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-06-30",
+     "rows": 105
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 245
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 121
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 245
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "Revenues",
+     "start": "2025-01-01",
+     "end": "2025-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000055785-25-000039",
+      "0001628280-26-007567",
+      "0001628280-26-027800"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2024-01-01",
+     "end": "2024-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000055785-25-000013",
+      "0001628280-25-055209",
+      "0001628280-26-007567"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2024-01-01",
+     "end": "2024-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000055785-24-000094",
+      "0001628280-25-047387"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2024-07-01",
+     "end": "2024-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000055785-24-000094",
+      "0001628280-25-047387",
+      "0001628280-26-007567"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2024-01-01",
+     "end": "2024-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000055785-24-000085",
+      "0000055785-25-000080"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "GE",
+   "present": true,
+   "cik": 40545,
+   "name": "GENERAL ELECTRIC CO",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:failed": 5,
+    "10-Q:failed": 15,
+    "8-K:failed": 1,
+    "8-K:skipped": 20
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0000040545-26-000008",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-01-29",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "latest_10q": {
+    "accession": "0000040545-26-000049",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-16",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-06-30",
+     "rows": 291
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2024-12-31",
+     "rows": 35
+    },
+    "OperatingLeaseLeaseIncome": {
+     "latest_end": "2020-12-31",
+     "rows": 26
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 341
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 155
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 337
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2024-01-01",
+     "end": "2024-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000040545-24-000113",
+      "0000040545-25-000062"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2024-01-01",
+     "end": "2024-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000040545-24-000113",
+      "0000040545-25-000015",
+      "0000040545-25-000062"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2024-01-01",
+     "end": "2024-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000040545-24-000113",
+      "0000040545-25-000015",
+      "0000040545-25-000062"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2023-01-01",
+     "end": "2023-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000040545-24-000027",
+      "0000040545-25-000015",
+      "0000040545-26-000008"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2023-01-01",
+     "end": "2023-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000040545-24-000027",
+      "0000040545-25-000015",
+      "0000040545-26-000008"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "CVS",
+   "present": true,
+   "cik": 64803,
+   "name": "CVS HEALTH Corp",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 22,
+    "8-K:skipped": 2
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0000064803-26-000010",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-10",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 127,
+     "10": 1,
+     "11": 1,
+     "12": 6,
+     "13": 1,
+     "14": 1,
+     "15": 30,
+     "16": 4,
+     "1A": 95,
+     "1C": 4,
+     "2": 2,
+     "4": 4,
+     "5": 7,
+     "7": 95,
+     "7A": 7,
+     "8": 256,
+     "9A": 3,
+     "9B": 1
+    },
+    "chunk_count": 645
+   },
+   "latest_10q": {
+    "accession": "0000064803-26-000098",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-05",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 109,
+     "PI-2": 69,
+     "PI-3": 1,
+     "PI-4": 1,
+     "PII-1": 1,
+     "PII-1A": 1,
+     "PII-2": 1,
+     "PII-5": 1,
+     "PII-6": 4
+    },
+    "chunk_count": 188
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-06-30",
+     "rows": 305
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2019-09-30",
+     "rows": 18
+    },
+    "InterestIncomeExpenseNet": {
+     "latest_end": "2020-12-31",
+     "rows": 137
+    },
+    "PremiumsEarnedNet": {
+     "latest_end": "2026-06-30",
+     "rows": 88
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 194
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 155
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 305
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2022-01-01",
+     "end": "2022-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0000064803-23-000009",
+      "0000064803-23-000021",
+      "0000064803-24-000007",
+      "0000064803-25-000007"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2022-01-01",
+     "end": "2022-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000064803-22-000038",
+      "0000064803-23-000047"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2022-07-01",
+     "end": "2022-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000064803-22-000038",
+      "0000064803-23-000047"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2022-01-01",
+     "end": "2022-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000064803-22-000029",
+      "0000064803-23-000033"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2022-04-01",
+     "end": "2022-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000064803-22-000029",
+      "0000064803-23-000033"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "FERG",
+   "present": true,
+   "cik": 2011641,
+   "name": "Ferguson Enterprises Inc. /DE/",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:failed": 2,
+    "10-Q:failed": 6,
+    "8-K:failed": 9
+   },
+   "annual_report_dates": [
+    "2025-07-31",
+    "2024-07-31"
+   ],
+   "latest_10k": {
+    "accession": "0002011641-25-000027",
+    "form": "10-K",
+    "report_date": "2025-07-31",
+    "filing_date": "2025-09-26",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "latest_10q": {
+    "accession": "0002011641-26-000040",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-10",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-06-30",
+     "rows": 24
+    },
+    "InterestIncomeExpenseNet": {
+     "latest_end": "2026-06-30",
+     "rows": 21
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 24
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 18
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 24
+    }
+   },
+   "differing_values": []
+  },
+  {
+   "ticker": "AMCR",
+   "present": true,
+   "cik": 1748790,
+   "name": "Amcor plc",
+   "fiscal_year_end": "0630",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 20
+   },
+   "annual_report_dates": [
+    "2026-06-30",
+    "2025-06-30",
+    "2024-06-30",
+    "2023-06-30"
+   ],
+   "latest_10k": {
+    "accession": "0001748790-26-000022",
+    "form": "10-K",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-14",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 21,
+     "10": 1,
+     "11": 1,
+     "12": 2,
+     "13": 1,
+     "14": 1,
+     "15": 40,
+     "16": 5,
+     "1A": 52,
+     "1C": 4,
+     "2": 1,
+     "5": 4,
+     "7": 57,
+     "7A": 5,
+     "8": 189,
+     "9A": 3,
+     "9B": 1
+    },
+    "chunk_count": 388
+   },
+   "latest_10q": {
+    "accession": "0001748790-26-000016",
+    "form": "10-Q",
+    "report_date": "2026-03-31",
+    "filing_date": "2026-05-07",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 97,
+     "PI-2": 62,
+     "PI-3": 1,
+     "PI-4": 2,
+     "PII-1": 1,
+     "PII-1A": 1,
+     "PII-2": 1,
+     "PII-5": 1,
+     "PII-6": 5
+    },
+    "chunk_count": 171
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2025-06-30",
+     "rows": 30
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-06-30",
+     "rows": 91
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 120
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 67
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 110
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2019-07-01",
+     "end": "2020-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001748790-20-000025",
+      "0001748790-21-000031",
+      "0001748790-22-000024"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2019-07-01",
+     "end": "2020-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001748790-20-000025",
+      "0001748790-21-000031",
+      "0001748790-22-000024"
+     ]
+    },
+    {
+     "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+     "start": "2019-07-01",
+     "end": "2020-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001748790-20-000025",
+      "0001748790-21-000031",
+      "0001748790-22-000024"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2019-07-01",
+     "end": "2020-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001748790-20-000018",
+      "0001748790-21-000021"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2019-07-01",
+     "end": "2020-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001748790-20-000018",
+      "0001748790-21-000021"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "XOM",
+   "present": true,
+   "cik": 2115436,
+   "name": "ExxonMobil Holdings Corp",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-Q:failed": 1,
+    "8-K:skipped": 1
+   },
+   "annual_report_dates": [],
+   "latest_10k": null,
+   "latest_10q": {
+    "accession": "0000034088-26-000093",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-03",
+    "status": "failed",
+    "chunk_sections": {},
+    "chunk_count": 0
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-06-30",
+     "rows": 4
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 4
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 2
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 4
+    }
+   },
+   "differing_values": []
+  },
+  {
+   "ticker": "APA",
+   "present": true,
+   "cik": 1841666,
+   "name": "APA Corp",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 20,
+    "8-K:skipped": 4
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001841666-26-000015",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-26",
+    "status": "ingested",
+    "chunk_sections": {
+     "10": 1,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 13,
+     "16": 199,
+     "1A": 45,
+     "1C": 5,
+     "3": 1,
+     "5": 5,
+     "7": 80,
+     "7A": 6,
+     "8": 1,
+     "9": 1,
+     "9A": 2,
+     "9B": 1
+    },
+    "chunk_count": 364
+   },
+   "latest_10q": {
+    "accession": "0001841666-26-000053",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-08-06",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 66,
+     "PI-2": 54,
+     "PI-3": 6,
+     "PI-4": 1,
+     "PII-1": 1,
+     "PII-1A": 1,
+     "PII-2": 1,
+     "PII-5": 1,
+     "PII-6": 5
+    },
+    "chunk_count": 136
+   },
+   "concepts": {
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 17
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 49
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 71
+    }
+   },
+   "differing_values": []
+  },
+  {
+   "ticker": "TSLA",
+   "present": true,
+   "cik": 1318605,
+   "name": "Tesla, Inc.",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K/A:failed": 1,
+    "10-K/A:ingested": 2,
+    "10-K:failed": 2,
+    "10-K:ingested": 3,
+    "10-Q:failed": 7,
+    "10-Q:ingested": 8,
+    "8-K:failed": 18,
+    "8-K:ingested": 19,
+    "8-K:skipped": 3
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001628280-26-003952",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-01-29",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 34,
+     "10": 1,
+     "12": 1,
+     "13": 1,
+     "15": 16,
+     "16": 4,
+     "1A": 63,
+     "1C": 4,
+     "2": 1,
+     "3": 1,
+     "5": 2,
+     "7": 55,
+     "7A": 1,
+     "8": 170,
+     "9A": 3,
+     "9B": 3
+    },
+    "chunk_count": 360
+   },
+   "latest_10q": {
+    "accession": "0001628280-26-049270",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-23",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 92,
+     "PI-2": 40,
+     "PI-3": 1,
+     "PI-4": 1,
+     "PII-1": 1,
+     "PII-1A": 1,
+     "PII-5": 1,
+     "PII-6": 4
+    },
+    "chunk_count": 141
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-06-30",
+     "rows": 271
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-06-30",
+     "rows": 45
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 274
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 101
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 128
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2024-01-01",
+     "end": "2024-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001628280-24-043486",
+      "0001628280-25-045968"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2024-07-01",
+     "end": "2024-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001628280-24-043486",
+      "0001628280-25-003063",
+      "0001628280-25-045968"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2024-01-01",
+     "end": "2024-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001628280-24-032662",
+      "0001628280-25-035806"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2024-04-01",
+     "end": "2024-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001628280-24-032662",
+      "0001628280-25-003063",
+      "0001628280-25-035806"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2024-01-01",
+     "end": "2024-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001628280-24-017503",
+      "0001628280-25-003063",
+      "0001628280-25-018911"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "F",
+   "present": true,
+   "cik": 37996,
+   "name": "FORD MOTOR CO",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K:failed": 2,
+    "10-K:ingested": 3,
+    "10-Q:failed": 7,
+    "10-Q:ingested": 8,
+    "8-K:failed": 9,
+    "8-K:ingested": 11
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0000037996-26-000015",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-11",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 63,
+     "10": 3,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 26,
+     "16": 238,
+     "1A": 75,
+     "1C": 7,
+     "2": 5,
+     "3": 8,
+     "4A": 6,
+     "5": 4,
+     "7": 149,
+     "7A": 12,
+     "8": 1,
+     "9A": 2,
+     "9B": 1
+    },
+    "chunk_count": 604
+   },
+   "latest_10q": {
+    "accession": "0000037996-26-000156",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-29",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 106,
+     "PI-2": 95,
+     "PI-3": 2,
+     "PI-4": 1,
+     "PII-1": 3,
+     "PII-5": 1,
+     "PII-6": 5
+    },
+    "chunk_count": 213
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2024-12-31",
+     "rows": 226
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-03-31",
+     "rows": 107
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2025-06-30",
+     "rows": 182
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-03-31",
+     "rows": 73
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-03-31",
+     "rows": 221
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2015-01-01",
+     "end": "2015-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000037996-15-000064",
+      "0000037996-16-000158"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2015-07-01",
+     "end": "2015-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000037996-15-000064",
+      "0000037996-16-000092",
+      "0000037996-16-000158"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2015-01-01",
+     "end": "2015-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000037996-15-000046",
+      "0000037996-16-000133"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2015-04-01",
+     "end": "2015-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000037996-15-000046",
+      "0000037996-16-000092",
+      "0000037996-16-000133"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2015-04-01",
+     "end": "2015-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0000037996-15-000046",
+      "0000037996-16-000133",
+      "0000037996-17-000013",
+      "0000037996-18-000015"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "GOLD",
+   "present": true,
+   "cik": 1591588,
+   "name": "Gold.com, Inc.",
+   "fiscal_year_end": "0630",
+   "filing_status_counts": {
+    "10-K:ingested": 3,
+    "10-Q:ingested": 9,
+    "8-K:ingested": 13
+   },
+   "annual_report_dates": [
+    "2025-06-30",
+    "2024-06-30",
+    "2023-06-30"
+   ],
+   "latest_10k": {
+    "accession": "0001193125-25-200462",
+    "form": "10-K",
+    "report_date": "2025-06-30",
+    "filing_date": "2025-09-11",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 38,
+     "12": 1,
+     "15": 10,
+     "16": 2,
+     "1A": 82,
+     "1C": 8,
+     "2": 4,
+     "3": 1,
+     "5": 8,
+     "7": 129,
+     "7A": 3,
+     "8": 240,
+     "9A": 4
+    },
+    "chunk_count": 530
+   },
+   "latest_10q": {
+    "accession": "0001193125-26-215252",
+    "form": "10-Q",
+    "report_date": "2026-03-31",
+    "filing_date": "2026-05-11",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 163,
+     "PI-2": 148,
+     "PI-3": 3,
+     "PI-4": 1,
+     "PII-1": 1,
+     "PII-1A": 1,
+     "PII-2": 1,
+     "PII-6": 1
+    },
+    "chunk_count": 319
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-03-31",
+     "rows": 144
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2026-03-31",
+     "rows": 6
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-03-31",
+     "rows": 83
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-03-31",
+     "rows": 104
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-03-31",
+     "rows": 164
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2014-07-01",
+     "end": "2015-06-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001591588-15-000072",
+      "0001591588-16-000181"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2014-07-01",
+     "end": "2014-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001591588-15-000004",
+      "0001591588-16-000122"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2013-07-01",
+     "end": "2014-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001591588-14-000092",
+      "0001591588-15-000026"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2013-07-01",
+     "end": "2014-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001591588-14-000092",
+      "0001591588-15-000026"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2014-01-01",
+     "end": "2014-03-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001591588-14-000092",
+      "0001591588-15-000026"
+     ]
+    }
+   ]
+  },
+  {
+   "ticker": "HOOD",
+   "present": true,
+   "cik": 1783879,
+   "name": "Robinhood Markets, Inc.",
+   "fiscal_year_end": "1231",
+   "filing_status_counts": {
+    "10-K/A:ingested": 1,
+    "10-K:ingested": 5,
+    "10-Q:ingested": 15,
+    "8-K:ingested": 21,
+    "8-K:skipped": 11
+   },
+   "annual_report_dates": [
+    "2025-12-31",
+    "2024-12-31",
+    "2023-12-31",
+    "2022-12-31"
+   ],
+   "latest_10k": {
+    "accession": "0001783879-26-000023",
+    "form": "10-K",
+    "report_date": "2025-12-31",
+    "filing_date": "2026-02-18",
+    "status": "ingested",
+    "chunk_sections": {
+     "1": 63,
+     "10": 1,
+     "11": 1,
+     "12": 1,
+     "13": 1,
+     "14": 1,
+     "15": 1,
+     "16": 26,
+     "1A": 240,
+     "1C": 6,
+     "2": 1,
+     "5": 5,
+     "7": 49,
+     "7A": 5,
+     "8": 164,
+     "9A": 4,
+     "9B": 3
+    },
+    "chunk_count": 572
+   },
+   "latest_10q": {
+    "accession": "0001783879-26-000114",
+    "form": "10-Q",
+    "report_date": "2026-06-30",
+    "filing_date": "2026-07-30",
+    "status": "ingested",
+    "chunk_sections": {
+     "PI-1": 1,
+     "PII-1A": 265,
+     "PII-2": 57,
+     "PII-3": 4,
+     "PII-4": 2,
+     "PII-5": 1,
+     "PII-6": 145
+    },
+    "chunk_count": 475
+   },
+   "concepts": {
+    "Revenues": {
+     "latest_end": "2026-06-30",
+     "rows": 69
+    },
+    "RevenueFromContractWithCustomerExcludingAssessedTax": {
+     "latest_end": "2021-06-30",
+     "rows": 4
+    },
+    "InterestIncomeExpenseNet": {
+     "latest_end": "2026-06-30",
+     "rows": 69
+    },
+    "NetIncomeLoss": {
+     "latest_end": "2026-06-30",
+     "rows": 69
+    },
+    "NetCashProvidedByUsedInOperatingActivities": {
+     "latest_end": "2026-06-30",
+     "rows": 47
+    },
+    "EarningsPerShareDiluted": {
+     "latest_end": "2026-06-30",
+     "rows": 69
+    }
+   },
+   "differing_values": [
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2021-01-01",
+     "end": "2021-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001783879-22-000044",
+      "0001783879-23-000045",
+      "0001783879-24-000054"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2021-01-01",
+     "end": "2021-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001783879-22-000044",
+      "0001783879-23-000045",
+      "0001783879-24-000054"
+     ]
+    },
+    {
+     "concept": "Revenues",
+     "start": "2021-01-01",
+     "end": "2021-12-31",
+     "distinct_values": 2,
+     "accessions": [
+      "0001783879-22-000044",
+      "0001783879-23-000045",
+      "0001783879-24-000054"
+     ]
+    },
+    {
+     "concept": "NetCashProvidedByUsedInOperatingActivities",
+     "start": "2021-01-01",
+     "end": "2021-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001783879-21-000054",
+      "0001783879-22-000230"
+     ]
+    },
+    {
+     "concept": "NetIncomeLoss",
+     "start": "2021-01-01",
+     "end": "2021-09-30",
+     "distinct_values": 2,
+     "accessions": [
+      "0001783879-21-000054",
+      "0001783879-22-000230"
+     ]
+    }
+   ]
+  }
+ ]
+}

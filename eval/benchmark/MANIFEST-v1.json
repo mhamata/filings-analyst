@@ -1,0 +1,11 @@
+{
+ "set_version": "graded-tasks-v1",
+ "frozen_on": "2026-10-15",
+ "rule": "Any change to a frozen file needs a new set version (tasks-v2) and a new manifest; graded results cite the manifest sha256.",
+ "sha256": {
+  "tasks-v1.jsonl": "dcd50683b3717f79c0af2d8fedea6b7a8889113c58381946f7d7063671638dcf",
+  "corpus-grounding-v1.json": "d1aa8b752b5cd93ed8ab01e59c11f93b61c9e28b4baf721bc83070fea80bf403",
+  "build_tasks.py": "213b1acb32eef982fdbb475a684a1dd50a205b6256612bb30085e205d97ab959",
+  "ground.py": "33ffb4ed49edb636cc9b9048dabd32e029e553643d300e7fba72bb579c6928a9"
+ }
+}
