@@ -19,7 +19,8 @@ Status: **planned**, S3.1 in progress. Inventories: [web app](../terminal/WEB-AP
 
 Status: **planned**, S4.1 and S4.5 in progress. [Diagnosis of the six no-fact companies](../coverage/NO-FACT-COMPANIES-2026-10-15.md): the income table supplies the analysis axis even when empty; causes are missing utility/REIT revenue concepts (DTE, XEL, VMRK), no total-revenue concept at banks (SYF, TFC), and revenue absent from the source (APA). The "not tagged by the filer" note is false for all six (correctness defect, open). Spec: [PHASE-4-SPEC.md](../coverage/PHASE-4-SPEC.md). Questions Q4–Q8 recorded with conservative readings.
 
-- S4.1 (honest notes + axis fallback when the income table has no usable periods, Python and Rust together): `opus`/`high` builder launched.
+- **S4.1 verified** (7b6d5ae, 8818b27, 4d083fb, dbf65c6, main-loop review + ba0fdf5): [report](../coverage/S4.1-REPORT.md). Only the six zero-fact companies change, now 91–201 derived figures each (total 260,630 → 261,472); "not tagged" no longer claims filed lines are untagged; truncation note names both end dates. The 52 original goldens are unchanged; DTE and SYF groups added. XOM regenerated on purpose (notes only; the main loop checked the structural diff). Corpus shadow: 0 mismatches over 1,847,936 calls; `verify-native` 0 of 1,002; Python suite 5,893 passed in each FA_CORE mode (1 failure belonged to another worker's uncommitted file). Open: derived facts on the fallback axis have no period start date; DD and DLTR cash-flow truncation is only partly named (covered by S4.3).
+- S4.2 (guarded utility revenue concept) and S4.3+S4.4 (universe, coverage matrix, period/TTM inventory): `opus`/`high` builders launched.
 - S4.5 provider options research: `sonnet`/`medium` scout launched → `docs/coverage/PROVIDER-OPTIONS-2026-10-15.md`.
 
 ## Phase 5: Rust parsing, filing diff and search
