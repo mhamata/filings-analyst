@@ -65,10 +65,28 @@ Failure paths:
   `done` with that `AnswerResult` (the card renders the trust line and the
   next actions), never `error`.
 - The pipeline raised, or the session quota is exhausted before the call:
-  `event: error {"route": "service_error" | "quota_exceeded", "error_code",
-  "message"}` and the stream closes. The quota case uses `error_code:
+  `event: error {"route": "service_error" | "quota_exceeded" | "setup_required",
+  "error_code", "message"}` and the stream closes. The quota case uses `error_code:
   "session_question_limit"` and the message
   `Session limit reached ({limit} questions). Start a new browser session later or contact the operator for access.`
+  Any other raise is `error_code: "answer_failed"` with a retry message.
+- OpenAI rejected the key (`openai.AuthenticationError`, HTTP 401
+  `invalid_api_key`, found anywhere in the exception's cause chain by
+  `fa.provider_errors`): `error_code: "provider_auth"`. Retrying with the same
+  key cannot help, so the route says who has to act and no wording quotes any
+  part of the key:
+
+  | Key that failed | `route` | `message` | `next_actions` |
+  |---|---|---|---|
+  | The server's (`OPENAI_API_KEY`) | `service_error` | `The answer service's model key was rejected; the operator needs to update it.` | none (no Retry) |
+  | The visitor's (`X-OpenAI-Key`) | `setup_required` | `Your API key was rejected; check it and try again.` | `[{"kind": "retry"}]` |
+
+  The pipeline catches this inside the graph, so it normally arrives as the
+  `done` frame's error result; if it is raised instead, the same `route`,
+  `error_code` and `message` arrive as the `error` frame. Words live in
+  `fa.present.chat.provider_auth_failure`. Both routes are refunded. The
+  clients title the failure "Service unavailable" for `service_error` and
+  "Setup required" for `setup_required`.
 - Readiness not ready (`backend_unavailable`, `api_key_required`): HTTP 409
   with `{"error": {"code": <readiness code>, "message": <readiness message>}}`
   before any stream. The client shows it as the setup banner and holds the
