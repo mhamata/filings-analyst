@@ -5,7 +5,9 @@
    The window body (.tm-win-b) is an inline-size container, so narrow windows
    reflow through the @container rules at the end. */
 
-.wb { display: grid; gap: 10px; min-width: 0; font-size: var(--fs); }
+/* One column clamped to the window: an implicit auto column grew to the widest
+   child's min-content and pushed NOTE, EVT and OWN past the window edge. */
+.wb { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0; font-size: var(--fs); }
 .wb-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
 .wb-between { justify-content: space-between; }
 .wb-h { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 2px 0 6px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -26,6 +28,9 @@
 .wb-pill.live { color: var(--amber); background: var(--amber-bg); }
 .wb-pill.na { color: var(--muted); background: transparent; border: 1px dashed var(--line-3); }
 .wb-pv { display: inline-flex; align-items: center; gap: 4px; min-height: 18px; padding: 0 6px; border: 1px solid var(--line-2); border-radius: 5px; background: transparent; font: 500 10.5px var(--font-mono); color: var(--muted); white-space: nowrap; vertical-align: middle; }
+/* Long evidence ids and retrieval stamps wrap inside the badge rather than
+   widening a narrow window (the id stays fully visible). */
+.wb-pv { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 .wb-pv::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .75; }
 button.wb-pv { cursor: pointer; color: var(--link); border-color: var(--accent-line); }
 button.wb-pv:hover { background: var(--link-bg); }
@@ -82,7 +87,8 @@ button.wb-pv:hover { background: var(--link-bg); }
 
 /* event steps and countdown */
 .wb-steps { display: flex; gap: 4px; margin: 2px 0 4px; padding: 0; list-style: none; }
-.wb-steps li { position: relative; flex: 1; padding: 9px 2px 0; font: 500 10.5px var(--font-ui); text-align: center; color: var(--muted); min-width: 0; }
+/* Labels wrap inside their step (narrow EVT windows ran them into each other). */
+.wb-steps li { position: relative; flex: 1; padding: 9px 2px 0; font: 500 10.5px var(--font-ui); line-height: 1.25; text-align: center; color: var(--muted); min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .wb-steps li::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; border-radius: 2px; background: var(--line-2); }
 .wb-steps li.done { color: var(--fg-2); }
 .wb-steps li.done::before { background: var(--up); }
