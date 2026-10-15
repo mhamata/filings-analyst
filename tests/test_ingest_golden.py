@@ -39,7 +39,7 @@ FILE_KEYS = ["schema", "group", "generated_by", "python", "source_commit", "libr
 def _regenerate(group: str) -> str:
     return (f"If this change is intended, regenerate deliberately and review the diff: "
             f"python scripts/capture_ingest_golden.py --groups {group}"
-            + (" --corpus" if group == "heading_diff" else "")
+            + (" --corpus" if group.startswith("heading_diff") else "")
             + ". Otherwise a Python change altered what the ingest produces.")
 
 

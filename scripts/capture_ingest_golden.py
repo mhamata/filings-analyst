@@ -141,13 +141,22 @@ TIER_S_INDEX_URLS = (
 # 10-K (no prior: insufficient_filings), and a second issuer.
 TIER_S_HEADING_DIFF = (("AAPL", None), ("AAPL", "0000320193-24-000123"), ("AAPL", "0000320193-21-000105"),
                        ("F", None))
+# (ticker, selected accession, form, item) for the scopes slice 5.3 added: 10-K Item 7 (latest, selected,
+# second issuer) and 10-Q Part II Item 1A against the previous risk-factor disclosure: latest, an updates-only
+# 10-Q against its 10-K, a nearer reference-only 10-Q passed over (COF), quarter against quarter (A),
+# no_headings (KO), insufficient_filings (COF 2021) and missing_section (F).
+TIER_S_HEADING_SCOPES = (("AAPL", None, "10-K", "7"), ("AAPL", "0000320193-24-000123", "10-K", "7"),
+                         ("F", None, "10-K", "7"), ("AAPL", None, "10-Q", "1A"),
+                         ("AAPL", "0000320193-25-000008", "10-Q", "1A"), ("COF", "0000927628-25-000247", "10-Q", "1A"),
+                         ("A", "0001090872-25-000021", "10-Q", "1A"), ("KO", None, "10-Q", "1A"),
+                         ("COF", "0000927628-21-000309", "10-Q", "1A"), ("F", None, "10-Q", "1A"))
 
 TIER_M_TICKERS = ("AAPL", "AMZN", "DHI", "F", "GOLD", "GOOGL", "GS", "HD", "HOOD", "HPE", "JNJ", "JPM", "LOW",
                   "LULU", "META", "MSFT", "MU", "NVDA", "TSLA", "XOM")
 
 GROUPS = ("facts_flatten", "submissions_filings", "press_release_pick", "html_to_text", "split_sections",
-          "fiscal_label", "chunking", "chunking_edge", "heading_diff")
-TIER_M_GROUPS = tuple(group for group in GROUPS if group != "chunking_edge")
+          "fiscal_label", "chunking", "chunking_edge", "heading_diff", "heading_diff_scopes")
+TIER_M_GROUPS = tuple(group for group in GROUPS if group not in ("chunking_edge", "heading_diff_scopes"))
 
 
 class GoldenError(Exception):
@@ -572,8 +581,13 @@ class ReplayConnection:
         return _RowsCursor(decode_db(call["rows"]))
 
 
-def run_changes(ticker: str, accession: str | None, connection) -> dict:
-    """api.services.changes.changes_view on a live (non-demo) runtime, over the given connection."""
+def run_changes(ticker: str, accession: str | None, connection, form: str = "10-K", item: str = "1A",
+                engine_inputs: list | None = None) -> dict:
+    """api.services.changes.changes_view on a live (non-demo) runtime, over the given connection.
+
+    The Python engine (build_changes) answers whatever FA_DIFF says; ``engine_inputs``
+    collects the engine input it was given (``ChangesInput.to_json()``).
+    """
     from api import runtime
     from api.services import changes, documents
 
@@ -581,11 +595,17 @@ def run_changes(ticker: str, accession: str | None, connection) -> dict:
     def fake_connection():
         yield connection
 
+    def python_engine(data):
+        if engine_inputs is not None:
+            engine_inputs.append(data.to_json())
+        return changes.build_changes(data)
+
     status = SimpleNamespace(effective_mode=runtime.AppMode.LIVE)
     with mock.patch.object(documents, "_connection", fake_connection), \
             mock.patch.object(runtime, "runtime_status", lambda: status), \
-            mock.patch.object(runtime, "require_live_backend", lambda *args, **kwargs: None):
-        result = changes.changes_view(ticker, accession=accession)
+            mock.patch.object(runtime, "require_live_backend", lambda *args, **kwargs: None), \
+            mock.patch.object(changes, "run_engine", python_engine):
+        result = changes.changes_view(ticker, accession=accession, form=form, item=item)
     if isinstance(connection, ReplayConnection) and connection.position != len(connection.calls):
         raise GoldenError("heading_diff issued fewer queries than were recorded (re-record with --corpus)")
     return result.model_dump(mode="json")
@@ -993,6 +1013,41 @@ def build_heading_diff(tier: TierS, conn) -> Group:
     return Group("heading_diff", inputs, cases)
 
 
+def build_heading_diff_scopes(conn) -> Group:
+    """10-K Item 7 and 10-Q Part II Item 1A comparisons: recorded queries plus the engine input they produce."""
+    cases, inputs = [], []
+    for ticker, accession, form, item in TIER_S_HEADING_SCOPES:
+        tag = f"{heading_case_tag(ticker, accession)}_{form}_{item}"
+        path = INPUT_DIR / "heading_diff_scopes" / f"{tag}.json.gz"
+        engine_path = INPUT_DIR / "heading_diff_scopes" / f"{tag}.input.json.gz"
+        live = None
+        if conn is not None:
+            recorder = RecordingConnection(conn)
+            live = run_changes(ticker, accession, recorder, form, item)
+            write_gz(path, dumps(recorder.calls).encode("utf-8"))
+        if not path.exists():
+            raise GoldenError(f"{path.relative_to(ROOT)} is missing; record it with --corpus")
+        calls = json.loads(read_gz(path))
+        engine_inputs: list = []
+        result = run_changes(ticker, accession, ReplayConnection(calls), form, item, engine_inputs)
+        if live is not None and live != result:
+            raise GoldenError(f"heading_diff_scopes {tag}: replay of the recorded rows differs from the live run")
+        engine_text = dumps(engine_inputs[0]).encode("utf-8")
+        if conn is not None:
+            write_gz(engine_path, engine_text)
+        elif not engine_path.exists() or read_gz(engine_path) != engine_text:
+            raise GoldenError(f"{engine_path.relative_to(ROOT)} differs from the engine input the recorded queries "
+                              f"produce (re-record with --corpus)")
+        inputs.append({"case": tag, "file": str(path.relative_to(ROOT)), "queries": len(calls),
+                       "sha256": sha256_bytes(read_gz(path)), "engine_input": str(engine_path.relative_to(ROOT)),
+                       "engine_input_sha256": sha256_bytes(engine_text)})
+        cases.append(case(f"changes_view/{tag}", "api.services.changes.changes_view",
+                          {"ticker": ticker, "accession": accession, "form": form, "item": item,
+                           "queries": str(path.relative_to(ROOT)), "engine_input": str(engine_path.relative_to(ROOT))},
+                          result))
+    return Group("heading_diff_scopes", inputs, cases)
+
+
 # --------------------------------------------------------- chunking edges --
 
 def _edge_sections(*texts: str, titles: tuple[str, ...] | None = None) -> list[dict]:
@@ -1135,6 +1190,7 @@ def tier_s_groups(wanted: list[str], *, check: bool, conn=None) -> list[Group]:
         "chunking": lambda: build_chunking(stages),
         "chunking_edge": build_chunking_edge,
         "heading_diff": lambda: build_heading_diff(tier, conn),
+        "heading_diff_scopes": lambda: build_heading_diff_scopes(conn),
     }
     return [builders[name]() for name in GROUPS if name in wanted]
 
