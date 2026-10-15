@@ -147,9 +147,12 @@ test("a keyboard-only journey: open, close, move, resize, relink, ask AI and ope
   await expect(composer).toBeFocused();
   await tabTo(page, "button.tm-rb-btn", { back: true });
   await page.keyboard.press("Enter");
-  // Wait (without a pointer) for the issuer's filings to list in the panel.
-  await expect(page.locator("#tm-ai-scope input[type=checkbox]").first()).toBeVisible();
-  await tabTo(page, `#tm-ai-scope input[type=checkbox]`);
+  // Wait (without a pointer) for the issuer's filings to list in the panel. The
+  // disabled web-background checkbox is visible while filings still load, so
+  // wait for an enabled filing checkbox before tabbing (a race seen in S3.6).
+  const filingBox = "#tm-ai-scope input[type=checkbox]:not([disabled])";
+  await expect(page.locator(filingBox).first()).toBeVisible();
+  await tabTo(page, filingBox);
   await expect(page.locator(":focus")).toHaveAttribute("type", "checkbox");
   await page.keyboard.press("Space");
   await expect(page.getByRole("button", { name: /^Sources/ })).toContainText("1 exact filing");
