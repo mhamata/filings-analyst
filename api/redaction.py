@@ -15,11 +15,19 @@ import re
 
 KEY_RE = re.compile(r"sk-[A-Za-z0-9_\-]{6,}")
 REPLACEMENT = "sk-***"
+# Research-account recovery keys (fa1_ + base32) and signed owner cookie
+# values (<owner uuid>.<generation>.<hmac>) are credentials too.
+RECOVERY_KEY_RE = re.compile(r"fa1_[A-Za-z2-7]{8,}")
+RECOVERY_KEY_REPLACEMENT = "fa1_***"
+OWNER_COOKIE_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.\d{1,9}\.[0-9a-f]{64}")
+OWNER_COOKIE_REPLACEMENT = "fa_owner-***"
 _installed = False
 
 
 def redact(text: str) -> str:
-    return KEY_RE.sub(REPLACEMENT, text)
+    text = KEY_RE.sub(REPLACEMENT, text)
+    text = RECOVERY_KEY_RE.sub(RECOVERY_KEY_REPLACEMENT, text)
+    return OWNER_COOKIE_RE.sub(OWNER_COOKIE_REPLACEMENT, text)
 
 
 def _redact_value(value):
