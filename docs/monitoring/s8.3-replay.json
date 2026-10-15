@@ -1,0 +1,1397 @@
+{
+  "generated_at": "2026-10-15T17:44:30.839021+00:00",
+  "parts": {
+    "a_known_events": {
+      "window": [
+        "2026-06-11",
+        "2026-09-08"
+      ],
+      "issuers": [
+        "HON",
+        "ABBV",
+        "APA",
+        "APO",
+        "ARES",
+        "BF-B",
+        "BIIB",
+        "CASY",
+        "CF",
+        "DTE",
+        "EOG",
+        "EQT",
+        "ES",
+        "FANG",
+        "FDX",
+        "FDXF",
+        "GEHC",
+        "HCA",
+        "HONA",
+        "IBM"
+      ],
+      "filings": 61,
+      "filings_by_form": {
+        "10-K": 4,
+        "8-K": 38,
+        "10-Q": 18,
+        "10-Q/A": 1
+      },
+      "rules": 60,
+      "expected_events": 135,
+      "events_created": 135,
+      "missed": 0,
+      "unexpected": 0,
+      "duplicates": 0,
+      "second_pass_events_created": 0,
+      "paused_rule": {
+        "ticker": "ABBV",
+        "paused_on": "2026-07-25",
+        "expected_before_pause": 1,
+        "events_after_pause": 0,
+        "events_before_pause": 1
+      },
+      "events_by_kind": {
+        "filing": 59,
+        "guidance_disclosure": 38,
+        "8k_items": 38
+      },
+      "sample_event": {
+        "title": "CASY 8-K: Item 2.02 Results of Operations and Financial Condition",
+        "body": "8-K accepted by the SEC 2026-09-08 16:29 UTC. Rule: CASY 8-K items 2.02. The 8-K items the SEC lists for accession 0000726958-26-000084 (2.02, 5.07, 9.01) were compared with the items this rule watches (2.02). The filing text was not read.",
+        "explanation": {
+          "rule": {
+            "kind": "8k_items",
+            "label": "CASY 8-K items 2.02",
+            "params": {
+              "items": [
+                "2.02"
+              ]
+            },
+            "ticker": "CASY",
+            "rule_id": "8e41f21b-9249-4a66-a992-35adbc42733a"
+          },
+          "filing": {
+            "url": "https://www.sec.gov/Archives/edgar/data/726958/000072695826000084/0000726958-26-000084-index.htm",
+            "form": "8-K",
+            "items": [
+              "2.02",
+              "5.07",
+              "9.01"
+            ],
+            "company": null,
+            "sources": [
+              "submissions"
+            ],
+            "accession": "0000726958-26-000084",
+            "accepted_at": "2026-09-08T16:29:49Z",
+            "discovered_at": "2026-09-08T16:30:49Z"
+          },
+          "checked": "The 8-K items the SEC lists for accession 0000726958-26-000084 (2.02, 5.07, 9.01) were compared with the items this rule watches (2.02). The filing text was not read.",
+          "matched": {
+            "items_matched": [
+              "2.02"
+            ],
+            "items_watched": [
+              "2.02"
+            ]
+          },
+          "checked_at": "2026-10-15T17:44:31.352741Z"
+        }
+      }
+    },
+    "c_missed_run_recovery": {
+      "downtime": [
+        "2026-07-10",
+        "2026-08-08"
+      ],
+      "restart_day": "2026-08-09",
+      "expected_events": 137,
+      "events_created": 137,
+      "missed": 0,
+      "unexpected": 0,
+      "duplicates": 0,
+      "skipped_during_downtime": 93,
+      "restart_expected": 93,
+      "restart_created": 93,
+      "created_by_first_batch_before_crash": 13
+    },
+    "b_revisions": {
+      "window": [
+        "2023-01-01",
+        "2026-09-08"
+      ],
+      "concepts": 125,
+      "issuers": {
+        "KMB": {
+          "accessions_evaluated": 16,
+          "fact_rows": 1962,
+          "events": 5,
+          "events_by_form": {
+            "10-Q": 3,
+            "8-K": 1,
+            "10-K": 1
+          },
+          "revised_figures": 78,
+          "suspect_flags": {},
+          "seconds": 0.13,
+          "samples": [
+            {
+              "accession": "0000055785-25-000080",
+              "form": "10-Q",
+              "title": "KMB 10-Q revised 20 previously filed figures",
+              "first": {
+                "concept": "AccountsPayableCurrent",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2024-12-31",
+                "previous": {
+                  "value": "3715000000",
+                  "accession": "0000055785-25-000039",
+                  "form": "10-Q",
+                  "filed": "2025-04-22"
+                },
+                "revised": {
+                  "value": "3264000000",
+                  "accession": "0000055785-25-000080",
+                  "form": "10-Q",
+                  "filed": "2025-08-01"
+                }
+              }
+            },
+            {
+              "accession": "0001628280-25-047387",
+              "form": "10-Q",
+              "title": "KMB 10-Q revised 11 previously filed figures",
+              "first": {
+                "concept": "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2024-09-30",
+                "previous": {
+                  "value": "1111000000",
+                  "accession": "0000055785-24-000094",
+                  "form": "10-Q",
+                  "filed": "2024-10-22"
+                },
+                "revised": {
+                  "value": "1098000000",
+                  "accession": "0001628280-25-047387",
+                  "form": "10-Q",
+                  "filed": "2025-10-30"
+                }
+              }
+            },
+            {
+              "accession": "0001628280-25-055209",
+              "form": "8-K",
+              "title": "KMB 8-K revised 37 previously filed figures",
+              "first": {
+                "concept": "AccountsPayableCurrent",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2023-12-31",
+                "previous": {
+                  "value": "3653000000",
+                  "accession": "0000055785-25-000013",
+                  "form": "10-K",
+                  "filed": "2025-02-13"
+                },
+                "revised": {
+                  "value": "3189000000",
+                  "accession": "0001628280-25-055209",
+                  "form": "8-K",
+                  "filed": "2025-12-04"
+                }
+              }
+            },
+            {
+              "accession": "0001628280-26-007567",
+              "form": "10-K",
+              "title": "KMB 10-K revised 5 previously filed figures",
+              "first": {
+                "concept": "GrossProfit",
+                "unit": "USD",
+                "period_start": "2024-01-01",
+                "period_end": "2024-03-31",
+                "previous": {
+                  "value": "1911000000",
+                  "accession": "0000055785-25-000039",
+                  "form": "10-Q",
+                  "filed": "2025-04-22"
+                },
+                "revised": {
+                  "value": "1686000000",
+                  "accession": "0001628280-26-007567",
+                  "form": "10-K",
+                  "filed": "2026-02-12"
+                }
+              }
+            }
+          ],
+          "known_recasts": {
+            "0001628280-25-055209": {
+              "fired": true,
+              "revised_figures": 37,
+              "example": {
+                "concept": "AccountsPayableCurrent",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2023-12-31",
+                "previous": {
+                  "value": "3653000000",
+                  "accession": "0000055785-25-000013",
+                  "form": "10-K",
+                  "filed": "2025-02-13"
+                },
+                "revised": {
+                  "value": "3189000000",
+                  "accession": "0001628280-25-055209",
+                  "form": "8-K",
+                  "filed": "2025-12-04"
+                }
+              }
+            }
+          }
+        },
+        "COHR": {
+          "accessions_evaluated": 16,
+          "fact_rows": 2054,
+          "events": 7,
+          "events_by_form": {
+            "10-Q": 4,
+            "10-K": 2,
+            "8-K": 1
+          },
+          "revised_figures": 14,
+          "suspect_flags": {
+            "scale_100x": 4
+          },
+          "seconds": 0.26,
+          "samples": [
+            {
+              "accession": "0000820318-23-000005",
+              "form": "10-Q",
+              "title": "COHR 10-Q revised 1 previously filed figure",
+              "first": {
+                "concept": "DepreciationAndAmortization",
+                "unit": "USD",
+                "period_start": "2021-07-01",
+                "period_end": "2021-12-31",
+                "previous": {
+                  "value": "140718000",
+                  "accession": "0000820318-22-000004",
+                  "form": "10-Q",
+                  "filed": "2022-02-09"
+                },
+                "revised": {
+                  "value": "140719000",
+                  "accession": "0000820318-23-000005",
+                  "form": "10-Q",
+                  "filed": "2023-02-08"
+                }
+              }
+            },
+            {
+              "accession": "0000820318-23-000016",
+              "form": "10-K",
+              "title": "COHR 10-K revised 4 previously filed figures",
+              "first": {
+                "concept": "AllocatedShareBasedCompensationExpense",
+                "unit": "USD",
+                "period_start": "2020-07-01",
+                "period_end": "2021-06-30",
+                "previous": {
+                  "value": "74326000",
+                  "accession": "0000820318-22-000019",
+                  "form": "10-K",
+                  "filed": "2022-08-29"
+                },
+                "revised": {
+                  "value": "78996000",
+                  "accession": "0000820318-23-000016",
+                  "form": "10-K",
+                  "filed": "2023-08-18"
+                }
+              }
+            },
+            {
+              "accession": "0000820318-23-000029",
+              "form": "10-Q",
+              "title": "COHR 10-Q revised 1 previously filed figure",
+              "first": {
+                "concept": "AllocatedShareBasedCompensationExpense",
+                "unit": "USD",
+                "period_start": "2022-07-01",
+                "period_end": "2022-09-30",
+                "previous": {
+                  "value": "51300000",
+                  "accession": "0000820318-22-000027",
+                  "form": "10-Q",
+                  "filed": "2022-11-09"
+                },
+                "revised": {
+                  "value": "53203000",
+                  "accession": "0000820318-23-000029",
+                  "form": "10-Q",
+                  "filed": "2023-11-07"
+                }
+              }
+            },
+            {
+              "accession": "0000820318-24-000004",
+              "form": "10-Q",
+              "title": "COHR 10-Q revised 2 previously filed figures",
+              "first": {
+                "concept": "AllocatedShareBasedCompensationExpense",
+                "unit": "USD",
+                "period_start": "2022-07-01",
+                "period_end": "2022-12-31",
+                "previous": {
+                  "value": "83961000",
+                  "accession": "0000820318-23-000005",
+                  "form": "10-Q",
+                  "filed": "2023-02-08"
+                },
+                "revised": {
+                  "value": "88120000",
+                  "accession": "0000820318-24-000004",
+                  "form": "10-Q",
+                  "filed": "2024-02-06"
+                }
+              }
+            }
+          ],
+          "known_recasts": {
+            "0000820318-25-000024": {
+              "fired": true,
+              "revised_figures": 2,
+              "example": {
+                "concept": "DepreciationAndAmortization",
+                "unit": "USD",
+                "period_start": "2022-07-01",
+                "period_end": "2023-06-30",
+                "previous": {
+                  "value": "681687000000",
+                  "accession": "0000820318-25-000014",
+                  "form": "10-K",
+                  "filed": "2025-08-15"
+                },
+                "revised": {
+                  "value": "681687000",
+                  "accession": "0000820318-25-000024",
+                  "form": "8-K",
+                  "filed": "2025-12-16"
+                }
+              }
+            }
+          }
+        },
+        "D": {
+          "accessions_evaluated": 17,
+          "fact_rows": 2272,
+          "events": 15,
+          "events_by_form": {
+            "10-K": 4,
+            "10-Q": 8,
+            "8-K": 3
+          },
+          "revised_figures": 375,
+          "suspect_flags": {
+            "sign_change": 9,
+            "scale_100x": 2
+          },
+          "seconds": 0.7,
+          "samples": [
+            {
+              "accession": "0000950170-23-003287",
+              "form": "10-K",
+              "title": "D 10-K revised 1 previously filed figure",
+              "first": {
+                "concept": "OtherNoncashIncomeExpense",
+                "unit": "USD",
+                "period_start": "2020-01-01",
+                "period_end": "2020-12-31",
+                "previous": {
+                  "value": "-213000000",
+                  "accession": "0001564590-22-006589",
+                  "form": "10-K",
+                  "filed": "2022-02-24"
+                },
+                "revised": {
+                  "value": "-224000000",
+                  "accession": "0000950170-23-003287",
+                  "form": "10-K",
+                  "filed": "2023-02-21"
+                }
+              }
+            },
+            {
+              "accession": "0000950170-23-061178",
+              "form": "10-Q",
+              "title": "D 10-Q revised 26 previously filed figures",
+              "first": {
+                "concept": "AccountsPayableCurrent",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2022-12-31",
+                "previous": {
+                  "value": "1825000000",
+                  "accession": "0000950170-23-038380",
+                  "form": "10-Q",
+                  "filed": "2023-08-04"
+                },
+                "revised": {
+                  "value": "1165000000",
+                  "accession": "0000950170-23-061178",
+                  "form": "10-Q",
+                  "filed": "2023-11-08"
+                }
+              }
+            },
+            {
+              "accession": "0000950170-23-061206",
+              "form": "8-K",
+              "title": "D 8-K revised 50 previously filed figures",
+              "first": {
+                "concept": "AccountsPayableCurrent",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2021-12-31",
+                "previous": {
+                  "value": "1197000000",
+                  "accession": "0000950170-23-003287",
+                  "form": "10-K",
+                  "filed": "2023-02-21"
+                },
+                "revised": {
+                  "value": "832000000",
+                  "accession": "0000950170-23-061206",
+                  "form": "8-K",
+                  "filed": "2023-11-08"
+                }
+              }
+            },
+            {
+              "accession": "0000950170-23-061221",
+              "form": "8-K",
+              "title": "D 8-K revised 25 previously filed figures",
+              "first": {
+                "concept": "AccountsPayableCurrent",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2023-03-31",
+                "previous": {
+                  "value": "1125000000",
+                  "accession": "0000950170-23-018141",
+                  "form": "10-Q",
+                  "filed": "2023-05-05"
+                },
+                "revised": {
+                  "value": "766000000",
+                  "accession": "0000950170-23-061221",
+                  "form": "8-K",
+                  "filed": "2023-11-08"
+                }
+              }
+            }
+          ],
+          "known_recasts": {
+            "0000950170-23-061206": {
+              "fired": true,
+              "revised_figures": 50,
+              "example": {
+                "concept": "AccountsPayableCurrent",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2021-12-31",
+                "previous": {
+                  "value": "1197000000",
+                  "accession": "0000950170-23-003287",
+                  "form": "10-K",
+                  "filed": "2023-02-21"
+                },
+                "revised": {
+                  "value": "832000000",
+                  "accession": "0000950170-23-061206",
+                  "form": "8-K",
+                  "filed": "2023-11-08"
+                }
+              }
+            },
+            "0000950170-23-061221": {
+              "fired": true,
+              "revised_figures": 25,
+              "example": {
+                "concept": "AccountsPayableCurrent",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2023-03-31",
+                "previous": {
+                  "value": "1125000000",
+                  "accession": "0000950170-23-018141",
+                  "form": "10-Q",
+                  "filed": "2023-05-05"
+                },
+                "revised": {
+                  "value": "766000000",
+                  "accession": "0000950170-23-061221",
+                  "form": "8-K",
+                  "filed": "2023-11-08"
+                }
+              }
+            },
+            "0000950170-23-061229": {
+              "fired": true,
+              "revised_figures": 43,
+              "example": {
+                "concept": "AccountsPayableCurrent",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2023-06-30",
+                "previous": {
+                  "value": "997000000",
+                  "accession": "0000950170-23-038380",
+                  "form": "10-Q",
+                  "filed": "2023-08-04"
+                },
+                "revised": {
+                  "value": "826000000",
+                  "accession": "0000950170-23-061229",
+                  "form": "8-K",
+                  "filed": "2023-11-08"
+                }
+              }
+            }
+          }
+        },
+        "GE": {
+          "accessions_evaluated": 16,
+          "fact_rows": 1937,
+          "events": 10,
+          "events_by_form": {
+            "10-K": 3,
+            "10-Q": 6,
+            "8-K": 1
+          },
+          "revised_figures": 333,
+          "suspect_flags": {
+            "sign_change": 9
+          },
+          "seconds": 0.33,
+          "samples": [
+            {
+              "accession": "0000040545-23-000023",
+              "form": "10-K",
+              "title": "GE 10-K revised 2 previously filed figures",
+              "first": {
+                "concept": "SellingGeneralAndAdministrativeExpense",
+                "unit": "USD",
+                "period_start": "2020-01-01",
+                "period_end": "2020-12-31",
+                "previous": {
+                  "value": "12592000000",
+                  "accession": "0000040545-22-000008",
+                  "form": "10-K",
+                  "filed": "2022-02-11"
+                },
+                "revised": {
+                  "value": "12628000000",
+                  "accession": "0000040545-23-000023",
+                  "form": "10-K",
+                  "filed": "2023-02-10"
+                }
+              }
+            },
+            {
+              "accession": "0000040545-23-000136",
+              "form": "10-Q",
+              "title": "GE 10-Q revised 32 previously filed figures",
+              "first": {
+                "concept": "Assets",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2022-12-31",
+                "previous": {
+                  "value": "187788000000",
+                  "accession": "0000040545-23-000023",
+                  "form": "10-K",
+                  "filed": "2023-02-10"
+                },
+                "revised": {
+                  "value": "188851000000",
+                  "accession": "0000040545-23-000136",
+                  "form": "10-Q",
+                  "filed": "2023-04-25"
+                }
+              }
+            },
+            {
+              "accession": "0000040545-23-000137",
+              "form": "8-K",
+              "title": "GE 8-K revised 121 previously filed figures",
+              "first": {
+                "concept": "Assets",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2021-12-31",
+                "previous": {
+                  "value": "198874000000",
+                  "accession": "0000040545-23-000023",
+                  "form": "10-K",
+                  "filed": "2023-02-10"
+                },
+                "revised": {
+                  "value": "205378000000",
+                  "accession": "0000040545-23-000137",
+                  "form": "8-K",
+                  "filed": "2023-04-25"
+                }
+              }
+            },
+            {
+              "accession": "0000040545-23-000198",
+              "form": "10-Q",
+              "title": "GE 10-Q revised 21 previously filed figures",
+              "first": {
+                "concept": "CostsAndExpenses",
+                "unit": "USD",
+                "period_start": "2022-01-01",
+                "period_end": "2022-06-30",
+                "previous": {
+                  "value": "35319000000",
+                  "accession": "0000040545-22-000050",
+                  "form": "10-Q",
+                  "filed": "2022-07-26"
+                },
+                "revised": {
+                  "value": "27770000000",
+                  "accession": "0000040545-23-000198",
+                  "form": "10-Q",
+                  "filed": "2023-07-25"
+                }
+              }
+            }
+          ],
+          "known_recasts": {
+            "0000040545-23-000137": {
+              "fired": true,
+              "revised_figures": 121,
+              "example": {
+                "concept": "Assets",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2021-12-31",
+                "previous": {
+                  "value": "198874000000",
+                  "accession": "0000040545-23-000023",
+                  "form": "10-K",
+                  "filed": "2023-02-10"
+                },
+                "revised": {
+                  "value": "205378000000",
+                  "accession": "0000040545-23-000137",
+                  "form": "8-K",
+                  "filed": "2023-04-25"
+                }
+              }
+            }
+          }
+        },
+        "CVS": {
+          "accessions_evaluated": 16,
+          "fact_rows": 2244,
+          "events": 6,
+          "events_by_form": {
+            "10-Q": 3,
+            "8-K": 1,
+            "10-K": 2
+          },
+          "revised_figures": 97,
+          "suspect_flags": {},
+          "seconds": 0.22,
+          "samples": [
+            {
+              "accession": "0000064803-23-000016",
+              "form": "10-Q",
+              "title": "CVS 10-Q revised 19 previously filed figures",
+              "first": {
+                "concept": "AssetsCurrent",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2022-12-31",
+                "previous": {
+                  "value": "65682000000",
+                  "accession": "0000064803-23-000009",
+                  "form": "10-K",
+                  "filed": "2023-02-08"
+                },
+                "revised": {
+                  "value": "65633000000",
+                  "accession": "0000064803-23-000016",
+                  "form": "10-Q",
+                  "filed": "2023-05-03"
+                }
+              }
+            },
+            {
+              "accession": "0000064803-23-000021",
+              "form": "8-K",
+              "title": "CVS 8-K revised 35 previously filed figures",
+              "first": {
+                "concept": "Assets",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2021-12-31",
+                "previous": {
+                  "value": "232999000000",
+                  "accession": "0000064803-23-000009",
+                  "form": "10-K",
+                  "filed": "2023-02-08"
+                },
+                "revised": {
+                  "value": "233052000000",
+                  "accession": "0000064803-23-000021",
+                  "form": "8-K",
+                  "filed": "2023-05-25"
+                }
+              }
+            },
+            {
+              "accession": "0000064803-23-000033",
+              "form": "10-Q",
+              "title": "CVS 10-Q revised 21 previously filed figures",
+              "first": {
+                "concept": "CostsAndExpenses",
+                "unit": "USD",
+                "period_start": "2022-01-01",
+                "period_end": "2022-06-30",
+                "previous": {
+                  "value": "149403000000",
+                  "accession": "0000064803-22-000029",
+                  "form": "10-Q",
+                  "filed": "2022-08-03"
+                },
+                "revised": {
+                  "value": "149248000000",
+                  "accession": "0000064803-23-000033",
+                  "form": "10-Q",
+                  "filed": "2023-08-02"
+                }
+              }
+            },
+            {
+              "accession": "0000064803-23-000047",
+              "form": "10-Q",
+              "title": "CVS 10-Q revised 20 previously filed figures",
+              "first": {
+                "concept": "CostsAndExpenses",
+                "unit": "USD",
+                "period_start": "2022-01-01",
+                "period_end": "2022-09-30",
+                "previous": {
+                  "value": "234493000000",
+                  "accession": "0000064803-22-000038",
+                  "form": "10-Q",
+                  "filed": "2022-11-02"
+                },
+                "revised": {
+                  "value": "234326000000",
+                  "accession": "0000064803-23-000047",
+                  "form": "10-Q",
+                  "filed": "2023-11-01"
+                }
+              }
+            }
+          ],
+          "known_recasts": {
+            "0000064803-23-000021": {
+              "fired": true,
+              "revised_figures": 35,
+              "example": {
+                "concept": "Assets",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2021-12-31",
+                "previous": {
+                  "value": "232999000000",
+                  "accession": "0000064803-23-000009",
+                  "form": "10-K",
+                  "filed": "2023-02-08"
+                },
+                "revised": {
+                  "value": "233052000000",
+                  "accession": "0000064803-23-000021",
+                  "form": "8-K",
+                  "filed": "2023-05-25"
+                }
+              }
+            }
+          }
+        },
+        "AAPL": {
+          "accessions_evaluated": 15,
+          "fact_rows": 2174,
+          "events": 5,
+          "events_by_form": {
+            "10-Q": 4,
+            "10-K": 1
+          },
+          "revised_figures": 10,
+          "suspect_flags": {
+            "sign_change": 3
+          },
+          "seconds": 0.03,
+          "samples": [
+            {
+              "accession": "0000320193-23-000006",
+              "form": "10-Q",
+              "title": "AAPL 10-Q revised 1 previously filed figure",
+              "first": {
+                "concept": "OtherNoncashIncomeExpense",
+                "unit": "USD",
+                "period_start": "2021-09-26",
+                "period_end": "2021-12-25",
+                "previous": {
+                  "value": "-167000000",
+                  "accession": "0000320193-22-000007",
+                  "form": "10-Q",
+                  "filed": "2022-01-28"
+                },
+                "revised": {
+                  "value": "-849000000",
+                  "accession": "0000320193-23-000006",
+                  "form": "10-Q",
+                  "filed": "2023-02-03"
+                }
+              }
+            },
+            {
+              "accession": "0000320193-23-000064",
+              "form": "10-Q",
+              "title": "AAPL 10-Q revised 2 previously filed figures",
+              "first": {
+                "concept": "IncreaseDecreaseInOtherOperatingLiabilities",
+                "unit": "USD",
+                "period_start": "2021-09-26",
+                "period_end": "2022-03-26",
+                "previous": {
+                  "value": "1888000000",
+                  "accession": "0000320193-22-000059",
+                  "form": "10-Q",
+                  "filed": "2022-04-29"
+                },
+                "revised": {
+                  "value": "2515000000",
+                  "accession": "0000320193-23-000064",
+                  "form": "10-Q",
+                  "filed": "2023-05-05"
+                }
+              }
+            },
+            {
+              "accession": "0000320193-23-000077",
+              "form": "10-Q",
+              "title": "AAPL 10-Q revised 2 previously filed figures",
+              "first": {
+                "concept": "IncreaseDecreaseInOtherOperatingLiabilities",
+                "unit": "USD",
+                "period_start": "2021-09-26",
+                "period_end": "2022-06-25",
+                "previous": {
+                  "value": "-14000000",
+                  "accession": "0000320193-22-000070",
+                  "form": "10-Q",
+                  "filed": "2022-07-29"
+                },
+                "revised": {
+                  "value": "246000000",
+                  "accession": "0000320193-23-000077",
+                  "form": "10-Q",
+                  "filed": "2023-08-04"
+                }
+              }
+            },
+            {
+              "accession": "0000320193-23-000106",
+              "form": "10-K",
+              "title": "AAPL 10-K revised 4 previously filed figures",
+              "first": {
+                "concept": "IncreaseDecreaseInOtherOperatingLiabilities",
+                "unit": "USD",
+                "period_start": "2020-09-27",
+                "period_end": "2021-09-25",
+                "previous": {
+                  "value": "5799000000",
+                  "accession": "0000320193-22-000108",
+                  "form": "10-K",
+                  "filed": "2022-10-28"
+                },
+                "revised": {
+                  "value": "7475000000",
+                  "accession": "0000320193-23-000106",
+                  "form": "10-K",
+                  "filed": "2023-11-03"
+                }
+              }
+            }
+          ]
+        },
+        "MSFT": {
+          "accessions_evaluated": 16,
+          "fact_rows": 2720,
+          "events": 0,
+          "events_by_form": {},
+          "revised_figures": 0,
+          "suspect_flags": {},
+          "seconds": 0.39,
+          "samples": []
+        },
+        "JNJ": {
+          "accessions_evaluated": 15,
+          "fact_rows": 2030,
+          "events": 5,
+          "events_by_form": {
+            "10-Q": 3,
+            "10-K": 2
+          },
+          "revised_figures": 71,
+          "suspect_flags": {},
+          "seconds": 0.05,
+          "samples": [
+            {
+              "accession": "0000200406-23-000102",
+              "form": "10-Q",
+              "title": "JNJ 10-Q revised 23 previously filed figures",
+              "first": {
+                "concept": "AccountsPayableCurrent",
+                "unit": "USD",
+                "period_start": null,
+                "period_end": "2023-01-01",
+                "previous": {
+                  "value": "11703000000",
+                  "accession": "0000200406-23-000082",
+                  "form": "10-Q",
+                  "filed": "2023-07-31"
+                },
+                "revised": {
+                  "value": "9889000000",
+                  "accession": "0000200406-23-000102",
+                  "form": "10-Q",
+                  "filed": "2023-10-27"
+                }
+              }
+            },
+            {
+              "accession": "0000200406-24-000013",
+              "form": "10-K",
+              "title": "JNJ 10-K revised 30 previously filed figures",
+              "first": {
+                "concept": "AllocatedShareBasedCompensationExpense",
+                "unit": "USD",
+                "period_start": "2021-01-04",
+                "period_end": "2022-01-02",
+                "previous": {
+                  "value": "1135000000",
+                  "accession": "0000200406-23-000016",
+                  "form": "10-K",
+                  "filed": "2023-02-16"
+                },
+                "revised": {
+                  "value": "1038000000",
+                  "accession": "0000200406-24-000013",
+                  "form": "10-K",
+                  "filed": "2024-02-16"
+                }
+              }
+            },
+            {
+              "accession": "0000200406-24-000049",
+              "form": "10-Q",
+              "title": "JNJ 10-Q revised 5 previously filed figures",
+              "first": {
+                "concept": "CostOfGoodsAndServicesSold",
+                "unit": "USD",
+                "period_start": "2023-01-02",
+                "period_end": "2023-04-02",
+                "previous": {
+                  "value": "8395000000",
+                  "accession": "0000200406-23-000056",
+                  "form": "10-Q",
+                  "filed": "2023-04-28"
+                },
+                "revised": {
+                  "value": "6687000000",
+                  "accession": "0000200406-24-000049",
+                  "form": "10-Q",
+                  "filed": "2024-05-01"
+                }
+              }
+            },
+            {
+              "accession": "0000200406-24-000075",
+              "form": "10-Q",
+              "title": "JNJ 10-Q revised 11 previously filed figures",
+              "first": {
+                "concept": "CostOfGoodsAndServicesSold",
+                "unit": "USD",
+                "period_start": "2023-01-02",
+                "period_end": "2023-07-02",
+                "previous": {
+                  "value": "16607000000",
+                  "accession": "0000200406-23-000082",
+                  "form": "10-Q",
+                  "filed": "2023-07-31"
+                },
+                "revised": {
+                  "value": "13149000000",
+                  "accession": "0000200406-24-000075",
+                  "form": "10-Q",
+                  "filed": "2024-07-25"
+                }
+              }
+            }
+          ]
+        },
+        "PG": {
+          "accessions_evaluated": 15,
+          "fact_rows": 1924,
+          "events": 0,
+          "events_by_form": {},
+          "revised_figures": 0,
+          "suspect_flags": {},
+          "seconds": 0.05,
+          "samples": []
+        },
+        "KO": {
+          "accessions_evaluated": 15,
+          "fact_rows": 1847,
+          "events": 0,
+          "events_by_form": {},
+          "revised_figures": 0,
+          "suspect_flags": {},
+          "seconds": 0.24,
+          "samples": []
+        },
+        "HD": {
+          "accessions_evaluated": 15,
+          "fact_rows": 2027,
+          "events": 4,
+          "events_by_form": {
+            "10-Q": 3,
+            "10-K": 1
+          },
+          "revised_figures": 5,
+          "suspect_flags": {},
+          "seconds": 0.04,
+          "samples": [
+            {
+              "accession": "0000354950-24-000201",
+              "form": "10-Q",
+              "title": "HD 10-Q revised 1 previously filed figure",
+              "first": {
+                "concept": "DepreciationDepletionAndAmortization",
+                "unit": "USD",
+                "period_start": "2023-01-30",
+                "period_end": "2023-07-30",
+                "previous": {
+                  "value": "1588000000",
+                  "accession": "0000354950-23-000185",
+                  "form": "10-Q",
+                  "filed": "2023-08-22"
+                },
+                "revised": {
+                  "value": "1500000000",
+                  "accession": "0000354950-24-000201",
+                  "form": "10-Q",
+                  "filed": "2024-08-20"
+                }
+              }
+            },
+            {
+              "accession": "0000354950-24-000240",
+              "form": "10-Q",
+              "title": "HD 10-Q revised 1 previously filed figure",
+              "first": {
+                "concept": "DepreciationDepletionAndAmortization",
+                "unit": "USD",
+                "period_start": "2023-01-30",
+                "period_end": "2023-10-29",
+                "previous": {
+                  "value": "2415000000",
+                  "accession": "0000354950-23-000240",
+                  "form": "10-Q",
+                  "filed": "2023-11-21"
+                },
+                "revised": {
+                  "value": "2279000000",
+                  "accession": "0000354950-24-000240",
+                  "form": "10-Q",
+                  "filed": "2024-11-19"
+                }
+              }
+            },
+            {
+              "accession": "0000354950-25-000085",
+              "form": "10-K",
+              "title": "HD 10-K revised 2 previously filed figures",
+              "first": {
+                "concept": "DepreciationDepletionAndAmortization",
+                "unit": "USD",
+                "period_start": "2022-01-31",
+                "period_end": "2023-01-29",
+                "previous": {
+                  "value": "2975000000",
+                  "accession": "0000354950-24-000062",
+                  "form": "10-K",
+                  "filed": "2024-03-13"
+                },
+                "revised": {
+                  "value": "2796000000",
+                  "accession": "0000354950-25-000085",
+                  "form": "10-K",
+                  "filed": "2025-03-21"
+                }
+              }
+            },
+            {
+              "accession": "0000354950-25-000165",
+              "form": "10-Q",
+              "title": "HD 10-Q revised 1 previously filed figure",
+              "first": {
+                "concept": "DepreciationDepletionAndAmortization",
+                "unit": "USD",
+                "period_start": "2024-01-29",
+                "period_end": "2024-04-28",
+                "previous": {
+                  "value": "837000000",
+                  "accession": "0000354950-24-000152",
+                  "form": "10-Q",
+                  "filed": "2024-05-21"
+                },
+                "revised": {
+                  "value": "785000000",
+                  "accession": "0000354950-25-000165",
+                  "form": "10-Q",
+                  "filed": "2025-05-28"
+                }
+              }
+            }
+          ]
+        },
+        "PEP": {
+          "accessions_evaluated": 16,
+          "fact_rows": 2087,
+          "events": 7,
+          "events_by_form": {
+            "10-K": 2,
+            "10-Q": 5
+          },
+          "revised_figures": 12,
+          "suspect_flags": {},
+          "seconds": 0.25,
+          "samples": [
+            {
+              "accession": "0000077476-23-000007",
+              "form": "10-K",
+              "title": "PEP 10-K revised 1 previously filed figure",
+              "first": {
+                "concept": "SellingGeneralAndAdministrativeExpense",
+                "unit": "USD",
+                "period_start": "2019-12-29",
+                "period_end": "2020-12-26",
+                "previous": {
+                  "value": "28495000000",
+                  "accession": "0000077476-22-000010",
+                  "form": "10-K",
+                  "filed": "2022-02-10"
+                },
+                "revised": {
+                  "value": "28453000000",
+                  "accession": "0000077476-23-000007",
+                  "form": "10-K",
+                  "filed": "2023-02-09"
+                }
+              }
+            },
+            {
+              "accession": "0000077476-23-000023",
+              "form": "10-Q",
+              "title": "PEP 10-Q revised 1 previously filed figure",
+              "first": {
+                "concept": "SellingGeneralAndAdministrativeExpense",
+                "unit": "USD",
+                "period_start": "2021-12-26",
+                "period_end": "2022-03-19",
+                "previous": {
+                  "value": "6822000000",
+                  "accession": "0000077476-22-000020",
+                  "form": "10-Q",
+                  "filed": "2022-04-26"
+                },
+                "revised": {
+                  "value": "6580000000",
+                  "accession": "0000077476-23-000023",
+                  "form": "10-Q",
+                  "filed": "2023-04-25"
+                }
+              }
+            },
+            {
+              "accession": "0000077476-24-000052",
+              "form": "10-Q",
+              "title": "PEP 10-Q revised 2 previously filed figures",
+              "first": {
+                "concept": "SellingGeneralAndAdministrativeExpense",
+                "unit": "USD",
+                "period_start": "2023-01-01",
+                "period_end": "2023-09-09",
+                "previous": {
+                  "value": "24528000000",
+                  "accession": "0000077476-23-000058",
+                  "form": "10-Q",
+                  "filed": "2023-10-10"
+                },
+                "revised": {
+                  "value": "24534000000",
+                  "accession": "0000077476-24-000052",
+                  "form": "10-Q",
+                  "filed": "2024-10-08"
+                }
+              }
+            },
+            {
+              "accession": "0000077476-25-000053",
+              "form": "10-Q",
+              "title": "PEP 10-Q revised 2 previously filed figures",
+              "first": {
+                "concept": "SellingGeneralAndAdministrativeExpense",
+                "unit": "USD",
+                "period_start": "2023-12-31",
+                "period_end": "2024-09-07",
+                "previous": {
+                  "value": "24870000000",
+                  "accession": "0000077476-24-000052",
+                  "form": "10-Q",
+                  "filed": "2024-10-08"
+                },
+                "revised": {
+                  "value": "24846000000",
+                  "accession": "0000077476-25-000053",
+                  "form": "10-Q",
+                  "filed": "2025-10-09"
+                }
+              }
+            }
+          ]
+        },
+        "WMT": {
+          "accessions_evaluated": 15,
+          "fact_rows": 1977,
+          "events": 4,
+          "events_by_form": {
+            "10-K": 1,
+            "10-Q": 3
+          },
+          "revised_figures": 28,
+          "suspect_flags": {},
+          "seconds": 0.03,
+          "samples": [
+            {
+              "accession": "0000104169-24-000056",
+              "form": "10-K",
+              "title": "WMT 10-K revised 8 previously filed figures",
+              "first": {
+                "concept": "EarningsPerShareBasic",
+                "unit": "USD/shares",
+                "period_start": "2021-02-01",
+                "period_end": "2022-01-31",
+                "previous": {
+                  "value": "4.9",
+                  "accession": "0000104169-23-000020",
+                  "form": "10-K",
+                  "filed": "2023-03-17"
+                },
+                "revised": {
+                  "value": "1.63",
+                  "accession": "0000104169-24-000056",
+                  "form": "10-K",
+                  "filed": "2024-03-15"
+                }
+              }
+            },
+            {
+              "accession": "0000104169-24-000105",
+              "form": "10-Q",
+              "title": "WMT 10-Q revised 4 previously filed figures",
+              "first": {
+                "concept": "EarningsPerShareBasic",
+                "unit": "USD/shares",
+                "period_start": "2023-02-01",
+                "period_end": "2023-04-30",
+                "previous": {
+                  "value": "0.62",
+                  "accession": "0000104169-23-000052",
+                  "form": "10-Q",
+                  "filed": "2023-06-02"
+                },
+                "revised": {
+                  "value": "0.21",
+                  "accession": "0000104169-24-000105",
+                  "form": "10-Q",
+                  "filed": "2024-06-07"
+                }
+              }
+            },
+            {
+              "accession": "0000104169-24-000141",
+              "form": "10-Q",
+              "title": "WMT 10-Q revised 8 previously filed figures",
+              "first": {
+                "concept": "EarningsPerShareBasic",
+                "unit": "USD/shares",
+                "period_start": "2023-02-01",
+                "period_end": "2023-07-31",
+                "previous": {
+                  "value": "3.55",
+                  "accession": "0000104169-23-000097",
+                  "form": "10-Q",
+                  "filed": "2023-09-01"
+                },
+                "revised": {
+                  "value": "1.18",
+                  "accession": "0000104169-24-000141",
+                  "form": "10-Q",
+                  "filed": "2024-08-30"
+                }
+              }
+            },
+            {
+              "accession": "0000104169-24-000178",
+              "form": "10-Q",
+              "title": "WMT 10-Q revised 8 previously filed figures",
+              "first": {
+                "concept": "EarningsPerShareBasic",
+                "unit": "USD/shares",
+                "period_start": "2023-02-01",
+                "period_end": "2023-10-31",
+                "previous": {
+                  "value": "3.72",
+                  "accession": "0000104169-23-000132",
+                  "form": "10-Q",
+                  "filed": "2023-11-30"
+                },
+                "revised": {
+                  "value": "1.24",
+                  "accession": "0000104169-24-000178",
+                  "form": "10-Q",
+                  "filed": "2024-12-06"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "recasts_fired": true
+    }
+  },
+  "seconds": 4.0
+}

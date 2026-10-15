@@ -185,3 +185,25 @@ def test_figure_rules_accept_a_concept_list():
 
 def test_default_revision_concepts_cover_the_metric_concepts():
     assert {"Revenues", "NetIncomeLoss", "Assets"} <= set(rules.default_revision_concepts())
+
+
+def test_a_value_tagged_at_coarser_precision_is_not_a_revision():
+    assert rules.find_revisions([fact("110100000000", "B", date(2024, 2, 1))],
+                                [fact("110087000000", "A", date(2023, 2, 1))]) == []
+
+
+def test_a_coarse_value_that_is_not_the_rounded_fine_value_is_a_revision():
+    assert len(rules.find_revisions([fact("1500000000", "B", date(2024, 2, 1))],
+                                     [fact("1588000000", "A", date(2023, 2, 1))])) == 1
+
+
+def test_a_round_number_change_beyond_the_tolerance_is_a_revision():
+    assert rules.rounding_only(Decimal("1000000"), Decimal("1040000")) is False
+
+
+def test_a_sign_change_is_never_rounding():
+    assert rules.rounding_only(Decimal("100"), Decimal("-100")) is False
+
+
+def test_rounding_works_in_either_direction():
+    assert rules.rounding_only(Decimal("96700000000"), Decimal("96662000000")) is True

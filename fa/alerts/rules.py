@@ -36,8 +36,7 @@ RULE_KINDS = ("filing", "8k_items", "guidance_disclosure", "figure_revised", "th
 FILING_FORMS = ("8-K", "10-Q", "10-K")
 DEFAULT_FILING_FORMS = ("10-Q", "10-K")
 TICKER_RE = re.compile(r"^[A-Z0-9][A-Z0-9.\-]{0,9}$")
-# The us-gaap concepts figure_revised compares by default: every concept a
-# metric reads (fa.facts.METRICS), so a revision is one the product shows.
+# figure_revised compares default_revision_concepts() unless a rule names its own.
 MAX_CONCEPTS = 40
 MAX_REVISIONS_IN_EVENT = 25
 GUIDANCE_NOT_COMPARED = "may contain guidance; the guidance itself was not compared"
@@ -48,9 +47,16 @@ class RuleError(ValueError):
 
 
 def default_revision_concepts() -> tuple[str, ...]:
-    from fa import facts
+    """Every us-gaap concept a metric (fa.facts.METRICS) or a statement line
+    (fa.statements.LINE_ITEMS, fallbacks included) reads: a revision the
+    product would show."""
+    from fa import facts, statements
 
-    return tuple(dict.fromkeys(concept for concepts in facts.METRICS.values() for concept in concepts))
+    concepts = [concept for names in facts.METRICS.values() for concept in names]
+    for item in statements.LINE_ITEMS:
+        concepts.extend(item.concepts)
+        concepts.extend(item.fallback_concepts)
+    return tuple(dict.fromkeys(concepts))
 
 
 def normalize_params(kind: str, params: Mapping[str, Any] | None) -> dict[str, Any]:
@@ -306,12 +312,45 @@ class Revision:
                 "previous": side(self.previous), "revised": side(self.revised)}
 
 
+# Two filings often tag one amount at different precision: Apple's long-term
+# debt is 110,087,000,000 in a 10-Q note and 110,100,000,000 ("$110.1 billion")
+# in the 10-K. Companyfacts carries no decimals attribute, so a difference is
+# treated as rounding only when the coarser value equals the finer value
+# rounded to the coarser value's trailing zeros AND they differ by at most
+# ROUNDING_TOLERANCE of the larger magnitude. Larger or unexplained
+# differences stay revisions.
+ROUNDING_TOLERANCE = Decimal("0.005")
+
+
+def _trailing_zeros(value: Decimal) -> int:
+    if value == 0 or value != value.to_integral_value():
+        return 0
+    digits = str(abs(int(value)))
+    return len(digits) - len(digits.rstrip("0"))
+
+
+def rounding_only(first: Decimal, second: Decimal) -> bool:
+    """Whether two filed values differ only by the precision they were tagged at."""
+    if first == second:
+        return True
+    larger = max(abs(first), abs(second))
+    if larger == 0 or abs(first - second) > larger * ROUNDING_TOLERANCE or (first < 0) != (second < 0):
+        return False
+    coarse, fine = (first, second) if _trailing_zeros(first) >= _trailing_zeros(second) else (second, first)
+    zeros = _trailing_zeros(coarse)
+    if zeros == 0 or zeros <= _trailing_zeros(fine):
+        return False
+    step = Decimal(10) ** zeros
+    return (fine / step).quantize(Decimal(1), rounding="ROUND_HALF_UP") * step == coarse
+
+
 def find_revisions(new_rows: Iterable[FactRow], prior_rows: Iterable[FactRow]) -> list[Revision]:
     """Revisions in a later filing's rows.
 
     For each new row, the comparison is with the latest row filed strictly
     earlier (by ``filed``, then accession) for the same taxonomy, concept,
-    unit and period. A differing value is a revision; an equal one is not. A
+    unit and period. A differing value is a revision; an equal one, or one
+    that differs only by tagging precision (rounding_only), is not. A
     period with no earlier row is new, not revised. Several new rows of one
     accession for the same period (duplicate contexts) count once."""
     priors = sorted(prior_rows, key=lambda row: (row.filed, row.accession))
@@ -327,7 +366,7 @@ def find_revisions(new_rows: Iterable[FactRow], prior_rows: Iterable[FactRow]) -
         if not candidates:
             continue
         previous = candidates[-1]
-        if previous.val == row.val:
+        if previous.val == row.val or rounding_only(previous.val, row.val):
             continue
         revisions.setdefault((row.accession, *key), Revision(
             concept=row.concept, unit=row.unit, start_date=row.start_date, end_date=row.end_date,

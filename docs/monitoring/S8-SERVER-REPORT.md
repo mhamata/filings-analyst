@@ -23,7 +23,7 @@ Decision, per the spec's scope limit: the rule kind is **`guidance_disclosure`**
 
 - The facts table has no load timestamp, so the live cursor is `facts.id` (a bigserial assigned at insert). The first run starts at the corpus's current maximum id, so history is never reported as new.
 - The S4.9 rule decides which 8-K rows are the issuer's own restatements. `fa.facts.issuer_restatement_ids` admits them, and only admitted 8-K rows are compared, on both sides. Proxy statements and other forms are excluded.
-- Concepts compared by default are every us-gaap concept that `fa.facts.METRICS` reads (20 metrics). A rule may name its own list (up to 40).
+- Concepts compared by default are every us-gaap concept that a metric (`fa.facts.METRICS`) or a statement line (`fa.statements.LINE_ITEMS`, with fallbacks) reads: 125 concepts, so a revision is one the product would show. A rule may name its own list (up to 40). The first version used the metric concepts only, and the M3 replay showed it missed COHR's recast. COHR's recast corrects `DepreciationAndAmortization`, which is a statement line but not a metric.
 - Values are compared as exact numerics. No percentage is derived. Both filed values and both accessions are given.
 
 ### Live feed format (2 + 1 SEC requests, 2026-10-15 17:32 UTC)
