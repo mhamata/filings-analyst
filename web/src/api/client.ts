@@ -1,6 +1,8 @@
 // One fetch wrapper for the JSON API. Same origin in development (Vite proxies
 // /api to the FastAPI process) and in production (FastAPI serves the build).
 
+import { noteDesktopCacheResponse } from "../features/desktop/offlineState";
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -25,6 +27,8 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: { Accept: "application/json", ...(init?.headers ?? {}) },
   });
+  // The desktop app marks saved copies served while offline (D6.4).
+  noteDesktopCacheResponse(response);
   if (!response.ok) {
     let envelope: ErrorEnvelope = {};
     try {

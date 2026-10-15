@@ -20,6 +20,7 @@ import { focusedWindow, useTerminalStore, type Toast } from "./store";
 import { useMediaQuery } from "./useMediaQuery";
 import { useTerminalKeys } from "./useTerminalKeys";
 import { Workspace } from "./Workspace";
+import { OfflineBanner } from "../features/desktop/OfflineBanner";
 import "./terminal-tokens.css";
 import "./terminal.css";
 
@@ -51,6 +52,7 @@ export default function Terminal() {
 
   return (
     <div className={`term${narrow ? " narrow" : ""}${!narrow && dockVisible ? " dock-on" : ""}${narrow && sheetOpen ? " sheet-on" : ""}`} data-term-density={density}>
+      <OfflineBanner />
       <header className="tm-top">
         <div className="tm-brand">
           <h1 className="sr-only">Filings Analyst terminal</h1>

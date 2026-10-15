@@ -35,6 +35,7 @@ import { isAssistant, useChatStore, type EvidenceTab, type MobilePane } from "./
 import { keyChipLabel, useSettingsStore } from "./state/settings";
 import { useAppStore, type WorkTab } from "./state/store";
 import { useAppearance } from "./theme/useAppearance";
+import { OfflineBanner } from "./features/desktop/OfflineBanner";
 
 const MOBILE_PANES: { pane: MobilePane; label: string }[] = [
   { pane: "nav", label: "Navigator" },
@@ -150,6 +151,7 @@ export default function App() {
 
   return (
     <div className="app app-with-ingest">
+      <OfflineBanner />
       <header className="cmdbar">
         <div className="brand" title="Filings Analyst">
           <h1 className="sr-only">Filings Analyst</h1>
