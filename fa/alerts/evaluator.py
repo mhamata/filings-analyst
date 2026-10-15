@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from typing import Any
 
+import psycopg
 from psycopg.types.json import Jsonb
 
 from fa.alerts import discovery
@@ -39,6 +40,41 @@ BATCH_SIZE = 2000
 MAX_FACT_ROWS_PER_RUN = 500_000
 _REVISION_FORMS = ("10-K", "10-K/A", "10-KT", "10-KT/A", "10-Q", "10-Q/A", "10-QT", "10-QT/A",
                    "20-F", "20-F/A", "40-F", "40-F/A", "8-K", "8-K/A")
+
+
+# A lost database connection (server restart, AdminShutdown, network) ends the
+# run: the poller reconnects and the cursors make the next run exact.
+CONNECTION_ERRORS = (psycopg.OperationalError, psycopg.InterfaceError)
+
+
+def connection_lost(connection) -> bool:
+    """Whether the connection can no longer be used (closed or broken)."""
+    return bool(getattr(connection, "closed", False) or getattr(connection, "broken", False))
+
+
+def _reraise_if_lost(error: BaseException, work) -> None:
+    if isinstance(error, CONNECTION_ERRORS) and connection_lost(work):
+        raise error
+
+
+def record_failed_run(work, failure: dict) -> None:
+    """Record a run that ended on a lost connection, once a connection is back.
+
+    The run's row (started before the loss) keeps ``finished_at`` null and
+    gets the error appended; a failure before any row existed gets its own
+    row. Failed runs therefore never count as finished for the run-age SLO,
+    and /api/status counts them."""
+    entry = Jsonb([{"stage": "connection", "error": failure.get("error"), "message": failure.get("message"),
+                    "failed_at": failure.get("failed_at")}])
+    run_id = failure.get("run_id")
+    updated = None
+    if run_id is not None:
+        updated = work.execute(
+            """update alert_runs set errors = errors || %s where run_id = %s and finished_at is null
+               returning run_id""", (entry, run_id)).fetchone()
+    if updated is None:
+        work.execute("insert into alert_runs (mode, errors) values (%s, %s)", (failure.get("mode", "poll"), entry))
+    work.commit()
 
 
 @dataclass
@@ -355,12 +391,26 @@ def discover(work, client, settings: AlertSettings, *, now: datetime | None = No
 
 def run_once(work, *, settings: AlertSettings, client=None, corpus_connect: Callable[[], Any] | None = None,
              thesis_hook: ThesisHook | None = None, mode: str = "once") -> RunResult:
-    """One alert run: discovery (when a client is given), then evaluation."""
+    """One alert run: discovery (when a client is given), then evaluation.
+
+    A lost work connection is raised (one of CONNECTION_ERRORS) with the
+    run's id attached as ``alert_run_id``; every other error is recorded on
+    the run and the run continues."""
     result = RunResult(run_id=_start_run(work, mode))
+    try:
+        return _run(work, result, settings=settings, client=client, corpus_connect=corpus_connect,
+                    thesis_hook=thesis_hook)
+    except CONNECTION_ERRORS as error:
+        error.alert_run_id = result.run_id
+        raise
+
+
+def _run(work, result: RunResult, *, settings: AlertSettings, client, corpus_connect, thesis_hook) -> RunResult:
     if client is not None:
         try:
             discover(work, client, settings, result=result)
         except Exception as error:
+            _reraise_if_lost(error, work)
             work.rollback()
             result.errors.append({"stage": "discovery", "error": type(error).__name__, "message": str(error)[:300]})
     started = time.perf_counter()
@@ -370,6 +420,7 @@ def run_once(work, *, settings: AlertSettings, client=None, corpus_connect: Call
         result.filings_seen += seen
         result.events_created += created
     except Exception as error:
+        _reraise_if_lost(error, work)
         work.rollback()
         result.errors.append({"stage": "evaluate_discovered", "error": type(error).__name__,
                               "message": str(error)[:300]})
@@ -383,12 +434,18 @@ def run_once(work, *, settings: AlertSettings, client=None, corpus_connect: Call
             if thesis_hook is not None:
                 result.events_created += thesis_hook(work, corpus, result.run_id, checked_at)
         except Exception as error:
+            # A lost corpus connection is a recorded error (a new one opens next
+            # run); a lost work connection ends the run.
+            _reraise_if_lost(error, work)
             work.rollback()
             result.errors.append({"stage": "evaluate_corpus", "error": type(error).__name__,
                                   "message": str(error)[:300]})
         finally:
             if corpus is not None:
-                corpus.close()
+                try:
+                    corpus.close()
+                except Exception:
+                    pass
     _finish_run(work, result, int((time.perf_counter() - started) * 1000))
     log.info("alert run %s: %s", result.run_id, json.dumps(
         {"filings_seen": result.filings_seen, "events_created": result.events_created,

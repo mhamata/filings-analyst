@@ -13,6 +13,7 @@ import signal
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 
 import psycopg
 
@@ -106,6 +107,83 @@ def _thesis_hook(work_url: str):
     return functools.partial(thesis.evaluate_thesis_rules, store=PostgresWorkStore(work_url, pooled=False))
 
 
+log = logging.getLogger("fa.alerts")
+# Backoff after a lost database connection: 5 s doubling to 60 s, reset by a good run.
+BACKOFF_START_SECONDS = 5.0
+BACKOFF_MAX_SECONDS = 60.0
+
+
+def _print_result(result) -> None:
+    print(json.dumps({"run_id": result.run_id, "filings_seen": result.filings_seen,
+                      "events_created": result.events_created, "sec_requests": result.sec_requests,
+                      "errors": result.errors[:5]}), flush=True)
+
+
+def _close(connection) -> None:
+    if connection is None:
+        return
+    try:
+        connection.close()
+    except Exception:
+        pass
+
+
+def poll_loop(settings, *, client, corpus, hook, stop: threading.Event, max_runs: int = 0,
+              connect=None) -> int:
+    """Run until stopped. A lost database connection fails only that run.
+
+    The failure is logged, both connections are closed (the corpus connection
+    is opened per run), the loop backs off and reconnects, and the failed run
+    is recorded in alert_runs once a connection is back. The cursors make the
+    next run create exactly the skipped events. Returns the number of runs."""
+    connect = connect or (lambda: _work_connection(settings.work_database_url))
+    work = None
+    pending: list[dict] = []
+    backoff = BACKOFF_START_SECONDS
+    runs = 0
+    try:
+        while not stop.is_set():
+            started = time.monotonic()
+            run_id = None
+            try:
+                if work is None or evaluator.connection_lost(work):
+                    _close(work)
+                    work = connect()
+                while pending:
+                    evaluator.record_failed_run(work, pending[0])
+                    pending.pop(0)
+                result = evaluator.run_once(work, settings=settings, client=client, corpus_connect=corpus,
+                                            thesis_hook=hook, mode="poll")
+                _print_result(result)
+                backoff = BACKOFF_START_SECONDS
+                delay = max(0.0, settings.poll_seconds - (time.monotonic() - started))
+            except evaluator.CONNECTION_ERRORS as error:
+                run_id = getattr(error, "alert_run_id", None)
+                failure = {"run_id": run_id, "error": type(error).__name__, "message": str(error)[:300],
+                           "failed_at": datetime.now(timezone.utc).isoformat(), "mode": "poll"}
+                if len(pending) < 100:
+                    pending.append(failure)
+                log.warning("alert run %s failed on a lost database connection (%s); retrying in %.0f s",
+                            run_id, type(error).__name__, backoff)
+                _close(work)
+                work = None
+                delay = backoff
+                backoff = min(backoff * 2, BACKOFF_MAX_SECONDS)
+            runs += 1
+            if max_runs and runs >= max_runs:
+                break
+            stop.wait(delay)
+    finally:
+        if pending and work is not None and not evaluator.connection_lost(work):
+            try:
+                for failure in pending:
+                    evaluator.record_failed_run(work, failure)
+            except Exception:
+                log.warning("failed alert runs were logged but not recorded: %s", pending)
+        _close(work)
+    return runs
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -141,21 +219,14 @@ def main(argv: list[str] | None = None) -> int:
     stop = threading.Event()
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: stop.set())
-    runs = 0
-    with _work_connection(settings.work_database_url) as work:
-        while True:
-            started = time.monotonic()
+    mode = "poll" if args.poll else "once"
+    if args.once:
+        with _work_connection(settings.work_database_url) as work:
             result = evaluator.run_once(work, settings=settings, client=client, corpus_connect=corpus,
-                                        thesis_hook=hook, mode="poll" if args.poll else "once")
-            runs += 1
-            print(json.dumps({"run_id": result.run_id, "filings_seen": result.filings_seen,
-                              "events_created": result.events_created, "sec_requests": result.sec_requests,
-                              "errors": result.errors[:5]}), flush=True)
-            if args.once or stop.is_set() or (args.max_runs and runs >= args.max_runs):
-                break
-            stop.wait(max(0.0, settings.poll_seconds - (time.monotonic() - started)))
-            if stop.is_set():
-                break
+                                        thesis_hook=hook, mode=mode)
+            _print_result(result)
+        return 0
+    poll_loop(settings, client=client, corpus=corpus, hook=hook, stop=stop, max_runs=args.max_runs)
     return 0
 
 

@@ -170,7 +170,11 @@ def alert_components(work, now: datetime) -> dict[str, dict[str, Any]]:
     Ages are measured against the database's own clock, which also stamped
     the runs, so clock skew between the API host and the database cannot make
     an age negative (and so unmeasured)."""
-    last, now = work.execute("select max(finished_at), now() from alert_runs").fetchone()
+    last, now, failed = work.execute(
+        """select max(finished_at), now(),
+                  count(*) filter (where finished_at is null and jsonb_array_length(errors) > 0
+                                   and started_at >= now() - interval '24 hours')
+           from alert_runs""").fetchone()
     position = work.execute(
         "select position from alert_cursors where name = 'discovered_seq'").fetchone()
     lag = work.execute(
@@ -181,8 +185,14 @@ def alert_components(work, now: datetime) -> dict[str, dict[str, Any]]:
     created = summarize((e["accepted_at"], e["created_at"]) for e in events)
     shown = summarize((e["created_at"], e["shown_at"]) for e in events if e["shown_at"] is not None)
     oldest = minutes_between(lag[1], now) if lag[1] else 0.0
+    evaluator_component = run_age_component(last, now, EVALUATOR_RUN_AGE_MINUTES, "alert evaluator")
+    if isinstance(evaluator_component["value"], dict):
+        evaluator_component["value"]["failed_runs_24h"] = int(failed or 0)
+    if failed:
+        evaluator_component["detail"] = (f"{int(failed)} run(s) in the last 24 hours ended on a lost database "
+                                         "connection; the next run picks up their work")
     return {
-        "alert_evaluator": run_age_component(last, now, EVALUATOR_RUN_AGE_MINUTES, "alert evaluator"),
+        "alert_evaluator": evaluator_component,
         "alert_cursor_lag": component(
             "ok" if not lag[0] or (oldest or 0) <= EVALUATOR_RUN_AGE_MINUTES else "breached",
             value={"pending_filings": int(lag[0]), "oldest_pending_minutes": round(oldest or 0.0, 2)},

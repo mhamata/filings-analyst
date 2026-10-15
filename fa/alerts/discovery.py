@@ -257,6 +257,12 @@ def record_discovered(connection, filings: Sequence[Discovered], source: str, *,
     return inserted
 
 
+def _reraise_if_lost(error: BaseException, connection) -> None:
+    """A lost ledger connection ends discovery; a bad SEC response does not."""
+    if getattr(connection, "closed", False) or getattr(connection, "broken", False):
+        raise error
+
+
 def poll_current_feed(client: JsonClient, connection, forms: Sequence[str]) -> DiscoveryResult:
     """One feed request per form prefix; records what the feed shows."""
     result = DiscoveryResult(source=SOURCE_FEED)
@@ -265,6 +271,7 @@ def poll_current_feed(client: JsonClient, connection, forms: Sequence[str]) -> D
         try:
             entries = parse_current_feed(client.get(current_feed_url(form), ttl_seconds=0))
         except Exception as error:  # one bad response must not stop the other forms
+            _reraise_if_lost(error, connection)
             result.errors.append({"source": SOURCE_FEED, "form": form, "error": type(error).__name__,
                                   "message": str(error)[:300]})
             continue
@@ -286,6 +293,7 @@ def sweep_submissions(client: JsonClient, connection, ciks: Iterable[int], forms
             payload = client.get_json(submissions_url(cik), ttl_seconds=60)
             filings = parse_submissions(payload, cik, forms, since=since)
         except Exception as error:
+            _reraise_if_lost(error, connection)
             result.errors.append({"source": SOURCE_SUBMISSIONS, "cik": cik, "error": type(error).__name__,
                                   "message": str(error)[:300]})
             continue
