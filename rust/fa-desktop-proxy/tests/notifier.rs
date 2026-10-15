@@ -56,8 +56,8 @@ async fn a_404_inbox_leaves_the_notifier_idle() {
 async fn each_new_alert_is_notified_once_and_reported_shown_on_the_os_channel() {
     let mock = mock_upstream().await;
     *mock.state.inbox.lock().unwrap() = json!({"events": [
-        {"id": "ev-1", "title": "AAPL filed an 8-K", "summary": "Item 2.02", "ticker": "AAPL"},
-        {"id": "ev-2", "title": "MSFT guidance changed"}
+        {"event_id": "ev-1", "rule_id": "r1", "kind": "8k_items", "ticker": "AAPL", "title": "AAPL filed an 8-K", "body": "Item 2.02", "form": "8-K"},
+        {"event_id": "ev-2", "title": "MSFT guidance changed", "body": ""}
     ]});
     let (_dir, cache) = temp_cache(CacheLimits::default());
     let mut notifier = Notifier::new(&mock.origin(), owner_cookies(), Some(cache.clone()));

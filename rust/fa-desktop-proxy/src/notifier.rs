@@ -8,10 +8,12 @@
 //! No owner cookie, or a `404` (the alert routes are phase 8 and may not exist
 //! upstream yet), leaves the notifier idle.
 //!
-//! The inbox shape is read tolerantly until the phase 8 contract is fixed: an array,
-//! or an object with `events`, `items` or `alerts`; each item needs an `id` (string
-//! or number) and may carry `title`/`headline`/`rule_name`, `summary`/`body`/
-//! `detail`/`message` and `ticker`.
+//! The inbox shape is phase 8 D8.4 (docs/monitoring/PHASE-8-SPEC.md):
+//! `{events: [{event_id, ticker, title, body, ...}]}`, with `title` and `body` shown
+//! as plain text. It is read tolerantly: a bare array, `items` or `alerts` instead of
+//! `events`, `id` instead of `event_id` (string or number), and `headline`,
+//! `summary`, `detail` or `message` as fallbacks for the text. A `401` (no owner
+//! upstream) is treated like a missing owner cookie.
 
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -100,6 +102,9 @@ impl Notifier {
         };
         if response.status() == reqwest::StatusCode::NOT_FOUND {
             return PollOutcome::NotAvailable;
+        }
+        if response.status() == reqwest::StatusCode::UNAUTHORIZED {
+            return PollOutcome::NoOwner;
         }
         if !response.status().is_success() {
             return PollOutcome::Failed(format!("inbox answered {}", response.status()));
@@ -190,7 +195,7 @@ pub fn parse_inbox(value: &Value) -> Vec<Alert> {
     items
         .iter()
         .filter_map(|item| {
-            let id = match item.get("id")? {
+            let id = match item.get("event_id").or_else(|| item.get("id"))? {
                 Value::String(id) if !id.is_empty() => id.clone(),
                 Value::Number(id) => id.to_string(),
                 _ => return None,
@@ -202,7 +207,7 @@ pub fn parse_inbox(value: &Value) -> Vec<Alert> {
                     .map(|t| format!("{t} alert"))
                     .unwrap_or_else(|| "Filings Analyst alert".into())
             });
-            let body = text(item, &["summary", "body", "detail", "message"]).unwrap_or_default();
+            let body = text(item, &["body", "summary", "detail", "message"]).unwrap_or_default();
             Some(Alert {
                 id,
                 title,

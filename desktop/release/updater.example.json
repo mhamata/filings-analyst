@@ -1,0 +1,16 @@
+{
+  "bundle": {
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "<contents of the production updater public key (minisign, base64) - gate G7>",
+      "endpoints": [
+        "https://<update feed host - gate G7>/filings-analyst/{{target}}/{{arch}}/{{current_version}}/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

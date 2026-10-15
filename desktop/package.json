@@ -1,0 +1,13 @@
+{
+  "name": "filings-analyst-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Tauri 2 shell for Filings Analyst (docs/desktop/PHASE-6-SPEC.md). Holds the Tauri CLI so the web lockfile stays unchanged.",
+  "scripts": {
+    "tauri": "tauri",
+    "build:app": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "2.12.3"
+  }
+}

@@ -1,0 +1,45 @@
+# The Tauri 2 desktop shell (docs/desktop/PHASE-6-SPEC.md, D6.10). Its own Cargo
+# workspace and lockfile: not a member of rust/, so the rust CI job never needs
+# webview system libraries. The proxy, cache and notifier live in
+# rust/fa-desktop-proxy, which this crate uses by path.
+[package]
+name = "filings-analyst-desktop"
+version = "0.1.0"
+description = "Filings Analyst desktop app"
+edition = "2021"
+rust-version = "1.90"
+license = "UNLICENSED"
+publish = false
+
+[workspace]
+
+[[bin]]
+name = "filings-analyst-desktop"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+fa-desktop-proxy = { path = "../../rust/fa-desktop-proxy" }
+tauri = { version = "2", features = [] }
+tauri-plugin-notification = "2"
+tauri-plugin-updater = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-dialog = "2"
+include_dir = "0.7"
+serde_json = "1"
+tokio = { version = "1", features = ["time"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+debug = 0
+
+# Lean debug builds: the host disk is nearly full.
+[profile.dev]
+debug = 0
+incremental = false
