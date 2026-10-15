@@ -39,6 +39,7 @@ export default function Terminal() {
   const page = useTerminalStore((state) => state.page);
   const narrow = useMediaQuery(NARROW);
   const dockVisible = useDockStore((state) => state.visible);
+  const sheetOpen = useDockStore((state) => state.sheetOpen);
   const commandLine = useRef<HTMLInputElement>(null);
   useTerminalKeys(commandLine, narrow);
 
@@ -49,7 +50,7 @@ export default function Terminal() {
   }, []);
 
   return (
-    <div className={`term${narrow ? " narrow" : ""}`} data-term-density={density}>
+    <div className={`term${narrow ? " narrow" : ""}${!narrow && dockVisible ? " dock-on" : ""}${narrow && sheetOpen ? " sheet-on" : ""}`} data-term-density={density}>
       <header className="tm-top">
         <div className="tm-brand">
           <h1 className="sr-only">Filings Analyst terminal</h1>
