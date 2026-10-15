@@ -103,7 +103,7 @@ CMD ["python", "-m", "uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "
 # private network. Pin the digest before the first build, as the root
 # Dockerfile does for its bases:
 #   docker buildx imagetools inspect rust:1.99.0-slim-bookworm
-FROM rust:1.99.0-slim-bookworm AS gateway-build
+FROM rust:1.99.0-slim-bookworm@sha256:2c3a22f0a5533ea2dd5a16627bc841228151faa2d4de2644ac9987e4a2f1f2fa AS gateway-build
 
 WORKDIR /build
 
