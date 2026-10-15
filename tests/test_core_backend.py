@@ -54,6 +54,7 @@ DISPATCHED = [
     ("facts.derive_q4", facts, "derive_q4"),
     ("valuation.ev_to_ebitda", valuation, "ev_to_ebitda"),
     ("analytics.analyze", analytics, "analyze"),
+    ("analytics.ttm_facts", analytics, "ttm_facts_state"),
 ]
 
 

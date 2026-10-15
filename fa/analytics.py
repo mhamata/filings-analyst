@@ -498,7 +498,45 @@ def _matching_windows(*facts: DerivedFact) -> bool:
 
 def ttm_facts(grid: _Grid) -> tuple[list[DerivedFact], dict[tuple[str, str], DerivedFact]]:
     """Trailing-four-quarter sums for the cash flow and income lines a
-    balance-sheet date is read against; indexed by (key, label)."""
+    balance-sheet date is read against; indexed by (key, label).
+
+    Under ``FA_CORE=rust`` or ``shadow`` the whole call goes to the Rust core
+    once (``ttm_facts_state``); in python mode this is ``_ttm_facts_python``.
+    """
+    if ttm_facts_state is _ttm_effects_python:
+        return _ttm_facts_python(grid)
+    notes_before = len(grid.reconciliation_notes)
+    facts, index, notes, counter, unreconciled = ttm_facts_state(grid)
+    # Rust leaves the grid untouched and reports what Python would change;
+    # after a Python answer (fallback or shadow) these assignments are no-ops.
+    grid.reconciliation_notes[notes_before:] = notes
+    grid.counter = counter
+    for line, label, total, window, year in unreconciled:
+        grid.unreconciled_years[(line, label)] = {
+            "total": total, "window": window, "year": year, "annual": grid.cell(line, year)}
+    return facts, index
+
+
+def _ttm_effects_python(grid: _Grid) -> tuple[list[DerivedFact], dict[tuple[str, str], DerivedFact],
+                                              list[str], int, list[tuple]]:
+    """``_ttm_facts_python(grid)`` with the grid changes it made: the
+    reconciliation notes it appended, the counter afterwards and the
+    ``(line, label, total, window, year)`` unreconciled years it recorded.
+    This is the result shape the Rust ``ttm_facts_state`` returns, so shadow
+    mode compares facts and grid effects together."""
+    notes_before = len(grid.reconciliation_notes)
+    years_before = len(grid.unreconciled_years)
+    facts, index = _ttm_facts_python(grid)
+    unreconciled = [(line, label, entry["total"], entry["window"], entry["year"])
+                    for (line, label), entry in list(grid.unreconciled_years.items())[years_before:]]
+    return facts, index, grid.reconciliation_notes[notes_before:], grid.counter, unreconciled
+
+
+ttm_facts_state = dispatch("analytics.ttm_facts", "ttm_facts_state")(_ttm_effects_python)
+
+
+def _ttm_facts_python(grid: _Grid) -> tuple[list[DerivedFact], dict[tuple[str, str], DerivedFact]]:
+    """The Python ``ttm_facts``."""
     out: list[DerivedFact] = []
     index: dict[tuple[str, str], DerivedFact] = {}
     for label in grid.quarters:
