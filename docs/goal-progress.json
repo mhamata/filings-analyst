@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-10-15T03:28:00Z",
+  "updatedAt": "2026-10-15T03:57:44Z",
   "fragmentPath": "/Users/zazu/.codex/visualizations/2026/09/08/01a07e74-aece-7181-8498-d17b981d6944/filings-analyst-progress.html",
   "introduction": "Created September 8, 2026 at the user's request. This is the remaining-work checklist for the active build goal, grounded in [BUILD-MANDATE.md](BUILD-MANDATE.md), [PRODUCT-GOAL.md](PRODUCT-GOAL.md), and the [dated implementation handoff](HANDOFF-full-workspace.md). It does not replace [current implementation decisions](DECISIONS-v1.2.md).",
   "outcome": "**Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.",
@@ -414,6 +414,10 @@
         {
           "at": "2026-09-08T08:47:15Z",
           "text": "Ford’s locally indexed June original is now explicitly distinguished from March normalized statements across viewing and retained research. Gold.com’s three-source dependency and wider 8-quarter/3-annual slots are frozen; the bounded source preparation passes 279 independent checks. HPE recovery remains unexecuted pending the exact requested approval. No missing historical or proxy originals were silently filled."
+        },
+        {
+          "at": "2026-10-15T03:57:44Z",
+          "text": "Found during the phase-1 corpus shadow run (Session 1): six local-corpus companies (APA, DTE, SYF, TFC, VMRK, XEL) produce no derived facts at all. Some have empty income periods, and APA's periods carry an old label format the analysis cannot parse. Python and Rust agree, so this is a coverage/statement-building gap, not a parity defect. Open; not yet diagnosed per company."
         }
       ]
     },
@@ -456,6 +460,11 @@
         {
           "id": "rust-core-parity",
           "label": "Rust fa-core matches every golden case natively, in WASM and in shadow mode over the 501-company corpus",
+          "complete": true
+        },
+        {
+          "id": "rust-core-speed",
+          "label": "Rust core faster than Python end to end (typed data model and boundary)",
           "complete": false
         }
       ],
@@ -527,6 +536,14 @@
         {
           "label": "Golden capture: groups, inputs and limits",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/GOLDEN-CAPTURE.md"
+        },
+        {
+          "label": "Rust core golden parity report",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/GOLDEN-PARITY-REPORT.md"
+        },
+        {
+          "label": "Calculation speed over the 501-company corpus",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/CALC-BENCHMARK-2026-10-15.md"
         }
       ],
       "activity": [
@@ -569,6 +586,10 @@
         {
           "at": "2026-10-15T02:28:52Z",
           "text": "Build phase 0 (Session 1, branch build/session-1, commits 884ecea, b4fb262, 47e7415): every deterministic Python calculation now has committed golden outputs, 3,465 cases in 52 groups. They cover the fiscal calendar, labels, the recomputation language, fiscal identity, earnings attribution, trailing windows (the repaired 61a0e39 behaviour), Q4 derivation in float and Decimal lanes, EV/EBITDA (extracted into fa/valuation.py without behaviour change), statement tables and analytics for the Apple fixture, demo books and 20 benchmark issuers from the local corpus copy. tests/test_calc_golden.py fails on any difference without a database; bytes are identical under Python 3.12 and 3.14. Verified locally, not deployed. This guards regressions; it does not establish that the captured values are correct, and earnings surprise has no implementation to capture."
+        },
+        {
+          "at": "2026-10-15T03:57:44Z",
+          "text": "Build phase 1 (Session 1, commits 949db30, 1c25d7e, 9d0c952, a9aaea9, 65b1121): the Rust calculation core rust/fa-core reproduces the fiscal calendar, labels, recomputation language, trailing windows, canonical selection, Q4 derivation, EV/EBITDA, DSO family, all statement analytics, review facts and the change bridge. All golden groups pass bit for bit natively, under wasm32-wasip1 and on Linux CI; the one allowed tolerance (cagr, 1 ulp) was never used. FA_CORE=python|rust|shadow switches 17 functions; the unit suite passes identically in all three modes (5,843 passed), and shadow mode over all 501 local-corpus companies compared 1,833,292 calls with 0 mismatches, 0 Rust failures and 0 fallbacks; CI now runs a shadow-mode suite on Python 3.12.10 on every push. Limits: this proves agreement with Python, not that the Python values are correct; earnings surprise has no implementation and is not ported (PENDING-APPROVALS Q1); statement building stays in Python until phase 5. Speed is not yet a benefit: native Rust TTM is 3.1x faster than Python, but native analyze is 1.18x slower and the binding is 2-3x slower (allocation-heavy dynamic value model), so FA_CORE=rust is not recommended; shadow is the useful mode. Verified locally and in CI; not deployed."
         }
       ]
     },

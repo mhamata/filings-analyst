@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-10-15T03:28:00Z · **2 of 15 checklist items complete** · 30 verified milestones recorded.
+**Snapshot:** 2026-10-15T03:57:44Z · **2 of 15 checklist items complete** · 31 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -74,7 +74,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 3. [ ] **Complete and measure company, source and historical coverage.** Status: In progress. Build a company-by-period-by-source matrix, map real client tasks to required sources, and resolve prioritized gaps in filings, statements, operating disclosures, earnings publications and supported economic releases. Refresh ingestion previews before any approved execution. Completion evidence: representative supported histories, including eight observed quarters and three annual periods where applicable for the benchmark; source opening and retrieval work across the declared scope. Publish supported, unsupported, unavailable, stale, conflicting and unassessed coverage. Latest-report counts alone do not satisfy historical coverage.
 
-   **Latest update — 2026-09-08T08:47:15Z:** Ford’s locally indexed June original is now explicitly distinguished from March normalized statements across viewing and retained research. Gold.com’s three-source dependency and wider 8-quarter/3-annual slots are frozen; the bounded source preparation passes 279 independent checks. HPE recovery remains unexecuted pending the exact requested approval. No missing historical or proxy originals were silently filled.
+   **Latest update — 2026-10-15T03:57:44Z:** Found during the phase-1 corpus shadow run (Session 1): six local-corpus companies (APA, DTE, SYF, TFC, VMRK, XEL) produce no derived facts at all. Some have empty income periods, and APA's periods carry an old label format the analysis cannot parse. Python and Rust agree, so this is a coverage/statement-building gap, not a parity defect. Open; not yet diagnosed per company.
 
    **Next action:** Preserve the verified Ford/Gold.com source foundations, XOM ownership/history restrictions and nine missing proxy originals. Continue the full Gold.com task preparation. Execute HPE only if the pending exact cap is approved, regenerating subsequent plans.
 
@@ -102,7 +102,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 4. [ ] **Pass the critical financial and evidence correctness requirements.** Status: In progress. Preserve company identity, units, currencies, scale, fiscal calendars, reporting periods, revisions, metric definitions and calculation dependencies across viewing, questions, comparison, saving, refreshing and export. Completion evidence: every mandatory identity, period, unit, source-location and arithmetic case passes; important calculations can be reproduced from retained observations. Any known material defect prevents acceptance of the affected capability.
 
-   **Latest update — 2026-10-15T02:28:52Z:** Build phase 0 (Session 1, branch build/session-1, commits 884ecea, b4fb262, 47e7415): every deterministic Python calculation now has committed golden outputs, 3,465 cases in 52 groups. They cover the fiscal calendar, labels, the recomputation language, fiscal identity, earnings attribution, trailing windows (the repaired 61a0e39 behaviour), Q4 derivation in float and Decimal lanes, EV/EBITDA (extracted into fa/valuation.py without behaviour change), statement tables and analytics for the Apple fixture, demo books and 20 benchmark issuers from the local corpus copy. tests/test_calc_golden.py fails on any difference without a database; bytes are identical under Python 3.12 and 3.14. Verified locally, not deployed. This guards regressions; it does not establish that the captured values are correct, and earnings surprise has no implementation to capture.
+   **Latest update — 2026-10-15T03:57:44Z:** Build phase 1 (Session 1, commits 949db30, 1c25d7e, 9d0c952, a9aaea9, 65b1121): the Rust calculation core rust/fa-core reproduces the fiscal calendar, labels, recomputation language, trailing windows, canonical selection, Q4 derivation, EV/EBITDA, DSO family, all statement analytics, review facts and the change bridge. All golden groups pass bit for bit natively, under wasm32-wasip1 and on Linux CI; the one allowed tolerance (cagr, 1 ulp) was never used. FA_CORE=python|rust|shadow switches 17 functions; the unit suite passes identically in all three modes (5,843 passed), and shadow mode over all 501 local-corpus companies compared 1,833,292 calls with 0 mismatches, 0 Rust failures and 0 fallbacks; CI now runs a shadow-mode suite on Python 3.12.10 on every push. Limits: this proves agreement with Python, not that the Python values are correct; earnings surprise has no implementation and is not ported (PENDING-APPROVALS Q1); statement building stays in Python until phase 5. Speed is not yet a benefit: native Rust TTM is 3.1x faster than Python, but native analyze is 1.18x slower and the binding is 2-3x slower (allocation-heavy dynamic value model), so FA_CORE=rust is not recommended; shadow is the useful mode. Verified locally and in CI; not deployed.
 
    **Next action:** Repair analytical trailing-year starts and chronological input order, including quarterly ROE and the legacy embedded-source consumer boundary, while preserving exact amounts and originals. Then execute the complete Gold.com institutional investigation and continue reusable research outputs; do not reopen settled peer-display checks without new evidence.
 
@@ -113,7 +113,8 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - [x] Ford/Gold.com earnings attribution, source inspection and versioned-source exports verified locally
    - [x] Ford/Gold.com peer attribution exclusions and versioned comparison retention verified locally
    - [x] Python calculation golden outputs committed and enforced by a regression test
-   - [ ] Rust fa-core matches every golden case natively, in WASM and in shadow mode over the 501-company corpus
+   - [x] Rust fa-core matches every golden case natively, in WASM and in shadow mode over the 501-company corpus
+   - [ ] Rust core faster than Python end to end (typed data model and boundary)
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
    - Evidence: [HPE section-selection defect and repair evidence](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/HPE-PARSER-DEFECT-2026-09-08.md>)
@@ -132,6 +133,8 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Eight final actual-source peer save/export journeys](</tmp/goal-stage39-peer-product/final-verification.json>)
    - Evidence: [Final 2,194 interface and 169 browser regression](</tmp/goal-stage39-regression/PEER-PERCENTAGE-REPORT.md>)
    - Evidence: [Golden capture: groups, inputs and limits](</Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/GOLDEN-CAPTURE.md>)
+   - Evidence: [Rust core golden parity report](</Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/GOLDEN-PARITY-REPORT.md>)
+   - Evidence: [Calculation speed over the 501-company corpus](</Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/CALC-BENCHMARK-2026-10-15.md>)
 
 5. [ ] **Finish and connect the entire agreed prototype.** Status: Partial foundation. Verify company discovery and overview, statements, operating metrics, charts, filings and reading, search, comparisons, both calendars, notes, monitoring and reports as complete research journeys. Preserve company, document, period, question, evidence and unfinished work between views. Completion evidence: a reconciled prototype inventory with no silently omitted capability, supported live desktop and mobile journeys, and useful recovery when one source fails.
 
