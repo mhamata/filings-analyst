@@ -26,7 +26,7 @@ function TeamSpacesSection() {
   const [open, setOpen] = useState(false);
   return <details className="investigation-transfer" onToggle={(event) => setOpen(event.currentTarget.open)}>
     <summary>Team spaces</summary>
-    {open && <TeamSpaces heading="h4" />}
+    {open && <TeamSpaces heading="h3" />}
   </details>;
 }
 

@@ -29,7 +29,11 @@ const asRecord = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 
 /** A read-only structured view of the exact body; the exact text is always one click away. */
-export function ItemContent({ item }: { item: SpaceItemWithBody }) {
+type Inner = "h3" | "h4" | "h5";
+const inner = (heading: Heading): Inner => (heading === "h2" ? "h3" : heading === "h3" ? "h4" : "h5");
+
+export function ItemContent({ item, heading = "h5" }: { item: SpaceItemWithBody; heading?: Inner }) {
+  const T = heading;
   if (item.body === null) return <p className="ts-notice">This item was retracted. Its content is hidden from every member.</p>;
   let parsed: unknown = null;
   try { parsed = JSON.parse(item.body); } catch { parsed = null; }
@@ -39,7 +43,7 @@ export function ItemContent({ item }: { item: SpaceItemWithBody }) {
   if (item.kind === "investigation_version" && content) {
     const attachments = Array.isArray(content.attachments) ? content.attachments.length : 0;
     structured = <article className="ts-content" aria-label="Investigation version">
-      <h5>{typeof content.title === "string" && content.title ? content.title : "Untitled investigation"}</h5>
+      <T>{typeof content.title === "string" && content.title ? content.title : "Untitled investigation"}</T>
       <dl className="ts-kv">
         <dt>Company</dt><dd>{String(value?.ticker ?? item.subject ?? "—")}</dd>
         <dt>Saved update</dt><dd>{String(value?.generation ?? "—")} · {dateText(typeof value?.createdAt === "string" ? value.createdAt : item.source_created_at)}</dd>
@@ -68,9 +72,9 @@ function describeEvent(event: SpaceEvent): string {
   return `${actor} ${EVENT_LABELS[event.kind] ?? event.kind}${extra}${sha}`;
 }
 
-function TrailList({ trail, onMore, busy }: { trail: Trail; onMore: () => void; busy: boolean }) {
+function TrailList({ trail, onMore, busy, heading: T }: { trail: Trail; onMore: () => void; busy: boolean; heading: Inner }) {
   return <section className="ts-trail" aria-label="Review trail">
-    <h5>Review trail</h5>
+    <T>Review trail</T>
     <ol>{trail.events.map((event) => <li key={event.event_id}>
       <span className="ts-meta">#{event.seq} · {dateText(event.at)}</span> {describeEvent(event)}
       {event.text && <blockquote className="ts-pre">{event.text}</blockquote>}
@@ -126,6 +130,7 @@ export function ItemView({ space, itemId, heading, handle, onClose }: { space: S
   const [notice, setNotice] = useState<string | null>(null);
   const [stale, setStale] = useState<SpaceEvent[] | null>(null);
   const H = heading;
+  const I = inner(heading);
   const lost = isSpaceGone(item.error) || isSpaceGone(trail.error);
   // A 404 on a read means the membership ended; the space view drops it.
   useEffect(() => { if (lost) handle(item.error ?? trail.error, ""); }, [lost]);
@@ -209,11 +214,11 @@ export function ItemView({ space, itemId, heading, handle, onClose }: { space: S
       {data.superseded_by && <><dt>Newer version</dt><dd>A newer version of this item has been shared in this space.</dd></>}
     </dl>
     {data.review.approved_version_is_older && <p className="ts-notice" role="note">An earlier version was approved; this latest shared version has not been approved.</p>}
-    <ItemContent item={data} />
-    {trail.data && <TrailList trail={trail.data} busy={busy} onMore={() => void more()} />}
+    <ItemContent item={data} heading={I} />
+    {trail.data && <TrailList heading={I} trail={trail.data} busy={busy} onMore={() => void more()} />}
     {trail.isError && <p role="alert" className="ts-error">{spaceErrorText(trail.error, "The trail could not be read.")}</p>}
     {stale && stale.length > 0 && <section className="ts-notice" aria-label="Entries you had not seen">
-      <h5>Entries you had not seen</h5>
+      <I>Entries you had not seen</I>
       <ul>{stale.map((event) => <li key={event.event_id}>#{event.seq} {describeEvent(event)}{event.text ? `: ${event.text}` : ""}</li>)}</ul>
     </section>}
     {canRequest && <form className="ts-form" aria-label="Request review" onSubmit={(event) => {

@@ -109,10 +109,12 @@ export function dropSpace(client: QueryClient, spaceId: string): void {
   client.removeQueries({ predicate: (query) => query.queryKey[0] === "spaces" && query.queryKey[1] === spaceId });
 }
 
-/** Refresh one space: its detail, items, invites, rules and open trails. */
+/** Refresh one space: its detail, items, invites, rules and open trails, and
+ *  the account's shareable records (a new version may have been saved). */
 export async function refreshSpace(client: QueryClient, spaceId: string): Promise<void> {
   await Promise.all([
     client.invalidateQueries({ queryKey: spaceKeys.list }),
+    client.invalidateQueries({ queryKey: spaceKeys.shareable }),
     client.invalidateQueries({ predicate: (query) => query.queryKey[0] === "spaces" && query.queryKey[1] === spaceId }),
   ]);
 }

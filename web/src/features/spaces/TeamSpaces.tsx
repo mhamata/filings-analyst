@@ -3,7 +3,7 @@
 // TEAM window. A space needs a linked research account; names are entered by
 // members and are not verified, so every name is shown with its short id.
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { createSpace, joinSpace, spaceErrorText } from "../../api/spaces";
 import { useOwnerStatus } from "../alerts/server";
@@ -76,7 +76,17 @@ export function TeamSpaces({ heading = "h3" }: { heading?: Heading }) {
   const list = useSpaceList(ready);
   const [selected, setSelected] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const selectedName = useRef<string | null>(null);
   const H = heading;
+  // A refreshed list without the open space means the membership ended (or
+  // the space was deleted): close it and say so.
+  useEffect(() => {
+    if (!selected || !list.data) return;
+    const found = list.data.spaces.find((space) => space.space_id === selected);
+    if (found) { selectedName.current = found.name; return; }
+    setSelected(null);
+    setNotice(`You no longer have access to ${selectedName.current ?? "that space"}, or it was deleted. It was removed from your list.`);
+  }, [list.data, selected]);
 
   if (owner.isLoading) return <section className="team-spaces" aria-label="Team spaces"><H>Team spaces</H><p>Checking the research account…</p></section>;
   if (!owner.data?.enabled) {
