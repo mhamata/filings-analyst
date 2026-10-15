@@ -284,7 +284,10 @@ export function openWindow(page: PageLayout, fn: FnCode, options: OpenOptions, p
       wins.find((win) => win.fn === fn && !def.global && !pin && !options.link);
   }
   if (existing) {
-    const retarget = def.single && options.link ? { link: options.link, pin: null } : {};
+    // An explicit link re-targets a single-instance window (CF); an explicit
+    // pin as well, so a citation can show its own issuer without moving the group.
+    const retarget = def.single && (options.link || options.pin)
+      ? { link: options.link ?? existing.link, pin: options.pin ?? null } : {};
     const updated: TermWindow = { ...existing, ...retarget, st: { ...existing.st, ...(options.st ?? {}) }, max: false };
     const next = wins.map((win) => (win.uid === existing.uid ? updated : win));
     return { ok: true, page: focusWindow({ wins: next, focus: page.focus }, existing.uid), uid: existing.uid, reused: true, split: false, uidN };

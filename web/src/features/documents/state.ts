@@ -58,9 +58,25 @@ export const useDocumentFindStore = create<{
   })) })),
 }));
 
+/** Shows the reader after the target is set. The classic workspace selects its
+ *  document tab; another shell (the terminal at /terminal) registers its own. */
+export type DocumentOpener = (target: DocumentTarget) => void;
+let documentOpener: DocumentOpener | null = null;
+
+/** Register the shell's reader opener; returns the previous one (null = classic). */
+export function setDocumentOpener(opener: DocumentOpener | null): DocumentOpener | null {
+  const previous = documentOpener;
+  documentOpener = opener;
+  return previous;
+}
+
 /** Opening an exact source never substitutes a newer filing. */
 export function openDocument(target: DocumentTarget): void {
   useDocumentStore.getState().setTarget(target);
+  if (documentOpener) {
+    documentOpener(target);
+    return;
+  }
   useAppStore.getState().setWorkTab("document");
   useChatStore.getState().setMobile("work");
 }

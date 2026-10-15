@@ -1,12 +1,13 @@
 // The schedule and company-research actions share the existing watchlist and
 // question pipeline. No event text is inserted into the evidence collection.
 import { useEffect } from "react";
+import { useStore } from "zustand";
 import { useChatStore } from "../../state/chat";
 import { useAppStore } from "../../state/store";
-import { addDays, dateLabel, inWeek, mondayOf, type CalendarOut, type EarningsEvent, type EconomicEvent } from "./models";
+import { addDays, dateLabel, inWeek, mondayOf, type CalendarKind, type CalendarOut, type EarningsEvent, type EconomicEvent } from "./models";
 import { useSavedEvents } from "./savedEvents";
 import { useCalendar } from "./useCalendar";
-import { useCalendarView } from "./viewState";
+import { useCalendarViewStore } from "./viewState";
 import { CalendarDownload } from "./CalendarDownload";
 import { EconomicReleaseHistory } from "../economic-releases/EconomicReleaseHistory";
 import { ReportedEarningsHistory } from "../reported-earnings/ReportedEarningsHistory";
@@ -88,14 +89,14 @@ function SourceLink({ url, label = "Source announcement ↗" }: { url: string | 
   return <a href={url} target="_blank" rel="noopener noreferrer">{label}</a>;
 }
 
-function EarningsCard({ event, synthetic, data }: { event: EarningsEvent; synthetic: boolean; data: CalendarOut }) {
+function EarningsCard({ event, synthetic, data, onSelectCompany = selectCompany }: { event: EarningsEvent; synthetic: boolean; data: CalendarOut; onSelectCompany?: (ticker: string) => void }) {
   const streaming = useChatStore((state) => state.streaming);
   return (
     <article className="calendar-event" aria-label={`${event.ticker} earnings on ${dateLabel(event.date)}`}>
       <div className="calendar-when"><time dateTime={event.date}>{dateLabel(event.date)}</time>{event.date_end && <span>through {dateLabel(event.date_end)}</span>}<span>{event.time}</span><span>Eastern Time</span></div>
       <div className="calendar-event-body">
         <div className="calendar-event-heading">
-          <button type="button" className="chip mono" aria-label={`Open ${event.ticker} company`} onClick={() => selectCompany(event.ticker)}>{event.ticker}</button>
+          <button type="button" className="chip mono" aria-label={`Open ${event.ticker} company`} onClick={() => onSelectCompany(event.ticker)}>{event.ticker}</button>
           <h3>{event.company}</h3><span className="badge">{event.fiscal_period}</span>
           <span className={`calendar-badge ${event.status}`}>{synthetic ? "Demo · " : ""}{event.status}</span>
         </div>
@@ -127,6 +128,7 @@ function EarningsCard({ event, synthetic, data }: { event: EarningsEvent; synthe
 }
 
 function EconomicCard({ event, synthetic, data }: { event: EconomicEvent; synthetic: boolean; data: CalendarOut }) {
+  const viewStore = useCalendarViewStore();
   const watchlist = useAppStore((state) => state.watchlist);
   const streaming = useChatStore((state) => state.streaming);
   const related = event.exposed_tickers.filter((ticker) => watchlist.includes(ticker));
@@ -147,7 +149,7 @@ function EconomicCard({ event, synthetic, data }: { event: EconomicEvent; synthe
         {event.source_name && <p className="calendar-context">{event.source_name}{event.retrieved_at ? ` · Checked ${checkedAt(event.retrieved_at)}` : ""}</p>}
         <div className="calendar-actions"><SaveEvent id={event.id} /><CalendarDownload event={event} kind="economic" synthetic={synthetic} />{publishedFamily && <button type="button" onClick={() => {
           useEconomicReleaseState.setState({ family: publishedFamily });
-          useCalendarView.setState({ economicView: "published" });
+          viewStore.setState({ economicView: "published" });
         }}>Inspect earlier published readings</button>}<SourceLink url={event.source_url} label="Agency schedule ↗" /></div>
         <CalendarResearchAction source={{ kind: "schedule", eventKind: "economic", event, data }} />
       </div>
@@ -164,19 +166,20 @@ function checkedAt(value: string): string {
 
 const onDate = (event: ScheduleItem, date: string) => date >= event.date && date <= (event.date_end ?? event.date);
 
-function CalendarSchedule({ data, companyPage }: { data: CalendarOut; companyPage: CalendarCompanyPage }) {
+function CalendarSchedule({ data, companyPage, kind, onSelectCompany }: { data: CalendarOut; companyPage: CalendarCompanyPage; kind: CalendarKind; onSelectCompany?: (ticker: string) => void }) {
   const savedIds = useSavedEvents((state) => state.ids);
   // Shared view state survives research actions that open the Ask tab.
-  const { kind, highOnly, savedOnly, period, companySelectionIdentity } = useCalendarView();
-  const view = useCalendarView();
+  const store = useCalendarViewStore();
+  const view = useStore(store);
+  const { highOnly, savedOnly, period, companySelectionIdentity } = view;
   // A membership or mode change can render before the query's reconciliation
   // effect. Old week/focus state must not jump within the newly selected data.
   const aligned = companyPage.runtimeKey === "pending" || companySelectionIdentity === companyPage.identity;
   const selectedWeek = aligned ? view.selectedWeek : null;
   const focusEventId = aligned ? view.focusEventId : null;
-  const setHighOnly = (value: boolean) => useCalendarView.setState({ highOnly: value });
-  const setSavedOnly = (value: boolean) => useCalendarView.setState({ savedOnly: value });
-  const setSelectedWeek = (value: string | null) => useCalendarView.setState({ selectedWeek: value });
+  const setHighOnly = (value: boolean) => store.setState({ highOnly: value });
+  const setSavedOnly = (value: boolean) => store.setState({ savedOnly: value });
+  const setSelectedWeek = (value: string | null) => store.setState({ selectedWeek: value });
 
   const earnings = data.earnings.filter((event) =>
     companyPage.symbols.includes(event.ticker) &&
@@ -196,8 +199,8 @@ function CalendarSchedule({ data, companyPage }: { data: CalendarOut; companyPag
   useEffect(() => {
     if (!focusEventId || !document.getElementById(`calendar-${focusEventId}`)) return;
     jumpToEvent(focusEventId);
-    useCalendarView.setState({ focusEventId: null });
-  }, [focusEventId, data, kind, week]);
+    store.setState({ focusEventId: null });
+  }, [store, focusEventId, data, kind, week]);
 
   return (
     <>
@@ -227,7 +230,7 @@ function CalendarSchedule({ data, companyPage }: { data: CalendarOut; companyPag
       {!weeklyCount && <div className="calendar-empty" role="status"><strong>{!schedule.length ? "No events match these filters." : "No events scheduled for this week."}</strong><p>{!schedule.length ? "Try all companies, change the filters, or save an event first." : "Choose another week or jump to the next scheduled week."}</p></div>}
       {/* Live reported results use the independent indexed-exhibit history below; synthetic demo events retain this week view. */}
       <div className="calendar-event-list">
-        {kind === "earnings" ? weeklyEarnings.map((event) => <div id={`calendar-${event.id}`} tabIndex={-1} key={event.id}><EarningsCard event={event} synthetic={data.is_synthetic} data={data} /></div>) : weeklyEconomic.map((event) => <div id={`calendar-${event.id}`} tabIndex={-1} key={event.id}><EconomicCard event={event} synthetic={data.is_synthetic} data={data} /></div>)}
+        {kind === "earnings" ? weeklyEarnings.map((event) => <div id={`calendar-${event.id}`} tabIndex={-1} key={event.id}><EarningsCard event={event} synthetic={data.is_synthetic} data={data} onSelectCompany={onSelectCompany} /></div>) : weeklyEconomic.map((event) => <div id={`calendar-${event.id}`} tabIndex={-1} key={event.id}><EconomicCard event={event} synthetic={data.is_synthetic} data={data} /></div>)}
       </div>
       {/* Preparation controls only save personal research; allowance applies to explicit filing questions. */}
       <p className="calendar-footnote">Times are in Eastern Time (America/New_York). Saved events stay in this browser; email and push reminders are not connected. Questions sent to the filing assistant use your question allowance. Saving a preparation does not send a question.</p>
@@ -235,8 +238,13 @@ function CalendarSchedule({ data, companyPage }: { data: CalendarOut; companyPag
   );
 }
 
-export function CalendarTab() {
-  const { kind, economicView, scope, period } = useCalendarView();
+/** `fixedKind` hosts one calendar (terminal CAL or ECO window): no kind switch
+ *  or page header. `onSelectCompany` replaces opening the classic company pane. */
+export function CalendarTab({ fixedKind, onSelectCompany }: { fixedKind?: CalendarKind; onSelectCompany?: (ticker: string) => void } = {}) {
+  const store = useCalendarViewStore();
+  const view = useStore(store);
+  const { economicView, scope, period } = view;
+  const kind = fixedKind ?? view.kind;
   const query = useCalendar();
   const companyPage = useCalendarCompanyPage(query.runtimeKey);
   const data = query.data;
@@ -245,27 +253,27 @@ export function CalendarTab() {
   const showReportedHistory = kind === "earnings" && period === "reported" &&
     (query.isError || !(query.runtimeSynthetic ?? data?.is_synthetic));
   return (
-    <section className="view calendar-view" aria-label="Calendar workspace">
-      <header className="calendar-header"><div><span className="calendar-eyebrow">RESEARCH SCHEDULE</span><h1>Calendar</h1><p>Earnings and economic releases, with your watchlist in view.</p></div><span className="badge">Eastern Time</span></header>
-      <div className="calendar-toolbar"><div className="seg" role="group" aria-label="Calendar type">
-        <button type="button" aria-pressed={kind === "earnings"} onClick={() => useCalendarView.setState({ kind: "earnings", selectedWeek: null })}>Earnings</button>
-        <button type="button" aria-pressed={kind === "economic"} onClick={() => useCalendarView.setState({ kind: "economic", selectedWeek: null })}>Economic</button>
-      </div>{kind === "economic" && <div className="seg" role="group" aria-label="Economic view">
-        <button type="button" aria-pressed={economicView === "schedule"} onClick={() => useCalendarView.setState({ economicView: "schedule" })}>Schedule</button>
-        <button type="button" aria-pressed={economicView === "published"} onClick={() => useCalendarView.setState({ economicView: "published" })}>Published readings</button>
-      </div>}</div>
+    <section className={`view calendar-view${fixedKind ? " calendar-hosted" : ""}`} aria-label={fixedKind ? `${fixedKind === "earnings" ? "Earnings" : "Economic"} calendar` : "Calendar workspace"}>
+      {!fixedKind && <header className="calendar-header"><div><span className="calendar-eyebrow">RESEARCH SCHEDULE</span><h1>Calendar</h1><p>Earnings and economic releases, with your watchlist in view.</p></div><span className="badge">Eastern Time</span></header>}
+      <div className="calendar-toolbar">{!fixedKind && <div className="seg" role="group" aria-label="Calendar type">
+        <button type="button" aria-pressed={kind === "earnings"} onClick={() => store.setState({ kind: "earnings", selectedWeek: null })}>Earnings</button>
+        <button type="button" aria-pressed={kind === "economic"} onClick={() => store.setState({ kind: "economic", selectedWeek: null })}>Economic</button>
+      </div>}{kind === "economic" && <div className="seg" role="group" aria-label="Economic view">
+        <button type="button" aria-pressed={economicView === "schedule"} onClick={() => store.setState({ economicView: "schedule" })}>Schedule</button>
+        <button type="button" aria-pressed={economicView === "published"} onClick={() => store.setState({ economicView: "published" })}>Published readings</button>
+      </div>}{fixedKind && <span className="badge">Eastern Time</span>}</div>
       {kind === "earnings" && <div className="calendar-toolbar">
         <div className="seg" role="group" aria-label="Calendar companies">
-          <button type="button" aria-pressed={scope === "watchlist"} onClick={() => useCalendarView.setState({ scope: "watchlist", selectedWeek: null })}>Watchlist</button>
-          <button type="button" aria-pressed={scope === "all"} onClick={() => useCalendarView.setState({ scope: "all", selectedWeek: null })}>{data?.is_synthetic ? "All demo companies" : "Tracked companies"}</button>
+          <button type="button" aria-pressed={scope === "watchlist"} onClick={() => store.setState({ scope: "watchlist", selectedWeek: null })}>Watchlist</button>
+          <button type="button" aria-pressed={scope === "all"} onClick={() => store.setState({ scope: "all", selectedWeek: null })}>{data?.is_synthetic ? "All demo companies" : "Tracked companies"}</button>
         </div>
-        <label>Period <select aria-label="Earnings period" value={period} onChange={(event) => useCalendarView.setState({ period: event.target.value as typeof period, selectedWeek: null })}><option value="upcoming">Upcoming</option><option value="reported">Reported</option></select></label>
+        <label>Period <select aria-label="Earnings period" value={period} onChange={(event) => store.setState({ period: event.target.value as typeof period, selectedWeek: null })}><option value="upcoming">Upcoming</option><option value="reported">Reported</option></select></label>
       </div>}
       {kind === "earnings" && <CalendarCompanyPager page={companyPage} />}
       {showReportedHistory ? <><ReportedEarningsHistory tickers={companyPage.symbols} /><p className="calendar-footnote">History covers the selected companies. Research actions use the normal question allowance.</p></> : kind === "economic" && economicView === "published" ? <EconomicReleaseHistory /> : query.isLoading ? <p className="calendar-empty" role="status">Loading the calendar…</p> : query.isError ? <div className="calendar-empty" role="alert"><h2>Calendar unavailable</h2><p>{query.error instanceof Error ? query.error.message : "The calendar could not be loaded."}</p><button type="button" onClick={() => void query.refetch()}>Retry calendar</button></div> : !data ? <p className="calendar-empty" role="status">Waiting for the workspace data mode.</p> : <>
         {/* Source policy and per-feed details now share one compact disclosure. */}
         <CalendarSourceStatus data={data} />
-        {data.availability === "unavailable" ? <div className="calendar-empty" role="status"><h2>Live calendar sources are unavailable</h2><p>Release dates could not be loaded from the connected sources. Retry to check their availability.</p><button onClick={() => void query.refetch()}>Retry sources</button></div> : <CalendarSchedule key={`${data.source}-${data.is_synthetic}`} data={data} companyPage={companyPage} />}
+        {data.availability === "unavailable" ? <div className="calendar-empty" role="status"><h2>Live calendar sources are unavailable</h2><p>Release dates could not be loaded from the connected sources. Retry to check their availability.</p><button onClick={() => void query.refetch()}>Retry sources</button></div> : <CalendarSchedule key={`${data.source}-${data.is_synthetic}`} data={data} companyPage={companyPage} kind={kind} onSelectCompany={onSelectCompany} />}
       </>}
     </section>
   );

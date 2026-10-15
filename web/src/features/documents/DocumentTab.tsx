@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef } from "react";
 import { useAppStore } from "../../state/store";
+import { useActiveTicker } from "../../terminal/WindowScope";
 import { useDocument } from "./queries";
 import { emptyDocumentFind, useDocumentFindStore, useDocumentStore, type DocumentTarget } from "./state";
 import { SourceLink } from "./SourceLink";
@@ -99,7 +100,8 @@ function Reader({ data, target, reloadSource }: { data: DocumentOut; target: Doc
 }
 
 export function DocumentTab() {
-  const ticker = useAppStore((state) => state.ticker);
+  // A terminal CF window reads its own issuer (D9); classic reads the global ticker.
+  const ticker = useActiveTicker();
   const { target: savedTarget, setTarget } = useDocumentStore();
   const target = savedTarget ?? { ticker, form: "10-K" };
   const query = useDocument(target);

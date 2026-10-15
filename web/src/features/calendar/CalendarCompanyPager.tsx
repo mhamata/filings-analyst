@@ -1,7 +1,10 @@
-import { chooseCalendarCompanyPage } from "./companySelection";
+import { chooseCalendarCompanyPage as chooseInStore } from "./companySelection";
 import { CALENDAR_COMPANY_LIMIT, type CalendarCompanyPage } from "./trackedCompanies";
+import { useCalendarViewStore } from "./viewState";
 
 export function CalendarCompanyPager({ page }: { page: CalendarCompanyPage }) {
+  const store = useCalendarViewStore();
+  const chooseCalendarCompanyPage = (selected: CalendarCompanyPage, index: number) => chooseInStore(selected, index, store);
   if (!page.pool.length) return <p className="calendar-company-coverage" role="status">Your watchlist is empty. Add a company or choose Tracked companies to view earnings. Economic schedules remain available.</p>;
   const waitingForMode = page.runtimeKey === "pending";
   return <section className="calendar-company-pager" aria-label="Earnings company selection">

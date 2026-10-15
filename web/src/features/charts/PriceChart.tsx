@@ -39,11 +39,14 @@ function Grid({ ticks, y, width, percent = false }: { ticks: number[]; y: (value
   </g>)}</g>;
 }
 
-export function PriceChart({ data, peer, style, indicators, crosshair, logarithmic, markers, onMarker, compact = false }: {
+export function PriceChart({ data, peer, style, indicators, crosshair, logarithmic, markers, onMarker, compact = false, width: measuredWidth, priceHeight }: {
   data: ChartOut; peer?: ChartOut; style: ChartStyle; indicators: Indicator[];
   crosshair: boolean; logarithmic: boolean; markers: ChartEvent[]; onMarker: (marker: ChartEvent) => void; compact?: boolean;
+  /** Optional drawing size in CSS pixels (a resizable terminal window measures its own box). */
+  width?: number; priceHeight?: number;
 }) {
-  const WIDTH = compact ? 600 : 1000, PRICE_HEIGHT = compact ? 220 : 290;
+  const WIDTH = measuredWidth && measuredWidth > LEFT + RIGHT + 40 ? Math.round(measuredWidth) : compact ? 600 : 1000;
+  const PRICE_HEIGHT = priceHeight && priceHeight >= 60 ? Math.round(priceHeight) : compact ? 220 : 290;
   const plotWidth = WIDTH - LEFT - RIGHT;
   const bars = data.bars;
   const [inspection, setInspection] = useState<{ identity: string; index: number } | null>(null);

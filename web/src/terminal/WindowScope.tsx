@@ -4,6 +4,8 @@
 // explicitly; they never read the classic workspace's single ticker.
 import { createContext, useContext, type ReactNode } from "react";
 
+import { useAppStore } from "../state/store";
+
 import type { FnCode, GroupId } from "./catalog";
 import type { WindowState } from "./layout";
 
@@ -35,4 +37,12 @@ export function useWindowScope(): WindowScopeValue {
 /** The window's scope, or null outside a terminal window (classic hosting). */
 export function useOptionalWindowScope(): WindowScopeValue | null {
   return useContext(WindowScopeContext);
+}
+
+/** D9: the issuer a hosted classic component shows. Inside a terminal window it
+ *  is the window's issuer; in the classic workspace it is the global ticker. */
+export function useActiveTicker(): string {
+  const scope = useContext(WindowScopeContext);
+  const ticker = useAppStore((state) => state.ticker);
+  return scope ? scope.issuer : ticker;
 }
