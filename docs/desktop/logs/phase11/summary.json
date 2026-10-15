@@ -1,0 +1,145 @@
+{
+  "runs": {
+    "webview": 5,
+    "chromium": 6,
+    "webkit": 6
+  },
+  "interaction": {
+    "webview": {
+      "n": 185,
+      "p50": 38,
+      "p95": 72,
+      "max": 77
+    },
+    "chromium": {
+      "n": 222,
+      "p50": 32.4,
+      "p95": 43.6,
+      "max": 50
+    },
+    "webkit": {
+      "n": 222,
+      "p50": 39,
+      "p95": 76,
+      "max": 91
+    }
+  },
+  "frames": {
+    "webview/scroll": {
+      "n": 20400,
+      "p50": 17,
+      "p95": 19,
+      "max": 41
+    },
+    "webview/resize": {
+      "n": 2250,
+      "p50": 21,
+      "p95": 27,
+      "max": 39
+    },
+    "webview/idle": {
+      "n": 300,
+      "p50": 17,
+      "p95": 18,
+      "max": 25
+    },
+    "chromium/scroll": {
+      "n": 24480,
+      "p50": 16.7,
+      "p95": 18.3,
+      "max": 34.2
+    },
+    "chromium/resize": {
+      "n": 2700,
+      "p50": 16.7,
+      "p95": 17.7,
+      "max": 18.7
+    },
+    "chromium/idle": {
+      "n": 360,
+      "p50": 16.7,
+      "p95": 18,
+      "max": 18.6
+    },
+    "webkit/scroll": {
+      "n": 24480,
+      "p50": 17,
+      "p95": 18,
+      "max": 121
+    },
+    "webkit/resize": {
+      "n": 2700,
+      "p50": 17,
+      "p95": 27,
+      "max": 57
+    },
+    "webkit/idle": {
+      "n": 360,
+      "p50": 17,
+      "p95": 18,
+      "max": 26
+    }
+  },
+  "memory_mb": {
+    "webview": {
+      "content_peak_mb_median": 620.1,
+      "content_footprint_mb_median": 570.0,
+      "total_peak_mb_median": 806.6,
+      "content_peak_mb_max": 751.2,
+      "content_footprint_mb_max": 597.0,
+      "total_peak_mb_max": 1019.2
+    },
+    "chromium": {
+      "content_peak_mb_median": 543.5,
+      "content_footprint_mb_median": 287.5,
+      "total_peak_mb_median": 1314.8,
+      "content_peak_mb_max": 559.5,
+      "content_footprint_mb_max": 323.0,
+      "total_peak_mb_max": 1331.5
+    },
+    "webkit": {
+      "content_peak_mb_median": 574.9,
+      "content_footprint_mb_median": 443.5,
+      "total_peak_mb_median": 844.2,
+      "content_peak_mb_max": 606.3,
+      "content_footprint_mb_max": 478.0,
+      "total_peak_mb_max": 883.8
+    }
+  },
+  "load1": {
+    "webview": [
+      2.07,
+      5.02
+    ],
+    "chromium": [
+      1.52,
+      15.65
+    ],
+    "webkit": [
+      2.14,
+      7.45
+    ]
+  },
+  "longtasks": {
+    "webview": null,
+    "chromium": null,
+    "webkit": null
+  },
+  "decision": {
+    "a_interaction": {
+      "webview_p95": 72,
+      "chromium_p95": 43.6,
+      "holds": false
+    },
+    "b_frames": {
+      "hits": [],
+      "holds": false
+    },
+    "c_memory": {
+      "webview_content_peak_mb_max": 751.2,
+      "chromium_renderer_peak_mb_max": 559.5,
+      "holds": false
+    },
+    "webview_is_bottleneck": false
+  }
+}

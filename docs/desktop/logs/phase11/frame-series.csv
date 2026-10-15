@@ -1,0 +1,681 @@
+round,engine,label,frames,p50_ms,p95_ms,max_ms,over_25ms,over_33ms
+1,webview,idle,60,17,17,17,0,0
+1,webview,scroll:Company:DES,120,17,17,18,0,0
+1,webview,scroll:Company:PROF,120,17,17,18,0,0
+1,webview,scroll:Company:VAL,120,17,17,18,0,0
+1,webview,scroll:Company:KPI,120,17,17,18,0,0
+1,webview,scroll:Company:FA,120,17,17,18,0,0
+1,webview,scroll:Company:OWN,120,17,17,18,0,0
+1,webview,resize:Company,90,22,24,31,1,0
+1,webview,scroll-max:Company:FA,120,17,17,18,0,0
+1,webview,scroll-max:Company:KPI,120,17,17,22,0,0
+1,webview,scroll:Post-mortem:EVT,120,17,17,18,0,0
+1,webview,scroll:Post-mortem:EE,120,17,17,18,0,0
+1,webview,scroll:Post-mortem:CF,120,17,17,18,0,0
+1,webview,scroll:Post-mortem:FA,120,17,17,18,0,0
+1,webview,scroll:Post-mortem:NOTE,120,17,17,18,0,0
+1,webview,resize:Post-mortem,90,24,25,35,3,1
+1,webview,scroll-max:Post-mortem:FA,120,17,17,18,0,0
+1,webview,scroll-max:Post-mortem:CF,120,17,17,18,0,0
+1,webview,scroll-index:Post-mortem:CF,120,17,17,18,0,0
+1,webview,scroll-reader:Post-mortem:CF,120,17,17,19,0,0
+1,webview,scroll:Live print:N,120,17,18,23,0,0
+1,webview,scroll:Live print:G,120,17,18,18,0,0
+1,webview,scroll:Live print:QM,120,17,17,18,0,0
+1,webview,resize:Live print,90,17,18,24,0,0
+1,webview,scroll-max:Live print:N,120,17,18,18,0,0
+1,webview,scroll:Market:QM,120,17,18,18,0,0
+1,webview,scroll:Market:CAL,120,17,18,19,0,0
+1,webview,scroll:Market:N,120,17,17,18,0,0
+1,webview,scroll:Market:G,120,17,18,18,0,0
+1,webview,scroll:Market:ECO,120,17,17,18,0,0
+1,webview,resize:Market,90,18,21,25,0,0
+1,webview,scroll-max:Market:N,120,17,17,18,0,0
+1,webview,scroll-max:Market:CAL,120,17,18,18,0,0
+1,webview,scroll:Prep:EVT,120,17,17,18,0,0
+1,webview,scroll:Prep:ERN,120,17,18,19,0,0
+1,webview,scroll:Prep:EE,120,17,18,18,0,0
+1,webview,scroll:Prep:NOTE,120,17,17,18,0,0
+1,webview,scroll:Prep:G,120,17,17,18,0,0
+1,webview,resize:Prep,90,17,18,21,0,0
+1,webview,scroll-max:Prep:ERN,120,17,17,18,0,0
+1,chromium,idle,60,16.7,17.9,18.3,0,0
+1,chromium,scroll:Company:DES,120,16.7,17.5,18.3,0,0
+1,chromium,scroll:Company:PROF,120,16.7,16.9,18.4,0,0
+1,chromium,scroll:Company:VAL,120,16.7,18.6,18.7,0,0
+1,chromium,scroll:Company:KPI,120,16.7,18.6,18.7,0,0
+1,chromium,scroll:Company:FA,120,16.7,18.5,18.6,0,0
+1,chromium,scroll:Company:OWN,120,16.7,17.9,18.4,0,0
+1,chromium,resize:Company,90,16.7,16.9,18,0,0
+1,chromium,scroll-max:Company:FA,120,16.7,18.1,18.5,0,0
+1,chromium,scroll-max:Company:KPI,120,16.7,17.9,18.7,0,0
+1,chromium,scroll:Post-mortem:EVT,120,16.7,18.2,18.6,0,0
+1,chromium,scroll:Post-mortem:EE,120,16.7,17.8,18.7,0,0
+1,chromium,scroll:Post-mortem:CF,120,16.6,18.7,18.7,0,0
+1,chromium,scroll:Post-mortem:FA,120,16.7,18.6,18.7,0,0
+1,chromium,scroll:Post-mortem:NOTE,120,16.7,18.3,18.7,0,0
+1,chromium,resize:Post-mortem,90,16.7,17,18.6,0,0
+1,chromium,scroll-max:Post-mortem:FA,120,16.7,17.8,18.5,0,0
+1,chromium,scroll-max:Post-mortem:CF,120,16.7,17.9,18.7,0,0
+1,chromium,scroll-index:Post-mortem:CF,120,16.7,17,18.4,0,0
+1,chromium,scroll-reader:Post-mortem:CF,120,16.7,18.7,18.8,0,0
+1,chromium,scroll:Live print:N,120,16.7,17.9,18.6,0,0
+1,chromium,scroll:Live print:G,120,16.7,17.7,18.7,0,0
+1,chromium,scroll:Live print:QM,120,16.7,18,18.6,0,0
+1,chromium,resize:Live print,90,16.7,16.9,18.4,0,0
+1,chromium,scroll-max:Live print:N,120,16.7,16.8,18,0,0
+1,chromium,scroll:Market:QM,120,16.7,16.8,18.7,0,0
+1,chromium,scroll:Market:CAL,120,16.7,16.8,18.3,0,0
+1,chromium,scroll:Market:N,120,16.7,16.8,18.2,0,0
+1,chromium,scroll:Market:G,120,16.7,17.1,18.3,0,0
+1,chromium,scroll:Market:ECO,120,16.7,17.6,18.7,0,0
+1,chromium,resize:Market,90,16.7,17.5,18.5,0,0
+1,chromium,scroll-max:Market:N,120,16.7,16.8,18.3,0,0
+1,chromium,scroll-max:Market:CAL,120,16.7,17.9,18.7,0,0
+1,chromium,scroll:Prep:EVT,120,16.7,17.9,18.6,0,0
+1,chromium,scroll:Prep:ERN,120,16.7,17.8,18.6,0,0
+1,chromium,scroll:Prep:EE,120,16.7,18.2,18.7,0,0
+1,chromium,scroll:Prep:NOTE,120,16.7,18.5,18.7,0,0
+1,chromium,scroll:Prep:G,120,16.7,18.2,18.7,0,0
+1,chromium,resize:Prep,90,16.7,17.7,18.7,0,0
+1,chromium,scroll-max:Prep:ERN,120,16.7,18.6,18.7,0,0
+1,webkit,idle,60,17,18,24,0,0
+1,webkit,scroll:Company:DES,120,17,18,19,0,0
+1,webkit,scroll:Company:PROF,120,17,18,18,0,0
+1,webkit,scroll:Company:VAL,120,17,18,19,0,0
+1,webkit,scroll:Company:KPI,120,17,19,32,1,0
+1,webkit,scroll:Company:FA,120,17,18,19,0,0
+1,webkit,scroll:Company:OWN,120,17,17,18,0,0
+1,webkit,resize:Company,90,20,24,30,3,0
+1,webkit,scroll-max:Company:FA,120,17,18,19,0,0
+1,webkit,scroll-max:Company:KPI,120,17,18,19,0,0
+1,webkit,scroll:Post-mortem:EVT,120,17,18,19,0,0
+1,webkit,scroll:Post-mortem:EE,120,17,18,19,0,0
+1,webkit,scroll:Post-mortem:CF,120,17,18,19,0,0
+1,webkit,scroll:Post-mortem:FA,120,17,18,18,0,0
+1,webkit,scroll:Post-mortem:NOTE,120,17,18,19,0,0
+1,webkit,resize:Post-mortem,90,17,28,35,27,1
+1,webkit,scroll-max:Post-mortem:FA,120,17,18,19,0,0
+1,webkit,scroll-max:Post-mortem:CF,120,17,18,19,0,0
+1,webkit,scroll-index:Post-mortem:CF,120,17,18,19,0,0
+1,webkit,scroll-reader:Post-mortem:CF,120,17,18,19,0,0
+1,webkit,scroll:Live print:N,120,17,18,19,0,0
+1,webkit,scroll:Live print:G,120,17,17,18,0,0
+1,webkit,scroll:Live print:QM,120,17,18,21,0,0
+1,webkit,resize:Live print,90,17,21,34,1,1
+1,webkit,scroll-max:Live print:N,120,17,18,18,0,0
+1,webkit,scroll:Market:QM,120,17,17,18,0,0
+1,webkit,scroll:Market:CAL,120,17,17,18,0,0
+1,webkit,scroll:Market:N,120,17,17,18,0,0
+1,webkit,scroll:Market:G,120,17,17,18,0,0
+1,webkit,scroll:Market:ECO,120,17,17,18,0,0
+1,webkit,resize:Market,90,16,25,48,4,1
+1,webkit,scroll-max:Market:N,120,17,18,18,0,0
+1,webkit,scroll-max:Market:CAL,120,17,17,18,0,0
+1,webkit,scroll:Prep:EVT,120,17,17,18,0,0
+1,webkit,scroll:Prep:ERN,120,17,17,17,0,0
+1,webkit,scroll:Prep:EE,120,17,17,18,0,0
+1,webkit,scroll:Prep:NOTE,120,17,17,18,0,0
+1,webkit,scroll:Prep:G,120,17,18,18,0,0
+1,webkit,resize:Prep,90,17,19,27,1,0
+1,webkit,scroll-max:Prep:ERN,120,17,17,18,0,0
+2,chromium,idle,60,16.7,17,17.7,0,0
+2,chromium,scroll:Company:DES,120,16.7,16.9,17.7,0,0
+2,chromium,scroll:Company:PROF,120,16.7,16.9,17.4,0,0
+2,chromium,scroll:Company:VAL,120,16.7,16.8,17.6,0,0
+2,chromium,scroll:Company:KPI,120,16.7,16.8,17.5,0,0
+2,chromium,scroll:Company:FA,120,16.7,16.8,16.9,0,0
+2,chromium,scroll:Company:OWN,120,16.7,16.7,17.1,0,0
+2,chromium,resize:Company,90,16.7,17.4,17.6,0,0
+2,chromium,scroll-max:Company:FA,120,16.7,17.6,17.8,0,0
+2,chromium,scroll-max:Company:KPI,120,16.7,17.4,17.7,0,0
+2,chromium,scroll:Post-mortem:EVT,120,16.7,16.8,17.6,0,0
+2,chromium,scroll:Post-mortem:EE,120,16.7,17.5,17.7,0,0
+2,chromium,scroll:Post-mortem:CF,120,16.7,17.2,17.6,0,0
+2,chromium,scroll:Post-mortem:FA,120,16.7,17.1,17.7,0,0
+2,chromium,scroll:Post-mortem:NOTE,120,16.7,17.6,17.7,0,0
+2,chromium,resize:Post-mortem,90,16.7,17.6,17.7,0,0
+2,chromium,scroll-max:Post-mortem:FA,120,16.7,17.4,17.6,0,0
+2,chromium,scroll-max:Post-mortem:CF,120,16.7,17.4,17.7,0,0
+2,chromium,scroll-index:Post-mortem:CF,120,16.7,17.2,17.5,0,0
+2,chromium,scroll-reader:Post-mortem:CF,120,16.7,17.1,17.7,0,0
+2,chromium,scroll:Live print:N,120,16.7,16.8,17.7,0,0
+2,chromium,scroll:Live print:G,120,16.7,17.4,17.7,0,0
+2,chromium,scroll:Live print:QM,120,16.7,17.4,17.6,0,0
+2,chromium,resize:Live print,90,16.7,17.7,17.7,0,0
+2,chromium,scroll-max:Live print:N,120,16.7,17.7,17.7,0,0
+2,chromium,scroll:Market:QM,120,16.7,17.3,17.6,0,0
+2,chromium,scroll:Market:CAL,120,16.7,17.4,17.7,0,0
+2,chromium,scroll:Market:N,120,16.7,17.6,17.6,0,0
+2,chromium,scroll:Market:G,120,16.7,17.6,17.7,0,0
+2,chromium,scroll:Market:ECO,120,16.7,17,17.7,0,0
+2,chromium,resize:Market,90,16.7,16.8,17.6,0,0
+2,chromium,scroll-max:Market:N,120,16.7,17.3,17.6,0,0
+2,chromium,scroll-max:Market:CAL,120,16.7,16.8,17.7,0,0
+2,chromium,scroll:Prep:EVT,120,16.7,17.3,17.7,0,0
+2,chromium,scroll:Prep:ERN,120,16.7,17.5,17.7,0,0
+2,chromium,scroll:Prep:EE,120,16.7,17.2,17.6,0,0
+2,chromium,scroll:Prep:NOTE,120,16.7,17.6,17.7,0,0
+2,chromium,scroll:Prep:G,120,16.7,16.9,17.7,0,0
+2,chromium,resize:Prep,90,16.7,16.8,17.4,0,0
+2,chromium,scroll-max:Prep:ERN,120,16.7,17.5,17.7,0,0
+2,webkit,idle,60,17,17,23,0,0
+2,webkit,scroll:Company:DES,120,17,17,18,0,0
+2,webkit,scroll:Company:PROF,120,17,17,26,1,0
+2,webkit,scroll:Company:VAL,120,17,17,17,0,0
+2,webkit,scroll:Company:KPI,120,17,17,35,1,1
+2,webkit,scroll:Company:FA,120,17,17,18,0,0
+2,webkit,scroll:Company:OWN,120,17,17,17,0,0
+2,webkit,resize:Company,90,19,24,33,3,0
+2,webkit,scroll-max:Company:FA,120,17,17,18,0,0
+2,webkit,scroll-max:Company:KPI,120,17,17,18,0,0
+2,webkit,scroll:Post-mortem:EVT,120,17,18,18,0,0
+2,webkit,scroll:Post-mortem:EE,120,17,17,18,0,0
+2,webkit,scroll:Post-mortem:CF,120,17,17,18,0,0
+2,webkit,scroll:Post-mortem:FA,120,17,18,20,0,0
+2,webkit,scroll:Post-mortem:NOTE,120,17,18,25,0,0
+2,webkit,resize:Post-mortem,90,17,29,40,25,1
+2,webkit,scroll-max:Post-mortem:FA,120,17,17,21,0,0
+2,webkit,scroll-max:Post-mortem:CF,120,17,17,18,0,0
+2,webkit,scroll-index:Post-mortem:CF,120,17,17,18,0,0
+2,webkit,scroll-reader:Post-mortem:CF,120,17,17,18,0,0
+2,webkit,scroll:Live print:N,120,17,17,18,0,0
+2,webkit,scroll:Live print:G,120,17,17,19,0,0
+2,webkit,scroll:Live print:QM,120,17,17,18,0,0
+2,webkit,resize:Live print,90,16,22,38,1,1
+2,webkit,scroll-max:Live print:N,120,17,17,23,0,0
+2,webkit,scroll:Market:QM,120,17,17,18,0,0
+2,webkit,scroll:Market:CAL,120,17,17,18,0,0
+2,webkit,scroll:Market:N,120,17,17,17,0,0
+2,webkit,scroll:Market:G,120,17,17,18,0,0
+2,webkit,scroll:Market:ECO,120,17,17,18,0,0
+2,webkit,resize:Market,90,16,25,26,3,0
+2,webkit,scroll-max:Market:N,120,17,17,18,0,0
+2,webkit,scroll-max:Market:CAL,120,17,17,18,0,0
+2,webkit,scroll:Prep:EVT,120,17,17,18,0,0
+2,webkit,scroll:Prep:ERN,120,17,17,18,0,0
+2,webkit,scroll:Prep:EE,120,17,17,18,0,0
+2,webkit,scroll:Prep:NOTE,120,17,17,18,0,0
+2,webkit,scroll:Prep:G,120,17,17,18,0,0
+2,webkit,resize:Prep,90,17,20,22,0,0
+2,webkit,scroll-max:Prep:ERN,120,17,17,18,0,0
+3,webkit,idle,60,17,18,26,1,0
+3,webkit,scroll:Company:DES,120,17,18,19,0,0
+3,webkit,scroll:Company:PROF,120,17,17,19,0,0
+3,webkit,scroll:Company:VAL,120,17,17,18,0,0
+3,webkit,scroll:Company:KPI,120,17,18,34,1,1
+3,webkit,scroll:Company:FA,120,17,18,19,0,0
+3,webkit,scroll:Company:OWN,120,17,18,19,0,0
+3,webkit,resize:Company,90,22,27,31,6,0
+3,webkit,scroll-max:Company:FA,120,17,17,19,0,0
+3,webkit,scroll-max:Company:KPI,120,17,18,19,0,0
+3,webkit,scroll:Post-mortem:EVT,120,17,18,19,0,0
+3,webkit,scroll:Post-mortem:EE,120,17,18,19,0,0
+3,webkit,scroll:Post-mortem:CF,120,17,18,19,0,0
+3,webkit,scroll:Post-mortem:FA,120,17,18,19,0,0
+3,webkit,scroll:Post-mortem:NOTE,120,17,18,19,0,0
+3,webkit,resize:Post-mortem,90,17,29,38,11,1
+3,webkit,scroll-max:Post-mortem:FA,120,17,18,19,0,0
+3,webkit,scroll-max:Post-mortem:CF,120,17,18,19,0,0
+3,webkit,scroll-index:Post-mortem:CF,120,17,19,19,0,0
+3,webkit,scroll-reader:Post-mortem:CF,120,17,19,19,0,0
+3,webkit,scroll:Live print:N,120,17,19,19,0,0
+3,webkit,scroll:Live print:G,120,17,19,19,0,0
+3,webkit,scroll:Live print:QM,120,17,18,19,0,0
+3,webkit,resize:Live print,90,16,23,25,0,0
+3,webkit,scroll-max:Live print:N,120,17,18,19,0,0
+3,webkit,scroll:Market:QM,120,17,18,19,0,0
+3,webkit,scroll:Market:CAL,120,17,18,20,0,0
+3,webkit,scroll:Market:N,120,17,18,19,0,0
+3,webkit,scroll:Market:G,120,17,18,19,0,0
+3,webkit,scroll:Market:ECO,120,17,19,19,0,0
+3,webkit,resize:Market,90,17,26,39,5,1
+3,webkit,scroll-max:Market:N,120,17,18,19,0,0
+3,webkit,scroll-max:Market:CAL,120,17,19,19,0,0
+3,webkit,scroll:Prep:EVT,120,17,19,19,0,0
+3,webkit,scroll:Prep:ERN,120,17,19,19,0,0
+3,webkit,scroll:Prep:EE,120,17,19,19,0,0
+3,webkit,scroll:Prep:NOTE,120,17,19,19,0,0
+3,webkit,scroll:Prep:G,120,17,19,20,0,0
+3,webkit,resize:Prep,90,17,21,44,1,1
+3,webkit,scroll-max:Prep:ERN,120,17,19,19,0,0
+3,webview,idle,60,17,18,23,0,0
+3,webview,scroll:Company:DES,120,17,19,20,0,0
+3,webview,scroll:Company:PROF,120,17,19,20,0,0
+3,webview,scroll:Company:VAL,120,17,19,21,0,0
+3,webview,scroll:Company:KPI,120,17,20,20,0,0
+3,webview,scroll:Company:FA,120,17,19,20,0,0
+3,webview,scroll:Company:OWN,120,17,19,20,0,0
+3,webview,resize:Company,90,23,25,36,4,1
+3,webview,scroll-max:Company:FA,120,17,19,22,0,0
+3,webview,scroll-max:Company:KPI,120,17,18,19,0,0
+3,webview,scroll:Post-mortem:EVT,120,17,18,19,0,0
+3,webview,scroll:Post-mortem:EE,120,17,19,21,0,0
+3,webview,scroll:Post-mortem:CF,120,17,19,19,0,0
+3,webview,scroll:Post-mortem:FA,120,17,19,20,0,0
+3,webview,scroll:Post-mortem:NOTE,120,17,19,19,0,0
+3,webview,resize:Post-mortem,90,24,26,27,12,0
+3,webview,scroll-max:Post-mortem:FA,120,17,19,19,0,0
+3,webview,scroll-max:Post-mortem:CF,120,17,19,19,0,0
+3,webview,scroll-index:Post-mortem:CF,120,17,19,29,1,0
+3,webview,scroll-reader:Post-mortem:CF,120,17,19,20,0,0
+3,webview,scroll:Live print:N,120,17,18,20,0,0
+3,webview,scroll:Live print:G,120,17,19,20,0,0
+3,webview,scroll:Live print:QM,120,17,19,23,0,0
+3,webview,resize:Live print,90,18,20,22,0,0
+3,webview,scroll-max:Live print:N,120,17,19,20,0,0
+3,webview,scroll:Market:QM,120,17,19,20,0,0
+3,webview,scroll:Market:CAL,120,17,19,20,0,0
+3,webview,scroll:Market:N,120,17,19,20,0,0
+3,webview,scroll:Market:G,120,17,19,21,0,0
+3,webview,scroll:Market:ECO,120,17,19,20,0,0
+3,webview,resize:Market,90,20,25,27,1,0
+3,webview,scroll-max:Market:N,120,17,19,19,0,0
+3,webview,scroll-max:Market:CAL,120,17,19,21,0,0
+3,webview,scroll:Prep:EVT,120,17,18,21,0,0
+3,webview,scroll:Prep:ERN,120,17,18,21,0,0
+3,webview,scroll:Prep:EE,120,17,19,20,0,0
+3,webview,scroll:Prep:NOTE,120,17,18,20,0,0
+3,webview,scroll:Prep:G,120,17,19,19,0,0
+3,webview,resize:Prep,90,17,21,29,2,0
+3,webview,scroll-max:Prep:ERN,120,17,18,19,0,0
+3,chromium,idle,60,16.7,18,18.5,0,0
+3,chromium,scroll:Company:DES,120,16.7,18.3,18.7,0,0
+3,chromium,scroll:Company:PROF,120,16.7,17.5,18.5,0,0
+3,chromium,scroll:Company:VAL,120,16.7,18.3,18.6,0,0
+3,chromium,scroll:Company:KPI,120,16.7,18,18.7,0,0
+3,chromium,scroll:Company:FA,120,16.7,18.2,18.7,0,0
+3,chromium,scroll:Company:OWN,120,16.7,18.4,18.7,0,0
+3,chromium,resize:Company,90,16.7,16.9,18,0,0
+3,chromium,scroll-max:Company:FA,120,16.7,18.3,18.7,0,0
+3,chromium,scroll-max:Company:KPI,120,16.7,17.8,18.8,0,0
+3,chromium,scroll:Post-mortem:EVT,120,16.7,17.8,18.6,0,0
+3,chromium,scroll:Post-mortem:EE,120,16.7,17.9,18.7,0,0
+3,chromium,scroll:Post-mortem:CF,120,16.7,17.7,18.6,0,0
+3,chromium,scroll:Post-mortem:FA,120,16.7,18.1,18.6,0,0
+3,chromium,scroll:Post-mortem:NOTE,120,16.7,17.6,18.4,0,0
+3,chromium,resize:Post-mortem,90,16.7,17.6,18.6,0,0
+3,chromium,scroll-max:Post-mortem:FA,120,16.7,18.1,18.6,0,0
+3,chromium,scroll-max:Post-mortem:CF,120,16.7,18.3,18.6,0,0
+3,chromium,scroll-index:Post-mortem:CF,120,16.7,18.2,18.6,0,0
+3,chromium,scroll-reader:Post-mortem:CF,120,16.7,18.1,18.7,0,0
+3,chromium,scroll:Live print:N,120,16.7,18,18.6,0,0
+3,chromium,scroll:Live print:G,120,16.7,17.8,18.6,0,0
+3,chromium,scroll:Live print:QM,120,16.7,18,18.5,0,0
+3,chromium,resize:Live print,90,16.7,16.7,18.4,0,0
+3,chromium,scroll-max:Live print:N,120,16.7,18.1,18.5,0,0
+3,chromium,scroll:Market:QM,120,16.7,18.1,18.6,0,0
+3,chromium,scroll:Market:CAL,120,16.7,18.4,18.7,0,0
+3,chromium,scroll:Market:N,120,16.7,18,18.7,0,0
+3,chromium,scroll:Market:G,120,16.7,18.1,18.7,0,0
+3,chromium,scroll:Market:ECO,120,16.7,18.2,18.7,0,0
+3,chromium,resize:Market,90,16.7,17.1,18.2,0,0
+3,chromium,scroll-max:Market:N,120,16.7,18.2,18.6,0,0
+3,chromium,scroll-max:Market:CAL,120,16.7,18,18.6,0,0
+3,chromium,scroll:Prep:EVT,120,16.7,17.9,33.3,1,0
+3,chromium,scroll:Prep:ERN,120,16.7,18,18.5,0,0
+3,chromium,scroll:Prep:EE,120,16.7,18.1,18.5,0,0
+3,chromium,scroll:Prep:NOTE,120,16.7,18.3,18.6,0,0
+3,chromium,scroll:Prep:G,120,16.7,18,18.6,0,0
+3,chromium,resize:Prep,90,16.7,16.8,18.5,0,0
+3,chromium,scroll-max:Prep:ERN,120,16.7,18.4,18.6,0,0
+4,webview,idle,60,17,18,25,0,0
+4,webview,scroll:Company:DES,120,17,18,18,0,0
+4,webview,scroll:Company:PROF,120,17,18,19,0,0
+4,webview,scroll:Company:VAL,120,17,18,19,0,0
+4,webview,scroll:Company:KPI,120,17,18,19,0,0
+4,webview,scroll:Company:FA,120,17,18,20,0,0
+4,webview,scroll:Company:OWN,120,17,18,20,0,0
+4,webview,resize:Company,90,23,27,38,9,1
+4,webview,scroll-max:Company:FA,120,17,18,19,0,0
+4,webview,scroll-max:Company:KPI,120,17,18,20,0,0
+4,webview,scroll:Post-mortem:EVT,120,17,18,20,0,0
+4,webview,scroll:Post-mortem:EE,120,17,18,20,0,0
+4,webview,scroll:Post-mortem:CF,120,17,19,19,0,0
+4,webview,scroll:Post-mortem:FA,120,17,19,20,0,0
+4,webview,scroll:Post-mortem:NOTE,120,17,18,20,0,0
+4,webview,resize:Post-mortem,90,24,27,35,11,1
+4,webview,scroll-max:Post-mortem:FA,120,17,18,19,0,0
+4,webview,scroll-max:Post-mortem:CF,120,17,18,19,0,0
+4,webview,scroll-index:Post-mortem:CF,120,17,18,27,1,0
+4,webview,scroll-reader:Post-mortem:CF,120,17,18,19,0,0
+4,webview,scroll:Live print:N,120,17,18,24,0,0
+4,webview,scroll:Live print:G,120,17,18,19,0,0
+4,webview,scroll:Live print:QM,120,17,18,19,0,0
+4,webview,resize:Live print,90,18,21,22,0,0
+4,webview,scroll-max:Live print:N,120,17,18,19,0,0
+4,webview,scroll:Market:QM,120,17,19,21,0,0
+4,webview,scroll:Market:CAL,120,17,20,21,0,0
+4,webview,scroll:Market:N,120,17,19,20,0,0
+4,webview,scroll:Market:G,120,17,19,20,0,0
+4,webview,scroll:Market:ECO,120,17,19,20,0,0
+4,webview,resize:Market,90,24,26,29,8,0
+4,webview,scroll-max:Market:N,120,17,19,24,0,0
+4,webview,scroll-max:Market:CAL,120,17,19,41,1,1
+4,webview,scroll:Prep:EVT,120,17,19,24,0,0
+4,webview,scroll:Prep:ERN,120,17,19,20,0,0
+4,webview,scroll:Prep:EE,120,17,19,20,0,0
+4,webview,scroll:Prep:NOTE,120,17,18,20,0,0
+4,webview,scroll:Prep:G,120,17,18,20,0,0
+4,webview,resize:Prep,90,17,19,21,0,0
+4,webview,scroll-max:Prep:ERN,120,17,18,19,0,0
+4,chromium,idle,60,16.7,18.2,18.6,0,0
+4,chromium,scroll:Company:DES,120,16.7,18.6,18.8,0,0
+4,chromium,scroll:Company:PROF,120,16.7,18.7,18.8,0,0
+4,chromium,scroll:Company:VAL,120,16.7,18.7,18.7,0,0
+4,chromium,scroll:Company:KPI,120,16.7,18.6,18.7,0,0
+4,chromium,scroll:Company:FA,120,16.7,18.6,18.7,0,0
+4,chromium,scroll:Company:OWN,120,16.7,18.6,18.7,0,0
+4,chromium,resize:Company,90,16.7,17.9,18.6,0,0
+4,chromium,scroll-max:Company:FA,120,16.7,18.6,18.7,0,0
+4,chromium,scroll-max:Company:KPI,120,16.7,18.2,18.7,0,0
+4,chromium,scroll:Post-mortem:EVT,120,16.7,18.1,18.7,0,0
+4,chromium,scroll:Post-mortem:EE,120,16.7,18.6,18.7,0,0
+4,chromium,scroll:Post-mortem:CF,120,16.7,18.6,18.7,0,0
+4,chromium,scroll:Post-mortem:FA,120,16.7,18.6,18.7,0,0
+4,chromium,scroll:Post-mortem:NOTE,120,16.7,18.6,18.7,0,0
+4,chromium,resize:Post-mortem,90,16.7,17.9,18.7,0,0
+4,chromium,scroll-max:Post-mortem:FA,120,16.7,18.6,18.7,0,0
+4,chromium,scroll-max:Post-mortem:CF,120,16.7,18.6,18.7,0,0
+4,chromium,scroll-index:Post-mortem:CF,120,16.7,18.6,33.3,1,0
+4,chromium,scroll-reader:Post-mortem:CF,120,16.7,18.6,18.7,0,0
+4,chromium,scroll:Live print:N,120,16.7,18.6,18.6,0,0
+4,chromium,scroll:Live print:G,120,16.7,18.6,18.7,0,0
+4,chromium,scroll:Live print:QM,120,16.7,18.6,18.6,0,0
+4,chromium,resize:Live print,90,16.7,18.6,18.7,0,0
+4,chromium,scroll-max:Live print:N,120,16.7,18.6,18.6,0,0
+4,chromium,scroll:Market:QM,120,16.7,18.3,18.6,0,0
+4,chromium,scroll:Market:CAL,120,16.6,18.5,18.6,0,0
+4,chromium,scroll:Market:N,120,16.7,18.3,18.6,0,0
+4,chromium,scroll:Market:G,120,16.7,17.7,18.7,0,0
+4,chromium,scroll:Market:ECO,120,16.7,18.1,18.5,0,0
+4,chromium,resize:Market,90,16.7,18.5,18.6,0,0
+4,chromium,scroll-max:Market:N,120,16.7,18.5,18.6,0,0
+4,chromium,scroll-max:Market:CAL,120,16.7,18.5,18.7,0,0
+4,chromium,scroll:Prep:EVT,120,16.7,18.6,18.7,0,0
+4,chromium,scroll:Prep:ERN,120,16.7,18.5,18.7,0,0
+4,chromium,scroll:Prep:EE,120,16.7,18.6,18.7,0,0
+4,chromium,scroll:Prep:NOTE,120,16.7,18.6,18.8,0,0
+4,chromium,scroll:Prep:G,120,16.7,18.5,18.7,0,0
+4,chromium,resize:Prep,90,16.7,16.8,18.6,0,0
+4,chromium,scroll-max:Prep:ERN,120,16.7,18.6,34.2,1,1
+4,webkit,idle,60,17,18,19,0,0
+4,webkit,scroll:Company:DES,120,17,18,19,0,0
+4,webkit,scroll:Company:PROF,120,17,18,19,0,0
+4,webkit,scroll:Company:VAL,120,17,18,19,0,0
+4,webkit,scroll:Company:KPI,120,17,18,24,0,0
+4,webkit,scroll:Company:FA,120,17,18,19,0,0
+4,webkit,scroll:Company:OWN,120,17,18,19,0,0
+4,webkit,resize:Company,90,19,25,44,3,1
+4,webkit,scroll-max:Company:FA,120,17,19,20,0,0
+4,webkit,scroll-max:Company:KPI,120,17,18,25,0,0
+4,webkit,scroll:Post-mortem:EVT,120,17,19,19,0,0
+4,webkit,scroll:Post-mortem:EE,120,17,18,19,0,0
+4,webkit,scroll:Post-mortem:CF,120,17,19,19,0,0
+4,webkit,scroll:Post-mortem:FA,120,17,19,19,0,0
+4,webkit,scroll:Post-mortem:NOTE,120,17,19,19,0,0
+4,webkit,resize:Post-mortem,90,17,29,40,31,1
+4,webkit,scroll-max:Post-mortem:FA,120,17,19,21,0,0
+4,webkit,scroll-max:Post-mortem:CF,120,17,18,19,0,0
+4,webkit,scroll-index:Post-mortem:CF,120,17,19,19,0,0
+4,webkit,scroll-reader:Post-mortem:CF,120,17,19,99,2,1
+4,webkit,scroll:Live print:N,120,17,18,19,0,0
+4,webkit,scroll:Live print:G,120,17,18,19,0,0
+4,webkit,scroll:Live print:QM,120,17,18,19,0,0
+4,webkit,resize:Live print,90,16,21,25,0,0
+4,webkit,scroll-max:Live print:N,120,17,18,19,0,0
+4,webkit,scroll:Market:QM,120,17,18,19,0,0
+4,webkit,scroll:Market:CAL,120,17,18,19,0,0
+4,webkit,scroll:Market:N,120,17,18,20,0,0
+4,webkit,scroll:Market:G,120,17,18,19,0,0
+4,webkit,scroll:Market:ECO,120,17,18,19,0,0
+4,webkit,resize:Market,90,16,26,35,5,1
+4,webkit,scroll-max:Market:N,120,17,18,22,0,0
+4,webkit,scroll-max:Market:CAL,120,17,18,19,0,0
+4,webkit,scroll:Prep:EVT,120,17,18,20,0,0
+4,webkit,scroll:Prep:ERN,120,17,18,19,0,0
+4,webkit,scroll:Prep:EE,120,17,18,19,0,0
+4,webkit,scroll:Prep:NOTE,120,17,18,19,0,0
+4,webkit,scroll:Prep:G,120,17,18,25,0,0
+4,webkit,resize:Prep,90,18,25,38,4,2
+4,webkit,scroll-max:Prep:ERN,120,17,18,18,0,0
+5,chromium,idle,60,16.7,18.5,18.5,0,0
+5,chromium,scroll:Company:DES,120,16.7,18.2,18.7,0,0
+5,chromium,scroll:Company:PROF,120,16.7,17.8,18.5,0,0
+5,chromium,scroll:Company:VAL,120,16.7,17.9,18.5,0,0
+5,chromium,scroll:Company:KPI,120,16.7,18.1,18.5,0,0
+5,chromium,scroll:Company:FA,120,16.7,17.6,18.5,0,0
+5,chromium,scroll:Company:OWN,120,16.7,18.2,18.7,0,0
+5,chromium,resize:Company,90,16.7,17.4,17.8,0,0
+5,chromium,scroll-max:Company:FA,120,16.7,18.3,18.5,0,0
+5,chromium,scroll-max:Company:KPI,120,16.7,18.2,18.5,0,0
+5,chromium,scroll:Post-mortem:EVT,120,16.7,18.2,18.7,0,0
+5,chromium,scroll:Post-mortem:EE,120,16.7,18.4,18.6,0,0
+5,chromium,scroll:Post-mortem:CF,120,16.7,18.5,18.7,0,0
+5,chromium,scroll:Post-mortem:FA,120,16.7,18,18.7,0,0
+5,chromium,scroll:Post-mortem:NOTE,120,16.7,17.9,18.7,0,0
+5,chromium,resize:Post-mortem,90,16.7,18.2,18.6,0,0
+5,chromium,scroll-max:Post-mortem:FA,120,16.7,18.1,18.6,0,0
+5,chromium,scroll-max:Post-mortem:CF,120,16.7,17.8,18.4,0,0
+5,chromium,scroll-index:Post-mortem:CF,120,16.7,18.1,31.3,1,0
+5,chromium,scroll-reader:Post-mortem:CF,120,16.7,17.9,18.6,0,0
+5,chromium,scroll:Live print:N,120,16.7,18,18.6,0,0
+5,chromium,scroll:Live print:G,120,16.7,18,18.5,0,0
+5,chromium,scroll:Live print:QM,120,16.7,18.1,18.5,0,0
+5,chromium,resize:Live print,90,16.7,17.2,18.6,0,0
+5,chromium,scroll-max:Live print:N,120,16.7,18.4,18.6,0,0
+5,chromium,scroll:Market:QM,120,16.7,18,33.4,1,0
+5,chromium,scroll:Market:CAL,120,16.7,18.1,18.6,0,0
+5,chromium,scroll:Market:N,120,16.7,18,18.8,0,0
+5,chromium,scroll:Market:G,120,16.7,18.2,18.7,0,0
+5,chromium,scroll:Market:ECO,120,16.7,18.2,18.5,0,0
+5,chromium,resize:Market,90,16.7,17.5,18.1,0,0
+5,chromium,scroll-max:Market:N,120,16.7,18.1,18.6,0,0
+5,chromium,scroll-max:Market:CAL,120,16.7,17.9,18.7,0,0
+5,chromium,scroll:Prep:EVT,120,16.7,18.1,18.6,0,0
+5,chromium,scroll:Prep:ERN,120,16.7,17.7,18.4,0,0
+5,chromium,scroll:Prep:EE,120,16.7,17.6,18.6,0,0
+5,chromium,scroll:Prep:NOTE,120,16.7,18.2,18.7,0,0
+5,chromium,scroll:Prep:G,120,16.7,18.1,18.6,0,0
+5,chromium,resize:Prep,90,16.7,17.7,18.2,0,0
+5,chromium,scroll-max:Prep:ERN,120,16.7,17.8,18.6,0,0
+5,webkit,idle,60,17,18,19,0,0
+5,webkit,scroll:Company:DES,120,17,18,19,0,0
+5,webkit,scroll:Company:PROF,120,17,18,19,0,0
+5,webkit,scroll:Company:VAL,120,17,18,19,0,0
+5,webkit,scroll:Company:KPI,120,17,18,29,1,0
+5,webkit,scroll:Company:FA,120,17,18,19,0,0
+5,webkit,scroll:Company:OWN,120,17,18,19,0,0
+5,webkit,resize:Company,90,20,26,57,5,2
+5,webkit,scroll-max:Company:FA,120,17,18,21,0,0
+5,webkit,scroll-max:Company:KPI,120,17,18,19,0,0
+5,webkit,scroll:Post-mortem:EVT,120,17,18,19,0,0
+5,webkit,scroll:Post-mortem:EE,120,17,18,19,0,0
+5,webkit,scroll:Post-mortem:CF,120,17,18,18,0,0
+5,webkit,scroll:Post-mortem:FA,120,17,18,19,0,0
+5,webkit,scroll:Post-mortem:NOTE,120,17,18,19,0,0
+5,webkit,resize:Post-mortem,90,17,29,40,20,1
+5,webkit,scroll-max:Post-mortem:FA,120,17,18,19,0,0
+5,webkit,scroll-max:Post-mortem:CF,120,17,18,19,0,0
+5,webkit,scroll-index:Post-mortem:CF,120,17,18,19,0,0
+5,webkit,scroll-reader:Post-mortem:CF,120,17,18,19,0,0
+5,webkit,scroll:Live print:N,120,17,18,19,0,0
+5,webkit,scroll:Live print:G,120,17,18,19,0,0
+5,webkit,scroll:Live print:QM,120,17,18,19,0,0
+5,webkit,resize:Live print,90,17,29,36,12,1
+5,webkit,scroll-max:Live print:N,120,17,18,21,0,0
+5,webkit,scroll:Market:QM,120,17,18,19,0,0
+5,webkit,scroll:Market:CAL,120,17,18,19,0,0
+5,webkit,scroll:Market:N,120,17,18,19,0,0
+5,webkit,scroll:Market:G,120,17,18,19,0,0
+5,webkit,scroll:Market:ECO,120,17,18,19,0,0
+5,webkit,resize:Market,90,19,27,31,6,0
+5,webkit,scroll-max:Market:N,120,17,18,19,0,0
+5,webkit,scroll-max:Market:CAL,120,17,18,18,0,0
+5,webkit,scroll:Prep:EVT,120,17,19,121,4,2
+5,webkit,scroll:Prep:ERN,120,17,18,19,0,0
+5,webkit,scroll:Prep:EE,120,17,18,19,0,0
+5,webkit,scroll:Prep:NOTE,120,17,18,18,0,0
+5,webkit,scroll:Prep:G,120,17,18,19,0,0
+5,webkit,resize:Prep,90,17,21,26,1,0
+5,webkit,scroll-max:Prep:ERN,120,17,18,19,0,0
+5,webview,idle,60,17,18,19,0,0
+5,webview,scroll:Company:DES,120,17,19,22,0,0
+5,webview,scroll:Company:PROF,120,17,19,21,0,0
+5,webview,scroll:Company:VAL,120,17,18,20,0,0
+5,webview,scroll:Company:KPI,120,17,19,21,0,0
+5,webview,scroll:Company:FA,120,17,20,21,0,0
+5,webview,scroll:Company:OWN,120,17,19,21,0,0
+5,webview,resize:Company,90,25,28,29,29,0
+5,webview,scroll-max:Company:FA,120,17,19,24,0,0
+5,webview,scroll-max:Company:KPI,120,17,18,19,0,0
+5,webview,scroll:Post-mortem:EVT,120,17,18,19,0,0
+5,webview,scroll:Post-mortem:EE,120,17,18,19,0,0
+5,webview,scroll:Post-mortem:CF,120,17,18,19,0,0
+5,webview,scroll:Post-mortem:FA,120,17,19,20,0,0
+5,webview,scroll:Post-mortem:NOTE,120,17,19,20,0,0
+5,webview,resize:Post-mortem,90,27,31,33,74,0
+5,webview,scroll-max:Post-mortem:FA,120,17,19,20,0,0
+5,webview,scroll-max:Post-mortem:CF,120,17,19,19,0,0
+5,webview,scroll-index:Post-mortem:CF,120,17,18,20,0,0
+5,webview,scroll-reader:Post-mortem:CF,120,17,18,19,0,0
+5,webview,scroll:Live print:N,120,17,18,20,0,0
+5,webview,scroll:Live print:G,120,17,18,19,0,0
+5,webview,scroll:Live print:QM,120,17,19,20,0,0
+5,webview,resize:Live print,90,17,20,20,0,0
+5,webview,scroll-max:Live print:N,120,17,19,19,0,0
+5,webview,scroll:Market:QM,120,17,19,19,0,0
+5,webview,scroll:Market:CAL,120,17,19,19,0,0
+5,webview,scroll:Market:N,120,17,19,19,0,0
+5,webview,scroll:Market:G,120,17,18,20,0,0
+5,webview,scroll:Market:ECO,120,17,18,20,0,0
+5,webview,resize:Market,90,23,30,33,12,0
+5,webview,scroll-max:Market:N,120,17,19,19,0,0
+5,webview,scroll-max:Market:CAL,120,17,19,20,0,0
+5,webview,scroll:Prep:EVT,120,17,19,19,0,0
+5,webview,scroll:Prep:ERN,120,17,19,24,0,0
+5,webview,scroll:Prep:EE,120,17,19,20,0,0
+5,webview,scroll:Prep:NOTE,120,17,18,21,0,0
+5,webview,scroll:Prep:G,120,17,19,20,0,0
+5,webview,resize:Prep,90,20,25,29,2,0
+5,webview,scroll-max:Prep:ERN,120,16,19,21,0,0
+6,webkit,idle,60,17,18,19,0,0
+6,webkit,scroll:Company:DES,120,17,18,19,0,0
+6,webkit,scroll:Company:PROF,120,17,18,29,1,0
+6,webkit,scroll:Company:VAL,120,17,18,19,0,0
+6,webkit,scroll:Company:KPI,120,17,18,19,0,0
+6,webkit,scroll:Company:FA,120,17,18,19,0,0
+6,webkit,scroll:Company:OWN,120,17,18,19,0,0
+6,webkit,resize:Company,90,23,28,38,12,3
+6,webkit,scroll-max:Company:FA,120,17,18,19,0,0
+6,webkit,scroll-max:Company:KPI,120,17,18,19,0,0
+6,webkit,scroll:Post-mortem:EVT,120,17,18,19,0,0
+6,webkit,scroll:Post-mortem:EE,120,17,18,19,0,0
+6,webkit,scroll:Post-mortem:CF,120,17,18,19,0,0
+6,webkit,scroll:Post-mortem:FA,120,17,18,19,0,0
+6,webkit,scroll:Post-mortem:NOTE,120,17,18,18,0,0
+6,webkit,resize:Post-mortem,90,16,26,41,5,1
+6,webkit,scroll-max:Post-mortem:FA,120,17,18,19,0,0
+6,webkit,scroll-max:Post-mortem:CF,120,17,18,19,0,0
+6,webkit,scroll-index:Post-mortem:CF,120,17,18,19,0,0
+6,webkit,scroll-reader:Post-mortem:CF,120,17,18,18,0,0
+6,webkit,scroll:Live print:N,120,17,18,19,0,0
+6,webkit,scroll:Live print:G,120,17,18,19,0,0
+6,webkit,scroll:Live print:QM,120,17,18,18,0,0
+6,webkit,resize:Live print,90,16,21,33,1,0
+6,webkit,scroll-max:Live print:N,120,17,18,19,0,0
+6,webkit,scroll:Market:QM,120,17,18,19,0,0
+6,webkit,scroll:Market:CAL,120,17,18,19,0,0
+6,webkit,scroll:Market:N,120,17,17,19,0,0
+6,webkit,scroll:Market:G,120,17,18,19,0,0
+6,webkit,scroll:Market:ECO,120,17,18,19,0,0
+6,webkit,resize:Market,90,16,23,42,3,1
+6,webkit,scroll-max:Market:N,120,17,18,19,0,0
+6,webkit,scroll-max:Market:CAL,120,17,18,19,0,0
+6,webkit,scroll:Prep:EVT,120,17,18,19,0,0
+6,webkit,scroll:Prep:ERN,120,17,18,18,0,0
+6,webkit,scroll:Prep:EE,120,17,18,19,0,0
+6,webkit,scroll:Prep:NOTE,120,17,18,18,0,0
+6,webkit,scroll:Prep:G,120,17,18,19,0,0
+6,webkit,resize:Prep,90,17,17,22,0,0
+6,webkit,scroll-max:Prep:ERN,120,17,18,19,0,0
+6,webview,idle,60,17,19,19,0,0
+6,webview,scroll:Company:DES,120,17,19,19,0,0
+6,webview,scroll:Company:PROF,120,17,19,20,0,0
+6,webview,scroll:Company:VAL,120,17,18,20,0,0
+6,webview,scroll:Company:KPI,120,17,19,22,0,0
+6,webview,scroll:Company:FA,120,17,18,19,0,0
+6,webview,scroll:Company:OWN,120,17,18,20,0,0
+6,webview,resize:Company,90,23,27,39,8,1
+6,webview,scroll-max:Company:FA,120,17,18,19,0,0
+6,webview,scroll-max:Company:KPI,120,17,18,19,0,0
+6,webview,scroll:Post-mortem:EVT,120,17,19,19,0,0
+6,webview,scroll:Post-mortem:EE,120,17,19,20,0,0
+6,webview,scroll:Post-mortem:CF,120,17,18,19,0,0
+6,webview,scroll:Post-mortem:FA,120,17,18,19,0,0
+6,webview,scroll:Post-mortem:NOTE,120,17,18,26,1,0
+6,webview,resize:Post-mortem,90,24,27,29,15,0
+6,webview,scroll-max:Post-mortem:FA,120,17,19,19,0,0
+6,webview,scroll-max:Post-mortem:CF,120,17,19,20,0,0
+6,webview,scroll-index:Post-mortem:CF,120,17,18,19,0,0
+6,webview,scroll-reader:Post-mortem:CF,120,17,18,22,0,0
+6,webview,scroll:Live print:N,120,17,18,19,0,0
+6,webview,scroll:Live print:G,120,17,19,20,0,0
+6,webview,scroll:Live print:QM,120,17,19,19,0,0
+6,webview,resize:Live print,90,17,19,26,1,0
+6,webview,scroll-max:Live print:N,120,17,18,20,0,0
+6,webview,scroll:Market:QM,120,17,19,20,0,0
+6,webview,scroll:Market:CAL,120,17,19,21,0,0
+6,webview,scroll:Market:N,120,17,19,20,0,0
+6,webview,scroll:Market:G,120,17,19,21,0,0
+6,webview,scroll:Market:ECO,120,17,19,19,0,0
+6,webview,resize:Market,90,20,23,32,4,0
+6,webview,scroll-max:Market:N,120,17,19,20,0,0
+6,webview,scroll-max:Market:CAL,120,17,19,21,0,0
+6,webview,scroll:Prep:EVT,120,17,19,22,0,0
+6,webview,scroll:Prep:ERN,120,17,19,21,0,0
+6,webview,scroll:Prep:EE,120,17,19,20,0,0
+6,webview,scroll:Prep:NOTE,120,17,19,19,0,0
+6,webview,scroll:Prep:G,120,17,19,20,0,0
+6,webview,resize:Prep,90,17,19,30,1,0
+6,webview,scroll-max:Prep:ERN,120,17,18,19,0,0
+6,chromium,idle,60,16.7,17.8,18.5,0,0
+6,chromium,scroll:Company:DES,120,16.7,18.6,18.7,0,0
+6,chromium,scroll:Company:PROF,120,16.7,18.6,18.7,0,0
+6,chromium,scroll:Company:VAL,120,16.7,18.6,18.7,0,0
+6,chromium,scroll:Company:KPI,120,16.7,18.5,18.6,0,0
+6,chromium,scroll:Company:FA,120,16.7,18.6,18.7,0,0
+6,chromium,scroll:Company:OWN,120,16.7,18.5,18.7,0,0
+6,chromium,resize:Company,90,16.7,17.2,18.6,0,0
+6,chromium,scroll-max:Company:FA,120,16.7,18.6,18.7,0,0
+6,chromium,scroll-max:Company:KPI,120,16.7,18.6,18.7,0,0
+6,chromium,scroll:Post-mortem:EVT,120,16.7,18.6,18.7,0,0
+6,chromium,scroll:Post-mortem:EE,120,16.7,18.5,18.7,0,0
+6,chromium,scroll:Post-mortem:CF,120,16.7,18.5,18.7,0,0
+6,chromium,scroll:Post-mortem:FA,120,16.7,18.5,18.6,0,0
+6,chromium,scroll:Post-mortem:NOTE,120,16.7,18.6,18.7,0,0
+6,chromium,resize:Post-mortem,90,16.7,18.1,18.6,0,0
+6,chromium,scroll-max:Post-mortem:FA,120,16.7,18.5,33.2,1,0
+6,chromium,scroll-max:Post-mortem:CF,120,16.7,18.5,18.6,0,0
+6,chromium,scroll-index:Post-mortem:CF,120,16.7,18.2,18.6,0,0
+6,chromium,scroll-reader:Post-mortem:CF,120,16.7,18.5,18.6,0,0
+6,chromium,scroll:Live print:N,120,16.7,18.5,18.7,0,0
+6,chromium,scroll:Live print:G,120,16.7,18.6,18.7,0,0
+6,chromium,scroll:Live print:QM,120,16.7,18.6,18.8,0,0
+6,chromium,resize:Live print,90,16.7,17.1,18.3,0,0
+6,chromium,scroll-max:Live print:N,120,16.7,18.6,18.7,0,0
+6,chromium,scroll:Market:QM,120,16.7,18.7,18.7,0,0
+6,chromium,scroll:Market:CAL,120,16.7,18.6,18.7,0,0
+6,chromium,scroll:Market:N,120,16.7,18.2,18.6,0,0
+6,chromium,scroll:Market:G,120,16.7,18.4,18.7,0,0
+6,chromium,scroll:Market:ECO,120,16.7,18.5,18.7,0,0
+6,chromium,resize:Market,90,16.7,18.4,18.6,0,0
+6,chromium,scroll-max:Market:N,120,16.7,18.2,18.7,0,0
+6,chromium,scroll-max:Market:CAL,120,16.7,18.5,18.7,0,0
+6,chromium,scroll:Prep:EVT,120,16.7,17.9,18.6,0,0
+6,chromium,scroll:Prep:ERN,120,16.7,18.2,18.7,0,0
+6,chromium,scroll:Prep:EE,120,16.7,18.2,18.7,0,0
+6,chromium,scroll:Prep:NOTE,120,16.7,17.6,18.6,0,0
+6,chromium,scroll:Prep:G,120,16.7,18.3,18.6,0,0
+6,chromium,resize:Prep,90,16.7,18.1,18.7,0,0
+6,chromium,scroll-max:Prep:ERN,120,16.7,17.9,18.6,0,0

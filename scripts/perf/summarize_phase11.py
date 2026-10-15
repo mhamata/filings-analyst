@@ -118,8 +118,10 @@ def main() -> None:
         "runs": {e: sum(r["engine"] == e for r in records) for e in ENGINES},
         "interaction": {e: stats(inter[e]) for e in ENGINES},
         "frames": {f"{e}/{b}": stats(frames_all[(e, b)]) for e in ENGINES for b in ("scroll", "resize", "idle")},
-        "memory_mb": {e: {k: round(statistics.median(v) / 1024, 1) if v else None for k, v in mem[e].items() if k != "load1"}
-                      | {k + "_max": round(max(v) / 1024, 1) if v else None for k, v in mem[e].items() if k != "load1"}
+        "memory_mb": {e: {k.replace("_kb", "_mb_median"): round(statistics.median(v) / 1024, 1) if v else None
+                          for k, v in mem[e].items() if k != "load1"}
+                      | {k.replace("_kb", "_mb_max"): round(max(v) / 1024, 1) if v else None
+                         for k, v in mem[e].items() if k != "load1"}
                       for e in ENGINES},
         "load1": {e: [min(mem[e]["load1"] or [0]), max(mem[e]["load1"] or [0])] for e in ENGINES},
         "longtasks": {e: stats(longtasks[e]) if longtasks[e] else None for e in ENGINES},
@@ -140,8 +142,8 @@ def main() -> None:
         c = frames_by.get((g, "chromium"))
         if w and c and pct(w, 95) > 33 and pct(c, 95) <= 16.7:
             b_hits.append(g)
-    wm = summary["memory_mb"]["webview"]["content_peak_kb_max"]
-    cm = summary["memory_mb"]["chromium"]["content_peak_kb_max"]
+    wm = summary["memory_mb"]["webview"]["content_peak_mb_max"]
+    cm = summary["memory_mb"]["chromium"]["content_peak_mb_max"]
     c = bool(wm and cm and wm > 2 * cm and wm > 1024)
     summary["decision"] = {
         "a_interaction": {"webview_p95": wv, "chromium_p95": cr, "holds": a},

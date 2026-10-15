@@ -1,0 +1,630 @@
+round,engine,label,latency_ms,settle_ms,dom_nodes
+1,webview,page:Company,65,1471,2202
+1,webview,ticker:Company:MSFT,33,1680,2093
+1,webview,ticker:Company:NVDA,38,1647,2091
+1,webview,ticker:Company:AAPL,66,52,2209
+1,webview,max:Company:FA,73,26,2195
+1,webview,restore:Company:FA,48,19,2202
+1,webview,max:Company:KPI,29,6,2195
+1,webview,restore:Company:KPI,32,10,2202
+1,webview,page:Post-mortem,63,54,1313
+1,webview,ticker:Post-mortem:MSFT,36,44,1983
+1,webview,ticker:Post-mortem:NVDA,36,42,1067
+1,webview,ticker:Post-mortem:AAPL,50,12,1320
+1,webview,max:Post-mortem:FA,62,14,1306
+1,webview,restore:Post-mortem:FA,31,10,1313
+1,webview,max:Post-mortem:CF,46,14,1306
+1,webview,restore:Post-mortem:CF,32,13,1313
+1,webview,cf-index:Post-mortem:CF,42,359,946
+1,webview,cf-read:Post-mortem:CF,33,60,2422
+1,webview,page:Live print,65,1392,835
+1,webview,ticker:Live print:MSFT,39,35,838
+1,webview,ticker:Live print:NVDA,37,33,840
+1,webview,ticker:Live print:AAPL,33,17,842
+1,webview,max:Live print:N,45,10,828
+1,webview,restore:Live print:N,32,12,835
+1,webview,max:Live print:QM,37,11,826
+1,webview,restore:Live print:QM,29,12,833
+1,webview,page:Market,59,1273,1323
+1,webview,max:Market:N,69,41,1318
+1,webview,restore:Market:N,66,56,1325
+1,webview,max:Market:CAL,77,56,1316
+1,webview,restore:Market:CAL,66,49,1323
+1,webview,page:Prep,62,175,641
+1,webview,max:Prep:ERN,64,13,634
+1,webview,restore:Prep:ERN,33,12,641
+1,webview,max:Prep:G,42,179,677
+1,webview,restore:Prep:G,27,180,641
+1,webview,cmd:AAPL FA Q,56,28,1166
+1,chromium,page:Company,49.6,921.2,2202
+1,chromium,ticker:Company:MSFT,33.2,1477.7,2093
+1,chromium,ticker:Company:NVDA,34,1204.9,2195
+1,chromium,ticker:Company:AAPL,49.1,33.5,2209
+1,chromium,max:Company:FA,21.9,16.8,2195
+1,chromium,restore:Company:FA,33.2,13.3,2202
+1,chromium,max:Company:KPI,23.2,17.3,2195
+1,chromium,restore:Company:KPI,32.7,15.3,2202
+1,chromium,page:Post-mortem,28.2,57.4,1313
+1,chromium,ticker:Post-mortem:MSFT,33,58.8,1983
+1,chromium,ticker:Post-mortem:NVDA,31,38,1067
+1,chromium,ticker:Post-mortem:AAPL,40.8,17.7,1320
+1,chromium,max:Post-mortem:FA,18,10.4,1306
+1,chromium,restore:Post-mortem:FA,32.9,9.8,1313
+1,chromium,max:Post-mortem:CF,20.3,10.4,1306
+1,chromium,restore:Post-mortem:CF,33.4,2.7,1313
+1,chromium,cf-index:Post-mortem:CF,9.5,8.1,946
+1,chromium,cf-read:Post-mortem:CF,31.9,63,2422
+1,chromium,page:Live print,33,815.3,835
+1,chromium,ticker:Live print:MSFT,31.7,20.7,838
+1,chromium,ticker:Live print:NVDA,33.6,21.4,840
+1,chromium,ticker:Live print:AAPL,31.5,6.1,842
+1,chromium,max:Live print:N,7.9,2.2,828
+1,chromium,restore:Live print:N,33.3,2.1,835
+1,chromium,max:Live print:QM,12.8,2.3,826
+1,chromium,restore:Live print:QM,9,2.2,833
+1,chromium,page:Market,22.1,842.4,1323
+1,chromium,max:Market:N,13.4,11.5,1318
+1,chromium,restore:Market:N,33.3,11.8,1325
+1,chromium,max:Market:CAL,33.3,10.8,1316
+1,chromium,restore:Market:CAL,33.4,11.1,1323
+1,chromium,page:Prep,14.9,156.6,641
+1,chromium,max:Prep:ERN,11,2.3,634
+1,chromium,restore:Prep:ERN,33.3,2.4,641
+1,chromium,max:Prep:G,10.7,146.4,677
+1,chromium,restore:Prep:G,16.5,168.3,641
+1,chromium,cmd:AAPL FA Q,33.4,9.3,1166
+1,webkit,page:Company,54,1409,2200
+1,webkit,ticker:Company:MSFT,34,1439,2091
+1,webkit,ticker:Company:NVDA,34,944,2195
+1,webkit,ticker:Company:AAPL,52,49,2207
+1,webkit,max:Company:FA,27,8,2193
+1,webkit,restore:Company:FA,33,6,2200
+1,webkit,max:Company:KPI,31,7,2193
+1,webkit,restore:Company:KPI,33,5,2200
+1,webkit,page:Post-mortem,58,49,1313
+1,webkit,ticker:Post-mortem:MSFT,38,48,1983
+1,webkit,ticker:Post-mortem:NVDA,36,41,1067
+1,webkit,ticker:Post-mortem:AAPL,50,13,1320
+1,webkit,max:Post-mortem:FA,33,3,1306
+1,webkit,restore:Post-mortem:FA,33,4,1313
+1,webkit,max:Post-mortem:CF,26,3,1306
+1,webkit,restore:Post-mortem:CF,34,7,1313
+1,webkit,cf-index:Post-mortem:CF,15,12,946
+1,webkit,cf-read:Post-mortem:CF,33,81,2422
+1,webkit,page:Live print,76,879,835
+1,webkit,ticker:Live print:MSFT,34,25,838
+1,webkit,ticker:Live print:NVDA,39,32,840
+1,webkit,ticker:Live print:AAPL,33,14,842
+1,webkit,max:Live print:N,28,3,828
+1,webkit,restore:Live print:N,42,11,835
+1,webkit,max:Live print:QM,51,11,826
+1,webkit,restore:Live print:QM,28,8,833
+1,webkit,page:Market,76,1312,1323
+1,webkit,max:Market:N,70,30,1318
+1,webkit,restore:Market:N,39,22,1325
+1,webkit,max:Market:CAL,54,30,1316
+1,webkit,restore:Market:CAL,52,32,1323
+1,webkit,page:Prep,79,182,641
+1,webkit,max:Prep:ERN,62,12,634
+1,webkit,restore:Prep:ERN,38,12,641
+1,webkit,max:Prep:G,49,169,677
+1,webkit,restore:Prep:G,42,178,641
+1,webkit,cmd:AAPL FA Q,57,228,1166
+2,chromium,page:Company,32.1,1105.6,2200
+2,chromium,ticker:Company:MSFT,33.7,1727.3,2091
+2,chromium,ticker:Company:NVDA,33.8,1031.2,2195
+2,chromium,ticker:Company:AAPL,50,33.4,2207
+2,chromium,max:Company:FA,9.9,4.9,2193
+2,chromium,restore:Company:FA,34.1,4.5,2200
+2,chromium,max:Company:KPI,11.5,4.5,2193
+2,chromium,restore:Company:KPI,33.4,4.2,2200
+2,chromium,page:Post-mortem,13.3,44.1,1313
+2,chromium,ticker:Post-mortem:MSFT,35.6,51.6,1983
+2,chromium,ticker:Post-mortem:NVDA,33.7,35.4,1067
+2,chromium,ticker:Post-mortem:AAPL,33.6,7.5,1320
+2,chromium,max:Post-mortem:FA,12.3,3,1306
+2,chromium,restore:Post-mortem:FA,32.6,6.2,1313
+2,chromium,max:Post-mortem:CF,14.4,7.8,1306
+2,chromium,restore:Post-mortem:CF,33.2,3,1313
+2,chromium,cf-index:Post-mortem:CF,26.9,9.3,946
+2,chromium,cf-read:Post-mortem:CF,31.7,80.4,2422
+2,chromium,page:Live print,33.3,707,835
+2,chromium,ticker:Live print:MSFT,33.3,20.7,838
+2,chromium,ticker:Live print:NVDA,33.4,21,840
+2,chromium,ticker:Live print:AAPL,33.3,5.9,842
+2,chromium,max:Live print:N,12.7,2.1,828
+2,chromium,restore:Live print:N,33.3,2.4,835
+2,chromium,max:Live print:QM,11.2,2.2,826
+2,chromium,restore:Live print:QM,26.2,2,833
+2,chromium,page:Market,19,886.3,1323
+2,chromium,max:Market:N,35.7,31.5,1318
+2,chromium,restore:Market:N,33.8,30.2,1325
+2,chromium,max:Market:CAL,26.5,23.2,1316
+2,chromium,restore:Market:CAL,33.4,12.8,1323
+2,chromium,page:Prep,36.4,967,641
+2,chromium,max:Prep:ERN,14.3,9.6,634
+2,chromium,restore:Prep:ERN,32.5,8.3,641
+2,chromium,max:Prep:G,15.5,165.9,677
+2,chromium,restore:Prep:G,17.2,170.3,641
+2,chromium,cmd:AAPL FA Q,43.6,25.2,1166
+2,webkit,page:Company,82,1592,2200
+2,webkit,ticker:Company:MSFT,33,1454,2091
+2,webkit,ticker:Company:NVDA,33,921,2195
+2,webkit,ticker:Company:AAPL,67,64,2207
+2,webkit,max:Company:FA,39,7,2193
+2,webkit,restore:Company:FA,40,14,2200
+2,webkit,max:Company:KPI,46,9,2193
+2,webkit,restore:Company:KPI,33,5,2200
+2,webkit,page:Post-mortem,63,84,1313
+2,webkit,ticker:Post-mortem:MSFT,50,118,1983
+2,webkit,ticker:Post-mortem:NVDA,50,96,1067
+2,webkit,ticker:Post-mortem:AAPL,50,14,1320
+2,webkit,max:Post-mortem:FA,53,12,1306
+2,webkit,restore:Post-mortem:FA,34,4,1313
+2,webkit,max:Post-mortem:CF,29,4,1306
+2,webkit,restore:Post-mortem:CF,34,3,1313
+2,webkit,cf-index:Post-mortem:CF,9,11,946
+2,webkit,cf-read:Post-mortem:CF,32,80,2422
+2,webkit,page:Live print,71,1398,835
+2,webkit,ticker:Live print:MSFT,43,34,838
+2,webkit,ticker:Live print:NVDA,35,26,840
+2,webkit,ticker:Live print:AAPL,34,18,842
+2,webkit,max:Live print:N,47,11,828
+2,webkit,restore:Live print:N,43,11,835
+2,webkit,max:Live print:QM,49,11,826
+2,webkit,restore:Live print:QM,28,11,833
+2,webkit,page:Market,52,1491,1323
+2,webkit,max:Market:N,26,13,1318
+2,webkit,restore:Market:N,34,13,1325
+2,webkit,max:Market:CAL,40,12,1316
+2,webkit,restore:Market:CAL,34,16,1323
+2,webkit,page:Prep,47,149,641
+2,webkit,max:Prep:ERN,27,4,634
+2,webkit,restore:Prep:ERN,33,3,641
+2,webkit,max:Prep:G,31,167,677
+2,webkit,restore:Prep:G,22,174,641
+2,webkit,cmd:AAPL FA Q,44,18,1166
+3,webkit,page:Company,57,1095,2200
+3,webkit,ticker:Company:MSFT,33,1786,2091
+3,webkit,ticker:Company:NVDA,33,1269,2201
+3,webkit,ticker:Company:AAPL,54,52,2207
+3,webkit,max:Company:FA,39,8,2193
+3,webkit,restore:Company:FA,35,7,2200
+3,webkit,max:Company:KPI,26,7,2193
+3,webkit,restore:Company:KPI,32,5,2200
+3,webkit,page:Post-mortem,57,65,1313
+3,webkit,ticker:Post-mortem:MSFT,44,54,1983
+3,webkit,ticker:Post-mortem:NVDA,34,52,1067
+3,webkit,ticker:Post-mortem:AAPL,50,14,1320
+3,webkit,max:Post-mortem:FA,26,3,1306
+3,webkit,restore:Post-mortem:FA,33,4,1313
+3,webkit,max:Post-mortem:CF,29,4,1306
+3,webkit,restore:Post-mortem:CF,32,3,1313
+3,webkit,cf-index:Post-mortem:CF,22,11,946
+3,webkit,cf-read:Post-mortem:CF,33,74,2422
+3,webkit,page:Live print,63,1255,835
+3,webkit,ticker:Live print:MSFT,33,23,838
+3,webkit,ticker:Live print:NVDA,34,24,840
+3,webkit,ticker:Live print:AAPL,34,12,842
+3,webkit,max:Live print:N,38,3,828
+3,webkit,restore:Live print:N,31,3,835
+3,webkit,max:Live print:QM,24,4,826
+3,webkit,restore:Live print:QM,23,3,833
+3,webkit,page:Market,38,1853,1323
+3,webkit,max:Market:N,59,24,1318
+3,webkit,restore:Market:N,51,30,1325
+3,webkit,max:Market:CAL,68,36,1316
+3,webkit,restore:Market:CAL,50,32,1323
+3,webkit,page:Prep,91,200,641
+3,webkit,max:Prep:ERN,43,8,634
+3,webkit,restore:Prep:ERN,33,6,641
+3,webkit,max:Prep:G,45,181,677
+3,webkit,restore:Prep:G,19,173,641
+3,webkit,cmd:AAPL FA Q,77,69,1166
+3,webview,page:Company,66,985,2200
+3,webview,ticker:Company:MSFT,50,1816,2091
+3,webview,ticker:Company:NVDA,33,1558,2201
+3,webview,ticker:Company:AAPL,66,56,2207
+3,webview,max:Company:FA,46,25,2193
+3,webview,restore:Company:FA,30,7,2200
+3,webview,max:Company:KPI,25,7,2193
+3,webview,restore:Company:KPI,33,7,2200
+3,webview,page:Post-mortem,66,58,1313
+3,webview,ticker:Post-mortem:MSFT,36,46,1983
+3,webview,ticker:Post-mortem:NVDA,35,40,1067
+3,webview,ticker:Post-mortem:AAPL,33,10,1320
+3,webview,max:Post-mortem:FA,23,4,1306
+3,webview,restore:Post-mortem:FA,31,3,1313
+3,webview,max:Post-mortem:CF,28,4,1306
+3,webview,restore:Post-mortem:CF,33,3,1313
+3,webview,cf-index:Post-mortem:CF,21,23,946
+3,webview,cf-read:Post-mortem:CF,49,50,2422
+3,webview,page:Live print,49,868,835
+3,webview,ticker:Live print:MSFT,31,24,838
+3,webview,ticker:Live print:NVDA,33,23,840
+3,webview,ticker:Live print:AAPL,32,10,842
+3,webview,max:Live print:N,27,4,828
+3,webview,restore:Live print:N,34,4,835
+3,webview,max:Live print:QM,53,14,826
+3,webview,restore:Live print:QM,25,4,833
+3,webview,page:Market,72,1425,1323
+3,webview,max:Market:N,64,43,1318
+3,webview,restore:Market:N,49,37,1325
+3,webview,max:Market:CAL,72,55,1316
+3,webview,restore:Market:CAL,48,41,1323
+3,webview,page:Prep,77,179,641
+3,webview,max:Prep:ERN,39,5,634
+3,webview,restore:Prep:ERN,31,11,641
+3,webview,max:Prep:G,45,181,677
+3,webview,restore:Prep:G,39,175,641
+3,webview,cmd:AAPL FA Q,57,30,1166
+3,chromium,page:Company,48.7,953.4,2200
+3,chromium,ticker:Company:MSFT,26.4,1501,2091
+3,chromium,ticker:Company:NVDA,33.6,940.4,2201
+3,chromium,ticker:Company:AAPL,36.6,34.1,2207
+3,chromium,max:Company:FA,23.5,15.5,2193
+3,chromium,restore:Company:FA,32.9,13.9,2200
+3,chromium,max:Company:KPI,21.8,14.9,2193
+3,chromium,restore:Company:KPI,33.9,14.2,2200
+3,chromium,page:Post-mortem,34.2,73.3,1313
+3,chromium,ticker:Post-mortem:MSFT,33.1,45.4,1983
+3,chromium,ticker:Post-mortem:NVDA,31.6,53.8,1067
+3,chromium,ticker:Post-mortem:AAPL,28.3,14.5,1320
+3,chromium,max:Post-mortem:FA,16.7,9,1306
+3,chromium,restore:Post-mortem:FA,32.8,7.9,1313
+3,chromium,max:Post-mortem:CF,15.9,8.9,1306
+3,chromium,restore:Post-mortem:CF,33.3,5,1313
+3,chromium,cf-index:Post-mortem:CF,14.2,20.9,946
+3,chromium,cf-read:Post-mortem:CF,32.8,94.6,2422
+3,chromium,page:Live print,32,1106.5,835
+3,chromium,ticker:Live print:MSFT,32.4,18.1,838
+3,chromium,ticker:Live print:NVDA,32.5,34.7,840
+3,chromium,ticker:Live print:AAPL,30.8,12.9,842
+3,chromium,max:Live print:N,13.1,7.3,828
+3,chromium,restore:Live print:N,32.7,7.3,835
+3,chromium,max:Live print:QM,15.9,9.3,826
+3,chromium,restore:Live print:QM,10.1,7.9,833
+3,chromium,page:Market,30.8,1096.5,1323
+3,chromium,max:Market:N,24.4,21.4,1318
+3,chromium,restore:Market:N,33.4,28.8,1325
+3,chromium,max:Market:CAL,31.7,27.6,1316
+3,chromium,restore:Market:CAL,34.2,25.3,1323
+3,chromium,page:Prep,37,183.5,641
+3,chromium,max:Prep:ERN,14.7,8,634
+3,chromium,restore:Prep:ERN,33.1,7.2,641
+3,chromium,max:Prep:G,12.7,162.1,677
+3,chromium,restore:Prep:G,8.9,170.2,641
+3,chromium,cmd:AAPL FA Q,42.5,22.9,1166
+4,webview,page:Company,67,1335,2200
+4,webview,ticker:Company:MSFT,35,1324,2091
+4,webview,ticker:Company:NVDA,33,944,2201
+4,webview,ticker:Company:AAPL,51,48,2207
+4,webview,max:Company:FA,62,20,2193
+4,webview,restore:Company:FA,49,21,2200
+4,webview,max:Company:KPI,54,21,2193
+4,webview,restore:Company:KPI,33,18,2200
+4,webview,page:Post-mortem,72,61,1313
+4,webview,ticker:Post-mortem:MSFT,50,55,1983
+4,webview,ticker:Post-mortem:NVDA,50,60,1067
+4,webview,ticker:Post-mortem:AAPL,50,21,1320
+4,webview,max:Post-mortem:FA,39,10,1306
+4,webview,restore:Post-mortem:FA,32,10,1313
+4,webview,max:Post-mortem:CF,48,12,1306
+4,webview,restore:Post-mortem:CF,31,11,1313
+4,webview,cf-index:Post-mortem:CF,21,36,946
+4,webview,cf-read:Post-mortem:CF,37,68,2422
+4,webview,page:Live print,48,623,835
+4,webview,ticker:Live print:MSFT,32,22,838
+4,webview,ticker:Live print:NVDA,34,27,840
+4,webview,ticker:Live print:AAPL,33,11,842
+4,webview,max:Live print:N,56,15,828
+4,webview,restore:Live print:N,33,11,835
+4,webview,max:Live print:QM,38,11,826
+4,webview,restore:Live print:QM,24,11,833
+4,webview,page:Market,56,1829,1323
+4,webview,max:Market:N,51,33,1318
+4,webview,restore:Market:N,49,31,1325
+4,webview,max:Market:CAL,71,39,1316
+4,webview,restore:Market:CAL,50,33,1323
+4,webview,page:Prep,56,1392,641
+4,webview,max:Prep:ERN,53,13,634
+4,webview,restore:Prep:ERN,31,12,641
+4,webview,max:Prep:G,29,166,677
+4,webview,restore:Prep:G,26,178,641
+4,webview,cmd:AAPL FA Q,51,55,1166
+4,chromium,page:Company,49.2,1611,2200
+4,chromium,ticker:Company:MSFT,23.9,2609.3,2090
+4,chromium,ticker:Company:NVDA,32.4,1140,2201
+4,chromium,ticker:Company:AAPL,37.8,34.7,2207
+4,chromium,max:Company:FA,12.1,7.6,2193
+4,chromium,restore:Company:FA,33,14.5,2200
+4,chromium,max:Company:KPI,22.6,15.8,2193
+4,chromium,restore:Company:KPI,33.4,5.2,2200
+4,chromium,page:Post-mortem,14.2,48.1,1313
+4,chromium,ticker:Post-mortem:MSFT,34.1,46,1983
+4,chromium,ticker:Post-mortem:NVDA,33.7,45.3,1067
+4,chromium,ticker:Post-mortem:AAPL,33.7,8,1320
+4,chromium,max:Post-mortem:FA,16.9,8.7,1306
+4,chromium,restore:Post-mortem:FA,33.8,6.8,1313
+4,chromium,max:Post-mortem:CF,17.8,11,1306
+4,chromium,restore:Post-mortem:CF,32.9,9.9,1313
+4,chromium,cf-index:Post-mortem:CF,11.5,17,946
+4,chromium,cf-read:Post-mortem:CF,32,79.7,2422
+4,chromium,page:Live print,35.6,863.6,835
+4,chromium,ticker:Live print:MSFT,37.2,39,838
+4,chromium,ticker:Live print:NVDA,37.9,39.9,840
+4,chromium,ticker:Live print:AAPL,32.9,14.3,842
+4,chromium,max:Live print:N,17.8,9.6,828
+4,chromium,restore:Live print:N,32.7,6.9,835
+4,chromium,max:Live print:QM,14.9,7.7,826
+4,chromium,restore:Live print:QM,9.5,6.6,833
+4,chromium,page:Market,30.1,860.8,1323
+4,chromium,max:Market:N,13.7,11.5,1318
+4,chromium,restore:Market:N,33.2,21.9,1325
+4,chromium,max:Market:CAL,35.5,32.2,1316
+4,chromium,restore:Market:CAL,34.1,30.6,1323
+4,chromium,page:Prep,18.4,145.8,641
+4,chromium,max:Prep:ERN,16.7,9,634
+4,chromium,restore:Prep:ERN,32.7,5.7,641
+4,chromium,max:Prep:G,16.8,160.7,677
+4,chromium,restore:Prep:G,16.3,169.3,641
+4,chromium,cmd:AAPL FA Q,46.6,18,1166
+4,webkit,page:Company,76,1319,2200
+4,webkit,ticker:Company:MSFT,34,1522,2091
+4,webkit,ticker:Company:NVDA,31,971,2201
+4,webkit,ticker:Company:AAPL,66,61,2207
+4,webkit,max:Company:FA,44,14,2193
+4,webkit,restore:Company:FA,38,12,2200
+4,webkit,max:Company:KPI,58,21,2193
+4,webkit,restore:Company:KPI,34,11,2200
+4,webkit,page:Post-mortem,81,72,1313
+4,webkit,ticker:Post-mortem:MSFT,49,59,1983
+4,webkit,ticker:Post-mortem:NVDA,36,50,1067
+4,webkit,ticker:Post-mortem:AAPL,50,16,1320
+4,webkit,max:Post-mortem:FA,46,10,1306
+4,webkit,restore:Post-mortem:FA,47,12,1313
+4,webkit,max:Post-mortem:CF,63,17,1306
+4,webkit,restore:Post-mortem:CF,30,4,1313
+4,webkit,cf-index:Post-mortem:CF,18,14,946
+4,webkit,cf-read:Post-mortem:CF,36,78,2422
+4,webkit,page:Live print,49,720,835
+4,webkit,ticker:Live print:MSFT,34,26,838
+4,webkit,ticker:Live print:NVDA,35,28,840
+4,webkit,ticker:Live print:AAPL,32,12,842
+4,webkit,max:Live print:N,48,13,828
+4,webkit,restore:Live print:N,38,11,835
+4,webkit,max:Live print:QM,36,4,826
+4,webkit,restore:Live print:QM,11,3,833
+4,webkit,page:Market,42,1422,1323
+4,webkit,max:Market:N,68,34,1318
+4,webkit,restore:Market:N,35,12,1325
+4,webkit,max:Market:CAL,37,15,1316
+4,webkit,restore:Market:CAL,33,13,1323
+4,webkit,page:Prep,60,184,641
+4,webkit,max:Prep:ERN,60,11,634
+4,webkit,restore:Prep:ERN,33,6,641
+4,webkit,max:Prep:G,29,166,677
+4,webkit,restore:Prep:G,38,174,641
+4,webkit,cmd:AAPL FA Q,69,36,1166
+5,chromium,page:Company,49.2,1332.7,2200
+5,chromium,ticker:Company:MSFT,33.4,1412.2,2091
+5,chromium,ticker:Company:NVDA,33.8,955,2201
+5,chromium,ticker:Company:AAPL,50,37.4,2207
+5,chromium,max:Company:FA,22.3,14.8,2193
+5,chromium,restore:Company:FA,32.4,14.5,2200
+5,chromium,max:Company:KPI,21.4,14.3,2193
+5,chromium,restore:Company:KPI,33.6,14.7,2200
+5,chromium,page:Post-mortem,30.4,83.3,1313
+5,chromium,ticker:Post-mortem:MSFT,31.4,60.1,1983
+5,chromium,ticker:Post-mortem:NVDA,30.6,53.5,1067
+5,chromium,ticker:Post-mortem:AAPL,43.9,18,1320
+5,chromium,max:Post-mortem:FA,20,11,1306
+5,chromium,restore:Post-mortem:FA,32.9,6.9,1313
+5,chromium,max:Post-mortem:CF,16.2,8.7,1306
+5,chromium,restore:Post-mortem:CF,32.7,8.9,1313
+5,chromium,cf-index:Post-mortem:CF,9.9,15.8,946
+5,chromium,cf-read:Post-mortem:CF,34.8,77,2422
+5,chromium,page:Live print,41.1,857.8,835
+5,chromium,ticker:Live print:MSFT,37.4,19.7,838
+5,chromium,ticker:Live print:NVDA,34,36.6,840
+5,chromium,ticker:Live print:AAPL,29.1,12.9,842
+5,chromium,max:Live print:N,9.2,2.2,828
+5,chromium,restore:Live print:N,33,7.6,835
+5,chromium,max:Live print:QM,14.5,9,826
+5,chromium,restore:Live print:QM,14.9,6.2,833
+5,chromium,page:Market,33.8,1009.4,1323
+5,chromium,max:Market:N,32.9,29.5,1318
+5,chromium,restore:Market:N,33,24.7,1325
+5,chromium,max:Market:CAL,33.8,29.5,1316
+5,chromium,restore:Market:CAL,32.8,20.2,1323
+5,chromium,page:Prep,37.7,176.9,641
+5,chromium,max:Prep:ERN,13.3,7.7,634
+5,chromium,restore:Prep:ERN,33.1,7.5,641
+5,chromium,max:Prep:G,13.1,161.6,677
+5,chromium,restore:Prep:G,9.9,173.2,641
+5,chromium,cmd:AAPL FA Q,33.6,68.8,1166
+5,webkit,page:Company,82,1346,2200
+5,webkit,ticker:Company:MSFT,50,1648,2091
+5,webkit,ticker:Company:NVDA,33,1308,2201
+5,webkit,ticker:Company:AAPL,69,66,2207
+5,webkit,max:Company:FA,59,20,2193
+5,webkit,restore:Company:FA,47,16,2200
+5,webkit,max:Company:KPI,38,14,2193
+5,webkit,restore:Company:KPI,41,12,2200
+5,webkit,page:Post-mortem,58,68,1313
+5,webkit,ticker:Post-mortem:MSFT,53,65,1983
+5,webkit,ticker:Post-mortem:NVDA,36,71,1067
+5,webkit,ticker:Post-mortem:AAPL,55,21,1320
+5,webkit,max:Post-mortem:FA,40,10,1306
+5,webkit,restore:Post-mortem:FA,49,11,1313
+5,webkit,max:Post-mortem:CF,60,12,1306
+5,webkit,restore:Post-mortem:CF,42,11,1313
+5,webkit,cf-index:Post-mortem:CF,36,27,946
+5,webkit,cf-read:Post-mortem:CF,32,90,2422
+5,webkit,page:Live print,76,751,835
+5,webkit,ticker:Live print:MSFT,39,30,838
+5,webkit,ticker:Live print:NVDA,44,35,840
+5,webkit,ticker:Live print:AAPL,34,17,842
+5,webkit,max:Live print:N,43,4,828
+5,webkit,restore:Live print:N,35,6,835
+5,webkit,max:Live print:QM,34,4,826
+5,webkit,restore:Live print:QM,25,7,833
+5,webkit,page:Market,58,2115,1323
+5,webkit,max:Market:N,39,17,1318
+5,webkit,restore:Market:N,41,25,1325
+5,webkit,max:Market:CAL,52,18,1316
+5,webkit,restore:Market:CAL,33,16,1323
+5,webkit,page:Prep,61,189,641
+5,webkit,max:Prep:ERN,26,4,634
+5,webkit,restore:Prep:ERN,32,3,641
+5,webkit,max:Prep:G,30,169,677
+5,webkit,restore:Prep:G,33,169,641
+5,webkit,cmd:AAPL FA Q,59,25,1166
+5,webview,page:Company,53,1910,2200
+5,webview,ticker:Company:MSFT,33,3024,2090
+5,webview,ticker:Company:NVDA,35,2047,2199
+5,webview,ticker:Company:AAPL,68,53,2205
+5,webview,max:Company:FA,57,23,2193
+5,webview,restore:Company:FA,33,7,2200
+5,webview,max:Company:KPI,28,7,2193
+5,webview,restore:Company:KPI,32,6,2200
+5,webview,page:Post-mortem,51,55,1313
+5,webview,ticker:Post-mortem:MSFT,37,49,1983
+5,webview,ticker:Post-mortem:NVDA,36,50,1067
+5,webview,ticker:Post-mortem:AAPL,50,20,1320
+5,webview,max:Post-mortem:FA,34,4,1306
+5,webview,restore:Post-mortem:FA,31,4,1313
+5,webview,max:Post-mortem:CF,24,3,1306
+5,webview,restore:Post-mortem:CF,33,4,1313
+5,webview,cf-index:Post-mortem:CF,22,31,946
+5,webview,cf-read:Post-mortem:CF,33,63,2422
+5,webview,page:Live print,48,1573,835
+5,webview,ticker:Live print:MSFT,37,424,838
+5,webview,ticker:Live print:NVDA,32,24,840
+5,webview,ticker:Live print:AAPL,33,354,842
+5,webview,max:Live print:N,19,4,828
+5,webview,restore:Live print:N,31,4,835
+5,webview,max:Live print:QM,24,4,826
+5,webview,restore:Live print:QM,13,5,833
+5,webview,page:Market,40,1975,1323
+5,webview,max:Market:N,56,32,1318
+5,webview,restore:Market:N,51,29,1325
+5,webview,max:Market:CAL,56,32,1316
+5,webview,restore:Market:CAL,51,38,1323
+5,webview,page:Prep,74,67,641
+5,webview,max:Prep:ERN,26,6,634
+5,webview,restore:Prep:ERN,34,6,641
+5,webview,max:Prep:G,27,165,677
+5,webview,restore:Prep:G,9,162,641
+5,webview,cmd:AAPL FA Q,42,16,1166
+6,webkit,page:Company,85,2500,2200
+6,webkit,ticker:Company:MSFT,34,2609,2090
+6,webkit,ticker:Company:NVDA,34,2161,2199
+6,webkit,ticker:Company:AAPL,67,61,2205
+6,webkit,max:Company:FA,46,8,2193
+6,webkit,restore:Company:FA,32,6,2200
+6,webkit,max:Company:KPI,41,6,2193
+6,webkit,restore:Company:KPI,33,6,2200
+6,webkit,page:Post-mortem,72,62,1313
+6,webkit,ticker:Post-mortem:MSFT,54,77,1983
+6,webkit,ticker:Post-mortem:NVDA,51,54,1067
+6,webkit,ticker:Post-mortem:AAPL,48,15,1320
+6,webkit,max:Post-mortem:FA,35,6,1306
+6,webkit,restore:Post-mortem:FA,45,11,1313
+6,webkit,max:Post-mortem:CF,66,12,1306
+6,webkit,restore:Post-mortem:CF,33,9,1313
+6,webkit,cf-index:Post-mortem:CF,24,19,946
+6,webkit,cf-read:Post-mortem:CF,31,87,2422
+6,webkit,page:Live print,68,1228,835
+6,webkit,ticker:Live print:MSFT,38,32,838
+6,webkit,ticker:Live print:NVDA,45,39,840
+6,webkit,ticker:Live print:AAPL,34,20,842
+6,webkit,max:Live print:N,22,3,828
+6,webkit,restore:Live print:N,33,3,835
+6,webkit,max:Live print:QM,25,3,826
+6,webkit,restore:Live print:QM,13,3,833
+6,webkit,page:Market,42,1729,1323
+6,webkit,max:Market:N,59,32,1318
+6,webkit,restore:Market:N,51,30,1325
+6,webkit,max:Market:CAL,70,32,1316
+6,webkit,restore:Market:CAL,48,31,1323
+6,webkit,page:Prep,78,176,641
+6,webkit,max:Prep:ERN,45,9,634
+6,webkit,restore:Prep:ERN,35,9,641
+6,webkit,max:Prep:G,42,162,677
+6,webkit,restore:Prep:G,41,178,641
+6,webkit,cmd:AAPL FA Q,68,63,1166
+6,webview,page:Company,50,1241,2200
+6,webview,ticker:Company:MSFT,34,1556,2091
+6,webview,ticker:Company:NVDA,34,1087,2201
+6,webview,ticker:Company:AAPL,49,48,2207
+6,webview,max:Company:FA,66,22,2193
+6,webview,restore:Company:FA,49,18,2200
+6,webview,max:Company:KPI,54,14,2193
+6,webview,restore:Company:KPI,33,8,2200
+6,webview,page:Post-mortem,76,68,1313
+6,webview,ticker:Post-mortem:MSFT,50,59,1983
+6,webview,ticker:Post-mortem:NVDA,49,54,1067
+6,webview,ticker:Post-mortem:AAPL,50,19,1320
+6,webview,max:Post-mortem:FA,51,9,1306
+6,webview,restore:Post-mortem:FA,32,9,1313
+6,webview,max:Post-mortem:CF,36,8,1306
+6,webview,restore:Post-mortem:CF,34,8,1313
+6,webview,cf-index:Post-mortem:CF,19,23,946
+6,webview,cf-read:Post-mortem:CF,51,52,2422
+6,webview,page:Live print,44,1069,835
+6,webview,ticker:Live print:MSFT,34,23,838
+6,webview,ticker:Live print:NVDA,33,28,840
+6,webview,ticker:Live print:AAPL,33,10,842
+6,webview,max:Live print:N,33,4,828
+6,webview,restore:Live print:N,33,4,835
+6,webview,max:Live print:QM,26,4,826
+6,webview,restore:Live print:QM,26,4,833
+6,webview,page:Market,34,1475,1323
+6,webview,max:Market:N,76,50,1318
+6,webview,restore:Market:N,65,54,1325
+6,webview,max:Market:CAL,73,54,1316
+6,webview,restore:Market:CAL,35,29,1323
+6,webview,page:Prep,49,155,641
+6,webview,max:Prep:ERN,43,12,634
+6,webview,restore:Prep:ERN,33,4,641
+6,webview,max:Prep:G,28,164,677
+6,webview,restore:Prep:G,24,177,641
+6,webview,cmd:AAPL FA Q,48,24,1166
+6,chromium,page:Company,48.9,1202.1,2200
+6,chromium,ticker:Company:MSFT,25.5,1454.8,2091
+6,chromium,ticker:Company:NVDA,32.7,935.1,2201
+6,chromium,ticker:Company:AAPL,43.3,34,2207
+6,chromium,max:Company:FA,25.3,18.3,2193
+6,chromium,restore:Company:FA,34.1,18.9,2200
+6,chromium,max:Company:KPI,25.1,17.3,2193
+6,chromium,restore:Company:KPI,32.1,16.9,2200
+6,chromium,page:Post-mortem,30.1,67.8,1313
+6,chromium,ticker:Post-mortem:MSFT,30.9,58.3,1983
+6,chromium,ticker:Post-mortem:NVDA,33.7,50.1,1067
+6,chromium,ticker:Post-mortem:AAPL,45.2,18.8,1320
+6,chromium,max:Post-mortem:FA,21.6,12.4,1306
+6,chromium,restore:Post-mortem:FA,34.4,11.1,1313
+6,chromium,max:Post-mortem:CF,17.7,10.6,1306
+6,chromium,restore:Post-mortem:CF,30.3,13.1,1313
+6,chromium,cf-index:Post-mortem:CF,17.2,21.6,946
+6,chromium,cf-read:Post-mortem:CF,33,59.6,2422
+6,chromium,page:Live print,38.3,984.7,835
+6,chromium,ticker:Live print:MSFT,37.4,39.4,838
+6,chromium,ticker:Live print:NVDA,29.2,31.6,840
+6,chromium,ticker:Live print:AAPL,25.8,16.8,842
+6,chromium,max:Live print:N,17.4,9.8,828
+6,chromium,restore:Live print:N,33.4,3.9,835
+6,chromium,max:Live print:QM,15.1,9,826
+6,chromium,restore:Live print:QM,19.1,9.7,833
+6,chromium,page:Market,33.6,1028.2,1323
+6,chromium,max:Market:N,15.7,13.5,1318
+6,chromium,restore:Market:N,31.3,12,1325
+6,chromium,max:Market:CAL,16.8,14.1,1316
+6,chromium,restore:Market:CAL,32.9,29.9,1323
+6,chromium,page:Prep,33.9,1074.1,641
+6,chromium,max:Prep:ERN,25.7,9,634
+6,chromium,restore:Prep:ERN,31.8,3.4,641
+6,chromium,max:Prep:G,12.2,159.5,677
+6,chromium,restore:Prep:G,14.9,167.8,641
+6,chromium,cmd:AAPL FA Q,42.7,23.9,1166
