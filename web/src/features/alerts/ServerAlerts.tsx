@@ -103,9 +103,11 @@ function EventRow({ event, Heading }: { event: AlertEvent; Heading: Heading }) {
   return (
     <article className={`sa-event${unread ? " unread" : ""}`} aria-label={`${event.title}${unread ? ", unread" : ""}`} data-event-id={event.event_id}>
       <span className="sa-chip">{SERVER_RULE_KINDS[event.kind] ?? event.kind}{unread ? " · Unread" : ""}</span>
+      {event.space_id && <span className="sa-chip sa-space">Team space · {event.space_name ?? "unnamed space"}</span>}
       <Heading className="sa-event-title">{event.title}</Heading>
       <dl className="sa-kv">
         <dt>Rule</dt><dd>{typeof rule.label === "string" ? rule.label : `${event.ticker} · ${SERVER_RULE_KINDS[event.kind] ?? event.kind}`}</dd>
+        {event.space_id && <><dt>Team space</dt><dd>{event.space_name ?? "unnamed space"} (shared rule; every member receives it)</dd></>}
         <dt>Ticker</dt><dd className="sa-mono">{event.ticker}</dd>
         <dt>Form</dt><dd>{text(event.form)}{event.accession ? <> · <span className="sa-mono">{event.accession}</span></> : null}</dd>
         <dt>Items</dt><dd>{event.items?.length ? event.items.map((item) => EIGHT_K_ITEMS[item] ? `${item} ${EIGHT_K_ITEMS[item]}` : item).join("; ") : "—"}</dd>

@@ -7,6 +7,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import {
   createOwner, deleteOwner, linkOwner, rotateOwnerKey, unlinkOwner, workErrorText, DELETE_CONFIRMATION,
 } from "../../api/work";
+import { SpaceDeletionWarnings } from "../spaces/DeletionWarnings";
 import { useOwnerStore } from "./ownerStore";
 import "./account.css";
 
@@ -42,6 +43,7 @@ export function AccountPanel({ children }: { children?: ReactNode }) {
   const [linkKey, setLinkKey] = useState("");
   const [signOut, setSignOut] = useState(false);
   const [confirm, setConfirm] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => { void refresh(); }, [refresh]);
@@ -101,9 +103,10 @@ export function AccountPanel({ children }: { children?: ReactNode }) {
         <button type="button" disabled={busy} onClick={() => void unlink()}>Unlink this device</button>
       </div>
       {children}
-      <details className="account-delete"><summary>Delete research account</summary>
+      <details className="account-delete" onToggle={(event) => setDeleteOpen(event.currentTarget.open)}><summary>Delete research account</summary>
         <form onSubmit={remove} aria-label="Delete research account">
           <p>This permanently removes the account and every record saved to it, on every device. Research in this browser is not changed. Type <code>{DELETE_CONFIRMATION}</code> to confirm.</p>
+          <SpaceDeletionWarnings active={deleteOpen || confirm.length > 0} />
           <input aria-label="Deletion confirmation" autoComplete="off" value={confirm} onChange={(event) => setConfirm(event.target.value)} />
           <button type="submit" disabled={busy || confirm !== DELETE_CONFIRMATION}>Delete account and saved research</button>
         </form>
