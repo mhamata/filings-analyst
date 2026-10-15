@@ -1159,11 +1159,78 @@ def largest_movers(grid: _Grid, facts: list[DerivedFact], limit: int = 4) -> lis
 
 # ------------------------------------------------------------------- notes --
 
+# The line whose periods are each statement's columns (fa/statements.py).
+_SPINE_LINES = {item.statement: item.key for item in LINE_ITEMS if item.spine}
+# More days than one fiscal quarter (13 or 14 weeks) between the income
+# statement's latest column and the balance sheet's.
+_TRUNCATION_DAYS = 100
+
+
+def _iso_date(value: Any) -> date | None:
+    """An exact YYYY-MM-DD string as a date; None for anything else."""
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        return None
+    return parsed if parsed.isoformat() == value else None
+
+
+def _latest_column(table: dict) -> date | None:
+    ends = [_iso_date(period.get("end")) for period in table["periods"]]
+    return max((end for end in ends if end is not None), default=None)
+
+
+def _unshown_note(table: dict, statement: str, unshown: list[str]) -> str | None:
+    """Why lines the filer reports are missing from a statement: its spine has
+    no column for the periods they are filed for. None when every untagged
+    line is untagged in the facts read."""
+    if not unshown:
+        return None
+    name = table["label"].lower()
+    spine = line_item(_SPINE_LINES[statement]).label.lower()
+    lines = ", ".join(unshown)
+    if not table["periods"]:
+        return (f"The {name} has no columns: the catalog finds no quarterly or annual {spine} "
+                "figure under a concept it recognises in the periods read. These lines are filed "
+                f"but not shown, and figures derived from them are not computed: {lines}.")
+    latest = _latest_column(table)
+    when = f" ({latest.isoformat()})" if latest else ""
+    return (f"Filed for periods after the {name}'s latest column{when} but not shown, because "
+            f"the catalog finds no quarterly or annual {spine} figure for those periods: {lines}.")
+
+
+def _truncation_note(tables: dict[str, dict]) -> str | None:
+    """The income statement's columns stop more than a quarter before the
+    balance sheet's: later income periods are missing, not unreported."""
+    income, balance = tables.get("income"), tables.get("balance")
+    if not income or not balance:
+        return None
+    income_end, balance_end = _latest_column(income), _latest_column(balance)
+    if income_end is None or balance_end is None:
+        return None
+    if (balance_end - income_end).days <= _TRUNCATION_DAYS:
+        return None
+    name = income["label"].lower()
+    spine = line_item(_SPINE_LINES["income"]).label.lower()
+    end = income_end.isoformat()
+    note = (f"The {name}'s latest column ends {end} but the {balance['label'].lower()}'s ends "
+            f"{balance_end.isoformat()}: the catalog finds no quarterly or annual {spine} figure "
+            f"after {end}, so later {name} periods are not shown.")
+    axis = _axis_statement(tables)
+    if axis == "income":
+        return note + f" Derived figures follow the {name}'s columns and do not extend past {end}."
+    return note + (f" Derived figures use the {tables[axis]['label'].lower()}'s columns, so no "
+                   f"{name} figure is derived after {end}.")
+
+
 def data_notes(tables: dict[str, dict]) -> list[str]:
     notes: list[str] = []
     derived_annual: list[str] = []
     derived_ytd: list[str] = []
     not_tagged: list[str] = []
+    coverage: list[str] = []
     for statement in STATEMENTS:
         table = tables.get(statement)
         if not table:
@@ -1183,8 +1250,16 @@ def data_notes(tables: dict[str, dict]) -> list[str]:
                 which = (f"{table['label'].lower()}: "
                          + ", ".join(line_item(line).label.lower() for line in lines))
             bucket.append(f"{which} for {', '.join(labels)}")
+        # A line the filer reports for periods the columns do not reach is not
+        # "not tagged"; it gets its own note naming why it is not shown.
+        filed = flags.get("filed_after_columns") or []
         not_tagged.extend(line_item(line).label.lower() for line in flags["not_tagged"]
-                          if not line_item(line).optional)
+                          if not line_item(line).optional and line not in filed)
+        unshown = sorted({line_item(line).label.lower() for line in filed
+                          if not line_item(line).optional})
+        note = _unshown_note(table, statement, unshown)
+        if note:
+            coverage.append(note)
         for entry in flags["missing_quarters"]:
             labels = [p["label"] for p in table["periods"] if p["key"] in entry["periods"]]
             notes.append(f"{line_item(entry['line']).label} is not tagged for "
@@ -1208,7 +1283,10 @@ def data_notes(tables: dict[str, dict]) -> list[str]:
     if not_tagged:
         notes.append("Not tagged by the filer in these statements: "
                      + ", ".join(sorted(set(not_tagged))) + ".")
-    return notes
+    truncation = _truncation_note(tables)
+    if truncation:
+        notes.append(truncation)
+    return notes + coverage
 
 
 # ------------------------------------------------------------- report card --

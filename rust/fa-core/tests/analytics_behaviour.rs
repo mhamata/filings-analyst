@@ -258,6 +258,7 @@ fn movers_rank_a_nan_growth_value_as_python_does() {
     assert_eq!(production.movers.len(), 4);
 }
 
+
 // ------------------------------------------------ axis fallback and coverage --
 // tests/test_analytics.py, "axis fallback and coverage": the Python tests build
 // DTE-, FITB- and APA-shaped rows; here the Apple tables are edited into the
@@ -281,6 +282,14 @@ fn text(value: Option<&PyValue>) -> String {
     }
 }
 
+/// Keep the income columns that end on or before `last_end`.
+fn keep_income_columns_through(tables: &mut PyDict, last_end: &str) {
+    periods_mut(tables, "income").retain(|period| match period {
+        PyValue::Dict(period) => text(period.get("end")).as_str() <= last_end,
+        other => panic!("period {other:?}"),
+    });
+}
+
 /// Give every income column but `keep` the exact-date label a filer without
 /// a proven fiscal identity gets ("Quarter ended 2026-06-27").
 fn exact_date_income_labels(tables: &mut PyDict, keep: Option<&str>) {
@@ -293,6 +302,11 @@ fn exact_date_income_labels(tables: &mut PyDict, keep: Option<&str>) {
         let label = if text(period.get("kind")) == "quarter" { format!("Quarter ended {end}") } else { format!("Year ended {end}") };
         period.insert("label".into(), PyValue::str(label));
     }
+}
+
+fn file_after_columns(tables: &mut PyDict, statement: &str, lines: &[&str]) {
+    let flags = dict_mut(table_mut(tables, statement).get_mut("flags").expect("flags"));
+    flags.insert("filed_after_columns".into(), PyValue::List(lines.iter().map(|line| PyValue::str(*line)).collect()));
 }
 
 fn free_cash_flow_labels(analysis: &Analysis) -> Vec<String> {
@@ -346,4 +360,77 @@ fn an_income_statement_with_a_fiscal_period_column_keeps_the_axis() {
     let mut tables = apple_tables();
     exact_date_income_labels(&mut tables, Some("Q3 2026"));
     assert_eq!(Grid::new(&tables, 1).unwrap().quarters, ["Q3 2026"]);
+}
+
+// test_a_line_filed_after_the_latest_column_is_named_instead_of_not_tagged
+#[test]
+fn a_line_filed_after_the_latest_column_is_named_instead_of_not_tagged() {
+    let mut tables = apple_tables();
+    file_after_columns(&mut tables, "income", &["sales_and_marketing"]);
+    let notes = analyze(&tables, 1, None, false).unwrap().notes;
+    assert!(notes.contains(
+        &"Filed for periods after the income statement's latest column (2026-06-27) but not shown, because the catalog \
+          finds no quarterly or annual revenue figure for those periods: sales and marketing."
+            .to_string()
+    ), "{notes:#?}");
+}
+
+// test_the_not_tagged_note_leaves_out_net_income_when_the_filer_reports_it
+#[test]
+fn the_not_tagged_note_leaves_out_a_line_the_filer_reports() {
+    let mut tables = apple_tables();
+    file_after_columns(&mut tables, "income", &["sales_and_marketing"]);
+    let notes = analyze(&tables, 1, None, false).unwrap().notes;
+    let not_tagged = notes.iter().find(|note| note.starts_with("Not tagged by the filer")).expect("not-tagged note");
+    assert!(!not_tagged.contains("sales and marketing"), "{not_tagged}");
+}
+
+// test_an_income_statement_without_columns_says_its_filed_lines_are_not_shown
+#[test]
+fn an_income_statement_without_columns_says_its_filed_lines_are_not_shown() {
+    let mut tables = apple_tables();
+    periods_mut(&mut tables, "income").clear();
+    file_after_columns(&mut tables, "income", &["net_income", "eps_diluted", "net_interest_income"]);
+    let notes = analyze(&tables, 1, None, false).unwrap().notes;
+    assert!(notes.contains(
+        &"The income statement has no columns: the catalog finds no quarterly or annual revenue figure under a concept \
+          it recognises in the periods read. These lines are filed but not shown, and figures derived from them are not \
+          computed: diluted eps, net income."
+            .to_string()
+    ), "{notes:#?}");
+}
+
+// test_a_stale_income_axis_gets_a_note_naming_both_end_dates
+#[test]
+fn a_stale_income_axis_gets_a_note_naming_both_end_dates() {
+    let mut tables = apple_tables();
+    keep_income_columns_through(&mut tables, "2025-12-27");
+    let notes = analyze(&tables, 1, None, false).unwrap().notes;
+    assert!(notes.contains(
+        &"The income statement's latest column ends 2025-12-27 but the balance sheet's ends 2026-06-27: the catalog \
+          finds no quarterly or annual revenue figure after 2025-12-27, so later income statement periods are not \
+          shown. Derived figures follow the income statement's columns and do not extend past 2025-12-27."
+            .to_string()
+    ), "{notes:#?}");
+}
+
+// test_an_income_axis_one_quarter_behind_the_balance_sheet_gets_no_truncation_note
+#[test]
+fn an_income_axis_one_quarter_behind_the_balance_sheet_gets_no_truncation_note() {
+    let mut tables = apple_tables();
+    keep_income_columns_through(&mut tables, "2026-03-28");
+    let notes = analyze(&tables, 1, None, false).unwrap().notes;
+    assert!(!notes.iter().any(|note| note.contains("latest column ends")), "{notes:#?}");
+}
+
+// test_a_fallback_axis_note_says_which_columns_the_figures_use
+#[test]
+fn a_fallback_axis_note_says_which_columns_the_figures_use() {
+    let mut tables = apple_tables();
+    keep_income_columns_through(&mut tables, "2025-12-27");
+    exact_date_income_labels(&mut tables, None);
+    let notes = analyze(&tables, 1, None, false).unwrap().notes;
+    assert!(notes.iter().any(|note| note.ends_with(
+        "Derived figures use the balance sheet's columns, so no income statement figure is derived after 2025-12-27."
+    )), "{notes:#?}");
 }

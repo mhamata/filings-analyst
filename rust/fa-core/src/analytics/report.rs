@@ -14,9 +14,11 @@ use crate::pysum::SumSemantics;
 use crate::labels::year_ago_label;
 use crate::value::{get, index, PyDict, PyValue};
 
+use crate::date::Date;
+
 use super::{
-    as_text, by_key, find_line_item, index_get, line_item, statement_table, table_periods, unsupported, DerivedFact,
-    Grid, HEADLINE_ROWS, SERIES_LINES,
+    as_text, axis_statement, by_key, find_line_item, index_get, line_item, statement_table, table_periods,
+    unsupported, DerivedFact, Grid, HEADLINE_ROWS, SERIES_LINES,
 };
 
 /// `f"{v:,.0f}"` for a float: round half to even on the exact binary value,
@@ -69,14 +71,106 @@ fn dict(value: &PyValue, what: &str) -> PyResult<PyDict> {
     }
 }
 
+/// `_SPINE_LINES[statement]`: the line whose periods are the statement's
+/// columns (`fa/statements.py`, `spine=True`).
+fn spine_line(statement: &str) -> &'static str {
+    match statement {
+        "income" => "revenue",
+        "balance" => "total_assets",
+        _ => "operating_cash_flow",
+    }
+}
+
+/// `_TRUNCATION_DAYS`: more days than one fiscal quarter (13 or 14 weeks).
+const TRUNCATION_DAYS: i64 = 100;
+
+/// `_iso_date(value)`: an exact `YYYY-MM-DD` string as a date.
+fn iso_date(value: &PyValue) -> Option<Date> {
+    match value {
+        PyValue::Str(text) => Date::parse_iso_strict(text),
+        _ => None,
+    }
+}
+
+/// `_latest_column(table)`: the latest parseable column end.
+fn latest_column(table: &PyDict) -> PyResult<Option<Date>> {
+    let mut latest: Option<Date> = None;
+    for period in table_periods(table)? {
+        if let Some(end) = iso_date(get(period, "end")) {
+            latest = Some(latest.map_or(end, |seen| seen.max(end)));
+        }
+    }
+    Ok(latest)
+}
+
+/// `_unshown_note(table, statement, unshown)`: why lines the filer reports
+/// are missing from a statement whose spine has no column for them.
+fn unshown_note(table: &PyDict, statement: &str, unshown: &[&str]) -> PyResult<Option<String>> {
+    if unshown.is_empty() {
+        return Ok(None);
+    }
+    let name = as_text(index(table, "label")?, "a table label")?.to_lowercase();
+    let spine = line_item(spine_line(statement))?.label_lower;
+    let lines = unshown.join(", ");
+    if table_periods(table)?.is_empty() {
+        return Ok(Some(format!(
+            "The {name} has no columns: the catalog finds no quarterly or annual {spine} figure under a concept it \
+             recognises in the periods read. These lines are filed but not shown, and figures derived from them are \
+             not computed: {lines}."
+        )));
+    }
+    let when = match latest_column(table)? {
+        Some(latest) => format!(" ({})", latest.isoformat()),
+        None => String::new(),
+    };
+    Ok(Some(format!(
+        "Filed for periods after the {name}'s latest column{when} but not shown, because the catalog finds no \
+         quarterly or annual {spine} figure for those periods: {lines}."
+    )))
+}
+
+/// `_truncation_note(tables)`: the income statement's columns stop more than
+/// a quarter before the balance sheet's.
+fn truncation_note(tables: &PyDict) -> PyResult<Option<String>> {
+    let (Some(income), Some(balance)) = (statement_table(tables, "income")?, statement_table(tables, "balance")?) else {
+        return Ok(None);
+    };
+    let (Some(income_end), Some(balance_end)) = (latest_column(income)?, latest_column(balance)?) else {
+        return Ok(None);
+    };
+    if balance_end.days_since(income_end) <= TRUNCATION_DAYS {
+        return Ok(None);
+    }
+    let name = as_text(index(income, "label")?, "a table label")?.to_lowercase();
+    let spine = line_item(spine_line("income"))?.label_lower;
+    let end = income_end.isoformat();
+    let balance_name = as_text(index(balance, "label")?, "a table label")?.to_lowercase();
+    let mut note = format!(
+        "The {name}'s latest column ends {end} but the {balance_name}'s ends {}: the catalog finds no quarterly or \
+         annual {spine} figure after {end}, so later {name} periods are not shown.",
+        balance_end.isoformat()
+    );
+    // The income statement is built here, so there is always an axis.
+    let axis = axis_statement(tables)?.ok_or_else(|| unsupported("no axis statement"))?;
+    if axis == "income" {
+        note.push_str(&format!(" Derived figures follow the {name}'s columns and do not extend past {end}."));
+    } else {
+        let axis_table = statement_table(tables, axis)?.ok_or_else(|| unsupported("no axis statement"))?;
+        let axis_name = as_text(index(axis_table, "label")?, "a table label")?.to_lowercase();
+        note.push_str(&format!(" Derived figures use the {axis_name}'s columns, so no {name} figure is derived after {end}."));
+    }
+    Ok(Some(note))
+}
+
 /// `data_notes(tables)`: plain-language notes for derived Q4 and YTD
-/// quarters, untagged lines, missing quarters, restatements and unit
-/// changes, in Python's order.
+/// quarters, untagged lines, missing quarters, restatements, unit changes,
+/// a stale income axis and lines filed outside the columns, in Python's order.
 pub fn data_notes(tables: &PyDict) -> PyResult<Vec<String>> {
     let mut notes: Vec<String> = Vec::new();
     let mut derived_annual: Vec<String> = Vec::new();
     let mut derived_ytd: Vec<String> = Vec::new();
     let mut not_tagged: Vec<String> = Vec::new();
+    let mut coverage: Vec<String> = Vec::new();
     for statement in STATEMENTS {
         let Some(table) = statement_table(tables, statement)? else { continue };
         let flags = dict(index(table, "flags")?, "flags")?;
@@ -121,11 +215,28 @@ pub fn data_notes(tables: &PyDict) -> PyResult<Vec<String>> {
             };
             bucket.push(format!("{which} for {}", labels.join(", ")));
         }
+        // A line the filer reports for periods the columns do not reach is not
+        // "not tagged"; it gets its own note. `flags.get("filed_after_columns") or []`.
+        let filed: Vec<PyValue> = match get(&flags, "filed_after_columns") {
+            value if !value.truthy() => Vec::new(),
+            value => list(value, "filed_after_columns")?,
+        };
         for line in list(index(&flags, "not_tagged")?, "not_tagged")? {
             let item = line_item(as_text(&line, "a line key")?)?;
-            if !item.optional {
+            if !item.optional && !filed.contains(&line) {
                 not_tagged.push(item.label_lower.to_string());
             }
+        }
+        let mut unshown: BTreeSet<&str> = BTreeSet::new();
+        for line in &filed {
+            let item = line_item(as_text(line, "a line key")?)?;
+            if !item.optional {
+                unshown.insert(item.label_lower);
+            }
+        }
+        let unshown: Vec<&str> = unshown.into_iter().collect();
+        if let Some(note) = unshown_note(table, statement, &unshown)? {
+            coverage.push(note);
         }
         for entry in list(index(&flags, "missing_quarters")?, "missing_quarters")? {
             let entry = dict(&entry, "a missing-quarter entry")?;
@@ -205,6 +316,10 @@ pub fn data_notes(tables: &PyDict) -> PyResult<Vec<String>> {
             unique.into_iter().collect::<Vec<_>>().join(", ")
         ));
     }
+    if let Some(note) = truncation_note(tables)? {
+        notes.push(note);
+    }
+    notes.extend(coverage);
     Ok(notes)
 }
 

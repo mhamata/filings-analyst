@@ -351,3 +351,62 @@ def test_an_income_statement_with_a_fiscal_period_column_keeps_the_axis():
     rows = _balance_and_cash_flow() + _quarterly_some("Revenues", [None] * 4 + [100.0] * 4)
     tables, _analysis = _analyze(rows)
     assert analytics._Grid(tables).quarters == ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"]
+
+
+def test_the_not_tagged_note_leaves_out_net_income_when_the_filer_reports_it(no_revenue):
+    _tables, analysis = no_revenue
+    not_tagged = next(note for note in analysis.notes if note.startswith("Not tagged by the filer"))
+    assert "net income" not in not_tagged
+
+
+def test_lines_the_filer_never_reports_stay_in_the_not_tagged_note(no_revenue):
+    _tables, analysis = no_revenue
+    not_tagged = next(note for note in analysis.notes if note.startswith("Not tagged by the filer"))
+    assert "research and development" in not_tagged
+
+
+def test_an_income_statement_without_columns_says_its_filed_lines_are_not_shown(no_revenue):
+    _tables, analysis = no_revenue
+    assert ("The income statement has no columns: the catalog finds no quarterly or annual "
+            "revenue figure under a concept it recognises in the periods read. These lines are "
+            "filed but not shown, and figures derived from them are not computed: net income."
+            ) in analysis.notes
+
+
+@pytest.fixture(scope="module")
+def stale_revenue():
+    """Revenue stops after 2024 (FITB shape); diluted EPS is filed only for 2025."""
+    rows = _balance_and_cash_flow()
+    rows += _quarterly_some("Revenues", [100.0] * 4 + [None] * 4)
+    rows += _quarterly("NetIncomeLoss", [30.0] * 8)
+    rows += _quarterly_some("EarningsPerShareDiluted", [None] * 4 + [1.5] * 4, unit="USD/shares")
+    return _analyze(rows)
+
+
+def test_a_stale_income_axis_gets_a_note_naming_both_end_dates(stale_revenue):
+    _tables, analysis = stale_revenue
+    assert ("The income statement's latest column ends 2024-12-31 but the balance sheet's ends "
+            "2025-12-31: the catalog finds no quarterly or annual revenue figure after "
+            "2024-12-31, so later income statement periods are not shown. Derived figures follow "
+            "the income statement's columns and do not extend past 2024-12-31.") in analysis.notes
+
+
+def test_a_line_filed_after_the_latest_column_is_named_instead_of_not_tagged(stale_revenue):
+    _tables, analysis = stale_revenue
+    assert ("Filed for periods after the income statement's latest column (2024-12-31) but not "
+            "shown, because the catalog finds no quarterly or annual revenue figure for those "
+            "periods: diluted eps.") in analysis.notes
+
+
+def test_an_income_axis_one_quarter_behind_the_balance_sheet_gets_no_truncation_note():
+    rows = _balance_and_cash_flow() + _quarterly_some("Revenues", [100.0] * 7 + [None])
+    _tables, analysis = _analyze(rows)
+    assert not any("latest column ends" in note for note in analysis.notes)
+
+
+def test_a_fallback_axis_note_says_which_columns_the_figures_use():
+    rows = _balance_and_cash_flow() + _quarterly_some("Revenues", [100.0] * 2 + [None] * 6)
+    _tables, analysis = _analyze(rows, income_identities={})
+    assert any(note.endswith("Derived figures use the balance sheet's columns, so no income "
+                             "statement figure is derived after 2024-06-30.")
+               for note in analysis.notes)

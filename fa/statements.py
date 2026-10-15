@@ -21,7 +21,8 @@ Shape of a built statement (JSON-friendly, travels through graph state):
                                             "form": ..., "start": ..., "end": ...,
                                             "derived": False, ...}, ...}}, ...],
      "flags": {"not_tagged": [...], "missing_quarters": [...], "restatements": [...],
-               "unit_changes": [...], "derived_quarters": [...]}}
+               "unit_changes": [...], "derived_quarters": [...],
+               "filed_after_columns": [...]}}   # only when not empty
 
 Design notes:
 - The columns of a statement come from one "spine" line (revenue, total
@@ -725,16 +726,32 @@ def unit_changes(item: LineItem, rows: list[dict]) -> list[str]:
     return [unit for unit in units if unit != item.unit]
 
 
+def filed_after(item: LineItem, rows: list[dict], last_end: str | None) -> bool:
+    """Whether the filer reports this line, in its unit, for a period that ends
+    after the statement's latest column (for any period when there is none).
+
+    Such a line is not shown because the spine has no column there, not
+    because the filer leaves it untagged."""
+    buckets = _rows_for(item, rows)
+    pool = (buckets["instant"] if item.kind == "instant"
+            else buckets["quarter"] + buckets["half"] + buckets["nine"] + buckets["annual"])
+    return any(last_end is None or row["end_date"].isoformat() > last_end for row in pool)
+
+
 def quality_flags(statement: str, lines: list[dict], periods: list[dict],
                   items: list[LineItem], rows: list[dict]) -> dict:
     quarter_keys = [period["key"] for period in periods if period["kind"] == "quarter"]
     flags: dict[str, list] = {"not_tagged": [], "missing_quarters": [],
                               "restatements": [], "unit_changes": [], "derived_quarters": []}
     by_key = {item.key: item for item in items}
+    last_end = max((period["end"] for period in periods), default=None)
+    unshown: list[str] = []
     for line in lines:
         item = by_key[line["key"]]
         if not line["tagged"]:
             flags["not_tagged"].append(line["key"])
+            if filed_after(item, rows, last_end):
+                unshown.append(line["key"])
             continue
         missing = [key for key in quarter_keys if line["cells"].get(key) is None]
         if missing and len(missing) < len(quarter_keys):
@@ -747,6 +764,12 @@ def quality_flags(statement: str, lines: list[dict], periods: list[dict],
         other_units = unit_changes(item, rows)
         if other_units:
             flags["unit_changes"].append({"line": line["key"], "units": other_units})
+    # A subset of not_tagged: lines the filer does report, for periods the
+    # columns do not reach. The key is present only when the list is not
+    # empty, so a statement whose spine covers the filer's periods keeps the
+    # shape recorded in the calculation goldens.
+    if unshown:
+        flags["filed_after_columns"] = unshown
     return flags
 
 

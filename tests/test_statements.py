@@ -282,3 +282,45 @@ def test_the_combined_selling_and_marketing_tag_is_preferred_when_both_are_filed
     series = statements.canonical_series(statements.line_item("sales_and_marketing"), rows)
     assert [(row["concept"], row["val"]) for row in series["quarter"]] == [("SellingAndMarketingExpense", 150)]
 
+
+
+# ------------------------------------------- lines filed outside the columns --
+
+def test_a_line_filed_after_the_latest_column_is_flagged_as_filed_after_columns():
+    rows = _quarters("Revenues", [100.0, 110.0, None, None])
+    rows += _quarters("EarningsPerShareDiluted", [None, None, 1.2, 1.3], unit="USD/shares")
+    table = statements.build_from_rows(rows, "income", Horizon(4, 0), year_end_month=12)
+    assert table["flags"]["filed_after_columns"] == ["eps_diluted"]
+
+
+def test_a_line_filed_after_the_latest_column_stays_in_not_tagged():
+    rows = _quarters("Revenues", [100.0, 110.0, None, None])
+    rows += _quarters("EarningsPerShareDiluted", [None, None, 1.2, 1.3], unit="USD/shares")
+    table = statements.build_from_rows(rows, "income", Horizon(4, 0), year_end_month=12)
+    assert "eps_diluted" in table["flags"]["not_tagged"]
+
+
+def test_a_statement_without_columns_flags_every_line_the_filer_reports():
+    rows = _quarters("NetIncomeLoss", [30.0, 31.0, 32.0, 33.0])
+    table = statements.build_from_rows(rows, "income", Horizon(4, 0), year_end_month=12)
+    assert (table["periods"], table["flags"]["filed_after_columns"]) == ([], ["net_income"])
+
+
+def test_a_line_filed_only_before_the_columns_is_not_flagged_as_filed_after_columns():
+    rows = _quarters("Revenues", [None, None, 120.0, 130.0])
+    rows += _quarters("EarningsPerShareDiluted", [1.0, 1.1, None, None], unit="USD/shares")
+    table = statements.build_from_rows(rows, "income", Horizon(4, 0), year_end_month=12)
+    assert "filed_after_columns" not in table["flags"]
+
+
+def test_a_line_filed_in_another_unit_is_not_flagged_as_filed_after_columns():
+    rows = _quarters("Revenues", [100.0, 110.0, None, None])
+    rows += _quarters("EarningsPerShareDiluted", [None, None, 1.2, 1.3], unit="EUR/shares")
+    table = statements.build_from_rows(rows, "income", Horizon(4, 0), year_end_month=12)
+    assert "filed_after_columns" not in table["flags"]
+
+
+def test_statements_whose_spine_covers_every_filed_period_keep_their_flag_keys(apple_rows):
+    tables = [statements.build_from_rows(apple_rows, statement)
+              for statement in statements.STATEMENTS]
+    assert all("filed_after_columns" not in table["flags"] for table in tables)
