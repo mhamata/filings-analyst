@@ -128,4 +128,7 @@ golden_sources! {
     analytics_nvda: "nvda",
     analytics_tsla: "tsla",
     analytics_xom: "xom",
+    // Coverage issuers (COVERAGE_TICKERS): the balance-sheet axis fallback.
+    analytics_dte: "dte",
+    analytics_syf: "syf",
 }
