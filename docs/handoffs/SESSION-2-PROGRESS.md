@@ -13,7 +13,11 @@ Updated after every slice so an auto-summary loses nothing. Protocol: [autonomou
 
 Status: **planned**, S3.1 in progress. Inventories: [web app](../terminal/WEB-APP-INVENTORY.md) (vitest 2266/2266 green on a scratch copy), [prototype](../terminal/PROTOTYPE-INVENTORY.md). Client outcome, acceptance A1–A15, decisions D1–D12 and slices S3.1–S3.5: [PHASE-3-SPEC.md](../terminal/PHASE-3-SPEC.md) (ffe7418).
 
-- S3.1 foundation (tokens, shell, layout store, window manager, link groups, parser/palette, registry placeholders): `opus`/`high` builder launched; report will land at `docs/terminal/S3.1-REPORT.md`.
+- **S3.1 verified on the demo API** (52fd04b..0194f33, pushed in fde0694): [report](../terminal/S3.1-REPORT.md). `/terminal` route, v3 tokens and Geist, shell, window manager (snap, swap, resize, no overlaps, tile, undo), link groups and warning, parser and palette, narrow mode. Vitest 2390 passed; terminal e2e smoke 8/8; classic keys/keyboard/mobile-header specs unchanged. Main loop accepted the narrow D3 exception (`FA Q ADJ`, `G 1Y` stay functions; `$FA` forces the ticker).
+- **S3.2 implemented** ([report](../terminal/S3.2-REPORT.md)): DES, FA, G, CF, N, CAL, ECO on real endpoints; `openCitationInTerminal` in `windows/openSource.ts`; `useActiveTicker()`; per-window calendar view state. 39 tests.
+- **S3.3 implemented** ([report](../terminal/S3.3-REPORT.md)): PROF, VAL, KPI, OWN, ERN, GUID, EVT, QM, NOTE, EE, TR with explicit not-available states; EVT state from calendar, 8-K 2.02 releases and filings (accepted thresholds: release current 45 days, print within 14 days takes over). 91 tests; full vitest 2,561 passed.
+- **S3.4 implemented** ([report](../terminal/S3.4-REPORT.md)): AI dock on the chat store and `askStream()`, coverage block, refusal cards, follow/lock context, filing scope, citations into CF, Ctrl/Cmd+J, 390px sheet. 41 tests. Accepted choices: window AI button unlocks a locked dock; "Switch to T" moves the focused group; Ingest links to classic.
+- S3.5 acceptance (build, full Playwright, terminal acceptance specs, axe, local-corpus run, screenshots): `opus`/`high` builder running.
 
 ## Phase 4: Coverage and source completeness
 
