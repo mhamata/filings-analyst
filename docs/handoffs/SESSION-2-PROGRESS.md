@@ -171,3 +171,5 @@ The work in progress is backed up to `.claude/worktrees/wip-session-2-2026-10-15
 ## Next step
 
 Session 2 is closed. Continue from [SESSION-3-HANDOFF.md](SESSION-3-HANDOFF.md).
+
+CI on ea749d7 (the Session 2 close): green on all six jobs (`test`, `web`, `e2e`, `image`, `rust`, `python-shadow`), including the first GitHub runs of the `ingest-native` image stage and the `fa_ingest_native` build.
