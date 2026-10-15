@@ -43,10 +43,50 @@ export function useOwnerStatus() {
 
 // ------------------------------------------------------------------ inbox --
 
-export function useServerInbox(enabled: boolean) {
+/** Unseen events read per poll at most; the rest load on a later poll, once
+ *  these have been shown and leave the unseen set. */
+export const UNSEEN_CAP = 1_000;
+const UNSEEN_PAGE = 200;
+
+export interface PolledInbox extends AlertInbox {
+  /** Unseen events beyond the cap: at least this many were not loaded. */
+  unseen_not_loaded: number;
+  /** True when the unseen cursor was not exhausted (the count is a lower bound). */
+  unseen_more: boolean;
+}
+
+type InboxReader = typeof fetchInbox;
+
+/**
+ * One poll: every unseen event first (following the cursor up to the cap), so
+ * a burst between polls is never hidden behind the newest page, then the
+ * newest page of all events for context. Merged by event_id, unseen first.
+ */
+export async function pollInbox(read: InboxReader = fetchInbox, signal?: AbortSignal, cap = UNSEEN_CAP): Promise<PolledInbox> {
+  const unseen: AlertEvent[] = [];
+  let cursor: string | null = null;
+  do {
+    const page: AlertInbox = await read("unseen", UNSEEN_PAGE, cursor, signal);
+    unseen.push(...page.events);
+    cursor = page.next_cursor ?? null;
+  } while (cursor && unseen.length < cap);
+  const recent = await read("all", INBOX_LIMIT, null, signal);
+  const events: AlertEvent[] = [];
+  const ids = new Set<string>();
+  for (const event of [...unseen.slice(0, cap), ...recent.events]) {
+    if (ids.has(event.event_id)) continue;
+    ids.add(event.event_id);
+    events.push(event);
+  }
+  const beyond = Math.max(unseen.length - cap, 0);
+  return { events, next_cursor: recent.next_cursor ?? null, durable: recent.durable,
+    unseen_not_loaded: beyond || (cursor ? 1 : 0), unseen_more: Boolean(cursor) };
+}
+
+export function useServerInbox(enabled: boolean, cap = UNSEEN_CAP) {
   return useQuery({
-    queryKey: alertKeys.inbox,
-    queryFn: ({ signal }) => fetchInbox("all", INBOX_LIMIT, null, signal),
+    queryKey: [...alertKeys.inbox, cap],
+    queryFn: ({ signal }) => pollInbox(fetchInbox, signal, cap),
     enabled,
     staleTime: 15_000,
     // Polls every 60 s; TanStack Query skips interval fetches while the
@@ -57,9 +97,9 @@ export function useServerInbox(enabled: boolean) {
   });
 }
 
-/** Replace one event in the cached inbox with the server's copy. */
+/** Replace one event in every cached inbox with the server's copy. */
 export function storeEvent(client: QueryClient, event: AlertEvent): void {
-  client.setQueryData<AlertInbox>(alertKeys.inbox, (inbox) => inbox && {
+  client.setQueriesData<PolledInbox>({ queryKey: alertKeys.inbox }, (inbox) => inbox && {
     ...inbox, events: inbox.events.map((entry) => entry.event_id === event.event_id ? event : entry),
   });
 }

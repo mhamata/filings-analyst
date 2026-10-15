@@ -13,7 +13,7 @@ import { SourceLink } from "../documents/SourceLink";
 import {
   EIGHT_K_ITEMS, FILING_FORMS, SERVER_RULE_KINDS, alertErrorText, alertKeys, buildRuleDraft, describeParams, emptyRuleForm,
   executeMove, isConflict, planMove, storeEvent, useOwnerStatus, useRecordShown, useRuleChanges, useServerInbox,
-  useServerRules, useServerWatchlists, utcText, type RuleForm,
+  useServerRules, useServerWatchlists, utcText, UNSEEN_CAP, type RuleForm,
 } from "./server";
 import { useAlertStore } from "./store";
 import "./server-alerts.css";
@@ -126,9 +126,9 @@ function EventRow({ event, Heading }: { event: AlertEvent; Heading: Heading }) {
   );
 }
 
-export function ServerInbox({ heading = "h3", filter }: { heading?: Heading; filter?: (event: AlertEvent) => boolean }) {
+export function ServerInbox({ heading = "h3", filter, unseenCap = UNSEEN_CAP }: { heading?: Heading; filter?: (event: AlertEvent) => boolean; unseenCap?: number }) {
   const ready = useServerReady();
-  const inbox = useServerInbox(ready);
+  const inbox = useServerInbox(ready, unseenCap);
   const events = useMemo(() => inbox.data?.events.filter((event) => !filter || filter(event)), [inbox.data, filter]);
   useRecordShown(events);
   const Heading = heading;
@@ -141,6 +141,9 @@ export function ServerInbox({ heading = "h3", filter }: { heading?: Heading; fil
       {inbox.isLoading && <p className="sa-note" role="status">Loading the inbox…</p>}
       {inbox.isError && <div role="status" className="sa-error">The inbox could not be loaded: {alertErrorText(inbox.error)}{" "}
         <button type="button" onClick={() => void inbox.refetch()}>Retry</button></div>}
+      {inbox.data && inbox.data.unseen_not_loaded > 0 && <p className="sa-note" role="status">
+        {inbox.data.unseen_not_loaded}{inbox.data.unseen_more ? "+" : ""} more new alert{inbox.data.unseen_not_loaded === 1 && !inbox.data.unseen_more ? "" : "s"} not loaded.
+        This refresh reads up to {unseenCap.toLocaleString("en-US")} new alerts; the rest load on the next refresh.</p>}
       {inbox.data && !events?.length && <p className="sa-empty">No alerts yet. Rules match filings accepted after they were created.</p>}
       {events?.map((event) => <EventRow key={event.event_id} event={event} Heading={below(heading)} />)}
     </section>
