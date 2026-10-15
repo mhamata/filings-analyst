@@ -8,7 +8,7 @@ mod common;
 use std::collections::HashMap;
 
 use common::*;
-use fa_core::analytics::{analyze, Analysis, ChangeRequest, DerivedFact};
+use fa_core::analytics::{analyze, Analysis, ChangeRequest, DerivedFact, Grid};
 use fa_core::{codec, ops, PyDict, PyValue};
 use serde_json::Value;
 
@@ -256,4 +256,94 @@ fn movers_rank_a_nan_growth_value_as_python_does() {
     assert_eq!(analysis.movers, ["D91", "D83", "D56", "D42"]);
     let production = fa_core::analyze_with(&tables, 1, None, false, fa_core::SumSemantics::Py312).unwrap();
     assert_eq!(production.movers.len(), 4);
+}
+
+// ------------------------------------------------ axis fallback and coverage --
+// tests/test_analytics.py, "axis fallback and coverage": the Python tests build
+// DTE-, FITB- and APA-shaped rows; here the Apple tables are edited into the
+// same shapes (no income columns, stale income columns, exact-date labels).
+
+const APPLE_QUARTERS: [&str; 8] = ["Q4 2024", "Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025", "Q1 2026", "Q2 2026", "Q3 2026"];
+
+fn table_mut<'a>(tables: &'a mut PyDict, statement: &str) -> &'a mut PyDict {
+    dict_mut(tables.get_mut(statement).expect("statement"))
+}
+
+fn periods_mut<'a>(tables: &'a mut PyDict, statement: &str) -> &'a mut Vec<PyValue> {
+    let PyValue::List(periods) = table_mut(tables, statement).get_mut("periods").expect("periods") else { panic!("periods") };
+    periods
+}
+
+fn text(value: Option<&PyValue>) -> String {
+    match value {
+        Some(PyValue::Str(text)) => text.clone(),
+        other => panic!("not a string: {other:?}"),
+    }
+}
+
+/// Give every income column but `keep` the exact-date label a filer without
+/// a proven fiscal identity gets ("Quarter ended 2026-06-27").
+fn exact_date_income_labels(tables: &mut PyDict, keep: Option<&str>) {
+    for period in periods_mut(tables, "income") {
+        let period = dict_mut(period);
+        if keep == Some(text(period.get("label")).as_str()) {
+            continue;
+        }
+        let end = text(period.get("end"));
+        let label = if text(period.get("kind")) == "quarter" { format!("Quarter ended {end}") } else { format!("Year ended {end}") };
+        period.insert("label".into(), PyValue::str(label));
+    }
+}
+
+fn free_cash_flow_labels(analysis: &Analysis) -> Vec<String> {
+    analysis.derived.iter().filter(|fact| fact.key == "free_cash_flow").map(|fact| fact.period_label.clone()).collect()
+}
+
+// test_an_income_statement_without_columns_hands_the_axis_to_the_balance_sheet
+#[test]
+fn an_income_statement_without_columns_hands_the_axis_to_the_balance_sheet() {
+    let mut tables = apple_tables();
+    periods_mut(&mut tables, "income").clear();
+    assert_eq!(Grid::new(&tables, 1).unwrap().quarters, APPLE_QUARTERS);
+}
+
+// test_free_cash_flow_is_derived_when_the_income_statement_has_no_columns
+#[test]
+fn free_cash_flow_is_derived_when_the_income_statement_has_no_columns() {
+    let baseline = analyze(&apple_tables(), 1, None, false).unwrap();
+    let mut tables = apple_tables();
+    periods_mut(&mut tables, "income").clear();
+    let analysis = analyze(&tables, 1, None, false).unwrap();
+    assert_eq!(free_cash_flow_labels(&analysis), free_cash_flow_labels(&baseline));
+}
+
+// test_income_based_figures_stay_absent_without_a_revenue_column
+#[test]
+fn income_based_figures_stay_absent_without_income_columns() {
+    let mut tables = apple_tables();
+    periods_mut(&mut tables, "income").clear();
+    let analysis = analyze(&tables, 1, None, false).unwrap();
+    let income_based: Vec<&str> = analysis
+        .derived
+        .iter()
+        .map(|fact| fact.key.as_str())
+        .filter(|key| ["revenue", "gross_margin", "net_income", "net_margin", "eps"].iter().any(|prefix| key.starts_with(prefix)))
+        .collect();
+    assert!(income_based.is_empty(), "{income_based:?}");
+}
+
+// test_exact_date_income_labels_hand_the_axis_to_the_balance_sheet
+#[test]
+fn exact_date_income_labels_hand_the_axis_to_the_balance_sheet() {
+    let mut tables = apple_tables();
+    exact_date_income_labels(&mut tables, None);
+    assert_eq!(Grid::new(&tables, 1).unwrap().quarters, APPLE_QUARTERS);
+}
+
+// test_an_income_statement_with_a_fiscal_period_column_keeps_the_axis
+#[test]
+fn an_income_statement_with_a_fiscal_period_column_keeps_the_axis() {
+    let mut tables = apple_tables();
+    exact_date_income_labels(&mut tables, Some("Q3 2026"));
+    assert_eq!(Grid::new(&tables, 1).unwrap().quarters, ["Q3 2026"]);
 }

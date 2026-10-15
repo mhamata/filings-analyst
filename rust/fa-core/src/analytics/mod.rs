@@ -409,6 +409,27 @@ pub(crate) fn table_periods(table: &PyDict) -> PyResult<Vec<&PyDict>> {
     as_list(index(table, "periods")?, "periods")?.iter().map(|period| as_dict(period, "a period")).collect()
 }
 
+/// `_axis_statement(tables)`: the first built statement, in `STATEMENTS`
+/// order, with at least one column named by fiscal period (`parse_label`);
+/// else the first built statement; `None` when nothing is built. The income
+/// statement keeps the axis whenever it has one such column.
+pub(crate) fn axis_statement(tables: &PyDict) -> PyResult<Option<&'static str>> {
+    let mut first: Option<&'static str> = None;
+    for statement in STATEMENTS {
+        let Some(table) = statement_table(tables, statement)? else { continue };
+        first.get_or_insert(statement);
+        // `tables[statement].get("periods", [])`.
+        let Some(list) = table.get("periods") else { continue };
+        for period in as_list(list, "periods")? {
+            let label = as_text(index(as_dict(period, "a period")?, "label")?, "a period label")?;
+            if parse_label(Some(label)).is_some() {
+                return Ok(Some(statement));
+            }
+        }
+    }
+    Ok(first)
+}
+
 impl<'t> Grid<'t> {
     /// `_Grid(tables, start)`.
     pub fn new(tables: &'t PyDict, start: i64) -> PyResult<Grid<'t>> {
@@ -448,16 +469,16 @@ impl<'t> Grid<'t> {
             }
         }
         // One axis for every chart and comparison: the income statement's
-        // columns when it was built, else the first statement's.
+        // columns when it has a fiscal-period column, else the next
+        // statement's that does (`axis_statement`).
         let mut labels: Vec<&str> = Vec::new();
-        for statement in STATEMENTS {
-            if let Some(primary) = statement_table(tables, statement)? {
+        if let Some(axis) = axis_statement(tables)? {
+            if let Some(primary) = statement_table(tables, axis)? {
                 if let Some(list) = primary.get("periods") {
                     for period in as_list(list, "periods")? {
                         labels.push(as_text(index(as_dict(period, "a period")?, "label")?, "a period label")?);
                     }
                 }
-                break;
             }
         }
         let mut quarters: Vec<(i64, u8, &str)> = Vec::new();

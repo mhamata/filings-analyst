@@ -283,6 +283,22 @@ def prior_quarter_label(label: str) -> str | None:
     return f"Q{quarter - 1} {year}" if quarter > 1 else f"Q4 {year - 1}"
 
 
+def _axis_statement(tables: dict[str, dict]) -> str | None:
+    """The statement whose columns are the analysis axis: the first built
+    statement, in STATEMENTS order, with at least one column named by fiscal
+    period ("Q3 2026", "FY2025"); else the first built statement.
+
+    The income statement is first and keeps the axis whenever it has one such
+    column. When its spine has no periods, or only exact-date labels, the
+    balance sheet's columns carry the balance-sheet and cash-flow figures
+    instead of an empty axis."""
+    built = [statement for statement in STATEMENTS if tables.get(statement)]
+    return next((statement for statement in built
+                 if any(parse_label(period["label"])
+                        for period in tables[statement].get("periods", []))),
+                built[0] if built else None)
+
+
 class _Grid:
     """Cells across every built statement, addressed by line and period label."""
 
@@ -303,10 +319,11 @@ class _Grid:
                     if cell is not None and cell.get("evidence_id"):
                         self.cells[(line["key"], period["label"])] = cell
         # One axis for every chart and comparison: the income statement's
-        # columns when it was built, else the first statement's. A line from
-        # another statement is read at the same labels.
-        primary = next((tables[s] for s in STATEMENTS if tables.get(s)), None)
-        labels = [p["label"] for p in (primary or {}).get("periods", [])]
+        # columns when it has a fiscal-period column, else the next
+        # statement's that does (_axis_statement). A line from another
+        # statement is read at the same labels.
+        axis = _axis_statement(tables)
+        labels = [p["label"] for p in (tables[axis] if axis else {}).get("periods", [])]
         self.quarters = sorted(
             (label for label in labels if parse_label(label) and parse_label(label)[1]),
             key=lambda label: (parse_label(label)[0], parse_label(label)[1]))

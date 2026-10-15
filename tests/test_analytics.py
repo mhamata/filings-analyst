@@ -277,3 +277,77 @@ def test_cash_plus_marketable_securities_is_a_derived_amount(apple):
     fact = _find(analysis, "cash_and_securities", "Q3 2026")
     assert fact["unit"] == "USD" and fact["op"] == "sum" and len(fact["inputs"]) == 2
     assert "cash and marketable securities" in fact["aliases"]
+
+
+# ------------------------------------------- axis fallback and coverage --
+# Utilities, banks and E&P filers (DTE, SYF, APA) file total assets, cash
+# flows and net income every quarter, but no revenue concept the catalog
+# recognises, so the income statement's spine has no usable columns.
+
+_ENDS = [date(2024, 3, 31), date(2024, 6, 30), date(2024, 9, 30), date(2024, 12, 31),
+         date(2025, 3, 31), date(2025, 6, 30), date(2025, 9, 30), date(2025, 12, 31)]
+_EIGHT_QUARTERS = ["Q1 2024", "Q2 2024", "Q3 2024", "Q4 2024",
+                   "Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"]
+
+
+def _instants(concept, values):
+    return [_row(concept, end, value) for end, value in zip(_ENDS, values) if value is not None]
+
+
+def _quarterly_some(concept, values, unit="USD"):
+    """_quarterly, skipping the quarters whose value is None."""
+    return [row for row in _quarterly(concept, [v if v is not None else 0.0 for v in values], unit)
+            if values[_ENDS.index(row["end_date"])] is not None]
+
+
+def _balance_and_cash_flow():
+    rows = _instants("Assets", [1000.0 + 10 * n for n in range(8)])
+    rows += _quarterly("NetCashProvidedByUsedInOperatingActivities", [50.0 + n for n in range(8)])
+    rows += _quarterly("PaymentsToAcquirePropertyPlantAndEquipment", [20.0] * 8)
+    return rows
+
+
+def _analyze(rows, *, income_identities=None):
+    tables = {statement: statements.build_from_rows(
+                  rows, statement, Horizon(8, 0), year_end_month=12,
+                  fiscal_identities=income_identities if statement == "income" else None)
+              for statement in statements.STATEMENTS}
+    statements.number_cells(tables)
+    return tables, analytics.analyze(tables)
+
+
+@pytest.fixture(scope="module")
+def no_revenue():
+    """Net income filed every quarter, no revenue line the catalog recognises."""
+    return _analyze(_balance_and_cash_flow() + _quarterly("NetIncomeLoss", [30.0] * 8))
+
+
+def test_an_income_statement_without_columns_hands_the_axis_to_the_balance_sheet(no_revenue):
+    tables, _analysis = no_revenue
+    assert analytics._Grid(tables).quarters == _EIGHT_QUARTERS
+
+
+def test_free_cash_flow_is_derived_when_the_income_statement_has_no_columns(no_revenue):
+    _tables, analysis = no_revenue
+    assert [f["period_label"] for f in analysis.derived if f["key"] == "free_cash_flow"] \
+        == _EIGHT_QUARTERS
+
+
+def test_income_based_figures_stay_absent_without_a_revenue_column(no_revenue):
+    _tables, analysis = no_revenue
+    assert not [f["key"] for f in analysis.derived
+                if f["key"].startswith(("revenue", "net_income", "net_margin", "eps"))
+                or f["key"] in ("cash_conversion", "roe", "roa")]
+
+
+def test_exact_date_income_labels_hand_the_axis_to_the_balance_sheet():
+    rows = _balance_and_cash_flow() + _quarterly("Revenues", [100.0 + n for n in range(8)])
+    tables, _analysis = _analyze(rows, income_identities={})
+    assert tables["income"]["periods"][0]["label"] == "Quarter ended 2024-03-31"
+    assert analytics._Grid(tables).quarters == _EIGHT_QUARTERS
+
+
+def test_an_income_statement_with_a_fiscal_period_column_keeps_the_axis():
+    rows = _balance_and_cash_flow() + _quarterly_some("Revenues", [None] * 4 + [100.0] * 4)
+    tables, _analysis = _analyze(rows)
+    assert analytics._Grid(tables).quarters == ["Q1 2025", "Q2 2025", "Q3 2025", "Q4 2025"]
