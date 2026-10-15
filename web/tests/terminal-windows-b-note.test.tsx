@@ -49,6 +49,13 @@ describe("gradeCheck", () => {
     expect(gradeCheck({ id: "a", metric: "eps_vs_consensus", op: ">=", threshold: 0 }, metrics)).toMatchObject({ state: "na", text: expect.stringContaining("Cannot grade: source not available") });
   });
 
+  it("refuses to grade when the server declares a different unit than the threshold", () => {
+    const relabelled = structuredClone(metrics)!;
+    relabelled.rows.find((row) => row.key === "revenue")!.yoy.unit = "pp";
+    expect(gradeCheck({ id: "a", metric: "revenue_yoy", op: ">=", threshold: 5 }, relabelled)).toMatchObject({
+      state: "pend", evidenceId: null, text: 'Cannot grade: the server reports this value in "pp", not the ratio (shown as a percent) this check expects.' });
+  });
+
   it("stays pending without metrics or without a filed value", () => {
     expect(gradeCheck({ id: "a", metric: "revenue_yoy", op: ">=", threshold: 0 }, undefined).state).toBe("pend");
     expect(gradeCheck({ id: "a", metric: "gross_margin", op: ">=", threshold: 40 }, metrics)).toMatchObject({ state: "pend", text: expect.stringContaining("Not filed for this quarter.") });

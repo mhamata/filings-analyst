@@ -61,6 +61,15 @@ export function thresholdText(check: ThesisCheck): string {
   return def.kind === "metric" ? `${def.label} ${op} ${unitText(def.unit, check.threshold)}` : `${def.label} ${op} ${check.threshold}%`;
 }
 
+const UNIT_NAME: Record<GradedMetric["unit"], string> = { "%": "ratio (shown as a percent)", pp: "percentage points", $: "US dollars" };
+
+/** Whether the server's declared unit is the one the check's threshold is written in. */
+export function unitMatches(def: GradedMetric, unit: string): boolean {
+  if (def.unit === "%") return unit === "ratio";
+  if (def.unit === "pp") return unit === "pp";
+  return unit === "USD" || unit.startsWith("USD/");
+}
+
 /** Grade one check against the issuer's quarterly metric rows. */
 export function gradeCheck(check: ThesisCheck, metrics: CompanyMetricsOut | undefined): Grade {
   const def: CheckMetricDef = CHECK_METRICS[check.metric];
@@ -73,6 +82,11 @@ export function gradeCheck(check: ThesisCheck, metrics: CompanyMetricsOut | unde
   const value = point.value;
   if (value === null || value === undefined || !Number.isFinite(value) || !point.evidence_id) {
     return { state: "pend", text: `Cannot grade yet: ${point.reason ?? "the filed value is unavailable"}`, evidenceId: null, period };
+  }
+  // The threshold's unit must be the unit the server declares for this value;
+  // a mismatch is refused rather than compared on an assumed scale.
+  if (!unitMatches(def, point.unit)) {
+    return { state: "pend", text: `Cannot grade: the server reports this value in "${point.unit}", not the ${UNIT_NAME[def.unit]} this check expects.`, evidenceId: null, period };
   }
   // Server ratios (0.052) compare with a percent threshold (5.2); pp and $ compare directly.
   const comparable = def.unit === "%" ? check.threshold / 100 : check.threshold;
