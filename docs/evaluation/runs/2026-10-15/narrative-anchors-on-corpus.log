@@ -1,0 +1,545 @@
+$ '/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python' -m eval.anchors --json
+[
+  {
+    "id": "nar-001",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      72232
+    ],
+    "accessions": [
+      "0000320193-26-000020"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-2"
+    ]
+  },
+  {
+    "id": "nar-002",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      72242
+    ],
+    "accessions": [
+      "0000320193-26-000020"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-2"
+    ]
+  },
+  {
+    "id": "nar-003",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      102325
+    ],
+    "accessions": [
+      "0001193125-26-323660"
+    ],
+    "forms": [
+      "10-K"
+    ],
+    "sections": [
+      "1A"
+    ]
+  },
+  {
+    "id": "nar-004",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      102579
+    ],
+    "accessions": [
+      "0001193125-26-323632"
+    ],
+    "forms": [
+      "8-K"
+    ],
+    "sections": [
+      "PR-2"
+    ]
+  },
+  {
+    "id": "nar-005",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      107463
+    ],
+    "accessions": [
+      "0001045810-26-000075"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-2"
+    ]
+  },
+  {
+    "id": "nar-006",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      109867
+    ],
+    "accessions": [
+      "0001628280-26-049270"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-1"
+    ]
+  },
+  {
+    "id": "nar-007",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      85992
+    ],
+    "accessions": [
+      "0001652044-26-000071"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-1"
+    ]
+  },
+  {
+    "id": "nar-008",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      98239
+    ],
+    "accessions": [
+      "0001628280-26-050705"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-2"
+    ]
+  },
+  {
+    "id": "nar-009",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      98228
+    ],
+    "accessions": [
+      "0001628280-26-050705"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-2"
+    ]
+  },
+  {
+    "id": "nar-010",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      72263
+    ],
+    "accessions": [
+      "0000320193-26-000020"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PII-1A"
+    ]
+  },
+  {
+    "id": "nar-011",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      107495
+    ],
+    "accessions": [
+      "0001045810-26-000075"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-2"
+    ]
+  },
+  {
+    "id": "nar-012",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      102373
+    ],
+    "accessions": [
+      "0001193125-26-323660"
+    ],
+    "forms": [
+      "10-K"
+    ],
+    "sections": [
+      "1C"
+    ]
+  },
+  {
+    "id": "nar-013",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      72242
+    ],
+    "accessions": [
+      "0000320193-26-000020"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-2"
+    ]
+  },
+  {
+    "id": "nar-014",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      72240
+    ],
+    "accessions": [
+      "0000320193-26-000020"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-2"
+    ]
+  },
+  {
+    "id": "nar-015",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      73487
+    ],
+    "accessions": [
+      "0001018724-26-000026"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-2"
+    ]
+  },
+  {
+    "id": "nar-016",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      73476
+    ],
+    "accessions": [
+      "0001018724-26-000026"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-2"
+    ]
+  },
+  {
+    "id": "nar-017",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      73796
+    ],
+    "accessions": [
+      "0001018724-26-000012"
+    ],
+    "forms": [
+      "8-K"
+    ],
+    "sections": [
+      "PR-0"
+    ]
+  },
+  {
+    "id": "nar-018",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      85915
+    ],
+    "accessions": [
+      "0001652044-26-000071"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-1"
+    ]
+  },
+  {
+    "id": "nar-019",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      85917
+    ],
+    "accessions": [
+      "0001652044-26-000071"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-1"
+    ]
+  },
+  {
+    "id": "nar-020",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      98231
+    ],
+    "accessions": [
+      "0001628280-26-050705"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-2"
+    ]
+  },
+  {
+    "id": "nar-021",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      98198
+    ],
+    "accessions": [
+      "0001628280-26-050705"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-1"
+    ]
+  },
+  {
+    "id": "nar-022",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      102579
+    ],
+    "accessions": [
+      "0001193125-26-323632"
+    ],
+    "forms": [
+      "8-K"
+    ],
+    "sections": [
+      "PR-2"
+    ]
+  },
+  {
+    "id": "nar-023",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      102456
+    ],
+    "accessions": [
+      "0001193125-26-323660"
+    ],
+    "forms": [
+      "10-K"
+    ],
+    "sections": [
+      "8"
+    ]
+  },
+  {
+    "id": "nar-024",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      105108
+    ],
+    "accessions": [
+      "0000723125-26-000015"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-1"
+    ]
+  },
+  {
+    "id": "nar-025",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      105085
+    ],
+    "accessions": [
+      "0000723125-26-000015"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-1"
+    ]
+  },
+  {
+    "id": "nar-026",
+    "ok": true,
+    "issue": null,
+    "match_count": 2,
+    "chunk_ids": [
+      105155,
+      105156
+    ],
+    "accessions": [
+      "0000723125-26-000015"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PII-1A"
+    ]
+  },
+  {
+    "id": "nar-027",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      107469
+    ],
+    "accessions": [
+      "0001045810-26-000075"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-2"
+    ]
+  },
+  {
+    "id": "nar-028",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      107463
+    ],
+    "accessions": [
+      "0001045810-26-000075"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-2"
+    ]
+  },
+  {
+    "id": "nar-029",
+    "ok": true,
+    "issue": null,
+    "match_count": 1,
+    "chunk_ids": [
+      109876
+    ],
+    "accessions": [
+      "0001628280-26-049270"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-2"
+    ]
+  },
+  {
+    "id": "nar-030",
+    "ok": true,
+    "issue": null,
+    "match_count": 2,
+    "chunk_ids": [
+      109808,
+      109809
+    ],
+    "accessions": [
+      "0001628280-26-049270"
+    ],
+    "forms": [
+      "10-Q"
+    ],
+    "sections": [
+      "PI-1"
+    ]
+  }
+]

@@ -1,0 +1,229 @@
+$ cargo test -p fa-core --manifest-path rust/Cargo.toml
+    Finished `test` profile [unoptimized] target(s) in 0.20s
+     Running unittests src/lib.rs (/private/tmp/claude-502/-Users-zazu-Desktop-Projects-Stock-Filing-app--claude-worktrees-silly-rhodes-9384db/3b6e1234-91b0-4fbd-8e89-8f8525a0ef7e/scratchpad/cargo-target/debug/deps/fa_core-c1ff51b71b16cf04)
+
+running 79 tests
+test date::tests::adding_past_the_maximum_date_overflows ... ok
+test date::tests::strict_parsing_requires_the_canonical_form ... ok
+test analytics::report::tests::thousands_format_matches_python ... ok
+test earnings::tests::earnings_follow_the_concept_not_the_amount ... ok
+test analytics::input::tests::sources_keep_only_the_keys_the_scope_walk_reads ... ok
+test codec::tests::round_trips_the_golden_encoding ... ok
+test analytics::gating::tests::net_income_is_replaced_at_word_boundaries_ignoring_case ... ok
+test fasthash::tests::equal_keys_hash_equally_and_borrowed_forms_match_owned ... ok
+test earnings::tests::year_ago_period_gate_counts_both_first_and_last_days ... ok
+test fiscal::tests::fiscal_labels_follow_the_filers_calendar ... ok
+test fiscal::tests::fiscal_year_bounds_add_the_slack_on_both_sides ... ok
+test earnings::tests::serialized_scope_annotations_do_not_override_original_concepts ... ok
+test fiscal::tests::quarter_and_year_membership ... ok
+test fiscal::tests::only_the_word_calendar_forces_a_calendar_reading ... ok
+test fiscal::tests::unusable_year_end_fields_are_none ... ok
+test fiscal::tests::year_end_month_absorbs_week_based_calendars ... ok
+test earnings::tests::deep_or_over_budget_trees_are_unknown ... ok
+test fiscal_identity::tests::a_comparative_has_only_an_exact_date_label ... ok
+test fiscal_identity::tests::a_capped_read_does_not_hide_a_conflict_beyond_the_limit ... ok
+test fiscal_identity::tests::a_calendar_change_seen_only_through_two_names_withholds_both ... ok
+test fiscal_identity::tests::a_calendar_change_keeps_the_majority_calendar_and_withholds_the_rest ... ok
+test fiscal_identity::tests::annual_anchors_name_q4_but_quarter_anchors_never_name_a_year ... ok
+test fiscal_identity::tests::duplicate_fiscal_names_at_distinct_ends_are_both_withheld ... ok
+test fiscal_identity::tests::quarters_between_rounds_elapsed_days_half_up ... ok
+test fiscal_identity::tests::agreeing_amendments_retain_sorted_accessions ... ok
+test fiscal_identity::tests::a_consistent_16_and_12_week_sequence_keeps_every_name ... ok
+test fiscal_identity::tests::conflicting_amendments_withhold_the_name ... ok
+test labels::tests::period_label_helpers_walk_the_fiscal_calendar ... ok
+test labels::tests::python_regex_quirks_are_reproduced ... ok
+test fiscal_identity::tests::an_even_split_withholds_every_name_but_only_of_that_issuer ... ok
+test ops::tests::ccc_with_list_params_escapes_as_attribute_error ... ok
+test fiscal_identity::tests::a_name_out_of_the_issuers_sequence_is_withheld_and_its_neighbours_kept ... ok
+test fiscal_identity::tests::labels_follow_each_issuers_proven_focus ... ok
+test ops::tests::every_python_op_name_is_known ... ok
+test date::tests::strict_parsing_is_fromisoformat_plus_the_isoformat_guard ... ok
+test ops::tests::too_few_inputs_escape_as_index_error_like_python ... ok
+test ops::tests::recompute_returns_none_for_a_missing_input_or_unknown_op ... ok
+test periods::tests::a_year_restated_after_its_quarters_withholds_the_derived_fourth_quarter ... ok
+test fiscal_identity::tests::unbound_or_incompatible_metadata_cannot_supply_a_fiscal_name ... ok
+test periods::tests::a_year_equal_to_its_original_amount_still_derives_the_fourth_quarter ... ok
+test periods::tests::exact_ties_keep_input_order_like_a_stable_reverse_sort ... ok
+test periods::tests::bank_net_revenues_do_not_outrank_standard_tags ... ok
+test periods::tests::decimal_q4_subtracts_exactly_and_rejects_a_short_remainder ... ok
+test periods::tests::alias_rank_then_frame_then_filed ... ok
+test periods::tests::distinct_period_ends_all_survive_newest_first ... ok
+test periods::tests::framed_occurrence_beats_a_later_filed_comparative ... ok
+test periods::tests::q4_is_not_derived_when_a_quarter_is_missing ... ok
+test periods::tests::quarters_from_another_fiscal_year_do_not_leak_into_q4 ... ok
+test periods::tests::quarters_restated_in_the_same_filing_as_the_year_still_derive_the_fourth_quarter ... ok
+test periods::tests::trailing_year_start_accepts_compact_dates_and_returns_the_text_given ... ok
+test periods::tests::without_a_frame_the_most_recently_filed_wins ... ok
+test periods::tests::real_52_and_53_week_quarters_determine_the_trailing_window ... ok
+test periods::tests::q4_is_full_year_minus_the_three_quarters_inside_it ... ok
+test periods::tests::deep_source_graphs_are_bounded ... ok
+test pychar::tests::int_strips_unicode_whitespace_and_rejects_blank_text ... ok
+test pychar::tests::unicode_digits_have_python_decimal_values ... ok
+test pychar::tests::word_characters_follow_python_not_rust ... ok
+test periods::tests::without_an_original_row_the_fourth_quarter_is_derived_as_before ... ok
+test pydecimal::tests::infinities_and_signaling_nans_follow_the_default_context_traps ... ok
+test pydecimal::tests::str_matches_python_for_plain_and_scientific_forms ... ok
+test pyfloat::tests::g_formats_the_review_day_counts ... ok
+test periods::tests::unverified_quarter_windows_cannot_become_trailing_years ... ok
+test pyfloat::tests::repr_switches_to_exponent_form_like_python ... ok
+test pyfloat::tests::pow_mirrors_cpython_special_cases ... ok
+test pysum::tests::a_tenth_ten_times_is_exactly_one ... ok
+test pysort::tests::without_nan_it_is_a_stable_sort ... ok
+test pysum::tests::an_empty_sum_is_the_int_zero ... ok
+test pysum::tests::ints_on_the_float_path_differ_between_312_and_314 ... ok
+test pysum::tests::negative_zero_sums_to_positive_zero ... ok
+test review::tests::days_follow_python_evaluation_order ... ok
+test review::tests::formulas_name_the_fixed_day_counts ... ok
+test valuation::tests::a_filing_after_the_observation_day_is_refused ... ok
+test valuation::tests::enterprise_value_over_ebitda_in_python_order ... ok
+test valuation::tests::the_first_failing_guard_names_the_reason ... ok
+test value::key_tests::a_vocabulary_key_and_an_owned_key_with_the_same_text_are_the_same_key ... ok
+test value::tests::int_and_float_compare_exactly ... ok
+test value::tests::mixed_decimal_and_float_arithmetic_is_a_type_error ... ok
+test value::tests::ordering_strings_against_dates_is_a_type_error ... ok
+test date::tests::ordinals_round_trip_across_the_whole_range ... ok
+
+test result: ok. 79 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/analytics_behaviour.rs (/private/tmp/claude-502/-Users-zazu-Desktop-Projects-Stock-Filing-app--claude-worktrees-silly-rhodes-9384db/3b6e1234-91b0-4fbd-8e89-8f8525a0ef7e/scratchpad/cargo-target/debug/deps/analytics_behaviour-95cb7d705e3221f5)
+
+running 25 tests
+test a_fallback_axis_note_says_which_columns_the_figures_use ... ok
+test a_fiscal_year_ttm_that_reconciles_to_the_filed_year_is_kept ... ok
+test a_reconciled_chain_keeps_its_later_ttms ... ok
+test an_income_axis_one_quarter_behind_the_balance_sheet_gets_no_truncation_note ... ok
+test a_line_filed_after_the_latest_column_is_named_instead_of_not_tagged ... ok
+test a_stale_income_axis_gets_a_note_naming_both_end_dates ... ok
+test a_later_ttm_that_includes_an_unreconciled_fourth_quarter_is_withheld_with_a_note ... ok
+test an_income_statement_with_a_fiscal_period_column_keeps_the_axis ... ok
+test an_income_statement_without_columns_hands_the_axis_to_the_balance_sheet ... ok
+test a_bad_cash_flow_window_withholds_its_dependents_without_renumbering_other_results ... ok
+test an_income_statement_without_columns_says_its_filed_lines_are_not_shown ... ok
+test a_fiscal_year_ttm_that_does_not_reconcile_is_withheld_with_a_note ... ok
+test an_unguarded_zero_division_raises_the_python_error_class ... ok
+test combined_ttm_amounts_keep_the_same_full_window_as_both_operands ... ok
+test a_later_ttm_of_another_line_is_unaffected ... ok
+test exact_date_income_labels_hand_the_axis_to_the_balance_sheet ... ok
+test income_based_figures_stay_absent_without_income_columns ... ok
+test ids_start_at_the_requested_number_and_shift_uniformly ... ok
+test every_derived_fact_recomputes_from_its_inputs ... ok
+test the_not_tagged_note_leaves_out_a_line_the_filer_reports ... ok
+test free_cash_flow_is_derived_when_the_income_statement_has_no_columns ... ok
+test movers_rank_a_nan_growth_value_as_python_does ... ok
+test the_change_bridge_reconciles_to_the_change ... ok
+test the_json_entry_point_matches_the_typed_call ... ok
+test roe_is_unavailable_when_equity_does_not_bracket_the_earnings_window ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.29s
+
+     Running tests/golden_analytics.rs (/private/tmp/claude-502/-Users-zazu-Desktop-Projects-Stock-Filing-app--claude-worktrees-silly-rhodes-9384db/3b6e1234-91b0-4fbd-8e89-8f8525a0ef7e/scratchpad/cargo-target/debug/deps/golden_analytics-1771fe00d8c9b620)
+
+running 27 tests
+test analytics_gold ... ok
+test analytics_gs ... ok
+test analytics_dhi ... ok
+test analytics_dte ... ok
+test analytics_f ... ok
+test analytics_amzn ... ok
+test analytics_googl ... ok
+test analytics_demo_aapl ... ok
+test analytics_aapl ... ok
+test analytics_apple_fixture ... ok
+test analytics_jpm ... ok
+test analytics_hood ... ok
+test analytics_hd ... ok
+test analytics_jnj ... ok
+test analytics_hpe ... ok
+test analytics_low ... ok
+test analytics_meta ... ok
+test analytics_lulu ... ok
+test analytics_xom ... ok
+test analytics_syf ... ok
+test analytics_msft ... ok
+test analytics_ni ... ok
+test analytics_mu ... ok
+test analytics_stx ... ok
+test analytics_nvda ... ok
+test analytics_xel ... ok
+test analytics_tsla ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.15s
+
+     Running tests/golden_earnings.rs (/private/tmp/claude-502/-Users-zazu-Desktop-Projects-Stock-Filing-app--claude-worktrees-silly-rhodes-9384db/3b6e1234-91b0-4fbd-8e89-8f8525a0ef7e/scratchpad/cargo-target/debug/deps/golden_earnings-11aad705faba481d)
+
+running 1 test
+test earnings_golden_cases_match_python ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/golden_fiscal.rs (/private/tmp/claude-502/-Users-zazu-Desktop-Projects-Stock-Filing-app--claude-worktrees-silly-rhodes-9384db/3b6e1234-91b0-4fbd-8e89-8f8525a0ef7e/scratchpad/cargo-target/debug/deps/golden_fiscal-2d3129b7c1dbe4ac)
+
+running 1 test
+test fiscal_golden_cases_match_python ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/golden_fiscal_identity.rs (/private/tmp/claude-502/-Users-zazu-Desktop-Projects-Stock-Filing-app--claude-worktrees-silly-rhodes-9384db/3b6e1234-91b0-4fbd-8e89-8f8525a0ef7e/scratchpad/cargo-target/debug/deps/golden_fiscal_identity-5b7a81c48f772b97)
+
+running 1 test
+test fiscal_identity_golden_cases_match_python ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/golden_labels.rs (/private/tmp/claude-502/-Users-zazu-Desktop-Projects-Stock-Filing-app--claude-worktrees-silly-rhodes-9384db/3b6e1234-91b0-4fbd-8e89-8f8525a0ef7e/scratchpad/cargo-target/debug/deps/golden_labels-7ad8f5fe4449389b)
+
+running 1 test
+test labels_golden_cases_match_python ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden_ops.rs (/private/tmp/claude-502/-Users-zazu-Desktop-Projects-Stock-Filing-app--claude-worktrees-silly-rhodes-9384db/3b6e1234-91b0-4fbd-8e89-8f8525a0ef7e/scratchpad/cargo-target/debug/deps/golden_ops-74d5cf4cf3f729db)
+
+running 1 test
+test ops_golden_cases_match_python ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden_periods.rs (/private/tmp/claude-502/-Users-zazu-Desktop-Projects-Stock-Filing-app--claude-worktrees-silly-rhodes-9384db/3b6e1234-91b0-4fbd-8e89-8f8525a0ef7e/scratchpad/cargo-target/debug/deps/golden_periods-8e8c6f7f1f84be64)
+
+running 2 tests
+test periods_corpus_golden_cases_match_python ... ok
+test periods_golden_cases_match_python ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/golden_valuation.rs (/private/tmp/claude-502/-Users-zazu-Desktop-Projects-Stock-Filing-app--claude-worktrees-silly-rhodes-9384db/3b6e1234-91b0-4fbd-8e89-8f8525a0ef7e/scratchpad/cargo-target/debug/deps/golden_valuation-145b9d2ac3170a97)
+
+running 1 test
+test valuation_golden_cases_match_python ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/py_probe.rs (/private/tmp/claude-502/-Users-zazu-Desktop-Projects-Stock-Filing-app--claude-worktrees-silly-rhodes-9384db/3b6e1234-91b0-4fbd-8e89-8f8525a0ef7e/scratchpad/cargo-target/debug/deps/py_probe-a9c36ecc854a5047)
+
+running 8 tests
+test float_from_str_matches_python ... ok
+test decimal_context_arithmetic_matches_python ... ok
+test float_repr_and_g_format_match_python ... ok
+test fiscal_and_label_vectors_match_python ... ok
+test date_fromisoformat_matches_python ... ok
+test str_strip_matches_python ... ok
+test builtin_sum_matches_cpython_312_and_314 ... ok
+test randomized_recompute_matches_python ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/py_sort_probe.rs (/private/tmp/claude-502/-Users-zazu-Desktop-Projects-Stock-Filing-app--claude-worktrees-silly-rhodes-9384db/3b6e1234-91b0-4fbd-8e89-8f8525a0ef7e/scratchpad/cargo-target/debug/deps/py_sort_probe-9356589ebadc8f33)
+
+running 2 tests
+test sort_matches_python_312 ... ok
+test sort_matches_python_314 ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Doc-tests fa_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

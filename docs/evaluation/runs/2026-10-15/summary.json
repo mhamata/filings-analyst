@@ -1,0 +1,124 @@
+{
+ "ran_at": "2026-10-15T20:43:44Z",
+ "git_head": "cc44f99",
+ "python": "3.14.6",
+ "openai_api_key": "empty in every child process",
+ "results": [
+  {
+   "name": "graded-task-set",
+   "command": "'/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python' -m eval.benchmark.validate --counts",
+   "exit_code": 0,
+   "seconds": 0.0,
+   "log": "graded-task-set.log",
+   "reads_corpus": false
+  },
+  {
+   "name": "workflow-matrix",
+   "command": "'/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python' -m eval.benchmark_tasks --check",
+   "exit_code": 0,
+   "seconds": 0.1,
+   "log": "workflow-matrix.log",
+   "reads_corpus": false
+  },
+  {
+   "name": "golden-ids",
+   "command": "'/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python' scripts/check_golden_ids.py",
+   "exit_code": 0,
+   "seconds": 0.0,
+   "log": "golden-ids.log",
+   "reads_corpus": false
+  },
+  {
+   "name": "golden-manifest",
+   "command": "'/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python' scripts/update_golden_manifest.py --check",
+   "exit_code": 0,
+   "seconds": 0.0,
+   "log": "golden-manifest.log",
+   "reads_corpus": false
+  },
+  {
+   "name": "eval-and-calc-unit-tests",
+   "command": "'/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python' -m pytest -q -p no:cacheprovider tests/test_calc_golden.py tests/test_metrics.py tests/test_benchmark_tasks.py tests/test_golden_manifest.py tests/test_ingest_golden.py tests/test_eval_analysis.py tests/test_eval_anchors.py tests/test_eval_conversations.py tests/test_eval_datasets.py tests/test_eval_generator.py tests/test_eval_grading.py tests/test_eval_numeric_evidence.py tests/test_eval_provenance.py tests/test_eval_run_summary.py tests/test_eval_unanswerable.py tests/test_user_work_exports.py",
+   "exit_code": 0,
+   "seconds": 11.0,
+   "log": "eval-and-calc-unit-tests.log",
+   "reads_corpus": false
+  },
+  {
+   "name": "narrative-anchors-on-corpus",
+   "command": "'/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python' -m eval.anchors --json",
+   "exit_code": 0,
+   "seconds": 0.2,
+   "log": "narrative-anchors-on-corpus.log",
+   "reads_corpus": true
+  },
+  {
+   "name": "number-sweep-on-corpus",
+   "command": "'/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python' -m eval.number_sweep --chunks 3000",
+   "exit_code": 0,
+   "seconds": 23.4,
+   "log": "number-sweep-on-corpus.log",
+   "reads_corpus": true
+  },
+  {
+   "name": "rust-fa-core-goldens",
+   "command": "cargo test -p fa-core --manifest-path rust/Cargo.toml",
+   "exit_code": 0,
+   "seconds": 3.2,
+   "log": "rust-fa-core-goldens.log",
+   "reads_corpus": false
+  },
+  {
+   "name": "compile-benchmark-code",
+   "command": "'/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python' -m compileall -q eval/benchmark eval/run_no_spend.py",
+   "exit_code": 0,
+   "seconds": 0.0,
+   "log": "compile-benchmark-code.log",
+   "reads_corpus": false
+  }
+ ],
+ "blocked": [
+  {
+   "harness": "eval/run_experiments.py (full release benchmark)",
+   "needs": "answer generation (pipeline and agent engines) plus the LLM judge for narrative cases",
+   "estimated_calls": "153 golden cases (68 numeric, 30 narrative, 30 unanswerable, 25 analysis) x 2 engines = 306 answers, each several model calls (analyzer, generation, verifier), plus about 60 judge calls; --quick is a deterministic subset",
+   "gate": "new paid spend (model calls) - needs the user's yes; not in any current G item"
+  },
+  {
+   "harness": "eval/retrieval_eval.py",
+   "needs": "query embeddings (text-embedding-3-small); the analyzer output is cached in eval/analysis_fixtures.jsonl",
+   "estimated_calls": "one embedding request per analyzer query per golden row and variant; a few hundred short embeddings",
+   "gate": "new paid spend (embeddings), very small but still spend"
+  },
+  {
+   "harness": "eval/web_card_eval.py",
+   "needs": "generation and web search tool calls",
+   "estimated_calls": "30 narrative questions with web search",
+   "gate": "new paid spend"
+  },
+  {
+   "harness": "eval/rule_grader.py",
+   "needs": "judge model over sampled verifier decisions",
+   "estimated_calls": "one judge call per sampled rule event",
+   "gate": "new paid spend"
+  },
+  {
+   "harness": "eval/build_calibration_set.py and eval/judge.py",
+   "needs": "generation and judge calls",
+   "estimated_calls": "30 answers plus 30 judge calls",
+   "gate": "new paid spend"
+  },
+  {
+   "harness": "graded-tasks-v1 product run (108 tasks)",
+   "needs": "one product answer or deliverable per task through the local API",
+   "estimated_calls": "108 answer runs; deliverable tasks are multi-turn (estimate 2-4 questions each)",
+   "gate": "new paid spend plus G4 for the 11 blocked tasks; see docs/evaluation/PHASE-10-PLAN.md E1"
+  },
+  {
+   "harness": "eval/calibrate.py",
+   "needs": "no model, but it rewrites a tracked results file",
+   "estimated_calls": "0",
+   "gate": "not run here to avoid editing files outside docs/evaluation; safe to run by the main loop"
+  }
+ ]
+}

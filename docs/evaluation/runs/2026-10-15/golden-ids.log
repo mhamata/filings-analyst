@@ -1,0 +1,2 @@
+$ '/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python' scripts/check_golden_ids.py
+Validated 165 unique golden IDs across 5 files

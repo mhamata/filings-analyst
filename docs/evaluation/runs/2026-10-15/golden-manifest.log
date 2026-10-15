@@ -1,0 +1,2 @@
+$ '/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python' scripts/update_golden_manifest.py --check
+eval/golden_manifest.json matches every tracked dataset

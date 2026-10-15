@@ -1,0 +1,32 @@
+$ '/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python' -m eval.number_sweep --chunks 3000
+{
+ "chunks": 3000,
+ "numbers": 14095,
+ "distribution": {
+  "date": 0.347,
+  "money": 0.187,
+  "year": 0.156,
+  "percent": 0.08,
+  "identifier": 0.065,
+  "name": 0.06,
+  "count": 0.037,
+  "period": 0.023,
+  "citation": 0.014,
+  "duration": 0.014,
+  "scaled": 0.01,
+  "per_share": 0.005,
+  "ordinal": 0.001
+ },
+ "capitalised_phrases_checked": 3150,
+ "capitalised_phrases_classified_as_count": 2,
+ "examples": [
+  {
+   "phrase": "2 At September",
+   "sentence": "2 At September 30, 2023 and 2022, we had $167.3 million and $74.7 million, respectively, of net unsettled security purchase transactions included in other liabi"
+  },
+  {
+   "phrase": "7 Consolidated Results",
+   "sentence": "9.7 Consolidated Results of Operations Our businesses are aligned in four segments: Digital Imaging, Instrumentation, Aerospace and Defense Electronics, and Eng"
+  }
+ ]
+}

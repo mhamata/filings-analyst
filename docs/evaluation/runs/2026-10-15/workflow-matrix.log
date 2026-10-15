@@ -1,0 +1,2 @@
+$ '/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python' -m eval.benchmark_tasks --check
+eval/benchmark_tasks_v1.jsonl matches its source

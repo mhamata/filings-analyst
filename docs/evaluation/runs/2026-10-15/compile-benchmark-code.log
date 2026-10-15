@@ -1,0 +1,1 @@
+$ '/Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python' -m compileall -q eval/benchmark eval/run_no_spend.py
