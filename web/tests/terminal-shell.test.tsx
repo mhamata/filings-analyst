@@ -86,6 +86,31 @@ describe("terminal shell", () => {
     expect(commandLine()).toHaveValue("");
   });
 
+  it("recalls valid commands with the arrow keys, newest first, and skips refused ones", () => {
+    renderTerminal();
+    type("AAPL DES");
+    type("ZZZZ");
+    fireEvent.change(commandLine(), { target: { value: "" } });
+    type("MSFT G 1Y");
+    const input = commandLine();
+    fireEvent.keyDown(input, { key: "ArrowUp" });
+    expect(input).toHaveValue("MSFT G 1Y");
+    fireEvent.keyDown(input, { key: "ArrowUp" });
+    expect(input).toHaveValue("AAPL DES");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    expect(input).toHaveValue("MSFT G 1Y");
+  });
+
+  it("maximizes a window on a double-click of its title bar and restores it", () => {
+    renderTerminal();
+    const region = screen.getByRole("region", { name: "ERN Earnings history · AAPL" });
+    fireEvent.doubleClick(within(region).getByText("Earnings history"));
+    expect(region).toHaveClass("max");
+    expect(within(region).getByRole("button", { name: "Restore ERN" })).toBeInTheDocument();
+    fireEvent.doubleClick(within(region).getByText("Earnings history"));
+    expect(region).not.toHaveClass("max");
+  });
+
   it("is an ARIA combobox whose highlighted option follows the arrow keys", () => {
     renderTerminal();
     const input = commandLine();
