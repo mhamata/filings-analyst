@@ -28,7 +28,10 @@ Maintained by the autonomous build sessions ([protocol](../AUTONOMOUS-BUILD-SESS
 
 ## Gates (prepared work waiting for your yes)
 
-### G1. Free disk space on this Mac — Session 1, 2026-10-15T03:00Z (blocks the 501-company shadow benchmark and slows phases 1-2)
+### G1. Free disk space on this Mac — Session 1, 2026-10-15T03:00Z — **resolved**
+
+- **Resolution.** You approved the deletions. The session ran `docker builder prune -af` (5.3 GB of build cache) and `docker image prune -af` (0.7 GB of images not used by any container; volumes untouched). Free space rose from 0.7 GB to 7.3 GB. `~/Library/Caches` was not touched. The two other projects' containers that OrbStack auto-started were stopped again (they were not running before the session).
+
 
 - **Finding.** The data volume is full: 460 GB with about 0.7 GB free (it reached 287 MB during the tier-1 port). This session's own build output is now lean (Rust dev builds without debug info: `rust/target` 77 MB instead of 439 MB) and its scratch copies were deleted. OrbStack was stopped to protect the local Postgres volumes from a disk-full write, which also stopped the two other projects' containers it had auto-started.
 - **What remains blocked.** The phase-1 shadow benchmark over the 501-company local corpus copy needs OrbStack and Postgres running (its VM disk grows on the host); the PyO3 extension and the gateway release build each need a few hundred MB. About 3 GB of headroom is enough.
