@@ -19,6 +19,8 @@ pub mod diff;
 pub mod error;
 pub mod exhibit;
 pub mod facts;
+pub mod html;
+pub mod html_tree;
 pub mod isodate;
 pub mod pychar;
 pub mod pyfloat;

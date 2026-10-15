@@ -12,6 +12,9 @@ publish.workspace = true
 sha2 = { version = "0.10", default-features = false }
 # Inflates the vendored cl100k_base ranks (data/cl100k_base.bpe.gz); pure Rust, wasm-safe.
 miniz_oxide = { version = "0.9", default-features = false, features = ["with-alloc"] }
+# HTML5 tokenizer for `html_to_text` (slice 5.6). Tree construction is our own
+# port of libxml2 2.14's legacy HTML tree builder (see src/html.rs).
+html5ever = "0.39"
 
 [dev-dependencies]
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
