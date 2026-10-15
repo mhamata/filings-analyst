@@ -398,7 +398,12 @@ def _tombstone_id(owner: Owner, record_id: str) -> str:
              dependencies=[*WRITE, Depends(_write_budget), Depends(owner_write_budget)])
 def withdraw_record(record_id: str = RecordIdPath, owner: Owner = Depends(require_owner),
                     store: WorkStore = Depends(require_store)) -> RecordSavedOut:
-    """Writes a tombstone naming the record; nothing is rewritten or removed."""
+    """Writes a tombstone naming the record; nothing is rewritten or removed.
+
+    The store answers 409 when another record holds the tombstone id; the
+    check below also refuses anything under that id that is not this
+    record's own tombstone, so a planted record never turns withdraw into a
+    silent no-op."""
     with _store_errors():
         target = store.get_record(owner.owner_id, record_id).meta
         if target.kind == "tombstone":
@@ -407,6 +412,8 @@ def withdraw_record(record_id: str = RecordIdPath, owner: Owner = Depends(requir
             record_id=_tombstone_id(owner, record_id), kind="tombstone", subject=target.subject,
             lineage_id=target.lineage_id, parent_ids=(record_id,), schema_version=1, client_created_at=None,
             body=json.dumps({"withdraws": record_id}, separators=(",", ":"))))
+    if result.meta.kind != "tombstone" or tuple(result.meta.parent_ids) != (record_id,):
+        raise _error(409, "record_conflict", "A different record is already saved under this record's withdrawal id.")
     return _saved_out(result)
 
 

@@ -392,3 +392,35 @@ def test_saving_a_grade_needs_an_owner(app, stub_metrics):
         "ticker": "AAPL", "checks": [{"id": "rev", "metric": "revenue_yoy", "comparator": ">=", "threshold": 5}],
         "save_as": {"record_id": "grade-1", "thesis_version_id": "thesis-1"}}, headers=CSRF)
     assert response.status_code == 401
+
+
+def test_a_retry_with_the_same_body_and_other_metadata_is_a_conflict(owned):
+    """S3 security review finding 6: the client must not believe metadata was saved that was not."""
+    browser, _key = owned
+    assert browser.post("/api/work/records", json=note_body(), headers=CSRF).status_code == 201
+    retry = browser.post("/api/work/records", json={**note_body(), "subject": "MSFT", "lineage_id": "note-msft",
+                                                    "schema_version": 3}, headers=CSRF)
+    assert (retry.status_code, retry.json()["error"]["code"]) == (409, "record_conflict")
+
+
+def test_a_record_planted_under_the_tombstone_id_makes_withdraw_a_conflict(owned, memory_store):
+    browser, _key = owned
+    browser.post("/api/work/records", json=note_body("note-1"), headers=CSRF)
+    owner = memory_store.owner(work._signer().parse(browser.cookies.get("fa_owner")).owner_id)
+    planted = {**note_body(work._tombstone_id(owner, "note-1"), '{"withdraws":"note-1"}')}
+    assert browser.post("/api/work/records", json=planted, headers=CSRF).status_code == 201
+    withdrawn = browser.post("/api/work/records/note-1/withdraw", headers=CSRF)
+    assert (withdrawn.status_code, browser.get("/api/work/records/note-1").json()["withdrawn"]) == (409, False)
+
+
+def test_withdraw_refuses_a_tombstone_id_that_holds_something_else(monkeypatch, owned, memory_store):
+    """The route checks the returned record itself, whatever the store answered."""
+    from fa.user_work.models import PutResult
+
+    browser, _key = owned
+    browser.post("/api/work/records", json=note_body("note-1"), headers=CSRF)
+    browser.post("/api/work/records", json=note_body("note-2"), headers=CSRF)
+    monkeypatch.setattr(memory_store, "put_record", lambda owner_id, record: PutResult(
+        meta=memory_store.get_record(owner_id, "note-2").meta, status="existing"))
+    withdrawn = browser.post("/api/work/records/note-1/withdraw", headers=CSRF)
+    assert (withdrawn.status_code, withdrawn.json()["error"]["code"]) == (409, "record_conflict")

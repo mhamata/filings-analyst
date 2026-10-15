@@ -1,8 +1,8 @@
 """The work store contract and its in-memory implementation.
 
 Both stores keep the same promises (one contract test suite runs against
-each): records are immutable, a retry with the same bytes is idempotent,
-different bytes under an existing id are a conflict, another owner's record
+each): records are immutable, a retry with the same bytes and metadata is
+idempotent, different bytes or metadata under an existing id are a conflict, another owner's record
 does not exist, and deleting an owner removes everything it holds at once.
 The memory store serves ``APP_MODE=demo``; it is not durable.
 """
@@ -44,6 +44,20 @@ def check_quota(usage: Usage, record: RecordInput, limits: Limits) -> None:
         raise QuotaExceeded(f"A research account holds at most {limits.owner_max_records:,} records.")
     if usage.stored_chars + record.chars > limits.owner_max_chars:
         raise QuotaExceeded(f"A research account holds at most {limits.owner_max_chars:,} characters.")
+
+
+def _utc(value: datetime | None) -> datetime | None:
+    """A comparable instant: a time without a zone is read as UTC (Postgres stores it so too)."""
+    if value is None:
+        return None
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+def same_metadata(meta: RecordMeta, record: RecordInput) -> bool:
+    """An idempotent retry names the same record: every metadata field, not only the bytes, must match."""
+    return (meta.kind == record.kind and meta.subject == record.subject and meta.lineage_id == record.lineage_id
+            and tuple(meta.parent_ids) == tuple(record.parent_ids) and meta.schema_version == record.schema_version
+            and _utc(meta.client_created_at) == _utc(record.client_created_at))
 
 
 def tombstone_targets(records: list[RecordMeta]) -> set[str]:
@@ -129,7 +143,8 @@ class MemoryWorkStore:
             records = self._owned(owner_id)
             existing = records.get(record.record_id)
             if existing is not None:
-                if existing.meta.sha256 != record.sha256 or existing.body != record.body:
+                if (existing.meta.sha256 != record.sha256 or existing.body != record.body
+                        or not same_metadata(existing.meta, record)):
                     raise RecordConflict("A different record is already saved under this id.")
                 return PutResult(meta=self._decorate(owner_id, existing.meta), status="existing")
             check_quota(self.usage(owner_id), record, self.limits)

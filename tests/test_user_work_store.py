@@ -6,7 +6,8 @@ import hashlib
 import json
 import secrets
 import uuid
-from datetime import datetime, timezone
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -68,6 +69,25 @@ class StoreContract:
         with pytest.raises(RecordConflict):
             store.put_record(owner.owner_id, record("note-1", '{"text":"second"}'))
         assert store.get_record(owner.owner_id, "note-1").body == '{"text":"first"}'
+
+    @pytest.mark.parametrize("change", [
+        {"kind": "thesis_version"}, {"subject": "MSFT"}, {"lineage_id": "other-lineage"}, {"parent_ids": ("note-0",)},
+        {"schema_version": 3}, {"client_created_at": datetime(2026, 10, 16, tzinfo=timezone.utc)},
+        {"client_created_at": None},
+    ])
+    def test_the_same_bytes_with_other_metadata_conflict_and_never_overwrite(self, store, owner, change):
+        """S3 security review finding 6: a retry must name the same record, not only the same body."""
+        original = record("note-1")
+        store.put_record(owner.owner_id, original)
+        with pytest.raises(RecordConflict):
+            store.put_record(owner.owner_id, replace(original, **change))
+        assert store.get_record(owner.owner_id, "note-1").meta.subject == "GOLD"
+
+    def test_a_retry_naming_the_same_instant_in_another_zone_is_idempotent(self, store, owner):
+        original = record("note-1")
+        store.put_record(owner.owner_id, original)
+        shifted = original.client_created_at.astimezone(timezone(timedelta(hours=-4)))
+        assert store.put_record(owner.owner_id, replace(original, client_created_at=shifted)).status == "existing"
 
     def test_rejects_a_record_over_the_character_bound(self):
         store = self.make_store(Limits(record_max_chars=50, owner_max_records=10, owner_max_chars=1000))

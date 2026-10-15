@@ -18,7 +18,7 @@ import psycopg
 from fa.user_work.models import (Limits, Owner, OwnerNotFound, PutResult, RecordConflict, RecordInput,
                                  RecordMeta, RecordNotFound, RecordPage, RecordQuery, StoredRecord, Usage,
                                  validate_record)
-from fa.user_work.store import check_quota
+from fa.user_work.store import _utc, check_quota, same_metadata
 
 _META_COLUMNS = """
   r.record_id, r.kind, r.subject, r.lineage_id, r.parent_ids, r.schema_version,
@@ -144,16 +144,18 @@ class PostgresWorkStore:
                 "select body_sha256, body_chars from work_records where owner_id = %s and record_id = %s",
                 (owner_id, record.record_id)).fetchone()
             if existing is not None:
-                if bytes(existing[0]) != record.sha256 or existing[1] != record.chars:
+                meta = self._get_meta(connection, owner_id, record.record_id)
+                if (bytes(existing[0]) != record.sha256 or existing[1] != record.chars
+                        or not same_metadata(meta, record)):
                     raise RecordConflict("A different record is already saved under this id.")
-                return PutResult(meta=self._get_meta(connection, owner_id, record.record_id), status="existing")
+                return PutResult(meta=meta, status="existing")
             check_quota(self._usage(connection, owner_id), record, self.limits)
             connection.execute(
                 "insert into work_records (owner_id, record_id, kind, subject, lineage_id, parent_ids, "
                 "schema_version, client_created_at, body, body_sha256, body_chars) "
                 "values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
                 (owner_id, record.record_id, record.kind, record.subject, record.lineage_id,
-                 list(record.parent_ids), record.schema_version, record.client_created_at,
+                 list(record.parent_ids), record.schema_version, _utc(record.client_created_at),
                  record.body, record.sha256, record.chars))
             return PutResult(meta=self._get_meta(connection, owner_id, record.record_id), status="created")
 
