@@ -62,7 +62,9 @@ describe("terminal shell", () => {
       "EVT Earnings event · AAPL", "ERN Earnings history · AAPL", "EE Estimates & revisions · AAPL",
       "GUID Guidance tracker · AAPL", "NOTE Thesis checklist · AAPL", "G Price chart · AAPL",
     ]);
-    expect(screen.getByText("EVT · AAPL")).toBeInTheDocument();
+    // S3.3's EVT window replaces the placeholder; its unavailable states are always named.
+    expect(within(screen.getByRole("region", { name: "EVT Earnings event · AAPL" })).getByRole("note"))
+      .toHaveTextContent("Consensus bar, frozen snapshot, implied move and live call: not available.");
   });
 
   it("shows the runtime trust badge and links back to the classic workspace", () => {
