@@ -33,15 +33,17 @@ Goal progress recorded at 2026-10-15T02:28:52Z (items 4, 11, 13). Note: `docs/go
 - Toolchain: wasm32-wasip1 + wasm32-unknown-unknown targets, wasmtime 49, maturin 1.15 in the main venv. Workspace `rust/` with `fa-core` deps pinned.
 - Done: S1.0 golden capture (see phase 0).
 - Done: S1.1 tier-1 port, commit 949db30 — 3,398 golden cases in 8 groups bit-exact natively and under wasm32-wasip1 (78 tests), wasm32-unknown-unknown builds, clippy clean; 30 reproduced quirks in [CANDIDATE-FIXES.md](../rust/CANDIDATE-FIXES.md). Note for the binding: CPython `sum()` differs between 3.12.10 (production) and 3.14.6 when ints follow floats; `fa-core` has `SumSemantics` and the binding must pass the running interpreter's version. Decimal values beyond `rust_decimal` range return `Unsupported` → binding falls back to Python.
-- **Disk gate (PENDING-APPROVALS G1):** host data volume full (~0.7 GB free). OrbStack stopped to protect Postgres volumes; Rust dev/test profiles are lean (no debug info, no incremental). The 501-company shadow benchmark needs ~3 GB and OrbStack running.
-- Worker running: S1.2 analytics/review/bridge port (disk-budgeted).
-- Next: S1.3 PyO3 binding (after S1.2 or when disk allows a parallel build), S1.3 PyO3 binding + FA_CORE switch, then shadow benchmark over 501 companies and TTM speed benchmark.
+- Disk gate G1 resolved (user approved; Docker build cache and unused images pruned; 7.3 GB free). OrbStack runs only `filings-analyst-db`; the other projects' containers were stopped again. Rust dev/test profiles stay lean.
+- Done: S1.2 analytics/review/bridge port, commit 1c25d7e — 45/45 analyze golden cases over 22 sources (28,587 facts) bit-exact natively and under wasm32-wasip1, 115 tests, clippy clean; entry point `fa_core::analyze_json_with(args, SumSemantics)`; `Unsupported` → Python fallback; 9 more quirks (A1–A9) in CANDIDATE-FIXES.
+- Worker running: S1.3 PyO3 binding (`rust/fa-core-py`, module `fa_core_native`), `fa/core_backend.py`, dispatch decorators, three-mode suite runs (analyze included).
+- Next: S1.4 shadow benchmark over the 501-company local corpus, TTM speed benchmark (Python vs Rust native vs binding), GOLDEN-PARITY-REPORT.md; S1.3 PyO3 binding + FA_CORE switch, then shadow benchmark over 501 companies and TTM speed benchmark.
 
 ## Phase 2 — Rust gateway
 
 - Inventory: [gateway-inventory.md](../rust/gateway-inventory.md). Spec and decisions: [PHASE2-SPEC.md](../rust/PHASE2-SPEC.md) (Option B process group; byte-compatible sessions; edge limits log-only by default; proxy + edge caches; deploy gated).
-- Worker running: G1 proxy core, SSE passthrough, base-URL contract tests, latency harness.
-- Next: G2 sessions, limits, caches; G3 deploy preparation (Dockerfile stage, fly.toml group, runbook) and the gate request.
+- Done: G1 proxy core, commits f6e09f9 (gateway), 18dfca9 (contract base-URL mode), bda73f0 (latency) — 92 Rust tests incl. all 16 SSE invariants; 138 contract cases pass in process, direct and through the gateway; +0.08 ms per read at c=1 on loopback ([latency](../rust/GATEWAY-LATENCY-2026-10-15.md)).
+- Done: G3 deploy preparation, commit cc0ca40 — `deploy/gateway/` (image, final + transition fly configs, checks, smoke, guarded rollback to v68) and [the runbook](../rust/GATEWAY-DEPLOY-RUNBOOK.md); root Dockerfile/fly.toml unchanged. Approval text is in runbook section 9; it goes into PENDING-APPROVALS once G2 is verified.
+- Worker running: G2 sessions (byte-compatible `fa_session`), edge limits (log mode default), edge caches.
 
 ## Next step
 
