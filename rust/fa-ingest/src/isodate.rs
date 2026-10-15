@@ -364,12 +364,36 @@ fn parse_time(bytes: &[u8], start: usize, end: usize) -> Option<TimeParts> {
     }
 }
 
+/// `_sanitize_isoformat_str`: the separator may be any single character. The
+/// first non-ASCII character at code point 7, 8 or 10 (the only separator
+/// positions) becomes `T`, so the byte parser below sees ASCII there.
+/// (Measured on CPython 3.12.10 and 3.14.6: `2024-01-01é12:00` parses.)
+fn sanitize_separator(text: &str) -> std::borrow::Cow<'_, str> {
+    let count = text.chars().count();
+    for position in [7usize, 8, 10] {
+        if position > count {
+            break;
+        }
+        if let Some((offset, ch)) = text.char_indices().nth(position) {
+            if !ch.is_ascii() {
+                let mut out = String::with_capacity(text.len());
+                out.push_str(&text[..offset]);
+                out.push('T');
+                out.push_str(&text[offset + ch.len_utf8()..]);
+                return std::borrow::Cow::Owned(out);
+            }
+        }
+    }
+    std::borrow::Cow::Borrowed(text)
+}
+
 /// C `datetime.fromisoformat`; None where it raises ValueError.
 fn fromisoformat(text: &str) -> Option<Parsed> {
     if text.chars().count() < 7 {
         return None;
     }
-    let bytes = text.as_bytes();
+    let sanitized = sanitize_separator(text);
+    let bytes = sanitized.as_bytes();
     let separator = find_separator(bytes);
     let (mut year, mut month, mut day) = parse_date(bytes, separator)?;
     let mut time = [0i64; 4];

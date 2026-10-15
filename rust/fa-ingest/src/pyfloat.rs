@@ -1,5 +1,5 @@
-//! `repr(float)`: the shortest round-trip digits (Rust's `{:e}` gives the same
-//! digits as CPython's `_Py_dg_dtoa` mode 0), laid out the way CPython's
+//! `repr(float)`: CPython's `_Py_dg_dtoa` mode 0 digits (shortest round-trip,
+//! nearest, ties to even), laid out the way CPython's
 //! `float_repr_style = 'short'` does: exponent form when the decimal point
 //! position is below -3 or above 16, otherwise fixed with a trailing `.0`.
 
@@ -14,7 +14,22 @@ pub fn repr(value: f64) -> String {
     if value == 0.0 {
         return if value.is_sign_negative() { "-0.0".to_string() } else { "0.0".to_string() };
     }
-    let scientific = format!("{value:e}");
+    let mut scientific = format!("{value:e}");
+    // Python's dtoa (mode 0) returns, among the shortest strings that round-trip,
+    // the one nearest the exact value, breaking exact ties to even. Rust's
+    // shortest search can return the other candidate of a tie (2**-25 prints
+    // ...313e-8, Python ...312e-08). The correctly rounded string of the same
+    // length (Rust's exact formatting rounds half to even) is Python's answer
+    // whenever it still round-trips.
+    let shortest_digits = scientific.split_once('e').map_or(0, |(mantissa, _)| {
+        mantissa.chars().filter(char::is_ascii_digit).count()
+    });
+    if shortest_digits > 1 {
+        let nearest = format!("{value:.precision$e}", precision = shortest_digits - 1);
+        if nearest != scientific && nearest.parse::<f64>() == Ok(value) {
+            scientific = nearest;
+        }
+    }
     let (mantissa, exponent) = scientific.split_once('e').expect("LowerExp has an exponent");
     let exponent: i32 = exponent.parse().expect("exponent");
     let negative = mantissa.starts_with('-');
@@ -82,6 +97,8 @@ mod tests {
             (5e-324, "5e-324"),
             (1.7976931348623157e308, "1.7976931348623157e+308"),
             (123.456, "123.456"),
+            (2.98023223876953125e-08, "2.9802322387695312e-08"),
+            (2039926101260506.3, "2039926101260506.2"),
         ];
         for (value, expected) in cases {
             assert_eq!(repr(value), expected, "{value:?}");
