@@ -399,9 +399,10 @@ def _render_export(kind: str, body: object, saved_at: str, export_format: str, a
     raise exports.ExportError(f"A {kind} record cannot be exported as {export_format}.")
 
 
-def _lint_header(export_format: str, text: str) -> str | None:
+def _lint_header(export_format: str, text: str) -> str:
     if export_format == "csv":
-        return None
+        report = export_lint.lint_csv(text)
+        return f"{'pass' if report.ok else 'fail'}; rows={report.claim_lines}; errors={len(report.errors)}"
     report = export_lint.lint_html(text) if export_format == "html" else export_lint.lint_markdown(text)
     return f"{'pass' if report.ok else 'fail'}; claims={report.claim_lines}; sources={report.sources}; errors={len(report.errors)}"
 
@@ -422,9 +423,7 @@ def export_record(record_id: str = RecordIdPath, format: str = Query(default="md
     except exports.ExportError as error:
         raise _error(422, "unsupported_export", str(error)) from None
     headers = {"Content-Disposition": f'attachment; filename="{record_id}.{format}"', **NO_STORE}
-    lint = _lint_header(format, text)
-    if lint:
-        headers["X-Export-Lint"] = lint
+    headers["X-Export-Lint"] = _lint_header(format, text)
     return Response(content=text.encode("utf-8"), media_type=EXPORT_MEDIA[format], headers=headers)
 
 

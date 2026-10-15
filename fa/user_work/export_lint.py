@@ -10,15 +10,19 @@ Rules, on the rendered text:
 4. No source is orphaned: each is cited by a claim or by another source's
    inputs.
 
-HTML exports are reduced to the same line structure first.
+HTML exports are reduced to the same line structure first. CSV tables are
+checked row by row (:func:`lint_csv`): every figure needs an accession or a
+``source_note`` saying why there is none, a filed date and a captured date.
 """
 from __future__ import annotations
 
+import csv
+import io
 import re
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 
-from fa.user_work.exports import CLAIM_SECTIONS, SOURCES_SECTION
+from fa.user_work.exports import CLAIM_SECTIONS, CSV_COLUMNS, SOURCES_SECTION
 
 MARKER = re.compile(r"(?<!\\)\[([A-Za-z0-9][A-Za-z0-9:_-]{0,79})\](?!\()")
 SOURCE_ENTRY = re.compile(r"^\[([A-Za-z0-9][A-Za-z0-9:_-]{0,79})\] ")
@@ -160,3 +164,30 @@ def lint_html(text: str) -> LintReport:
     parser = _Lines()
     parser.feed(text.replace("&#91;", "\u0001").replace("&#93;", "\u0002"))
     return lint_markdown("\n".join(parser.lines))
+
+
+def _row_errors(number: int, row: dict[str, str]) -> list[str]:
+    name = f"Row {number} [{row.get('evidence_id') or 'no evidence id'}]"
+    errors = []
+    if not (row.get("accession") or "").strip() and not (row.get("source_note") or "").strip():
+        errors.append(f"{name} has no accession and no source note explaining why.")
+    if not DATED.match((row.get("filed") or "").strip()):
+        errors.append(f"{name} has no filed date.")
+    if not DATED.match((row.get("captured_at") or "").strip()):
+        errors.append(f"{name} has no captured date.")
+    return errors
+
+
+def lint_csv(text: str) -> LintReport:
+    """Each table row is a sourced figure: it keeps its filing (or says why not) and its dates."""
+    report = LintReport()
+    reader = csv.DictReader(io.StringIO(text.removeprefix("\ufeff")))
+    if tuple(reader.fieldnames or ()) != CSV_COLUMNS:
+        report.errors.append("The table does not have the export columns: " + ", ".join(CSV_COLUMNS) + ".")
+        return report
+    for number, row in enumerate(reader, start=1):
+        errors = _row_errors(number, row)
+        report.claim_lines += 1
+        report.claims_with_markers += not errors
+        report.errors += errors
+    return report

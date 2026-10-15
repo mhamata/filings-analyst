@@ -32,7 +32,7 @@ SOURCES_SECTION = "Sources"
 SECTIONS = ("question", "evidence", "judgment", "notes", "sources")
 DEFAULT_INCLUDE = {"private": frozenset(SECTIONS), "client": frozenset({"question", "evidence", "sources"})}
 CSV_COLUMNS = ("label", "value", "unit", "period", "period_end", "concept", "issuer", "form", "accession",
-               "filed", "evidence_id", "captured_at")
+               "filed", "evidence_id", "captured_at", "derivation", "source_note")
 STANCE = {"supports": "Supporting", "challenges": "Opposing", "context": "Context"}
 _ANSWER_MARKER = re.compile(r"\[([A-Za-z0-9][A-Za-z0-9:_-]{0,79})\]")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
@@ -490,37 +490,137 @@ def _csv_cell(value: Any) -> str:
     return f"'{text}" if text[:1] in ("=", "+", "-", "@", "\t", "\r") else text
 
 
-def _citation_row(citation: dict, *, ticker: str, captured_at: str | None) -> dict[str, str]:
+def _is_derived(citation: dict) -> bool:
+    return citation.get("derived") is True or citation.get("form") == "derived" or _span(citation).get("kind") == "derived_fact"
+
+
+def _input_ids(citation: dict) -> list[str]:
+    return [str(item) for item in citation.get("inputs") or _span(citation).get("inputs") or []]
+
+
+@dataclass
+class Derivation:
+    """The filings a derived figure rests on, exactly as its saved snapshot records them."""
+    filings: list[dict[str, Any]] = field(default_factory=list)
+    missing_inputs: list[str] = field(default_factory=list)
+
+    @property
+    def accessions(self) -> list[str]:
+        return list(dict.fromkeys(str(item["accession"]) for item in self.filings if item.get("accession")))
+
+    @property
+    def latest_filed(self) -> str | None:
+        dates = [str(item["filed"]) for item in self.filings if isinstance(item.get("filed"), str) and _DATE.match(item["filed"])]
+        return max(dates) if dates else None
+
+
+def derivation_of(citation: dict, by_id: dict[str, dict]) -> Derivation:
+    """Follow the stored ``inputs`` (through derived inputs) to filed citations in the same
+    snapshot, then the stored ``derivation_sources``; nothing is recomputed."""
+    result, seen = Derivation(), {str(citation.get("n"))}
+
+    def visit(current: dict) -> None:
+        for input_id in _input_ids(current):
+            if input_id in seen:
+                continue
+            seen.add(input_id)
+            parent = by_id.get(input_id)
+            if parent is None:
+                result.missing_inputs.append(input_id)
+            elif _is_derived(parent):
+                visit(parent)
+            else:
+                result.filings.append({"accession": parent.get("accession"), "filed": parent.get("filed_date"),
+                                       "form": parent.get("form")})
+        for source in current.get("derivation_sources") or []:
+            if isinstance(source, dict):
+                result.filings.append({"accession": source.get("accession"), "filed": source.get("filed"),
+                                       "form": source.get("form")})
+
+    visit(citation)
+    return result
+
+
+def _derivation_text(citation: dict) -> str:
+    """The rule and inputs as the saved snapshot states them."""
     span = _span(citation)
+    parts = []
+    formula = citation.get("formula") or span.get("formula")
+    if formula:
+        parts.append(f"formula: {formula}")
+    elif citation.get("op") or span.get("op"):
+        parts.append(f"operation: {citation.get('op') or span.get('op')}")
+    if _input_ids(citation):
+        parts.append("inputs: " + ", ".join(_input_ids(citation)))
+    if citation.get("derived_from"):
+        parts.append(f"derived from: {citation['derived_from']}")
+    sources = [f"{item.get('form') or 'form unavailable'} {item.get('accession') or 'accession unavailable'} filed "
+               f"{item.get('filed') or 'date unavailable'} ({item.get('start') or '?'} to {item.get('end') or '?'})"
+               for item in citation.get("derivation_sources") or [] if isinstance(item, dict)]
+    if sources:
+        parts.append("sources: " + "; ".join(sources))
+    return " | ".join(parts)
+
+
+def _filing_columns(citation: dict, by_id: dict[str, dict]) -> dict[str, str]:
+    """Accession, filed date, derivation and a note for anything the snapshot cannot supply."""
+    if not _is_derived(citation):
+        notes = [text for missing, text in ((not citation.get("accession"), "The saved source record has no accession."),
+                                            (not citation.get("filed_date"), "The saved source record has no filed date."))
+                 if missing]
+        return {"accession": citation.get("accession") or "", "filed": citation.get("filed_date") or "",
+                "derivation": "", "source_note": " ".join(notes)}
+    derivation = derivation_of(citation, by_id)
+    accessions = list(dict.fromkeys([*([citation["accession"]] if citation.get("accession") else []), *derivation.accessions]))
+    dates = [date for date in (citation.get("filed_date"), derivation.latest_filed) if isinstance(date, str) and _DATE.match(date)]
+    notes = []
+    if derivation.missing_inputs:
+        notes.append("Inputs not in the saved snapshot: " + ", ".join(derivation.missing_inputs) + ".")
+    if not accessions:
+        notes.append("Derived figure; the saved snapshot does not record the filings of its inputs.")
+    elif not citation.get("filed_date"):
+        notes.append("Derived figure: accessions are its inputs' filings; filed is the latest input filing date.")
+    return {"accession": "; ".join(accessions), "filed": max(dates) if dates else "",
+            "derivation": _derivation_text(citation), "source_note": " ".join(notes)}
+
+
+def _citation_row(citation: dict, by_id: dict[str, dict], *, ticker: str, captured_at: str | None) -> dict[str, str]:
+    span = _span(citation)
+    filing = _filing_columns(citation, by_id)
     return {"label": _csv_cell(citation.get("header") or citation.get("metric")), "value": number_text(citation.get("value")),
             "unit": _csv_cell(citation.get("unit")), "period": _csv_cell(citation.get("period_label") or citation.get("period")),
             "period_end": _csv_cell(span.get("period_end") or citation.get("period_end")),
             "concept": _csv_cell(citation.get("concept") or span.get("concept") or citation.get("metric")),
             "issuer": _csv_cell(citation.get("company") or citation.get("ticker") or ticker),
-            "form": _csv_cell(citation.get("form")), "accession": _csv_cell(citation.get("accession")),
-            "filed": _csv_cell(citation.get("filed_date")), "evidence_id": _csv_cell(citation.get("n")),
-            "captured_at": _csv_cell(captured_at)}
+            "form": _csv_cell(citation.get("form")), "accession": _csv_cell(filing["accession"]),
+            "filed": _csv_cell(filing["filed"]), "evidence_id": _csv_cell(citation.get("n")),
+            "captured_at": _csv_cell(captured_at), "derivation": _csv_cell(filing["derivation"]),
+            "source_note": _csv_cell(filing["source_note"])}
 
 
 def pin_rows(pin: dict) -> list[dict[str, str]]:
-    citations = ((pin.get("bundle") or {}).get("citations")) or []
-    return [_citation_row(citation, ticker=pin.get("ticker") or "", captured_at=pin.get("savedAt"))
-            for citation in citations if isinstance(citation, dict) and citation.get("value") is not None]
+    citations = [citation for citation in ((pin.get("bundle") or {}).get("citations")) or [] if isinstance(citation, dict)]
+    by_id = {str(citation.get("n")): citation for citation in citations}
+    return [_citation_row(citation, by_id, ticker=pin.get("ticker") or "", captured_at=pin.get("savedAt"))
+            for citation in citations if citation.get("value") is not None]
 
 
 def answer_rows(answer: dict) -> list[dict[str, str]]:
-    return [_citation_row(citation, ticker=answer.get("ticker") or "", captured_at=answer.get("savedAt"))
-            for citation in _answer_citations(answer).values() if citation.get("value") is not None]
+    by_id = _answer_citations(answer)
+    return [_citation_row(citation, by_id, ticker=answer.get("ticker") or "", captured_at=answer.get("savedAt"))
+            for citation in by_id.values() if citation.get("value") is not None]
 
 
 def economic_rows(snapshot: dict) -> list[dict[str, str]]:
     release, provenance = snapshot.get("release") or {}, snapshot.get("provenance") or {}
     published = release.get("published_date") or (release.get("published_at") or "")[:10]
+    note = f"Economic release published by {provenance.get('source') or 'its publisher'}; not an SEC filing, so it has no accession."
     return [{"label": _csv_cell(f"{release.get('title')} · {reading.get('label')}"), "value": number_text(reading.get("value")),
              "unit": _csv_cell(reading.get("unit")), "period": _csv_cell(release.get("reference_period_label")),
              "period_end": _csv_cell(release.get("reference_period_end")), "concept": _csv_cell(reading.get("change_basis")),
              "issuer": _csv_cell(provenance.get("source")), "form": "", "accession": "", "filed": _csv_cell(published),
-             "evidence_id": _csv_cell(reading.get("id")), "captured_at": _csv_cell(snapshot.get("savedAt"))}
+             "evidence_id": _csv_cell(reading.get("id")), "captured_at": _csv_cell(snapshot.get("savedAt")),
+             "derivation": "", "source_note": _csv_cell(note)}
             for reading in release.get("readings") or [] if reading.get("value") is not None]
 
 

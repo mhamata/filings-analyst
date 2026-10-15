@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -29,6 +30,7 @@ CSRF = {"X-Requested-With": "filings-analyst"}
 V1 = (FIXTURES / "investigation-v1.json").read_text(encoding="utf-8")
 V2 = (FIXTURES / "investigation-v2.json").read_text(encoding="utf-8")
 ANSWER = (FIXTURES / "answer-snapshot.json").read_text(encoding="utf-8")
+PIN = (FIXTURES / "pin-snapshot.json").read_text(encoding="utf-8")
 
 
 @pytest.fixture(autouse=True)
@@ -318,6 +320,17 @@ def test_the_html_memo_and_csv_table_export(owned):
     table = browser.get(f"/api/work/records/{record_id}/export", params={"format": "csv"})
     assert (html.headers["x-export-lint"].startswith("pass"), table.content.startswith(b"\xef\xbb\xbflabel,value,unit"),
             "attachment" in table.headers["content-disposition"]) == (True, True, True)
+    assert re.fullmatch(r"pass; rows=\d+; errors=0", table.headers["x-export-lint"])
+
+
+def test_the_table_lint_header_reports_a_failing_row(owned):
+    browser, _key = owned
+    pin = json.loads(PIN)
+    pin["bundle"]["citations"][1]["filed_date"] = None
+    browser.post("/api/work/records", json={"record_id": pin["id"], "kind": "pin_snapshot", "subject": "GOLD", "lineage_id": None,
+                                            "parent_ids": [], "schema_version": 2, "body": json.dumps(pin)}, headers=CSRF)
+    table = browser.get(f"/api/work/records/{pin['id']}/export", params={"format": "csv"})
+    assert table.headers["x-export-lint"] == "fail; rows=3; errors=1"
 
 
 def test_the_cited_answer_export(owned):

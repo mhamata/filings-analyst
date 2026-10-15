@@ -159,3 +159,68 @@ def test_lint_flags_a_source_without_dates():
 def test_lint_ignores_marker_like_text_inside_literal_blocks():
     text = "# T\n\n## Evidence\n\n```text\nno marker here\n```\n\n## Sources\n"
     assert export_lint.lint_markdown(text).ok
+
+
+# ------------------------------------------- derived rows in the table (W6) --
+
+DERIVED = json.loads((FIXTURES / "gold-derived-citations.json").read_text(encoding="utf-8"))
+W6_DERIVED_IDS = ("F945", "F1041", "F698")
+
+
+def derived_pin(citations: list[dict]) -> dict:
+    return {"id": "pin-w6-derived", "ticker": "GOLD", "savedAt": DERIVED["captured_at"], "rootId": "D773",
+            "bundle": {"id": "pin-w6-derived", "ticker": "GOLD", "title": "GOLD saved source", "is_synthetic": False,
+                       "citations": citations}}
+
+
+def derived_rows(citations: list[dict] | None = None) -> dict[str, dict[str, str]]:
+    rows = _rows(exports.render_csv(exports.pin_rows(derived_pin(citations or DERIVED["citations"]))))
+    return {row["evidence_id"]: row for row in rows}
+
+
+def test_the_lint_catches_the_w6_table_with_blank_derived_filings():
+    old = list(csv.DictReader(io.StringIO((FIXTURES / "w6-table-before-fix.csv").read_text(encoding="utf-8").removeprefix("﻿"))))
+    widened = exports.render_csv([{**row, "derivation": "", "source_note": ""} for row in old])
+    errors = export_lint.lint_csv(widened).errors
+    assert errors and all(any(f"[{evidence}]" in error for evidence in W6_DERIVED_IDS) for error in errors)
+    assert {evidence for evidence in W6_DERIVED_IDS if any(f"[{evidence}]" in error for error in errors)} == set(W6_DERIVED_IDS)
+
+
+@pytest.mark.parametrize("evidence_id", W6_DERIVED_IDS)
+def test_a_derived_row_carries_every_input_filing_and_the_latest_filed_date(evidence_id):
+    row = derived_rows()[evidence_id]
+    by_id = {citation["n"]: citation for citation in DERIVED["citations"]}
+    inputs = [by_id[item] for item in by_id[evidence_id]["inputs"]]
+    assert row["accession"].split("; ") == list(dict.fromkeys(item["accession"] for item in inputs))
+    assert row["filed"] == max(item["filed_date"] for item in inputs)
+
+
+def test_a_derived_row_names_its_rule_and_inputs_as_stored():
+    row, stored = derived_rows()["F945"], next(item for item in DERIVED["citations"] if item["n"] == "F945")
+    assert (f"formula: {stored['formula']}" in row["derivation"], "inputs: " + ", ".join(stored["inputs"]) in row["derivation"],
+            "derived from: year_to_date" in row["derivation"], "latest input filing date" in row["source_note"]) == (True, True, True, True)
+
+
+def test_the_ford_and_gold_tables_pass_the_row_lint():
+    assert export_lint.lint_csv(exports.render_csv(exports.answer_rows(ANSWER))).errors == []
+    assert export_lint.lint_csv(exports.render_csv(exports.version_rows(VERSION))).errors == []
+
+
+def test_a_derived_row_without_its_inputs_says_so_instead_of_leaving_blanks():
+    stripped = [{key: value for key, value in citation.items() if key not in ("derivation_sources",)}
+                for citation in DERIVED["citations"] if not citation["n"].startswith("SF-")]
+    row = derived_rows(stripped)["F945"]
+    assert (row["accession"], row["filed"]) == ("", "")
+    assert "Inputs not in the saved snapshot: SF-1591588-01aea1ba6d173a7d09eacb09, SF-1591588-193e9f8cf0550d65853a81ba." in row["source_note"]
+
+
+def test_the_lint_still_requires_a_filed_date_when_a_note_explains_the_missing_accession():
+    stripped = [{key: value for key, value in citation.items() if key != "derivation_sources"}
+                for citation in DERIVED["citations"] if not citation["n"].startswith("SF-")]
+    errors = export_lint.lint_csv(exports.render_csv(exports.pin_rows(derived_pin(stripped)))).errors
+    assert any("[F945] has no filed date." in error for error in errors)
+    assert not any("[F945] has no accession" in error for error in errors)
+
+
+def test_the_row_lint_rejects_a_table_without_the_export_columns():
+    assert export_lint.lint_csv("﻿label,value\r\nRevenue,1\r\n").errors[0].startswith("The table does not have the export columns")
