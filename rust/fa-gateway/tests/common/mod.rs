@@ -506,6 +506,16 @@ impl LogCapture {
 }
 
 pub fn capture_logs(filter: &str) -> (LogCapture, tracing::subscriber::DefaultGuard) {
+    // Tests run in parallel threads and each capture is a thread-scoped default.
+    // A callsite first hit on a thread with no scoped subscriber could cache its
+    // interest as "never" and race with a capture registering elsewhere, losing
+    // events (seen on CI). A process-wide subscriber that is interested in every
+    // callsite keeps that cache from ever saying "never"; each thread's scoped
+    // default still decides what it records.
+    static GLOBAL: std::sync::Once = std::sync::Once::new();
+    GLOBAL.call_once(|| {
+        let _ = tracing::subscriber::set_global_default(tracing_subscriber::registry());
+    });
     let capture = LogCapture::default();
     let guard = tracing::subscriber::set_default(fa_gateway::logging::subscriber(capture.clone(), filter));
     (capture, guard)
