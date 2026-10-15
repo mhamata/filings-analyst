@@ -265,7 +265,7 @@ linux/amd64 build (CI, Fly) was not timed; CI's `image` job is the first measure
 - **Exact request.** Run `python scripts/migrate.py` against the production database. That applies `sql/017_user_work.sql` and `sql/018_alerts.sql`; both are additive and create new tables only. Then set `WORK_STORE_ENABLED=1` on the app. Until then the live app shows the research-account features as unavailable.
 - **Rollback.** Unset `WORK_STORE_ENABLED`. The tables can stay, empty and unused.
 - **Meanwhile.** Phases 7 and 8 are verified locally (disposable Postgres and the read-only corpus).
-- **Extended by Session 4.** The same request now includes `sql/work/019_alert_audit_immutable.sql` and `sql/work/020_spaces.sql` (phase 9 team spaces; additive: new tables, two nullable columns, one unique index replaced on `alert_events`). All work migrations are applied with `python scripts/migrate.py --work`.
+- **Extended by Session 4.** The same request now includes `sql/work/019_alert_audit_immutable.sql`, `sql/work/020_spaces.sql` and `sql/work/021_space_creations.sql` (phase 9 team spaces; additive: new tables, two nullable columns, one unique index replaced on `alert_events`). All work migrations are applied with `python scripts/migrate.py --work`.
 
 ### G9. Deploy this branch and run alert discovery and evaluation in production (phase 8) — Session 3, 2026-10-15
 

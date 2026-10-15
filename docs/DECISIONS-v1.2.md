@@ -1012,3 +1012,25 @@ Each alert explains:
 Revisions are filed values restated in a later filing, and both filed values are shown. Guidance alerts flag Items 2.02 and 7.01 without comparing guidance, because no cited, dated guidance values exist. Estimate revisions wait on consensus data (G3). Delivery is in-app and through desktop notifications only.
 
 The time from SEC acceptance to an alert being shown is measured and published with SLOs on a public status page. Unmeasured values stay unmeasured. Production evaluation needs gates G8 and G9; an external availability probe needs G10.
+
+## October 15, 2026 — team spaces, exact-version review and revocation
+
+A team space is a named group of research accounts with the roles viewer, author, reviewer and admin ([the phase 9 spec](collaboration/PHASE-9-SPEC.md)). An admin invites with a single-use `fai1_` code, shown once and stored only as its SHA-256. A member is a research account plus a display name the member types. Names are not verified (gate G11), so every name is shown with the member's short id. Control, format and bidi characters are refused, and so are names that imitate a short id.
+
+Sharing copies one exact saved version into the space after its SHA-256 is checked against the version the sharer confirmed. The copy is immutable and independent of the sharer's account. A newer version is a new item. The review trail is append-only, with a gap-free sequence per space:
+- A decision names the item's SHA-256 and the newest trail entry the reviewer saw.
+- A decision made without having seen newer discussion is refused.
+- A sharer can never review their own item, under any membership period.
+
+Approval therefore never carries over to edited content. Retraction hides an item; its bytes leave only when the space is deleted.
+
+Every space request resolves the caller's active membership inside its transaction. Writes lock the space row first, so a revoked member's write can never follow the revocation. Non-members get the same not-found answer as for a missing space. Space alert rules fan out to active members inside the evaluator's single insert, and the inbox shows an alert only while the membership that received it is active. Revocation therefore stops both access and alert delivery at the next request or evaluator run.
+
+Deleting an account ends its memberships. Spaces it was the only member of are deleted. Elsewhere its shared items stay, attributed to "Deleted member" (the reading of Q15).
+
+Limits:
+- per space: members, invites, items, characters, rules and a write budget charged only to active members;
+- per owner across spaces: shared copies count against the record limits, and space rules against the rule cap;
+- space creation: a daily limit that survives space deletion.
+
+No search, answer or generation path reads space data. Every space route is `no-store`, and the desktop proxy never caches it. Organisational knowledge, firm administration beyond spaces, licensed sources and integrations are not built, because no client evidence yet justifies them. Production use needs gate G8, which now includes `sql/work/020` and `021`.
