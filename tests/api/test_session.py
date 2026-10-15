@@ -52,6 +52,11 @@ def test_a_forged_cookie_value_is_replaced_not_trusted():
     assert "fa_session=" in response.headers["set-cookie"]
 
 
+def test_a_non_ascii_signature_is_rejected_instead_of_raising():
+    session_id = "0123456789abcdef0123456789abcdef"
+    assert session.parse_token(f"{session_id}.{'é' * 32}") is None
+
+
 def test_writes_require_the_custom_header():
     client = TestClient(_app())
     assert client.post("/write").status_code == 403

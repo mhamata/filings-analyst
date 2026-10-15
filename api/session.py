@@ -74,6 +74,10 @@ def parse_token(value: str | None) -> str | None:
     session_id, _, signature = value.partition(".")
     if not _valid_session_id(session_id):
         return None
+    # compare_digest raises TypeError on non-ASCII text, which would escape the
+    # middleware as a 500; such a signature can never be ours, so reject it.
+    if not signature.isascii():
+        return None
     if not hmac.compare_digest(signature, _signature(session_id)):
         return None
     return session_id
