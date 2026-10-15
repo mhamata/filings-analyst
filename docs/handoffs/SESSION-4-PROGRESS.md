@@ -35,11 +35,21 @@ Slice-by-slice record for phases 9, 10 and 11 ([protocol](../AUTONOMOUS-BUILD-SE
   - No defect found. Spec amended (a7eedd3): T8 now reads as stale review; alerts from an earlier membership stay hidden after a rejoin.
 - **Launched (opus/high, background):** the phase 9 web builder (D9.10, T10) and an independent security review of the sharing surface (T11). The full unit and integration suites are being re-run by the main loop.
 
+- **Phase 9 web done** ([report](../collaboration/S9-WEB-REPORT.md), commits 0fe66db–feedfcf).
+  - T10: the two-account e2e passes 3/3 (classic panel and terminal `TEAM`), axe clean.
+  - Vitest 2,865 passed; demo Playwright 223 passed.
+  - The main loop opened the `TEAM` window in the in-app browser (demo server on 8592): space list, short ids, the unverified-names notice, share, members and invites all render.
+- **Security review (T11)** ([review](../collaboration/S9-SECURITY-REVIEW.md), f57857e): no cross-space disclosure. Findings: 2 medium (F1 outsiders draining the per-space budget, F2 no per-owner cap across spaces), 8 low, 6 info. A fix builder (opus/high) is working on F1–F10.
+- **CI green** at 39ab478 (CI and desktop workflows), published to `codex/full-workspace`.
+- **Phase 11 decided: skip** ([profile](../desktop/PHASE-11-PROFILE.md), rule committed in 92b9c43 before measuring, data 20:46–21:25Z).
+  - WKWebView against Chromium: p95 interaction 72 ms vs 44 ms (under 100 ms); worst frame 29 ms (under 33 ms); peak content RSS 751 MB vs 560 MB (under 1 GB).
+  - Playwright WebKit shows the same profile, so the gap belongs to the engine, not the shell.
+  - New desktop item: in 3 of 5 webview runs the first frame was about 1.2 s late at cold start; time to a rendered terminal was unchanged.
+
 ## Next
 
 1. Finalize M4 at 22:23Z, then mark `live-delivery-measured` and remove `fa-s3-m4db`.
 2. When the suites pass, fast-forward `codex/full-workspace` and check CI.
 3. Read the security review, fix findings (builder), delta review.
 4. Read the web report; verify T10.
-5. Read the phase 11 profile; decide skip or build.
 6. Write FINAL-REPORT.md.
