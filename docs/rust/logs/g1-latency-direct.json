@@ -1,0 +1,322 @@
+{
+  "label": "direct",
+  "environment": {
+    "base_url": "http://127.0.0.1:8530",
+    "measured_at_utc": "2026-10-15T02:44:03Z",
+    "platform": "macOS-15.6-arm64-arm-64bit-Mach-O",
+    "cpu": "Apple M4",
+    "logical_cpus": "10",
+    "python": "3.14.6",
+    "httpx": "0.28.1",
+    "commit": "ffc94a31dcedf83930333369b1a04abfcdada635"
+  },
+  "reads": [
+    {
+      "concurrency": 1,
+      "requests": 420,
+      "wall_seconds": 0.346,
+      "throughput_rps": 1213.2,
+      "error_rate": 0.0,
+      "all_ms": {
+        "n": 420,
+        "p50": 0.765,
+        "p95": 1.278,
+        "p99": 1.411,
+        "mean": 0.824,
+        "max": 2.935
+      },
+      "by_path_ms": {
+        "/api/runtime": {
+          "n": 60,
+          "p50": 0.759,
+          "p95": 0.862,
+          "p99": 0.982,
+          "mean": 0.77,
+          "max": 1.015,
+          "errors": 0
+        },
+        "/api/symbols": {
+          "n": 60,
+          "p50": 0.692,
+          "p95": 0.737,
+          "p99": 0.824,
+          "mean": 0.695,
+          "max": 0.843,
+          "errors": 0
+        },
+        "/api/symbols#etag": {
+          "n": 60,
+          "p50": 0.645,
+          "p95": 0.701,
+          "p99": 0.834,
+          "mean": 0.65,
+          "max": 0.876,
+          "errors": 0
+        },
+        "/api/companies/AAPL/overview": {
+          "n": 60,
+          "p50": 0.769,
+          "p95": 0.837,
+          "p99": 0.903,
+          "mean": 0.777,
+          "max": 0.983,
+          "errors": 0
+        },
+        "/api/filings/recent": {
+          "n": 60,
+          "p50": 0.789,
+          "p95": 0.863,
+          "p99": 0.988,
+          "mean": 0.801,
+          "max": 0.991,
+          "errors": 0
+        },
+        "/api/market/AAPL/quote": {
+          "n": 60,
+          "p50": 0.767,
+          "p95": 0.822,
+          "p99": 0.847,
+          "mean": 0.768,
+          "max": 0.849,
+          "errors": 0
+        },
+        "/api/calendar": {
+          "n": 60,
+          "p50": 1.261,
+          "p95": 1.425,
+          "p99": 2.095,
+          "mean": 1.304,
+          "max": 2.935,
+          "errors": 0
+        }
+      }
+    },
+    {
+      "concurrency": 8,
+      "requests": 420,
+      "wall_seconds": 0.197,
+      "throughput_rps": 2135.1,
+      "error_rate": 0.0,
+      "all_ms": {
+        "n": 420,
+        "p50": 3.177,
+        "p95": 7.189,
+        "p99": 12.52,
+        "mean": 3.713,
+        "max": 25.051
+      },
+      "by_path_ms": {
+        "/api/runtime": {
+          "n": 60,
+          "p50": 3.396,
+          "p95": 7.701,
+          "p99": 10.888,
+          "mean": 3.96,
+          "max": 13.033,
+          "errors": 0
+        },
+        "/api/symbols": {
+          "n": 60,
+          "p50": 3.059,
+          "p95": 7.342,
+          "p99": 10.563,
+          "mean": 3.662,
+          "max": 11.811,
+          "errors": 0
+        },
+        "/api/symbols#etag": {
+          "n": 60,
+          "p50": 2.764,
+          "p95": 6.563,
+          "p99": 11.626,
+          "mean": 3.361,
+          "max": 14.366,
+          "errors": 0
+        },
+        "/api/companies/AAPL/overview": {
+          "n": 60,
+          "p50": 3.199,
+          "p95": 7.18,
+          "p99": 8.078,
+          "mean": 3.848,
+          "max": 8.555,
+          "errors": 0
+        },
+        "/api/filings/recent": {
+          "n": 60,
+          "p50": 3.171,
+          "p95": 6.587,
+          "p99": 8.259,
+          "mean": 3.586,
+          "max": 8.457,
+          "errors": 0
+        },
+        "/api/market/AAPL/quote": {
+          "n": 60,
+          "p50": 3.019,
+          "p95": 5.716,
+          "p99": 12.198,
+          "mean": 3.494,
+          "max": 12.673,
+          "errors": 0
+        },
+        "/api/calendar": {
+          "n": 60,
+          "p50": 3.32,
+          "p95": 6.209,
+          "p99": 18.095,
+          "mean": 4.077,
+          "max": 25.051,
+          "errors": 0
+        }
+      }
+    },
+    {
+      "concurrency": 32,
+      "requests": 420,
+      "wall_seconds": 0.551,
+      "throughput_rps": 762.6,
+      "error_rate": 0.0,
+      "all_ms": {
+        "n": 420,
+        "p50": 27.826,
+        "p95": 106.515,
+        "p99": 177.054,
+        "mean": 40.871,
+        "max": 317.859
+      },
+      "by_path_ms": {
+        "/api/runtime": {
+          "n": 60,
+          "p50": 22.212,
+          "p95": 98.257,
+          "p99": 106.243,
+          "mean": 34.658,
+          "max": 113.926,
+          "errors": 0
+        },
+        "/api/symbols": {
+          "n": 60,
+          "p50": 30.095,
+          "p95": 84.207,
+          "p99": 130.89,
+          "mean": 37.711,
+          "max": 138.307,
+          "errors": 0
+        },
+        "/api/symbols#etag": {
+          "n": 60,
+          "p50": 25.16,
+          "p95": 147.864,
+          "p99": 171.782,
+          "mean": 40.479,
+          "max": 187.582,
+          "errors": 0
+        },
+        "/api/companies/AAPL/overview": {
+          "n": 60,
+          "p50": 36.465,
+          "p95": 113.373,
+          "p99": 288.588,
+          "mean": 46.055,
+          "max": 313.099,
+          "errors": 0
+        },
+        "/api/filings/recent": {
+          "n": 60,
+          "p50": 25.406,
+          "p95": 106.549,
+          "p99": 210.654,
+          "mean": 39.587,
+          "max": 317.859,
+          "errors": 0
+        },
+        "/api/market/AAPL/quote": {
+          "n": 60,
+          "p50": 28.868,
+          "p95": 96.601,
+          "p99": 125.7,
+          "mean": 39.181,
+          "max": 157.72,
+          "errors": 0
+        },
+        "/api/calendar": {
+          "n": 60,
+          "p50": 31.995,
+          "p95": 150.355,
+          "p99": 167.451,
+          "mean": 48.424,
+          "max": 180.866,
+          "errors": 0
+        }
+      }
+    }
+  ],
+  "financials": [
+    {
+      "accept_encoding": "identity",
+      "requests": 30,
+      "error_rate": 0.0,
+      "wire_bytes": 2091683,
+      "total_ms": {
+        "n": 30,
+        "p50": 1.735,
+        "p95": 1.8,
+        "p99": 1.824,
+        "mean": 1.736,
+        "max": 1.833
+      }
+    },
+    {
+      "accept_encoding": "gzip",
+      "requests": 30,
+      "error_rate": 0.0,
+      "wire_bytes": 118719,
+      "total_ms": {
+        "n": 30,
+        "p50": 9.399,
+        "p95": 10.11,
+        "p99": 10.414,
+        "mean": 9.433,
+        "max": 10.471
+      }
+    }
+  ],
+  "answers": {
+    "requests": 40,
+    "error_rate": 0.0,
+    "frames_per_answer": 3,
+    "headers_ms": {
+      "n": 40,
+      "p50": 1.282,
+      "p95": 1.467,
+      "p99": 1.522,
+      "mean": 1.306,
+      "max": 1.539
+    },
+    "first_status_ms": {
+      "n": 40,
+      "p50": 1.338,
+      "p95": 1.549,
+      "p99": 1.575,
+      "mean": 1.361,
+      "max": 1.587
+    },
+    "done_ms": {
+      "n": 40,
+      "p50": 1.397,
+      "p95": 1.617,
+      "p99": 1.645,
+      "mean": 1.416,
+      "max": 1.646
+    },
+    "inter_frame_gap_ms": {
+      "n": 80,
+      "p50": 0.012,
+      "p95": 0.053,
+      "p99": 0.06,
+      "mean": 0.028,
+      "max": 0.062
+    }
+  }
+}

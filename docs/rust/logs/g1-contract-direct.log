@@ -1,0 +1,281 @@
+# API contract run: direct
+# started (UTC): 2026-10-15T02:41:48+00:00
+# commit: ffc94a31dcedf83930333369b1a04abfcdada635
+# base URL: http://127.0.0.1:8530
+# command: /Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python -m pytest -p no:cacheprovider -q -rfE tests/api/test_answers_stream.py tests/api/test_calendar_api.py tests/api/test_calendar_company_selection.py tests/api/test_changes_api.py tests/api/test_charts_api.py tests/api/test_company_disclosures_api.py tests/api/test_company_metrics_api.py tests/api/test_console_view.py tests/api/test_demo_blueprints_api.py tests/api/test_demo_reports.py tests/api/test_disclosure_demo.py tests/api/test_documents_api.py tests/api/test_filing_scope_api.py tests/api/test_financials_api.py tests/api/test_grid_api.py tests/api/test_hardening.py tests/api/test_ingest_route.py tests/api/test_keys.py tests/api/test_rating_routes.py tests/api/test_read_routes.py
+# environment: PYTHON_DOTENV_DISABLED=1, no OPENAI_API_KEY/DATABASE_URL, proxies -> 127.0.0.1:9
+# summary: 138 passed, 365 deselected
+
+........................................................................ [ 52%]
+..................................................................       [100%]
+138 passed, 365 deselected in 16.46s
+
+# ---- uvicorn output ----
+INFO:     Started server process [4829]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8530 (Press CTRL+C to quit)
+INFO:     127.0.0.1:58111 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58115 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58115 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58116 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58116 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58116 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58117 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58117 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58118 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58118 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58119 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58119 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58120 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58120 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58121 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58121 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58121 - "GET /api/companies/AAPL/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58122 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58122 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58122 - "GET /api/companies/MSFT/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58123 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58123 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58123 - "GET /api/companies/NVDA/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58124 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58124 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58124 - "GET /api/companies/GOOGL/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58125 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58125 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58125 - "GET /api/companies/AMZN/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58126 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58126 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58126 - "GET /api/companies/META/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58127 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58127 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58127 - "GET /api/companies/TSLA/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58128 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58128 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58128 - "GET /api/companies/NFLX/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58129 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58129 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58129 - "GET /api/companies/F/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58130 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58130 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58130 - "GET /api/companies/MU/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58131 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58131 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58131 - "GET /api/companies/HOOD/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58132 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58132 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58133 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58133 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58134 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58134 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58135 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58135 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58136 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58136 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58137 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58137 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58138 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58138 - "GET /api/calendar?tickers=aapl%2C+msft%2CAAPL HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58139 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58139 - "GET /api/calendar?tickers=AAPL%2C HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58140 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58140 - "GET /api/calendar?tickers=..%2FAAPL HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58141 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58141 - "GET /api/calendar?tickers=%2C HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58142 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58142 - "GET /api/calendar?tickers=LONGSYMBOL1234 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58143 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58143 - "GET /api/calendar?tickers=T0%2CT1%2CT2%2CT3%2CT4%2CT5%2CT6%2CT7%2CT8%2CT9%2CT10%2CT11%2CT12%2CT13%2CT14%2CT15%2CT16%2CT17%2CT18%2CT19%2CT20 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58144 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58144 - "GET /api/calendar?include_earnings=false&tickers=CO0%2CCO1%2CCO2%2CCO3%2CCO4%2CCO5%2CCO6%2CCO7%2CCO8%2CCO9%2CCO10%2CCO11%2CCO12%2CCO13%2CCO14%2CCO15%2CCO16%2CCO17%2CCO18%2CCO19%2CCO20 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58145 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58145 - "GET /api/calendar?tickers=MU,F HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58146 - "GET /api/companies/AAPL/changes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58147 - "GET /api/companies/aapl/changes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58148 - "GET /api/companies/AAPL/changes?accession=demo-AAPL-10-K-2024 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58149 - "GET /api/companies/AAPL/changes?accession=demo-AAPL-10-K-2025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58150 - "GET /api/companies/AAPL/changes?accession=demo-MSFT-10-K-2025 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:58151 - "GET /api/companies/AAPL/changes?accession=demo-AAPL-10-Q-2026 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:58152 - "GET /api/companies/AAPL/changes?accession=demo-AAPL-10-K-1900 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:58153 - "GET /api/companies/AAPL/changes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58154 - "GET /api/companies/AAPL/changes?form=10-Q HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58155 - "GET /api/companies/AAPL/changes?form=8-K HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58156 - "GET /api/companies/AAPL/changes?item=7 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58157 - "GET /api/companies/UNKNOWN/changes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58158 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58158 - "GET /api/market/AAPL/bars?range=1D HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58159 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58159 - "GET /api/market/AAPL/bars?range=5D HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58160 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58160 - "GET /api/market/AAPL/bars?range=5Y HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58161 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58161 - "GET /api/market/AAPL/bars?range=MAX HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58162 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58162 - "GET /api/market/AAPL/bars?range=1D&interval=1d HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58163 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58163 - "GET /api/market/AAPL/bars?range=MAX&interval=5m HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58164 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58164 - "GET /api/market/AAPL/bars?range=1D&adjustment=splits_and_dividends HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58165 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58165 - "GET /api/market/AAPL/bars?range=ALL HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58166 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58166 - "GET /api/market/AAPL/bars?interval=2m HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58167 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58167 - "GET /api/market/AAPL/bars?adjustment=raw HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58168 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58168 - "GET /api/market/aapl/bars HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58169 - "GET /api/companies/AAPL/disclosures HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58169 - "GET /api/documents/AAPL/demo-AAPL-10-K-2025?item=DISCLOSURES HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58173 - "GET /api/companies/ZZZZ/disclosures HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58174 - "GET /api/companies/AAPL%20MSFT/disclosures HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58175 - "GET /api/companies/AAPL/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58176 - "GET /api/companies/AAPL/metrics?mode=annual HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58177 - "GET /api/companies/AAPL/metrics?peers=T0%2CT1%2CT2%2CT3%2CT4%2CT5%2CT6%2CT7%2CT8%2CT9%2CT10%2CT11%2CT12%2CT13%2CT14%2CT15%2CT16%2CT17%2CT18%2CT19%2CT20 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58178 - "GET /api/companies/AAPL/metrics?peers=AAPL%2C%2CMSFT HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58179 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58179 - "POST /api/console/view HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58180 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58180 - "POST /api/console/view HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58180 - "POST /api/console/view HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58180 - "POST /api/console/view HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58181 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58181 - "POST /api/console/view HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:58182 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58182 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58183 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58183 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58184 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58184 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58185 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58185 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58186 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58186 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58187 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58187 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58188 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58188 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58189 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58189 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58190 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58190 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58191 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58191 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58192 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58192 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58193 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58193 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58194 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58194 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58195 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58195 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58196 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58196 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58197 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58197 - "GET /api/companies/AAPL/disclosures HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58197 - "GET /api/documents/AAPL/demo-AAPL-10-K-2025?item=DISCLOSURES&document_id=3201931&chunk_id=320193106 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58198 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58198 - "GET /api/companies/HOOD/disclosures HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58198 - "GET /api/documents/HOOD/demo-HOOD-10-K-2025?item=DISCLOSURES&document_id=17838791&chunk_id=1783879106 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58199 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58199 - "GET /api/companies/F/disclosures HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58199 - "GET /api/documents/F/demo-F-10-K-2025?item=DISCLOSURES&document_id=379961&chunk_id=37996106 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58200 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58200 - "GET /api/companies/MU/disclosures HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58200 - "GET /api/documents/MU/demo-MU-10-K-2025?item=DISCLOSURES&document_id=7231251&chunk_id=723125106 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58201 - "GET /api/documents/AAPL/latest?item=1A HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58202 - "GET /api/documents/AAPL/demo-AAPL-10-K-2024 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58203 - "GET /api/documents/AAPL/demo-AAPL-10-K-2023 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:58204 - "GET /api/documents/MSFT/demo-AAPL-10-K-2025 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:58205 - "GET /api/documents/AAPL/0000320193-25-000079 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:58206 - "GET /api/documents/AAPL/latest?item=9C HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:58207 - "GET /api/documents/AAPL/latest?form=10-Q&item=1A HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58208 - "GET /api/documents/AAPL/latest?item=8 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58209 - "GET /api/documents/AAPL/latest?item=1A HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58209 - "GET /api/documents/AAPL/latest?item=1A&limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58209 - "GET /api/documents/AAPL/latest?item=1A&limit=2&offset=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58210 - "GET /api/search?q=tariffs&tickers=AAPL&form=10-K&item=1A HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58211 - "GET /api/search?tickers= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58212 - "GET /api/search?q=tariffs&tickers=AAPL&form=10-K&limit=1&offset=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58212 - "GET /api/documents/AAPL/demo-AAPL-10-K-2024?document_id=3201932&chunk_id=320193202&limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58213 - "GET /api/search?limit=51 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58214 - "GET /api/search?offset=1001 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58215 - "GET /api/search?tickers=AAPL%3BDROP+TABLE+filings HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58216 - "GET /api/search?tickers=T0%2CT1%2CT2%2CT3%2CT4%2CT5%2CT6%2CT7%2CT8%2CT9%2CT10%2CT11%2CT12%2CT13%2CT14%2CT15%2CT16%2CT17%2CT18%2CT19%2CT20%2CT21%2CT22%2CT23%2CT24%2CT25%2CT26%2CT27%2CT28%2CT29%2CT30%2CT31%2CT32%2CT33%2CT34%2CT35%2CT36%2CT37%2CT38%2CT39%2CT40%2CT41%2CT42%2CT43%2CT44%2CT45%2CT46%2CT47%2CT48%2CT49%2CT50 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58219 - "GET /api/search?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58220 - "GET /api/search?form=invalid HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58221 - "GET /api/search?item=1A%25 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58222 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58222 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58223 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58223 - "GET /api/runtime HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58224 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58224 - "POST /api/answers HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58225 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58225 - "GET /api/companies/AAPL/financials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58226 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58226 - "GET /api/companies/AAPL/financials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58227 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58227 - "GET /api/companies/AAPL/financials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58228 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58228 - "GET /api/companies/UNKNOWN/financials HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:58229 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58229 - "GET /api/companies/AAPL%20OR%201/financials HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58230 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58230 - "GET /api/companies/AAPL/financials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58231 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58231 - "GET /api/companies/AAPL/financials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58231 - "GET /api/companies/AAPL/financials HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:58231 - "GET /api/companies/AAPL/financials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58232 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58232 - "GET /api/companies/AAPL/financials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58233 - "GET /api/grid?tickers=AAPL HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58234 - "GET /api/grid?tickers=msft%2C+aapl%2CMSFT HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58235 - "GET /api/grid?tickers=AAPL%2CMSFT%2CNVDA%2CTSLA%2CHOOD%2CAMZN HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58236 - "GET /api/grid?tickers=AAPL%2C%2CMSFT HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58239 - "GET /api/grid?tickers=AAPL%3BDROP HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58240 - "GET /api/grid?tickers=AAAAAAAAAAAAA HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58241 - "GET /api/grid?tickers=UNKNOWN HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58244 - "GET /api/grid?tickers=AAPL HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58245 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58245 - "POST /api/companies/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/ingest HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58246 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58246 - "POST /api/answers HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58247 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58247 - "POST /api/answers HTTP/1.1" 413 Content Too Large
+INFO:     127.0.0.1:58248 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58248 - "POST /api/companies/AAPL/ingest HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:58249 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58249 - "POST /api/companies/AAPL/ingest HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:58250 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58250 - "POST /api/keys/validate HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:58253 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58253 - "POST /api/answers/77/rating HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58253 - "POST /api/answers/77/rating HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58253 - "POST /api/answers/77/background-rating HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:58254 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58254 - "POST /api/answers/77/rating HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:58255 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58255 - "POST /api/answers/77/rating HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:58256 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58256 - "POST /api/answers/77/rating HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:58257 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58257 - "POST /api/answers/77/background-rating HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:58258 - "GET /api/health/ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58258 - "GET /api/runtime HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58259 - "GET /api/symbols HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58259 - "GET /api/symbols HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:58260 - "GET /api/companies/aapl HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58260 - "GET /api/companies/ZZZZ HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:58261 - "GET /api/companies/AAPL/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58261 - "GET /api/companies/AAPL/metrics/revenue HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58261 - "GET /api/companies/AAPL/metrics/share_price HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:58262 - "GET /api/companies/AAPL/filings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58262 - "GET /api/filings/recent?ticker=AAPL HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58263 - "GET /api/market/AAPL/quote HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58263 - "GET /api/market/AAPL/history?range=1M HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58263 - "GET /api/market/AAPL/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58263 - "GET /api/market/AAPL/history?range=2W HTTP/1.1" 422 Unprocessable Content
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [4829]

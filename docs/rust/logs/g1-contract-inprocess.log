@@ -1,0 +1,11 @@
+# API contract run: inprocess
+# started (UTC): 2026-10-15T02:41:22+00:00
+# commit: ffc94a31dcedf83930333369b1a04abfcdada635
+# base URL: in process (TestClient)
+# command: /Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python -m pytest -p no:cacheprovider -q -rfE tests/api/test_answers_stream.py tests/api/test_calendar_api.py tests/api/test_calendar_company_selection.py tests/api/test_changes_api.py tests/api/test_charts_api.py tests/api/test_company_disclosures_api.py tests/api/test_company_metrics_api.py tests/api/test_console_view.py tests/api/test_demo_blueprints_api.py tests/api/test_demo_reports.py tests/api/test_disclosure_demo.py tests/api/test_documents_api.py tests/api/test_filing_scope_api.py tests/api/test_financials_api.py tests/api/test_grid_api.py tests/api/test_hardening.py tests/api/test_ingest_route.py tests/api/test_keys.py tests/api/test_rating_routes.py tests/api/test_read_routes.py
+# environment: PYTHON_DOTENV_DISABLED=1, no OPENAI_API_KEY/DATABASE_URL, proxies -> 127.0.0.1:9
+# summary: 138 passed, 365 deselected
+
+........................................................................ [ 52%]
+..................................................................       [100%]
+138 passed, 365 deselected in 15.97s

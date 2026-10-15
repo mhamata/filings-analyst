@@ -1,0 +1,547 @@
+# API contract run: gateway
+# started (UTC): 2026-10-15T02:42:13+00:00
+# commit: ffc94a31dcedf83930333369b1a04abfcdada635
+# base URL: http://127.0.0.1:8540
+# command: /Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python -m pytest -p no:cacheprovider -q -rfE tests/api/test_answers_stream.py tests/api/test_calendar_api.py tests/api/test_calendar_company_selection.py tests/api/test_changes_api.py tests/api/test_charts_api.py tests/api/test_company_disclosures_api.py tests/api/test_company_metrics_api.py tests/api/test_console_view.py tests/api/test_demo_blueprints_api.py tests/api/test_demo_reports.py tests/api/test_disclosure_demo.py tests/api/test_documents_api.py tests/api/test_filing_scope_api.py tests/api/test_financials_api.py tests/api/test_grid_api.py tests/api/test_hardening.py tests/api/test_ingest_route.py tests/api/test_keys.py tests/api/test_rating_routes.py tests/api/test_read_routes.py
+# environment: PYTHON_DOTENV_DISABLED=1, no OPENAI_API_KEY/DATABASE_URL, proxies -> 127.0.0.1:9
+# summary: 138 passed, 365 deselected
+
+........................................................................ [ 52%]
+..................................................................       [100%]
+138 passed, 365 deselected in 16.19s
+
+# ---- gateway output ----
+{"timestamp":"2026-10-15T02:42:13.865647Z","level":"INFO","message":"gateway starting","listen":"127.0.0.1:8540","upstream":"http://127.0.0.1:8530/","sessions_requested":"Passthrough","sessions_effective":"Passthrough","session_secret_set":false,"limits_requested":"Log","limits_effective":"Off","cache_requested":"On","cache_effective":"Off","native_health":true,"trust_fly_headers":false,"drain_seconds":5.0,"max_body_bytes":65536,"connect_timeout_seconds":5.0,"idle_timeout_seconds":60.0,"target":"fa_gateway::config"}
+{"timestamp":"2026-10-15T02:42:13.866757Z","level":"WARN","message":"GATEWAY_DRAIN_SECONDS is shorter than uvicorn's 95 s graceful window; streams the app would finish may be cut","drain_seconds":5.0,"target":"fa_gateway::config"}
+{"timestamp":"2026-10-15T02:42:13.988176Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":1.719,"duration_ms":1.762,"bytes":15,"request_id":"30b60b18730d709b61452cd016f82c60","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.850413Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.668,"duration_ms":0.7,"bytes":15,"request_id":"02fdbd2c2d6584eb7d6e99dc63b9022e","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.867320Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":15.852,"duration_ms":16.09,"bytes":7796,"request_id":"331d0630c7e6a0c6c6e0e22e8ca48e5e","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.872347Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.441,"duration_ms":0.465,"bytes":15,"request_id":"8bbfea19232617112bfbd49fc9c9a716","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.874382Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":1.259,"duration_ms":1.501,"bytes":7796,"request_id":"a57d4621ff0d036fff72e8e49f2ca968","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.876132Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":1.185,"duration_ms":1.39,"bytes":7908,"request_id":"7599b056cecdd989581d6b70d271c366","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.880654Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.356,"duration_ms":0.398,"bytes":15,"request_id":"12e8d07f210f309739270794f0dda59f","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.882625Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":1.493,"duration_ms":1.539,"bytes":2957,"request_id":"41ce384213fde7fa75003be98bee4ccc","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.886923Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.317,"duration_ms":0.37,"bytes":15,"request_id":"c0c0f058fdce54af8e125320b975f5ad","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.888422Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":1.0,"duration_ms":1.066,"bytes":2957,"request_id":"8adec6197276e0a0bf6ea40b937aa790","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.892882Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.304,"duration_ms":0.339,"bytes":15,"request_id":"2d9fe5f66b9e6bd35f532c035cf5cbc8","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.894459Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":1.067,"duration_ms":1.12,"bytes":2957,"request_id":"67972f24e2987d683c9be9068c2c32c4","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.898773Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.317,"duration_ms":0.364,"bytes":15,"request_id":"208fc1ec18e4fd2070031af7d40379e3","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.900207Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":0.985,"duration_ms":1.031,"bytes":2957,"request_id":"8ddcab1fe8275c6f9b2d36922f9a2983","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.904488Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.332,"duration_ms":0.378,"bytes":15,"request_id":"e375390df3ba2dbfdb3f607c1dd6740b","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.906033Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":0.998,"duration_ms":1.052,"bytes":2957,"request_id":"aa9166be03152c23d4f8621065c7069e","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.907127Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/overview","status":200,"ttfb_ms":0.651,"duration_ms":0.698,"bytes":414,"request_id":"51c75fff455591b60d5799a4eda13b0f","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.911346Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.304,"duration_ms":0.352,"bytes":15,"request_id":"81e0fb30a93737aa095ea3b6bdc74453","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.912903Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":1.014,"duration_ms":1.059,"bytes":2957,"request_id":"60f64c56133a6296503ed2a65f68d2fc","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.913899Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/MSFT/overview","status":200,"ttfb_ms":0.528,"duration_ms":0.574,"bytes":439,"request_id":"9852d0379518c83c8ad0f7aeb7007651","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.918102Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.313,"duration_ms":0.356,"bytes":15,"request_id":"747ceebb73f03813a4613530ed84a0c8","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.919622Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":1.001,"duration_ms":1.067,"bytes":2957,"request_id":"8c70085ffc2d7b0d6284501bddd97e22","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.920545Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/NVDA/overview","status":200,"ttfb_ms":0.496,"duration_ms":0.543,"bytes":437,"request_id":"3971b534f51a6d7cf020fb8ec4f1927a","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.924741Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.315,"duration_ms":0.359,"bytes":15,"request_id":"3b449c4e39f76f4a19e46180a36c3866","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.926187Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":0.965,"duration_ms":1.01,"bytes":2957,"request_id":"9405af24115e4530433c8d96c6013742","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.927140Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/GOOGL/overview","status":200,"ttfb_ms":0.517,"duration_ms":0.561,"bytes":433,"request_id":"ad92430f98adcfbd29e3db3237c99618","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.931294Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.297,"duration_ms":0.342,"bytes":15,"request_id":"ec380697b2cf68127a3f109ba5235cb6","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.932934Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":1.145,"duration_ms":1.2,"bytes":2957,"request_id":"bc11f56bc2ad736d2c69b74e725c8eb7","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.933829Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AMZN/overview","status":200,"ttfb_ms":0.47,"duration_ms":0.519,"bytes":437,"request_id":"ab4aed9a990296f9cdb75bb0f2bd5018","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.942382Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.353,"duration_ms":0.4,"bytes":15,"request_id":"8ae1a7f46e2469e85ce1cb1ee75d97c2","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.943840Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":0.954,"duration_ms":1.0,"bytes":2957,"request_id":"dd408a9d3b6ee1febf60f6e90b7b16c8","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.944720Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/META/overview","status":200,"ttfb_ms":0.472,"duration_ms":0.513,"bytes":435,"request_id":"1b941b5f6a50e76da3ec73caed35f5df","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.948815Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.292,"duration_ms":0.343,"bytes":15,"request_id":"6eba97421899196abb8b183eebe82c26","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.950245Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":0.97,"duration_ms":1.017,"bytes":2957,"request_id":"1ef2afa548a216adf77c52aa8901ec06","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.951209Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/TSLA/overview","status":200,"ttfb_ms":0.523,"duration_ms":0.581,"bytes":432,"request_id":"9e506d29c4c6232b54d67988164ec2dd","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.955397Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.322,"duration_ms":0.368,"bytes":15,"request_id":"89997f6769258df73a52c977ea0dcd91","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.956855Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":0.972,"duration_ms":1.019,"bytes":2957,"request_id":"bf80787848a3b8b1335dd269f43ec5a1","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.957788Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/NFLX/overview","status":200,"ttfb_ms":0.486,"duration_ms":0.525,"bytes":430,"request_id":"caba1053eba7c2d3b0fb3ecd51e43ac4","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.962050Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.318,"duration_ms":0.361,"bytes":15,"request_id":"9e4da3947924326aa2ee7c60c5e2b63d","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.963510Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":0.947,"duration_ms":0.993,"bytes":2957,"request_id":"1914bc72e30cb4c6c5abd8e1ec441e99","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.964410Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/F/overview","status":200,"ttfb_ms":0.48,"duration_ms":0.524,"bytes":417,"request_id":"7e13674d47bd0654effc4b9448bc7ac7","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.968591Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.341,"duration_ms":0.39,"bytes":15,"request_id":"73a322b3890b9ce8941d7151d1e13903","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.970091Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":1.012,"duration_ms":1.06,"bytes":2957,"request_id":"0a28a12156c73364b9a1ac439b2a4e8e","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.970988Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/MU/overview","status":200,"ttfb_ms":0.486,"duration_ms":0.529,"bytes":433,"request_id":"792dd22ec43f0192234223db251bdd76","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.975092Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.286,"duration_ms":0.318,"bytes":15,"request_id":"3b360ee891d8a87caee55a5436d82a20","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.976527Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":0.987,"duration_ms":1.032,"bytes":2957,"request_id":"a3a6d9b9bba651dbab9a55b429f0e6b7","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.977466Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/HOOD/overview","status":200,"ttfb_ms":0.494,"duration_ms":0.54,"bytes":422,"request_id":"7c413894d0436ce267e88e270e09f6d6","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.981603Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.318,"duration_ms":0.366,"bytes":15,"request_id":"68bff1e342678cb6703bbfe30cb16c3e","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.983081Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":1.02,"duration_ms":1.073,"bytes":2957,"request_id":"1fcf9574f8e06a82d603f7fd340787e8","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.987683Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.337,"duration_ms":0.391,"bytes":15,"request_id":"511a0680872c2e7e35d29c40188aa507","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.989203Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":1.033,"duration_ms":1.078,"bytes":2957,"request_id":"05311722ff96e16dc71b2f27e85d1453","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.993379Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.284,"duration_ms":0.33,"bytes":15,"request_id":"df02868f356fd231cd0888e05871b4e5","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.994807Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":0.95,"duration_ms":1.036,"bytes":2957,"request_id":"b621fddf776001ec09a759fea03b3ecf","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:17.999044Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.278,"duration_ms":0.33,"bytes":15,"request_id":"9b72825eb164e87c6ca83151e2a394ec","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.000456Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":0.936,"duration_ms":0.991,"bytes":2957,"request_id":"7b6f0871de8f30076ed5b3805e175dcc","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.004826Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.374,"duration_ms":0.422,"bytes":15,"request_id":"331856d87dc3421631b68bce7b073b6e","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.006258Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":0.969,"duration_ms":1.017,"bytes":2957,"request_id":"9946ab0deabc4a0ae9a8a76aa5abaeb1","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.010522Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.287,"duration_ms":0.332,"bytes":15,"request_id":"05527347075589bf2e1136be4d34a39f","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.012015Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":1.065,"duration_ms":1.111,"bytes":2957,"request_id":"30bcbb0aaad2fbda09009e1dee23376b","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.016280Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.342,"duration_ms":0.375,"bytes":15,"request_id":"4def0c5702749423aaae3d1567b3bbe6","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.017831Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":1.051,"duration_ms":1.097,"bytes":2321,"request_id":"bb564c8777e0e7572ff8b0e640c45ce6","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.022085Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.371,"duration_ms":0.424,"bytes":15,"request_id":"9b7257fe4a8e7d08fe43d2a7bc08e637","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.023112Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":422,"ttfb_ms":0.455,"duration_ms":0.501,"bytes":91,"request_id":"59e1b20275c9a4f0da25fe0d2a5a9b65","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.027249Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.301,"duration_ms":0.351,"bytes":15,"request_id":"501c32d265d852513c5a73bdf9eb6f20","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.028077Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":422,"ttfb_ms":0.343,"duration_ms":0.376,"bytes":185,"request_id":"679c9ffacc0196b1008636b6174941e9","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.032183Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.322,"duration_ms":0.361,"bytes":15,"request_id":"b7bdf32ab22c87f17b1cd298ac6d78b2","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.033132Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":422,"ttfb_ms":0.449,"duration_ms":0.489,"bytes":91,"request_id":"9670d7fbb6e9b1a4087b3a5914555519","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.037374Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.345,"duration_ms":0.394,"bytes":15,"request_id":"f7b8351211071db10fcf294b3f376750","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.045448Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":422,"ttfb_ms":0.468,"duration_ms":0.514,"bytes":91,"request_id":"eda94a51266a5dfe6a6f097379f30364","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.049716Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.314,"duration_ms":0.36,"bytes":15,"request_id":"eb84e95bffa00ad16f51fe9b59392a54","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.050660Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":422,"ttfb_ms":0.442,"duration_ms":0.485,"bytes":91,"request_id":"f782c60866d410b37fb415ee5038e0ff","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.054831Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.334,"duration_ms":0.382,"bytes":15,"request_id":"e561e22b7de2469453a78dad9beb876d","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.055663Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":422,"ttfb_ms":0.385,"duration_ms":0.41,"bytes":91,"request_id":"63e1db5e87adaffc2540ac8c26c1c0fb","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.059803Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.308,"duration_ms":0.354,"bytes":15,"request_id":"c1375040cfec7d142ad81c17da8f624c","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.061441Z","level":"INFO","message":"request","method":"GET","path":"/api/calendar","status":200,"ttfb_ms":1.193,"duration_ms":1.234,"bytes":2331,"request_id":"ec41479ecb3dfc1eece15b7bdc9f996a","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.342502Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/changes","status":200,"ttfb_ms":16.753,"duration_ms":16.783,"bytes":1206,"request_id":"e0ddcd004cdc9addd6898cebf66ac626","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.619771Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/aapl/changes","status":200,"ttfb_ms":15.068,"duration_ms":15.136,"bytes":1206,"request_id":"958044f1a3e15b6c661c35d9b1297f59","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:18.899557Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/changes","status":200,"ttfb_ms":14.522,"duration_ms":14.539,"bytes":919,"request_id":"a8704c0318b2b2910de253f2ba9d7953","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:19.175651Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/changes","status":200,"ttfb_ms":14.777,"duration_ms":14.798,"bytes":1206,"request_id":"61f0ea2288ab959763dafa3c88f329cd","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:19.452372Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/changes","status":404,"ttfb_ms":13.989,"duration_ms":14.006,"bytes":102,"request_id":"6f43e075fb6444516d06c6fe1cd0fee7","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:19.728826Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/changes","status":404,"ttfb_ms":14.214,"duration_ms":14.232,"bytes":102,"request_id":"0712f37b7e97374aa9be86be57f3f400","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:20.005299Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/changes","status":404,"ttfb_ms":14.22,"duration_ms":14.25,"bytes":102,"request_id":"a78f71091553053aabac026fff79099a","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:20.293929Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/changes","status":200,"ttfb_ms":16.484,"duration_ms":16.527,"bytes":1206,"request_id":"cc390d71be41b25282cceffe298395c1","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:20.688373Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/changes","status":422,"ttfb_ms":0.768,"duration_ms":0.788,"bytes":154,"request_id":"de6f8da2bb9087d715b9fa89f7123bba","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:20.952770Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/changes","status":422,"ttfb_ms":0.664,"duration_ms":0.708,"bytes":154,"request_id":"8ef540a2ff594f2bcdc0631c1e014dfc","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.214454Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/changes","status":422,"ttfb_ms":0.664,"duration_ms":0.708,"bytes":152,"request_id":"1255be8740efa45092dee3615b0d8551","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.494221Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/UNKNOWN/changes","status":200,"ttfb_ms":16.856,"duration_ms":16.879,"bytes":655,"request_id":"c64261e7c15dd75007da80161ebfe071","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.500017Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.582,"duration_ms":0.62,"bytes":15,"request_id":"0fde35e16d9980ceb9156184a3f223f4","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.502589Z","level":"INFO","message":"request","method":"GET","path":"/api/market/AAPL/bars","status":200,"ttfb_ms":1.713,"duration_ms":1.747,"bytes":4171,"request_id":"4db032899bc0f46159bc9dbab927ae52","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.507369Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.413,"duration_ms":0.426,"bytes":15,"request_id":"1822a2c639583c155fc44cdc419a77cb","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.508963Z","level":"INFO","message":"request","method":"GET","path":"/api/market/AAPL/bars","status":200,"ttfb_ms":0.972,"duration_ms":0.987,"bytes":3746,"request_id":"93c8865a1e5fa226d22da1a4e74b78df","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.513278Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.313,"duration_ms":0.325,"bytes":15,"request_id":"645c059f41bcc31ebfad3900512ed37c","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.519155Z","level":"INFO","message":"request","method":"GET","path":"/api/market/AAPL/bars","status":200,"ttfb_ms":5.315,"duration_ms":5.347,"bytes":14507,"request_id":"fd52dfc1afa005102b8f7bde698f7a6b","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.523927Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.396,"duration_ms":0.426,"bytes":15,"request_id":"436c964c9481850dba403b25399b872b","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.532564Z","level":"INFO","message":"request","method":"GET","path":"/api/market/AAPL/bars","status":200,"ttfb_ms":8.022,"duration_ms":8.085,"bytes":7352,"request_id":"77e04f89376d4095c8907dff7a01ae3a","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.537198Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.363,"duration_ms":0.41,"bytes":15,"request_id":"3c02a161e070d8d4feba02f4d0538d8c","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.538618Z","level":"INFO","message":"request","method":"GET","path":"/api/market/AAPL/bars","status":422,"ttfb_ms":0.57,"duration_ms":0.643,"bytes":98,"request_id":"04a070835ad8467604142c351e2f599e","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.542820Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.305,"duration_ms":0.352,"bytes":15,"request_id":"c50a3d5b806e8ab313268db1049a4d99","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.543777Z","level":"INFO","message":"request","method":"GET","path":"/api/market/AAPL/bars","status":422,"ttfb_ms":0.466,"duration_ms":0.516,"bytes":98,"request_id":"712d6d4bad0f64c170724f967d4724c7","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.547966Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.336,"duration_ms":0.385,"bytes":15,"request_id":"c53cd4bbc11f73d7627b8430da8cb191","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.548951Z","level":"INFO","message":"request","method":"GET","path":"/api/market/AAPL/bars","status":422,"ttfb_ms":0.458,"duration_ms":0.506,"bytes":90,"request_id":"368f934bf74c88f41163552fc4f0c96e","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.553116Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.318,"duration_ms":0.361,"bytes":15,"request_id":"9a1660a0cdf5cc7f4dfbaac1d597eaba","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.553946Z","level":"INFO","message":"request","method":"GET","path":"/api/market/AAPL/bars","status":422,"ttfb_ms":0.362,"duration_ms":0.403,"bytes":205,"request_id":"3df71616e500a1af82e45e6283eda37e","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.558266Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.33,"duration_ms":0.376,"bytes":15,"request_id":"0a0286477af726339439b187f766e09a","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.559175Z","level":"INFO","message":"request","method":"GET","path":"/api/market/AAPL/bars","status":422,"ttfb_ms":0.365,"duration_ms":0.41,"bytes":185,"request_id":"9b3f19392c85f4494b48df82b83ecba2","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.563322Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.328,"duration_ms":0.371,"bytes":15,"request_id":"2a3969e98d289ee7adcc62174059f18d","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.564201Z","level":"INFO","message":"request","method":"GET","path":"/api/market/AAPL/bars","status":422,"ttfb_ms":0.377,"duration_ms":0.421,"bytes":188,"request_id":"c0704e94f9a252f8bb3a5124c8ced113","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.568416Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.323,"duration_ms":0.372,"bytes":15,"request_id":"d2b9288fefd567157b3f3f0ea9e5b540","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.570190Z","level":"INFO","message":"request","method":"GET","path":"/api/market/aapl/bars","status":200,"ttfb_ms":1.298,"duration_ms":1.36,"bytes":7380,"request_id":"c9145f6036ac313e0c7a6b1826827191","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.856525Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/disclosures","status":200,"ttfb_ms":21.784,"duration_ms":21.804,"bytes":10679,"request_id":"41d8fb7c808dc206a6a81176b98f3d90","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:21.872632Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/AAPL/demo-AAPL-10-K-2025","status":200,"ttfb_ms":14.688,"duration_ms":14.702,"bytes":1721,"request_id":"f5e56a761b83981d8c2b3bf75a02e937","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:22.151790Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/ZZZZ/disclosures","status":200,"ttfb_ms":15.012,"duration_ms":15.034,"bytes":875,"request_id":"7f73695838b45cd41b01bdd0650fc5f7","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:22.480994Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL%20MSFT/disclosures","status":422,"ttfb_ms":0.846,"duration_ms":0.898,"bytes":181,"request_id":"f4a6c34e401c6a0bbe3b4212b3f267c3","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:23.122595Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/metrics","status":200,"ttfb_ms":206.718,"duration_ms":206.751,"bytes":19703,"request_id":"85dbf152d0fbe63f7ec1a5af3dffd84e","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:23.496541Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/metrics","status":422,"ttfb_ms":0.986,"duration_ms":2.637,"bytes":168,"request_id":"928463c1a0d2b9dc2cd0d2b507d28844","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:23.826078Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/metrics","status":422,"ttfb_ms":0.944,"duration_ms":0.963,"bytes":150,"request_id":"7894d98c3e14dd62512f8af9922a798a","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.173340Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/metrics","status":422,"ttfb_ms":0.869,"duration_ms":0.906,"bytes":150,"request_id":"b30ce6b23cbdf5baf5b1bd60586e4348","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.177995Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.387,"duration_ms":0.427,"bytes":15,"request_id":"1faa979663c49303b713837f34dfbb67","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.181525Z","level":"INFO","message":"request","method":"POST","path":"/api/console/view","status":200,"ttfb_ms":3.042,"duration_ms":3.054,"bytes":18,"request_id":"1b7724ca59e38b7e4ebf41fb6d2a844d","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.185860Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.352,"duration_ms":0.375,"bytes":15,"request_id":"d819f9dbb2d7f3b8831890263ee511e7","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.187429Z","level":"INFO","message":"request","method":"POST","path":"/api/console/view","status":422,"ttfb_ms":0.822,"duration_ms":0.837,"bytes":172,"request_id":"a6cfdde23f58a4d0ba31a38a651eb715","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.188610Z","level":"INFO","message":"request","method":"POST","path":"/api/console/view","status":422,"ttfb_ms":0.77,"duration_ms":0.818,"bytes":173,"request_id":"cec617e95bfa7a9ab965ea23cbbd7008","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.189636Z","level":"INFO","message":"request","method":"POST","path":"/api/console/view","status":422,"ttfb_ms":0.683,"duration_ms":0.731,"bytes":181,"request_id":"bba6ed22f74b75f72ea2ff929ec0502e","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.193994Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.346,"duration_ms":0.396,"bytes":15,"request_id":"2c3570b3b7ec73a44643c4e224a855e8","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.195001Z","level":"INFO","message":"request","method":"POST","path":"/api/console/view","status":403,"ttfb_ms":0.538,"duration_ms":0.58,"bytes":91,"request_id":"677cae46584dac2552c4eae3c69c9761","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.199355Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.311,"duration_ms":0.354,"bytes":15,"request_id":"7c1093f7326e2cfe396be1cca01c3b6b","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.372050Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":171.661,"duration_ms":172.159,"bytes":355132,"request_id":"e62f485528eda6c6d540585b1bb9ed47","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.379180Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.515,"duration_ms":0.558,"bytes":15,"request_id":"b95b719f636bb37259930054bcf3c7e3","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.436113Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":53.066,"duration_ms":56.234,"bytes":197218,"request_id":"fd20172e4a6346dbfdf5f41a35aa4015","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.460376Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":5.136,"duration_ms":5.169,"bytes":15,"request_id":"68404fbf492606b95af56864b03d94ac","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.463572Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":1.97,"duration_ms":2.218,"bytes":25434,"request_id":"3b6ee7c8e726b0e3fc765a0e167dbd75","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.468677Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.55,"duration_ms":0.593,"bytes":15,"request_id":"8df65b453bd54461f812e03375d5eba7","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.507119Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":37.584,"duration_ms":37.872,"bytes":197218,"request_id":"a5d2adcf19ffda7513aaac51d34cf37b","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.513201Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.501,"duration_ms":0.549,"bytes":15,"request_id":"d5514a528ed889edba7c0f3b6763d177","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.515391Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":1.408,"duration_ms":1.586,"bytes":4833,"request_id":"82b222ab4b76d78211c24cce0de9d5c8","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.520035Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.392,"duration_ms":0.434,"bytes":15,"request_id":"4ee543046d3ba4760c1284dc9bf66793","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.522227Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":1.413,"duration_ms":1.631,"bytes":4831,"request_id":"bc90e0fab8b94de107de9f6ddb2d78e3","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.526899Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.478,"duration_ms":0.515,"bytes":15,"request_id":"27d6fd2c9876a8648a4af43587e01835","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.529101Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":1.38,"duration_ms":1.564,"bytes":4825,"request_id":"7abab7c0d6422be3d6d76fe6c605cace","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.533578Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.393,"duration_ms":0.418,"bytes":15,"request_id":"55f72e7182e3fdb84e5d52c599173452","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.535533Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":1.209,"duration_ms":1.402,"bytes":4823,"request_id":"a69940f1fa4d701de5f7353cca8ce05d","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.540128Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.424,"duration_ms":0.453,"bytes":15,"request_id":"43321ed2a4784e08c56933c678f467db","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.541982Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":1.15,"duration_ms":1.345,"bytes":4825,"request_id":"1aefeacf42e8b887a28bfbca745b7718","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.546539Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.42,"duration_ms":0.445,"bytes":15,"request_id":"f185da9fc2de1fbe3fe1ad40276e1835","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.548642Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":1.261,"duration_ms":1.465,"bytes":4825,"request_id":"0a4cf0124e52753aa0a5f4767ee03646","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.553301Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.417,"duration_ms":0.45,"bytes":15,"request_id":"71774567ca359693324b3e951272f6f6","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.555305Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":1.173,"duration_ms":1.373,"bytes":4825,"request_id":"6563fb3f77fe5d86546b4e8384d0842d","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.560123Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.444,"duration_ms":0.457,"bytes":15,"request_id":"ee53506860d243010ba5e604677261b4","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.562228Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":1.277,"duration_ms":1.484,"bytes":4823,"request_id":"8edc0f372b984905d3f2883a4c4ad26f","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.566872Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.425,"duration_ms":0.475,"bytes":15,"request_id":"ffa0fe2368db1954cb10d715b7dc4ad7","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.586422Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":18.576,"duration_ms":18.975,"bytes":256878,"request_id":"0121bab8a501696eab68ea84f7f728ba","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.600881Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.604,"duration_ms":0.627,"bytes":15,"request_id":"e03f6e26af6904774fbf0218afe98eec","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.620113Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":17.881,"duration_ms":18.321,"bytes":238902,"request_id":"c9bd3396e81d556af72dd291cdfa712b","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.626602Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.447,"duration_ms":0.492,"bytes":15,"request_id":"001089f3ee8460816697d3eebd8fe0d6","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.644427Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":16.885,"duration_ms":17.228,"bytes":196298,"request_id":"39923a944fdaed80cba76f18d43cb657","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.650270Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.422,"duration_ms":0.471,"bytes":15,"request_id":"f63cbf2fb4c4f4404d2929dc9ac8ea69","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.670944Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/disclosures","status":200,"ttfb_ms":20.137,"duration_ms":20.196,"bytes":10679,"request_id":"6b8d27ec43d57604b288155387afe643","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.686498Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/AAPL/demo-AAPL-10-K-2025","status":200,"ttfb_ms":14.364,"duration_ms":14.409,"bytes":1803,"request_id":"a0a34cf78baa86108475f5faf6db306d","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.691227Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.335,"duration_ms":0.364,"bytes":15,"request_id":"883f361e08a861fa5413a112a30a65df","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.714188Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/HOOD/disclosures","status":200,"ttfb_ms":22.437,"duration_ms":22.492,"bytes":15825,"request_id":"691d2041012b2cf83e1d16e69038784d","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.730015Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/HOOD/demo-HOOD-10-K-2025","status":200,"ttfb_ms":14.326,"duration_ms":14.369,"bytes":1895,"request_id":"b871301b15af20c7a8da6f17fd67f416","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.734709Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.373,"duration_ms":0.418,"bytes":15,"request_id":"4a2bfb7ee6e731eefb1d71a2f289b6e5","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.756538Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/F/disclosures","status":200,"ttfb_ms":21.213,"duration_ms":21.28,"bytes":14017,"request_id":"ddfe02743459a4a371f42664ee65eeee","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.772175Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/F/demo-F-10-K-2025","status":200,"ttfb_ms":14.243,"duration_ms":14.308,"bytes":1771,"request_id":"ab40e7caec801ea0ca5fc1106218e7d4","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.777046Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.379,"duration_ms":0.43,"bytes":15,"request_id":"b1af6b52eb623f790c0210b2d83fd32d","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.798048Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/MU/disclosures","status":200,"ttfb_ms":20.411,"duration_ms":20.479,"bytes":12959,"request_id":"c1b2dcdf3ca4e4eada7fdf66fbace972","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:24.813824Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/MU/demo-MU-10-K-2025","status":200,"ttfb_ms":14.48,"duration_ms":14.531,"bytes":1726,"request_id":"f985e5aa21d6a57855cf45f0a991f631","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:25.086553Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/AAPL/latest","status":200,"ttfb_ms":14.626,"duration_ms":14.642,"bytes":1186,"request_id":"ce161b128afe0918cf17a462170defcd","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:25.527630Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/AAPL/demo-AAPL-10-K-2024","status":200,"ttfb_ms":14.528,"duration_ms":14.547,"bytes":847,"request_id":"a00c8c6c6b923563e52a33d87c188a57","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:25.801612Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/AAPL/demo-AAPL-10-K-2023","status":404,"ttfb_ms":14.641,"duration_ms":14.66,"bytes":99,"request_id":"0e1abd21878baa19264bf83045e032a6","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:26.078491Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/MSFT/demo-AAPL-10-K-2025","status":404,"ttfb_ms":14.788,"duration_ms":14.806,"bytes":99,"request_id":"43267705da6314a00419bfcb70322bb0","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:26.361953Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/AAPL/0000320193-25-000079","status":404,"ttfb_ms":14.847,"duration_ms":14.87,"bytes":99,"request_id":"fb548f63af648bcf8cb00f75c9f305ea","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:26.648324Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/AAPL/latest","status":404,"ttfb_ms":15.171,"duration_ms":15.194,"bytes":131,"request_id":"9f51066e9a13324827d53343be79e972","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:26.930434Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/AAPL/latest","status":200,"ttfb_ms":14.868,"duration_ms":14.886,"bytes":1168,"request_id":"128102fbcb8df0022990c574cb4ac98a","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:27.208650Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/AAPL/latest","status":200,"ttfb_ms":14.687,"duration_ms":14.704,"bytes":933,"request_id":"0b4bd515969cfda6d4df05387b9e34a0","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:27.497910Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/AAPL/latest","status":200,"ttfb_ms":15.327,"duration_ms":15.348,"bytes":1186,"request_id":"a6c059cbc1b04cd5f310d1871707bb76","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:27.513393Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/AAPL/latest","status":200,"ttfb_ms":14.852,"duration_ms":14.873,"bytes":807,"request_id":"9c2fa3a700fa90494aa363b83d37f5a7","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:27.528471Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/AAPL/latest","status":200,"ttfb_ms":14.488,"duration_ms":14.507,"bytes":752,"request_id":"ae69ed2f2964dbd512d357c928417177","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:27.810672Z","level":"INFO","message":"request","method":"GET","path":"/api/search","status":200,"ttfb_ms":14.965,"duration_ms":14.984,"bytes":807,"request_id":"671afc4303256cf7dabda0b85c4a128e","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:28.073033Z","level":"INFO","message":"request","method":"GET","path":"/api/search","status":200,"ttfb_ms":0.927,"duration_ms":0.961,"bytes":237,"request_id":"1c692796d2f53d61ee79e56a03f80f57","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:28.358703Z","level":"INFO","message":"request","method":"GET","path":"/api/search","status":200,"ttfb_ms":14.874,"duration_ms":14.895,"bytes":710,"request_id":"ee52cb37337f170e9b311118cf4f28a4","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:28.374111Z","level":"INFO","message":"request","method":"GET","path":"/api/documents/AAPL/demo-AAPL-10-K-2024","status":200,"ttfb_ms":14.6,"duration_ms":14.624,"bytes":1054,"request_id":"ed5f7720543358635f8397461d99c308","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:28.778027Z","level":"INFO","message":"request","method":"GET","path":"/api/search","status":422,"ttfb_ms":0.707,"duration_ms":0.724,"bytes":173,"request_id":"ff279872a2f99ddc6ceb538e9f797604","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:29.040559Z","level":"INFO","message":"request","method":"GET","path":"/api/search","status":422,"ttfb_ms":0.73,"duration_ms":0.746,"bytes":176,"request_id":"4144ae76189644b74f9e3cee7d2b0f2e","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:29.304585Z","level":"INFO","message":"request","method":"GET","path":"/api/search","status":422,"ttfb_ms":0.819,"duration_ms":0.849,"bytes":88,"request_id":"ac9488b1d523bb4b5739317beebc3245","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:29.563089Z","level":"INFO","message":"request","method":"GET","path":"/api/search","status":422,"ttfb_ms":0.825,"duration_ms":0.858,"bytes":88,"request_id":"ee82ee1d74318e0336b275525560908b","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:29.826734Z","level":"INFO","message":"request","method":"GET","path":"/api/search","status":422,"ttfb_ms":0.695,"duration_ms":0.713,"bytes":170,"request_id":"9dca80576d3aa5dcd66a1644d5a500d7","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.087963Z","level":"INFO","message":"request","method":"GET","path":"/api/search","status":422,"ttfb_ms":0.796,"duration_ms":0.816,"bytes":184,"request_id":"ab2dd534e5c15bae470f48219ec1b8b2","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.360548Z","level":"INFO","message":"request","method":"GET","path":"/api/search","status":422,"ttfb_ms":0.771,"duration_ms":0.792,"bytes":178,"request_id":"c5dfa6d0774f259e8c8021cf0a33dba2","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.369867Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.495,"duration_ms":0.542,"bytes":15,"request_id":"bc4ed67c64922dca2fa893c049d0d8ef","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.401161Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":200,"ttfb_ms":30.281,"duration_ms":30.493,"bytes":15550,"request_id":"1b534e5486e1db6a903f4ec2a3afd96b","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.406220Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.457,"duration_ms":0.479,"bytes":15,"request_id":"973b7cb18cecb2e28801d1a8940f0d7f","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.407560Z","level":"INFO","message":"request","method":"GET","path":"/api/runtime","status":200,"ttfb_ms":0.779,"duration_ms":0.8,"bytes":446,"request_id":"1ec1e1919a98e80d19be03a44b1303ae","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.412002Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.326,"duration_ms":0.35,"bytes":15,"request_id":"2e9fd2b3e3d5b9990e0712410fbdbe0f","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.413311Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":422,"ttfb_ms":0.766,"duration_ms":0.789,"bytes":188,"request_id":"464f9f7c414c5e7a967af98bbf4ab421","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.417760Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.305,"duration_ms":0.349,"bytes":15,"request_id":"710f74a730f0b26a04a16fda6d4f66cb","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.474047Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/financials","status":200,"ttfb_ms":55.795,"duration_ms":55.843,"bytes":118719,"request_id":"45e1dad6ee988d46dd1b67d6fb719005","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.492822Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.597,"duration_ms":0.614,"bytes":15,"request_id":"213f40a37ee54dc1fb5ec15b1c8eb6cc","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.506453Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/financials","status":200,"ttfb_ms":11.823,"duration_ms":12.082,"bytes":118719,"request_id":"b3e33101a41ea03cdaa3b09a37769d0d","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.527810Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.969,"duration_ms":0.994,"bytes":15,"request_id":"7ca2d1a68beb210ea2e058fc0581fe34","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.540146Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/financials","status":200,"ttfb_ms":10.841,"duration_ms":10.885,"bytes":118719,"request_id":"b366ed45f45ab8ad73ea3241397cf7f5","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.557350Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.616,"duration_ms":0.649,"bytes":15,"request_id":"bfd100a45c1038d568e33311679efaae","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.558723Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/UNKNOWN/financials","status":404,"ttfb_ms":0.586,"duration_ms":0.628,"bytes":93,"request_id":"57c7038947adb4682524be182f4a0bca","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.563692Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.567,"duration_ms":0.597,"bytes":15,"request_id":"26598c720346afd7017e70ce08aedcee","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.564778Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL%20OR%201/financials","status":422,"ttfb_ms":0.463,"duration_ms":0.496,"bytes":181,"request_id":"fec57656cc56595aa48c82c04468480d","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.569650Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.496,"duration_ms":0.536,"bytes":15,"request_id":"76322d24f0d2476ff8d119cad223e41a","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.581682Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/financials","status":200,"ttfb_ms":11.381,"duration_ms":11.44,"bytes":118719,"request_id":"5b9959e25c6efb139b84250dcd80016e","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.603166Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.634,"duration_ms":0.657,"bytes":15,"request_id":"74e6b7c4a2d38bd27a48c9ae57eb1a5c","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.614923Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/financials","status":200,"ttfb_ms":10.858,"duration_ms":10.922,"bytes":118719,"request_id":"4a384d6426dc556696eb4d36665b718d","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.616941Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/financials","status":304,"ttfb_ms":0.661,"duration_ms":0.664,"bytes":0,"request_id":"664ad3e477cfaa6bbdbd0a3bd5880376","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.631111Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/financials","status":200,"ttfb_ms":11.435,"duration_ms":13.809,"bytes":118719,"request_id":"d66e399161a710eee5b9eefb56cc6dfd","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.660732Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.666,"duration_ms":0.689,"bytes":15,"request_id":"07ed68b085a3564acc67632eb4e69625","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:30.671475Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/financials","status":200,"ttfb_ms":9.938,"duration_ms":10.022,"bytes":118719,"request_id":"e61cab1d262cd9748f52b4cddbfd5861","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:31.018135Z","level":"INFO","message":"request","method":"GET","path":"/api/grid","status":200,"ttfb_ms":38.164,"duration_ms":38.17,"bytes":2081,"request_id":"96fb04fc693fd688e8abf942bab31a58","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:31.399533Z","level":"INFO","message":"request","method":"GET","path":"/api/grid","status":200,"ttfb_ms":110.398,"duration_ms":110.433,"bytes":2655,"request_id":"f8145c7bf674038f3b644a16886cf3c3","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:31.669750Z","level":"INFO","message":"request","method":"GET","path":"/api/grid","status":422,"ttfb_ms":0.86,"duration_ms":0.9,"bytes":86,"request_id":"a1ff3f232bbefb1c0ed7f187bb1c97f1","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:31.927024Z","level":"INFO","message":"request","method":"GET","path":"/api/grid","status":422,"ttfb_ms":0.854,"duration_ms":0.87,"bytes":86,"request_id":"d5dec6dd17e6d24a3df3ef1d024a26cc","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:32.333963Z","level":"INFO","message":"request","method":"GET","path":"/api/grid","status":422,"ttfb_ms":0.838,"duration_ms":0.872,"bytes":86,"request_id":"8565c3a76910e5d4239a30b098a9b7f5","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:32.601014Z","level":"INFO","message":"request","method":"GET","path":"/api/grid","status":422,"ttfb_ms":0.81,"duration_ms":0.824,"bytes":86,"request_id":"cb1140a059a865a4490454bbcdc24235","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:32.879465Z","level":"INFO","message":"request","method":"GET","path":"/api/grid","status":200,"ttfb_ms":16.093,"duration_ms":16.117,"bytes":618,"request_id":"735c33d1472fa5db2bd44d5ed03a5d8c","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.174926Z","level":"INFO","message":"request","method":"GET","path":"/api/grid","status":200,"ttfb_ms":35.709,"duration_ms":35.729,"bytes":2081,"request_id":"a0965ad8cf7b154032ee4567bd08d3e4","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.180121Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.429,"duration_ms":0.441,"bytes":15,"request_id":"ddaa39bf2bd95808a1ab9307f7e4b7bc","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.182890Z","level":"INFO","message":"request","method":"POST","path":"/api/companies/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/ingest","status":422,"ttfb_ms":2.201,"duration_ms":2.213,"bytes":173,"request_id":"7c6fb8d6cf791ce7cebd6e2e594cddd0","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.187222Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.406,"duration_ms":0.416,"bytes":15,"request_id":"4df5b3146bb9089572950631cacc4762","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.188553Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":422,"ttfb_ms":0.794,"duration_ms":0.816,"bytes":262,"request_id":"b8005b6f23a6aaec4debe3189828aa75","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.193000Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.348,"duration_ms":0.386,"bytes":15,"request_id":"bd3b30bbfa96adcd7df05f230e2b0e79","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.193607Z","level":"INFO","message":"request","method":"POST","path":"/api/answers","status":413,"ttfb_ms":0.003,"duration_ms":0.005,"bytes":17,"request_id":"d1357e142ac62a8037b85c095b7b8fa1","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.197892Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.399,"duration_ms":0.425,"bytes":15,"request_id":"e6563ca5a0483f41ab6d4010c77bfc98","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.199311Z","level":"INFO","message":"request","method":"POST","path":"/api/companies/AAPL/ingest","status":503,"ttfb_ms":0.854,"duration_ms":0.904,"bytes":113,"request_id":"473c8611165a1f03a320a2a59c552250","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.203543Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.343,"duration_ms":0.39,"bytes":15,"request_id":"d0a1e20f8a7123a6c497ff6e6f7f9dbd","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.204554Z","level":"INFO","message":"request","method":"POST","path":"/api/companies/AAPL/ingest","status":403,"ttfb_ms":0.569,"duration_ms":0.618,"bytes":91,"request_id":"b5319bbfb2b1f588dbe4cf0c7c3cf316","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.208795Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.311,"duration_ms":0.36,"bytes":15,"request_id":"fe2a0615309e696c2656394ec46d4270","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.210763Z","level":"INFO","message":"request","method":"POST","path":"/api/keys/validate","status":403,"ttfb_ms":1.478,"duration_ms":1.525,"bytes":91,"request_id":"3b2a149b81bb440fbe5ca01445fee131","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.214878Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.326,"duration_ms":0.368,"bytes":15,"request_id":"f5ad72c6a1073b77e7f5c7dc23da5b72","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.216100Z","level":"INFO","message":"request","method":"POST","path":"/api/answers/77/rating","status":422,"ttfb_ms":0.762,"duration_ms":0.806,"bytes":155,"request_id":"9d179a183eefaff342bae9863209a1f8","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.217061Z","level":"INFO","message":"request","method":"POST","path":"/api/answers/77/rating","status":422,"ttfb_ms":0.636,"duration_ms":0.68,"bytes":155,"request_id":"3cbbb128212e135676ae7e39bd6d4ccd","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.218049Z","level":"INFO","message":"request","method":"POST","path":"/api/answers/77/background-rating","status":422,"ttfb_ms":0.696,"duration_ms":0.74,"bytes":155,"request_id":"3a602bfe4b03fba9ae8bfbf7491efb5f","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.222168Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.341,"duration_ms":0.387,"bytes":15,"request_id":"8392592c45a7e08b824edd3e18aa08ac","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.223335Z","level":"INFO","message":"request","method":"POST","path":"/api/answers/77/rating","status":400,"ttfb_ms":0.712,"duration_ms":0.752,"bytes":73,"request_id":"e5df36d7aa2bf94aed192e2270ed168c","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.227785Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.651,"duration_ms":0.722,"bytes":15,"request_id":"2cecda96aa4b7ef4a9f751e2a0883cf3","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.229032Z","level":"INFO","message":"request","method":"POST","path":"/api/answers/77/rating","status":400,"ttfb_ms":0.785,"duration_ms":0.844,"bytes":95,"request_id":"9af58f3e5c99371dc426584c2edf7955","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.233057Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.318,"duration_ms":0.358,"bytes":15,"request_id":"d9c2b436fb74e3d0a8a2ea40a3f6bf99","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.234041Z","level":"INFO","message":"request","method":"POST","path":"/api/answers/77/rating","status":403,"ttfb_ms":0.518,"duration_ms":0.555,"bytes":91,"request_id":"8775c687c0e59b323ea263b9caf42ea2","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.238031Z","level":"INFO","message":"request","method":"GET","path":"/api/health/live","status":200,"ttfb_ms":0.299,"duration_ms":0.341,"bytes":15,"request_id":"7cda46700f62bd344306a2c82662b86f","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.239395Z","level":"INFO","message":"request","method":"POST","path":"/api/answers/77/background-rating","status":403,"ttfb_ms":0.552,"duration_ms":0.596,"bytes":91,"request_id":"4b0dcd1a98bea20f74f616c4b53f80e9","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.243995Z","level":"INFO","message":"request","method":"GET","path":"/api/health/ready","status":200,"ttfb_ms":0.608,"duration_ms":0.65,"bytes":134,"request_id":"85c7862937eac7cc666ab973ae79ecb1","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.244853Z","level":"INFO","message":"request","method":"GET","path":"/api/runtime","status":200,"ttfb_ms":0.483,"duration_ms":0.526,"bytes":446,"request_id":"d405b92c32831143b6022cf4f80014d2","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.249543Z","level":"INFO","message":"request","method":"GET","path":"/api/symbols","status":200,"ttfb_ms":0.758,"duration_ms":0.79,"bytes":315,"request_id":"ee969f1c4666d218ee4693e92141c32d","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.250256Z","level":"INFO","message":"request","method":"GET","path":"/api/symbols","status":304,"ttfb_ms":0.392,"duration_ms":0.393,"bytes":0,"request_id":"878a4ec252fcb66885133be2b27c3e26","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.254981Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/aapl","status":200,"ttfb_ms":0.724,"duration_ms":0.776,"bytes":600,"request_id":"c0ba973395600775121805e900964462","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.255733Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/ZZZZ","status":404,"ttfb_ms":0.41,"duration_ms":0.457,"bytes":63,"request_id":"c25bf93f56ab0298157a4e98630bbaca","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.260327Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/overview","status":200,"ttfb_ms":0.491,"duration_ms":0.563,"bytes":414,"request_id":"a92697d4421ca9bbf1fd9f13128aa2b5","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.261216Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/metrics/revenue","status":200,"ttfb_ms":0.55,"duration_ms":0.592,"bytes":368,"request_id":"36ee26e6128ab170ac682b1e73f26a57","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.261894Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/metrics/share_price","status":404,"ttfb_ms":0.379,"duration_ms":0.424,"bytes":70,"request_id":"ef430cfccfd4b2b4a7d837f235b6cb2e","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.266416Z","level":"INFO","message":"request","method":"GET","path":"/api/companies/AAPL/filings","status":200,"ttfb_ms":0.626,"duration_ms":0.667,"bytes":881,"request_id":"a00fff8136d311ce2fd58bd835d38987","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.267608Z","level":"INFO","message":"request","method":"GET","path":"/api/filings/recent","status":200,"ttfb_ms":0.826,"duration_ms":0.875,"bytes":307,"request_id":"638c8a2d942bd0b9b86cf9d568d5801c","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.272499Z","level":"INFO","message":"request","method":"GET","path":"/api/market/AAPL/quote","status":200,"ttfb_ms":0.837,"duration_ms":0.888,"bytes":214,"request_id":"a8905b0fbae38c47299e9fa2c52070b9","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.280402Z","level":"INFO","message":"request","method":"GET","path":"/api/market/AAPL/history","status":200,"ttfb_ms":0.725,"duration_ms":0.77,"bytes":311,"request_id":"c00f996445b18f4ea44b55ada582298f","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.282809Z","level":"INFO","message":"request","method":"GET","path":"/api/market/AAPL/stats","status":200,"ttfb_ms":2.017,"duration_ms":2.066,"bytes":831,"request_id":"4ae1064a766f2b01dd0e72b12662cc27","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:33.283528Z","level":"INFO","message":"request","method":"GET","path":"/api/market/AAPL/history","status":422,"ttfb_ms":0.356,"duration_ms":0.397,"bytes":192,"request_id":"0c65f265eedfd3e20a6a42fa8880ae1b","outcome":"complete","target":"fa_gateway::access"}
+{"timestamp":"2026-10-15T02:42:34.281509Z","level":"INFO","message":"shutdown requested; no longer accepting, draining","open_connections":0,"drain_seconds":5.0,"target":"fa_gateway::server"}
+{"timestamp":"2026-10-15T02:42:34.281543Z","level":"INFO","message":"stopped","outcome":"Drained","target":"fa_gateway::server"}
+
+# ---- uvicorn output ----
+INFO:     Started server process [5397]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8530 (Press CTRL+C to quit)
+INFO:     127.0.0.1:58285 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/MSFT/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/NVDA/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/GOOGL/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AMZN/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/META/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/TSLA/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/NFLX/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/F/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/MU/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/HOOD/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar?tickers=aapl%2C+msft%2CAAPL HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar?tickers=AAPL%2C HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar?tickers=..%2FAAPL HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar?tickers=%2C HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar?tickers=LONGSYMBOL1234 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar?tickers=T0%2CT1%2CT2%2CT3%2CT4%2CT5%2CT6%2CT7%2CT8%2CT9%2CT10%2CT11%2CT12%2CT13%2CT14%2CT15%2CT16%2CT17%2CT18%2CT19%2CT20 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar?include_earnings=false&tickers=CO0%2CCO1%2CCO2%2CCO3%2CCO4%2CCO5%2CCO6%2CCO7%2CCO8%2CCO9%2CCO10%2CCO11%2CCO12%2CCO13%2CCO14%2CCO15%2CCO16%2CCO17%2CCO18%2CCO19%2CCO20 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/calendar?tickers=MU,F HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/changes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/aapl/changes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/changes?accession=demo-AAPL-10-K-2024 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/changes?accession=demo-AAPL-10-K-2025 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/changes?accession=demo-MSFT-10-K-2025 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/changes?accession=demo-AAPL-10-Q-2026 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/changes?accession=demo-AAPL-10-K-1900 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/changes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/changes?form=10-Q HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/changes?form=8-K HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/changes?item=7 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/companies/UNKNOWN/changes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/market/AAPL/bars?range=1D HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/market/AAPL/bars?range=5D HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/market/AAPL/bars?range=5Y HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/market/AAPL/bars?range=MAX HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/market/AAPL/bars?range=1D&interval=1d HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/market/AAPL/bars?range=MAX&interval=5m HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/market/AAPL/bars?range=1D&adjustment=splits_and_dividends HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/market/AAPL/bars?range=ALL HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/market/AAPL/bars?interval=2m HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/market/AAPL/bars?adjustment=raw HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/market/aapl/bars HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/disclosures HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/documents/AAPL/demo-AAPL-10-K-2025?item=DISCLOSURES HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/ZZZZ/disclosures HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL%20MSFT/disclosures HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/metrics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/metrics?mode=annual HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/metrics?peers=T0%2CT1%2CT2%2CT3%2CT4%2CT5%2CT6%2CT7%2CT8%2CT9%2CT10%2CT11%2CT12%2CT13%2CT14%2CT15%2CT16%2CT17%2CT18%2CT19%2CT20 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/metrics?peers=AAPL%2C%2CMSFT HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/console/view HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/console/view HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "POST /api/console/view HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "POST /api/console/view HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/console/view HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/disclosures HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/documents/AAPL/demo-AAPL-10-K-2025?item=DISCLOSURES&document_id=3201931&chunk_id=320193106 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/HOOD/disclosures HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/documents/HOOD/demo-HOOD-10-K-2025?item=DISCLOSURES&document_id=17838791&chunk_id=1783879106 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/F/disclosures HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/documents/F/demo-F-10-K-2025?item=DISCLOSURES&document_id=379961&chunk_id=37996106 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/MU/disclosures HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/documents/MU/demo-MU-10-K-2025?item=DISCLOSURES&document_id=7231251&chunk_id=723125106 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/documents/AAPL/latest?item=1A HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/documents/AAPL/demo-AAPL-10-K-2024 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/documents/AAPL/demo-AAPL-10-K-2023 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:0 - "GET /api/documents/MSFT/demo-AAPL-10-K-2025 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:0 - "GET /api/documents/AAPL/0000320193-25-000079 HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:0 - "GET /api/documents/AAPL/latest?item=9C HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:0 - "GET /api/documents/AAPL/latest?form=10-Q&item=1A HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/documents/AAPL/latest?item=8 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/documents/AAPL/latest?item=1A HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/documents/AAPL/latest?item=1A&limit=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/documents/AAPL/latest?item=1A&limit=2&offset=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/search?q=tariffs&tickers=AAPL&form=10-K&item=1A HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/search?tickers= HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/search?q=tariffs&tickers=AAPL&form=10-K&limit=1&offset=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/documents/AAPL/demo-AAPL-10-K-2024?document_id=3201932&chunk_id=320193202&limit=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/search?limit=51 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/search?offset=1001 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/search?tickers=AAPL%3BDROP+TABLE+filings HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/search?tickers=T0%2CT1%2CT2%2CT3%2CT4%2CT5%2CT6%2CT7%2CT8%2CT9%2CT10%2CT11%2CT12%2CT13%2CT14%2CT15%2CT16%2CT17%2CT18%2CT19%2CT20%2CT21%2CT22%2CT23%2CT24%2CT25%2CT26%2CT27%2CT28%2CT29%2CT30%2CT31%2CT32%2CT33%2CT34%2CT35%2CT36%2CT37%2CT38%2CT39%2CT40%2CT41%2CT42%2CT43%2CT44%2CT45%2CT46%2CT47%2CT48%2CT49%2CT50 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/search?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/search?form=invalid HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/search?item=1A%25 HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/runtime HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/financials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/financials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/financials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/UNKNOWN/financials HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL%20OR%201/financials HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/financials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/financials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/financials HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/financials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/financials HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/grid?tickers=AAPL HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/grid?tickers=msft%2C+aapl%2CMSFT HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/grid?tickers=AAPL%2CMSFT%2CNVDA%2CTSLA%2CHOOD%2CAMZN HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/grid?tickers=AAPL%2C%2CMSFT HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/grid?tickers=AAPL%3BDROP HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/grid?tickers=AAAAAAAAAAAAA HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/grid?tickers=UNKNOWN HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/grid?tickers=AAPL HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/companies/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/ingest HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/companies/AAPL/ingest HTTP/1.1" 503 Service Unavailable
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/companies/AAPL/ingest HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/keys/validate HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers/77/rating HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "POST /api/answers/77/rating HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "POST /api/answers/77/background-rating HTTP/1.1" 422 Unprocessable Content
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers/77/rating HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers/77/rating HTTP/1.1" 400 Bad Request
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers/77/rating HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:0 - "GET /api/health/live HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "POST /api/answers/77/background-rating HTTP/1.1" 403 Forbidden
+INFO:     127.0.0.1:0 - "GET /api/health/ready HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/runtime HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/symbols HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/symbols HTTP/1.1" 304 Not Modified
+INFO:     127.0.0.1:0 - "GET /api/companies/aapl HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/ZZZZ HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/overview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/metrics/revenue HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/metrics/share_price HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:0 - "GET /api/companies/AAPL/filings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/filings/recent?ticker=AAPL HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/market/AAPL/quote HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/market/AAPL/history?range=1M HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/market/AAPL/stats HTTP/1.1" 200 OK
+INFO:     127.0.0.1:0 - "GET /api/market/AAPL/history?range=2W HTTP/1.1" 422 Unprocessable Content
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [5397]
