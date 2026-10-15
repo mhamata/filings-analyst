@@ -128,7 +128,9 @@ golden_sources! {
     analytics_nvda: "nvda",
     analytics_tsla: "tsla",
     analytics_xom: "xom",
-    // Coverage issuers (COVERAGE_TICKERS): the balance-sheet axis fallback.
+    // Coverage issuers (COVERAGE_TICKERS): utility revenue from the fallback
+    // concept (DTE, XEL) and the balance-sheet axis fallback (SYF).
     analytics_dte: "dte",
     analytics_syf: "syf",
+    analytics_xel: "xel",
 }

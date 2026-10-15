@@ -62,10 +62,12 @@ ANALYSIS_FIXTURES = "eval/analysis_fixtures.jsonl"
 CORPUS_TICKERS = ("AAPL", "AMZN", "F", "GOLD", "GOOGL", "GS", "HOOD", "META", "MSFT", "MU",
                   "NVDA", "TSLA", "LULU", "HPE", "LOW", "HD", "JNJ", "JPM", "XOM", "DHI")
 # Coverage issuers pinned for statement analysis only (statements_ and analytics_
-# groups, not periods_corpus): a utility (DTE) and a consumer bank (SYF) whose
-# income statements have no revenue column the catalog recognises, so the
-# analysis axis falls back to the balance sheet (docs/coverage/S4.1-REPORT.md).
-COVERAGE_TICKERS = ("DTE", "SYF")
+# groups, not periods_corpus): two utilities (DTE, XEL) whose revenue the
+# catalog reads from its fallback concept, RegulatedAndUnregulatedOperatingRevenue
+# (docs/coverage/S4.2-REPORT.md), and a consumer bank (SYF) whose income
+# statement has no revenue column, so the analysis axis falls back to the
+# balance sheet (docs/coverage/S4.1-REPORT.md).
+COVERAGE_TICKERS = ("DTE", "SYF", "XEL")
 # Corpus statements use the app's look-back window measured from this fixed
 # date instead of date.today(), so a recapture on another day reads the same rows.
 CORPUS_AS_OF = date(2026, 10, 14)
