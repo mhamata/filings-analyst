@@ -131,6 +131,68 @@ retention, as above. Signing out other devices (rotating the key with "sign out
 other devices") makes every older cookie stop working; unlinking clears the
 cookie on one device and deletes nothing.
 
+## Team spaces
+
+Status (2026-10-15): implemented and tested locally on branch
+`build/session-4`; not deployed. Production use needs gate G8 extended to
+`sql/work/020_spaces.sql`. Verified identity is gate G11 and does not exist yet.
+
+What it is. A team space is a named group of research accounts. Each member
+joins with an invitation code and enters a display name. Names are entered by
+members and are not verified: everywhere a name appears, the member's short id
+(the first 6 characters of its member id) appears with it. A space stores no
+email address and sends no email.
+
+Invitations. An admin creates an invitation code (`fai1_` followed by 52
+characters) with a role and an expiry of 1 to 30 days, and hands it over
+themselves. The code is shown once; the server keeps only its SHA-256. A code
+works once. Unknown, expired, used and revoked codes all get the same "not
+found" answer. Codes never appear in URLs, and the log redaction removes
+anything shaped like a code (`fai1_…`).
+
+What sharing copies. Sharing copies one exact saved version from your own
+account into the space: its full text (including any private notes or working
+view it contains), its SHA-256, size, kind, ticker, record and lineage ids,
+schema version and the two timestamps. The copy belongs to the space. Your
+later changes in your own account (a newer version, a withdrawal, a new
+recovery key, or deleting your account) do not change or remove it. The share
+dialog says so before you confirm. The space keeps a permanent trail of what
+happened: who shared, requested review, commented, approved or asked for
+changes, invited, changed roles, revoked or left, with the time and, for
+reviews, the exact SHA-256 reviewed. The trail and the shared copies cannot be
+edited; the database rejects every change.
+
+Retraction. The member who shared an item, or an admin, can retract it.
+Retraction hides the item's text from every member; the bytes stay in the
+space until the space is deleted, and the trail records the retraction.
+
+Revocation and leaving. An admin can revoke a member. From the next request
+the revoked member cannot see the space, its items, its trail or its alerts,
+including space alerts they received earlier, and gets no new ones. Joining
+again needs a new invitation and creates a new membership id, so the trail
+keeps the two periods apart. A member who leaves loses access the same way.
+
+Exports. Any member can export a shared item. Only the member who shared it
+can export the private version; everyone else gets the client version, which
+omits the author's judgment and private notes. Every export names the space,
+the sharer, the SHA-256 and the review status.
+
+Deleting a space. An admin deletes a space with the phrase "delete this space
+and its shared research". That removes its shared copies, trail, invitations,
+space alert rules and their alerts in one transaction.
+
+Deleting your account while in spaces. Account deletion (above) also handles
+your memberships, in the same transaction. A space where you are the only
+active member is deleted with everything in it. In any other space your
+membership ends, the trail records that a member was removed, and your display
+name and account link are erased from every membership period; items you
+shared stay in the space as the team's copy and are shown as shared by
+"Deleted member" with your short id. If you were the last admin, the space
+continues without an admin: members keep access and nobody can change
+membership. The deletion dialog lists both kinds of space before you confirm.
+Treating shared research as the team's copy is our reading of an open question
+(Q15 in the pending approvals) and may change once it is decided.
+
 ## Operator responsibility
 
 Retention is not a background thread in the web process. The operator must
