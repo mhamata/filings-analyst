@@ -1,6 +1,12 @@
-"""Apply the checked-in immutable migration ledger."""
+"""Apply the checked-in immutable migration ledger.
+
+``--work`` applies only the work-store migrations to ``WORK_DATABASE_URL``
+(a separate database that holds user research and no corpus). Without it,
+every migration runs on ``DATABASE_URL``, as before.
+"""
 from __future__ import annotations
 
+import argparse
 import sys
 from pathlib import Path
 
@@ -11,8 +17,24 @@ if str(PROJECT_ROOT) not in sys.path:
 from fa.db import apply_schema
 
 
-def main() -> None:
-    applied = apply_schema()
+def _apply_work() -> list[str]:
+    import psycopg
+
+    from fa.config import settings
+    from fa.user_work.schema import apply_work_schema
+
+    conninfo = settings.work_database_url or settings.database_url
+    if not conninfo:
+        raise SystemExit("WORK_DATABASE_URL or DATABASE_URL is required")
+    with psycopg.connect(conninfo) as connection:
+        return apply_work_schema(connection)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--work", action="store_true", help="apply only the work-store migrations to WORK_DATABASE_URL")
+    arguments = parser.parse_args(argv)
+    applied = _apply_work() if arguments.work else apply_schema()
     if applied:
         print("Applied migrations: " + ", ".join(applied))
     else:

@@ -146,6 +146,19 @@ class Settings:
     tier2_budget_max_usd: float = 0
     tier2_budget_input_usd_per_million: float = 0
     tier2_budget_output_usd_per_million: float = 0
+    # Durable research work (Phase 7). A separate URL keeps user work off the
+    # read-only corpus locally; empty means DATABASE_URL. The store is on in
+    # demo unless WORK_STORE_ENABLED=0, and in live only when it is set to 1,
+    # so this code can deploy before the production migration exists.
+    work_database_url: str = ""
+    work_store_enabled: bool | None = None
+    work_record_max_chars: int = 4_000_000
+    work_owner_max_records: int = 20_000
+    work_owner_max_chars: int = 200_000_000
+
+
+def _optional_boolean(name: str) -> bool | None:
+    return _boolean(name) if os.environ.get(name, "").strip() else None
 
 
 settings = Settings(
@@ -234,6 +247,11 @@ settings = Settings(
     tier2_budget_max_usd=float(os.environ.get("TIER2_BUDGET_MAX_USD", "0")),
     tier2_budget_input_usd_per_million=float(os.environ.get("TIER2_BUDGET_INPUT_USD_PER_MILLION", "0")),
     tier2_budget_output_usd_per_million=float(os.environ.get("TIER2_BUDGET_OUTPUT_USD_PER_MILLION", "0")),
+    work_database_url=os.environ.get("WORK_DATABASE_URL", "").strip(),
+    work_store_enabled=_optional_boolean("WORK_STORE_ENABLED"),
+    work_record_max_chars=int(os.environ.get("WORK_RECORD_MAX_CHARS", "4000000")),
+    work_owner_max_records=int(os.environ.get("WORK_OWNER_MAX_RECORDS", "20000")),
+    work_owner_max_chars=int(os.environ.get("WORK_OWNER_MAX_CHARS", "200000000")),
 )
 
 
@@ -344,6 +362,12 @@ def validate_settings(value: Settings) -> None:
         errors.append(
             "all five token prices are required when the operator spend limit is enabled"
         )
+
+    positive("WORK_RECORD_MAX_CHARS", value.work_record_max_chars)
+    positive("WORK_OWNER_MAX_RECORDS", value.work_owner_max_records)
+    positive("WORK_OWNER_MAX_CHARS", value.work_owner_max_chars)
+    if value.work_record_max_chars > value.work_owner_max_chars:
+        errors.append("WORK_RECORD_MAX_CHARS must not exceed WORK_OWNER_MAX_CHARS")
 
     positive("INGEST_MAX_ATTEMPTS", value.ingest_max_attempts)
     positive("INGEST_RETRY_BASE_SECONDS", value.ingest_retry_base_seconds)
