@@ -1,0 +1,10 @@
+.account-panel { display: grid; gap: 8px; margin: 12px 0; }
+.account-panel h4, .account-panel h5 { margin: 0; }
+.account-actions, .account-exports { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.account-key { border: 1px solid currentColor; border-radius: 6px; padding: 8px; display: grid; gap: 6px; }
+.account-key code { word-break: break-all; font-size: 0.9em; }
+.account-demo { border-left: 3px solid #b45309; padding-left: 8px; }
+.account-link { display: flex; flex-wrap: wrap; gap: 6px; align-items: end; }
+.account-link label { display: grid; gap: 2px; }
+.account-sync { display: grid; gap: 4px; margin: 8px 0; }
+.account-sync p { margin: 0; }
