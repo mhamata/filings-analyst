@@ -1,0 +1,96 @@
+=== version of the installed app (18:07:10Z)
+filings-analyst-desktop 0.1.0 (selftest: Some(Version))
+SELFTEST version 0.1.0
+EXIT version0 0
+=== start the demo API on :8551 (18:07:10Z)
+=== load self-test, online, 0.1.0 (populates the cache) (18:07:16Z)
+filings-analyst-desktop 0.1.0 (selftest: Some(Load))
+proxy http://127.0.0.1:54364 -> http://127.0.0.1:8551
+proxy: GET /terminal 200 cache=-
+proxy: GET /assets/index-CKstOIkY.js 200 cache=-
+proxy: GET /assets/vendor-BF_NWvlO.js 200 cache=-
+proxy: GET /assets/index-BMYj9McP.css 200 cache=-
+proxy: GET /assets/charts-DcHN8jaT.js 200 cache=-
+proxy: GET /assets/Terminal-uTrzWi1B.js 200 cache=-
+proxy: GET /assets/Terminal-CPQ4L5O2.css 200 cache=-
+proxy: GET /api/runtime 200 cache=-
+proxy: GET /api/calendar/earnings/reported 200 cache=-
+proxy: GET /api/symbols 200 cache=-
+proxy: GET /api/companies/ingested 200 cache=-
+proxy: GET /api/calendar 200 cache=-
+proxy: GET /api/filings/recent 200 cache=-
+proxy: GET /api/companies/AAPL/metrics 200 cache=-
+proxy: GET /api/market/AAPL/bars 200 cache=-
+proxy: GET /api/search 200 cache=-
+proxy: GET /api/companies/AAPL 200 cache=-
+SELFTEST load ok: page loaded, static=7 api=10 offline=0
+EXIT load-online 0
+=== serve the update feed on :8599 (18:07:25Z)
+=== tampered signature: the 0.1.0 tarball's signature on the 0.1.1 tarball (18:07:26Z)
+b52c99cd2e02d6b000e3184d2c145c80a0d46f898871b820b3b2057b025eecb7  $SCRATCH/Applications/Filings Analyst.app/Contents/MacOS/filings-analyst-desktop
+filings-analyst-desktop 0.1.0 (selftest: Some(Update))
+update available: 0.1.0 -> 0.1.1
+update install failed: The signature verification failed
+SELFTEST update exit 1
+EXIT update-tampered 1
+b52c99cd2e02d6b000e3184d2c145c80a0d46f898871b820b3b2057b025eecb7  $SCRATCH/Applications/Filings Analyst.app/Contents/MacOS/filings-analyst-desktop
+filings-analyst-desktop 0.1.0 (selftest: Some(Version))
+SELFTEST version 0.1.0
+EXIT version-after-tampered 0
+=== valid signature: update 0.1.0 -> 0.1.1 (18:07:26Z)
+filings-analyst-desktop 0.1.0 (selftest: Some(Update))
+update available: 0.1.0 -> 0.1.1
+update installed: 0.1.1
+SELFTEST update exit 0
+EXIT update-valid 0
+c4a4ede8e83d1fc20b4fc9b2782cdf8dc7c08d3239d1b89b312d14eee4c6c777  $SCRATCH/Applications/Filings Analyst.app/Contents/MacOS/filings-analyst-desktop
+Info.plist version: 0.1.1
+=== relaunch after the update (18:07:26Z)
+filings-analyst-desktop 0.1.1 (selftest: Some(Version))
+SELFTEST version 0.1.1
+EXIT version-relaunch 0
+filings-analyst-desktop 0.1.1 (selftest: Some(Load))
+proxy http://127.0.0.1:54399 -> http://127.0.0.1:8551
+proxy: GET /terminal 200 cache=-
+proxy: GET /assets/index-CKstOIkY.js 200 cache=-
+proxy: GET /assets/vendor-BF_NWvlO.js 200 cache=-
+proxy: GET /assets/index-BMYj9McP.css 200 cache=-
+proxy: GET /assets/charts-DcHN8jaT.js 200 cache=-
+proxy: GET /assets/Terminal-uTrzWi1B.js 200 cache=-
+proxy: GET /assets/Terminal-CPQ4L5O2.css 200 cache=-
+proxy: GET /api/runtime 200 cache=-
+proxy: GET /api/symbols 200 cache=revalidated
+proxy: GET /api/companies/ingested 200 cache=-
+proxy: GET /api/calendar 200 cache=-
+proxy: GET /api/calendar/earnings/reported 200 cache=-
+proxy: GET /api/filings/recent 200 cache=-
+proxy: GET /api/market/AAPL/bars 200 cache=-
+proxy: GET /api/companies/AAPL/metrics 200 cache=-
+proxy: GET /api/companies/AAPL 200 cache=-
+proxy: GET /api/search 200 cache=-
+SELFTEST load ok: page loaded, static=7 api=10 offline=0
+EXIT load-after-update 0
+=== stop the demo API; offline relaunch (18:07:30Z)
+API probe after stop: 000
+filings-analyst-desktop 0.1.1 (selftest: Some(Load))
+proxy http://127.0.0.1:54420 -> http://127.0.0.1:8551
+proxy: GET /terminal 200 cache=-
+proxy: GET /assets/index-CKstOIkY.js 200 cache=-
+proxy: GET /assets/vendor-BF_NWvlO.js 200 cache=-
+proxy: GET /assets/index-BMYj9McP.css 200 cache=-
+proxy: GET /assets/charts-DcHN8jaT.js 200 cache=-
+proxy: GET /assets/Terminal-uTrzWi1B.js 200 cache=-
+proxy: GET /assets/Terminal-CPQ4L5O2.css 200 cache=-
+proxy: GET /api/runtime 200 cache=offline; fetched-at=2026-10-15T18:07:27Z
+proxy: GET /api/symbols 200 cache=offline; fetched-at=2026-10-15T18:07:27Z
+proxy: GET /api/companies/ingested 200 cache=offline; fetched-at=2026-10-15T18:07:27Z
+proxy: GET /api/calendar 200 cache=offline; fetched-at=2026-10-15T18:07:27Z
+proxy: GET /api/calendar/earnings/reported 200 cache=offline; fetched-at=2026-10-15T18:07:27Z
+proxy: GET /api/market/AAPL/bars 200 cache=offline; fetched-at=2026-10-15T18:07:27Z
+proxy: GET /api/filings/recent 200 cache=offline; fetched-at=2026-10-15T18:07:27Z
+proxy: GET /api/companies/AAPL 200 cache=offline; fetched-at=2026-10-15T18:07:27Z
+proxy: GET /api/companies/AAPL/metrics 200 cache=offline; fetched-at=2026-10-15T18:07:27Z
+proxy: GET /api/search 200 cache=offline; fetched-at=2026-10-15T18:07:27Z
+SELFTEST load ok: page loaded, static=7 api=10 offline=10
+EXIT load-offline 0
+=== done (18:07:36Z)

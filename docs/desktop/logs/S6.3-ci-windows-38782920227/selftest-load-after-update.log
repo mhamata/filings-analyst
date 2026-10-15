@@ -1,0 +1,19 @@
+filings-analyst-desktop 0.1.1 (selftest: Some(Load))
+proxy http://127.0.0.1:53589 -> http://127.0.0.1:8571
+proxy: GET /terminal 200 cache=-
+proxy: GET /assets/index-CKstOIkY.js 200 cache=-
+proxy: GET /assets/vendor-BF_NWvlO.js 200 cache=-
+proxy: GET /assets/charts-DcHN8jaT.js 200 cache=-
+proxy: GET /assets/index-BMYj9McP.css 200 cache=-
+proxy: GET /assets/Terminal-uTrzWi1B.js 200 cache=-
+proxy: GET /assets/Terminal-CPQ4L5O2.css 200 cache=-
+proxy: GET /favicon.ico 404 cache=-
+proxy: GET /api/runtime 200 cache=-
+proxy: GET /api/symbols 404 cache=-
+proxy: GET /api/companies/ingested 404 cache=-
+proxy: GET /api/calendar 404 cache=-
+proxy: GET /api/calendar/earnings/reported 404 cache=-
+proxy: GET /api/filings/recent 404 cache=-
+proxy: GET /api/search 404 cache=-
+proxy: GET /api/companies/AAPL/metrics 404 cache=-
+SELFTEST load ok: page loaded, static=7 api=9 offline=0

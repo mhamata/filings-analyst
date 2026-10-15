@@ -1,0 +1,12 @@
+   Compiling filings-analyst-desktop v0.1.0 (D:\a\filings-analyst\filings-analyst\desktop\src-tauri)
+    Finished `release` profile [optimized] target(s) in 3m 34s
+       Built application at: D:\a\filings-analyst\filings-analyst\desktop\src-tauri\target\release\filings-analyst-desktop.exe
+        Info Patching D:\a\filings-analyst\filings-analyst\desktop\src-tauri\target\release\filings-analyst-desktop.exe with bundle type information: nsis
+        Info Target: x64
+     Running makensis to produce D:\a\filings-analyst\filings-analyst\desktop\src-tauri\target\release\bundle\nsis\Filings Analyst_0.1.1_x64-setup.exe
+    Finished 1 bundle at:
+        D:\a\filings-analyst\filings-analyst\desktop\src-tauri\target\release\bundle\nsis\Filings Analyst_0.1.1_x64-setup.exe (4.75 MiB)
+
+    Finished 1 updater signature at:
+        D:\a\filings-analyst\filings-analyst\desktop\src-tauri\target\release\bundle\nsis\Filings Analyst_0.1.1_x64-setup.exe.sig
+

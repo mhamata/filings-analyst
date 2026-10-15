@@ -1,0 +1,3 @@
+filings-analyst-desktop 0.1.0 (selftest: Some(Notify))
+notification plugin show(event ci-e7-1) -> Ok(())
+SELFTEST notify outcome: Notified(["ci-e7-1"])

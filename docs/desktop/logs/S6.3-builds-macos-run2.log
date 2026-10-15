@@ -1,0 +1,6 @@
+# run 2 (after f3096b5): sha256 of rebuilt artifacts
+499d80e52208cf062e2516170fd0b2cb160fbcd1b98c2355727ad3c6fb78b208  release-0.1.0/Filings Analyst.app.tar.gz
+e129b2f003cfc5d4bd46841c8d7aba2a270da655cc9d7a7510154ea48d6da300  release-0.1.0/Filings Analyst.app.tar.gz.sig
+514dd6b56859366f5b4e5b6aeec5a620155137ad787fa5c2ec810cf569572e3c  feed/Filings Analyst.app.tar.gz
+8b9dd7494520b69cdc8fe9931491181d794512fcc5cfa550f5676fb2a114e16f  feed/Filings Analyst.app.tar.gz.sig
+b52c99cd2e02d6b000e3184d2c145c80a0d46f898871b820b3b2057b025eecb7  Applications/Filings Analyst.app/Contents/MacOS/filings-analyst-desktop

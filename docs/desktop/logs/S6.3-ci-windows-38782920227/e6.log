@@ -1,0 +1,80 @@
+2026-10-15T18:24:52.5816070+00:00 PASS silent install of Filings Analyst_0.1.0_x64-setup.exe exits 0 (got 0)
+2026-10-15T18:24:52.6138159+00:00 PASS installed executable present at C:\Users\runneradmin\AppData\Local\Filings Analyst\filings-analyst-desktop.exe
+2026-10-15T18:24:52.6273795+00:00 installed file version: 0.1.0
+2026-10-15T18:24:52.7020880+00:00 EXIT version0 (version) 0
+2026-10-15T18:24:52.7326038+00:00   | filings-analyst-desktop 0.1.0 (selftest: Some(Version))
+2026-10-15T18:24:52.7339411+00:00   | SELFTEST version 0.1.0
+2026-10-15T18:24:52.7439454+00:00 PASS v0.1.0 reports 0.1.0
+2026-10-15T18:24:54.4416312+00:00 PASS mock upstream answers
+2026-10-15T18:25:04.9697175+00:00 EXIT load (load) 0
+2026-10-15T18:25:04.9767473+00:00   | filings-analyst-desktop 0.1.0 (selftest: Some(Load))
+2026-10-15T18:25:04.9782541+00:00   | proxy http://127.0.0.1:51471 -> http://127.0.0.1:8571
+2026-10-15T18:25:04.9973386+00:00   | proxy: GET /terminal 200 cache=-
+2026-10-15T18:25:04.9982456+00:00   | proxy: GET /assets/index-CKstOIkY.js 200 cache=-
+2026-10-15T18:25:04.9990891+00:00   | proxy: GET /assets/vendor-BF_NWvlO.js 200 cache=-
+2026-10-15T18:25:04.9999167+00:00   | proxy: GET /assets/charts-DcHN8jaT.js 200 cache=-
+2026-10-15T18:25:05.0007190+00:00   | proxy: GET /assets/index-BMYj9McP.css 200 cache=-
+2026-10-15T18:25:05.0014850+00:00   | proxy: GET /assets/Terminal-CPQ4L5O2.css 200 cache=-
+2026-10-15T18:25:05.0023103+00:00   | proxy: GET /favicon.ico 404 cache=-
+2026-10-15T18:25:05.0030988+00:00   | proxy: GET /assets/Terminal-uTrzWi1B.js 200 cache=-
+2026-10-15T18:25:05.0038577+00:00   | proxy: GET /api/runtime 200 cache=-
+2026-10-15T18:25:05.0046736+00:00   | proxy: GET /api/symbols 404 cache=-
+2026-10-15T18:25:05.0054512+00:00   | proxy: GET /api/calendar 404 cache=-
+2026-10-15T18:25:05.0063015+00:00   | proxy: GET /api/calendar/earnings/reported 404 cache=-
+2026-10-15T18:25:05.0070858+00:00   | proxy: GET /api/filings/recent 404 cache=-
+2026-10-15T18:25:05.0078621+00:00   | proxy: GET /api/companies/ingested 404 cache=-
+2026-10-15T18:25:05.0086853+00:00   | proxy: GET /api/companies/AAPL/metrics 404 cache=-
+2026-10-15T18:25:05.0094332+00:00   | proxy: GET /api/search 404 cache=-
+2026-10-15T18:25:05.0102943+00:00   | proxy: GET /api/market/AAPL/bars 404 cache=-
+2026-10-15T18:25:05.0110398+00:00   | proxy: GET /api/companies/AAPL 404 cache=-
+2026-10-15T18:25:05.0119061+00:00   | SELFTEST load ok: page loaded, static=7 api=10 offline=0
+2026-10-15T18:25:05.0146297+00:00 PASS load self-test: page and an API call through the proxy
+2026-10-15T18:25:07.0781305+00:00 EXIT notify (notify) 0
+2026-10-15T18:25:07.0801644+00:00   | filings-analyst-desktop 0.1.0 (selftest: Some(Notify))
+2026-10-15T18:25:07.0812014+00:00   | notification plugin show(event ci-e7-1) -> Ok(())
+2026-10-15T18:25:07.0822771+00:00   | SELFTEST notify outcome: Notified(["ci-e7-1"])
+2026-10-15T18:25:07.0837115+00:00 PASS notify self-test reaches the notification plugin (exit 0)
+2026-10-15T18:25:07.6158031+00:00 PASS update feed answers
+2026-10-15T18:25:07.7795882+00:00 EXIT update-tampered (update) 1
+2026-10-15T18:25:07.7811548+00:00   | filings-analyst-desktop 0.1.0 (selftest: Some(Update))
+2026-10-15T18:25:07.7821363+00:00   | update available: 0.1.0 -> 0.1.1
+2026-10-15T18:25:07.7830658+00:00   | update install failed: The signature verification failed
+2026-10-15T18:25:07.7839911+00:00   | SELFTEST update exit 1
+2026-10-15T18:25:07.7857332+00:00 PASS a tampered signature is rejected (exit 1)
+2026-10-15T18:25:07.8143403+00:00 PASS the installed executable is unchanged after the rejected update
+2026-10-15T18:25:07.8419990+00:00 EXIT version-after-tampered (version) 0
+2026-10-15T18:25:07.8434199+00:00   | filings-analyst-desktop 0.1.0 (selftest: Some(Version))
+2026-10-15T18:25:07.8444166+00:00   | SELFTEST version 0.1.0
+2026-10-15T18:25:07.8457087+00:00 PASS the app still reports 0.1.0
+2026-10-15T18:25:07.9672449+00:00 EXIT update-valid (update) 0
+2026-10-15T18:25:07.9692677+00:00   | filings-analyst-desktop 0.1.0 (selftest: Some(Update))
+2026-10-15T18:25:07.9729232+00:00   | update available: 0.1.0 -> 0.1.1
+2026-10-15T18:25:07.9741625+00:00 update self-test exit 0 (the updater exits the app to run the installer)
+2026-10-15T18:25:12.9821259+00:00 file version after the update: 0.1.1
+2026-10-15T18:25:12.9833193+00:00 PASS the installed executable becomes 0.1.1
+2026-10-15T18:25:18.0381396+00:00 EXIT version-relaunch (version) 0
+2026-10-15T18:25:18.0399659+00:00   | filings-analyst-desktop 0.1.1 (selftest: Some(Version))
+2026-10-15T18:25:18.0416047+00:00   | SELFTEST version 0.1.1
+2026-10-15T18:25:18.0472919+00:00 PASS relaunch reports 0.1.1
+2026-10-15T18:25:19.5135153+00:00 EXIT load-after-update (load) 0
+2026-10-15T18:25:19.5240709+00:00   | filings-analyst-desktop 0.1.1 (selftest: Some(Load))
+2026-10-15T18:25:19.5294203+00:00   | proxy http://127.0.0.1:53589 -> http://127.0.0.1:8571
+2026-10-15T18:25:19.5340491+00:00   | proxy: GET /terminal 200 cache=-
+2026-10-15T18:25:19.5479312+00:00   | proxy: GET /assets/index-CKstOIkY.js 200 cache=-
+2026-10-15T18:25:19.5494287+00:00   | proxy: GET /assets/vendor-BF_NWvlO.js 200 cache=-
+2026-10-15T18:25:19.5530983+00:00   | proxy: GET /assets/charts-DcHN8jaT.js 200 cache=-
+2026-10-15T18:25:19.5565323+00:00   | proxy: GET /assets/index-BMYj9McP.css 200 cache=-
+2026-10-15T18:25:19.5586927+00:00   | proxy: GET /assets/Terminal-uTrzWi1B.js 200 cache=-
+2026-10-15T18:25:19.5596184+00:00   | proxy: GET /assets/Terminal-CPQ4L5O2.css 200 cache=-
+2026-10-15T18:25:19.5612887+00:00   | proxy: GET /favicon.ico 404 cache=-
+2026-10-15T18:25:19.5626030+00:00   | proxy: GET /api/runtime 200 cache=-
+2026-10-15T18:25:19.5649184+00:00   | proxy: GET /api/symbols 404 cache=-
+2026-10-15T18:25:19.5657903+00:00   | proxy: GET /api/companies/ingested 404 cache=-
+2026-10-15T18:25:19.5668429+00:00   | proxy: GET /api/calendar 404 cache=-
+2026-10-15T18:25:19.5677301+00:00   | proxy: GET /api/calendar/earnings/reported 404 cache=-
+2026-10-15T18:25:19.5766068+00:00   | proxy: GET /api/filings/recent 404 cache=-
+2026-10-15T18:25:19.5784371+00:00   | proxy: GET /api/search 404 cache=-
+2026-10-15T18:25:19.5804998+00:00   | proxy: GET /api/companies/AAPL/metrics 404 cache=-
+2026-10-15T18:25:19.5826437+00:00   | SELFTEST load ok: page loaded, static=7 api=9 offline=0
+2026-10-15T18:25:19.5840442+00:00 PASS load self-test after the update
+2026-10-15T18:25:19.5918399+00:00 E6 passed

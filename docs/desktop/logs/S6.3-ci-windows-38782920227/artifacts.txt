@@ -1,0 +1,18 @@
+
+Name                                     Length
+----                                     ------
+Filings Analyst_0.1.0_x64-setup.exe     4985784
+Filings Analyst_0.1.0_x64-setup.exe.sig     448
+Filings Analyst_0.1.1_x64-setup.exe     4983510
+Filings Analyst_0.1.1_x64-setup.exe.sig     448
+
+
+
+Hash                                                             Path
+----                                                             ----
+8265F79E01AA07CB328CAD7164C22F3EE54E6303E0668138E40AE9FFC6B71A16 D:\a\_temp\desktop\v010\Filings Analyst_0.1.0_x64-setup.exe
+1C25697C9BEAC63014AF6A25DE5678B624AC643136E3E882E5DA4037142C4506 D:\a\_temp\desktop\v010\Filings Analyst_0.1.0_x64-setup.exe.sig
+59D38719FBA48E379F684F46B13279A6FE1C5177FC87A0EBCAB9C85B569D5BBF D:\a\_temp\desktop\feed\Filings Analyst_0.1.1_x64-setup.exe
+DAF90B6BCF26D517F69BB85B5984D733FE6263E78DCABCD40ECD21BCB7DE5CB1 D:\a\_temp\desktop\feed\Filings Analyst_0.1.1_x64-setup.exe.sig
+
+

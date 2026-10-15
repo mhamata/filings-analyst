@@ -1,0 +1,4 @@
+filings-analyst-desktop 0.1.0 (selftest: Some(Update))
+update available: 0.1.0 -> 0.1.1
+update install failed: The signature verification failed
+SELFTEST update exit 1
