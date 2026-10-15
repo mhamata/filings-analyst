@@ -157,6 +157,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/companies/{ticker}/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Coverage
+         * @description What this product's sources hold for the issuer, per period and source.
+         *
+         *     Read-only: no database writes and no SEC request. Unknown ticker: 404.
+         */
+        get: operations["company_coverage_api_companies__ticker__coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/filings/recent": {
         parameters: {
             query?: never;
@@ -1343,6 +1365,80 @@ export interface components {
             /** Source Excerpt */
             source_excerpt: string;
         };
+        /** CompanyCoverageOut */
+        CompanyCoverageOut: {
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+            /** Ticker */
+            ticker: string;
+            /**
+             * Availability
+             * @enum {string}
+             */
+            availability: "assessed" | "unavailable";
+            /** Message */
+            message: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            /** Cik */
+            cik?: number | null;
+            /** Name */
+            name?: string | null;
+            /** Fiscal Year End */
+            fiscal_year_end?: string | null;
+            calendar?: components["schemas"]["CoverageCalendar"] | null;
+            as_of?: components["schemas"]["CoverageAsOf"] | null;
+            counts?: components["schemas"]["CoverageCounts"] | null;
+            post_cutoff_counts?: components["schemas"]["CoverageCounts"] | null;
+            /**
+             * Gap Total
+             * @default 0
+             */
+            gap_total: number;
+            /**
+             * Gaps
+             * @default []
+             */
+            gaps: components["schemas"]["CoverageGap"][];
+            /**
+             * Withheld
+             * @default []
+             */
+            withheld: components["schemas"]["CoverageWithheld"][];
+            /**
+             * Periods
+             * @default []
+             */
+            periods: components["schemas"]["CoveragePeriod"][];
+            /**
+             * Company Sources
+             * @default []
+             */
+            company_sources: components["schemas"]["CoverageCell"][];
+            /**
+             * Filings
+             * @default []
+             */
+            filings: components["schemas"]["CoverageFiling"][];
+            /**
+             * Corpus Forms
+             * @default []
+             */
+            corpus_forms: string[];
+            /**
+             * Rules
+             * @default {}
+             */
+            rules: {
+                [key: string]: string;
+            };
+            /** Analysis Error */
+            analysis_error?: string | null;
+        };
         /** CompanyDisclosuresOut */
         CompanyDisclosuresOut: {
             /** Ticker */
@@ -1499,6 +1595,106 @@ export interface components {
             /** Recorded */
             recorded: boolean;
         };
+        /** CoverageAsOf */
+        CoverageAsOf: {
+            /** Today */
+            today: string;
+            /** Corpus Cutoff Acceptance */
+            corpus_cutoff_acceptance: string | null;
+            /** Corpus Max Filing Date */
+            corpus_max_filing_date: string | null;
+            /** Periodic Facts Max Filed */
+            periodic_facts_max_filed: string | null;
+            /** Submissions Fetched At */
+            submissions_fetched_at: string | null;
+        };
+        /** CoverageCalendar */
+        CoverageCalendar: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "cached" | "unavailable";
+            /** Fetched At */
+            fetched_at: string | null;
+            /** Reason */
+            reason: string | null;
+        };
+        /** CoverageCell */
+        CoverageCell: {
+            /** Source */
+            source: string;
+            /** Label */
+            label: string;
+            /**
+             * Class
+             * @enum {string}
+             */
+            class: "supported" | "unsupported" | "unavailable" | "stale" | "conflicting" | "unassessed";
+            /** Rule */
+            rule: string;
+            /** Reason */
+            reason: string;
+        };
+        /** CoverageCounts */
+        CoverageCounts: {
+            /** Supported */
+            supported: number;
+            /** Unsupported */
+            unsupported: number;
+            /** Unavailable */
+            unavailable: number;
+            /** Stale */
+            stale: number;
+            /** Conflicting */
+            conflicting: number;
+            /** Unassessed */
+            unassessed: number;
+        };
+        /** CoverageFiling */
+        CoverageFiling: {
+            /** Accession */
+            accession: string;
+            /** Form */
+            form: string;
+            /** Filing Date */
+            filing_date: string | null;
+            /** Report Date */
+            report_date: string | null;
+            /** Period Key */
+            period_key: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "indexed" | "not_indexed";
+            /** Reason */
+            reason: string;
+        };
+        /** CoverageGap */
+        CoverageGap: {
+            /** Source */
+            source: string;
+            /** Label */
+            label: string;
+            /**
+             * Class
+             * @enum {string}
+             */
+            class: "supported" | "unsupported" | "unavailable" | "stale" | "conflicting" | "unassessed";
+            /** Rule */
+            rule: string;
+            /** Reason */
+            reason: string;
+            /** Period Key */
+            period_key: string | null;
+            /** Period Label */
+            period_label: string | null;
+            /** End */
+            end: string | null;
+            /** As Of */
+            as_of: string | null;
+        };
         /** CoverageOut */
         CoverageOut: {
             /** Filings */
@@ -1509,6 +1705,53 @@ export interface components {
             newest: string;
             /** Years */
             years: number;
+        };
+        /** CoveragePeriod */
+        CoveragePeriod: {
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "quarter" | "annual";
+            /** End */
+            end: string;
+            /** Label */
+            label: string;
+            /** Observed */
+            observed: boolean;
+            /** Post Cutoff */
+            post_cutoff: boolean;
+            report: components["schemas"]["CoverageReport"] | null;
+            /** Cells */
+            cells: components["schemas"]["CoverageCell"][];
+        };
+        /** CoverageReport */
+        CoverageReport: {
+            /** Accession */
+            accession: string;
+            /** Form */
+            form: string;
+            /** Filing Date */
+            filing_date: string | null;
+            /** Acceptance */
+            acceptance: string | null;
+        };
+        /** CoverageWithheld */
+        CoverageWithheld: {
+            /** Period Key */
+            period_key: string;
+            /** Period Label */
+            period_label: string | null;
+            /** End */
+            end: string | null;
+            /** What */
+            what: string;
+            /** Rule */
+            rule: string;
+            /** Reason */
+            reason: string;
         };
         /** DisclosedHolder */
         DisclosedHolder: {
@@ -4539,6 +4782,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FilingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    company_coverage_api_companies__ticker__coverage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticker: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyCoverageOut"];
                 };
             };
             /** @description Validation Error */

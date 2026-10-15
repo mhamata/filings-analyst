@@ -1,0 +1,20 @@
+/* S4.6 · Source coverage in the terminal: DES summary block and CF filing
+   states, on the v3 tokens (terminal-tokens.css). Container-width aware. */
+.wa .cov { margin: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font: 12px var(--font-ui); color: var(--fg); }
+.wa .cov-h { font: 600 11px var(--font-ui); letter-spacing: .04em; text-transform: uppercase; color: var(--fg-2); }
+.wa .cov-count { border-color: var(--line); background: var(--raise); font-family: var(--font-ui); }
+.wa .cov-count b, .wa .cov-asof b, .wa .cov-when { font-family: var(--font-data, var(--font-mono)); font-variant-numeric: tabular-nums; }
+.wa .cov-note, .wa .cov-asof, .wa .cov-state, .wa .cov-when, .wa .cov-rules dd, .wa .cov-withheld .cov-why { color: var(--fg-2); }
+.wa .cov-tag { border-color: var(--line); background: var(--raise); color: var(--fg); }
+.wa .cov-gaps li { border-top-color: var(--line); grid-template-columns: 7em minmax(0, 13em) minmax(0, 1fr) auto; }
+.wa .cov-notice { border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); background: var(--warn-bg); }
+.wa .cov-unavailable { border-left-color: var(--accent) !important; }
+.wa .cov-details summary { color: var(--fg); }
+.wa-cf-cov { display: inline-flex; gap: 4px; align-items: baseline; min-width: 0; font-size: 11.5px; color: var(--fg-2); overflow-wrap: anywhere; }
+.wa-cf-cov b { font-weight: 600; color: var(--fg); }
+.wa-cf-cov.indexed b { color: var(--up); }
+.wa-cf-cov.missing b { color: var(--warn); }
+@container (max-width: 520px) {
+  .wa .cov-gaps li { grid-template-columns: auto minmax(0, 1fr); }
+  .wa .cov-why, .wa .cov-when { grid-column: 1 / -1; white-space: normal; }
+}

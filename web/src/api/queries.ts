@@ -15,6 +15,7 @@ import type {
   StatsOut,
   SymbolRow,
 } from "./models";
+import type { CompanyCoverageOut } from "../features/coverage/models";
 
 const SECOND = 1000;
 
@@ -50,6 +51,10 @@ export const useIngested = () =>
 
 export const useCompany = (ticker: string) =>
   useModeQuery<CompanyOut>(["company", ticker], paths.company(ticker), 60 * SECOND);
+
+/** One company's source coverage (classes and rules of the coverage matrix), server-computed. */
+export const useCoverage = (ticker: string, enabled = true) =>
+  useModeQuery<CompanyCoverageOut>(["coverage", ticker], paths.coverage(ticker), 300 * SECOND, enabled);
 
 export const useOverview = (ticker: string, enabled: boolean) =>
   useModeQuery<OverviewOut>(["overview", ticker], paths.overview(ticker), 300 * SECOND, enabled);

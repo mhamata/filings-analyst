@@ -62,6 +62,7 @@ export const paths = {
   overview: (ticker: string) => `/api/companies/${encodeURIComponent(ticker)}/overview`,
   metrics: (ticker: string, metric: string) => `/api/companies/${encodeURIComponent(ticker)}/metrics/${metric}`,
   filings: (ticker: string) => `/api/companies/${encodeURIComponent(ticker)}/filings`,
+  coverage: (ticker: string) => `/api/companies/${encodeURIComponent(ticker)}/coverage`,
   feed: (ticker?: string) => (ticker ? `/api/filings/recent?ticker=${encodeURIComponent(ticker)}` : "/api/filings/recent"),
   quote: (ticker: string) => `/api/market/${encodeURIComponent(ticker)}/quote`,
   history: (ticker: string, range: string) => `/api/market/${encodeURIComponent(ticker)}/history?range=${encodeURIComponent(range)}`,

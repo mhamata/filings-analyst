@@ -23,6 +23,7 @@ import { DocumentTab } from "../../features/documents/DocumentTab";
 import { safeSourceUrl } from "../../features/documents/SourceLink";
 import { useDocumentStore } from "../../features/documents/state";
 import { useWindowScope } from "../WindowScope";
+import { CoverageSourceNote, FilingCoverageState, useFilingCoverage } from "./cfCoverage";
 import { openTargetInTerminal } from "./openSource";
 import { Empty, Failure, Loading, Seg, sameIssuer } from "./waKit";
 
@@ -62,10 +63,14 @@ function readable(row: FilingRow, issuer: string): boolean {
 
 function FilingIndex({ issuer, onRead }: { issuer: string; onRead: () => void }) {
   const indexed = useFeed(issuer);
+  const coverage = useFilingCoverage(issuer);
   const edgar = useFilings(issuer);
   // The demo feed is not scoped by ticker; keep only this issuer's rows.
   const indexedRows = (indexed.data?.filings ?? []).filter((row) => readable(row, issuer));
-  const indexedSet = new Set(indexedRows.map((row) => row.accession));
+  // Readable when the indexed feed lists it or the coverage row says the corpus
+  // indexed it (the feed is a recent window; coverage covers every registered filing).
+  const indexedSet = new Set([...indexedRows.map((row) => row.accession),
+    ...(coverage.data?.filings ?? []).filter((filing) => filing.state === "indexed").map((filing) => filing.accession)]);
   const read = (row: FilingRow) => {
     if (!row.accession) return;
     openTargetInTerminal({ ticker: issuer, accession: row.accession, form: row.form });
@@ -82,11 +87,13 @@ function FilingIndex({ issuer, onRead }: { issuer: string; onRead: () => void })
         {row.accession && <span className="wa-note mono">{row.accession}</span>}
         {url && <a href={url} target="_blank" rel="noopener noreferrer">SEC ↗</a>}
         {row.freshness && <span className="wa-note">{row.freshness}</span>}
+        <FilingCoverageState lookup={coverage} accession={row.accession} form={row.form} />
       </span>
     </li>;
   };
   return <div className="wa">
     <span className="wa-h">Indexed in the corpus · readable here</span>
+    <CoverageSourceNote lookup={coverage} />
     {indexed.isLoading ? <Loading what="indexed filings" />
       : indexed.isError ? <Failure what="Indexed filings" error={indexed.error} onRetry={() => void indexed.refetch()} />
       : indexed.data?.availability === "unavailable" ? <Empty title="The indexed-filing feed is unavailable.">{indexed.data.message}</Empty>
@@ -156,7 +163,9 @@ export function CFWindow() {
   const toReader = () => setSt({ view: "reader" });
   return <div className="wa wa-cf">
     <Seg label="Filings view" value={view} options={VIEWS} onChange={(value) => setSt({ view: value })} />
-    <div className="wa-cf-body">
+    {/* The body scrolls on its own; it is a keyboard stop so a list without
+        buttons (or one still loading) can still be scrolled (axe scrollable-region-focusable). */}
+    <div className="wa-cf-body" tabIndex={0} role="region" aria-label={`${VIEWS.find(([key]) => key === view)?.[1] ?? "Filings"} · ${issuer}`}>
       {view === "reader" ? <Reader issuer={issuer} /> : view === "index" ? <FilingIndex issuer={issuer} onRead={toReader} /> : <Changes issuer={issuer} onRead={toReader} scope={scope} onScope={(next) => setSt({ scope: next })} />}
     </div>
   </div>;

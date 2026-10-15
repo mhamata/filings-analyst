@@ -2,8 +2,9 @@
 // delayed quote with its observation time (display only, DECISIONS-v1.2), the
 // 52-week range, the next or last print from the calendar sources, market cap
 // and TTM multiples exactly as the server supplies them with dated inputs, and
-// headline filed metrics with server-series sparklines. NTM multiples need
-// consensus estimates, which are not in this product's sources.
+// headline filed metrics with server-series sparklines, and the source
+// coverage summary (counts by class, top gaps with reasons and as-of dates).
+// NTM multiples need consensus estimates, which are not in this product's sources.
 import { useState } from "react";
 
 import { useCompany, useMetricSeries, useOverview, useQuote, useStats } from "../../api/queries";
@@ -12,6 +13,7 @@ import type { CalendarOut, EarningsEvent } from "../../features/calendar/models"
 import { dateLabel } from "../../features/calendar/models";
 import type { ValuationPerformanceOut } from "../../features/company-metrics/models";
 import { useValuationPerformance } from "../../features/company-metrics/queries";
+import { CoverageSummary } from "../../features/coverage/CoverageSummary";
 import { useWorkspaceQuery } from "../../features/documents/queries";
 import { deltaText, fmtBillions, fmtEps, fmtPct, fmtPrice, formatHeadlineMoney } from "../../lib/format";
 import type { FnCode } from "../catalog";
@@ -20,6 +22,7 @@ import { useWindowScope } from "../WindowScope";
 import { openTargetInTerminal } from "./openSource";
 import { inputsProvenance, periodText } from "./provenance";
 import { Empty, errorText, Failure, Loading, NotAvailable, Pv, sameIssuer, Spark, stamp } from "./waKit";
+import "./coverage.css";
 
 const HOT: readonly (readonly [FnCode, string])[] = [
   ["PROF", "Business"], ["VAL", "Valuation"], ["KPI", "Metrics"], ["OWN", "Holders"],
@@ -255,6 +258,8 @@ export function DESWindow() {
     </div>
     <span className="wa-h">Filed headline metrics</span>
     {companyData ? <MetricTiles issuer={issuer} /> : company.isLoading ? null : <p className="wa-na">Filed metrics wait for the company record.</p>}
+    {/* What the sources hold for this issuer, before a question is asked (S4.6). */}
+    <CoverageSummary ticker={issuer} variant="terminal" gapLimit={4} />
     <span className="wa-h">Open linked windows</span>
     <div className="wa-hot" role="group" aria-label="Open linked windows">
       {HOT.map(([fn, label]) => <button key={fn} type="button" onClick={() => open(fn)} aria-label={`Open ${fn} ${label} for ${issuer}`}><b>{fn}</b>{label}</button>)}

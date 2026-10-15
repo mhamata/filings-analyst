@@ -14,6 +14,7 @@ import { CompanyActivity } from "../activity/CompanyActivity";
 import { CompanyMetrics } from "../company-metrics/CompanyMetrics";
 import { CompanyOwnership } from "../ownership/CompanyOwnership";
 import { CompanyDisclosures } from "../company-disclosures/CompanyDisclosures";
+import { CoverageSummary } from "../coverage/CoverageSummary";
 import { companySections, useCompanyView } from "./state";
 
 const sectionLabels = { overview: "Overview", metrics: "Metrics", ownership: "Ownership", disclosures: "Segments & KPIs", activity: "News & activity" };
@@ -82,6 +83,7 @@ export function Console() {
           {!ingested && <div className="stat"><div className="l">Filing text pending indexing</div><p className="faint">{c.name} has no indexed filing passages yet. Available financial facts are shown separately.{c.can_ingest ? "" : ` ${c.ingest_unavailable_reason || "Filing-text indexing is operator-only on this deployment."}`}</p>{c.can_ingest && <IngestButton ticker={c.ticker} />}</div>}
         </>
       )}
+      <CoverageSummary ticker={c.ticker} variant="classic" />
       <div className="divider" />
       <FilingsPanel ticker={c.ticker} result={filings.data} />
       </>}
