@@ -48,6 +48,10 @@ Goal progress recorded at 2026-10-15T02:28:52Z (items 4, 11, 13). Note: `docs/go
 
 **Phase 2: complete except gate G2** (production blue-green deploy, PENDING-APPROVALS G2). Goal progress recorded 2026-10-15T03:28:00Z (items 10, 11).
 
-## Next step
+## Phase 1 completion (2026-10-15T03:57Z)
 
-Review worker reports as they land; commit each verified slice; launch S1.2 when the goldens exist.
+**Phase 1: complete on its exit evidence; the speed half of the client outcome is not met.** S1.3 binding (9d0c952): 17 functions dispatched, suites identical in all three modes (5,843 passed, 18 skipped), shadow 842,173 calls 0 mismatches. S1.4 (a9aaea9, d752e22, 65b1121): corpus shadow over 501 companies, 1,833,292 calls, 0 mismatches/failures/fallbacks; Python 3.12.10 smoke identical in three modes; [parity report](../rust/GOLDEN-PARITY-REPORT.md); [speed benchmark](../rust/CALC-BENCHMARK-2026-10-15.md): native TTM 3.1x faster, native analyze 1.18x slower, binding 2-3x slower. S1.5 CI jobs (b62d623); gateway test log-capture race fixed (492af9e); CI green on all six jobs at 492af9e. Six companies with no derived facts recorded under goal item 3.
+
+## Session end
+
+All three phases complete (phase 2 except gate G2). Handoff: [SESSION-2-HANDOFF.md](SESSION-2-HANDOFF.md). Goal progress 2026-10-15T03:57:44Z.
