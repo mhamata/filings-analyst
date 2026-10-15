@@ -1,0 +1,23 @@
+[package]
+name = "fa-cache"
+version = "0.1.0"
+description = "Read-only audit of the local EDGAR cache: EdgarClient._read_cache decisions per entry and a SQLite manifest (fa-cache-manifest-v1)"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "fa-cache"
+path = "src/main.rs"
+
+# The decisions are fa-ingest's pure `cache` module; this crate only does the
+# file I/O (read-only) and writes the manifest. The system SQLite is used (no
+# `bundled` C build): macOS ships it, and Linux CI has libsqlite3-dev.
+[dependencies]
+fa-ingest = { path = "../fa-ingest" }
+rusqlite = { version = "0.40", default-features = false }
+# Only switches on the ARMv8 / SHA-NI sha256 path for fa-ingest's hashing in
+# this native binary (sha2's `asm` feature); the pure crate and its wasm builds
+# are unaffected. Hashing 39 GB is most of a full-cache walk.
+sha2 = { version = "0.10", default-features = false, features = ["asm"] }

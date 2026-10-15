@@ -214,6 +214,13 @@ jobs:
         run: cargo test --locked -p fa-ingest --target wasm32-wasip1
       - name: Build fa-ingest for the browser target (wasm32-unknown-unknown)
         run: cargo build --locked -p fa-ingest --target wasm32-unknown-unknown
+      # The cache verifier's decisions are tested in fa-ingest above (cache_read
+      # cases from EdgarClient._read_cache); fa-cache adds the read-only walk
+      # and the SQLite manifest over temporary caches. It links the system SQLite.
+      - name: Run the fa-cache walk and manifest tests
+        run: |
+          dpkg -s libsqlite3-dev >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y --no-install-recommends libsqlite3-dev; }
+          cargo test --locked -p fa-cache
       - name: Run the fa-gateway tests
         run: cargo test --locked -p fa-gateway
       - name: Build the fa-gateway release binary the deploy uses
