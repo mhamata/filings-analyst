@@ -22,6 +22,20 @@ This file overrides the "ask first" and "confirm with the user" notes in earlier
 | 3 | 6 Tauri desktop and web release · 7 Research workflows · 8 Monitoring and alerts | `docs/handoffs/SESSION-4-HANDOFF.md` |
 | 4 | 9 Collaboration and permissions · 10 Evaluation, pricing and launch · 11 Native UI (conditional) | `docs/handoffs/FINAL-REPORT.md` |
 
+## Where to work (sessions open in a fresh git worktree)
+
+The app may create the worktree from `main`, which lacks this branch's work. So the first commands of every session are:
+
+```bash
+git fetch origin
+git switch -c build/session-<n> origin/codex/full-workspace
+```
+
+- Work on `build/session-<n>`.
+- After each verified slice, publish with a fast-forward push: `git push origin HEAD:codex/full-workspace` (never force). Also push `build/session-<n>`.
+- If the fast-forward is rejected, fetch and rebase onto `origin/codex/full-workspace` (no history rewrites of pushed commits). Retry, or record the conflict as a gate.
+- The uncommitted doc changes in the main checkout are not in the worktree. Leave them alone.
+
 ## Protocol for every session
 
 1. **Start.**
