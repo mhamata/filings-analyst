@@ -202,3 +202,21 @@ def test_a_run_with_a_fake_feed_discovers_then_evaluates(alert_db, monkeypatch):
         result = evaluator.run_once(connection, settings=settings, client=FakeFeedClient())
         assert (result.events_created, result.sec_requests, result.errors) == (1, 4, [])
 
+
+
+def test_the_migrate_command_applies_017_and_018_once(monkeypatch):
+    from test_alerts_support import disposable_url, drop_schema, schema_url
+    import secrets as _secrets
+
+    base = disposable_url()
+    schema = f"s8_migrate_{_secrets.token_hex(5)}"
+    with psycopg.connect(base, autocommit=True) as admin:
+        admin.execute(f"create schema {schema}")
+    try:
+        monkeypatch.setenv("WORK_DATABASE_URL", schema_url(base, schema))
+        assert (cli.main(["migrate"]), cli.main(["migrate"])) == (0, 0)
+        with psycopg.connect(schema_url(base, schema)) as connection:
+            names = [r[0] for r in connection.execute("select name from schema_migrations order by name").fetchall()]
+        assert names == ["017_user_work.sql", "018_alerts.sql"]
+    finally:
+        drop_schema(base, schema)

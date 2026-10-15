@@ -1,4 +1,4 @@
-"""``python -m fa.alerts run --once | --poll``: the alert worker.
+"""``python -m fa.alerts run --once | --poll`` (the alert worker) and ``migrate``.
 
 It needs no web session: rules and events live in ``WORK_DATABASE_URL`` and
 the corpus is read from ``DATABASE_URL``. ``--poll`` refuses to start unless
@@ -32,6 +32,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--no-corpus", action="store_true",
                      help="skip figure_revised and thesis rules (no corpus connection)")
     run.add_argument("--max-runs", type=int, default=0, help="stop polling after this many runs (0: no limit)")
+    commands.add_parser("migrate", help="apply sql/017 and sql/018 to WORK_DATABASE_URL")
     return parser
 
 
@@ -72,6 +73,13 @@ def main(argv: list[str] | None = None) -> int:
     if not settings.work_database_url:
         print("WORK_DATABASE_URL (or DATABASE_URL) is not set", file=sys.stderr)
         return 2
+    if args.command == "migrate":
+        from fa.alerts.schema import apply_alert_schema
+
+        with _work_connection(settings.work_database_url) as work:
+            applied = apply_alert_schema(work)
+        print("Applied migrations: " + ", ".join(applied) if applied else "Alert schema is current")
+        return 0
     if args.poll and not settings.enabled:
         print("ALERTS_ENABLED is not 1; the alert worker does not poll", file=sys.stderr)
         return 3
