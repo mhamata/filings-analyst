@@ -69,9 +69,11 @@ button.wb-pv:hover { background: var(--link-bg); }
 .wb-t tr.sum td { font-weight: 600; border-top: 1px solid var(--line-2); }
 
 /* key-value lists */
-.wb-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; margin: 0; }
+/* Labels keep at least ~12 characters (OWN squeezed them to one word per line
+   on real data); a value's provenance badge wraps under it instead. */
+.wb-kv { display: grid; grid-template-columns: minmax(min(12ch, 50%), 1fr) minmax(0, auto); gap: 4px 12px; align-items: baseline; margin: 0; }
 .wb-kv dt { color: var(--fg-2); font-size: 12px; min-width: 0; }
-.wb-kv dd { margin: 0; text-align: right; font: 500 calc(var(--fs) - .5px) var(--font-mono); font-variant-numeric: tabular-nums; }
+.wb-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; text-align: right; font: 500 calc(var(--fs) - .5px) var(--font-mono); font-variant-numeric: tabular-nums; }
 .wb-kv dd small { display: block; font: 400 10px var(--font-mono); color: var(--muted); }
 
 /* tiles */

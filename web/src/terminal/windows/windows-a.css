@@ -45,10 +45,13 @@ button.wa-pv:hover, button.wa-pv[aria-expanded="true"] { color: var(--fg); borde
 .wa-card { border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); padding: 9px 11px; min-width: 0; display: grid; gap: 4px; align-content: start; }
 .wa-card.hl { border-color: var(--accent-line); background: color-mix(in srgb, var(--accent) 6%, var(--panel-2)); }
 .wa-cols2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 14px; }
-.wa-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: baseline; margin: 0; }
+/* Labels keep a readable share of the row (at 390px the value column took it
+   all and long reasons spilled over the label); values and badges wrap. */
+.wa-kv { display: grid; grid-template-columns: minmax(min(10ch, 40%), 1fr) minmax(0, auto); gap: 4px 12px; align-items: baseline; margin: 0; }
 .wa-kv dt { color: var(--fg-2); font-size: 12px; min-width: 0; }
 /* Values wrap their provenance badge under them instead of widening the window. */
 .wa-kv dd { margin: 0; min-width: 0; text-align: right; font: 500 calc(var(--fs, 13px) - .5px) var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; display: inline-flex; flex-wrap: wrap; gap: 2px 6px; justify-content: flex-end; align-items: center; }
+.wa-kv dd .wa-pv { max-width: 100%; height: auto; min-height: 18px; white-space: normal; overflow-wrap: anywhere; }
 .wa-kv dd.wa-na-cell { font-family: var(--font-ui); color: var(--muted); white-space: normal; text-align: right; font-size: 11.5px; }
 .wa-detail { grid-column: 1 / -1; margin: 0 0 4px; padding: 6px 8px; border-left: 2px solid var(--accent-line); background: var(--hover); font-size: 11.5px; color: var(--fg-2); }
 .wa-detail code { font-family: var(--font-mono); font-size: 11px; color: var(--fg); white-space: normal; }

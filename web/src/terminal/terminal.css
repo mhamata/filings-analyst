@@ -161,6 +161,7 @@
    its column (same clamp as .tm-main); over the narrow sheet they move up. */
 .term.dock-on .tm-toasts { right: calc(16px + clamp(300px, 28vw, 388px) + 8px); }
 .term.sheet-on .tm-toasts { bottom: auto; top: 64px; }
+.term.narrow:not(.sheet-on) .tm-toasts { bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
 .tm-toast { --tone: var(--accent); background: var(--panel); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: var(--shadow-lg); padding: 10px 12px; font-size: 12.5px; display: grid; gap: 8px; animation: tm-toast-in .18s var(--ease); }
 .tm-toast.err { --tone: var(--down); } .tm-toast.ok { --tone: var(--up); }
 .tm-toast > div:first-child { position: relative; padding-left: 15px; }
