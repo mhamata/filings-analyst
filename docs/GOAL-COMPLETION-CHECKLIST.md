@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-10-15T14:41:42Z · **2 of 15 checklist items complete** · 44 verified milestones recorded.
+**Snapshot:** 2026-10-15T15:47:11Z · **2 of 15 checklist items complete** · 46 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -74,9 +74,9 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 3. [ ] **Complete and measure company, source and historical coverage.** Status: In progress. Build a company-by-period-by-source matrix, map real client tasks to required sources, and resolve prioritized gaps in filings, statements, operating disclosures, earnings publications and supported economic releases. Refresh ingestion previews before any approved execution. Completion evidence: representative supported histories, including eight observed quarters and three annual periods where applicable for the benchmark; source opening and retrieval work across the declared scope. Publish supported, unsupported, unavailable, stale, conflicting and unassessed coverage. Latest-report counts alone do not satisfy historical coverage.
 
-   **Latest update — 2026-10-15T14:41:42Z:** Session 2 phase 4 and 5 coverage work: declared universe (501 companies) and coverage matrix of 45,591 cells classed supported/unsupported/unavailable/stale/conflicting/unassessed; period/TTM inventory over 25,004 TTMs; utility revenue for DTE and XEL. Largest gaps: 1,857 primary documents never indexed and 2,832 missing earnings-release cells, mostly rate-limit failures (retry is gate G4, about $3 of embeddings plus production writes); provider access for estimates and prices is gate G3. Rust ingest stages equal current Python on the 37 GB cache (facts 12,725,113 rows, filing records, exhibit picks, split, chunking, heading diff, cache verifier) and run 2.4-10x faster. HTML gate and tantivy search were interrupted mid-slice; the matrix must be republished after S4.9.
+   **Latest update — 2026-10-15T15:47:11Z:** Session 2B (verified, pushed c5dd7e5 to codex/full-workspace; not deployed): S4.9 coverage matrix and period inventory republished after admitting the issuer's own 8-K recasts (TTM facts 24,960 to 24,603; conflicting cells 1,164 to 1,166). S5.6-5.7 html to text on html5ever is exact on tier M 381/381 and all 776 bodies under Python 3.14.6 and 3.12.10 (gate R6 go); fiscal label exact. S5.9 tantivy shadow index over the 20 issuers: tie-aware recall@10 and MRR 1.000 on 312 queries, 0 filter violations, p95 1.42 ms (R8 met, shadow only). Integrated check: pytest 6,209 in each FA_CORE mode, cargo 447, Playwright 206/206. Open: S4.6 coverage in the product (building); gates G3 and G4 unchanged.
 
-   **Next action:** Preserve the verified Ford/Gold.com source foundations, XOM ownership/history restrictions and nine missing proxy originals. Continue the full Gold.com task preparation. Execute HPE only if the pending exact cap is approved, regenerating subsequent plans.
+   **Next action:** Finish S4.6 (coverage endpoint and DES/CF/classic views). Preserve the verified Ford/Gold.com source foundations, XOM ownership/history restrictions and nine missing proxy originals; continue the full Gold.com task preparation; execute HPE only if the pending exact cap is approved. Retry of rate-limited ingestion (G4) and provider access (G3) wait for approval.
 
    **Dependency:** HPE: exact three-filing, one-attempt-each USD0.008 approval remains pending; model access verified, credit/rate limits unverified. Ford/Gold.com retained-source correctness work can proceed locally.
 
@@ -91,7 +91,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - [x] Period and TTM inventory for every company with violations listed, produced at 99de262 (S4.4); republish after S4.9 pending
    - [x] Utility revenue (DTE, XEL) from RegulatedAndUnregulatedOperatingRevenue under a company-level guard (S4.2)
    - [x] Rust ingest stages equal current Python on the cached corpus: companyfacts, filing records, exhibit pick, section split, chunking, heading diff, cache verifier (S5.0-S5.8)
-   - [ ] Rust HTML-to-text gate and tantivy search shadow measured (S5.6, S5.9)
+   - [x] Rust HTML-to-text gate and tantivy search shadow measured (S5.6, S5.9)
    - [ ] Company coverage row visible in the API, terminal and classic views (S4.6)
 
    - Evidence: [Dated ingestion recovery scope and limitations](</Users/zazu/Desktop/Projects/Stock Filing app/docs/INGESTION-RECOVERY.md>)
@@ -112,10 +112,13 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Coverage matrix](<docs/coverage/COVERAGE-MATRIX-2026-10-15.md>)
    - Evidence: [Period and TTM inventory](<docs/coverage/PERIOD-TTM-INVENTORY-2026-10-15.md>)
    - Evidence: [Rust ingest parity](<docs/rust/S5.4-REPORT.md>)
+   - Evidence: [S4.9 restatements report](<docs/coverage/S4.9-REPORT.md>)
+   - Evidence: [S5.6 html gate report](<docs/rust/S5.6-REPORT.md>)
+   - Evidence: [S5.9 search shadow report](<docs/rust/S5.9-REPORT.md>)
 
 4. [ ] **Pass the critical financial and evidence correctness requirements.** Status: In progress. Preserve company identity, units, currencies, scale, fiscal calendars, reporting periods, revisions, metric definitions and calculation dependencies across viewing, questions, comparison, saving, refreshing and export. Completion evidence: every mandatory identity, period, unit, source-location and arithmetic case passes; important calculations can be reproduced from retained observations. Any known material defect prevents acceptance of the affected capability.
 
-   **Latest update — 2026-10-15T14:41:42Z:** Session 2 correctness fixes, Python and Rust together with goldens: false not-tagged notes (S4.1); 12 wrong proven fiscal names withheld (S4.7, Q11); 20 fiscal-Q4 TTMs that do not reconcile withheld with dependents (S4.7) and 22 later TTMs containing an unreconciled Q4 (S4.8); 2,508 statement cells from DEF 14A and other non-periodic forms removed, e.g. PG&E FY2025 net income now 2,703,000,000 from its 10-K instead of 2,593 (S4.8, Q12). Excluding every 8-K made GPN Q4 2024 revenue wrong (1,347M vs 1,933M); S4.9 (committed 72a0b9e, 21e284f) admits 8-K restatements of the issuer's own periods and withholds derived Q4s whose year was restated later; offline goldens 37 groups 0 differ, corpus verification pending in the next session. Open: BKNG annual net income concept, ProfitLoss-only filers lose parent ROE, rust-core-speed.
+   **Latest update — 2026-10-15T15:47:11Z:** Session 2B (verified, pushed c5dd7e5; not deployed): S4.9 admits 8-K rows only as the issuer's own restatements of periods its periodic reports cover; GPN Q4 2024 revenue is withheld with a note and never reads 1,347M; Amcor shows no Berry Global years; KMB, COHR, D, GE, CVS recasts restored (164 of 173 reverted cells). Main-loop audit: 335 admitted 8-K filings, none carries another entity's statements. Corpus shadow 2,171,577 calls, 0 mismatches; fa-core native and wasm green. Open: the derived-Q4 rule withholds 583 cells in 143 companies including GPN's likely-correct 1,933M (question Q13, conservative reading kept); latent same-fiscal-year acquiree gap (no instance); TKO FY2022 net income scope.
 
    **Next action:** Repair analytical trailing-year starts and chronological input order, including quarterly ROE and the legacy embedded-source consumer boundary, while preserving exact amounts and originals. Then execute the complete Gold.com institutional investigation and continue reusable research outputs; do not reopen settled peer-display checks without new evidence.
 
@@ -132,7 +135,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - [x] Wrong proven fiscal names (12 in 9 companies) withheld by the out_of_sequence rule, Python and Rust (S4.7)
    - [x] Fiscal-year TTMs that do not reconcile to the filed year withheld with dependents and a note (S4.7, S4.8)
    - [x] No statement, metric or answer figure from proxy filings (2,508 cells to 0; PG&E net income from its 10-K) (S4.8)
-   - [ ] 8-K restatements admitted only for the issuer own periods; derived Q4 withheld when the year was restated after its quarters (S4.9, committed, corpus verification pending)
+   - [x] 8-K restatements admitted only for the issuer own periods; derived Q4 withheld when the year was restated after its quarters (S4.9, committed, corpus verification pending)
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
    - Evidence: [HPE section-selection defect and repair evidence](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/HPE-PARSER-DEFECT-2026-09-08.md>)
@@ -157,6 +160,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Ingest candidate fixes](<docs/rust/CANDIDATE-FIXES.md>)
    - Evidence: [S4.7 report](<docs/coverage/S4.7-REPORT.md>)
    - Evidence: [S4.8 report](<docs/coverage/S4.8-REPORT.md>)
+   - Evidence: [S4.9 restatements report](<docs/coverage/S4.9-REPORT.md>)
 
 5. [ ] **Finish and connect the entire agreed prototype.** Status: Partial foundation. Verify company discovery and overview, statements, operating metrics, charts, filings and reading, search, comparisons, both calendars, notes, monitoring and reports as complete research journeys. Preserve company, document, period, question, evidence and unfinished work between views. Completion evidence: a reconciled prototype inventory with no silently omitted capability, supported live desktop and mobile journeys, and useful recovery when one source fails.
 

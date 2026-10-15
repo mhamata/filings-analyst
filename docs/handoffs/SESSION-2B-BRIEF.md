@@ -36,6 +36,24 @@ Written 2026-10-15 by the Session 2B main loop. It adds to [SESSION-2-BRIEF.md](
 - Python suite: `FA_CORE=<python|rust|shadow> ../../../.venv/bin/python -m pytest tests --ignore=tests/integration -q -p no:cacheprovider > <log> 2>&1`.
 - Logs go to `/private/tmp/claude-502/session-2b/<slice>/` (create it). Read logs with `tail` and `grep`.
 
+## Wave 2 (after the first push)
+
+- Wave 1 is pushed: `origin/codex/full-workspace` = `origin/build/session-2` = c5dd7e5. Its integrated check passed:
+  - calc goldens 37/3,480, 0 differ; ingest goldens 10/98, 0 differ;
+  - pytest 6,209 passed in each FA_CORE mode;
+  - cargo 447 passed, clippy clean;
+  - web lint, vitest 2,650, build and Playwright 206/206.
+- Wave-2 builders and their target directories:
+
+  | Builder | Files | `CARGO_TARGET_DIR` |
+  |---|---|---|
+  | S4.6 coverage in the product | new `fa/coverage.py`, `scripts/coverage_matrix.py`, `api/`, `web/`, their tests | none |
+  | S5.P typed structs and coarse boundary | `rust/fa-core/`, `rust/fa-core-py/`, `fa/core_backend.py`, the dispatch call sites it needs, `docs/rust/` benchmark | `rust/target`, `rust/target-py` |
+  | S5.10 live ingest shadow path | `rust/fa-ingest-py/`, a new `fa/ingest_backend.py`, the ingest call sites in `fa/`, `.github/workflows/ci.yml` | `rust/target-ingest-py` |
+
+- If two builders need the same file, the second makes a minimal, additive edit and says so in its report.
+- The web e2e rewrites `docs/terminal/screenshots/terminal-dock.png`: restore it with `git checkout -- docs/terminal/screenshots/terminal-dock.png` unless the change is intended.
+
 ## Rules for 2B workers
 
 - Commits: small conventional commits on `build/session-2`, explicit paths only (never `git add -A` or `git add .`), retry on `.git/index.lock`, and end each message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Commit only your own lines in shared files.

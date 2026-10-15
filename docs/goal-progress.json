@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-10-15T14:41:42Z",
+  "updatedAt": "2026-10-15T15:47:11Z",
   "fragmentPath": "/Users/zazu/.codex/visualizations/2026/09/08/01a07e74-aece-7181-8498-d17b981d6944/filings-analyst-progress.html",
   "introduction": "Created September 8, 2026 at the user's request. This is the remaining-work checklist for the active build goal, grounded in [BUILD-MANDATE.md](BUILD-MANDATE.md), [PRODUCT-GOAL.md](PRODUCT-GOAL.md), and the [dated implementation handoff](HANDOFF-full-workspace.md). It does not replace [current implementation decisions](DECISIONS-v1.2.md).",
   "outcome": "**Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.",
@@ -295,7 +295,7 @@
       "title": "Complete and measure company, source and historical coverage.",
       "requirement": "Build a company-by-period-by-source matrix, map real client tasks to required sources, and resolve prioritized gaps in filings, statements, operating disclosures, earnings publications and supported economic releases. Refresh ingestion previews before any approved execution. Completion evidence: representative supported histories, including eight observed quarters and three annual periods where applicable for the benchmark; source opening and retrieval work across the declared scope. Publish supported, unsupported, unavailable, stale, conflicting and unassessed coverage. Latest-report counts alone do not satisfy historical coverage.",
       "status": "active",
-      "nextAction": "Preserve the verified Ford/Gold.com source foundations, XOM ownership/history restrictions and nine missing proxy originals. Continue the full Gold.com task preparation. Execute HPE only if the pending exact cap is approved, regenerating subsequent plans.",
+      "nextAction": "Finish S4.6 (coverage endpoint and DES/CF/classic views). Preserve the verified Ford/Gold.com source foundations, XOM ownership/history restrictions and nine missing proxy originals; continue the full Gold.com task preparation; execute HPE only if the pending exact cap is approved. Retry of rate-limited ingestion (G4) and provider access (G3) wait for approval.",
       "dependency": "HPE: exact three-filing, one-attempt-each USD0.008 approval remains pending; model access verified, credit/rate limits unverified. Ford/Gold.com retained-source correctness work can proceed locally.",
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
@@ -359,7 +359,7 @@
         {
           "id": "html-gate-and-search",
           "label": "Rust HTML-to-text gate and tantivy search shadow measured (S5.6, S5.9)",
-          "complete": false
+          "complete": true
         },
         {
           "id": "coverage-in-product",
@@ -439,6 +439,18 @@
         {
           "label": "Rust ingest parity",
           "path": "docs/rust/S5.4-REPORT.md"
+        },
+        {
+          "label": "S4.9 restatements report",
+          "path": "docs/coverage/S4.9-REPORT.md"
+        },
+        {
+          "label": "S5.6 html gate report",
+          "path": "docs/rust/S5.6-REPORT.md"
+        },
+        {
+          "label": "S5.9 search shadow report",
+          "path": "docs/rust/S5.9-REPORT.md"
         }
       ],
       "activity": [
@@ -485,6 +497,10 @@
         {
           "at": "2026-10-15T14:41:42Z",
           "text": "Session 2 phase 4 and 5 coverage work: declared universe (501 companies) and coverage matrix of 45,591 cells classed supported/unsupported/unavailable/stale/conflicting/unassessed; period/TTM inventory over 25,004 TTMs; utility revenue for DTE and XEL. Largest gaps: 1,857 primary documents never indexed and 2,832 missing earnings-release cells, mostly rate-limit failures (retry is gate G4, about $3 of embeddings plus production writes); provider access for estimates and prices is gate G3. Rust ingest stages equal current Python on the 37 GB cache (facts 12,725,113 rows, filing records, exhibit picks, split, chunking, heading diff, cache verifier) and run 2.4-10x faster. HTML gate and tantivy search were interrupted mid-slice; the matrix must be republished after S4.9."
+        },
+        {
+          "at": "2026-10-15T15:47:11Z",
+          "text": "Session 2B (verified, pushed c5dd7e5 to codex/full-workspace; not deployed): S4.9 coverage matrix and period inventory republished after admitting the issuer's own 8-K recasts (TTM facts 24,960 to 24,603; conflicting cells 1,164 to 1,166). S5.6-5.7 html to text on html5ever is exact on tier M 381/381 and all 776 bodies under Python 3.14.6 and 3.12.10 (gate R6 go); fiscal label exact. S5.9 tantivy shadow index over the 20 issuers: tie-aware recall@10 and MRR 1.000 on 312 queries, 0 filter violations, p95 1.42 ms (R8 met, shadow only). Integrated check: pytest 6,209 in each FA_CORE mode, cargo 447, Playwright 206/206. Open: S4.6 coverage in the product (building); gates G3 and G4 unchanged."
         }
       ]
     },
@@ -557,7 +573,7 @@
         {
           "id": "8k-recast-q4",
           "label": "8-K restatements admitted only for the issuer own periods; derived Q4 withheld when the year was restated after its quarters (S4.9, committed, corpus verification pending)",
-          "complete": false
+          "complete": true
         }
       ],
       "evidence": [
@@ -652,6 +668,10 @@
         {
           "label": "S4.8 report",
           "path": "docs/coverage/S4.8-REPORT.md"
+        },
+        {
+          "label": "S4.9 restatements report",
+          "path": "docs/coverage/S4.9-REPORT.md"
         }
       ],
       "activity": [
@@ -706,6 +726,10 @@
         {
           "at": "2026-10-15T14:41:42Z",
           "text": "Session 2 correctness fixes, Python and Rust together with goldens: false not-tagged notes (S4.1); 12 wrong proven fiscal names withheld (S4.7, Q11); 20 fiscal-Q4 TTMs that do not reconcile withheld with dependents (S4.7) and 22 later TTMs containing an unreconciled Q4 (S4.8); 2,508 statement cells from DEF 14A and other non-periodic forms removed, e.g. PG&E FY2025 net income now 2,703,000,000 from its 10-K instead of 2,593 (S4.8, Q12). Excluding every 8-K made GPN Q4 2024 revenue wrong (1,347M vs 1,933M); S4.9 (committed 72a0b9e, 21e284f) admits 8-K restatements of the issuer's own periods and withholds derived Q4s whose year was restated later; offline goldens 37 groups 0 differ, corpus verification pending in the next session. Open: BKNG annual net income concept, ProfitLoss-only filers lose parent ROE, rust-core-speed."
+        },
+        {
+          "at": "2026-10-15T15:47:11Z",
+          "text": "Session 2B (verified, pushed c5dd7e5; not deployed): S4.9 admits 8-K rows only as the issuer's own restatements of periods its periodic reports cover; GPN Q4 2024 revenue is withheld with a note and never reads 1,347M; Amcor shows no Berry Global years; KMB, COHR, D, GE, CVS recasts restored (164 of 173 reverted cells). Main-loop audit: 335 admitted 8-K filings, none carries another entity's statements. Corpus shadow 2,171,577 calls, 0 mismatches; fa-core native and wasm green. Open: the derived-Q4 rule withholds 583 cells in 143 companies including GPN's likely-correct 1,933M (question Q13, conservative reading kept); latent same-fiscal-year acquiree gap (no instance); TKO FY2022 net income scope."
         }
       ]
     },
