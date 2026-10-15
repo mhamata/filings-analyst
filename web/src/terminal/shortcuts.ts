@@ -2,6 +2,8 @@
 // from the key handler's vocabulary. Classic workspace hotkeys are not bound
 // inside the terminal.
 
+import { POST_PRINT_DAYS, PRE_PRINT_DAYS } from "./windows/eventState";
+
 export interface Shortcut { keys: readonly string[]; action: string }
 
 export const SHORTCUTS: readonly Shortcut[] = [
@@ -42,4 +44,5 @@ export const RULES: readonly string[] = [
   "Windows never overlap. Drop a window on another window's title bar to swap them.",
   "A pinned window keeps its issuer when its group changes. Commands typed while a pinned window is focused use the Red group.",
   "The layout is saved in this browser only.",
+  `Earnings event (EVT): a release stays the current state for ${POST_PRINT_DAYS} days; a scheduled print within ${PRE_PRINT_DAYS} days takes over from an older release. Upcoming, released and 10-Q filed come from the calendar and filings only.`,
 ];
