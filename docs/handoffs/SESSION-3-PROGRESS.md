@@ -58,3 +58,9 @@ Slice-by-slice record for phases 6, 7 and 8 ([protocol](../AUTONOMOUS-BUILD-SESS
   - Dated decision entry added to DECISIONS-v1.2 (5fd31de).
   - Pushed 727a87a to `build/session-3`.
 - **Security review launched** (one opus/high reviewer, read-only) over the account, alerts and proxy surfaces. Its report goes to `docs/handoffs/S3-SECURITY-REVIEW.md`.
+- **Security review** ([report with fixes](S3-SECURITY-REVIEW.md)). 12 findings. None allows cross-owner access.
+  - Python/SQL fixes: 4c769bc (creation and write limits; `Fly-Client-IP` honoured only on Fly), 8b62f70 (payer link after validation, deduplicated and bounded), 44c151a (status single-flight), 7c48f03 (`sql/work/019` makes the alert audit append-only), b898396 (metadata conflicts and spoofed withdrawals answer 409), 207cb36 (demo deletion clears alerts; zone-less cursors answer 422).
+  - Proxy fixes: a9ddcac (decoded-path classification, cross-site refusal, same-origin-only cookie learning; [notes](../desktop/S6-SECURITY-FIXES.md)).
+  - Main loop reviewed 8b62f70 line by line.
+  - Unit 6694 passed, integration 96, proxy 46.
+- **M4 note.** The SEC 8-K current feed is genuinely quiet this afternoon: about 9 entries 13:00–14:50 ET, none from the universe. Discovery and the 60 s feed fetches are verified fresh (`fetched_at` each minute).
