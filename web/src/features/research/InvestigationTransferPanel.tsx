@@ -15,7 +15,8 @@ import {
   backupRecordMaps, createInvestigationBackup, downloadInvestigationBackup, parseInvestigationBackup, sameInvestigationJson, INVESTIGATION_BACKUP_LIMIT,
   type InvestigationBackup, type InvestigationBackupRecord, type InvestigationRestorePreview, type InvestigationRestoreResult,
 } from "./investigationTransfer";
-import { fetchInvestigationEnvelope, listAllRecords, workErrorText } from "../../api/work";
+import { workErrorText } from "../../api/work";
+import { accountRestoreNotice, listAccountInvestigationIds, readAccountEnvelope } from "./accountRestore";
 import { accountReady, useOwnerStore } from "../account/ownerStore";
 import "./investigation-transfer.css";
 
@@ -228,16 +229,17 @@ function RestorePanel() {
     setBackup(null); setBundle(null); setUploadedAssets([]); setSelected([]); setPreview(null); setPlan(null); setResult(null); setNotice(null);
     setReceiptSelection(false); setFileName(""); setBusy("account");
     try {
-      const metas = await listAllRecords({ kind: "investigation_version" });
-      const ids = [...new Set(metas.map((meta) => meta.lineage_id).filter((id): id is string => Boolean(id)))];
+      // Every investigation: the listing cursor is followed to the end (with a
+      // safety cap) and the envelope is requested in server-sized batches.
+      const listing = await listAccountInvestigationIds();
       if (sequence !== readSequence.current) return;
-      if (!ids.length) { setNotice("Your research account has no saved investigation updates yet."); return; }
-      if (ids.length > 50) throw new Error("Your account holds more than 50 investigations. Restore from a backup file, or contact support for a larger restore.");
-      const text = await fetchInvestigationEnvelope(ids);
+      if (!listing.ids.length) { setNotice("Your research account has no saved investigation updates yet."); return; }
+      const account = await readAccountEnvelope(listing.ids);
       if (sequence !== readSequence.current) return;
-      if (new TextEncoder().encode(text).byteLength > INVESTIGATION_BACKUP_LIMIT) throw new Error("The account copy exceeds the 25 MB recovery limit. Existing research remains unchanged.");
-      const parsed = parseInvestigationBackup(text);
+      if (new TextEncoder().encode(account.text).byteLength > INVESTIGATION_BACKUP_LIMIT) throw new Error("The account copy exceeds the 25 MB recovery limit. Existing research remains unchanged.");
+      const parsed = parseInvestigationBackup(account.text);
       setBackup(parsed); setFileName("Research account copy"); setSelected([...new Set(parsed.records.map((item) => item.record.investigationId))]);
+      setNotice(accountRestoreNotice(listing, account));
     } catch (error) {
       if (sequence === readSequence.current) setNotice(error instanceof Error && !("status" in error) ? error.message : `The account copy could not be read. ${workErrorText(error, "Existing research remains unchanged.")}`);
     } finally { if (sequence === readSequence.current) setBusy(null); }
