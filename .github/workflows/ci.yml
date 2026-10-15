@@ -206,6 +206,14 @@ jobs:
         run: cargo test --locked -p fa-core --target wasm32-wasip1
       - name: Build fa-core for the browser target (wasm32-unknown-unknown)
         run: cargo build --locked -p fa-core --target wasm32-unknown-unknown
+      # Tier S ingest goldens only: tier M and the full-cache runs need the
+      # local EDGAR cache (docs/rust/S5.1-REPORT.md).
+      - name: Run the fa-ingest golden parity tests natively
+        run: cargo test --locked -p fa-ingest
+      - name: Run the fa-ingest golden parity tests on wasm32-wasip1 under wasmtime
+        run: cargo test --locked -p fa-ingest --target wasm32-wasip1
+      - name: Build fa-ingest for the browser target (wasm32-unknown-unknown)
+        run: cargo build --locked -p fa-ingest --target wasm32-unknown-unknown
       - name: Run the fa-gateway tests
         run: cargo test --locked -p fa-gateway
       - name: Build the fa-gateway release binary the deploy uses
