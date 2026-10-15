@@ -51,6 +51,22 @@ Status: **planned**, S4.1 and S4.5 in progress. [Diagnosis of the six no-fact co
     - One CVS H1 2018 row carries the full-year revenue (outside the window).
     - TKO FY2022 net income scope.
 - S4.5 provider options research: `sonnet`/`medium` scout launched → `docs/coverage/PROVIDER-OPTIONS-2026-10-15.md`.
+- **S4.6 implemented (Session 2B, 2026-10-15)** (8145205, 00032d0, e36cf20, b14dc6a, 084005a): [report](../coverage/S4.6-REPORT.md).
+  - The per-company rules moved into `fa/coverage.py`. Rerunning the matrix over all 501 companies differs only in the source-state lines.
+  - `GET /api/companies/{ticker}/coverage`:
+    - read-only: SELECTs in a read-only transaction, cached SEC filing lists only, no SEC fetch;
+    - an uncached calendar gives unassessed cells with a reason;
+    - unknown ticker 404;
+    - counts equal the matrix for 20/20 issuers;
+    - first request p95 341 ms; cached p95 4.7 ms, keyed by corpus version.
+  - DES and the classic view show counts by class, top gaps with reasons, withheld periods and as-of dates. CF marks each filing indexed or not, with the reason.
+  - Tests: 36 pytest, 19 vitest (2,670 total), Playwright 212/212, axe zero serious or critical in both themes.
+  - The full-suite failure seen during the build came from S5.P's uncommitted work; the integrated check reruns it.
+  - Open:
+    - On Fly, companies without a cached SEC filing list show calendar cells as unassessed.
+    - The demo shows "not available"; the filled UI is covered by vitest and a corpus-only spec that is not in CI.
+    - CF's filing feed is empty for AAPL on the local corpus (not investigated).
+    - The script's source-state line drops one character (pre-existing).
 
 ## Phase 5: Rust parsing, filing diff and search
 
@@ -94,6 +110,21 @@ Status: **planned**, S5.0 in progress. [Ingest inventory](../rust/INGEST-INVENTO
     - Filter equality was checked by counts, not id sets.
     - The full-corpus index is not built (disk).
     - Nothing in `fa/` calls the index (shadow only).
+- **S5.10 verified up to gate G6 (Session 2B, 2026-10-15)** (6ae3bd5, c6962a2, bacdb7e, 5fa8e93, 0a34440; main-loop review of the shadow dispatch): [report](../rust/S5.10-REPORT.md).
+  - `fa_ingest_native` exposes all seven ported stages with one call per blob, document or body.
+  - `fa/ingest_backend.py` reads `FA_INGEST=python|rust|shadow` and `FA_INGEST_STAGES` on each call.
+  - In shadow mode only Python's result is returned and written. Rust failures, including `PanicException`, fall back to Python. The JSON tap only observes. Fiscal-label mismatches are tagged with the accepted 3.12-vs-3.14 class.
+  - Results:
+    - tier M through the binding under Python 3.12.10: 0 of 2,001 stage calls differ;
+    - suite 6,269 passed in the default mode and 6,288 with `FA_INGEST=shadow FA_DIFF=shadow`, with 0 mismatches;
+    - CI `python-shadow` now builds `fa_ingest_native` (not yet run on GitHub).
+  - Speed through the binding: 9.4× overall. Facts flatten (0.5×) and section split (0.6×) are conversion-bound, which matters only when they switch to `rust`.
+  - Shadow cost: about +20% ingest-stage CPU and +124 MB peak memory (watcher VM has 1 GB).
+  - **G6 blocker:** the root Dockerfile builds neither native module (next main-loop step).
+  - Open:
+    - The watcher's `discover_filings` is not routed through the dispatch.
+    - `FA_DIFF` mismatch logs carry only the event name.
+    - The cl100k licence is unresolved.
 
 ## Handoff (2026-10-15, at the user's request)
 
