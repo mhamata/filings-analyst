@@ -4,6 +4,7 @@
 //! mutates an index, keeps that index of positions.
 
 use std::borrow::Cow;
+use std::collections::HashMap;
 
 use crate::earnings::compatible_earnings_dicts;
 use crate::error::{PyError, PyResult};
@@ -102,6 +103,37 @@ fn joined(items: &[&str]) -> String {
     }
 }
 
+/// `_reconciliation_amounts(quarters, unit, total, window, year, annual)`:
+/// both amounts of a fiscal year that does not reconcile, and both windows
+/// when the dates differ. `quarters` names the four quarters.
+fn reconciliation_amounts(
+    quarters: &str,
+    unit: &str,
+    total: f64,
+    window: (&str, &str),
+    year: &str,
+    annual: &PyDict,
+) -> PyResult<String> {
+    let amount = to_float(dict_index(annual, "value")?)?;
+    Ok(if same_window(annual, window) {
+        format!(
+            "{quarters} sum to {} {unit}, but the filed {year} amount is {} {unit}",
+            format_thousands(total),
+            format_thousands(amount)
+        )
+    } else {
+        format!(
+            "{quarters} sum to {} {unit} over {} to {}, but the filed {year} amount is {} {unit} over {} to {}",
+            format_thousands(total),
+            window.0,
+            window.1,
+            format_thousands(amount),
+            date_text(get(annual, "start")),
+            date_text(get(annual, "end"))
+        )
+    })
+}
+
 /// `reconciliation_note(...)`: the line, the period, both amounts and the
 /// filings the quarters and the year come from.
 #[allow(clippy::too_many_arguments)]
@@ -115,24 +147,7 @@ pub fn reconciliation_note(
     annual: &PyDict,
     quarter_sources: &[String],
 ) -> PyResult<String> {
-    let amount = to_float(dict_index(annual, "value")?)?;
-    let amounts = if same_window(annual, window) {
-        format!(
-            "the four quarters sum to {} {unit}, but the filed {year} amount is {} {unit}",
-            format_thousands(total),
-            format_thousands(amount)
-        )
-    } else {
-        format!(
-            "the four quarters sum to {} {unit} over {} to {}, but the filed {year} amount is {} {unit} over {} to {}",
-            format_thousands(total),
-            window.0,
-            window.1,
-            format_thousands(amount),
-            date_text(get(annual, "start")),
-            date_text(get(annual, "end"))
-        )
-    };
+    let amounts = reconciliation_amounts("the four quarters", unit, total, window, year, annual)?;
     let mut distinct: Vec<&str> = Vec::new();
     for source in quarter_sources {
         if !distinct.contains(&source.as_str()) {
@@ -147,12 +162,26 @@ pub fn reconciliation_note(
     ))
 }
 
+/// `unreconciled_quarter_note(...)`: why a later TTM is withheld; `amounts`
+/// is the unreconciled year's `_reconciliation_amounts` text, recorded when
+/// that year's own window was checked.
+fn unreconciled_quarter_note(line_label: &str, label: &str, quarter: &str, amounts: &str) -> String {
+    format!(
+        "{line_label}, trailing four quarters, for {label} is withheld because it includes {quarter}, a quarter \
+         that does not reconcile to its filed year: {amounts}. The trailing figure and every calculation that uses \
+         it are not shown."
+    )
+}
+
 /// `ttm_facts(grid)`: trailing-four-quarter sums, summed newest first (the
 /// existing native order) with the chronological formula and inputs, plus
 /// free cash flow and capital returned over the same windows. Returns the
 /// `(key, label)` index of these facts.
 pub fn ttm_facts(grid: &Grid, facts: &mut Vec<DerivedFact>) -> PyResult<FactIndex> {
     let mut index = FactIndex::new();
+    // `grid.unreconciled_years`: (line, label of the quarter closing the
+    // fiscal year) -> that year's amounts text, recorded in label order.
+    let mut unreconciled: HashMap<(&str, String), String> = HashMap::new();
     for label in &grid.quarters {
         let Some(latest_first) = trailing_labels(grid, label, 4) else { continue };
         let labels: Vec<&str> = latest_first.iter().rev().map(String::as_str).collect();
@@ -188,6 +217,20 @@ pub fn ttm_facts(grid: &Grid, facts: &mut Vec<DerivedFact>) -> PyResult<FactInde
                         annual.dict,
                         &sources,
                     )?;
+                    grid.reconciliation_notes.borrow_mut().push(note);
+                    let quarters = format!("the four quarters ending with {label}");
+                    let amounts = reconciliation_amounts(&quarters, item.unit, total, (start, end), &year, annual.dict)?;
+                    unreconciled.insert((line, label.clone()), amounts);
+                }
+            }
+            // `unreconciled_quarter(grid, line, labels)`: a later window that
+            // includes that year's last quarter is withheld the same way.
+            if valid {
+                let earlier = &labels[..labels.len() - 1];
+                if let Some(quarter) = earlier.iter().find(|each| unreconciled.contains_key(&(line, each.to_string()))) {
+                    valid = false;
+                    let amounts = &unreconciled[&(line, quarter.to_string())];
+                    let note = unreconciled_quarter_note(item.label, label, quarter, amounts);
                     grid.reconciliation_notes.borrow_mut().push(note);
                 }
             }

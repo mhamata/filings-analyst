@@ -50,6 +50,9 @@ class FinancialValueBuilder:
         self.units = {line.key: line.unit for table in data.statements for line in table.lines}
         self.calculations = {(calculation.key, calculation.period_label): calculation for calculation in data.calculations}
         self.cache: dict[tuple[str, str, str], MetricPoint] = {}
+        # (line, quarter label) -> the year mismatch of the window ending at
+        # that quarter, computed once for every later window that includes it.
+        self.year_mismatches: dict[tuple[str, str], tuple | None] = {}
 
     def earnings_attribution(self, identifiers: list[str]) -> str | None:
         """Read every original leaf; caller annotations never establish scope."""
@@ -215,17 +218,15 @@ class FinancialValueBuilder:
         unreconciled = self._unreconciled_year(line, label, labels, points, start)
         if unreconciled is not None:
             return self.missing("USD", label, unreconciled)
+        included = self._unreconciled_quarter(line, label, labels)
+        if included is not None:
+            return self.missing("USD", label, included)
         return self.derive(f"{line}-sum", label, mode, "USD", f"Sum of four normalized {line.replace('_', ' ')} quarters", "sum", points, start=start)
 
-    def _unreconciled_year(self, line: str, label: str, labels: list[str], points: list[MetricPoint],
-                           start: str) -> str | None:
-        """Why four quarters closing a fiscal year are withheld, or None.
-
-        The rule and note are analytics.ttm_facts': at a fiscal year end the
-        sum must equal the line's filed annual amount over the same dates,
-        exactly, or the trailing figure and everything built on it is
-        unavailable (earnings attribution decision, 2026-09-08). The filed
-        quarters and year stay visible."""
+    def _year_mismatch(self, line: str, points: list[MetricPoint], start: str) -> tuple | None:
+        """(total, window, annual period, annual cell) when four complete
+        quarters closing a fiscal year do not equal the line's filed annual
+        amount over the same dates, exactly; None otherwise."""
         end = points[-1].period_end
         year = next((period for period in self.periods.values()
                      if period.kind == "annual" and period.end == end), None)
@@ -237,10 +238,58 @@ class FinancialValueBuilder:
                                     {point.evidence_id: point.value for point in points})
         if total is None or ((annual.start, annual.end) == (start, end) and total == annual.value):
             return None
+        return total, (start, end), year, annual
+
+    def _unreconciled_year(self, line: str, label: str, labels: list[str], points: list[MetricPoint],
+                           start: str) -> str | None:
+        """Why four quarters closing a fiscal year are withheld, or None.
+
+        The rule and note are analytics.ttm_facts': at a fiscal year end the
+        sum must equal the line's filed annual amount over the same dates,
+        exactly, or the trailing figure and everything built on it is
+        unavailable (earnings attribution decision, 2026-09-08). The filed
+        quarters and year stay visible."""
+        mismatch = self._year_mismatch(line, points, start)
+        if mismatch is None:
+            return None
+        total, window, year, annual = mismatch
         quarters = [self.cells.get((line, each)) for each in labels]
         return analytics.reconciliation_note(
-            statements.line_item(line).label, "USD", label, total, (start, end), year.label,
+            statements.line_item(line).label, "USD", label, total, window, year.label,
             annual.model_dump(), [analytics.source_text(cell.model_dump() if cell else {}) for cell in quarters])
+
+    def _unreconciled_quarter(self, line: str, label: str, labels: list[str]) -> str | None:
+        """Why a trailing window that includes an earlier quarter closing an
+        unreconciled fiscal year is withheld, or None.
+
+        The rule and note are analytics.ttm_facts' (S4.8): the year's own
+        window is evaluated with the steps flow takes for it, and the first
+        such quarter, oldest first, is named."""
+        for quarter in labels[:-1]:
+            mismatch = self._closing_year_mismatch(line, quarter)
+            if mismatch is not None:
+                total, year_window, year, annual = mismatch
+                return analytics.unreconciled_quarter_note(
+                    statements.line_item(line).label, "USD", label, quarter, total, year_window, year.label,
+                    annual.model_dump())
+        return None
+
+    def _closing_year_mismatch(self, line: str, quarter: str) -> tuple | None:
+        """_year_mismatch for the window ending at `quarter`, taken through
+        flow's own steps; None at once when no annual column ends there."""
+        key = (line, quarter)
+        if key not in self.year_mismatches:
+            self.year_mismatches[key] = None
+            end = self.periods[quarter].end
+            window = self.window(quarter) if any(period.kind == "annual" and period.end == end
+                                                 for period in self.periods.values()) else None
+            points = [self.field(line, period) for period in window] if window else []
+            if points and all(point.value is not None and point.unit == "USD" and point.period_start
+                              and point.period_end for point in points):
+                start = trailing_year_start([(point.period_start, point.period_end) for point in points])
+                if start is not None:
+                    self.year_mismatches[key] = self._year_mismatch(line, points, start)
+        return self.year_mismatches[key]
 
     def _income_quarter(self, label: str):
         """A derived subtotal requires an unambiguous actual quarterly spine."""

@@ -119,10 +119,52 @@ def test_other_lines_and_the_filed_amounts_are_unaffected():
     assert (revenue["cells"]["Q:2025-12-31"]["value"], revenue["cells"]["FY:2025-12-31"]["value"]) == (460.0, 460.0)
 
 
-def test_a_ttm_that_does_not_close_a_fiscal_year_is_not_compared():
-    # Only windows ending on a fiscal year end are checked against a filed
-    # year; the window ending Q1 2026 still includes the filed Q4 amount.
-    assert find(analytics.analyze(tables(filed_q4={"Revenues": 460})), "revenue_ttm", "Q1 2026")["value"] == 830.0
+LATER_NOTE = ("Revenue, trailing four quarters, for Q1 2026 is withheld because it includes Q4 2025, a quarter "
+              "that does not reconcile to its filed year: the four quarters ending with Q4 2025 sum to 790 USD, "
+              "but the filed FY2025 amount is 460 USD. The trailing figure and every calculation that uses it "
+              "are not shown.")
+
+
+def test_a_later_ttm_that_includes_an_unreconciled_fourth_quarter_is_withheld():
+    # Changed deliberately 2026-10-15 (S4.8, docs/coverage/S4.8-REPORT.md):
+    # S4.7 compared only windows that close a fiscal year, so the window
+    # ending Q1 2026 kept the filed Q4 2025 that does not reconcile (830).
+    # That quarter is now shown to be incompatible, and every later window
+    # that includes it is withheld with a note naming it.
+    result = analytics.analyze(tables(filed_q4={"Revenues": 460}))
+    assert (find(result, "revenue_ttm", "Q1 2026"), LATER_NOTE in result.notes) == (None, True)
+
+
+def test_the_later_note_follows_the_fiscal_year_note():
+    notes = analytics.analyze(tables(filed_q4={"Revenues": 460})).notes
+    assert notes.index(NOTE) < notes.index(LATER_NOTE)
+
+
+def test_every_calculation_built_on_the_later_withheld_ttm_is_withheld_with_it():
+    reconciled = analytics.analyze(tables())
+    built_on_it = dependents(reconciled, find(reconciled, "operating_cash_flow_ttm", "Q1 2026"))
+    assert ("free_cash_flow_ttm", "Q1 2026") in built_on_it
+    mismatched = analytics.analyze(tables(filed_q4={"NetCashProvidedByUsedInOperatingActivities": 90}))
+    shown = {(fact["key"], fact["period_label"]) for fact in mismatched.derived}
+    assert (("operating_cash_flow_ttm", "Q1 2026") in shown, shown & built_on_it) == (False, set())
+
+
+def test_a_reconciled_chain_keeps_its_later_ttm():
+    assert find(analytics.analyze(tables()), "revenue_ttm", "Q1 2026")["value"] == 500.0
+
+
+def test_a_later_ttm_of_another_line_is_unaffected():
+    result = analytics.analyze(tables(filed_q4={"Revenues": 460}))
+    assert find(result, "net_income_ttm", "Q1 2026")["value"] == 50.0
+
+
+def test_a_filed_fourth_quarter_without_a_filed_year_keeps_its_later_ttm():
+    # Nothing shows the quarter to be incompatible when the line has no
+    # filed year to reconcile it to.
+    built = tables(filed_q4={"Revenues": 460})
+    revenue = next(line for line in built["income"]["lines"] if line["key"] == "revenue")
+    del revenue["cells"]["FY:2025-12-31"]
+    assert find(analytics.analyze(built), "revenue_ttm", "Q1 2026")["value"] == 830.0
 
 
 def test_a_filed_year_over_other_dates_does_not_reconcile_even_with_an_equal_amount():
@@ -156,3 +198,19 @@ def test_the_metrics_path_keeps_a_reconciling_year(monkeypatch):
     builder = FinancialValueBuilder(_adapt_tables(monkeypatch, tables(), "TEST", CIK))
     assert builder.flow("revenue", "Q4 2025", "ttm").value == pytest.approx(460.0)
     assert builder.point("net_margin", "Q4 2025", "ttm").value == pytest.approx(46.0 / 460.0)
+
+
+def test_company_metrics_and_the_trailing_view_withhold_the_later_figure_too(monkeypatch):
+    from api.services.financial_values import FinancialValueBuilder
+    from tests.test_earnings_meaning_acceptance import _adapt_tables
+    builder = FinancialValueBuilder(_adapt_tables(monkeypatch, tables(filed_q4={"Revenues": 460}), "TEST", CIK))
+    revenue = builder.flow("revenue", "Q1 2026", "ttm")
+    assert (revenue.value, revenue.reason) == (None, LATER_NOTE)
+    assert builder.flow("net_income", "Q1 2026", "ttm").value == pytest.approx(50.0)
+
+
+def test_the_metrics_path_keeps_a_reconciled_later_window(monkeypatch):
+    from api.services.financial_values import FinancialValueBuilder
+    from tests.test_earnings_meaning_acceptance import _adapt_tables
+    builder = FinancialValueBuilder(_adapt_tables(monkeypatch, tables(), "TEST", CIK))
+    assert builder.flow("revenue", "Q1 2026", "ttm").value == pytest.approx(500.0)

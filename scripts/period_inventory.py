@@ -279,7 +279,9 @@ def withheld_reason(candidate, cells: dict, candidates_by_id: dict, grid) -> dic
     and units), the window ends before the label's period end, net income
     quarters with incompatible earnings attribution, a fiscal-year window
     whose quarters do not reconcile to the filed year
-    (``fiscal_year_ttm_does_not_reconcile``), a combination whose input TTM
+    (``fiscal_year_ttm_does_not_reconcile``), a later window that includes
+    such a year's last quarter (``ttm_includes_unreconciled_fourth_quarter``,
+    S4.8), a combination whose input TTM
     facts are withheld or differ in window, or (valid window) a later
     dependency or attribution gate."""
     from fa import analytics, earnings
@@ -317,6 +319,12 @@ def withheld_reason(candidate, cells: dict, candidates_by_id: dict, grid) -> dic
                 "quarter_sources": [analytics.source_text(cell) for cell in quarter_cells],
                 "fy_source": analytics.source_text(annual), "fy_concept": annual.get("concept"),
                 "quarter_concepts": sorted({str(cell.get("concept")) for cell in quarter_cells})}
+    quarter = analytics.unreconciled_quarter(grid, candidate.line, [entry["label"] for entry in entries])
+    if quarter is not None:
+        year = grid.unreconciled_years[(candidate.line, quarter)]
+        return {"why": "ttm_includes_unreconciled_fourth_quarter", "quarter": quarter, "fy_label": year["year"],
+                "ttm_value": candidate.value, "fy_quarters_value": year["total"],
+                "fy_value": float(year["annual"]["value"])}
     return {"why": "dropped_by_dependency_or_attribution_gate"}
 
 
@@ -420,6 +428,7 @@ def summarize(companies: list[dict]) -> dict:
     q4_differences = []
     withheld = Counter()
     unreconciled = []
+    later = []
     chain_broken = set()
     ttm_total = 0
     errors = []
@@ -463,6 +472,8 @@ def summarize(companies: list[dict]) -> dict:
             withheld[item["why"]] += 1
             if item["why"] == "fiscal_year_ttm_does_not_reconcile":
                 unreconciled.append({"ticker": company["ticker"], **item})
+            if item["why"] == "ttm_includes_unreconciled_fourth_quarter":
+                later.append({"ticker": company["ticker"], **item})
             if item["why"] == "no_trailing_chain:chain_broken":
                 chain_broken.add(company["ticker"])
     return {
@@ -481,6 +492,7 @@ def summarize(companies: list[dict]) -> dict:
                        for name, tickers in sorted(violations.items())},
         "ttm_withheld": dict(sorted(withheld.items())),
         "fiscal_year_ttm_unreconciled": unreconciled,
+        "later_ttm_with_unreconciled_quarter": later,
         "chain_broken_companies": sorted(chain_broken),
         "non_periodic_cells": {"cells": sum(non_periodic.values()), "by_form": dict(sorted(non_periodic.items())),
                                "companies": sorted(non_periodic_companies)},

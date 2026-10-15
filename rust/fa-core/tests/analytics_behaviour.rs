@@ -452,7 +452,10 @@ fn a_fiscal_year_ttm_that_does_not_reconcile_is_withheld_with_a_note() {
     cell_mut(&mut tables, "income", "revenue", "FY:2025-09-27").insert("value".into(), PyValue::Float(416_161_000_001.0));
     let after = analyze(&tables, 1, None, false).unwrap();
     assert!(find(&after, "revenue_ttm", "Q4 2025").is_none());
-    assert_eq!(before.derived.len() - after.derived.len(), 4); // the TTM and three dependents
+    // Changed deliberately 2026-10-15 (S4.8): the TTM and three dependents at
+    // Q4 2025, and now also the three later revenue TTMs that include Q4 2025
+    // (Q1 to Q3 2026), each with the same three dependents.
+    assert_eq!(before.derived.len() - after.derived.len(), 16);
     assert!(after.notes.contains(
         &"Revenue, trailing four quarters, for Q4 2025 is withheld: the four quarters sum to 416,161,000,000 USD, \
           but the filed FY2025 amount is 416,161,000,001 USD. The quarters come from 0000320193-26-000006 (10-Q), \
@@ -462,7 +465,7 @@ fn a_fiscal_year_ttm_that_does_not_reconcile_is_withheld_with_a_note() {
             .to_string()
     ));
     assert!(after.notes.contains(
-        &"4 dependent calculations are unavailable because a complete, consecutive trailing currency-flow window, \
+        &"16 dependent calculations are unavailable because a complete, consecutive trailing currency-flow window, \
           compatible earnings attribution or matching equity dates could not be established, or a fiscal-year \
           trailing sum does not reconcile to the filed year."
             .to_string()
@@ -471,4 +474,48 @@ fn a_fiscal_year_ttm_that_does_not_reconcile_is_withheld_with_a_note() {
     let ids: HashMap<(String, String), String> =
         before.derived.iter().map(|f| ((f.key.clone(), f.period_label.clone()), f.evidence_id.clone())).collect();
     assert!(after.derived.iter().all(|f| ids[&(f.key.clone(), f.period_label.clone())] == f.evidence_id));
+}
+
+/// The Apple fixture with its FY2025 revenue one dollar above the four
+/// quarters, so the Q4 2025 TTM does not reconcile.
+fn apple_tables_with_an_unreconciled_year() -> PyDict {
+    let mut tables = apple_tables();
+    cell_mut(&mut tables, "income", "revenue", "FY:2025-09-27").insert("value".into(), PyValue::Float(416_161_000_001.0));
+    tables
+}
+
+// tests/test_ttm_fiscal_year_reconciliation.py::test_a_later_ttm_that_includes_an_unreconciled_fourth_quarter_is_withheld
+// and ::test_the_later_note_follows_the_fiscal_year_note
+#[test]
+fn a_later_ttm_that_includes_an_unreconciled_fourth_quarter_is_withheld_with_a_note() {
+    let analysis = analyze(&apple_tables_with_an_unreconciled_year(), 1, None, false).unwrap();
+    for label in ["Q1 2026", "Q2 2026", "Q3 2026"] {
+        assert!(find(&analysis, "revenue_ttm", label).is_none(), "{label}");
+    }
+    let later = "Revenue, trailing four quarters, for Q1 2026 is withheld because it includes Q4 2025, a quarter that \
+                 does not reconcile to its filed year: the four quarters ending with Q4 2025 sum to 416,161,000,000 \
+                 USD, but the filed FY2025 amount is 416,161,000,001 USD. The trailing figure and every calculation \
+                 that uses it are not shown.";
+    let year = analysis.notes.iter().position(|note| note.starts_with("Revenue, trailing four quarters, for Q4 2025"));
+    let position = analysis.notes.iter().position(|note| note == later);
+    assert!(matches!((year, position), (Some(year), Some(position)) if year < position), "{:#?}", analysis.notes);
+}
+
+// tests/test_ttm_fiscal_year_reconciliation.py::test_a_reconciled_chain_keeps_its_later_ttm
+#[test]
+fn a_reconciled_chain_keeps_its_later_ttms() {
+    let analysis = analyze(&apple_tables(), 1, None, false).unwrap();
+    for label in ["Q1 2026", "Q2 2026", "Q3 2026"] {
+        assert!(find(&analysis, "revenue_ttm", label).is_some(), "{label}");
+    }
+}
+
+// tests/test_ttm_fiscal_year_reconciliation.py::test_a_later_ttm_of_another_line_is_unaffected
+#[test]
+fn a_later_ttm_of_another_line_is_unaffected() {
+    let before = analyze(&apple_tables(), 1, None, false).unwrap();
+    let after = analyze(&apple_tables_with_an_unreconciled_year(), 1, None, false).unwrap();
+    let value = |analysis, label| find(analysis, "net_income_ttm", label).map(|fact| fact.value);
+    assert_eq!(value(&after, "Q1 2026"), value(&before, "Q1 2026"));
+    assert!(value(&after, "Q1 2026").is_some());
 }

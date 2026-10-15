@@ -308,8 +308,13 @@ class _Grid:
         self.cells: dict[tuple[str, str], dict] = {}
         self.periods: dict[str, dict] = {}     # label -> period dict
         # One note per fiscal-year TTM withheld because its quarters do not
-        # reconcile to the filed year (ttm_facts); analyze reports them.
+        # reconcile to the filed year, and one per later TTM withheld because
+        # its window includes that year's last quarter (ttm_facts); analyze
+        # reports them.
         self.reconciliation_notes: list[str] = []
+        # (line, label of the quarter that closes the fiscal year) -> the
+        # unreconciled year's amounts, recorded by ttm_facts in label order.
+        self.unreconciled_years: dict[tuple[str, str], dict] = {}
         for statement in STATEMENTS:
             table = tables.get(statement)
             if not table:
@@ -444,21 +449,46 @@ def _joined(items: list[str]) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
+def _reconciliation_amounts(quarters: str, unit: str, total: float, window: tuple[str, str],
+                            year: str, annual: dict) -> str:
+    """Both amounts of a fiscal year that does not reconcile, and both
+    windows when the dates differ. `quarters` names the four quarters."""
+    amount = float(annual["value"])
+    if (annual.get("start"), annual.get("end")) == window:
+        return (f"{quarters} sum to {total:,.0f} {unit}, but the filed {year} amount is "
+                f"{amount:,.0f} {unit}")
+    return (f"{quarters} sum to {total:,.0f} {unit} over {window[0]} to {window[1]}, but the "
+            f"filed {year} amount is {amount:,.0f} {unit} over {_date_text(annual.get('start'))} to "
+            f"{_date_text(annual.get('end'))}")
+
+
 def reconciliation_note(line_label: str, unit: str, label: str, total: float, window: tuple[str, str],
                         year: str, annual: dict, quarter_sources: list[str]) -> str:
     """Why a fiscal-year TTM is withheld: the line, the period, both amounts,
     and the filings the quarters and the year come from."""
-    amount = float(annual["value"])
-    if (annual.get("start"), annual.get("end")) == window:
-        amounts = (f"the four quarters sum to {total:,.0f} {unit}, but the filed {year} amount is "
-                   f"{amount:,.0f} {unit}")
-    else:
-        amounts = (f"the four quarters sum to {total:,.0f} {unit} over {window[0]} to {window[1]}, but the "
-                   f"filed {year} amount is {amount:,.0f} {unit} over {_date_text(annual.get('start'))} to "
-                   f"{_date_text(annual.get('end'))}")
+    amounts = _reconciliation_amounts("the four quarters", unit, total, window, year, annual)
     return (f"{line_label}, trailing four quarters, for {label} is withheld: {amounts}. The quarters come "
             f"from {_joined(list(dict.fromkeys(quarter_sources)))}; the year comes from {source_text(annual)}. "
             f"The trailing figure and every calculation that uses it are not shown.")
+
+
+def unreconciled_quarter_note(line_label: str, unit: str, label: str, quarter: str, total: float,
+                              window: tuple[str, str], year: str, annual: dict) -> str:
+    """Why a later TTM is withheld: its window includes the quarter that
+    closes a fiscal year whose four quarters do not reconcile to the filed
+    year, so that quarter is not shown to be compatible with the year."""
+    amounts = _reconciliation_amounts(f"the four quarters ending with {quarter}", unit, total, window,
+                                      year, annual)
+    return (f"{line_label}, trailing four quarters, for {label} is withheld because it includes {quarter}, "
+            f"a quarter that does not reconcile to its filed year: {amounts}. The trailing figure and every "
+            f"calculation that uses it are not shown.")
+
+
+def unreconciled_quarter(grid: _Grid, line: str, labels: list[str]) -> str | None:
+    """The first of a window's earlier quarters (chronological `labels`, the
+    window's own quarter last) that closes a fiscal year whose trailing sum
+    ttm_facts found not to reconcile; None when there is none."""
+    return next((each for each in labels[:-1] if (line, each) in grid.unreconciled_years), None)
 
 
 def _matching_windows(*facts: DerivedFact) -> bool:
@@ -496,6 +526,19 @@ def ttm_facts(grid: _Grid) -> tuple[list[DerivedFact], dict[tuple[str, str], Der
                 grid.reconciliation_notes.append(reconciliation_note(
                     item.label, item.unit, label, total, window, *mismatch,
                     [source_text(cell) for cell in cells]))
+                grid.unreconciled_years[(line, label)] = {
+                    "total": total, "window": window, "year": mismatch[0], "annual": mismatch[1]}
+            # A later window that includes that year's last quarter uses a
+            # quarter shown to be incompatible with its filed year; it is
+            # withheld the same way. Labels run oldest first, so the year's
+            # own window has always been checked already.
+            quarter = unreconciled_quarter(grid, line, labels) if valid else None
+            if quarter is not None:
+                valid = False
+                year = grid.unreconciled_years[(line, quarter)]
+                grid.reconciliation_notes.append(unreconciled_quarter_note(
+                    item.label, item.unit, label, quarter, year["total"], year["window"],
+                    year["year"], year["annual"]))
             fact = _fact(grid, f"{line}_ttm", f"{item.label}, trailing four quarters", "amount",
                          total, item.unit,
                          f"{item.label} {labels[0]} + {labels[1]} + {labels[2]} + {labels[3]}",
