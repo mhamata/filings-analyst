@@ -1,0 +1,7 @@
+s7-w6-exports/answer-0b0f6a2e-5d1c-4c1e-9a7b-000000000001.md: pass claims=4 with_markers=4 coverage=100% markers=10 sources=37 errors=[]
+s7-w6-exports/answer-0b0f6a2e-5d1c-4c1e-9a7b-000000000001.csv: rows=37 columns=['label', 'value', 'unit', 'period', 'period_end', 'concept', 'issuer', 'form', 'accession', 'filed', 'evidence_id', 'captured_at'] rows_missing_citation_or_date=3 bom=True crlf=True
+s7-w6-exports/update-e51f2308-0d4a-4e85-a5d6-35e8807f344d.md: pass claims=8 with_markers=8 coverage=100% markers=14 sources=39 errors=[]
+s7-w6-exports/client-update-e51f2308-0d4a-4e85-a5d6-35e8807f344d.md: pass claims=8 with_markers=8 coverage=100% markers=14 sources=39 errors=[] client_hidden_sections_present=[]
+s7-w6-exports/update-e51f2308-0d4a-4e85-a5d6-35e8807f344d.html: pass claims=8 with_markers=8 coverage=100% markers=14 sources=39 errors=[]
+s7-w6-exports/update-e51f2308-0d4a-4e85-a5d6-35e8807f344d.csv: rows=37 columns=['label', 'value', 'unit', 'period', 'period_end', 'concept', 'issuer', 'form', 'accession', 'filed', 'evidence_id', 'captured_at'] rows_missing_citation_or_date=3 bom=True crlf=True
+SOME CHECKS FAILED
