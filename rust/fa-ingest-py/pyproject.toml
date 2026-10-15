@@ -1,0 +1,13 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "fa-ingest-native"
+version = "0.1.0"
+description = "Rust heading-diff engine for Filings Analyst (selected with FA_DIFF=rust|shadow)"
+requires-python = ">=3.12"
+
+[tool.maturin]
+module-name = "fa_ingest_native"
+features = ["pyo3/extension-module"]

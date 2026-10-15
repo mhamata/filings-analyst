@@ -1,0 +1,25 @@
+[package]
+name = "fa-ingest-py"
+version = "0.1.0"
+description = "Python binding (PyO3) for the fa-ingest heading-diff engine, selected with FA_DIFF=rust|shadow"
+edition = "2021"
+rust-version = "1.80"
+license = "UNLICENSED"
+publish = false
+
+# Its own workspace and lockfile: an optional local artifact (like fa-core-py,
+# it needs Python to link), kept out of rust/Cargo.lock while other fa-ingest
+# slices change that lockfile. Build with maturin (see pyproject.toml).
+[workspace]
+
+[lib]
+name = "fa_ingest_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+fa-ingest = { path = "../fa-ingest" }
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py312"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
