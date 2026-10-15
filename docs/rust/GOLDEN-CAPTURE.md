@@ -11,7 +11,7 @@ Written 2026-10-14 by worker S1.0. Spec: [PHASE1-SPEC.md](PHASE1-SPEC.md) ("Gold
 | Path | Role |
 |---|---|
 | `scripts/capture_calc_golden.py` | The only writer of `tests/golden/calc/*.json`. It also defines the codec, the function registry and the `$ref` resolver that the Python test reuses. |
-| `tests/golden/calc/<group>.json` | 52 group files (below). |
+| `tests/golden/calc/<group>.json` | 56 group files: the 52 below, plus `statements_dte`, `analytics_dte`, `statements_syf` and `analytics_syf` (added 2026-10-15, see the end of this file). |
 | `tests/test_calc_golden.py` | Replays every case offline and requires exact equality. A failure names the case and the first differing path, and gives the regenerate command. |
 | `fa/valuation.py`, `tests/test_valuation.py` | `ev_to_ebitda` was extracted from `api/services/company_metrics.py` (spec decision 3a). |
 
@@ -189,3 +189,8 @@ These are recorded exactly as Python behaves today (spec decision 1). They belon
 - `fiscal_year_bounds(0, y)` raises `IllegalMonthError`.
 
 **`fa/facts.py`, `derive_q4`:** a Decimal annual with float quarters raises `TypeError` (uncaught).
+
+## Changes after the first capture
+
+- **2026-10-15, Session 2 slice S4.1** ([report](../coverage/S4.1-REPORT.md)). The analysis axis falls back to the next statement when the income statement has no fiscal-period column, and a line the filer reports for periods past the statement's columns is no longer called "not tagged". The 52 original groups replay unchanged. Four groups were added on purpose to pin the new behaviour: DTE (a utility with no recognised revenue concept) and SYF (a bank).
+- **2026-10-15, XOM regenerated on purpose.** A `--corpus` recapture of `statements_xom` and `analytics_xom` changes only the notes. Twelve cash-flow lines that XOM files as six-month amounts (operating cash flow, capital expenditures, dividends and others) moved out of the false "Not tagged by the filer" list into a note saying they are filed for periods after the cash-flow statement's latest column. A `filed_after_columns` flag records them. No value, period or derived figure changed. Python, the PyO3 binding (`FA_CORE=rust`, 0 shadow mismatches) and native `fa-core` all pass the regenerated groups.
