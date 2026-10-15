@@ -121,13 +121,14 @@ def normalize_ticker(value: str) -> str:
 @dataclass(frozen=True)
 class Rule:
     rule_id: str
-    owner_id: str
+    owner_id: str | None  # None for a space rule (PHASE-9-SPEC D9.7)
     ticker: str
     cik: int
     kind: str
     params: Mapping[str, Any]
     effective_from: datetime
     status: str = "active"
+    space_id: str | None = None
 
 
 @dataclass(frozen=True)

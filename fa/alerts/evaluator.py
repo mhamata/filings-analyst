@@ -119,11 +119,11 @@ def cursors(connection) -> dict[str, Any]:
 
 def active_rules(connection, kinds: Sequence[str]) -> list[Rule]:
     rows = connection.execute(
-        """select rule_id::text, owner_id::text, ticker, cik, kind, params, effective_from, status
+        """select rule_id::text, owner_id::text, ticker, cik, kind, params, effective_from, status, space_id::text
            from alert_rules where status = 'active' and kind = any(%s)
            order by created_at, rule_id""", (list(kinds),)).fetchall()
     return [Rule(rule_id=r[0], owner_id=r[1], ticker=r[2], cik=int(r[3]), kind=r[4], params=r[5] or {},
-                 effective_from=r[6], status=r[7]) for r in rows]
+                 effective_from=r[6], status=r[7], space_id=r[8]) for r in rows]
 
 
 def active_ciks(connection) -> list[int]:
@@ -131,15 +131,23 @@ def active_ciks(connection) -> list[int]:
         "select distinct cik from alert_rules where status = 'active' order by cik").fetchall()]
 
 
+# The single insert point. A personal rule writes one row for its owner. A
+# space rule (PHASE-9-SPEC D9.5) fans out in this same statement to one row
+# per member whose membership is active at insert time, so a revoked member
+# never receives a new event. Uniqueness is per (rule, owner, dedupe key).
 _INSERT_EVENT = """
 insert into alert_events
-    (owner_id, rule_id, dedupe_key, kind, ticker, accession, form, items, accepted_at,
+    (owner_id, rule_id, space_id, member_id, dedupe_key, kind, ticker, accession, form, items, accepted_at,
      discovered_at, title, body, explanation, source_url, run_id)
-select r.owner_id, r.rule_id, %(dedupe_key)s, r.kind, r.ticker, %(accession)s, %(form)s, %(items)s,
-       %(accepted_at)s, %(discovered_at)s, %(title)s, %(body)s, %(explanation)s, %(source_url)s, %(run_id)s
+select coalesce(m.owner_id, r.owner_id), r.rule_id, r.space_id, m.member_id, %(dedupe_key)s, r.kind, r.ticker,
+       %(accession)s, %(form)s, %(items)s, %(accepted_at)s, %(discovered_at)s, %(title)s, %(body)s,
+       %(explanation)s, %(source_url)s, %(run_id)s
 from alert_rules r
+left join space_members m
+  on r.space_id is not null and m.space_id = r.space_id and m.status = 'active' and m.owner_id is not null
 where r.rule_id = %(rule_id)s and r.status = 'active'
-on conflict (rule_id, dedupe_key) do nothing
+  and (r.space_id is null or m.member_id is not null)
+on conflict (rule_id, owner_id, dedupe_key) do nothing
 returning event_id
 """
 
@@ -154,7 +162,7 @@ def insert_events(connection, drafts: Iterable[EventDraft], run_id: int | None) 
                 "form": draft.form, "items": list(draft.items), "accepted_at": draft.accepted_at,
                 "discovered_at": draft.discovered_at, "title": draft.title, "body": draft.body,
                 "explanation": Jsonb(draft.explanation), "source_url": draft.source_url, "run_id": run_id})
-            created += 1 if cursor.fetchone() else 0
+            created += len(cursor.fetchall())
     return created
 
 
@@ -352,7 +360,9 @@ def _start_run(work, mode: str) -> int:
 
 def _finish_run(work, result: RunResult, evaluation_ms: int) -> None:
     owner_rules = {owner: count for owner, count in work.execute(
-        "select owner_id::text, count(*) from alert_rules where status = 'active' group by owner_id").fetchall()}
+        # A space rule's share is attributed to its space ("space:<id>"), not to one member.
+        """select coalesce(owner_id::text, 'space:' || space_id::text), count(*) from alert_rules
+           where status = 'active' group by 1""").fetchall()}
     result.cursor = cursors(work)
     work.execute(
         """update alert_runs set finished_at = now(), cursor = %s, filings_seen = %s, events_created = %s,
