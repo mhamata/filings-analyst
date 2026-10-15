@@ -84,8 +84,9 @@ describe("terminal shell", () => {
     type("aapl fa q adj");
     expect(screen.getByText("Red group → AAPL · FA Financial statements · Q ADJ")).toBeInTheDocument();
     const fa = screen.getByRole("region", { name: "FA Financial statements · AAPL" });
-    expect(within(fa).getByText("FA · AAPL")).toBeInTheDocument();
-    expect(within(fa).getByText("Requested: per Q · basis ADJ")).toBeInTheDocument();
+    // S3.2's FA window honours the options: quarterly, with the A4 notice.
+    expect(within(fa).getByRole("note")).toHaveTextContent("Adjusted basis not available.");
+    expect(within(within(fa).getByRole("group", { name: "Periods" })).getByRole("button", { name: "Quarterly" })).toHaveAttribute("aria-pressed", "true");
     expect(commandLine()).toHaveValue("");
   });
 
