@@ -218,3 +218,76 @@ def test_space_rules_created_by_one_owner_are_capped_at_the_personal_rule_cap(mo
     assert refused.value.status == 413
     rules.change_space_rule_status(str(ann), first, made["rule_id"], "withdraw")
     assert rules.create_space_rule(str(ann), second, ticker="NVDA", cik=1045810, kind="filing", params={})
+
+
+# ---------------------------------------------------------------- F4 --
+
+def _decide(browser, space_id: str, item: dict):
+    seq = call(browser, "GET", f"/api/work/spaces/{space_id}/events").json()["latest_seq"]
+    return call(browser, "POST", f"/api/work/spaces/{space_id}/items/{item['item_id']}/decisions",
+                {"decision": "approved", "expected_sha256": item["sha256"], "seen_seq": seq})
+
+
+def test_a_sharer_who_rejoins_under_a_new_name_cannot_approve_their_own_item(app):
+    admin, ann = owner_client(app), owner_client(app)
+    space_id = create_space(admin)
+    assert join(ann, invite(admin, space_id, "author"), "Ann").status_code == 201
+    item = share(ann, space_id, "v1", save(ann, investigation("v1"))).json()
+    assert call(ann, "POST", f"/api/work/spaces/{space_id}/leave").status_code == 200
+    assert join(ann, invite(admin, space_id, "reviewer"), "Bob").status_code == 201
+    decision = _decide(ann, space_id, item)
+    assert (decision.status_code, error_code(decision)) == (403, "self_review")
+
+
+def test_an_item_whose_sharer_deleted_their_account_can_still_be_reviewed(app):
+    admin, ann, rev = owner_client(app), owner_client(app), owner_client(app)
+    space_id = create_space(admin)
+    assert join(ann, invite(admin, space_id, "author"), "Ann").status_code == 201
+    assert join(rev, invite(admin, space_id, "reviewer"), "Rev").status_code == 201
+    item = share(ann, space_id, "v1", save(ann, investigation("v1"))).json()
+    assert call(ann, "DELETE", "/api/work/owner", {"confirm": work.DELETE_CONFIRMATION}).status_code == 200
+    assert _decide(rev, space_id, item).status_code == 201
+
+
+# ---------------------------------------------------------------- F8 --
+
+def test_the_sole_member_of_a_space_without_an_admin_can_delete_it(app):
+    admin, vic = owner_client(app), owner_client(app)
+    space_id = create_space(admin)
+    assert join(vic, invite(admin, space_id, "viewer"), "Vic").status_code == 201
+    assert call(admin, "DELETE", "/api/work/owner", {"confirm": work.DELETE_CONFIRMATION}).status_code == 200
+    deleted = call(vic, "DELETE", f"/api/work/spaces/{space_id}", {"confirm": DELETE_SPACE_CONFIRMATION})
+    assert deleted.status_code == 200, deleted.text
+    assert call(vic, "GET", f"/api/work/spaces/{space_id}").status_code == 404
+
+
+def test_without_an_admin_a_member_deletes_only_after_the_others_leave(app):
+    admin, vic, ann = owner_client(app), owner_client(app), owner_client(app)
+    space_id = create_space(admin)
+    assert join(vic, invite(admin, space_id, "viewer"), "Vic").status_code == 201
+    assert join(ann, invite(admin, space_id, "author"), "Ann").status_code == 201
+    assert call(admin, "DELETE", "/api/work/owner", {"confirm": work.DELETE_CONFIRMATION}).status_code == 200
+    refused = call(vic, "DELETE", f"/api/work/spaces/{space_id}", {"confirm": DELETE_SPACE_CONFIRMATION})
+    assert (refused.status_code, error_code(refused)) == (403, "role_forbidden")
+    assert call(ann, "POST", f"/api/work/spaces/{space_id}/leave").status_code == 200
+    assert call(vic, "DELETE", f"/api/work/spaces/{space_id}", {"confirm": DELETE_SPACE_CONFIRMATION}).status_code == 200
+
+
+def test_a_non_admin_cannot_delete_a_space_that_has_an_admin(app):
+    admin, vic = owner_client(app), owner_client(app)
+    space_id = create_space(admin)
+    assert join(vic, invite(admin, space_id, "viewer"), "Vic").status_code == 201
+    refused = call(vic, "DELETE", f"/api/work/spaces/{space_id}", {"confirm": DELETE_SPACE_CONFIRMATION})
+    assert (refused.status_code, error_code(refused)) == (403, "role_forbidden")
+
+
+# ---------------------------------------------------------------- I2 --
+
+def test_sharing_the_bytes_of_a_retracted_item_again_says_it_was_retracted(app):
+    admin = owner_client(app)
+    space_id = create_space(admin)
+    sha = save(admin, investigation("v1"))
+    item = share(admin, space_id, "v1", sha).json()
+    assert call(admin, "POST", f"/api/work/spaces/{space_id}/items/{item['item_id']}/retract").status_code == 200
+    again = share(admin, space_id, "v1", sha)
+    assert (again.status_code, error_code(again)) == (409, "item_retracted")

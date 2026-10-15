@@ -567,9 +567,17 @@ class Spaces:
             return self._space_view(tx, space, me)
 
     def delete(self, owner_id: uuid.UUID, space_id: str) -> int:
-        """Purges the space and everything in it (items, trail, invites, space rules and their events)."""
+        """Purges the space and everything in it (items, trail, invites, space rules and their events).
+
+        An admin deletes. In a space with no active admin (the last admin deleted their account,
+        D9.6), its sole remaining active member may delete it, so nobody is left holding a
+        membership they cannot end (S9 F8)."""
         with self.transaction() as tx:
-            space, _ = gate(tx, owner_id, space_id, "manage", lock=True)
+            space, me = gate(tx, owner_id, space_id, "read", lock=True)
+            if me.role not in CAPABILITIES["manage"]:
+                active = [m for m in tx.members(space.space_id) if m.status == "active"]
+                if any(m.role == "admin" for m in active) or [m.member_id for m in active] != [me.member_id]:
+                    raise RoleForbidden()
             count, _ = tx.item_usage(space.space_id)
             tx.delete_space(space.space_id)
             return count
@@ -747,6 +755,10 @@ class Spaces:
                                     code="version_mismatch", sha256=meta.sha256.hex())
             existing = tx.item_by_sha(space.space_id, meta.sha256)
             if existing is not None:
+                if _reviews(tx.events(space.space_id, item_id=existing.item_id)).get(
+                        existing.item_id, _Review()).status == "retracted":  # S9 I2
+                    raise SpaceConflict("This exact version was shared here and retracted. Save a new version to "
+                                        "share it again.", code="item_retracted")
                 return self._view(tx, space.space_id, existing), False
             supersedes = None
             if supersedes_item_id:
@@ -861,7 +873,11 @@ class Spaces:
         expected = (expected_sha256 or "").lower()
 
         def act(tx, space, me, item, review):
-            if item.shared_by == me.member_id:
+            # S9 F4: the sharer's other membership periods (same research account, any name) count as
+            # the sharer. A deleted sharer's owner id is null and never matches.
+            sharer = tx.member(item.shared_by)
+            if item.shared_by == me.member_id or (sharer is not None and sharer.owner_id is not None
+                                                  and sharer.owner_id == me.owner_id):
                 raise RoleForbidden("You cannot review an item you shared.", code="self_review")
             if review.status == "retracted":
                 raise SpaceConflict("This item is retracted.", code="item_retracted")

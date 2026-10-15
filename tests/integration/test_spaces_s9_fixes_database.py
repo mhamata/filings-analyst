@@ -96,3 +96,27 @@ def test_space_rules_created_by_one_owner_are_capped_at_the_personal_rule_cap(db
         db.alerts.create_space_rule(str(ann), second, ticker="NVDA", cik=1045810, kind="filing", params={})
     db.alerts.change_space_rule_status(str(ann), first, made["rule_id"], "withdraw")
     assert db.alerts.create_space_rule(str(ann), second, ticker="NVDA", cik=1045810, kind="filing", params={})
+
+
+# ----------------------------------------------------------- F4, F8 --
+
+def test_a_sharer_who_rejoins_under_a_new_name_cannot_approve_their_own_item(db):
+    spaces = db.work.spaces
+    admin, ann = new_owner(db), new_owner(db)
+    space_id = spaces.create(admin, "Desk", "Ada")["space_id"]
+    spaces.join(ann, spaces.create_invite(admin, space_id, "author")["code"], "Ann")
+    item = share(db, ann, space_id, "v1")
+    spaces.leave(ann, space_id)
+    spaces.join(ann, spaces.create_invite(admin, space_id, "reviewer")["code"], "Bob")
+    seq = spaces.events(ann, space_id)["latest_seq"]
+    assert code_of(lambda: spaces.decide(ann, space_id, item["item_id"], "approved", item["sha256"], seq)) == "self_review"
+
+
+def test_the_sole_member_of_a_space_without_an_admin_can_delete_it(db):
+    spaces = db.work.spaces
+    admin, vic = new_owner(db), new_owner(db)
+    space_id = spaces.create(admin, "Desk", "Ada")["space_id"]
+    spaces.join(vic, spaces.create_invite(admin, space_id, "viewer")["code"], "Vic")
+    db.work.delete_owner(admin)
+    assert spaces.delete(vic, space_id) == 0
+    assert code_of(lambda: spaces.get(vic, space_id)) == "space_not_found"
