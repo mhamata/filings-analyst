@@ -32,7 +32,24 @@ Status: **planned**, S4.1 and S4.5 in progress. [Diagnosis of the six no-fact co
 - **S4.3+S4.4 verified (C1, C2, C3, C4 produced)** ([report](../coverage/S4.3-REPORT.md), [universe](../coverage/UNIVERSE-2026-10-15.md), [matrix](../coverage/COVERAGE-MATRIX-2026-10-15.md), [period/TTM inventory](../coverage/PERIOD-TTM-INVENTORY-2026-10-15.md)): 45,591 cells — 37,174 supported, 5,689 unavailable, 1,218 conflicting, 536 unsupported, 501 unassessed, 473 stale. Largest gaps: 1,857 primary documents never indexed (rate limits) and 2,832 missing earnings-release cells; retry is gate **G4** (paid embeddings ~$3 estimate, production writes). `explain_identities` added (no output change; goldens unchanged). TTM: 25,004 checked, none break consecutiveness/completeness/span. **Two correctness defects found:** 12 proven fiscal names in 9 companies are wrong (STX FY2025 shown as FY2027; CRWD, NTAP, VEEV off by one year), and 20 fiscal-Q4 TTM figures in 16 companies disagree with the filed year (NI revenue +$4.64B, DD net income −$867M; recast and original quarters mixed).
 - **S4.7 verified** (1499789, bd88db7, aafad47, ffb4dc6; main-loop review of both rules): [report](../coverage/S4.7-REPORT.md). Wrong proven fiscal names 12 → 0 (rule `out_of_sequence`: 30 names in 19 companies withheld, none renamed; Q11). Fiscal-Q4 TTMs that do not reconcile to the filed year 20 → 0 (withheld with dependents and a note; annual never substituted). Only META's golden changed among the 20 (FY2025 dividends TTM and 5 dependents withheld); STX and NI groups added. Shadow 1,848,182 calls 0 mismatches; Rust 138 tests native + wasm; suite 6,073 passed. **New material defect found:** 154 companies (1,016 cells) show net income from DEF 14A proxy filings (PG&E FY2025 net income $2,593); 36 later TTMs include an unreconciled Q4 (NI, TSCO 2026 TTMs overstated ~$4.6B, ~$0.87B).
 - **S4.8 implemented** (9de36c0, d43f04f): [report](../coverage/S4.8-REPORT.md). Proxy-sourced statement cells 2,508 → 0 (PG&E FY2025 net income now 2,703,000,000 from the 10-K), Q&A rows 1,720 → 0, dashboard points 455 → 0; Amcor no longer shows Berry Global's years. Later TTMs containing an unreconciled Q4 withheld (22 in 10 companies); 8 of S4.7's 20 mismatches now reconcile. Shadow 1,932,385 calls 0 mismatches; suite 6,119 passed. **Regression to fix before push:** excluding all 8-Ks makes GPN Q4 2024 revenue 1,347M instead of 1,933M (recast year minus as-filed quarters); 169 cells in 12 companies revert from recasts. Open: BKNG annual net income concept; ProfitLoss-only filers lose parent ROE; acceptance forms narrower than selection forms.
-- S4.9 (admit 8-K restatements of the issuer's own periods; withhold derived Q4 when the year was restated after its quarters; republish matrix and inventory): `opus`/`high` builder running (Q12).
+- **S4.9 verified (Session 2B, 2026-10-15)** (72a0b9e, 21e284f, report e1ee54c; main-loop review of the admission rule and the derived-Q4 rule): [report](../coverage/S4.9-REPORT.md).
+  - Checks:
+    - fa-core 145 tests native and wasm32-wasip1, plus the wasm32-unknown-unknown build and clippy.
+    - Rust-mode goldens 175 passed; calc goldens 37 groups, 0 differ.
+    - Corpus shadow: 2,171,577 calls, 0 mismatches.
+    - Python suite: 6,207 passed in each FA_CORE mode. The one failure, `test_ingest_golden` group list, comes from S5.8's cache_read.json and is being fixed by the S5.6 builder.
+  - Outcomes:
+    - GPN Q4 2024 revenue is withheld with a note, never 1,347M.
+    - AMCR shows no Berry columns.
+    - KMB, COHR, D, GE and CVS recasts are admitted.
+    - 164 of the 173 reverted cells are back on the recast. The other 9 (AES, TKO, UBER) are not covered by any periodic report.
+  - Main-loop audit of admitted 8-Ks: 335 filings (201,791 rows) in 168 companies, 18 flagged, all the issuer's own. No other entity's statements are admitted.
+  - Matrix and inventory republished: TTM facts 24,960 → 24,603; conflicting cells 1,164 → 1,166.
+  - Open:
+    - The derived-Q4 rule withholds 583 cells in 143 companies and 357 TTMs, including GPN's probably-correct 1,933M (Q13; conservative reading kept).
+    - Latent admission gap: another entity with the same fiscal year end (no instance today). The proposed guard is Assets plus Liabilities.
+    - One CVS H1 2018 row carries the full-year revenue (outside the window).
+    - TKO FY2022 net income scope.
 - S4.5 provider options research: `sonnet`/`medium` scout launched → `docs/coverage/PROVIDER-OPTIONS-2026-10-15.md`.
 
 ## Phase 5: Rust parsing, filing diff and search
@@ -45,7 +62,22 @@ Status: **planned**, S5.0 in progress. [Ingest inventory](../rust/INGEST-INVENTO
 - **S5.4+S5.5 verified (R5 part)** (1bbfdc7, c0bb165, 8817601, 6c6fd2b, edab16c): [report](../rust/S5.4-REPORT.md). Section split and chunker byte-identical to Python: tier S 8/8 + edge 13/13 (native and wasm), tier M 381/381, all 776 cached bodies of the 20 issuers (128,654 chunks, 35.3M tokens) under Python 3.14.6 and 3.12.10; minimal cl100k BPE (tables equal to tiktoken 0.14.0; ranks vendored 456 KB gzip, sha256-checked), 415,295 BPE fuzz cases 0 differences. ~10× faster (0.031 s/MB vs 0.31). Open: ranks-file licence to confirm before shipping in a desktop or browser build; special-token text makes a filing un-ingestible (Python defect reproduced); one unreachable-looking fallback branch untested.
 - **S5.8 verified (R7)** (0f38da0, bae8b0b, 3249ecf): [report](../rust/S5.8-REPORT.md). Rust cache verifier equals `_read_cache` on all 29,652 real entries (29,641 accept, 11 adopt; Python 3.14 and 3.12), 124/124 seeded damaged copies, 79/80 committed cases (the 80th, a 2,100-deep sidecar, is reported unsupported on purpose); cache untouched (88,934 files' names, sizes, mtimes, permissions unchanged). New `rust/fa-cache` CLI builds the SQLite manifest (`fa-cache-manifest-v1`, 29,652 rows, 15.6 MB) in ~12.7 s. Open: the app still reads the cache via Python; manifest not kept current; production cache not audited.
 - S5.6+S5.7 (HTML to text gate on html5ever + inline-XBRL fiscal label): `opus`/`high` builder running.
-- S5.9 (tantivy shadow index over the 20 benchmark issuers' chunks; recall@10/MRR vs captured Postgres lists): `opus`/`high` builder running. Full-corpus index not built (disk). Disk: removed `rust/target-gateway` (710 MB build cache) to stay above the 3 GB floor.
+- **S5.9 verified (R8 met on the 20 issuers; Session 2B, 2026-10-15)** (7c83b2e, 0558b40, d3da004, 1ec5734): [report](../rust/S5.9-REPORT.md).
+  - Index: 59,118 chunks, 21.5 MB, built in 5.8 s.
+  - 312 queries (137 lexical, 175 from `eval/`):
+    - recall@10 0.990 strict, 1.000 tie-aware;
+    - MRR 0.984 strict, 1.000 tie-aware; every strict shortfall is a Postgres score tie;
+    - match counts equal on 312/312 AND queries and 183/183 OR top-ups, with 0 filter violations;
+    - scores equal `ts_rank_cd`.
+  - Analyzer: stored `tsv` exact on 59,098 of 59,118 chunks (99.966%).
+  - Latency p95: tantivy 1.42 ms; Postgres through the retriever 110 ms (not like for like).
+  - CI step `cargo test --locked -p fa-search` added.
+  - **Gate recorded by the main loop:** R8 is accepted on tie-aware recall@10 and MRR ≥ 0.99, 0 filter violations, match counts equal on ≥ 99% of queries, and exact tsvector on ≥ 99.9% of chunks.
+  - Open:
+    - Four rare parser cases (20 chunks).
+    - Filter equality was checked by counts, not id sets.
+    - The full-corpus index is not built (disk).
+    - Nothing in `fa/` calls the index (shadow only).
 
 ## Handoff (2026-10-15, at the user's request)
 

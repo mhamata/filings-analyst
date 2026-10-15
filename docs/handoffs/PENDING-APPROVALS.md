@@ -83,6 +83,22 @@ From the [ingest inventory](../rust/INGEST-INVENTORY.md) §8. Readings taken (sa
   - An 8-K row is admitted only when it restates a period the issuer's own periodic reports cover (slice S4.9).
   - A derived fourth quarter is withheld when the year was restated after its quarters were filed. Example: GPN's Q4 2024 would otherwise be the recast year minus as-filed quarters.
 - **Needed from you.** Confirm, or say if recast 8-K figures should be shown differently (for example side by side with the as-filed figures).
+- **Outcome (S4.9, Session 2B, [report](../coverage/S4.9-REPORT.md)).**
+  - 335 admitted 8-K filings (201,791 rows) in 168 companies were audited; 18 were flagged, and all are the issuer's own recasts.
+  - A latent gap remains. Another entity's statements tagged in the buyer's 8-K with the **same** fiscal year end would be admitted. There is no instance today. The proposed guard (exclude a filing whose Assets and Liabilities both disagree with the periodic values on a covered date) is not implemented.
+
+### Q13. A derived fourth quarter after a restated year — Session 2B, 2026-10-15
+
+- **Finding (S4.9, [report](../coverage/S4.9-REPORT.md)).**
+  - The rule withholds Q4 whenever the year was filed after any of its quarters and differs from its first-filed amount.
+  - That withholds 583 cells in 143 companies and removes 357 TTMs. 124 of those cells are restatements under 0.1% (rounding across filings), and 72 are under 1%.
+  - It also withholds when the quarters were recast too. GPN's Q1 2024 comes from the 8-K recast and its Q2 and Q3 from post-sale 10-Q comparatives, so the true 1,933M is withheld.
+- **Reading taken.** Withhold, with a note naming the restated year, its original amount and the quarters' filings. No such Q4 is shown or used in a calculation. GPN Q4 2024 never reads 1,347M.
+- **Options.**
+  - (a) Treat a quarter as sharing the year's restatement when the quarter itself was restated after the year's original filing. This would recover GPN's 1,933M.
+  - (b) Ignore restatements below a materiality threshold, for example 0.1%.
+  - Both change a calculation, so the chosen one is recorded in DECISIONS-v1.2 before it is built.
+- **Needed from you.** Keep withholding, or choose (a), (b) or both, and the threshold for (b).
 
 ## Gates (prepared work waiting for your yes)
 
