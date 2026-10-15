@@ -18,7 +18,7 @@ from api.metrics_schemas import (CompanyMetricRow, CompanyMetricsOut,
                                  ValuationInput, ValuationPerformanceOut)
 from api.services import charts, financials, market, metric_snapshots
 from api.services.peer_earnings import EARNINGS_PEER_KEYS, assess_peer_earnings
-from fa import analytics, earnings
+from fa import analytics, earnings, valuation
 
 # Definitions are product copy; their arithmetic is backed by filed cells.
 DEFINITIONS = [
@@ -304,7 +304,7 @@ def _valuation_figures(builder: _MetricBuilder, observation: MarketObservation) 
     figures = [
         ("pe", "P/E", "multiple", "Observed share price ÷ directly filed matching annual diluted EPS", [price, _filed_input("Filed annual diluted EPS", eps)], lambda v: v[0] / v[1]),
         ("ps", "Price / sales", "multiple", "Provider market capitalization ÷ TTM revenue", [cap, _filed_input("TTM revenue", revenue)], lambda v: v[0] / v[1]),
-        ("ev_ebitda", "EV / EBITDA", "multiple", "(Market capitalization + debt − cash and securities) ÷ TTM EBITDA", [cap, _filed_input("Period-end total debt", debt), _filed_input("Period-end cash and securities", cash), _filed_input("TTM EBITDA", ebitda)], lambda v: (v[0] + v[1] - v[2]) / v[3]),
+        ("ev_ebitda", "EV / EBITDA", "multiple", "(Market capitalization + debt − cash and securities) ÷ TTM EBITDA", [cap, _filed_input("Period-end total debt", debt), _filed_input("Period-end cash and securities", cash), _filed_input("TTM EBITDA", ebitda)], None),  # computed by valuation.ev_to_ebitda
         ("fcf_yield", "FCF yield", "percent", "TTM free cash flow ÷ market capitalization", [_filed_input("TTM free cash flow", fcf), cap], lambda v: v[0] / v[1]),
         ("earnings_yield", "Earnings yield", "percent", "Directly filed matching annual diluted EPS ÷ observed share price", [_filed_input("Filed annual diluted EPS", eps), price], lambda v: v[0] / v[1]),
         ("dividend_yield", "Cash dividend yield", "percent", "TTM cash dividends paid ÷ market capitalization; not a forward dividend yield", [_filed_input("TTM cash dividends paid", dividends), cap], lambda v: v[0] / v[1]),
@@ -315,30 +315,41 @@ def _valuation_figures(builder: _MetricBuilder, observation: MarketObservation) 
         identifiers.extend(ids)
         sources = builder.sources(ids)
         reason, value = None, None
-        if any(item.value is None for item in inputs):
-            reason = "A required timestamped market input or compatible filing value is unavailable. Missing EPS is never reconstructed from income or share counts."
+        if key == "ev_ebitda":
+            # The EV/EBITDA guard order and arithmetic live in fa.valuation as a
+            # pure function over plain values (shared with the Rust core and
+            # its golden cases). Inputs are [cap, debt, cash, EBITDA].
+            cap_input, debt_input, cash_input, ebitda_input = inputs
+            value, reason = valuation.ev_to_ebitda(
+                cap_input.value, debt_input.value, cash_input.value, ebitda_input.value,
+                price=observation.price, currency=observation.currency,
+                observed_on=observation.observed_at.date().isoformat() if observation.observed_at is not None else None,
+                debt_period_end=debt_input.period_end, cash_period_end=cash_input.period_end,
+                ebitda_period_end=ebitda_input.period_end,
+                sources_complete=sources is not None and bool(ids),
+                source_filed_dates=[source.filed_date for source in sources or []])
+        elif any(item.value is None for item in inputs):
+            reason = valuation.MISSING_INPUT
         elif observation.price is None or observation.price <= 0:
-            reason = "A valid regular-session price from the same quote observation is unavailable."
+            reason = valuation.INVALID_PRICE
         elif any(item.source_kind == "market" and item.value <= 0 for item in inputs):
-            reason = "A required market price or capitalization is zero or negative."
+            reason = valuation.NONPOSITIVE_MARKET_INPUT
         elif observation.currency != "USD":
-            reason = "Market currency must match the USD filing inputs; no currency conversion is estimated."
+            reason = valuation.CURRENCY_MISMATCH
         elif observation.observed_at is None:
-            reason = "The market quote has no valid provider observation time."
+            reason = valuation.MISSING_OBSERVATION_TIME
         elif sources is None or not ids:
-            reason = "The complete filing-source dependency chain is unavailable."
+            reason = valuation.INCOMPLETE_SOURCES
         elif any(item.period_end and item.period_end > observation.observed_at.date().isoformat() for item in inputs) or any(source.filed_date and source.filed_date > observation.observed_at.date().isoformat() for source in sources):
-            reason = "The market observation predates a required filing period or filing date."
+            reason = valuation.OBSERVATION_PREDATES_FILING
         elif inputs[-1].value <= 0 or (key == "earnings_yield" and inputs[0].value <= 0):
-            reason = "A required price, capitalization or earnings denominator is zero or negative."
-        elif key == "ev_ebitda" and (cash.period_end != debt.period_end or cash.period_end != ebitda.period_end):
-            reason = "The enterprise-value balance inputs and EBITDA period ends do not match."
+            reason = valuation.NONPOSITIVE_DENOMINATOR
         else:
             computed = calculate([item.value for item in inputs])
             if math.isfinite(computed):
                 value = computed
             else:
-                reason = "The formula did not produce a finite value."
+                reason = valuation.NOT_FINITE
         output.append(ValuationFigure(key=key, label=name, display=display, formula=formula, inputs=inputs, value=value, reason=reason))
     return output, builder.bundle(identifiers, f"{builder.data.ticker} · valuation filing inputs")
 
