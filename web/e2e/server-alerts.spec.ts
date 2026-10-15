@@ -12,7 +12,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-import { openTerminal, run, setTheme, windowFor } from "./terminal-helpers";
+import { openTerminal, run, setTheme, still, windowFor } from "./terminal-helpers";
 
 const CSRF = { "X-Requested-With": "filings-analyst" };
 const EVENT_ID = "e8e8e8e8-0000-4000-8000-000000000001";
@@ -155,6 +155,8 @@ for (const theme of ["dark", "light"] as const) {
     await expect(alrt.getByRole("region", { name: "Server watchlists" })).toBeVisible();
     const blocking: string[] = [];
     const scan = async (where: string) => {
+      // The opened window flashes its title bar; scan the settled colours.
+      await still(page);
       const results = await new AxeBuilder({ page }).analyze();
       for (const violation of results.violations) {
         const line = `${theme}/${where}: ${violation.impact} ${violation.id} × ${violation.nodes.length} (${violation.nodes.slice(0, 3).map((node) => node.target.join(" ")).join(" | ")})`;
