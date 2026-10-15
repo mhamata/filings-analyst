@@ -913,6 +913,305 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/work/spaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Spaces
+         * @description My active memberships, with the counts the account-deletion dialog needs (D9.6).
+         */
+        get: operations["list_spaces_api_work_spaces_get"];
+        put?: never;
+        /** Create Space */
+        post: operations["create_space_api_work_spaces_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/spaces/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Join Space
+         * @description Invalid, expired, used and revoked codes all answer ``404 invite_not_found``.
+         */
+        post: operations["join_space_api_work_spaces_join_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/spaces/{space_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Space */
+        get: operations["get_space_api_work_spaces__space_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Space */
+        delete: operations["delete_space_api_work_spaces__space_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/spaces/{space_id}/invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Invites */
+        get: operations["list_invites_api_work_spaces__space_id__invites_get"];
+        put?: never;
+        /** Create Invite */
+        post: operations["create_invite_api_work_spaces__space_id__invites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/spaces/{space_id}/invites/{invite_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Invite */
+        post: operations["revoke_invite_api_work_spaces__space_id__invites__invite_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/spaces/{space_id}/members/{member_id}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change Role */
+        post: operations["change_role_api_work_spaces__space_id__members__member_id__role_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/spaces/{space_id}/members/{member_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Member */
+        post: operations["revoke_member_api_work_spaces__space_id__members__member_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/spaces/{space_id}/leave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave Space */
+        post: operations["leave_space_api_work_spaces__space_id__leave_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/spaces/{space_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Items
+         * @description Metadata, review status and ``superseded_by``, newest first.
+         */
+        get: operations["list_items_api_work_spaces__space_id__items_get"];
+        put?: never;
+        /**
+         * Share Item
+         * @description Copies the exact saved version (including any private notes in it). The same bytes again answer 200.
+         */
+        post: operations["share_item_api_work_spaces__space_id__items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/spaces/{space_id}/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Item */
+        get: operations["read_item_api_work_spaces__space_id__items__item_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/spaces/{space_id}/items/{item_id}/retract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retract Item */
+        post: operations["retract_item_api_work_spaces__space_id__items__item_id__retract_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/spaces/{space_id}/items/{item_id}/review-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Request Review */
+        post: operations["request_review_api_work_spaces__space_id__items__item_id__review_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/spaces/{space_id}/items/{item_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Comment Item */
+        post: operations["comment_item_api_work_spaces__space_id__items__item_id__comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/spaces/{space_id}/items/{item_id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide Item
+         * @description ``409 stale_review`` (with ``latest_seq``) when another member wrote on the item after ``seen_seq``.
+         */
+        post: operations["decide_item_api_work_spaces__space_id__items__item_id__decisions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/spaces/{space_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Events
+         * @description The trail in seq order (oldest first); page with ``after_seq``.
+         */
+        get: operations["list_events_api_work_spaces__space_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/spaces/{space_id}/items/{item_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Item
+         * @description Phase 7 renderers with a provenance block. Only the member who shared the item may ask for
+         *     ``audience=private``; everyone else gets ``client``, and their ``include`` never adds the
+         *     author's judgment or private notes. ``X-Export-Audience`` says which audience was rendered.
+         */
+        get: operations["export_item_api_work_spaces__space_id__items__item_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alerts/inbox": {
         parameters: {
             query?: never;
@@ -1061,6 +1360,75 @@ export interface paths {
         put?: never;
         /** Withdraw Rule */
         post: operations["withdraw_rule_api_alerts_rules__rule_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/spaces/{space_id}/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Space Rules */
+        get: operations["list_space_rules_api_alerts_spaces__space_id__rules_get"];
+        put?: never;
+        /** Create Space Rule */
+        post: operations["create_space_rule_api_alerts_spaces__space_id__rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/spaces/{space_id}/rules/{rule_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause Space Rule */
+        post: operations["pause_space_rule_api_alerts_spaces__space_id__rules__rule_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/spaces/{space_id}/rules/{rule_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume Space Rule */
+        post: operations["resume_space_rule_api_alerts_spaces__space_id__rules__rule_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/spaces/{space_id}/rules/{rule_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw Space Rule */
+        post: operations["withdraw_space_rule_api_alerts_spaces__space_id__rules__rule_id__withdraw_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1240,6 +1608,16 @@ export interface components {
             explanation: {
                 [key: string]: unknown;
             };
+            /**
+             * Space Id
+             * @description Set when the event comes from a team space's rule
+             */
+            space_id?: string | null;
+            /**
+             * Space Name
+             * @description The team space's name, for labelling the alert
+             */
+            space_name?: string | null;
         };
         /**
          * AnswerRequest
@@ -1788,6 +2166,11 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** CommentIn */
+        CommentIn: {
+            /** Text */
+            text: string;
+        };
         /** CompanyAnnouncementSource */
         CompanyAnnouncementSource: {
             /** Ticker */
@@ -2212,6 +2595,23 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** DecisionIn */
+        DecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "changes_requested";
+            /** Expected Sha256 */
+            expected_sha256: string;
+            /**
+             * Seen Seq
+             * @description The latest trail seq the reviewer has read
+             */
+            seen_seq: number;
+            /** Text */
+            text?: string | null;
+        };
         /** DeleteOwnerIn */
         DeleteOwnerIn: {
             /** Confirm */
@@ -2221,6 +2621,16 @@ export interface components {
         DeleteOwnerOut: {
             /** Deleted Records */
             deleted_records: number;
+        };
+        /** DeleteSpaceIn */
+        DeleteSpaceIn: {
+            /** Confirm */
+            confirm: string;
+        };
+        /** DeleteSpaceOut */
+        DeleteSpaceOut: {
+            /** Deleted Items */
+            deleted_items: number;
         };
         /** DisclosedHolder */
         DisclosedHolder: {
@@ -3892,6 +4302,188 @@ export interface components {
             /** Data Note */
             data_note: string;
         };
+        /** InviteCreatedOut */
+        InviteCreatedOut: {
+            /** Invite Id */
+            invite_id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "viewer" | "author" | "reviewer" | "admin";
+            created_by?: components["schemas"]["MemberRef"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "used" | "revoked" | "expired";
+            /** Used At */
+            used_at?: string | null;
+            used_by?: components["schemas"]["MemberRef"] | null;
+            /** Revoked At */
+            revoked_at?: string | null;
+            /**
+             * Code
+             * @description Shown once; only its SHA-256 is stored. Hand it over yourself; never put it in a URL
+             */
+            code: string;
+        };
+        /** InviteIn */
+        InviteIn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "viewer" | "author" | "reviewer" | "admin";
+            /**
+             * Expires In Days
+             * @default 7
+             */
+            expires_in_days: number;
+        };
+        /** InviteListOut */
+        InviteListOut: {
+            /** Invites */
+            invites: components["schemas"]["InviteOut"][];
+        };
+        /** InviteOut */
+        InviteOut: {
+            /** Invite Id */
+            invite_id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "viewer" | "author" | "reviewer" | "admin";
+            created_by?: components["schemas"]["MemberRef"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "used" | "revoked" | "expired";
+            /** Used At */
+            used_at?: string | null;
+            used_by?: components["schemas"]["MemberRef"] | null;
+            /** Revoked At */
+            revoked_at?: string | null;
+        };
+        /** ItemListOut */
+        ItemListOut: {
+            /** Items */
+            items: components["schemas"]["ItemOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** ItemOut */
+        ItemOut: {
+            /** Item Id */
+            item_id: string;
+            /** Kind */
+            kind: string;
+            /** Subject */
+            subject?: string | null;
+            /** Lineage Id */
+            lineage_id?: string | null;
+            /** Source Record Id */
+            source_record_id: string;
+            /** Schema Version */
+            schema_version: number;
+            /** Client Created At */
+            client_created_at?: string | null;
+            /**
+             * Source Created At
+             * Format: date-time
+             */
+            source_created_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Sha256 */
+            sha256: string;
+            /** Chars */
+            chars: number;
+            shared_by?: components["schemas"]["MemberRef"] | null;
+            /** Supersedes Item Id */
+            supersedes_item_id?: string | null;
+            /** Superseded By */
+            superseded_by?: string | null;
+            /** Retracted */
+            retracted: boolean;
+            review: components["schemas"]["ReviewOut"];
+        };
+        /** ItemWithBodyOut */
+        ItemWithBodyOut: {
+            /** Item Id */
+            item_id: string;
+            /** Kind */
+            kind: string;
+            /** Subject */
+            subject?: string | null;
+            /** Lineage Id */
+            lineage_id?: string | null;
+            /** Source Record Id */
+            source_record_id: string;
+            /** Schema Version */
+            schema_version: number;
+            /** Client Created At */
+            client_created_at?: string | null;
+            /**
+             * Source Created At
+             * Format: date-time
+             */
+            source_created_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Sha256 */
+            sha256: string;
+            /** Chars */
+            chars: number;
+            shared_by?: components["schemas"]["MemberRef"] | null;
+            /** Supersedes Item Id */
+            supersedes_item_id?: string | null;
+            /** Superseded By */
+            superseded_by?: string | null;
+            /** Retracted */
+            retracted: boolean;
+            review: components["schemas"]["ReviewOut"];
+            /**
+             * Body
+             * @description The exact shared bytes; null once retracted
+             */
+            body: string | null;
+        };
+        /** JoinIn */
+        JoinIn: {
+            /** Code */
+            code: string;
+            /** Display Name */
+            display_name: string;
+        };
         /** KeyValidateIn */
         KeyValidateIn: {
             /** Key */
@@ -3950,6 +4542,69 @@ export interface components {
             value: number;
             /** Currency */
             currency: string;
+        };
+        /** MemberOut */
+        MemberOut: {
+            /** Member Id */
+            member_id: string;
+            /**
+             * Short Id
+             * @description First 6 hex characters of member_id; shown with every name
+             */
+            short_id: string;
+            /**
+             * Display Name
+             * @description Entered by the member, not verified; "Deleted member" after account deletion
+             */
+            display_name: string;
+            /** Deleted */
+            deleted: boolean;
+            /**
+             * Name Verified
+             * @description Always false until verified identity (gate G11)
+             * @default false
+             */
+            name_verified: boolean;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "viewer" | "author" | "reviewer" | "admin";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "revoked" | "left" | "removed";
+            /**
+             * Joined At
+             * Format: date-time
+             */
+            joined_at: string;
+            /** Ended At */
+            ended_at?: string | null;
+        };
+        /** MemberRef */
+        MemberRef: {
+            /** Member Id */
+            member_id: string;
+            /**
+             * Short Id
+             * @description First 6 hex characters of member_id; shown with every name
+             */
+            short_id: string;
+            /**
+             * Display Name
+             * @description Entered by the member, not verified; "Deleted member" after account deletion
+             */
+            display_name: string;
+            /** Deleted */
+            deleted: boolean;
+            /**
+             * Name Verified
+             * @description Always false until verified identity (gate G11)
+             * @default false
+             */
+            name_verified: boolean;
         };
         /** MetricChange */
         MetricChange: {
@@ -4764,6 +5419,47 @@ export interface components {
             capture: components["schemas"]["EconomicSourceCapture"];
             view: components["schemas"]["EconomicSourceView"];
         };
+        /** ReviewOut */
+        ReviewOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "not_submitted" | "in_review" | "approved" | "changes_requested" | "retracted";
+            decided_by?: components["schemas"]["MemberRef"] | null;
+            /** Decided At */
+            decided_at?: string | null;
+            /**
+             * Decision Sha256
+             * @description The exact SHA-256 the decision binds to
+             */
+            decision_sha256?: string | null;
+            requested_by?: components["schemas"]["MemberRef"] | null;
+            /** Requested At */
+            requested_at?: string | null;
+            /**
+             * Approved Version Is Older
+             * @description The approval belongs to an older item of this chain, not to this latest shared version
+             */
+            approved_version_is_older: boolean;
+            /** Approved Item Id */
+            approved_item_id?: string | null;
+        };
+        /** ReviewRequestIn */
+        ReviewRequestIn: {
+            /** Reviewer Member Id */
+            reviewer_member_id?: string | null;
+            /** Text */
+            text?: string | null;
+        };
+        /** RoleIn */
+        RoleIn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "viewer" | "author" | "reviewer" | "admin";
+        };
         /** RotateIn */
         RotateIn: {
             /**
@@ -4864,6 +5560,11 @@ export interface components {
             updated_at: string;
             /** Version */
             version: number;
+            /**
+             * Space Id
+             * @description Set for a team space's rule; null for a personal rule
+             */
+            space_id?: string | null;
         };
         /** RuntimeOut */
         RuntimeOut: {
@@ -4926,6 +5627,15 @@ export interface components {
             /** Indexed Passages */
             indexed_passages: number;
         };
+        /** ShareIn */
+        ShareIn: {
+            /** Record Id */
+            record_id: string;
+            /** Expected Sha256 */
+            expected_sha256: string;
+            /** Supersedes Item Id */
+            supersedes_item_id?: string | null;
+        };
         /** ShownIn */
         ShownIn: {
             /**
@@ -4933,6 +5643,158 @@ export interface components {
              * @enum {string}
              */
             channel: "web" | "os";
+        };
+        /** SpaceCreateIn */
+        SpaceCreateIn: {
+            /**
+             * Name
+             * @description 1-80 characters after trimming
+             */
+            name: string;
+            /**
+             * Display Name
+             * @description 1-60 characters after trimming; not verified
+             */
+            display_name: string;
+        };
+        /** SpaceEventListOut */
+        SpaceEventListOut: {
+            /** Events */
+            events: components["schemas"]["SpaceEventOut"][];
+            /** Next After Seq */
+            next_after_seq?: number | null;
+            /** Latest Seq */
+            latest_seq: number;
+        };
+        /** SpaceEventOut */
+        SpaceEventOut: {
+            /** Event Id */
+            event_id: string;
+            /** Seq */
+            seq: number;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "space_created" | "invite_created" | "invite_revoked" | "member_joined" | "role_changed" | "member_revoked" | "member_left" | "member_removed" | "item_shared" | "item_retracted" | "review_requested" | "comment" | "approved" | "changes_requested" | "rule_created" | "rule_paused" | "rule_resumed" | "rule_withdrawn";
+            actor?: components["schemas"]["MemberRef"] | null;
+            /** Item Id */
+            item_id?: string | null;
+            /** Item Sha256 */
+            item_sha256?: string | null;
+            target?: components["schemas"]["MemberRef"] | null;
+            /** Invite Id */
+            invite_id?: string | null;
+            /** Rule Id */
+            rule_id?: string | null;
+            /** Role */
+            role?: ("viewer" | "author" | "reviewer" | "admin") | null;
+            /** Text */
+            text?: string | null;
+            /** Data */
+            data?: {
+                [key: string]: unknown;
+            };
+        };
+        /** SpaceListOut */
+        SpaceListOut: {
+            /** Spaces */
+            spaces: components["schemas"]["SpaceSummaryOut"][];
+            /** Durable */
+            durable: boolean;
+        };
+        /** SpaceOut */
+        SpaceOut: {
+            /** Space Id */
+            space_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            me: components["schemas"]["MemberOut"];
+            /** Capabilities */
+            capabilities: ("read" | "export" | "contribute" | "review" | "manage")[];
+            /** Has Admin */
+            has_admin: boolean;
+            /**
+             * Names Verified
+             * @default false
+             */
+            names_verified: boolean;
+            /**
+             * Members
+             * @description Every membership period, with status and dates
+             */
+            members: components["schemas"]["MemberOut"][];
+        };
+        /**
+         * SpaceRuleIn
+         * @description A team space's rule: any kind except thesis_check_changed, which stays personal.
+         */
+        SpaceRuleIn: {
+            /** Ticker */
+            ticker: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "filing" | "8k_items" | "guidance_disclosure" | "figure_revised";
+            /** Params */
+            params?: {
+                [key: string]: unknown;
+            };
+        };
+        /** SpaceSummaryOut */
+        SpaceSummaryOut: {
+            /** Space Id */
+            space_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Member Id */
+            member_id: string;
+            /** Short Id */
+            short_id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "viewer" | "author" | "reviewer" | "admin";
+            /** Display Name */
+            display_name?: string | null;
+            /** Member Count */
+            member_count: number;
+            /** Item Count */
+            item_count: number;
+            /** Has Admin */
+            has_admin: boolean;
+            /**
+             * My Item Count
+             * @description Items shared by this account (any membership period); they stay after account deletion
+             */
+            my_item_count: number;
+            /**
+             * Sole Admin
+             * @description This account is the only active admin and other members remain
+             */
+            sole_admin: boolean;
+            /**
+             * Sole Member
+             * @description This account is the only active member; deleting the account purges the space
+             */
+            sole_member: boolean;
         };
         /** StatementCoverage */
         StatementCoverage: {
@@ -7348,6 +8210,668 @@ export interface operations {
             };
         };
     };
+    list_spaces_api_work_spaces_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceListOut"];
+                };
+            };
+        };
+    };
+    create_space_api_work_spaces_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpaceCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    join_space_api_work_spaces_join_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_space_api_work_spaces__space_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_space_api_work_spaces__space_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteSpaceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteSpaceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_invites_api_work_spaces__space_id__invites_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_invite_api_work_spaces__space_id__invites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteCreatedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_invite_api_work_spaces__space_id__invites__invite_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+                invite_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_role_api_work_spaces__space_id__members__member_id__role_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_member_api_work_spaces__space_id__members__member_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    leave_space_api_work_spaces__space_id__leave_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_items_api_work_spaces__space_id__items_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    share_item_api_work_spaces__space_id__items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_item_api_work_spaces__space_id__items__item_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ItemWithBodyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retract_item_api_work_spaces__space_id__items__item_id__retract_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_review_api_work_spaces__space_id__items__item_id__review_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewRequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    comment_item_api_work_spaces__space_id__items__item_id__comments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_item_api_work_spaces__space_id__items__item_id__decisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_events_api_work_spaces__space_id__events_get: {
+        parameters: {
+            query?: {
+                item_id?: string | null;
+                after_seq?: number | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceEventListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_item_api_work_spaces__space_id__items__item_id__export_get: {
+        parameters: {
+            query?: {
+                format?: string;
+                audience?: string;
+                include?: string | null;
+                attachments?: string | null;
+            };
+            header?: never;
+            path: {
+                space_id: string;
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     inbox_api_alerts_inbox_get: {
         parameters: {
             query?: {
@@ -7641,6 +9165,180 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RuleActionIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_space_rules_api_alerts_spaces__space_id__rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_space_rule_api_alerts_spaces__space_id__rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SpaceRuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_space_rule_api_alerts_spaces__space_id__rules__rule_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RuleActionIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_space_rule_api_alerts_spaces__space_id__rules__rule_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RuleActionIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_space_rule_api_alerts_spaces__space_id__rules__rule_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
                 rule_id: string;
             };
             cookie?: never;
