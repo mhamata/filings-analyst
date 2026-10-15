@@ -1,0 +1,531 @@
+# shadow_corpus {"commit": "9d0c952d650ada6edff9480006ea529683cb79ee", "companies_selected": 501, "corpus": {"companies": 501, "facts": 12725113, "horizon": {"quarters": 8, "years": 5}, "max_filed": "2026-09-08", "statement_look_back_as_of": "2026-10-14", "where": "local corpus copy (read-only, 127.0.0.1:5433/postgres)"}, "fa_core_mode": "shadow", "implementation": "CPython", "native": {"built_utc": "2026-10-15T03:34:00+00:00", "module": "/Users/zazu/Desktop/Projects/Stock Filing app/.venv/lib/python3.14/site-packages/fa_core_native/fa_core_native.abi3.so", "sha256_16": "36a9837201f892db"}, "platform": "macOS-15.6-arm64-arm-64bit-Mach-O", "python": "3.14.6", "started_utc": "2026-10-15T03:35:28+00:00"}
+[  1/501] A      cik=1090872  rows=4041  derived=692/871 recompute=871 calls=4069 compared=4069 mismatches=0 fallbacks=0 rust_failures=0 0.22s
+[  2/501] AAPL   cik=320193   rows=3670  derived=763/979 recompute=979 calls=4133 compared=4133 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[  3/501] ABBV   cik=1551152  rows=3291  derived=628/779 recompute=779 calls=3928 compared=3928 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[  4/501] ABNB   cik=1559720  rows=2565  derived=494/580 recompute=580 calls=3680 compared=3680 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[  5/501] ABT    cik=1800     rows=2905  derived=704/841 recompute=841 calls=3988 compared=3988 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[  6/501] ACGL   cik=947484   rows=1918  derived=264/329 recompute=329 calls=3148 compared=3148 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[  7/501] ACN    cik=1467373  rows=3785  derived=514/661 recompute=661 calls=3793 compared=3793 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[  8/501] ADBE   cik=796343   rows=3718  derived=652/794 recompute=794 calls=3983 compared=3983 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[  9/501] ADI    cik=6281     rows=3289  derived=728/891 recompute=891 calls=4052 compared=4052 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[ 10/501] ADM    cik=7084     rows=3962  derived=558/772 recompute=772 calls=3934 compared=3934 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[ 11/501] ADP    cik=8670     rows=3430  derived=558/708 recompute=708 calls=3822 compared=3822 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[ 12/501] ADSK   cik=769397   rows=3475  derived=613/758 recompute=758 calls=3925 compared=3925 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[ 13/501] AEE    cik=1002910  rows=3140  derived=526/664 recompute=664 calls=3760 compared=3760 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 14/501] AEP    cik=4904     rows=3211  derived=542/633 recompute=633 calls=3704 compared=3704 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 15/501] AES    cik=874761   rows=3541  derived=425/580 recompute=580 calls=3704 compared=3704 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[ 16/501] AFL    cik=4977     rows=2404  derived=384/450 recompute=450 calls=3479 compared=3479 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[ 17/501] AIG    cik=5272     rows=2152  derived=339/406 recompute=406 calls=3416 compared=3416 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[ 18/501] AIZ    cik=1267238  rows=2289  derived=394/473 recompute=473 calls=3499 compared=3499 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[ 19/501] AJG    cik=354190   rows=2769  derived=384/483 recompute=483 calls=3502 compared=3502 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[ 20/501] AKAM   cik=1086222  rows=3710  derived=545/687 recompute=687 calls=3870 compared=3870 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[ 21/501] ALB    cik=915913   rows=3272  derived=492/630 recompute=630 calls=3532 compared=3532 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 22/501] ALGN   cik=1097149  rows=3511  derived=577/748 recompute=748 calls=3904 compared=3904 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[ 23/501] ALL    cik=899051   rows=2070  derived=384/455 recompute=455 calls=3442 compared=3442 mismatches=0 fallbacks=0 rust_failures=0 0.11s
+[ 24/501] ALLE   cik=1579241  rows=3140  derived=584/704 recompute=704 calls=3814 compared=3814 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[ 25/501] AMAT   cik=6951     rows=4047  derived=767/965 recompute=965 calls=4192 compared=4192 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[ 26/501] AMCR   cik=1748790  rows=3395  derived=497/608 recompute=608 calls=3615 compared=3615 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 27/501] AMD    cik=2488     rows=3336  derived=658/813 recompute=813 calls=3952 compared=3952 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 28/501] AME    cik=1037868  rows=3205  derived=675/812 recompute=812 calls=4004 compared=4004 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[ 29/501] AMGN   cik=318154   rows=3363  derived=613/776 recompute=776 calls=3935 compared=3935 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[ 30/501] AMP    cik=820027   rows=2476  derived=427/506 recompute=506 calls=3556 compared=3556 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[ 31/501] AMT    cik=1053507  rows=3172  derived=520/644 recompute=644 calls=3745 compared=3745 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 32/501] AMZN   cik=1018724  rows=4863  derived=554/713 recompute=713 calls=4304 compared=4304 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[ 33/501] ANET   cik=1596532  rows=3543  derived=558/729 recompute=729 calls=3887 compared=3887 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 34/501] AON    cik=315293   rows=3338  derived=599/723 recompute=723 calls=3840 compared=3840 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[ 35/501] AOS    cik=91142    rows=2839  derived=506/601 recompute=601 calls=3426 compared=3426 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[ 36/501] APA    cik=1841666  rows=2378  derived=0/0 recompute=0 calls=761 compared=761 mismatches=0 fallbacks=0 rust_failures=0 0.08s
+[ 37/501] APD    cik=2969     rows=3209  derived=426/547 recompute=547 calls=3582 compared=3582 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[ 38/501] APH    cik=820313   rows=3202  derived=610/773 recompute=773 calls=3926 compared=3926 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[ 39/501] APO    cik=1858681  rows=1771  derived=312/384 recompute=384 calls=3277 compared=3277 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[ 40/501] APP    cik=1751008  rows=2876  derived=484/622 recompute=622 calls=3709 compared=3709 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[ 41/501] APTV   cik=1521332  rows=3632  derived=447/592 recompute=592 calls=2901 compared=2901 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[ 42/501] ARE    cik=1035443  rows=2007  derived=331/402 recompute=402 calls=3388 compared=3388 mismatches=0 fallbacks=0 rust_failures=0 0.10s
+[ 43/501] ARES   cik=1176948  rows=1738  derived=287/340 recompute=340 calls=3314 compared=3314 mismatches=0 fallbacks=0 rust_failures=0 0.08s
+[ 44/501] ATO    cik=731802   rows=2643  derived=453/563 recompute=563 calls=3644 compared=3644 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[ 45/501] AVGO   cik=1730168  rows=3630  derived=632/811 recompute=811 calls=3966 compared=3966 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[ 46/501] AVY    cik=8818     rows=2877  derived=558/768 recompute=768 calls=3921 compared=3921 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[ 47/501] AWK    cik=1410636  rows=2947  derived=494/608 recompute=608 calls=3717 compared=3717 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[ 48/501] AXON   cik=1069183  rows=3712  derived=676/805 recompute=805 calls=3954 compared=3954 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[ 49/501] AXP    cik=4962     rows=2614  derived=483/562 recompute=562 calls=3635 compared=3635 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[ 50/501] AZO    cik=866787   rows=2564  derived=381/521 recompute=521 calls=3427 compared=3427 mismatches=0 fallbacks=0 rust_failures=0 0.10s
+[ 51/501] BA     cik=12927    rows=3488  derived=619/765 recompute=765 calls=3922 compared=3922 mismatches=0 fallbacks=0 rust_failures=0 0.28s
+[ 52/501] BAC    cik=70858    rows=2353  derived=305/376 recompute=376 calls=3405 compared=3405 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[ 53/501] BALL   cik=9389     rows=2776  derived=474/606 recompute=606 calls=3688 compared=3688 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[ 54/501] BAX    cik=10456    rows=3650  derived=559/769 recompute=769 calls=3937 compared=3937 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 55/501] BBY    cik=764478   rows=3569  derived=619/740 recompute=740 calls=3883 compared=3883 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[ 56/501] BDX    cik=10795    rows=2710  derived=491/605 recompute=605 calls=3643 compared=3643 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[ 57/501] BEN    cik=38777    rows=2994  derived=487/566 recompute=566 calls=3664 compared=3664 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 58/501] BF-B   cik=14693    rows=3424  derived=628/802 recompute=802 calls=3963 compared=3963 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[ 59/501] BG     cik=1996862  rows=1616  derived=496/651 recompute=651 calls=3504 compared=3504 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[ 60/501] BIIB   cik=875045   rows=3100  derived=458/582 recompute=582 calls=3693 compared=3693 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[ 61/501] BKNG   cik=1075531  rows=3228  derived=584/642 recompute=642 calls=3763 compared=3763 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[ 62/501] BKR    cik=1701605  rows=2736  derived=495/584 recompute=584 calls=3711 compared=3711 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[ 63/501] BLDR   cik=1316835  rows=3004  derived=502/660 recompute=660 calls=3786 compared=3786 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 64/501] BLK    cik=2012383  rows=926   derived=349/402 recompute=402 calls=3070 compared=3070 mismatches=0 fallbacks=0 rust_failures=0 0.09s
+[ 65/501] BMY    cik=14272    rows=3743  derived=619/782 recompute=782 calls=3956 compared=3956 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[ 66/501] BNY    cik=1390777  rows=2689  derived=177/209 recompute=209 calls=1590 compared=1590 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[ 67/501] BR     cik=1383312  rows=3438  derived=621/746 recompute=746 calls=3881 compared=3881 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[ 68/501] BRK-B  cik=1067983  rows=2243  derived=352/404 recompute=404 calls=3462 compared=3462 mismatches=0 fallbacks=0 rust_failures=0 0.11s
+[ 69/501] BRO    cik=79282    rows=3086  derived=474/569 recompute=569 calls=3634 compared=3634 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[ 70/501] BSX    cik=885725   rows=3041  derived=534/662 recompute=662 calls=3802 compared=3802 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[ 71/501] BX     cik=1393818  rows=2740  derived=394/473 recompute=473 calls=3561 compared=3561 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[ 72/501] BXP    cik=1037540  rows=2375  derived=242/307 recompute=307 calls=2591 compared=2591 mismatches=0 fallbacks=0 rust_failures=0 0.11s
+[ 73/501] C      cik=831001   rows=2696  derived=464/530 recompute=530 calls=3601 compared=3601 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 74/501] CAH    cik=721371   rows=2928  derived=545/654 recompute=654 calls=3804 compared=3804 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 75/501] CARR   cik=1783180  rows=3266  derived=635/752 recompute=752 calls=3879 compared=3879 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 76/501] CASY   cik=726958   rows=2987  derived=538/633 recompute=633 calls=3738 compared=3738 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[ 77/501] CAT    cik=18230    rows=3446  derived=642/821 recompute=821 calls=4000 compared=4000 mismatches=0 fallbacks=0 rust_failures=0 0.24s
+[ 78/501] CB     cik=896159   rows=2316  derived=372/438 recompute=438 calls=3490 compared=3490 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[ 79/501] CBOE   cik=1374310  rows=3572  derived=651/801 recompute=801 calls=3998 compared=3998 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[ 80/501] CBRE   cik=1138118  rows=2962  derived=518/634 recompute=634 calls=3720 compared=3720 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 81/501] CCI    cik=1051470  rows=3209  derived=556/698 recompute=698 calls=3817 compared=3817 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[ 82/501] CCL    cik=815097   rows=3159  derived=559/681 recompute=681 calls=3783 compared=3783 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[ 83/501] CDNS   cik=813672   rows=3119  derived=503/606 recompute=606 calls=3752 compared=3752 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[ 84/501] CDW    cik=1402057  rows=3310  derived=684/874 recompute=874 calls=4040 compared=4040 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[ 85/501] CEG    cik=1868275  rows=2331  derived=572/663 recompute=663 calls=3744 compared=3744 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 86/501] CF     cik=1324404  rows=3050  derived=554/716 recompute=716 calls=3881 compared=3881 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[ 87/501] CFG    cik=759944   rows=2437  derived=375/454 recompute=454 calls=3490 compared=3490 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[ 88/501] CHD    cik=313927   rows=3527  derived=598/784 recompute=784 calls=3913 compared=3913 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[ 89/501] CHRW   cik=1043277  rows=3035  derived=616/693 recompute=693 calls=3808 compared=3808 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[ 90/501] CHTR   cik=1091667  rows=3171  derived=520/636 recompute=636 calls=3719 compared=3719 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[ 91/501] CI     cik=1739940  rows=2771  derived=410/514 recompute=514 calls=3590 compared=3590 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[ 92/501] CIEN   cik=936395   rows=3766  derived=658/829 recompute=829 calls=4045 compared=4045 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[ 93/501] CINF   cik=20286    rows=1946  derived=420/479 recompute=479 calls=3492 compared=3492 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[ 94/501] CL     cik=21665    rows=3045  derived=605/797 recompute=797 calls=3929 compared=3929 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[ 95/501] CLX    cik=21076    rows=3074  derived=550/654 recompute=654 calls=3647 compared=3647 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[ 96/501] CMCSA  cik=1166691  rows=3089  derived=561/685 recompute=685 calls=3809 compared=3809 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 97/501] CME    cik=1156375  rows=2982  derived=463/562 recompute=562 calls=3639 compared=3639 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 98/501] CMG    cik=1058090  rows=3273  derived=500/632 recompute=632 calls=3752 compared=3752 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[ 99/501] CMI    cik=26172    rows=3324  derived=580/709 recompute=709 calls=3867 compared=3867 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[100/501] CMS    cik=811156   rows=2820  derived=512/574 recompute=574 calls=3634 compared=3634 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[101/501] CNC    cik=1071739  rows=3575  derived=671/758 recompute=758 calls=3928 compared=3928 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[102/501] CNP    cik=1130310  rows=3122  derived=630/750 recompute=750 calls=3857 compared=3857 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[103/501] COF    cik=927628   rows=2566  derived=422/501 recompute=501 calls=3585 compared=3585 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[104/501] COHR   cik=820318   rows=3386  derived=551/722 recompute=722 calls=3804 compared=3804 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[105/501] COIN   cik=1679788  rows=2758  derived=532/616 recompute=616 calls=3700 compared=3700 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[106/501] COO    cik=711404   rows=3443  derived=644/856 recompute=856 calls=4026 compared=4026 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[107/501] COP    cik=1163165  rows=2833  derived=408/519 recompute=519 calls=3616 compared=3616 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[108/501] COR    cik=1140859  rows=3428  derived=651/851 recompute=851 calls=3968 compared=3968 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[109/501] COST   cik=909832   rows=3112  derived=463/573 recompute=573 calls=3487 compared=3487 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[110/501] CPAY   cik=1175454  rows=3507  derived=523/639 recompute=639 calls=3760 compared=3760 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[111/501] CPRT   cik=900075   rows=3285  derived=460/592 recompute=592 calls=3684 compared=3684 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[112/501] CPT    cik=906345   rows=2173  derived=330/401 recompute=401 calls=3414 compared=3414 mismatches=0 fallbacks=0 rust_failures=0 0.11s
+[113/501] CRH    cik=849395   rows=1719  derived=481/574 recompute=574 calls=3427 compared=3427 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[114/501] CRL    cik=1100682  rows=3372  derived=465/600 recompute=600 calls=3726 compared=3726 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[115/501] CRM    cik=1108524  rows=4052  derived=385/464 recompute=464 calls=2660 compared=2660 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[116/501] CRWD   cik=1535527  rows=3562  derived=265/358 recompute=358 calls=3037 compared=3037 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[117/501] CSCO   cik=858877   rows=4215  derived=738/917 recompute=917 calls=4122 compared=4122 mismatches=0 fallbacks=0 rust_failures=0 0.23s
+[118/501] CSGP   cik=1057352  rows=3504  derived=537/690 recompute=690 calls=3871 compared=3871 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[119/501] CSX    cik=277948   rows=3166  derived=492/600 recompute=600 calls=3716 compared=3716 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[120/501] CTAS   cik=723254   rows=3021  derived=644/841 recompute=841 calls=4008 compared=4008 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[121/501] CTSH   cik=1058290  rows=3422  derived=674/798 recompute=798 calls=3947 compared=3947 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[122/501] CTVA   cik=1755672  rows=3442  derived=508/674 recompute=674 calls=3807 compared=3807 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[123/501] CVNA   cik=1690820  rows=2788  derived=520/679 recompute=679 calls=3749 compared=3749 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[124/501] CVS    cik=64803    rows=3657  derived=556/705 recompute=705 calls=3885 compared=3885 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[125/501] CVX    cik=93410    rows=3159  derived=519/669 recompute=669 calls=3796 compared=3796 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[126/501] D      cik=715957   rows=3488  derived=437/553 recompute=553 calls=3630 compared=3630 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[127/501] DAL    cik=27904    rows=2717  derived=573/644 recompute=644 calls=3706 compared=3706 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[128/501] DASH   cik=1792789  rows=3116  derived=527/643 recompute=643 calls=3776 compared=3776 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[129/501] DD     cik=1666700  rows=3064  derived=356/472 recompute=472 calls=3489 compared=3489 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[130/501] DDOG   cik=1561550  rows=3371  derived=573/715 recompute=715 calls=3876 compared=3876 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[131/501] DE     cik=315189   rows=3128  derived=542/637 recompute=637 calls=3767 compared=3767 mismatches=0 fallbacks=0 rust_failures=0 0.22s
+[132/501] DECK   cik=910521   rows=3297  derived=489/618 recompute=618 calls=3731 compared=3731 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[133/501] DELL   cik=1571996  rows=3978  derived=717/921 recompute=921 calls=4111 compared=4111 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[134/501] DG     cik=29534    rows=2939  derived=512/633 recompute=633 calls=3737 compared=3737 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[135/501] DGX    cik=1022079  rows=3414  derived=590/727 recompute=727 calls=3863 compared=3863 mismatches=0 fallbacks=0 rust_failures=0 0.22s
+[136/501] DHI    cik=882184   rows=2361  derived=438/517 recompute=517 calls=3568 compared=3568 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[137/501] DHR    cik=313616   rows=3183  derived=647/813 recompute=813 calls=3957 compared=3957 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[138/501] DIS    cik=1744489  rows=3276  derived=581/681 recompute=681 calls=3775 compared=3775 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[139/501] DLR    cik=1297996  rows=2293  derived=358/411 recompute=411 calls=3459 compared=3459 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[140/501] DLTR   cik=935703   rows=3418  derived=466/525 recompute=525 calls=3605 compared=3605 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[141/501] DOC    cik=765880   rows=2977  derived=399/470 recompute=470 calls=3555 compared=3555 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[142/501] DOV    cik=29905    rows=3204  derived=471/636 recompute=636 calls=3751 compared=3751 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[143/501] DOW    cik=1751788  rows=2830  derived=411/547 recompute=547 calls=3633 compared=3633 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[144/501] DPZ    cik=1286681  rows=2780  derived=273/380 recompute=380 calls=3059 compared=3059 mismatches=0 fallbacks=0 rust_failures=0 0.09s
+[145/501] DRI    cik=940944   rows=3289  derived=433/484 recompute=484 calls=3304 compared=3304 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[146/501] DTE    cik=936340   rows=2750  derived=0/0 recompute=0 calls=676 compared=676 mismatches=0 fallbacks=0 rust_failures=0 0.11s
+[147/501] DUK    cik=1326160  rows=3028  derived=560/650 recompute=650 calls=3760 compared=3760 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[148/501] DVA    cik=927066   rows=3340  derived=508/628 recompute=628 calls=3746 compared=3746 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[149/501] DVN    cik=1090012  rows=3413  derived=489/609 recompute=609 calls=3666 compared=3666 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[150/501] DXCM   cik=1093557  rows=3353  derived=586/723 recompute=723 calls=3874 compared=3874 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[151/501] EBAY   cik=1065088  rows=3439  derived=645/795 recompute=795 calls=3965 compared=3965 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[152/501] ECHO   cik=1415404  rows=3069  derived=539/671 recompute=671 calls=3746 compared=3746 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[153/501] ECL    cik=31462    rows=3642  derived=543/698 recompute=698 calls=3859 compared=3859 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[154/501] ED     cik=1047862  rows=3140  derived=481/575 recompute=575 calls=3691 compared=3691 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[155/501] EFX    cik=33185    rows=3255  derived=657/781 recompute=781 calls=3919 compared=3919 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[156/501] EG     cik=1095073  rows=1781  derived=292/371 recompute=371 calls=3350 compared=3350 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[157/501] EIX    cik=827052   rows=3148  derived=607/723 recompute=723 calls=3850 compared=3850 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[158/501] EL     cik=1001250  rows=3092  derived=559/703 recompute=703 calls=3862 compared=3862 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[159/501] ELV    cik=1156039  rows=3607  derived=638/717 recompute=717 calls=3862 compared=3862 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[160/501] EME    cik=105634   rows=3008  derived=557/694 recompute=694 calls=3819 compared=3819 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[161/501] EMR    cik=32604    rows=3243  derived=521/710 recompute=710 calls=3699 compared=3699 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[162/501] EOG    cik=821189   rows=2960  derived=478/594 recompute=594 calls=3699 compared=3699 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[163/501] EQIX   cik=1101239  rows=3509  derived=531/669 recompute=669 calls=3819 compared=3819 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[164/501] EQT    cik=33213    rows=3315  derived=621/761 recompute=761 calls=3918 compared=3918 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[165/501] ERIE   cik=922621   rows=1987  derived=443/532 recompute=532 calls=3566 compared=3566 mismatches=0 fallbacks=0 rust_failures=0 0.11s
+[166/501] ES     cik=72741    rows=2787  derived=528/628 recompute=628 calls=3711 compared=3711 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[167/501] ESS    cik=920522   rows=2253  derived=379/450 recompute=450 calls=3484 compared=3484 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[168/501] ETN    cik=1551182  rows=2991  derived=603/727 recompute=727 calls=3857 compared=3857 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[169/501] ETR    cik=65984    rows=2805  derived=547/625 recompute=625 calls=3711 compared=3711 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[170/501] EVRG   cik=1711269  rows=3194  derived=577/685 recompute=685 calls=3819 compared=3819 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[171/501] EW     cik=1099800  rows=3466  derived=573/765 recompute=765 calls=3912 compared=3912 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[172/501] EXC    cik=1109357  rows=3020  derived=518/608 recompute=608 calls=3672 compared=3672 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[173/501] EXE    cik=895126   rows=3334  derived=574/673 recompute=673 calls=3663 compared=3663 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[174/501] EXPD   cik=746515   rows=3335  derived=505/625 recompute=625 calls=3711 compared=3711 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[175/501] EXPE   cik=1324424  rows=3321  derived=622/745 recompute=745 calls=3880 compared=3880 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[176/501] EXR    cik=1289490  rows=2701  derived=492/571 recompute=571 calls=3680 compared=3680 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[177/501] F      cik=37996    rows=3032  derived=566/713 recompute=713 calls=3835 compared=3835 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[178/501] FANG   cik=1539838  rows=3116  derived=530/666 recompute=666 calls=3740 compared=3740 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[179/501] FAST   cik=815556   rows=3531  derived=608/799 recompute=799 calls=3941 compared=3941 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[180/501] FCX    cik=831259   rows=2979  derived=364/438 recompute=438 calls=3081 compared=3081 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[181/501] FDS    cik=1013237  rows=3303  derived=694/818 recompute=818 calls=3980 compared=3980 mismatches=0 fallbacks=0 rust_failures=0 0.21s
+[182/501] FDX    cik=1048911  rows=2766  derived=565/660 recompute=660 calls=3764 compared=3764 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[183/501] FDXF   cik=2082247  rows=114   derived=10/16 recompute=16 calls=454 compared=454 mismatches=0 fallbacks=0 rust_failures=0 0.01s
+[184/501] FE     cik=1031296  rows=2986  derived=474/601 recompute=601 calls=3688 compared=3688 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[185/501] FERG   cik=2011641  rows=1158  derived=187/256 recompute=256 calls=1754 compared=1754 mismatches=0 fallbacks=0 rust_failures=0 0.07s
+[186/501] FFIV   cik=1048695  rows=3500  derived=547/705 recompute=705 calls=3819 compared=3819 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[187/501] FICO   cik=814547   rows=3369  derived=630/772 recompute=772 calls=3896 compared=3896 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[188/501] FIS    cik=1136893  rows=3697  derived=484/572 recompute=572 calls=3688 compared=3688 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[189/501] FISV   cik=798354   rows=3116  derived=496/612 recompute=612 calls=3710 compared=3710 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[190/501] FITB   cik=35527    rows=2579  derived=201/236 recompute=236 calls=3022 compared=3022 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[191/501] FIX    cik=1035983  rows=3600  derived=647/784 recompute=784 calls=3949 compared=3949 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[192/501] FLEX   cik=866374   rows=3173  derived=552/708 recompute=708 calls=3825 compared=3825 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[193/501] FOXA   cik=1754301  rows=2900  derived=477/617 recompute=617 calls=3691 compared=3691 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[194/501] FRT    cik=34903    rows=2048  derived=179/227 recompute=227 calls=2208 compared=2208 mismatches=0 fallbacks=0 rust_failures=0 0.09s
+[195/501] FSLR   cik=1274494  rows=3447  derived=674/839 recompute=839 calls=3971 compared=3971 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[196/501] FTNT   cik=1262039  rows=3800  derived=610/781 recompute=781 calls=3978 compared=3978 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[197/501] FTV    cik=1659166  rows=3287  derived=714/904 recompute=904 calls=4077 compared=4077 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[198/501] GD     cik=40533    rows=2831  derived=604/732 recompute=732 calls=3860 compared=3860 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[199/501] GDDY   cik=1609711  rows=2974  derived=539/651 recompute=651 calls=3782 compared=3782 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[200/501] GE     cik=40545    rows=3012  derived=472/571 recompute=571 calls=3619 compared=3619 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[201/501] GEHC   cik=1932393  rows=1650  derived=445/506 recompute=506 calls=3251 compared=3251 mismatches=0 fallbacks=0 rust_failures=0 0.10s
+[202/501] GEN    cik=849399   rows=3606  derived=683/833 recompute=833 calls=4017 compared=4017 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[203/501] GEV    cik=1996810  rows=1140  derived=425/505 recompute=505 calls=3169 compared=3169 mismatches=0 fallbacks=0 rust_failures=0 0.10s
+[204/501] GILD   cik=882095   rows=3484  derived=615/778 recompute=778 calls=3939 compared=3939 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[205/501] GIS    cik=40704    rows=3335  derived=605/726 recompute=726 calls=3876 compared=3876 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[206/501] GL     cik=320335   rows=2489  derived=487/566 recompute=566 calls=3613 compared=3613 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[207/501] GLW    cik=24741    rows=2985  derived=422/593 recompute=593 calls=3684 compared=3684 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[208/501] GM     cik=1467858  rows=2882  derived=552/681 recompute=681 calls=3785 compared=3785 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[209/501] GNRC   cik=1474735  rows=3661  derived=650/809 recompute=809 calls=3986 compared=3986 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[210/501] GOLD   cik=1591588  rows=3071  derived=380/503 recompute=503 calls=3346 compared=3346 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[211/501] GOOGL  cik=1652044  rows=3412  derived=654/808 recompute=808 calls=3958 compared=3958 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[212/501] GPC    cik=40987    rows=3079  derived=586/694 recompute=694 calls=3799 compared=3799 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[213/501] GPN    cik=1123360  rows=3414  derived=578/702 recompute=702 calls=3868 compared=3868 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[214/501] GRMN   cik=1121788  rows=3228  derived=567/746 recompute=746 calls=3868 compared=3868 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[215/501] GS     cik=886982   rows=2299  derived=427/506 recompute=506 calls=3567 compared=3567 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[216/501] GWW    cik=277135   rows=3412  derived=655/829 recompute=829 calls=3995 compared=3995 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[217/501] HAL    cik=45012    rows=2854  derived=609/681 recompute=681 calls=3802 compared=3802 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[218/501] HAS    cik=46080    rows=3882  derived=630/801 recompute=801 calls=4002 compared=4002 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[219/501] HBAN   cik=49196    rows=2406  derived=432/511 recompute=511 calls=3566 compared=3566 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[220/501] HCA    cik=860730   rows=3144  derived=530/654 recompute=654 calls=3751 compared=3751 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[221/501] HD     cik=354950   rows=3472  derived=649/843 recompute=843 calls=4000 compared=4000 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[222/501] HIG    cik=874766   rows=2097  derived=436/507 recompute=507 calls=3528 compared=3528 mismatches=0 fallbacks=0 rust_failures=0 0.11s
+[223/501] HII    cik=1501585  rows=2992  derived=507/631 recompute=631 calls=3743 compared=3743 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[224/501] HLT    cik=1585689  rows=3044  derived=542/666 recompute=666 calls=3790 compared=3790 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[225/501] HON    cik=773840   rows=3410  derived=661/827 recompute=827 calls=3988 compared=3988 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[226/501] HONA   cik=2089271  rows=128   derived=10/15 recompute=15 calls=482 compared=482 mismatches=0 fallbacks=0 rust_failures=0 0.01s
+[227/501] HOOD   cik=1783879  rows=2873  derived=354/441 recompute=441 calls=3557 compared=3557 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[228/501] HPE    cik=1645590  rows=3364  derived=676/816 recompute=816 calls=3964 compared=3964 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[229/501] HPQ    cik=47217    rows=3695  derived=705/912 recompute=912 calls=4051 compared=4051 mismatches=0 fallbacks=0 rust_failures=0 0.21s
+[230/501] HRL    cik=48465    rows=3330  derived=685/840 recompute=840 calls=4006 compared=4006 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[231/501] HSIC   cik=1000228  rows=3533  derived=524/695 recompute=695 calls=3862 compared=3862 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[232/501] HST    cik=1070750  rows=2408  derived=422/501 recompute=501 calls=3573 compared=3573 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[233/501] HSY    cik=47111    rows=3172  derived=630/808 recompute=808 calls=3995 compared=3995 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[234/501] HUBB   cik=48898    rows=3338  derived=625/746 recompute=746 calls=3906 compared=3906 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[235/501] HUM    cik=49071    rows=3002  derived=663/758 recompute=758 calls=3884 compared=3884 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[236/501] HWM    cik=4281     rows=3464  derived=578/690 recompute=690 calls=3827 compared=3827 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[237/501] IBKR   cik=1381197  rows=2492  derived=284/363 recompute=363 calls=3392 compared=3392 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[238/501] IBM    cik=51143    rows=2944  derived=533/712 recompute=712 calls=3797 compared=3797 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[239/501] ICE    cik=1571949  rows=3547  derived=662/786 recompute=786 calls=3943 compared=3943 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[240/501] IDXX   cik=874716   rows=3518  derived=636/807 recompute=807 calls=3977 compared=3977 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[241/501] IEX    cik=832101   rows=3624  derived=637/809 recompute=809 calls=3973 compared=3973 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[242/501] IFF    cik=51253    rows=3493  derived=606/718 recompute=718 calls=3877 compared=3877 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[243/501] INCY   cik=879169   rows=3108  derived=472/585 recompute=585 calls=3707 compared=3707 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[244/501] INTC   cik=50863    rows=3349  derived=641/802 recompute=802 calls=3945 compared=3945 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[245/501] INTU   cik=896878   rows=3431  derived=623/735 recompute=735 calls=3828 compared=3828 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[246/501] INVH   cik=1687229  rows=2407  derived=298/377 recompute=377 calls=3354 compared=3354 mismatches=0 fallbacks=0 rust_failures=0 0.11s
+[247/501] IP     cik=51434    rows=3224  derived=501/625 recompute=625 calls=3732 compared=3732 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[248/501] IQV    cik=1478242  rows=2883  derived=617/704 recompute=704 calls=3815 compared=3815 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[249/501] IR     cik=1699150  rows=3532  derived=571/743 recompute=743 calls=3940 compared=3940 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[250/501] IRM    cik=1020569  rows=3144  derived=575/691 recompute=691 calls=3761 compared=3761 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[251/501] ISRG   cik=1035267  rows=3426  derived=572/743 recompute=743 calls=3871 compared=3871 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[252/501] IT     cik=749251   rows=3224  derived=546/691 recompute=691 calls=3809 compared=3809 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[253/501] ITW    cik=49826    rows=3106  derived=554/675 recompute=675 calls=3789 compared=3789 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[254/501] IVZ    cik=914208   rows=2668  derived=488/549 recompute=549 calls=3662 compared=3662 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[255/501] J      cik=52988    rows=3187  derived=630/722 recompute=722 calls=3855 compared=3855 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[256/501] JBHT   cik=728535   rows=2751  derived=624/739 recompute=739 calls=3869 compared=3869 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[257/501] JBL    cik=898293   rows=3196  derived=680/827 recompute=827 calls=3953 compared=3953 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[258/501] JCI    cik=833444   rows=2839  derived=356/496 recompute=496 calls=3500 compared=3500 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[259/501] JKHY   cik=779152   rows=3079  derived=622/759 recompute=759 calls=3876 compared=3876 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[260/501] JNJ    cik=200406   rows=3322  derived=575/767 recompute=767 calls=3917 compared=3917 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[261/501] JPM    cik=19617    rows=2349  derived=317/396 recompute=396 calls=3428 compared=3428 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[262/501] KDP    cik=1418135  rows=3646  derived=627/777 recompute=777 calls=3919 compared=3919 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[263/501] KEY    cik=91576    rows=2630  derived=385/464 recompute=464 calls=3531 compared=3531 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[264/501] KEYS   cik=1601046  rows=3766  derived=571/742 recompute=742 calls=3898 compared=3898 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[265/501] KHC    cik=1637459  rows=3295  derived=596/733 recompute=733 calls=3911 compared=3911 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[266/501] KIM    cik=879101   rows=2400  derived=401/454 recompute=454 calls=3524 compared=3524 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[267/501] KKR    cik=1404912  rows=1901  derived=251/305 recompute=305 calls=3345 compared=3345 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[268/501] KLAC   cik=319201   rows=3512  derived=540/703 recompute=703 calls=3869 compared=3869 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[269/501] KMB    cik=55785    rows=3100  derived=557/720 recompute=720 calls=3879 compared=3879 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[270/501] KMI    cik=1506307  rows=3350  derived=604/690 recompute=690 calls=3805 compared=3805 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[271/501] KO     cik=21344    rows=3038  derived=584/740 recompute=740 calls=3906 compared=3906 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[272/501] KR     cik=56873    rows=2983  derived=272/319 recompute=319 calls=2939 compared=2939 mismatches=0 fallbacks=0 rust_failures=0 0.09s
+[273/501] KVUE   cik=1944048  rows=2006  derived=500/633 recompute=633 calls=3499 compared=3499 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[274/501] L      cik=60086    rows=2353  derived=394/465 recompute=465 calls=3526 compared=3526 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[275/501] LDOS   cik=1336920  rows=3249  derived=484/631 recompute=631 calls=3768 compared=3768 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[276/501] LEN    cik=920760   rows=2265  derived=427/504 recompute=504 calls=3564 compared=3564 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[277/501] LH     cik=920148   rows=3296  derived=501/665 recompute=665 calls=3580 compared=3580 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[278/501] LHX    cik=202058   rows=3215  derived=549/711 recompute=711 calls=3724 compared=3724 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[279/501] LII    cik=1069202  rows=3222  derived=621/745 recompute=745 calls=3915 compared=3915 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[280/501] LIN    cik=1707925  rows=3396  derived=663/803 recompute=803 calls=3972 compared=3972 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[281/501] LITE   cik=1633978  rows=3244  derived=641/732 recompute=732 calls=3816 compared=3816 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[282/501] LLY    cik=59478    rows=2803  derived=457/620 recompute=620 calls=3715 compared=3715 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[283/501] LMT    cik=936468   rows=2959  derived=624/761 recompute=761 calls=3894 compared=3894 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[284/501] LNT    cik=352541   rows=2922  derived=515/649 recompute=649 calls=3751 compared=3751 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[285/501] LOW    cik=60667    rows=3494  derived=629/766 recompute=766 calls=3884 compared=3884 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[286/501] LRCX   cik=707549   rows=3128  derived=694/898 recompute=898 calls=4076 compared=4076 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[287/501] LULU   cik=1397187  rows=3136  derived=491/604 recompute=604 calls=3739 compared=3739 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[288/501] LUV    cik=92380    rows=2982  derived=511/627 recompute=627 calls=3717 compared=3717 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[289/501] LVS    cik=1300514  rows=3282  derived=590/707 recompute=707 calls=3840 compared=3840 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[290/501] LYB    cik=1489393  rows=3306  derived=595/695 recompute=695 calls=3865 compared=3865 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[291/501] LYV    cik=1335258  rows=2953  derived=461/587 recompute=587 calls=3696 compared=3696 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[292/501] MA     cik=1141391  rows=3262  derived=619/733 recompute=733 calls=3886 compared=3886 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[293/501] MAA    cik=912595   rows=1994  derived=315/386 recompute=386 calls=3393 compared=3393 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[294/501] MAR    cik=1048286  rows=2579  derived=521/600 recompute=600 calls=3666 compared=3666 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[295/501] MAS    cik=62996    rows=3093  derived=579/692 recompute=692 calls=3832 compared=3832 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[296/501] MCD    cik=63908    rows=3161  derived=601/708 recompute=708 calls=3811 compared=3811 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[297/501] MCHP   cik=827054   rows=3290  derived=708/923 recompute=923 calls=4075 compared=4075 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[298/501] MCK    cik=927653   rows=3223  derived=637/750 recompute=750 calls=3932 compared=3932 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[299/501] MCO    cik=1059556  rows=3755  derived=707/857 recompute=857 calls=4028 compared=4028 mismatches=0 fallbacks=0 rust_failures=0 0.27s
+[300/501] MDLZ   cik=1103982  rows=3204  derived=567/730 recompute=730 calls=3912 compared=3912 mismatches=0 fallbacks=0 rust_failures=0 0.21s
+[301/501] MDT    cik=1613103  rows=3621  derived=575/738 recompute=738 calls=3899 compared=3899 mismatches=0 fallbacks=0 rust_failures=0 0.26s
+[302/501] MET    cik=1099219  rows=2509  derived=412/483 recompute=483 calls=3533 compared=3533 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[303/501] META   cik=1326801  rows=3330  derived=589/709 recompute=709 calls=3879 compared=3879 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[304/501] MGM    cik=789570   rows=3452  derived=562/681 recompute=681 calls=3825 compared=3825 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[305/501] MKC    cik=63754    rows=3142  derived=671/833 recompute=833 calls=3992 compared=3992 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[306/501] MLM    cik=916076   rows=3324  derived=658/858 recompute=858 calls=4020 compared=4020 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[307/501] MMM    cik=66740    rows=3541  derived=657/826 recompute=826 calls=3983 compared=3983 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[308/501] MNST   cik=865752   rows=3059  derived=509/658 recompute=658 calls=3782 compared=3782 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[309/501] MO     cik=764180   rows=3095  derived=630/738 recompute=738 calls=3871 compared=3871 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[310/501] MOS    cik=1285785  rows=3384  derived=550/687 recompute=687 calls=3857 compared=3857 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[311/501] MPC    cik=1510295  rows=2894  derived=571/713 recompute=713 calls=3824 compared=3824 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[312/501] MPWR   cik=1280452  rows=3462  derived=610/773 recompute=773 calls=3916 compared=3916 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[313/501] MRK    cik=310158   rows=3082  derived=575/735 recompute=735 calls=3870 compared=3870 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[314/501] MRNA   cik=1682852  rows=3212  derived=507/678 recompute=678 calls=3820 compared=3820 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[315/501] MRSH   cik=62709    rows=3170  derived=606/685 recompute=685 calls=3824 compared=3824 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[316/501] MRVL   cik=1835632  rows=3087  derived=672/859 recompute=859 calls=4026 compared=4026 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[317/501] MS     cik=895421   rows=2592  derived=287/366 recompute=366 calls=3415 compared=3415 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[318/501] MSCI   cik=1408198  rows=3892  derived=619/718 recompute=718 calls=3903 compared=3903 mismatches=0 fallbacks=0 rust_failures=0 0.21s
+[319/501] MSFT   cik=789019   rows=4356  derived=710/889 recompute=889 calls=4057 compared=4057 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[320/501] MSI    cik=68505    rows=3523  derived=677/893 recompute=893 calls=4047 compared=4047 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[321/501] MTB    cik=36270    rows=2083  derived=399/457 recompute=457 calls=3470 compared=3470 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[322/501] MTD    cik=1037646  rows=3184  derived=331/416 recompute=416 calls=2533 compared=2533 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[323/501] MU     cik=723125   rows=3254  derived=717/858 recompute=858 calls=3988 compared=3988 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[324/501] NCLH   cik=1513761  rows=3507  derived=493/664 recompute=664 calls=3786 compared=3786 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[325/501] NDAQ   cik=1120193  rows=3657  derived=665/760 recompute=760 calls=3963 compared=3963 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[326/501] NDSN   cik=72331    rows=3379  derived=660/781 recompute=781 calls=3994 compared=3994 mismatches=0 fallbacks=0 rust_failures=0 0.21s
+[327/501] NEE    cik=753308   rows=2902  derived=469/601 recompute=601 calls=3662 compared=3662 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[328/501] NEM    cik=1164727  rows=3452  derived=598/704 recompute=704 calls=3816 compared=3816 mismatches=0 fallbacks=0 rust_failures=0 0.23s
+[329/501] NFLX   cik=1065280  rows=3528  derived=612/712 recompute=712 calls=3876 compared=3876 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[330/501] NI     cik=1111711  rows=2782  derived=434/537 recompute=537 calls=3616 compared=3616 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[331/501] NKE    cik=320187   rows=2827  derived=559/721 recompute=721 calls=3821 compared=3821 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[332/501] NOC    cik=1133421  rows=3171  derived=628/766 recompute=766 calls=3898 compared=3898 mismatches=0 fallbacks=0 rust_failures=0 0.21s
+[333/501] NOW    cik=1373715  rows=3400  derived=585/727 recompute=727 calls=3892 compared=3892 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[334/501] NRG    cik=1013871  rows=3173  derived=600/734 recompute=734 calls=3853 compared=3853 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[335/501] NSC    cik=702165   rows=2752  derived=546/654 recompute=654 calls=3749 compared=3749 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[336/501] NTAP   cik=1002047  rows=4072  derived=443/570 recompute=570 calls=3005 compared=3005 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[337/501] NTRS   cik=73124    rows=2254  derived=398/475 recompute=475 calls=3509 compared=3509 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[338/501] NUE    cik=73309    rows=3090  derived=475/654 recompute=654 calls=3754 compared=3754 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[339/501] NVDA   cik=1045810  rows=3860  derived=742/958 recompute=958 calls=4146 compared=4146 mismatches=0 fallbacks=0 rust_failures=0 0.23s
+[340/501] NVR    cik=906163   rows=1868  derived=320/391 recompute=391 calls=3405 compared=3405 mismatches=0 fallbacks=0 rust_failures=0 0.10s
+[341/501] NWSA   cik=1564708  rows=3105  derived=384/488 recompute=488 calls=3515 compared=3515 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[342/501] NXPI   cik=1413447  rows=3373  derived=688/888 recompute=888 calls=4086 compared=4086 mismatches=0 fallbacks=0 rust_failures=0 0.23s
+[343/501] O      cik=726728   rows=2445  derived=289/358 recompute=358 calls=3389 compared=3389 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[344/501] ODFL   cik=878927   rows=2555  derived=572/672 recompute=672 calls=3750 compared=3750 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[345/501] OKE    cik=1039684  rows=2949  derived=562/679 recompute=679 calls=3812 compared=3812 mismatches=0 fallbacks=0 rust_failures=0 0.21s
+[346/501] OMC    cik=29989    rows=2793  derived=604/754 recompute=754 calls=3889 compared=3889 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[347/501] ON     cik=1097864  rows=3764  derived=604/731 recompute=731 calls=3906 compared=3906 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[348/501] ORCL   cik=1341439  rows=2881  derived=550/680 recompute=680 calls=3792 compared=3792 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[349/501] ORLY   cik=898173   rows=3172  derived=499/691 recompute=691 calls=3799 compared=3799 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[350/501] OTIS   cik=1781335  rows=3544  derived=644/784 recompute=784 calls=3902 compared=3902 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[351/501] OXY    cik=797468   rows=3061  derived=400/536 recompute=536 calls=3613 compared=3613 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[352/501] PANW   cik=1327567  rows=3316  derived=566/716 recompute=716 calls=3830 compared=3830 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[353/501] PAYX   cik=723531   rows=3284  derived=722/830 recompute=830 calls=3991 compared=3991 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[354/501] PCAR   cik=75362    rows=2166  derived=450/529 recompute=529 calls=3641 compared=3641 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[355/501] PCG    cik=1004980  rows=2602  derived=479/591 recompute=591 calls=3637 compared=3637 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[356/501] PEG    cik=788784   rows=2633  derived=525/612 recompute=612 calls=3643 compared=3643 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[357/501] PEP    cik=77476    rows=3347  derived=505/597 recompute=597 calls=3558 compared=3558 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[358/501] PFE    cik=78003    rows=3306  derived=512/679 recompute=679 calls=3797 compared=3797 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[359/501] PFG    cik=1126328  rows=1931  derived=349/420 recompute=420 calls=3392 compared=3392 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[360/501] PG     cik=80424    rows=3178  derived=593/756 recompute=756 calls=3921 compared=3921 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[361/501] PGR    cik=80661    rows=1922  derived=330/399 recompute=399 calls=3372 compared=3372 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[362/501] PH     cik=76334    rows=3475  derived=568/739 recompute=739 calls=3911 compared=3911 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[363/501] PHM    cik=822416   rows=2232  derived=424/487 recompute=487 calls=3529 compared=3529 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[364/501] PKG    cik=75677    rows=3148  derived=604/804 recompute=804 calls=3947 compared=3947 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[365/501] PLD    cik=1045609  rows=2419  derived=390/469 recompute=469 calls=3521 compared=3521 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[366/501] PLTR   cik=1321655  rows=3201  derived=554/696 recompute=696 calls=3849 compared=3849 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[367/501] PM     cik=1413329  rows=3007  derived=509/659 recompute=659 calls=3779 compared=3779 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[368/501] PNC    cik=713676   rows=2255  derived=283/340 recompute=340 calls=3348 compared=3348 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[369/501] PNR    cik=77360    rows=3343  derived=547/684 recompute=684 calls=3827 compared=3827 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[370/501] PNW    cik=764622   rows=2968  derived=542/637 recompute=637 calls=3728 compared=3728 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[371/501] PODD   cik=1145197  rows=3146  derived=552/705 recompute=705 calls=3848 compared=3848 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[372/501] PPG    cik=79879    rows=3446  derived=646/771 recompute=771 calls=3939 compared=3939 mismatches=0 fallbacks=0 rust_failures=0 0.26s
+[373/501] PPL    cik=922224   rows=2879  derived=142/179 recompute=179 calls=2161 compared=2161 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[374/501] PRU    cik=1137774  rows=2161  derived=387/458 recompute=458 calls=3455 compared=3455 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[375/501] PSA    cik=1393311  rows=2170  derived=328/399 recompute=399 calls=3392 compared=3392 mismatches=0 fallbacks=0 rust_failures=0 0.11s
+[376/501] PSKY   cik=2041610  rows=600   derived=94/116 recompute=116 calls=1535 compared=1535 mismatches=0 fallbacks=0 rust_failures=0 0.04s
+[377/501] PSX    cik=1534701  rows=2752  derived=359/492 recompute=492 calls=3569 compared=3569 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[378/501] PTC    cik=857005   rows=3320  derived=631/773 recompute=773 calls=3907 compared=3907 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[379/501] PWR    cik=1050915  rows=3512  derived=562/715 recompute=715 calls=3852 compared=3852 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[380/501] PYPL   cik=1633917  rows=3171  derived=514/617 recompute=617 calls=3722 compared=3722 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[381/501] Q      cik=2058873  rows=464   derived=77/115 recompute=115 calls=1771 compared=1771 mismatches=0 fallbacks=0 rust_failures=0 0.04s
+[382/501] QCOM   cik=804328   rows=3277  derived=655/808 recompute=808 calls=3932 compared=3932 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[383/501] RCL    cik=884887   rows=3217  derived=509/646 recompute=646 calls=3795 compared=3795 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[384/501] RDDT   cik=1713445  rows=1343  derived=380/483 recompute=483 calls=3144 compared=3144 mismatches=0 fallbacks=0 rust_failures=0 0.10s
+[385/501] REG    cik=910606   rows=1922  derived=246/287 recompute=287 calls=2948 compared=2948 mismatches=0 fallbacks=0 rust_failures=0 0.10s
+[386/501] REGN   cik=872589   rows=3181  derived=631/770 recompute=770 calls=3924 compared=3924 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[387/501] RF     cik=1281761  rows=2287  derived=6/11 recompute=11 calls=827 compared=827 mismatches=0 fallbacks=0 rust_failures=0 0.11s
+[388/501] RJF    cik=720005   rows=2570  derived=347/418 recompute=418 calls=3419 compared=3419 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[389/501] RL     cik=1037038  rows=3658  derived=723/939 recompute=939 calls=4112 compared=4112 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[390/501] RMD    cik=943819   rows=3522  derived=715/931 recompute=931 calls=4106 compared=4106 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[391/501] ROK    cik=1024478  rows=3203  derived=683/820 recompute=820 calls=3952 compared=3952 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[392/501] ROL    cik=84839    rows=3135  derived=635/775 recompute=775 calls=3945 compared=3945 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[393/501] ROP    cik=882835   rows=3175  derived=534/724 recompute=724 calls=3814 compared=3814 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[394/501] ROST   cik=745732   rows=3351  derived=610/731 recompute=731 calls=3842 compared=3842 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[395/501] RSG    cik=1060391  rows=3360  derived=545/720 recompute=720 calls=3888 compared=3888 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[396/501] RTX    cik=101829   rows=3334  derived=638/746 recompute=746 calls=3881 compared=3881 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[397/501] RVTY   cik=31791    rows=3347  derived=675/837 recompute=837 calls=3961 compared=3961 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[398/501] SBAC   cik=1034054  rows=3842  derived=672/822 recompute=822 calls=3943 compared=3943 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[399/501] SBUX   cik=829224   rows=3551  derived=603/743 recompute=743 calls=3853 compared=3853 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[400/501] SCHW   cik=316709   rows=2513  derived=395/474 recompute=474 calls=3530 compared=3530 mismatches=0 fallbacks=0 rust_failures=0 0.21s
+[401/501] SHW    cik=89800    rows=3817  derived=518/697 recompute=697 calls=3825 compared=3825 mismatches=0 fallbacks=0 rust_failures=0 0.23s
+[402/501] SJM    cik=91419    rows=3390  derived=584/727 recompute=727 calls=3880 compared=3880 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[403/501] SLB    cik=87347    rows=2780  derived=431/515 recompute=515 calls=3618 compared=3618 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[404/501] SMCI   cik=1375365  rows=3824  derived=573/744 recompute=744 calls=3938 compared=3938 mismatches=0 fallbacks=0 rust_failures=0 0.24s
+[405/501] SNA    cik=91440    rows=3183  derived=449/583 recompute=583 calls=3686 compared=3686 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[406/501] SNDK   cik=2023554  rows=1067  derived=393/488 recompute=488 calls=2984 compared=2984 mismatches=0 fallbacks=0 rust_failures=0 0.10s
+[407/501] SNPS   cik=883241   rows=4040  derived=674/845 recompute=845 calls=4020 compared=4020 mismatches=0 fallbacks=0 rust_failures=0 0.23s
+[408/501] SO     cik=92122    rows=2691  derived=445/501 recompute=501 calls=3543 compared=3543 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[409/501] SOLV   cik=1964738  rows=1193  derived=449/552 recompute=552 calls=3195 compared=3195 mismatches=0 fallbacks=0 rust_failures=0 0.10s
+[410/501] SPG    cik=1063761  rows=2141  derived=433/482 recompute=482 calls=3468 compared=3468 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[411/501] SPGI   cik=64040    rows=3236  derived=442/557 recompute=557 calls=3376 compared=3376 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[412/501] SRE    cik=1032208  rows=2896  derived=426/550 recompute=550 calls=3658 compared=3658 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[413/501] STE    cik=1757898  rows=3853  derived=723/921 recompute=921 calls=4122 compared=4122 mismatches=0 fallbacks=0 rust_failures=0 0.21s
+[414/501] STLD   cik=1022671  rows=3711  derived=691/817 recompute=817 calls=3969 compared=3969 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[415/501] STT    cik=93751    rows=2390  derived=395/461 recompute=461 calls=3518 compared=3518 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[416/501] STX    cik=1137789  rows=3296  derived=519/669 recompute=669 calls=3726 compared=3726 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[417/501] STZ    cik=16918    rows=3060  derived=623/732 recompute=732 calls=3905 compared=3905 mismatches=0 fallbacks=0 rust_failures=0 0.21s
+[418/501] SW     cik=2005951  rows=1134  derived=441/569 recompute=569 calls=3282 compared=3282 mismatches=0 fallbacks=0 rust_failures=0 0.11s
+[419/501] SWK    cik=93556    rows=3856  derived=589/726 recompute=726 calls=3905 compared=3905 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[420/501] SWKS   cik=4127     rows=3558  derived=706/827 recompute=827 calls=3931 compared=3931 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[421/501] SYF    cik=1601712  rows=2107  derived=0/0 recompute=0 calls=640 compared=640 mismatches=0 fallbacks=0 rust_failures=0 0.07s
+[422/501] SYK    cik=310764   rows=3451  derived=711/885 recompute=885 calls=4035 compared=4035 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[423/501] SYY    cik=96021    rows=3288  derived=595/679 recompute=679 calls=3836 compared=3836 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[424/501] T      cik=732717   rows=3127  derived=566/677 recompute=677 calls=3810 compared=3810 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[425/501] TAP    cik=24545    rows=2946  derived=621/766 recompute=766 calls=3702 compared=3702 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[426/501] TDG    cik=1260221  rows=3204  derived=664/874 recompute=874 calls=4003 compared=4003 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[427/501] TDY    cik=1094285  rows=3225  derived=618/782 recompute=782 calls=3911 compared=3911 mismatches=0 fallbacks=0 rust_failures=0 0.21s
+[428/501] TECH   cik=842023   rows=3348  derived=572/749 recompute=749 calls=3891 compared=3891 mismatches=0 fallbacks=0 rust_failures=0 0.21s
+[429/501] TEL    cik=1385157  rows=3171  derived=656/866 recompute=866 calls=4002 compared=4002 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[430/501] TER    cik=97210    rows=3375  derived=616/779 recompute=779 calls=3963 compared=3963 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[431/501] TFC    cik=92230    rows=2349  derived=0/0 recompute=0 calls=668 compared=668 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[432/501] TGT    cik=27419    rows=3179  derived=525/646 recompute=646 calls=3795 compared=3795 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[433/501] TJX    cik=109198   rows=3283  derived=519/682 recompute=682 calls=3797 compared=3797 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[434/501] TKO    cik=1973266  rows=2000  derived=442/540 recompute=540 calls=3368 compared=3368 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[435/501] TMO    cik=97745    rows=3016  derived=689/829 recompute=829 calls=3966 compared=3966 mismatches=0 fallbacks=0 rust_failures=0 0.23s
+[436/501] TMUS   cik=1283699  rows=3808  derived=608/748 recompute=748 calls=3904 compared=3904 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[437/501] TPL    cik=1811074  rows=2407  derived=446/541 recompute=541 calls=3607 compared=3607 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[438/501] TPR    cik=1116132  rows=3822  derived=716/895 recompute=895 calls=4079 compared=4079 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[439/501] TRGP   cik=1389170  rows=2761  derived=357/484 recompute=484 calls=3313 compared=3313 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[440/501] TRMB   cik=864749   rows=3856  derived=623/794 recompute=794 calls=4007 compared=4007 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[441/501] TROW   cik=1113169  rows=2226  derived=486/557 recompute=557 calls=3593 compared=3593 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[442/501] TRV    cik=86312    rows=2061  derived=332/411 recompute=411 calls=3428 compared=3428 mismatches=0 fallbacks=0 rust_failures=0 0.11s
+[443/501] TSCO   cik=916365   rows=3315  derived=587/700 recompute=700 calls=3831 compared=3831 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[444/501] TSLA   cik=1318605  rows=3465  derived=676/847 recompute=847 calls=3970 compared=3970 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[445/501] TSN    cik=100493   rows=2847  derived=530/685 recompute=685 calls=3791 compared=3791 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[446/501] TT     cik=1466258  rows=3075  derived=595/702 recompute=702 calls=3820 compared=3820 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[447/501] TTD    cik=1671933  rows=3088  derived=551/677 recompute=677 calls=3827 compared=3827 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[448/501] TTWO   cik=946581   rows=3165  derived=603/730 recompute=730 calls=3859 compared=3859 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[449/501] TXN    cik=97476    rows=3079  derived=693/856 recompute=856 calls=3977 compared=3977 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[450/501] TXT    cik=217346   rows=2321  derived=462/547 recompute=547 calls=3624 compared=3624 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[451/501] TYL    cik=860731   rows=3448  derived=561/703 recompute=703 calls=3869 compared=3869 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[452/501] UAL    cik=100517   rows=2644  derived=564/627 recompute=627 calls=3713 compared=3713 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[453/501] UBER   cik=1543151  rows=3801  derived=643/745 recompute=745 calls=3914 compared=3914 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[454/501] UDR    cik=74208    rows=2319  derived=413/471 recompute=471 calls=3507 compared=3507 mismatches=0 fallbacks=0 rust_failures=0 0.13s
+[455/501] UHS    cik=352915   rows=2940  derived=618/723 recompute=723 calls=3844 compared=3844 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[456/501] ULTA   cik=1403568  rows=3300  derived=506/622 recompute=622 calls=3740 compared=3740 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[457/501] UNH    cik=731766   rows=3393  derived=688/829 recompute=829 calls=4012 compared=4012 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[458/501] UNP    cik=100885   rows=2723  derived=569/677 recompute=677 calls=3756 compared=3756 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[459/501] UPS    cik=1090727  rows=3302  derived=619/749 recompute=749 calls=3903 compared=3903 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[460/501] URI    cik=1067701  rows=3213  derived=557/730 recompute=730 calls=3855 compared=3855 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[461/501] USB    cik=36104    rows=2160  derived=310/375 recompute=375 calls=3262 compared=3262 mismatches=0 fallbacks=0 rust_failures=0 0.11s
+[462/501] V      cik=1403161  rows=2840  derived=587/673 recompute=673 calls=3799 compared=3799 mismatches=0 fallbacks=0 rust_failures=0 0.21s
+[463/501] VEEV   cik=1393052  rows=3703  derived=430/568 recompute=568 calls=3669 compared=3669 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[464/501] VICI   cik=1705696  rows=2445  derived=292/371 recompute=371 calls=3416 compared=3416 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[465/501] VLO    cik=1035002  rows=3032  derived=503/650 recompute=650 calls=3797 compared=3797 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[466/501] VLTO   cik=1967680  rows=1405  derived=498/634 recompute=634 calls=3491 compared=3491 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[467/501] VMC    cik=1396009  rows=3358  derived=661/783 recompute=783 calls=3956 compared=3956 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[468/501] VMRK   cik=906107   rows=2037  derived=0/0 recompute=0 calls=705 compared=705 mismatches=0 fallbacks=0 rust_failures=0 0.09s
+[469/501] VRSK   cik=1442145  rows=3769  derived=645/769 recompute=769 calls=3965 compared=3965 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[470/501] VRSN   cik=1014473  rows=2939  derived=583/684 recompute=684 calls=3835 compared=3835 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[471/501] VRT    cik=1674101  rows=3406  derived=617/796 recompute=796 calls=3953 compared=3953 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[472/501] VRTX   cik=875320   rows=3416  derived=532/687 recompute=687 calls=3856 compared=3856 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[473/501] VST    cik=1692819  rows=3250  derived=594/710 recompute=710 calls=3844 compared=3844 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[474/501] VTR    cik=740260   rows=2361  derived=367/433 recompute=433 calls=3463 compared=3463 mismatches=0 fallbacks=0 rust_failures=0 0.11s
+[475/501] VTRS   cik=1792044  rows=3164  derived=598/743 recompute=743 calls=3885 compared=3885 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[476/501] VZ     cik=732712   rows=2605  derived=422/521 recompute=521 calls=3599 compared=3599 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[477/501] WAB    cik=943452   rows=3654  derived=723/939 recompute=939 calls=4123 compared=4123 mismatches=0 fallbacks=0 rust_failures=0 0.23s
+[478/501] WAT    cik=1000697  rows=4002  derived=353/458 recompute=458 calls=3031 compared=3031 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[479/501] WBD    cik=1437107  rows=3042  derived=578/665 recompute=665 calls=3751 compared=3751 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[480/501] WDAY   cik=1327811  rows=3636  derived=307/382 recompute=382 calls=2618 compared=2618 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[481/501] WDC    cik=106040   rows=3466  derived=686/878 recompute=878 calls=4039 compared=4039 mismatches=0 fallbacks=0 rust_failures=0 0.24s
+[482/501] WEC    cik=783325   rows=3068  derived=537/651 recompute=651 calls=3785 compared=3785 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[483/501] WELL   cik=766704   rows=2515  derived=340/419 recompute=419 calls=3472 compared=3472 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[484/501] WFC    cik=72971    rows=2322  derived=382/453 recompute=453 calls=3488 compared=3488 mismatches=0 fallbacks=0 rust_failures=0 0.15s
+[485/501] WM     cik=823768   rows=3067  derived=538/688 recompute=688 calls=3805 compared=3805 mismatches=0 fallbacks=0 rust_failures=0 0.14s
+[486/501] WMB    cik=107263   rows=3114  derived=516/617 recompute=617 calls=3742 compared=3742 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[487/501] WMT    cik=104169   rows=3438  derived=571/684 recompute=684 calls=3807 compared=3807 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[488/501] WRB    cik=11544    rows=2277  derived=265/330 recompute=330 calls=3119 compared=3119 mismatches=0 fallbacks=0 rust_failures=0 0.12s
+[489/501] WSM    cik=719955   rows=3384  derived=565/696 recompute=696 calls=3838 compared=3838 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[490/501] WST    cik=105770   rows=3340  derived=687/897 recompute=897 calls=4062 compared=4062 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[491/501] WTW    cik=1140536  rows=3148  derived=474/542 recompute=542 calls=3292 compared=3292 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[492/501] WY     cik=106535   rows=2976  derived=530/693 recompute=693 calls=3835 compared=3835 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+[493/501] WYNN   cik=1174922  rows=3526  derived=651/762 recompute=762 calls=3899 compared=3899 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[494/501] XEL    cik=72903    rows=2811  derived=0/0 recompute=0 calls=691 compared=691 mismatches=0 fallbacks=0 rust_failures=0 0.09s
+[495/501] XOM    cik=2115436  rows=108   derived=6/7 recompute=7 calls=473 compared=473 mismatches=0 fallbacks=0 rust_failures=0 0.01s
+[496/501] XYL    cik=1524472  rows=3657  derived=670/870 recompute=870 calls=4041 compared=4041 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[497/501] XYZ    cik=1512673  rows=3389  derived=567/722 recompute=722 calls=3870 compared=3870 mismatches=0 fallbacks=0 rust_failures=0 0.18s
+[498/501] YUM    cik=1041061  rows=2962  derived=548/627 recompute=627 calls=3739 compared=3739 mismatches=0 fallbacks=0 rust_failures=0 0.17s
+[499/501] ZBH    cik=1136869  rows=3171  derived=631/790 recompute=790 calls=3900 compared=3900 mismatches=0 fallbacks=0 rust_failures=0 0.20s
+[500/501] ZBRA   cik=877212   rows=3878  derived=622/793 recompute=793 calls=3977 compared=3977 mismatches=0 fallbacks=0 rust_failures=0 0.19s
+[501/501] ZTS    cik=1555280  rows=3489  derived=481/636 recompute=636 calls=3772 compared=3772 mismatches=0 fallbacks=0 rust_failures=0 0.16s
+
+## Per-function counters (whole run)
+function                                        calls       compared     mismatches      fallbacks  rust_failures
+-----------------------------------------------------------------------------------------------------------------
+analytics.analyze                               1,002          1,002              0              0              0
+analytics.parse_label                         661,757        661,757              0              0              0
+analytics.prior_quarter_label                 196,090        196,090              0              0              0
+analytics.recompute                           345,525        345,525              0              0              0
+analytics.trailing_window                      43,438         43,438              0              0              0
+analytics.year_ago_label                      353,971        353,971              0              0              0
+facts.derive_q4                                94,828         94,828              0              0              0
+facts.pick_canonical                          113,743        113,743              0              0              0
+financial_values.trailing_year_start           22,437         22,437              0              0              0
+fiscal.fiscal_year_end_month                      501            501              0              0              0
+-----------------------------------------------------------------------------------------------------------------
+TOTAL                                       1,833,292      1,833,292              0              0              0
+
+## Companies
+selected 501; app path completed 501; errors 0
+statement rows 1,517,760; derived facts review off 260,630, review on 321,958; verifier recompute calls 321,958; trailing view calculations 5,057
+
+## Per-company failures (app-path exceptions)
+none
+
+## Companies with a mismatch, Rust failure or fallback
+none
+
+## Result: PASS  mismatches=0 rust_failures=0 fallbacks=0 compared=1,833,292 calls=1,833,292 wall=82.0s python=3.14.6 commit=9d0c952d650ada6edff9480006ea529683cb79ee
+exit 0

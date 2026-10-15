@@ -1,0 +1,10 @@
+# maturin develop --release (S1.4 rebuild from HEAD 9d0c952) 2026-10-15T03:33:55Z
+🐍 Found CPython 3.14 at /Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python
+🔗 Found pyo3 bindings with abi3-py3.12 support
+📡 Using build options features from pyproject.toml
+   Compiling fa-core-py v0.1.0 (/Users/zazu/Desktop/Projects/Stock Filing app/.claude/worktrees/build-session-1/rust/fa-core-py)
+    Finished `release` profile [optimized] target(s) in 3.89s
+📦 Built wheel for abi3 Python ≥ 3.12 to /var/folders/19/853vgcq95vj26mqr7dl4knr80000gp/T/.tmpVILEuO/fa_core_native-0.1.0-cp312-abi3-macosx_11_0_arm64.whl
+✏️ Setting installed package as editable
+🛠 Installed fa-core-native-0.1.0
+exit 0

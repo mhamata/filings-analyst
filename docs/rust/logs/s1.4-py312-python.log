@@ -1,0 +1,12 @@
+# FA_CORE=python, interpreter 3.12.10 (/private/tmp/claude-502/-Users-zazu-Desktop-Projects-Stock-Filing-app/e08622c4-08fe-4290-885a-58ca29c0af7b/scratchpad/py312/bin/python), HEAD 492af9e, 2026-10-15T03:50:11Z
+........................................................................ [ 24%]
+........................................................................ [ 49%]
+..sssssssssssssssss..................................................... [ 73%]
+........................................................................ [ 98%]
+....                                                                     [100%]
+=========================== FA_CORE calculation core ===========================
+requested FA_CORE='python'; active mode: python
+=========================== short test summary info ============================
+SKIPPED [17] tests/test_core_backend.py:142: checks a rust or shadow process
+275 passed, 17 skipped in 12.35s
+pytest exit 0

@@ -1,0 +1,31 @@
+# FA_CORE=rust, interpreter 3.12.10 (/private/tmp/claude-502/-Users-zazu-Desktop-Projects-Stock-Filing-app/e08622c4-08fe-4290-885a-58ca29c0af7b/scratchpad/py312/bin/python), HEAD 492af9e, 2026-10-15T03:50:27Z
+........................................................................ [ 24%]
+.........................................................sssssssssssssss [ 49%]
+ss...................................................................... [ 73%]
+........................................................................ [ 98%]
+....                                                                     [100%]
+=========================== FA_CORE calculation core ===========================
+requested FA_CORE='rust'; active mode: rust
+analytics.analyze: calls=47, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+analytics.parse_label: calls=5160, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+analytics.prior_quarter_label: calls=4630, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+analytics.recompute: calls=234, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+analytics.trailing_window: calls=2137, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+analytics.year_ago_label: calls=16040, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+facts.derive_q4: calls=704, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+facts.pick_canonical: calls=1079, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+financial_values.trailing_year_start: calls=120, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+fiscal.fiscal_label: calls=1764, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+fiscal.fiscal_year_bounds: calls=55, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+fiscal.fiscal_year_end_month: calls=46, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+fiscal.in_fiscal_quarter: calls=147, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+fiscal.in_fiscal_year: calls=100, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+fiscal.label_is_calendar: calls=46, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+fiscal.nominal_year_month: calls=1987, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+valuation.ev_to_ebitda: calls=85, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+total: calls=34381, compared=0, mismatches=0, fallbacks=0, rust_failures=0
+shadow mismatches: 0; rust failures: 0
+=========================== short test summary info ============================
+SKIPPED [17] tests/test_core_backend.py:135: checks the python-mode process
+275 passed, 17 skipped in 5.13s
+pytest exit 0
