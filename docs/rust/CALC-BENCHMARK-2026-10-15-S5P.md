@@ -1,5 +1,7 @@
 # Calculation speed after the coarse boundary (S5.P, 2026-10-15)
 
+> **Update, S5.P2 (2026-10-15 16:43–16:47 UTC).** See [the S5.P2 rerun](#s5p2-rerun-static-keys-and-both-interpreters) below. After commits `a2db390` and `a487427`, the binding is faster than Python for TTM and for `analyze` (review off and on), on median and on total, under both CPython 3.14.6 and 3.12.10. The run was under load average 3.4–4.3, not on a quiet machine.
+
 Rerun of [CALC-BENCHMARK-2026-10-15.md](CALC-BENCHMARK-2026-10-15.md) after slice 5.P (R9 in [PHASE-5-SPEC.md](PHASE-5-SPEC.md)). Measured 2026-10-15 16:11–16:13 UTC by worker S5.P on the same machine and local corpus copy, with the same script and method. Nothing was deployed.
 
 **Client outcome.** Before anyone switches production to `FA_CORE=rust` for speed, this shows whether the Rust core is now faster than Python end to end, through the binding the app would use.
@@ -115,3 +117,47 @@ python scripts/bench_calc.py summarize --python python.json --rust-binding rust-
 
 - Raw results: [s5p-bench-python.json](logs/s5p-bench-python.json), [s5p-bench-rust-binding.json](logs/s5p-bench-rust-binding.json), [s5p-bench-rust-native.json](logs/s5p-bench-rust-native.json); summary output: [s5p-bench-summary.md](logs/s5p-bench-summary.md).
 - Profiling aid: `rust/fa-core/examples/analyze_loop.rs` (decodes once, then runs `analyze` in a loop for a sampler).
+
+## S5.P2 rerun: static keys and both interpreters
+
+Measured 2026-10-15 16:43–16:47 UTC by worker S5.P2 on the same machine, from the same corpus export, with the same script and `--reps 7 --skip-build`. Nothing was deployed.
+
+- **Code.**
+  - New binding: `a487427`, which adds static dict keys, the Fx hasher for `PyDict` and date checks without formatting.
+  - Old binding: the S5.P build of `59b0902`, saved before the rebuild and loaded with `PYTHONPATH`.
+  - Python: unchanged.
+  - Native: `bench_calc` example at `a487427`.
+- **Interpreters.** The 3.14.6 venv, and a scratch 3.12.10 venv built with `uv venv -p 3.12.10 --offline` and `uv pip install --offline -r requirements.lock`. The binding wheel for it came from `maturin build --release -i venv312`.
+- **Load.**
+  - The target was a 1-minute load average under 2. After about nine minutes it was still 3.3–3.6, from macOS `mediaanalysisd` and Spotlight, not from other builders.
+  - The runs then went ahead at load 3.4–4.3 ([load log](logs/s5p2-bench-load.txt)). For each interpreter, Python, the old binding and the new binding ran back to back in one window.
+  - **These are not quiet-machine numbers.**
+
+### Median per company (ms) / total for 501 companies (s, median of 7 passes)
+
+| Interpreter | Measure | Python | Old binding | New binding | Rust native | New binding ÷ Python (median / total) |
+|---|---|---:|---:|---:|---:|---|
+| 3.14.6 | TTM | 0.461 / 0.220 | 0.453 / 0.222 | 0.348 / 0.170 | 0.097 / 0.047 | 1.33× / 1.29× |
+| 3.14.6 | `analyze`, review off | 3.102 / 1.526 | 3.026 / 1.471 | 2.567 / 1.247 | 1.211 / 0.591 | 1.21× / 1.22× |
+| 3.14.6 | `analyze`, review on | 3.676 / 1.821 | 3.493 / 1.705 | 3.009 / 1.472 | 1.467 / 0.709 | 1.22× / 1.24× |
+| 3.14.6 | grid set-up | 0.185 / 0.092 | 0.184 / 0.092 | 0.186 / 0.094 | 0.082 / 0.042 | 1.0× / 0.98× (Python `_Grid` in both) |
+| 3.12.10 | TTM | 0.418 / 0.199 | 0.457 / 0.224 | 0.342 / 0.168 | (same) | 1.22× / 1.19× |
+| 3.12.10 | `analyze`, review off | 3.099 / 1.590 | 2.979 / 1.467 | 2.532 / 1.244 | (same) | 1.22× / 1.28× |
+| 3.12.10 | `analyze`, review on | 3.726 / 1.909 | 3.417 / 1.676 | 2.954 / 1.451 | (same) | 1.26× / 1.32× |
+
+- **Pass ranges** (min–max of the 7 pass totals) do not overlap Python's for any binding row. Under 3.14.6, for example: TTM 0.169–0.171 against 0.218–0.222; `analyze` off 1.244–1.257 against 1.513–1.546.
+- **Companies slower than Python (new binding):**
+  - 3.14.6: TTM 31, `analyze` off 27, `analyze` on 23;
+  - 3.12.10: TTM 35, `analyze` off 28, `analyze` on 20;
+  - old binding: 90–499.
+- **Every binding run used Rust for every call:** 501 `ttm_facts` and 501 `analyze` calls per setting, 0 fallbacks, 0 Rust failures.
+
+**What this means.** On this run, the phase-1 `rust-core-speed` criteria are met under both interpreters. The old binding, rerun in the same window, does not meet them: its TTM is level under 3.14.6 and slower under 3.12.10. The quiet-machine rerun is still owed.
+
+### Files
+
+- Raw results:
+  - [3.14 Python](logs/s5p2-bench-314-python.json), [3.14 old binding](logs/s5p2-bench-314-old-binding.json), [3.14 new binding](logs/s5p2-bench-314-new-binding.json);
+  - [3.12 Python](logs/s5p2-bench-312-python.json), [3.12 old binding](logs/s5p2-bench-312-old-binding.json), [3.12 new binding](logs/s5p2-bench-312-new-binding.json);
+  - [native](logs/s5p2-bench-rust-native.json).
+- Comparison: [s5p2-bench-compare.txt](logs/s5p2-bench-compare.txt), made by [s5p2-compare.py](logs/s5p2-compare.py). The runner script is [s5p2-bench.sh](logs/s5p2-bench.sh).
