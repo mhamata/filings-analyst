@@ -365,7 +365,7 @@ fn write_str_repr(text: &str, out: &mut String) {
 /// `json.loads(data)` for bytes.
 pub fn parse(data: &[u8]) -> Result<Value<'_>, Error> {
     let text = decode_input(data)?;
-    let mut parser = Parser { text, bytes: text.as_bytes(), pos: 0 };
+    let mut parser = Parser { text, bytes: text.as_bytes(), pos: 0, values: Vec::new(), entries: Vec::new() };
     parser.skip_ws();
     let value = parser.value(0)?;
     parser.skip_ws();
@@ -398,10 +398,14 @@ fn decode_input(data: &[u8]) -> Result<&str, Error> {
     std::str::from_utf8(body).map_err(|error| Error::py("UnicodeDecodeError", format!("invalid UTF-8: {error}")))
 }
 
+/// Containers are built on two shared stacks and moved out with one exactly
+/// sized allocation each (no growth reallocations per fact object or array).
 struct Parser<'a> {
     text: &'a str,
     bytes: &'a [u8],
     pos: usize,
+    values: Vec<Value<'a>>,
+    entries: Vec<(RawStr<'a>, Value<'a>)>,
 }
 
 impl<'a> Parser<'a> {
@@ -558,18 +562,19 @@ impl<'a> Parser<'a> {
     fn array(&mut self, depth: usize) -> Result<Value<'a>, Error> {
         self.pos += 1;
         self.skip_ws();
-        let mut items = Vec::new();
         if self.bytes.get(self.pos) == Some(&b']') {
             self.pos += 1;
-            return Ok(Value::Array(items));
+            return Ok(Value::Array(Vec::new()));
         }
+        let start = self.values.len();
         loop {
-            items.push(self.value(depth + 1)?);
+            let item = self.value(depth + 1)?;
+            self.values.push(item);
             self.skip_ws();
             match self.bytes.get(self.pos) {
                 Some(b']') => {
                     self.pos += 1;
-                    return Ok(Value::Array(items));
+                    return Ok(Value::Array(self.values.drain(start..).collect()));
                 }
                 Some(b',') => {
                     self.pos += 1;
@@ -586,11 +591,11 @@ impl<'a> Parser<'a> {
     fn object(&mut self, depth: usize) -> Result<Value<'a>, Error> {
         self.pos += 1;
         self.skip_ws();
-        let mut entries = Vec::new();
         if self.bytes.get(self.pos) == Some(&b'}') {
             self.pos += 1;
-            return Ok(Value::Object(Object { entries }));
+            return Ok(Value::Object(Object::default()));
         }
+        let start = self.entries.len();
         loop {
             if self.bytes.get(self.pos) != Some(&b'"') {
                 return Err(self.fail("Expecting property name enclosed in double quotes"));
@@ -603,12 +608,12 @@ impl<'a> Parser<'a> {
             self.pos += 1;
             self.skip_ws();
             let value = self.value(depth + 1)?;
-            entries.push((key, value));
+            self.entries.push((key, value));
             self.skip_ws();
             match self.bytes.get(self.pos) {
                 Some(b'}') => {
                     self.pos += 1;
-                    return Ok(Value::Object(Object { entries }));
+                    return Ok(Value::Object(Object { entries: self.entries.drain(start..).collect() }));
                 }
                 Some(b',') => {
                     self.pos += 1;
