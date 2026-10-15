@@ -109,7 +109,11 @@ class PostgresWorkStore:
         return _owner(row)  # type: ignore[return-value]
 
     def delete_owner(self, owner_id: uuid.UUID) -> int:
-        """The only purge path: the flag is local to this one transaction."""
+        """The only purge path: the flag is local to this one transaction.
+
+        It is set before anything is removed, even for an owner with no
+        records, because sql/work/019 lets the cascade into alert_rules and
+        alert_rule_changes (and the work_owners delete itself) run only under it."""
         with self._connection() as connection:
             connection.execute("select set_config('fa.work_purge', 'on', true)")
             removed = connection.execute("delete from work_records where owner_id = %s", (owner_id,)).rowcount

@@ -1,8 +1,8 @@
 """Shared setup for the alert integration tests (no tests of its own).
 
 Every test gets a fresh Postgres schema in the disposable database
-``filings_analyst_test``: sql/017 (the phase 7 owners) and sql/018 are run
-inside it (from sql/work/), and the schema is dropped afterwards. The shared ``public`` ledger
+``filings_analyst_test``: sql/017 (the phase 7 owners), sql/018 and the later
+work migrations are run inside it (from sql/work/), and the schema is dropped afterwards. The shared ``public`` ledger
 is never touched, so these tests do not interfere with the phase 7 suite.
 If sql/017 cannot run (it is another builder's file), a minimal
 ``work_owners`` table with 017's columns stands in, and the test output says so.
@@ -61,8 +61,11 @@ def create_alert_schema(base: str) -> tuple[str, str, bool]:
             connection.execute(_MINIMAL_OWNERS)
             connection.commit()
             used_017 = False
-        connection.execute((SQL_DIR / "018_alerts.sql").read_text(encoding="utf-8"))
-        connection.commit()
+        # 018 and every later work migration (019 makes the rule audit append-only).
+        for path in sorted(SQL_DIR.glob("*.sql")):
+            if path.name > "017_user_work.sql":
+                connection.execute(path.read_text(encoding="utf-8"))
+                connection.commit()
     return schema, url, used_017
 
 

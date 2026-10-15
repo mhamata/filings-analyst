@@ -143,6 +143,9 @@ def test_an_owner_deletion_removes_rules_events_and_audit(alert_db):
         discovery.record_discovered(connection, [filing(1)], discovery.SOURCE_FEED)
         connection.commit()
         evaluator.evaluate_discovered(connection)
+        # Owner deletion runs with the purge flag (PostgresWorkStore.delete_owner); since
+        # sql/work/019 a delete without it is rejected (test_alert_audit_immutable_database).
+        connection.execute("select set_config('fa.work_purge', 'on', true)")
         connection.execute("delete from work_owners where owner_id = %s", (owner,))
         connection.commit()
         counts = connection.execute(
@@ -217,7 +220,7 @@ def test_the_migrate_command_applies_017_and_018_once(monkeypatch):
         assert (cli.main(["migrate"]), cli.main(["migrate"])) == (0, 0)
         with psycopg.connect(schema_url(base, schema)) as connection:
             names = [r[0] for r in connection.execute("select name from schema_migrations order by name").fetchall()]
-        assert names == ["017_user_work.sql", "018_alerts.sql"]
+        assert names == ["017_user_work.sql", "018_alerts.sql", "019_alert_audit_immutable.sql"]
     finally:
         drop_schema(base, schema)
 
