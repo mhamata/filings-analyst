@@ -1,0 +1,272 @@
+[
+ {
+  "path": "/api/calendar",
+  "params": [
+   "query:include_earnings",
+   "query:tickers"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/calendar/earnings/reported",
+  "params": [
+   "query:tickers"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/calendar/economic/mentions",
+  "params": [
+   "query:tickers",
+   "query:topic"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/calendar/economic/releases",
+  "params": [
+   "query:family"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/calendar/economic/sources/{capture_id}",
+  "params": [
+   "path:capture_id"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/calendar/economic/sources/{capture_id}/original",
+  "params": [
+   "path:capture_id"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/companies/ingested",
+  "params": [],
+  "security": false
+ },
+ {
+  "path": "/api/companies/{ticker}",
+  "params": [
+   "path:ticker"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/companies/{ticker}/activity/{kind}",
+  "params": [
+   "path:kind",
+   "path:ticker"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/companies/{ticker}/changes",
+  "params": [
+   "path:ticker",
+   "query:accession",
+   "query:form",
+   "query:item"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/companies/{ticker}/coverage",
+  "params": [
+   "path:ticker"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/companies/{ticker}/disclosures",
+  "params": [
+   "path:ticker"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/companies/{ticker}/filings",
+  "params": [
+   "path:ticker"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/companies/{ticker}/financials",
+  "params": [
+   "path:ticker"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/companies/{ticker}/metrics",
+  "params": [
+   "path:ticker",
+   "query:mode",
+   "query:peers"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/companies/{ticker}/metrics/{metric}",
+  "params": [
+   "path:metric",
+   "path:ticker"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/companies/{ticker}/overview",
+  "params": [
+   "path:ticker"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/companies/{ticker}/ownership",
+  "params": [
+   "path:ticker"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/companies/{ticker}/valuation-performance",
+  "params": [
+   "path:ticker"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/documents/{ticker}/latest",
+  "params": [
+   "path:ticker",
+   "query:chunk_id",
+   "query:document_id",
+   "query:form",
+   "query:item",
+   "query:limit",
+   "query:offset"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/documents/{ticker}/{accession}",
+  "params": [
+   "path:accession",
+   "path:ticker",
+   "query:chunk_id",
+   "query:document_id",
+   "query:item",
+   "query:limit",
+   "query:offset"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/documents/{ticker}/{accession}/find",
+  "params": [
+   "path:accession",
+   "path:ticker",
+   "query:document_id",
+   "query:item",
+   "query:match",
+   "query:q"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/filings/recent",
+  "params": [
+   "query:ticker"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/grid",
+  "params": [
+   "query:tickers"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/health/live",
+  "params": [],
+  "security": false
+ },
+ {
+  "path": "/api/health/ready",
+  "params": [],
+  "security": false
+ },
+ {
+  "path": "/api/market/{ticker}/bars",
+  "params": [
+   "path:ticker",
+   "query:adjustment",
+   "query:interval",
+   "query:range"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/market/{ticker}/history",
+  "params": [
+   "path:ticker",
+   "query:range"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/market/{ticker}/quote",
+  "params": [
+   "path:ticker"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/market/{ticker}/stats",
+  "params": [
+   "path:ticker"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/runtime",
+  "params": [],
+  "security": false
+ },
+ {
+  "path": "/api/search",
+  "params": [
+   "query:form",
+   "query:item",
+   "query:limit",
+   "query:offset",
+   "query:q",
+   "query:tickers"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/symbols",
+  "params": [],
+  "security": false
+ },
+ {
+  "path": "/api/watchlist",
+  "params": [
+   "query:tickers"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/watchlist/feed",
+  "params": [
+   "query:tickers"
+  ],
+  "security": false
+ }
+]

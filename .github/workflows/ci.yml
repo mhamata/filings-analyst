@@ -230,6 +230,11 @@ jobs:
         run: cargo test --locked -p fa-gateway
       - name: Build the fa-gateway release binary the deploy uses
         run: cargo build --locked -p fa-gateway --release
+      # The desktop proxy (docs/desktop/PHASE-6-SPEC.md, E1/E2/E7): static files,
+      # /api forwarding, the offline cache and the alert notifier against mock
+      # upstreams. It links a bundled SQLite and no webview, so Linux runs it.
+      - name: Run the fa-desktop-proxy contract, cache and notifier tests
+        run: cargo test --locked -p fa-desktop-proxy
 
   # The Python/Rust agreement. Same service, env and setup as `test`, so the
   # unit suite differs only in FA_CORE, FA_INGEST and FA_DIFF: shadow fails on

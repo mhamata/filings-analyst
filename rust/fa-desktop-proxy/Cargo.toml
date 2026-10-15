@@ -1,0 +1,38 @@
+[package]
+name = "fa-desktop-proxy"
+version = "0.1.0"
+description = "Loopback proxy for the Filings Analyst desktop app: serves web/dist, forwards /api upstream, keeps an offline HTTP cache and polls alerts for OS notifications"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "fa_desktop_proxy"
+
+[[bin]]
+name = "fa-desktop-proxy"
+path = "src/main.rs"
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal"] }
+# No gzip/brotli features: bodies pass through byte for byte, still encoded.
+# rustls with the ring provider (no cmake or NASM on Windows); the Tauri
+# updater uses the same reqwest major with the same provider choice.
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "stream", "http2"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+http = "1"
+bytes = "1"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+# `bundled`: Windows has no system SQLite, and the cache must not depend on one.
+rusqlite = { version = "0.40", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }
+tempfile = "3"
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio", "query"] }
