@@ -1,0 +1,5225 @@
+{
+ "notice": "Shared thesis-grader parity fixture. Graded by web/tests/thesis-parity-fixture.test.ts (gradeCheck) and tests/test_user_work_thesis.py (fa.user_work.thesis.grade_check). Metrics follow web/tests/terminal-windows-b.harness.tsx metricsOut. Expected values were produced by the browser grader on 2026-10-15.",
+ "metrics": {
+  "base": {
+   "ticker": "AAPL",
+   "company": "Apple Inc.",
+   "cik": 320193,
+   "snapshot_at": "2026-10-15T12:00:00Z",
+   "peer_reference_period_end": null,
+   "mode": "quarterly",
+   "rows": [
+    {
+     "key": "revenue",
+     "label": "Revenue",
+     "group": "Growth and scale",
+     "definition": "Revenue as filed.",
+     "display": "amount",
+     "latest": {
+      "value": 99600000000,
+      "unit": "USD",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "FR7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.0592,
+      "unit": "ratio",
+      "evidence_id": "DR",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 94930000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FR0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 124300000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FR1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 95360000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FR2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 94040000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FR3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 102470000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FR4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 143800000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FR5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 104100000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FR6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 99600000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FR7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "gross_margin",
+     "label": "Gross margin",
+     "group": "Profitability",
+     "definition": "Gross margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": null,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": null,
+      "kind": "missing",
+      "reason": "Not filed for this quarter."
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.92,
+      "unit": "pp",
+      "evidence_id": "DGY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.462,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DG0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.469,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DG1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.471,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DG2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.466,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DG3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.472,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DG4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.481,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DG5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.476,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DG6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": null,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": null,
+       "kind": "missing",
+       "reason": "Not filed for this quarter."
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "fcf_margin",
+     "label": "FCF margin",
+     "group": "Cash generation",
+     "definition": "FCF margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": 0.24,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "DF7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.01,
+      "unit": "pp",
+      "evidence_id": "DFY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.2,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DF0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.22,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DF1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DF2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DF3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.23,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DF4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.26,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DF5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DF6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "DF7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "eps",
+     "label": "Diluted EPS",
+     "group": "Per share and capital return",
+     "definition": "Diluted EPS as filed.",
+     "display": "per_share",
+     "latest": {
+      "value": 1.62,
+      "unit": "USD/shares",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "FE7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": -0.02,
+      "unit": "ratio",
+      "evidence_id": "DE",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.97,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FE0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.4,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FE1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.65,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FE2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.57,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FE3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.85,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FE4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.84,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FE5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.9,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FE6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.62,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FE7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    }
+   ],
+   "bundle": {
+    "id": "bundle-aapl",
+    "title": "AAPL sources",
+    "ticker": "AAPL",
+    "is_synthetic": false,
+    "citations": [
+     {
+      "n": "FR7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1207
+     },
+     {
+      "n": "FE7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1208
+     },
+     {
+      "n": "DR",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FR7 / FR3 − 1",
+      "inputs": [
+       "FR7",
+       "FR3"
+      ],
+      "ticker": "AAPL"
+     },
+     {
+      "n": "DE",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FE7 / FE3 − 1",
+      "inputs": [
+       "FE7",
+       "FE3"
+      ],
+      "ticker": "AAPL"
+     }
+    ]
+   },
+   "peer_tickers": [],
+   "peer_statuses": [],
+   "source": "SEC XBRL · filed facts",
+   "is_synthetic": false,
+   "availability": "healthy",
+   "message": "Filed values only.",
+   "notes": []
+  },
+  "half_cent_ties": {
+   "ticker": "AAPL",
+   "company": "Apple Inc.",
+   "cik": 320193,
+   "snapshot_at": "2026-10-15T12:00:00Z",
+   "peer_reference_period_end": null,
+   "mode": "quarterly",
+   "rows": [
+    {
+     "key": "revenue",
+     "label": "Revenue",
+     "group": "Growth and scale",
+     "definition": "Revenue as filed.",
+     "display": "amount",
+     "latest": {
+      "value": 99600000000,
+      "unit": "USD",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "FR7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.0005,
+      "unit": "ratio",
+      "evidence_id": "DR",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 94930000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FR0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 124300000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FR1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 95360000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FR2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 94040000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FR3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 102470000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FR4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 143800000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FR5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 104100000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FR6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 99600000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FR7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "gross_margin",
+     "label": "Gross margin",
+     "group": "Profitability",
+     "definition": "Gross margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": null,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": null,
+      "kind": "missing",
+      "reason": "Not filed for this quarter."
+     },
+     "prior": null,
+     "yoy": {
+      "value": -0.125,
+      "unit": "pp",
+      "evidence_id": "DGY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.462,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DG0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.469,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DG1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.471,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DG2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.466,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DG3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.472,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DG4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.481,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DG5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.476,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DG6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": null,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": null,
+       "kind": "missing",
+       "reason": "Not filed for this quarter."
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "fcf_margin",
+     "label": "FCF margin",
+     "group": "Cash generation",
+     "definition": "FCF margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": 0.24,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "DF7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.01,
+      "unit": "pp",
+      "evidence_id": "DFY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.2,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DF0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.22,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DF1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DF2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DF3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.23,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DF4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.26,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DF5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DF6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "DF7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "eps",
+     "label": "Diluted EPS",
+     "group": "Per share and capital return",
+     "definition": "Diluted EPS as filed.",
+     "display": "per_share",
+     "latest": {
+      "value": 1.125,
+      "unit": "USD/shares",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "FE7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": -0.02,
+      "unit": "ratio",
+      "evidence_id": "DE",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.97,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FE0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.4,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FE1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.65,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FE2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.57,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FE3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.85,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FE4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.84,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FE5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.9,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FE6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.62,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FE7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    }
+   ],
+   "bundle": {
+    "id": "bundle-aapl",
+    "title": "AAPL sources",
+    "ticker": "AAPL",
+    "is_synthetic": false,
+    "citations": [
+     {
+      "n": "FR7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1207
+     },
+     {
+      "n": "FE7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1208
+     },
+     {
+      "n": "DR",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FR7 / FR3 − 1",
+      "inputs": [
+       "FR7",
+       "FR3"
+      ],
+      "ticker": "AAPL"
+     },
+     {
+      "n": "DE",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FE7 / FE3 − 1",
+      "inputs": [
+       "FE7",
+       "FE3"
+      ],
+      "ticker": "AAPL"
+     }
+    ]
+   },
+   "peer_tickers": [],
+   "peer_statuses": [],
+   "source": "SEC XBRL · filed facts",
+   "is_synthetic": false,
+   "availability": "healthy",
+   "message": "Filed values only.",
+   "notes": []
+  },
+  "negative_zero": {
+   "ticker": "AAPL",
+   "company": "Apple Inc.",
+   "cik": 320193,
+   "snapshot_at": "2026-10-15T12:00:00Z",
+   "peer_reference_period_end": null,
+   "mode": "quarterly",
+   "rows": [
+    {
+     "key": "revenue",
+     "label": "Revenue",
+     "group": "Growth and scale",
+     "definition": "Revenue as filed.",
+     "display": "amount",
+     "latest": {
+      "value": 99600000000,
+      "unit": "USD",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "FR7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": -0.00001,
+      "unit": "ratio",
+      "evidence_id": "DR",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 94930000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FR0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 124300000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FR1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 95360000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FR2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 94040000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FR3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 102470000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FR4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 143800000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FR5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 104100000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FR6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 99600000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FR7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "gross_margin",
+     "label": "Gross margin",
+     "group": "Profitability",
+     "definition": "Gross margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": null,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": null,
+      "kind": "missing",
+      "reason": "Not filed for this quarter."
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0,
+      "unit": "pp",
+      "evidence_id": "DGY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.462,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DG0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.469,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DG1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.471,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DG2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.466,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DG3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.472,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DG4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.481,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DG5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.476,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DG6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": null,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": null,
+       "kind": "missing",
+       "reason": "Not filed for this quarter."
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "fcf_margin",
+     "label": "FCF margin",
+     "group": "Cash generation",
+     "definition": "FCF margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": 0.24,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "DF7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.01,
+      "unit": "pp",
+      "evidence_id": "DFY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.2,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DF0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.22,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DF1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DF2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DF3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.23,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DF4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.26,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DF5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DF6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "DF7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "eps",
+     "label": "Diluted EPS",
+     "group": "Per share and capital return",
+     "definition": "Diluted EPS as filed.",
+     "display": "per_share",
+     "latest": {
+      "value": 1.62,
+      "unit": "USD/shares",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "FE7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": -0.02,
+      "unit": "ratio",
+      "evidence_id": "DE",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.97,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FE0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.4,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FE1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.65,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FE2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.57,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FE3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.85,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FE4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.84,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FE5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.9,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FE6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.62,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FE7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    }
+   ],
+   "bundle": {
+    "id": "bundle-aapl",
+    "title": "AAPL sources",
+    "ticker": "AAPL",
+    "is_synthetic": false,
+    "citations": [
+     {
+      "n": "FR7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1207
+     },
+     {
+      "n": "FE7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1208
+     },
+     {
+      "n": "DR",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FR7 / FR3 − 1",
+      "inputs": [
+       "FR7",
+       "FR3"
+      ],
+      "ticker": "AAPL"
+     },
+     {
+      "n": "DE",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FE7 / FE3 − 1",
+      "inputs": [
+       "FE7",
+       "FE3"
+      ],
+      "ticker": "AAPL"
+     }
+    ]
+   },
+   "peer_tickers": [],
+   "peer_statuses": [],
+   "source": "SEC XBRL · filed facts",
+   "is_synthetic": false,
+   "availability": "healthy",
+   "message": "Filed values only.",
+   "notes": []
+  },
+  "boundary": {
+   "ticker": "AAPL",
+   "company": "Apple Inc.",
+   "cik": 320193,
+   "snapshot_at": "2026-10-15T12:00:00Z",
+   "peer_reference_period_end": null,
+   "mode": "quarterly",
+   "rows": [
+    {
+     "key": "revenue",
+     "label": "Revenue",
+     "group": "Growth and scale",
+     "definition": "Revenue as filed.",
+     "display": "amount",
+     "latest": {
+      "value": 99600000000,
+      "unit": "USD",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "FR7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.05,
+      "unit": "ratio",
+      "evidence_id": "DR",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 94930000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FR0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 124300000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FR1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 95360000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FR2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 94040000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FR3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 102470000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FR4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 143800000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FR5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 104100000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FR6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 99600000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FR7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "gross_margin",
+     "label": "Gross margin",
+     "group": "Profitability",
+     "definition": "Gross margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": null,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": null,
+      "kind": "missing",
+      "reason": "Not filed for this quarter."
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.92,
+      "unit": "pp",
+      "evidence_id": "DGY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.462,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DG0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.469,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DG1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.471,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DG2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.466,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DG3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.472,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DG4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.481,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DG5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.476,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DG6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": null,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": null,
+       "kind": "missing",
+       "reason": "Not filed for this quarter."
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "fcf_margin",
+     "label": "FCF margin",
+     "group": "Cash generation",
+     "definition": "FCF margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": 0.24,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "DF7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.01,
+      "unit": "pp",
+      "evidence_id": "DFY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.2,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DF0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.22,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DF1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DF2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DF3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.23,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DF4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.26,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DF5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DF6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "DF7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "eps",
+     "label": "Diluted EPS",
+     "group": "Per share and capital return",
+     "definition": "Diluted EPS as filed.",
+     "display": "per_share",
+     "latest": {
+      "value": 1.62,
+      "unit": "USD/shares",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "FE7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": -0.02,
+      "unit": "ratio",
+      "evidence_id": "DE",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.97,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FE0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.4,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FE1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.65,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FE2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.57,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FE3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.85,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FE4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.84,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FE5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.9,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FE6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.62,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FE7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    }
+   ],
+   "bundle": {
+    "id": "bundle-aapl",
+    "title": "AAPL sources",
+    "ticker": "AAPL",
+    "is_synthetic": false,
+    "citations": [
+     {
+      "n": "FR7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1207
+     },
+     {
+      "n": "FE7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1208
+     },
+     {
+      "n": "DR",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FR7 / FR3 − 1",
+      "inputs": [
+       "FR7",
+       "FR3"
+      ],
+      "ticker": "AAPL"
+     },
+     {
+      "n": "DE",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FE7 / FE3 − 1",
+      "inputs": [
+       "FE7",
+       "FE3"
+      ],
+      "ticker": "AAPL"
+     }
+    ]
+   },
+   "peer_tickers": [],
+   "peer_statuses": [],
+   "source": "SEC XBRL · filed facts",
+   "is_synthetic": false,
+   "availability": "healthy",
+   "message": "Filed values only.",
+   "notes": []
+  },
+  "unit_mismatch": {
+   "ticker": "AAPL",
+   "company": "Apple Inc.",
+   "cik": 320193,
+   "snapshot_at": "2026-10-15T12:00:00Z",
+   "peer_reference_period_end": null,
+   "mode": "quarterly",
+   "rows": [
+    {
+     "key": "revenue",
+     "label": "Revenue",
+     "group": "Growth and scale",
+     "definition": "Revenue as filed.",
+     "display": "amount",
+     "latest": {
+      "value": 99600000000,
+      "unit": "USD",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "FR7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.0592,
+      "unit": "pp",
+      "evidence_id": "DR",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 94930000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FR0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 124300000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FR1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 95360000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FR2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 94040000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FR3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 102470000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FR4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 143800000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FR5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 104100000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FR6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 99600000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FR7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "gross_margin",
+     "label": "Gross margin",
+     "group": "Profitability",
+     "definition": "Gross margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": null,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": null,
+      "kind": "missing",
+      "reason": "Not filed for this quarter."
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.92,
+      "unit": "pp",
+      "evidence_id": "DGY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.462,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DG0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.469,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DG1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.471,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DG2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.466,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DG3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.472,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DG4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.481,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DG5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.476,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DG6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": null,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": null,
+       "kind": "missing",
+       "reason": "Not filed for this quarter."
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "fcf_margin",
+     "label": "FCF margin",
+     "group": "Cash generation",
+     "definition": "FCF margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": 0.24,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "DF7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.01,
+      "unit": "pp",
+      "evidence_id": "DFY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.2,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DF0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.22,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DF1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DF2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DF3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.23,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DF4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.26,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DF5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DF6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "DF7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "eps",
+     "label": "Diluted EPS",
+     "group": "Per share and capital return",
+     "definition": "Diluted EPS as filed.",
+     "display": "per_share",
+     "latest": {
+      "value": 1.62,
+      "unit": "shares",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "FE7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": -0.02,
+      "unit": "ratio",
+      "evidence_id": "DE",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.97,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FE0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.4,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FE1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.65,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FE2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.57,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FE3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.85,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FE4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.84,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FE5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.9,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FE6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.62,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FE7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    }
+   ],
+   "bundle": {
+    "id": "bundle-aapl",
+    "title": "AAPL sources",
+    "ticker": "AAPL",
+    "is_synthetic": false,
+    "citations": [
+     {
+      "n": "FR7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1207
+     },
+     {
+      "n": "FE7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1208
+     },
+     {
+      "n": "DR",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FR7 / FR3 − 1",
+      "inputs": [
+       "FR7",
+       "FR3"
+      ],
+      "ticker": "AAPL"
+     },
+     {
+      "n": "DE",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FE7 / FE3 − 1",
+      "inputs": [
+       "FE7",
+       "FE3"
+      ],
+      "ticker": "AAPL"
+     }
+    ]
+   },
+   "peer_tickers": [],
+   "peer_statuses": [],
+   "source": "SEC XBRL · filed facts",
+   "is_synthetic": false,
+   "availability": "healthy",
+   "message": "Filed values only.",
+   "notes": []
+  },
+  "missing_evidence": {
+   "ticker": "AAPL",
+   "company": "Apple Inc.",
+   "cik": 320193,
+   "snapshot_at": "2026-10-15T12:00:00Z",
+   "peer_reference_period_end": null,
+   "mode": "quarterly",
+   "rows": [
+    {
+     "key": "revenue",
+     "label": "Revenue",
+     "group": "Growth and scale",
+     "definition": "Revenue as filed.",
+     "display": "amount",
+     "latest": {
+      "value": 99600000000,
+      "unit": "USD",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "FR7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.0592,
+      "unit": "ratio",
+      "evidence_id": "",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 94930000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FR0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 124300000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FR1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 95360000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FR2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 94040000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FR3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 102470000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FR4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 143800000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FR5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 104100000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FR6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 99600000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FR7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "gross_margin",
+     "label": "Gross margin",
+     "group": "Profitability",
+     "definition": "Gross margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": null,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": null,
+      "kind": "missing",
+      "reason": "Not filed for this quarter."
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.92,
+      "unit": "pp",
+      "evidence_id": "DGY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.462,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DG0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.469,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DG1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.471,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DG2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.466,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DG3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.472,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DG4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.481,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DG5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.476,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DG6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": null,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": null,
+       "kind": "missing",
+       "reason": "Not filed for this quarter."
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "fcf_margin",
+     "label": "FCF margin",
+     "group": "Cash generation",
+     "definition": "FCF margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": null,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": null,
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.01,
+      "unit": "pp",
+      "evidence_id": "DFY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.2,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DF0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.22,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DF1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DF2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DF3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.23,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DF4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.26,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DF5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DF6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "DF7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "eps",
+     "label": "Diluted EPS",
+     "group": "Per share and capital return",
+     "definition": "Diluted EPS as filed.",
+     "display": "per_share",
+     "latest": {
+      "value": 1.62,
+      "unit": "USD/shares",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "FE7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": -0.02,
+      "unit": "ratio",
+      "evidence_id": "DE",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.97,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FE0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.4,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FE1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.65,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FE2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.57,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FE3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.85,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FE4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.84,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FE5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.9,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FE6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.62,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FE7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    }
+   ],
+   "bundle": {
+    "id": "bundle-aapl",
+    "title": "AAPL sources",
+    "ticker": "AAPL",
+    "is_synthetic": false,
+    "citations": [
+     {
+      "n": "FR7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1207
+     },
+     {
+      "n": "FE7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1208
+     },
+     {
+      "n": "DR",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FR7 / FR3 − 1",
+      "inputs": [
+       "FR7",
+       "FR3"
+      ],
+      "ticker": "AAPL"
+     },
+     {
+      "n": "DE",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FE7 / FE3 − 1",
+      "inputs": [
+       "FE7",
+       "FE3"
+      ],
+      "ticker": "AAPL"
+     }
+    ]
+   },
+   "peer_tickers": [],
+   "peer_statuses": [],
+   "source": "SEC XBRL · filed facts",
+   "is_synthetic": false,
+   "availability": "healthy",
+   "message": "Filed values only.",
+   "notes": []
+  },
+  "no_period_start": {
+   "ticker": "AAPL",
+   "company": "Apple Inc.",
+   "cik": 320193,
+   "snapshot_at": "2026-10-15T12:00:00Z",
+   "peer_reference_period_end": null,
+   "mode": "quarterly",
+   "rows": [
+    {
+     "key": "revenue",
+     "label": "Revenue",
+     "group": "Growth and scale",
+     "definition": "Revenue as filed.",
+     "display": "amount",
+     "latest": {
+      "value": 99600000000,
+      "unit": "USD",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "FR7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.0592,
+      "unit": "ratio",
+      "evidence_id": "DR",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 94930000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FR0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 124300000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FR1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 95360000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FR2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 94040000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FR3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 102470000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FR4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 143800000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FR5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 104100000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FR6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 99600000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FR7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "gross_margin",
+     "label": "Gross margin",
+     "group": "Profitability",
+     "definition": "Gross margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": null,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": null,
+      "kind": "missing",
+      "reason": "Not filed for this quarter."
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.92,
+      "unit": "pp",
+      "evidence_id": "DGY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.462,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DG0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.469,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DG1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.471,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DG2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.466,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DG3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.472,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DG4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.481,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DG5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.476,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DG6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": null,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": null,
+       "kind": "missing",
+       "reason": "Not filed for this quarter."
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "fcf_margin",
+     "label": "FCF margin",
+     "group": "Cash generation",
+     "definition": "FCF margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": 0.24,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "DF7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.01,
+      "unit": "pp",
+      "evidence_id": "DFY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.2,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DF0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.22,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DF1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DF2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DF3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.23,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DF4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.26,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DF5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DF6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "DF7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "eps",
+     "label": "Diluted EPS",
+     "group": "Per share and capital return",
+     "definition": "Diluted EPS as filed.",
+     "display": "per_share",
+     "latest": {
+      "value": 1.62,
+      "unit": "USD/shares",
+      "period_label": null,
+      "period_start": null,
+      "period_end": "2026-06-27",
+      "evidence_id": "FE7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": -0.02,
+      "unit": "ratio",
+      "evidence_id": "DE",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.97,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FE0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.4,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FE1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.65,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FE2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.57,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FE3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.85,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FE4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.84,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FE5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.9,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FE6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.62,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FE7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    }
+   ],
+   "bundle": {
+    "id": "bundle-aapl",
+    "title": "AAPL sources",
+    "ticker": "AAPL",
+    "is_synthetic": false,
+    "citations": [
+     {
+      "n": "FR7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1207
+     },
+     {
+      "n": "FE7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1208
+     },
+     {
+      "n": "DR",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FR7 / FR3 − 1",
+      "inputs": [
+       "FR7",
+       "FR3"
+      ],
+      "ticker": "AAPL"
+     },
+     {
+      "n": "DE",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FE7 / FE3 − 1",
+      "inputs": [
+       "FE7",
+       "FE3"
+      ],
+      "ticker": "AAPL"
+     }
+    ]
+   },
+   "peer_tickers": [],
+   "peer_statuses": [],
+   "source": "SEC XBRL · filed facts",
+   "is_synthetic": false,
+   "availability": "healthy",
+   "message": "Filed values only.",
+   "notes": []
+  },
+  "margin_null": {
+   "ticker": "AAPL",
+   "company": "Apple Inc.",
+   "cik": 320193,
+   "snapshot_at": "2026-10-15T12:00:00Z",
+   "peer_reference_period_end": null,
+   "mode": "quarterly",
+   "rows": [
+    {
+     "key": "revenue",
+     "label": "Revenue",
+     "group": "Growth and scale",
+     "definition": "Revenue as filed.",
+     "display": "amount",
+     "latest": {
+      "value": 99600000000,
+      "unit": "USD",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "FR7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.0592,
+      "unit": "ratio",
+      "evidence_id": "DR",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 94930000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FR0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 124300000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FR1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 95360000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FR2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 94040000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FR3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 102470000000,
+       "unit": "USD",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FR4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 143800000000,
+       "unit": "USD",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FR5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 104100000000,
+       "unit": "USD",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FR6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 99600000000,
+       "unit": "USD",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FR7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "gross_margin",
+     "label": "Gross margin",
+     "group": "Profitability",
+     "definition": "Gross margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": null,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": null,
+      "kind": "missing",
+      "reason": "Not filed for this quarter."
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.92,
+      "unit": "pp",
+      "evidence_id": "DGY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.462,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DG0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.469,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DG1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.471,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DG2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.466,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DG3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.472,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DG4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.481,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DG5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.476,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DG6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": null,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": null,
+       "kind": "missing",
+       "reason": "Not filed for this quarter."
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "fcf_margin",
+     "label": "FCF margin",
+     "group": "Cash generation",
+     "definition": "FCF margin as filed.",
+     "display": "percent",
+     "latest": {
+      "value": 0.24,
+      "unit": "ratio",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "DF7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": 0.01,
+      "unit": "pp",
+      "evidence_id": "DFY",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.2,
+       "unit": "ratio",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "DF0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.22,
+       "unit": "ratio",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "DF1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "DF2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "DF3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.23,
+       "unit": "ratio",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "DF4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.26,
+       "unit": "ratio",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "DF5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.25,
+       "unit": "ratio",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "DF6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 0.24,
+       "unit": "ratio",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "DF7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    },
+    {
+     "key": "eps",
+     "label": "Diluted EPS",
+     "group": "Per share and capital return",
+     "definition": "Diluted EPS as filed.",
+     "display": "per_share",
+     "latest": {
+      "value": 1.62,
+      "unit": "USD/shares",
+      "period_label": "Q3 FY2026",
+      "period_start": "2026-03-29",
+      "period_end": "2026-06-27",
+      "evidence_id": "FE7",
+      "kind": "filed",
+      "reason": null
+     },
+     "prior": null,
+     "yoy": {
+      "value": -0.02,
+      "unit": "ratio",
+      "evidence_id": "DE",
+      "reason": null
+     },
+     "history": [
+      {
+       "value": 0.97,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2024",
+       "period_start": "2024-06-30",
+       "period_end": "2024-09-28",
+       "evidence_id": "FE0",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.4,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2025",
+       "period_start": "2024-09-29",
+       "period_end": "2024-12-28",
+       "evidence_id": "FE1",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.65,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2025",
+       "period_start": "2024-12-29",
+       "period_end": "2025-03-29",
+       "evidence_id": "FE2",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.57,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2025",
+       "period_start": "2025-03-30",
+       "period_end": "2025-06-28",
+       "evidence_id": "FE3",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.85,
+       "unit": "USD/shares",
+       "period_label": "Q4 FY2025",
+       "period_start": "2025-06-29",
+       "period_end": "2025-09-27",
+       "evidence_id": "FE4",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 2.84,
+       "unit": "USD/shares",
+       "period_label": "Q1 FY2026",
+       "period_start": "2025-09-28",
+       "period_end": "2025-12-27",
+       "evidence_id": "FE5",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.9,
+       "unit": "USD/shares",
+       "period_label": "Q2 FY2026",
+       "period_start": "2025-12-28",
+       "period_end": "2026-03-28",
+       "evidence_id": "FE6",
+       "kind": "filed",
+       "reason": null
+      },
+      {
+       "value": 1.62,
+       "unit": "USD/shares",
+       "period_label": "Q3 FY2026",
+       "period_start": "2026-03-29",
+       "period_end": "2026-06-27",
+       "evidence_id": "FE7",
+       "kind": "filed",
+       "reason": null
+      }
+     ],
+     "median": null
+    }
+   ],
+   "bundle": {
+    "id": "bundle-aapl",
+    "title": "AAPL sources",
+    "ticker": "AAPL",
+    "is_synthetic": false,
+    "citations": [
+     {
+      "n": "FR7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1207
+     },
+     {
+      "n": "FE7",
+      "form": "10-Q",
+      "filed_date": "2026-08-01",
+      "accession": "0000320193-26-000070",
+      "ticker": "AAPL",
+      "chunk_id": 1208
+     },
+     {
+      "n": "DR",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FR7 / FR3 − 1",
+      "inputs": [
+       "FR7",
+       "FR3"
+      ],
+      "ticker": "AAPL"
+     },
+     {
+      "n": "DE",
+      "form": "10-Q",
+      "derived": true,
+      "formula": "FE7 / FE3 − 1",
+      "inputs": [
+       "FE7",
+       "FE3"
+      ],
+      "ticker": "AAPL"
+     }
+    ]
+   },
+   "peer_tickers": [],
+   "peer_statuses": [],
+   "source": "SEC XBRL · filed facts",
+   "is_synthetic": false,
+   "availability": "healthy",
+   "message": "Filed values only.",
+   "notes": []
+  }
+ },
+ "cases": [
+  {
+   "metrics": "base",
+   "check": {
+    "id": "rev-up",
+    "metric": "revenue_yoy",
+    "op": ">=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: 5.92% · Q3 FY2026",
+    "evidenceId": "DR",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "base",
+   "check": {
+    "id": "rev-cap",
+    "metric": "revenue_yoy",
+    "op": "<=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: 5.92% · Q3 FY2026",
+    "evidenceId": "DR",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "base",
+   "check": {
+    "id": "eps-yoy",
+    "metric": "eps_yoy",
+    "op": ">=",
+    "threshold": 0
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: -2.00% · Q3 FY2026",
+    "evidenceId": "DE",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "base",
+   "check": {
+    "id": "gm",
+    "metric": "gross_margin",
+    "op": ">=",
+    "threshold": 45
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Cannot grade yet: Not filed for this quarter.",
+    "evidenceId": null,
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "base",
+   "check": {
+    "id": "gm-yoy",
+    "metric": "gross_margin_yoy",
+    "op": ">=",
+    "threshold": 0.5
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: +0.92 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "base",
+   "check": {
+    "id": "gm-yoy-down",
+    "metric": "gross_margin_yoy",
+    "op": "<=",
+    "threshold": -0.1
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: +0.92 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "base",
+   "check": {
+    "id": "op",
+    "metric": "op_margin",
+    "op": ">=",
+    "threshold": 30
+   },
+   "expected": {
+    "state": "pend",
+    "text": "This metric is not in the filed metrics for this company.",
+    "evidenceId": null,
+    "period": null
+   }
+  },
+  {
+   "metrics": "base",
+   "check": {
+    "id": "fcf",
+    "metric": "fcf_margin",
+    "op": ">=",
+    "threshold": 24
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: 24.00% · Q3 FY2026",
+    "evidenceId": "DF7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "base",
+   "check": {
+    "id": "eps",
+    "metric": "eps",
+    "op": ">=",
+    "threshold": 1.62
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: $1.62 · Q3 FY2026",
+    "evidenceId": "FE7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "base",
+   "check": {
+    "id": "eps-cap",
+    "metric": "eps",
+    "op": "<=",
+    "threshold": 1.125
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: $1.62 · Q3 FY2026",
+    "evidenceId": "FE7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "half_cent_ties",
+   "check": {
+    "id": "rev-up",
+    "metric": "revenue_yoy",
+    "op": ">=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: 0.05% · Q3 FY2026",
+    "evidenceId": "DR",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "half_cent_ties",
+   "check": {
+    "id": "rev-cap",
+    "metric": "revenue_yoy",
+    "op": "<=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: 0.05% · Q3 FY2026",
+    "evidenceId": "DR",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "half_cent_ties",
+   "check": {
+    "id": "eps-yoy",
+    "metric": "eps_yoy",
+    "op": ">=",
+    "threshold": 0
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: -2.00% · Q3 FY2026",
+    "evidenceId": "DE",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "half_cent_ties",
+   "check": {
+    "id": "gm",
+    "metric": "gross_margin",
+    "op": ">=",
+    "threshold": 45
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Cannot grade yet: Not filed for this quarter.",
+    "evidenceId": null,
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "half_cent_ties",
+   "check": {
+    "id": "gm-yoy",
+    "metric": "gross_margin_yoy",
+    "op": ">=",
+    "threshold": 0.5
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: -0.13 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "half_cent_ties",
+   "check": {
+    "id": "gm-yoy-down",
+    "metric": "gross_margin_yoy",
+    "op": "<=",
+    "threshold": -0.1
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: -0.13 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "half_cent_ties",
+   "check": {
+    "id": "op",
+    "metric": "op_margin",
+    "op": ">=",
+    "threshold": 30
+   },
+   "expected": {
+    "state": "pend",
+    "text": "This metric is not in the filed metrics for this company.",
+    "evidenceId": null,
+    "period": null
+   }
+  },
+  {
+   "metrics": "half_cent_ties",
+   "check": {
+    "id": "fcf",
+    "metric": "fcf_margin",
+    "op": ">=",
+    "threshold": 24
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: 24.00% · Q3 FY2026",
+    "evidenceId": "DF7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "half_cent_ties",
+   "check": {
+    "id": "eps",
+    "metric": "eps",
+    "op": ">=",
+    "threshold": 1.62
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: $1.13 · Q3 FY2026",
+    "evidenceId": "FE7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "half_cent_ties",
+   "check": {
+    "id": "eps-cap",
+    "metric": "eps",
+    "op": "<=",
+    "threshold": 1.125
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: $1.13 · Q3 FY2026",
+    "evidenceId": "FE7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "negative_zero",
+   "check": {
+    "id": "rev-up",
+    "metric": "revenue_yoy",
+    "op": ">=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: -0.00% · Q3 FY2026",
+    "evidenceId": "DR",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "negative_zero",
+   "check": {
+    "id": "rev-cap",
+    "metric": "revenue_yoy",
+    "op": "<=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: -0.00% · Q3 FY2026",
+    "evidenceId": "DR",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "negative_zero",
+   "check": {
+    "id": "eps-yoy",
+    "metric": "eps_yoy",
+    "op": ">=",
+    "threshold": 0
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: -2.00% · Q3 FY2026",
+    "evidenceId": "DE",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "negative_zero",
+   "check": {
+    "id": "gm",
+    "metric": "gross_margin",
+    "op": ">=",
+    "threshold": 45
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Cannot grade yet: Not filed for this quarter.",
+    "evidenceId": null,
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "negative_zero",
+   "check": {
+    "id": "gm-yoy",
+    "metric": "gross_margin_yoy",
+    "op": ">=",
+    "threshold": 0.5
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: 0.00 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "negative_zero",
+   "check": {
+    "id": "gm-yoy-down",
+    "metric": "gross_margin_yoy",
+    "op": "<=",
+    "threshold": -0.1
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: 0.00 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "negative_zero",
+   "check": {
+    "id": "op",
+    "metric": "op_margin",
+    "op": ">=",
+    "threshold": 30
+   },
+   "expected": {
+    "state": "pend",
+    "text": "This metric is not in the filed metrics for this company.",
+    "evidenceId": null,
+    "period": null
+   }
+  },
+  {
+   "metrics": "negative_zero",
+   "check": {
+    "id": "fcf",
+    "metric": "fcf_margin",
+    "op": ">=",
+    "threshold": 24
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: 24.00% · Q3 FY2026",
+    "evidenceId": "DF7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "negative_zero",
+   "check": {
+    "id": "eps",
+    "metric": "eps",
+    "op": ">=",
+    "threshold": 1.62
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: $1.62 · Q3 FY2026",
+    "evidenceId": "FE7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "negative_zero",
+   "check": {
+    "id": "eps-cap",
+    "metric": "eps",
+    "op": "<=",
+    "threshold": 1.125
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: $1.62 · Q3 FY2026",
+    "evidenceId": "FE7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "boundary",
+   "check": {
+    "id": "rev-up",
+    "metric": "revenue_yoy",
+    "op": ">=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: 5.00% · Q3 FY2026",
+    "evidenceId": "DR",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "boundary",
+   "check": {
+    "id": "rev-cap",
+    "metric": "revenue_yoy",
+    "op": "<=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: 5.00% · Q3 FY2026",
+    "evidenceId": "DR",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "boundary",
+   "check": {
+    "id": "eps-yoy",
+    "metric": "eps_yoy",
+    "op": ">=",
+    "threshold": 0
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: -2.00% · Q3 FY2026",
+    "evidenceId": "DE",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "boundary",
+   "check": {
+    "id": "gm",
+    "metric": "gross_margin",
+    "op": ">=",
+    "threshold": 45
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Cannot grade yet: Not filed for this quarter.",
+    "evidenceId": null,
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "boundary",
+   "check": {
+    "id": "gm-yoy",
+    "metric": "gross_margin_yoy",
+    "op": ">=",
+    "threshold": 0.5
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: +0.92 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "boundary",
+   "check": {
+    "id": "gm-yoy-down",
+    "metric": "gross_margin_yoy",
+    "op": "<=",
+    "threshold": -0.1
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: +0.92 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "boundary",
+   "check": {
+    "id": "op",
+    "metric": "op_margin",
+    "op": ">=",
+    "threshold": 30
+   },
+   "expected": {
+    "state": "pend",
+    "text": "This metric is not in the filed metrics for this company.",
+    "evidenceId": null,
+    "period": null
+   }
+  },
+  {
+   "metrics": "boundary",
+   "check": {
+    "id": "fcf",
+    "metric": "fcf_margin",
+    "op": ">=",
+    "threshold": 24
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: 24.00% · Q3 FY2026",
+    "evidenceId": "DF7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "boundary",
+   "check": {
+    "id": "eps",
+    "metric": "eps",
+    "op": ">=",
+    "threshold": 1.62
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: $1.62 · Q3 FY2026",
+    "evidenceId": "FE7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "boundary",
+   "check": {
+    "id": "eps-cap",
+    "metric": "eps",
+    "op": "<=",
+    "threshold": 1.125
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: $1.62 · Q3 FY2026",
+    "evidenceId": "FE7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "unit_mismatch",
+   "check": {
+    "id": "rev-up",
+    "metric": "revenue_yoy",
+    "op": ">=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Cannot grade: the server reports this value in \"pp\", not the ratio (shown as a percent) this check expects.",
+    "evidenceId": null,
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "unit_mismatch",
+   "check": {
+    "id": "rev-cap",
+    "metric": "revenue_yoy",
+    "op": "<=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Cannot grade: the server reports this value in \"pp\", not the ratio (shown as a percent) this check expects.",
+    "evidenceId": null,
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "unit_mismatch",
+   "check": {
+    "id": "eps-yoy",
+    "metric": "eps_yoy",
+    "op": ">=",
+    "threshold": 0
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: -2.00% · Q3 FY2026",
+    "evidenceId": "DE",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "unit_mismatch",
+   "check": {
+    "id": "gm",
+    "metric": "gross_margin",
+    "op": ">=",
+    "threshold": 45
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Cannot grade yet: Not filed for this quarter.",
+    "evidenceId": null,
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "unit_mismatch",
+   "check": {
+    "id": "gm-yoy",
+    "metric": "gross_margin_yoy",
+    "op": ">=",
+    "threshold": 0.5
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: +0.92 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "unit_mismatch",
+   "check": {
+    "id": "gm-yoy-down",
+    "metric": "gross_margin_yoy",
+    "op": "<=",
+    "threshold": -0.1
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: +0.92 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "unit_mismatch",
+   "check": {
+    "id": "op",
+    "metric": "op_margin",
+    "op": ">=",
+    "threshold": 30
+   },
+   "expected": {
+    "state": "pend",
+    "text": "This metric is not in the filed metrics for this company.",
+    "evidenceId": null,
+    "period": null
+   }
+  },
+  {
+   "metrics": "unit_mismatch",
+   "check": {
+    "id": "fcf",
+    "metric": "fcf_margin",
+    "op": ">=",
+    "threshold": 24
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: 24.00% · Q3 FY2026",
+    "evidenceId": "DF7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "unit_mismatch",
+   "check": {
+    "id": "eps",
+    "metric": "eps",
+    "op": ">=",
+    "threshold": 1.62
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Cannot grade: the server reports this value in \"shares\", not the US dollars this check expects.",
+    "evidenceId": null,
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "unit_mismatch",
+   "check": {
+    "id": "eps-cap",
+    "metric": "eps",
+    "op": "<=",
+    "threshold": 1.125
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Cannot grade: the server reports this value in \"shares\", not the US dollars this check expects.",
+    "evidenceId": null,
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "missing_evidence",
+   "check": {
+    "id": "rev-up",
+    "metric": "revenue_yoy",
+    "op": ">=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Cannot grade yet: the filed value is unavailable",
+    "evidenceId": null,
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "missing_evidence",
+   "check": {
+    "id": "rev-cap",
+    "metric": "revenue_yoy",
+    "op": "<=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Cannot grade yet: the filed value is unavailable",
+    "evidenceId": null,
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "missing_evidence",
+   "check": {
+    "id": "eps-yoy",
+    "metric": "eps_yoy",
+    "op": ">=",
+    "threshold": 0
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: -2.00% · Q3 FY2026",
+    "evidenceId": "DE",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "missing_evidence",
+   "check": {
+    "id": "gm",
+    "metric": "gross_margin",
+    "op": ">=",
+    "threshold": 45
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Cannot grade yet: Not filed for this quarter.",
+    "evidenceId": null,
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "missing_evidence",
+   "check": {
+    "id": "gm-yoy",
+    "metric": "gross_margin_yoy",
+    "op": ">=",
+    "threshold": 0.5
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: +0.92 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "missing_evidence",
+   "check": {
+    "id": "gm-yoy-down",
+    "metric": "gross_margin_yoy",
+    "op": "<=",
+    "threshold": -0.1
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: +0.92 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "missing_evidence",
+   "check": {
+    "id": "op",
+    "metric": "op_margin",
+    "op": ">=",
+    "threshold": 30
+   },
+   "expected": {
+    "state": "pend",
+    "text": "This metric is not in the filed metrics for this company.",
+    "evidenceId": null,
+    "period": null
+   }
+  },
+  {
+   "metrics": "missing_evidence",
+   "check": {
+    "id": "fcf",
+    "metric": "fcf_margin",
+    "op": ">=",
+    "threshold": 24
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Cannot grade yet: the filed value is unavailable",
+    "evidenceId": null,
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "missing_evidence",
+   "check": {
+    "id": "eps",
+    "metric": "eps",
+    "op": ">=",
+    "threshold": 1.62
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: $1.62 · Q3 FY2026",
+    "evidenceId": "FE7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "missing_evidence",
+   "check": {
+    "id": "eps-cap",
+    "metric": "eps",
+    "op": "<=",
+    "threshold": 1.125
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: $1.62 · Q3 FY2026",
+    "evidenceId": "FE7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "no_period_start",
+   "check": {
+    "id": "rev-up",
+    "metric": "revenue_yoy",
+    "op": ">=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: 5.92% · Q3 FY2026",
+    "evidenceId": "DR",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "no_period_start",
+   "check": {
+    "id": "rev-cap",
+    "metric": "revenue_yoy",
+    "op": "<=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: 5.92% · Q3 FY2026",
+    "evidenceId": "DR",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "no_period_start",
+   "check": {
+    "id": "eps-yoy",
+    "metric": "eps_yoy",
+    "op": ">=",
+    "threshold": 0
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: -2.00%",
+    "evidenceId": "DE",
+    "period": "2026-06-27"
+   }
+  },
+  {
+   "metrics": "no_period_start",
+   "check": {
+    "id": "gm",
+    "metric": "gross_margin",
+    "op": ">=",
+    "threshold": 45
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Cannot grade yet: Not filed for this quarter.",
+    "evidenceId": null,
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "no_period_start",
+   "check": {
+    "id": "gm-yoy",
+    "metric": "gross_margin_yoy",
+    "op": ">=",
+    "threshold": 0.5
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: +0.92 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "no_period_start",
+   "check": {
+    "id": "gm-yoy-down",
+    "metric": "gross_margin_yoy",
+    "op": "<=",
+    "threshold": -0.1
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: +0.92 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "no_period_start",
+   "check": {
+    "id": "op",
+    "metric": "op_margin",
+    "op": ">=",
+    "threshold": 30
+   },
+   "expected": {
+    "state": "pend",
+    "text": "This metric is not in the filed metrics for this company.",
+    "evidenceId": null,
+    "period": null
+   }
+  },
+  {
+   "metrics": "no_period_start",
+   "check": {
+    "id": "fcf",
+    "metric": "fcf_margin",
+    "op": ">=",
+    "threshold": 24
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: 24.00% · Q3 FY2026",
+    "evidenceId": "DF7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "no_period_start",
+   "check": {
+    "id": "eps",
+    "metric": "eps",
+    "op": ">=",
+    "threshold": 1.62
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: $1.62",
+    "evidenceId": "FE7",
+    "period": "2026-06-27"
+   }
+  },
+  {
+   "metrics": "no_period_start",
+   "check": {
+    "id": "eps-cap",
+    "metric": "eps",
+    "op": "<=",
+    "threshold": 1.125
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: $1.62",
+    "evidenceId": "FE7",
+    "period": "2026-06-27"
+   }
+  },
+  {
+   "metrics": "margin_null",
+   "check": {
+    "id": "rev-up",
+    "metric": "revenue_yoy",
+    "op": ">=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: 5.92% · Q3 FY2026",
+    "evidenceId": "DR",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "margin_null",
+   "check": {
+    "id": "rev-cap",
+    "metric": "revenue_yoy",
+    "op": "<=",
+    "threshold": 5
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: 5.92% · Q3 FY2026",
+    "evidenceId": "DR",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "margin_null",
+   "check": {
+    "id": "eps-yoy",
+    "metric": "eps_yoy",
+    "op": ">=",
+    "threshold": 0
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: -2.00% · Q3 FY2026",
+    "evidenceId": "DE",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "margin_null",
+   "check": {
+    "id": "gm",
+    "metric": "gross_margin",
+    "op": ">=",
+    "threshold": 45
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Cannot grade yet: Not filed for this quarter.",
+    "evidenceId": null,
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "margin_null",
+   "check": {
+    "id": "gm-yoy",
+    "metric": "gross_margin_yoy",
+    "op": ">=",
+    "threshold": 0.5
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: +0.92 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "margin_null",
+   "check": {
+    "id": "gm-yoy-down",
+    "metric": "gross_margin_yoy",
+    "op": "<=",
+    "threshold": -0.1
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: +0.92 pp · Q3 FY2026",
+    "evidenceId": "DGY",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "margin_null",
+   "check": {
+    "id": "op",
+    "metric": "op_margin",
+    "op": ">=",
+    "threshold": 30
+   },
+   "expected": {
+    "state": "pend",
+    "text": "This metric is not in the filed metrics for this company.",
+    "evidenceId": null,
+    "period": null
+   }
+  },
+  {
+   "metrics": "margin_null",
+   "check": {
+    "id": "fcf",
+    "metric": "fcf_margin",
+    "op": ">=",
+    "threshold": 24
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: 24.00% · Q3 FY2026",
+    "evidenceId": "DF7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "margin_null",
+   "check": {
+    "id": "eps",
+    "metric": "eps",
+    "op": ">=",
+    "threshold": 1.62
+   },
+   "expected": {
+    "state": "met",
+    "text": "Filed: $1.62 · Q3 FY2026",
+    "evidenceId": "FE7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "margin_null",
+   "check": {
+    "id": "eps-cap",
+    "metric": "eps",
+    "op": "<=",
+    "threshold": 1.125
+   },
+   "expected": {
+    "state": "missed",
+    "text": "Filed: $1.62 · Q3 FY2026",
+    "evidenceId": "FE7",
+    "period": "2026-03-29 to 2026-06-27"
+   }
+  },
+  {
+   "metrics": "base",
+   "check": {
+    "id": "cons",
+    "metric": "eps_vs_consensus",
+    "op": ">=",
+    "threshold": 0
+   },
+   "expected": {
+    "state": "na",
+    "text": "Cannot grade: source not available (consensus estimates (provider access pending, gate G3)).",
+    "evidenceId": null,
+    "period": null
+   }
+  },
+  {
+   "metrics": "base",
+   "check": {
+    "id": "rcons",
+    "metric": "revenue_vs_consensus",
+    "op": ">=",
+    "threshold": 0
+   },
+   "expected": {
+    "state": "na",
+    "text": "Cannot grade: source not available (consensus estimates (provider access pending, gate G3)).",
+    "evidenceId": null,
+    "period": null
+   }
+  },
+  {
+   "metrics": "base",
+   "check": {
+    "id": "guide",
+    "metric": "guidance_vs_consensus",
+    "op": ">=",
+    "threshold": 0
+   },
+   "expected": {
+    "state": "na",
+    "text": "Cannot grade: source not available (structured guidance and consensus estimates (no structured guidance source; gate G3)).",
+    "evidenceId": null,
+    "period": null
+   }
+  },
+  {
+   "metrics": "base",
+   "check": {
+    "id": "call",
+    "metric": "call_commentary",
+    "op": ">=",
+    "threshold": 0
+   },
+   "expected": {
+    "state": "na",
+    "text": "Cannot grade: source not available (call transcripts (outside the corpus by decision, DECISIONS §1)).",
+    "evidenceId": null,
+    "period": null
+   }
+  },
+  {
+   "metrics": null,
+   "check": {
+    "id": "rev-none",
+    "metric": "revenue_yoy",
+    "op": ">=",
+    "threshold": 0
+   },
+   "expected": {
+    "state": "pend",
+    "text": "Waiting for the filed metrics.",
+    "evidenceId": null,
+    "period": null
+   }
+  },
+  {
+   "metrics": null,
+   "check": {
+    "id": "cons-none",
+    "metric": "eps_vs_consensus",
+    "op": ">=",
+    "threshold": 0
+   },
+   "expected": {
+    "state": "na",
+    "text": "Cannot grade: source not available (consensus estimates (provider access pending, gate G3)).",
+    "evidenceId": null,
+    "period": null
+   }
+  }
+ ]
+}
