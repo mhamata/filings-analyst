@@ -38,6 +38,20 @@ Maintained by the autonomous build sessions ([protocol](../AUTONOMOUS-BUILD-SESS
 - **Request (your choice; nothing was deleted).** For example: `docker builder prune` (Docker reports 3.8 GB of reclaimable build cache), removing unused Docker images (4.0 GB reclaimable), or clearing application caches (`~/Library/Caches` is 12 GB). Any of these is your data, so the session will not delete it without your yes.
 - **Meanwhile.** Work that fits in the remaining space continues one build at a time.
 
+### G2. Put the Rust gateway in front of production (phase 2, Option B) — Session 1, 2026-10-15
+
+- **Prepared, not applied.** `deploy/gateway/` (image build with a Rust release stage, final and transition fly configs, static and smoke checks, a guarded one-command rollback) and [the runbook](../rust/GATEWAY-DEPLOY-RUNBOOK.md). The root `Dockerfile` and `fly.toml` are unchanged. Verified locally: 182 gateway tests (all 16 answer-stream invariants), the 138 API contract cases passing identically in process, direct and through the gateway with native sessions, Python accepting gateway-minted cookies, a `--locked` release build, and a rehearsal against the demo app (cookie continuity, IPv6 upstream, 503 envelope, clean drain). Not verified: anything on Fly, and every item the runbook marks "(external, verify)".
+- **What you would see.** The same site at the same address. The app keeps its v68 code and volume; a new small machine in front of it mints and checks session cookies (your current cookie keeps working), logs what edge limits *would* block without blocking anything, and proxies everything else. The edge cache ships **off** (it would let a quote reach 150 s instead of 120 s).
+- **Request.** Approve, as one change window that you run or watch:
+  1. Building the gateway image on Fly's remote builder (no local Docker).
+  2. Three production deploys in order (runbook section 3): (a) the app group on the v68 image, listening on IPv4 and IPv6; (b) one new `gateway` machine, shared-cpu-1x with 512 MB (a new monthly machine cost, about $3, external, verify); (c) moving the public service to the gateway.
+  3. One `fly ssh console` on the app machine (issues an SSH credential) for the private-network probe.
+  4. Running `deploy/gateway/rollback-to-v68.sh --confirm` without asking again if a rollback trigger in runbook section 5 fires. It destroys only the stateless gateway machines and restores release v68.
+  5. Optional, a separate yes: one real streamed answer through the gateway. With `REQUIRE_USER_KEY=0` it costs one operator-funded question.
+- **Decisions needed with it.** (a) `GATEWAY_SESSIONS=native` (proposed) or `passthrough` for the first release. (b) One gateway machine (proposed) or two. (c) Keep `kill_timeout` at 120 s (proposed) or raise it toward 190 s to cover the 185 s worst case of a stopping app machine. (d) When to promote `deploy/gateway/fly.toml` to the repository root; until then a bare `fly deploy` from the root would undo the topology **and ship this branch's undeployed Python**.
+- **Before switching edge limits from log to enforce (later, separate yes).** `GATEWAY_TRUST_FLY_HEADERS=1` must stay set (or every visitor shares Fly's proxy address); the session-mint cap (120 per IP per hour) is exceeded by a contract run, office NATs and probably Fly's health checker, so read a week of log-mode data first; thresholds are per gateway machine; `SESSION_SECRET` must be identical in both groups.
+- **Meanwhile.** Nothing changes in production. Gateway work continues locally.
+
 ## Human or external items
 
 - **Timed manual baselines** (phase 0, goal items 13/14): need a person with a timer following [the protocol](../baseline/MANUAL-BASELINE-PROTOCOL-v1.md). An agent must not supply these numbers.
