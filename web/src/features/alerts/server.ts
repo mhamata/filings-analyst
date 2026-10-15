@@ -17,6 +17,7 @@ import {
   type AlertEvent, type AlertInbox, type OwnerStatus, type RuleDraft, type ServerRule, type ServerRuleKind,
 } from "../../api/alerts";
 import { ApiError } from "../../api/client";
+import { listAllRecords, type RecordMeta } from "../../api/work";
 import { ALERT_KINDS, type AlertRule } from "./models";
 
 export const INBOX_POLL_MS = 60_000;
@@ -28,6 +29,7 @@ export const alertKeys = {
   rules: ["alerts", "rules"] as const,
   changes: (ruleId: string) => ["alerts", "rules", ruleId, "changes"] as const,
   watchlists: ["alerts", "watchlists"] as const,
+  thesisChecklists: ["alerts", "thesis-checklists"] as const,
 };
 
 // ------------------------------------------------------------------ owner --
@@ -225,6 +227,9 @@ export const emptyRuleForm = (ticker = ""): RuleForm => ({
 const TICKER = /^[A-Z][A-Z0-9.-]{0,9}$/;
 const CONCEPT = /^[A-Za-z][A-Za-z0-9]{0,199}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// The terminal NOTE window saves each issuer's checklist under the lineage
+// `thesis-<TICKER>` (a ticker within the record-id pattern, so no ".").
+const THESIS_LINEAGE = /^thesis-[A-Z0-9][A-Z0-9-]{0,11}$/;
 
 /** The request body for a rule form, or the first problem to show. */
 export function buildRuleDraft(form: RuleForm): { draft: RuleDraft } | { error: string } {
@@ -249,7 +254,7 @@ export function buildRuleDraft(form: RuleForm): { draft: RuleDraft } | { error: 
   }
   if (form.kind === "thesis_check_changed") {
     const lineage = form.thesisLineageId.trim();
-    if (!UUID.test(lineage)) return { error: "Enter the saved thesis lineage id (a UUID)." };
+    if (!UUID.test(lineage) && !THESIS_LINEAGE.test(lineage)) return { error: "Choose a saved thesis checklist, or enter its lineage id (thesis-TICKER or a UUID)." };
     return { draft: { ticker, kind: "thesis_check_changed", params: { thesis_lineage_id: lineage } } };
   }
   return { draft: { ticker, kind: "guidance_disclosure", params: {} } };
@@ -348,3 +353,35 @@ export function utcText(value: string | null | undefined): string {
   if (!Number.isFinite(time)) return value;
   return `${new Date(time).toISOString().replace("T", " ").slice(0, 19)} UTC`;
 }
+
+// ---------------------------------------------------- thesis checklists --
+
+export interface ThesisChecklistChoice {
+  lineageId: string;
+  subject: string | null;
+  /** When the newest saved version reached the account. */
+  savedAt: string;
+  versions: number;
+}
+
+/** One choice per saved checklist lineage, newest saved version first. */
+export function thesisChecklistChoices(records: readonly RecordMeta[]): ThesisChecklistChoice[] {
+  const choices = new Map<string, ThesisChecklistChoice>();
+  for (const meta of records) {
+    if (meta.kind !== "thesis_version" || meta.withdrawn || !meta.lineage_id) continue;
+    const known = choices.get(meta.lineage_id);
+    if (known) { known.versions += 1; if (meta.created_at > known.savedAt) Object.assign(known, { savedAt: meta.created_at, subject: meta.subject }); continue; }
+    choices.set(meta.lineage_id, { lineageId: meta.lineage_id, subject: meta.subject, savedAt: meta.created_at, versions: 1 });
+  }
+  return [...choices.values()].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+}
+
+/** The owner's saved thesis checklists, read only while a thesis rule is being written. */
+export function useThesisChecklists(enabled: boolean) {
+  return useQuery({
+    queryKey: alertKeys.thesisChecklists,
+    queryFn: async () => thesisChecklistChoices(await listAllRecords({ kind: "thesis_version" }, 5)),
+    enabled, staleTime: 30_000, retry: false,
+  });
+}
+

@@ -13,7 +13,7 @@ import { SourceLink } from "../documents/SourceLink";
 import {
   EIGHT_K_ITEMS, FILING_FORMS, SERVER_RULE_KINDS, alertErrorText, alertKeys, buildRuleDraft, describeParams, emptyRuleForm,
   executeMove, isConflict, planMove, storeEvent, useOwnerStatus, useRecordShown, useRuleChanges, useServerInbox,
-  useServerRules, useServerWatchlists, utcText, UNSEEN_CAP, type RuleForm,
+  useServerRules, useServerWatchlists, useThesisChecklists, utcText, UNSEEN_CAP, type RuleForm,
 } from "./server";
 import { useAlertStore } from "./store";
 import "./server-alerts.css";
@@ -211,6 +211,32 @@ function RuleRow({ rule, Heading }: { rule: ServerRule; Heading: Heading }) {
   );
 }
 
+/** The thesis rule's checklist: a picker over the owner's saved checklists, with typed entry kept as a fallback. */
+function ThesisChecklistField({ base, form, update }: { base: string; form: RuleForm; update: (patch: Partial<RuleForm>) => void }) {
+  const checklists = useThesisChecklists(true);
+  const choices = checklists.data ?? [];
+  const picked = choices.some((choice) => choice.lineageId === form.thesisLineageId) ? form.thesisLineageId : "";
+  return <>
+    <label htmlFor={`${base}-thesis-pick`}>Saved thesis checklist</label>
+    <select id={`${base}-thesis-pick`} value={picked} disabled={!choices.length} aria-describedby={`${base}-thesis-hint`}
+      onChange={(event) => {
+        const choice = choices.find((entry) => entry.lineageId === event.target.value);
+        update(choice ? { thesisLineageId: choice.lineageId, ...(choice.subject ? { ticker: choice.subject } : {}) } : { thesisLineageId: "" });
+      }}>
+      <option value="">{checklists.isLoading ? "Loading saved checklists…" : choices.length ? "Choose a saved checklist" : "No saved checklists"}</option>
+      {choices.map((choice) => <option key={choice.lineageId} value={choice.lineageId}>
+        {`${choice.subject ?? "No ticker"} · saved ${utcText(choice.savedAt)}${choice.versions > 1 ? ` · ${choice.versions} versions` : ""}`}</option>)}
+    </select>
+    {checklists.isError && <p className="sa-note" role="status">Saved checklists could not be listed: {alertErrorText(checklists.error)}. Enter the lineage id below.{" "}
+      <button type="button" onClick={() => void checklists.refetch()}>Retry</button></p>}
+    {checklists.data && !choices.length && <p className="sa-note">Save a checklist from the terminal NOTE window first, or enter a lineage id below.</p>}
+    <label htmlFor={`${base}-thesis`}>Or enter the lineage id by hand</label>
+    <input id={`${base}-thesis`} value={form.thesisLineageId} spellCheck={false} autoComplete="off" placeholder="thesis-MSFT" aria-describedby={`${base}-thesis-hint`}
+      onChange={(event) => update({ thesisLineageId: event.target.value })} />
+    <p className="sa-note" id={`${base}-thesis-hint`}>Choosing a checklist also sets the ticker to the checklist's company. The newest saved version of that thesis is re-graded when a new 10-Q or 10-K for the ticker is ingested.</p>
+  </>;
+}
+
 export function RuleCreateForm({ defaultTicker }: { defaultTicker: string }) {
   const client = useQueryClient();
   const [form, setForm] = useState<RuleForm>(() => emptyRuleForm(defaultTicker));
@@ -257,12 +283,7 @@ export function RuleCreateForm({ defaultTicker }: { defaultTicker: string }) {
           onChange={(event) => update({ concepts: event.target.value })} />
         <p className="sa-note" id={`${base}-concepts-hint`}>Empty compares the 125 concepts the metrics and statements read. Both filed values and both accessions are shown; no percentage is derived.</p>
       </>}
-      {form.kind === "thesis_check_changed" && <>
-        <label htmlFor={`${base}-thesis`}>Saved thesis lineage id</label>
-        <input id={`${base}-thesis`} value={form.thesisLineageId} spellCheck={false} autoComplete="off" aria-describedby={`${base}-thesis-hint`}
-          onChange={(event) => update({ thesisLineageId: event.target.value })} />
-        <p className="sa-note" id={`${base}-thesis-hint`}>The newest saved version of that thesis is re-graded when a new 10-Q or 10-K for the ticker is ingested.</p>
-      </>}
+      {form.kind === "thesis_check_changed" && <ThesisChecklistField base={base} form={form} update={update} />}
       <button type="submit" disabled={busy}>{busy ? "Saving…" : "Save server rule"}</button>
       {message && <p role={message.error ? "alert" : "status"}>{message.text}</p>}
     </form>
