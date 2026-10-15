@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-10-15T05:04:04Z",
+  "updatedAt": "2026-10-15T14:41:42Z",
   "fragmentPath": "/Users/zazu/.codex/visualizations/2026/09/08/01a07e74-aece-7181-8498-d17b981d6944/filings-analyst-progress.html",
   "introduction": "Created September 8, 2026 at the user's request. This is the remaining-work checklist for the active build goal, grounded in [BUILD-MANDATE.md](BUILD-MANDATE.md), [PRODUCT-GOAL.md](PRODUCT-GOAL.md), and the [dated implementation handoff](HANDOFF-full-workspace.md). It does not replace [current implementation decisions](DECISIONS-v1.2.md).",
   "outcome": "**Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.",
@@ -338,12 +338,32 @@
         },
         {
           "id": "declared-universe-matrix",
-          "label": "Coverage matrix over a declared universe: 8 quarters, 3 years and every source classed supported/unsupported/unavailable/stale/conflicting/unassessed (S4.3)",
-          "complete": false
+          "label": "Coverage matrix over the declared universe (501 companies, 8 quarters, 3 years, every source classed) produced at 99de262 (S4.3); republish after S4.9 pending",
+          "complete": true
         },
         {
           "id": "period-ttm-inventory",
-          "label": "Period and TTM inventory verified for every company, violations listed (S4.4)",
+          "label": "Period and TTM inventory for every company with violations listed, produced at 99de262 (S4.4); republish after S4.9 pending",
+          "complete": true
+        },
+        {
+          "id": "utility-revenue",
+          "label": "Utility revenue (DTE, XEL) from RegulatedAndUnregulatedOperatingRevenue under a company-level guard (S4.2)",
+          "complete": true
+        },
+        {
+          "id": "rust-ingest-parity",
+          "label": "Rust ingest stages equal current Python on the cached corpus: companyfacts, filing records, exhibit pick, section split, chunking, heading diff, cache verifier (S5.0-S5.8)",
+          "complete": true
+        },
+        {
+          "id": "html-gate-and-search",
+          "label": "Rust HTML-to-text gate and tantivy search shadow measured (S5.6, S5.9)",
+          "complete": false
+        },
+        {
+          "id": "coverage-in-product",
+          "label": "Company coverage row visible in the API, terminal and classic views (S4.6)",
           "complete": false
         }
       ],
@@ -407,6 +427,18 @@
         {
           "label": "Phase 4 spec",
           "path": "docs/coverage/PHASE-4-SPEC.md"
+        },
+        {
+          "label": "Coverage matrix",
+          "path": "docs/coverage/COVERAGE-MATRIX-2026-10-15.md"
+        },
+        {
+          "label": "Period and TTM inventory",
+          "path": "docs/coverage/PERIOD-TTM-INVENTORY-2026-10-15.md"
+        },
+        {
+          "label": "Rust ingest parity",
+          "path": "docs/rust/S5.4-REPORT.md"
         }
       ],
       "activity": [
@@ -449,6 +481,10 @@
         {
           "at": "2026-10-15T05:04:04Z",
           "text": "Session 2 phase 4 (S4.1, commits 7b6d5ae, 8818b27, 4d083fb, ba0fdf5): the six local-corpus companies with no derived facts were diagnosed (docs/coverage/NO-FACT-COMPANIES-2026-10-15.md): the income table supplied the analysis axis even when empty. The axis now falls back to the balance sheet only when the income table has no fiscal-period column (Python and Rust together), giving APA 91, DTE 138, SYF 120, TFC 170, VMRK 122, XEL 201 derived figures; no other company changes. Income-based figures stay absent pending PENDING-APPROVALS Q4-Q7. Coverage matrix, period/TTM inventory and the guarded utility revenue concept are in progress; provider access is gate G3."
+        },
+        {
+          "at": "2026-10-15T14:41:42Z",
+          "text": "Session 2 phase 4 and 5 coverage work: declared universe (501 companies) and coverage matrix of 45,591 cells classed supported/unsupported/unavailable/stale/conflicting/unassessed; period/TTM inventory over 25,004 TTMs; utility revenue for DTE and XEL. Largest gaps: 1,857 primary documents never indexed and 2,832 missing earnings-release cells, mostly rate-limit failures (retry is gate G4, about $3 of embeddings plus production writes); provider access for estimates and prices is gate G3. Rust ingest stages equal current Python on the 37 GB cache (facts 12,725,113 rows, filing records, exhibit picks, split, chunking, heading diff, cache verifier) and run 2.4-10x faster. HTML gate and tantivy search were interrupted mid-slice; the matrix must be republished after S4.9."
         }
       ]
     },
@@ -502,6 +538,26 @@
           "id": "false-not-tagged-note",
           "label": "False \"Not tagged by the filer\" note corrected in Python and Rust; XOM goldens regenerated on purpose (S4.1)",
           "complete": true
+        },
+        {
+          "id": "wrong-fiscal-names",
+          "label": "Wrong proven fiscal names (12 in 9 companies) withheld by the out_of_sequence rule, Python and Rust (S4.7)",
+          "complete": true
+        },
+        {
+          "id": "q4-ttm-reconciliation",
+          "label": "Fiscal-year TTMs that do not reconcile to the filed year withheld with dependents and a note (S4.7, S4.8)",
+          "complete": true
+        },
+        {
+          "id": "proxy-figures-excluded",
+          "label": "No statement, metric or answer figure from proxy filings (2,508 cells to 0; PG&E net income from its 10-K) (S4.8)",
+          "complete": true
+        },
+        {
+          "id": "8k-recast-q4",
+          "label": "8-K restatements admitted only for the issuer own periods; derived Q4 withheld when the year was restated after its quarters (S4.9, committed, corpus verification pending)",
+          "complete": false
         }
       ],
       "evidence": [
@@ -588,6 +644,14 @@
         {
           "label": "Ingest candidate fixes",
           "path": "docs/rust/CANDIDATE-FIXES.md"
+        },
+        {
+          "label": "S4.7 report",
+          "path": "docs/coverage/S4.7-REPORT.md"
+        },
+        {
+          "label": "S4.8 report",
+          "path": "docs/coverage/S4.8-REPORT.md"
         }
       ],
       "activity": [
@@ -638,6 +702,10 @@
         {
           "at": "2026-10-15T05:04:04Z",
           "text": "Session 2 (S4.1): the Financials note claimed net income, diluted EPS and tax were 'Not tagged by the filer' for six companies that file them every quarter, and XOM's cash-flow lines likewise. Corrected in Python and Rust with identical wording; filed lines past the statement's columns now get a precise note and stale income axes name both end dates. 52 original goldens unchanged, XOM regenerated on purpose (notes only), corpus shadow 0 mismatches over 1,847,936 calls. Ingest goldens (S5.0) pinned three ingest defects (docs/rust/CANDIDATE-FIXES.md I1-I3), including 23 acceptance timestamps off by the Eastern offset; open."
+        },
+        {
+          "at": "2026-10-15T14:41:42Z",
+          "text": "Session 2 correctness fixes, Python and Rust together with goldens: false not-tagged notes (S4.1); 12 wrong proven fiscal names withheld (S4.7, Q11); 20 fiscal-Q4 TTMs that do not reconcile withheld with dependents (S4.7) and 22 later TTMs containing an unreconciled Q4 (S4.8); 2,508 statement cells from DEF 14A and other non-periodic forms removed, e.g. PG&E FY2025 net income now 2,703,000,000 from its 10-K instead of 2,593 (S4.8, Q12). Excluding every 8-K made GPN Q4 2024 revenue wrong (1,347M vs 1,933M); S4.9 (committed 72a0b9e, 21e284f) admits 8-K restatements of the issuer's own periods and withholds derived Q4s whose year was restated later; offline goldens 37 groups 0 differ, corpus verification pending in the next session. Open: BKNG annual net income concept, ProfitLoss-only filers lose parent ROE, rust-core-speed."
         }
       ]
     },
@@ -659,18 +727,18 @@
         },
         {
           "id": "terminal-real-windows",
-          "label": "All 18 terminal windows on real endpoints with explicit not-available states (S3.2, S3.3)",
-          "complete": false
+          "label": "All 18 terminal windows on real endpoints with explicit not-available states (S3.2, S3.3, S3.6)",
+          "complete": true
         },
         {
           "id": "terminal-ai-dock",
-          "label": "Terminal AI dock on the real answer stream with coverage block and citations opening the passage (S3.4)",
-          "complete": false
+          "label": "Terminal AI dock on the real answer stream contract with coverage block and citations into CF, verified on the demo stream (S3.4)",
+          "complete": true
         },
         {
           "id": "terminal-acceptance",
-          "label": "Terminal acceptance A1-A15 on the demo API and the local corpus, incl. axe and 390px (S3.5)",
-          "complete": false
+          "label": "Terminal acceptance A1-A15 verified on the demo API and local corpus incl. axe and 390px, except A8/A9 on real paid answers (gate G5) (S3.5, S3.6)",
+          "complete": true
         }
       ],
       "evidence": [
@@ -693,6 +761,14 @@
         {
           "label": "S3.1 report",
           "path": "docs/terminal/S3.1-REPORT.md"
+        },
+        {
+          "label": "Terminal acceptance",
+          "path": "docs/terminal/S3.5-ACCEPTANCE.md"
+        },
+        {
+          "label": "A12 review and fixes",
+          "path": "docs/terminal/S3.6-REPORT.md"
         }
       ],
       "activity": [
@@ -727,6 +803,10 @@
         {
           "at": "2026-10-15T05:04:04Z",
           "text": "Session 2 phase 3 (S3.1, commits 52fd04b..0194f33): the v3 terminal now runs in the real React app at /terminal beside the unchanged classic workspace: v3 tokens and Geist fonts, five pages, 24x12 snap grid window manager with swap, resize, tile, undo and no overlaps, colour link groups with the multi-issuer warning, strict command grammar and palette over the real symbol directory, narrow mode. Verified on the demo API: vitest 2390 passed, terminal e2e smoke 8/8, classic keyboard and mobile specs unchanged. Windows on real endpoints, the AI dock and full acceptance (local corpus, axe, 390px) are in progress."
+        },
+        {
+          "at": "2026-10-15T14:41:42Z",
+          "text": "Session 2 phase 3 complete except gate G5: the v3 terminal at /terminal runs all 18 windows on real endpoints (DES, FA, G, CF, N, CAL, ECO, PROF, VAL, KPI, OWN, ERN, GUID, EVT, QM, NOTE, EE, TR) with explicit not-available states for consensus, transcripts, 13F and implied move, an AI dock on the real answer stream with coverage block and citations into CF, and diff scopes for 10-K MD&A and 10-Q risk factors. Acceptance (docs/terminal/S3.5-ACCEPTANCE.md, S3.6): full Playwright 206/206 in both projects, axe zero serious/critical, keyboard-only journey, local-corpus spec 7/7 on NFLX, AVGO, MDT, XEL with read-only DB. A8/A9 on real paid answers wait for gate G5. Classic stays the default at /; not deployed."
         }
       ]
     },

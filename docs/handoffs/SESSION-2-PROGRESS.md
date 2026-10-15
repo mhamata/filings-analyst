@@ -47,6 +47,15 @@ Status: **planned**, S5.0 in progress. [Ingest inventory](../rust/INGEST-INVENTO
 - S5.6+S5.7 (HTML to text gate on html5ever + inline-XBRL fiscal label): `opus`/`high` builder running.
 - S5.9 (tantivy shadow index over the 20 benchmark issuers' chunks; recall@10/MRR vs captured Postgres lists): `opus`/`high` builder running. Full-corpus index not built (disk). Disk: removed `rust/target-gateway` (710 MB build cache) to stay above the 3 GB floor.
 
+## Handoff (2026-10-15, at the user's request)
+
+The previous process ended with three builders mid-slice:
+- S4.9 committed 72a0b9e and 21e284f but not its verification.
+- S5.6–5.7 committed 8dad5d1; the fiscal-label work is uncommitted.
+- S5.9 is entirely uncommitted.
+
+The work in progress is backed up to `.claude/worktrees/wip-session-2-2026-10-15/`. `origin/build/session-2` holds every commit; `origin/codex/full-workspace` is still at fde0694. Phase 3 is complete except gate G5; phases 4 and 5 are partial. Continue from [SESSION-2B-HANDOFF.md](SESSION-2B-HANDOFF.md).
+
 ## Next step
 
-Review S3.1, S4.1 and S5.0 reports as they land (Fable reviews the analytics and Rust parity hunks itself), push verified slices, then launch S3.2/S3.3/S3.4, S4.2/S4.3 and S5.1.
+Follow [SESSION-2B-HANDOFF.md](SESSION-2B-HANDOFF.md) §5. In order: verify S4.9; finish S5.6–5.7 and S5.9; run the integrated check and push; then S4.6, S5.P and G6; then the Session 3 handoff.
