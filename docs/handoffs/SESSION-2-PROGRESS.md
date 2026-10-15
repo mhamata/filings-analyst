@@ -61,7 +61,23 @@ Status: **planned**, S5.0 in progress. [Ingest inventory](../rust/INGEST-INVENTO
 - **S5.3 verified (R4)** ([report](../rust/S5.3-REPORT.md)): 10-K Item 1A heading diff ported exactly (4/4 tier S native + wasm, 67/67 tier M, 1,933/1,933 corpus comparisons); `FA_DIFF=python|rust|shadow` through a small separate PyO3 binding (not yet in CI); extended in Python and Rust to 10-K Item 7 (1,205 pairs with rows) and 10-Q Part II Item 1A (1,704 pairs; base rule Q10); 10 new tier S cases; Rust 3.5× through the API boundary, 6.2× engine; suite 6,076 passed. **Web not wired yet; `web/openapi.json` and `web/src/api/types.ts` must be regenerated before CI passes** (queued after S3.6).
 - **S5.4+S5.5 verified (R5 part)** (1bbfdc7, c0bb165, 8817601, 6c6fd2b, edab16c): [report](../rust/S5.4-REPORT.md). Section split and chunker byte-identical to Python: tier S 8/8 + edge 13/13 (native and wasm), tier M 381/381, all 776 cached bodies of the 20 issuers (128,654 chunks, 35.3M tokens) under Python 3.14.6 and 3.12.10; minimal cl100k BPE (tables equal to tiktoken 0.14.0; ranks vendored 456 KB gzip, sha256-checked), 415,295 BPE fuzz cases 0 differences. ~10× faster (0.031 s/MB vs 0.31). Open: ranks-file licence to confirm before shipping in a desktop or browser build; special-token text makes a filing un-ingestible (Python defect reproduced); one unreachable-looking fallback branch untested.
 - **S5.8 verified (R7)** (0f38da0, bae8b0b, 3249ecf): [report](../rust/S5.8-REPORT.md). Rust cache verifier equals `_read_cache` on all 29,652 real entries (29,641 accept, 11 adopt; Python 3.14 and 3.12), 124/124 seeded damaged copies, 79/80 committed cases (the 80th, a 2,100-deep sidecar, is reported unsupported on purpose); cache untouched (88,934 files' names, sizes, mtimes, permissions unchanged). New `rust/fa-cache` CLI builds the SQLite manifest (`fa-cache-manifest-v1`, 29,652 rows, 15.6 MB) in ~12.7 s. Open: the app still reads the cache via Python; manifest not kept current; production cache not audited.
-- S5.6+S5.7 (HTML to text gate on html5ever + inline-XBRL fiscal label): `opus`/`high` builder running.
+- **S5.6+S5.7 verified (R6 go, R5 complete; Session 2B, 2026-10-15)** (8dad5d1, 60333e4, 2d88b3b, dc91611, 1e54284, e66e55d, lock ba82eb3): [report](../rust/S5.6-REPORT.md).
+  - HTML to text on html5ever, mismatch rate 0:
+    - tier S, native and wasm;
+    - tier M, 381/381;
+    - all 776 bodies, under Python 3.14.6 and 3.12.10;
+    - parser events equal on all 776;
+    - 40,000 malformed-HTML fuzz cases with 0 differences.
+  - Fiscal label exact on tier S 13/13, tier M 381/381, the 776 bodies and 16 edge cases.
+  - About 9× faster for HTML to text (0.0109 vs 0.098 s/MB) and about 30× for the label.
+  - The `cache_read.json` group-list test failure (from S5.8) is fixed by naming the file explicitly and pinning its format.
+  - **Gate decisions recorded by the main loop:**
+    - R6 is **go**, because it is exact.
+    - The one difference class, Python 3.12.10's `html.parser` against 3.14.6 on unclosed `iframe`/`title`/`textarea` and some comment forms, is **accepted**: Rust follows 3.14.6. It affects no cached filing (5 of 11 constructed cases). The G6 shadow cycle must compare labels while production runs 3.12.10.
+  - Open:
+    - I2 measured: 75 of 98 annual reports lose the label because the fiscal-year-end date nests inside the period-end date, and 14 use a `dei/2021q4` namespace. It is reproduced, not fixed.
+    - html5ever's own tree builder differs on 7,524 of 20,000 malformed cases, so the libxml2-style tree port stays.
+    - The cl100k licence is unresolved.
 - **S5.9 verified (R8 met on the 20 issuers; Session 2B, 2026-10-15)** (7c83b2e, 0558b40, d3da004, 1ec5734): [report](../rust/S5.9-REPORT.md).
   - Index: 59,118 chunks, 21.5 MB, built in 5.8 s.
   - 312 queries (137 lexical, 175 from `eval/`):
