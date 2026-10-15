@@ -1,0 +1,15 @@
+[package]
+name = "fa-ingest"
+version = "0.1.0"
+description = "Pure ingest stages for Filings Analyst (companyfacts flatten, submissions to filing records, exhibit pick), exact to the Python originals"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# No I/O and no FFI: builds natively and for wasm32-wasip1 / wasm32-unknown-unknown.
+[dependencies]
+sha2 = { version = "0.10", default-features = false }
+
+[dev-dependencies]
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }

@@ -1,0 +1,22 @@
+//! Pure ingest stages of Filings Analyst, exact to the Python originals.
+//!
+//! - [`facts::flatten_companyfacts`]: companyfacts JSON to [`facts::FactRow`]s
+//!   (`fa.facts.load_companyfacts` without the insert).
+//! - [`submissions::submissions_to_filings`]: submissions JSON (base plus
+//!   pages) to [`submissions::FilingRecord`]s (`EdgarClient.iter_filings`),
+//!   with the `register_filings` 8-K rule ([`submissions::FilingRecord::registers`]).
+//! - [`exhibit::pick_press_release`]: an 8-K `index.json` to the exhibit file
+//!   name (`EdgarClient.find_press_release`).
+//!
+//! No I/O: callers pass bytes. Builds natively and for wasm32. Golden digests
+//! (`fa-ingest-golden-v1`) come from [`canon`] and `golden_result`-style helpers.
+
+pub mod canon;
+pub mod error;
+pub mod facts;
+pub mod pychar;
+pub mod pyfloat;
+pub mod pyjson;
+
+pub use error::Error;
+pub use facts::{flatten_companyfacts, FactRow};

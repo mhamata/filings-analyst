@@ -3,9 +3,9 @@
 # the core stays free of FFI and I/O.
 [workspace]
 resolver = "2"
-members = ["fa-core", "fa-core-py", "fa-gateway"]
+members = ["fa-core", "fa-core-py", "fa-gateway", "fa-ingest"]
 # The PyO3 extension needs a Python toolchain to link; build it with maturin.
-default-members = ["fa-core", "fa-gateway"]
+default-members = ["fa-core", "fa-gateway", "fa-ingest"]
 
 [workspace.package]
 edition = "2021"
