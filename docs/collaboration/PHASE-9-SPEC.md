@@ -49,7 +49,7 @@ Phase 9 is complete when T1–T12 pass locally. Production use needs gate G8 (ex
 - A space always keeps at least one active admin while it has other active members: demoting, revoking or leaving as the last admin returns `409 last_admin`.
 - The sole active member cannot leave; they delete the space instead (`409 delete_space_instead`).
 - Display names: 1–60 characters after trimming and NFC normalisation, no control characters, unique (case-insensitive) among a space's active members (`409 name_taken`).
-- Each membership period has its own `member_id`. A revoked member who rejoins with a new invite gets a new `member_id`, so the trail stays exact.
+- Each membership period has its own `member_id`. A revoked member who rejoins with a new invite gets a new `member_id`, so the trail stays exact. Alerts delivered to an earlier membership period stay hidden after a rejoin.
 - Limits: 50 active memberships per owner, 10 spaces created per owner per day, 50 active members per space, 20 pending invites per space, 5,000 items and 200,000,000 body characters per space, 4,000 characters per comment.
 
 **D9.2 Invitations.** An admin creates an invite with a role and an expiry (1–30 days, default 7).
@@ -157,7 +157,7 @@ Inbox events from a space rule carry `space_id` and `space_name`.
   - A test asserts that no module in `fa/` or `api/` outside the work store, the spaces code and the alerts store reads the new tables (search and generation stay isolated).
   - Exports by non-sharers are forced to the client audience.
   - Invite codes are redacted from logs.
-- **T8 Concurrency.** Against Postgres with threads: two reviewers decide at once (both recorded, distinct `seq`, status = later `seq`); a decision with a stale `seen_seq` returns `409 stale_review`; a revocation racing a write by the revoked member never leaves a write event after the revocation event.
+- **T8 Concurrency.** Against Postgres with threads: two reviewers decide at once with the same `seen_seq`. The first is recorded; the second returns `409 stale_review` (the first decision is newer than what it saw) and is recorded after re-reading, with a distinct `seq`, and the status follows the later `seq`. A decision with a stale `seen_seq` returns `409 stale_review`. A revocation racing a write by the revoked member never leaves a write event after the revocation event. *(Amended 2026-10-15 after the server build: "both recorded" without a re-read would contradict D9.4.)*
 - **T9 Attribution.** Every item and event in API responses carries the actor's member id, display name (or "Deleted member") and time; approvals carry the reviewer and the exact SHA-256; exports carry the provenance block.
 - **T10 Web.** Playwright, demo mode, two browser contexts (two research accounts): A creates a space and an invite as reviewer, B joins, A shares an investigation version and requests review, B approves, A shares a new version and B sees it unapproved, A revokes B, and B's space list is empty and the item path returns not found. The terminal `TEAM` window and the classic panel both reach these flows. Vitest covers the components.
 - **T11 Security review.** An independent review of the sharing surface (authorisation on every route, SQL scoping, races, token handling, caching, exports), with every finding fixed or recorded with its restriction. No open cross-space disclosure defect.
