@@ -203,3 +203,53 @@ def test_a_negative_duration_is_unmeasured():
 
 def test_a_timezone_free_time_is_unmeasured():
     assert slo.summarize([(NOW.replace(tzinfo=None), NOW)]).unmeasured == 1
+
+
+def test_concurrent_requests_after_expiry_build_the_snapshot_once(monkeypatch):
+    """S3 security review finding 3: one rebuild at a time; the others reuse it."""
+    import threading
+    import time as clock
+
+    status_route.reset_cache()
+    builds: list[int] = []
+
+    def slow_build(now=None):
+        builds.append(1)
+        clock.sleep(0.05)
+        return status_route.StatusOut(generated_at=NOW.isoformat(), mode="demo", overall="ok", components={})
+
+    monkeypatch.setattr(status_route, "build_status", slow_build)
+    barrier = threading.Barrier(8)
+    results: list[object] = []
+
+    def call():
+        barrier.wait()
+        results.append(status_route.service_status(SimpleNamespace(state=SimpleNamespace()),
+                                                   SimpleNamespace(headers={})))
+
+    threads = [threading.Thread(target=call) for _ in range(8)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=5)
+    status_route.reset_cache()
+    assert (len(builds), len(results)) == (1, 8)
+
+
+def test_the_alert_probe_returns_its_pooled_connection(demo, monkeypatch):
+    returned: list[bool] = []
+
+    class PooledWork:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            returned.append(True)
+            return False
+
+        def execute(self, sql, params=None):
+            raise RuntimeError("no alert tables")
+
+    monkeypatch.setattr(status_route, "work_connect", PooledWork)
+    demo.get("/api/status")
+    assert returned == [True]

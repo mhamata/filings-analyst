@@ -3,8 +3,10 @@
 ``GET /api/status`` needs no session or owner and may be cached for 30 s.
 Each component reports ``{state, measured_at, value, target, detail}``.
 Anything that cannot be measured says ``unmeasured``; nothing is invented.
-The snapshot is computed at most once per 30 s per process, so a public
-page cannot turn into a database load.
+The snapshot is computed at most once per 30 s per process: one request
+rebuilds it while concurrent callers wait and reuse the result, so a public
+page cannot turn into a database load. The corpus and work probes borrow
+pooled connections.
 """
 from __future__ import annotations
 
@@ -26,6 +28,8 @@ router = APIRouter(prefix="/api", tags=["status"])
 CACHE_SECONDS = 30
 CACHE_CONTROL = f"public, max-age={CACHE_SECONDS}"
 _lock = threading.Lock()
+# Held while one request rebuilds the snapshot (single flight).
+_refresh_lock = threading.Lock()
 _cached: tuple[float, StatusOut] | None = None
 
 
@@ -42,12 +46,13 @@ def _corpus_connect():
 
 
 def _work_connect():
-    import psycopg
+    """A pooled work-database connection (the alert store's small pool), as a context manager."""
+    from api.routes.alerts import _pooled_connect
 
     url = os.environ.get("WORK_DATABASE_URL", "").strip() or os.environ.get("DATABASE_URL", "").strip()
     if not url:
         raise RuntimeError("no work database is configured")
-    return psycopg.connect(url, connect_timeout=3)
+    return _pooled_connect(url)()
 
 
 # Tests replace these.
@@ -94,11 +99,8 @@ def _freshness(now: datetime) -> dict:
 def _alerts(now: datetime) -> dict:
     names = ("alert_evaluator", "alert_cursor_lag", "alert_creation", "alert_display")
     try:
-        connection = work_connect()
-        try:
+        with work_connect() as connection:
             return slo.alert_components(connection, now)
-        finally:
-            connection.close()
     except Exception as error:
         detail = f"alert tables could not be read: {type(error).__name__}"
         return {name: slo.component("unavailable", value="unmeasured", detail=detail) for name in names}
@@ -156,10 +158,22 @@ def service_status(request: Request, response: Response) -> StatusOut:
     # A publicly cacheable response must not carry a Set-Cookie: the session
     # middleware mints the cookie on a visitor's next request instead.
     request.state.session_is_new = False
+    fresh = _fresh_snapshot()
+    if fresh is not None:
+        return fresh
+    with _refresh_lock:
+        # A caller that waited here reuses the snapshot the previous holder built.
+        fresh = _fresh_snapshot()
+        if fresh is not None:
+            return fresh
+        snapshot = build_status()
+        with _lock:
+            _cached = (time.monotonic(), snapshot)
+        return snapshot
+
+
+def _fresh_snapshot() -> StatusOut | None:
     with _lock:
         if _cached is not None and time.monotonic() - _cached[0] < CACHE_SECONDS:
             return _cached[1]
-    snapshot = build_status()
-    with _lock:
-        _cached = (time.monotonic(), snapshot)
-    return snapshot
+    return None
