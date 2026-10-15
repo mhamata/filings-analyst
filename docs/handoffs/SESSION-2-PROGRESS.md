@@ -110,6 +110,19 @@ Status: **planned**, S5.0 in progress. [Ingest inventory](../rust/INGEST-INVENTO
     - Filter equality was checked by counts, not id sets.
     - The full-corpus index is not built (disk).
     - Nothing in `fa/` calls the index (shadow only).
+- **S5.P implemented, R9 partly met, `rust-core-speed` not met (Session 2B, 2026-10-15)** (6513784, 2cb642b, c959faa, 38846c6, 59b0902): [report](../rust/S5.P-REPORT.md), [benchmark](../rust/CALC-BENCHMARK-2026-10-15-S5P.md).
+  - `analyze` and `ttm_facts` are each one binding call, and results are built from typed output structs.
+  - Speed (3.14.6, under load from other builders):
+    - through the binding, `analyze` is 1.05–1.10× Python (old binding 0.3×), but 75–119 companies are still slower;
+    - TTM is level (0.226 s against 0.225 s);
+    - native `analyze` is 2.4× (was 0.85×; `data_notes` stopped cloning lines).
+  - Parity:
+    - shadow 2,172,579 calls, 0 mismatches;
+    - goldens 0 differ;
+    - cargo 147 native and wasm;
+    - suite 6,270 in each FA_CORE mode.
+  - Not run: CPython 3.12.10.
+  - Third and final bounded attempt S5.P2 launched (native handles or typed input tables, quiet-machine and 3.12.10 benchmark), allowed because S5.P brought new evidence.
 - **S5.10 verified up to gate G6 (Session 2B, 2026-10-15)** (6ae3bd5, c6962a2, bacdb7e, 5fa8e93, 0a34440; main-loop review of the shadow dispatch): [report](../rust/S5.10-REPORT.md).
   - `fa_ingest_native` exposes all seven ported stages with one call per blob, document or body.
   - `fa/ingest_backend.py` reads `FA_INGEST=python|rust|shadow` and `FA_INGEST_STAGES` on each call.
