@@ -1,0 +1,1158 @@
+{
+ "format": "fa-search-analyzer-v1",
+ "postgres": "17.11 (Debian 17.11-1.pgdg12+2)",
+ "config": "english",
+ "generated_by": "scripts/capture_search_golden.py fixture",
+ "tsvector_cases": [
+  {
+   "text": "Apple's year-over-year 10-K COVID-19 U.S. e.g. $1,234.5 million 3.5% 2024-2025 -5 H200 Q2 1A",
+   "tsvector": "'-19':10 '-2025':18 '-5':19 '1':13 '10':7 '1a':22 '2024':17 '234.5':14 '3.5':16 'appl':1 'covid':9 'e.g':12 'h200':20 'k':8 'million':15 'q2':21 'u.s':11 'year':4,6 'year-over-year':3"
+  },
+  {
+   "text": "www.apple.com investor.apple.com/news x@y.com 8.3.0 1.5e7 café naïve — “quoted” well-known,",
+   "tsvector": "'/news':4 '1.5e7':7 '8.3.0':6 'café':8 'investor.apple.com':3 'investor.apple.com/news':2 'known':13 'naïv':9 'quot':10 'well':12 'well-known':11 'www.apple.com':1 'x@y.com':5"
+  },
+  {
+   "text": "non-GAAP Item 7A. 0.25 (12) A.I. co-CEO 3rd S&P 500 AT&T Inc.’s 401(k) 5G 2026-07-26",
+   "tsvector": "'-07':24 '-26':25 '0.25':6 '12':7 '2026':23 '3rd':12 '401':20 '500':15 '5g':22 '7a':5 'a.i':8 'ceo':11 'co':10 'co-ceo':9 'gaap':3 'inc':18 'item':4 'k':21 'non':2 'non-gaap':1 'p':14"
+  },
+  {
+   "text": "10-K/A 12-month K-12 non-U.S. mid-2026 H-1B x86-64 U.S.-based end-to-end 1-for-10 and/or",
+   "tsvector": "'-10':26 '-12':6 '-2026':12 '-64':17 '1':24 '10':1 '12':3 '1b':15 'and/or':27 'base':19 'end':21,23 'end-to-end':20 'h':14 'h-1b':13 'k':5 'k/a':2 'mid':11 'month':4 'non':8 'non-u':7 'u':9 'u.s':18 'x86':16"
+  },
+  {
+   "text": "1.2x $10B Q2'26 COVID-19-related 2%-3% approximately 1,000 fiscal 2025. www.sec.gov.",
+   "tsvector": "'-19':7 '-3':10 '000':13 '1':12 '1.2':1 '10b':3 '2':9 '2025':15 '26':5 'approxim':11 'covid':6 'fiscal':14 'q2':4 'relat':8 'www.sec.gov':16 'x':2"
+  },
+  {
+   "text": "https://www.sec.gov/x.htm iPhone® Ph.D. i.e., U.S.A. e-commerce Wi-Fi re- -- A-1 S-1",
+   "tsvector": "'-1':16,18 '/x.htm':3 'commerc':10 'e':9 'e-commerc':8 'fi':13 'i.e':6 'iphon':4 'ph.d':5 're':14 'u.s.a':7 'wi':12 'wi-fi':11 'www.sec.gov':2 'www.sec.gov/x.htm':1"
+  },
+  {
+   "text": "abc_def foo/bar/baz v1.2 1.2.3.4 3.5. .5 -1.5 2025.In apple.com x--y a-b-c-d AI-driven",
+   "tsvector": "'-1.5':8 '1.2.3.4':5 '2025.in':9 '3.5':6 '5':7 'a-b-c-d':13 'abc':1 'ai':19 'ai-driven':18 'apple.com':10 'b':15 'c':16 'd':17 'def':2 'driven':20 'foo/bar/baz':3 'v1.2':4 'x':11 'y':12"
+  },
+  {
+   "text": "café-bar naïve-ish 1st-quarter self-help fiscal-2026 US$5 €10 5× 10,000,000 C$1.2 #1",
+   "tsvector": "'-2026':14 '000':20,21 '1':24 '1.2':23 '10':17,19 '1st':8 '1st-quarter':7 '5':16,18 'bar':3 'c':22 'café':2 'café-bar':1 'fiscal':13 'help':12 'ish':6 'naïv':5 'naïve-ish':4 'quarter':9 'self':11 'self-help':10 'us':15"
+  },
+  {
+   "text": "100%-owned 3-D B2B 1080p COVID‑19 pre–tax o'brien rock’n’roll Lowe’s it’s F-150 Model 3/Y",
+   "tsvector": "'-150':21 '100':1 '1080p':6 '19':8 '3':3 '3/y':23 'b2b':5 'brien':12 'covid':7 'd':4 'f':20 'low':16 'model':22 'n':14 'o':11 'own':2 'pre':9 'rock':13 'roll':15 'tax':10"
+  },
+  {
+   "text": "1/2 12/31/2025 a.b.c.d.e U.S.$ second-quarter Bedrock Managed Agents generously",
+   "tsvector": "'1/2':1 '12/31/2025':2 'a.b.c.d.e':3 'agent':10 'bedrock':8 'generous':11 'manag':9 'quarter':7 'second':6 'second-quart':5 'u.s':4"
+  },
+  {
+   "text": "Robinhood Markets, Inc. | 10-Q (period ended 2026-06-30, Q2 FY2026) | PII-6: | Exhibit Index | 152 | We currently support trading in the following cryptocurrencies, where available(1): ENG)* | NEAR Protocol (NEAR) | OFFICIAL TRUMP (TRUMP)* | Ondo (ONDO)* | Onyxcoin (XCN)\nOptimism (OP) | Orca (ORCA) | Pax Gold (PAXG)* | Peanut the Squirrel (PNUT)* | Pepecoin ",
+   "tsvector": "'-06':9 '-30':10 '-6':14 '1':28 '10':4 '152':17 '2026':8 'avail':27 'cryptocurr':25 'current':19 'end':7 'eng':29 'exhibit':15 'follow':24 'fy2026':12 'gold':45 'inc':3 'index':16 'market':2 'near':30,32 'offici':33 'ondo':36,37 'onyxcoin':38 'op':41 'optim':40 'orca':42,43 'pax':44 'paxg':46 'peanut':47 'pepecoin':51 'period':6 'pii':13 'pnut':50 'protocol':31 'q':5 'q2':11 'robinhood':1 'squirrel':49 'support':20 'trade':21 'trump':34,35 'xcn':39"
+  },
+  {
+   "text": "GOLDMAN SACHS GROUP INC | 10-K (period ended 2024-12-31, FY2024) | 15: Exhibit and Financial Statement Schedules | 10.37 Form of One-Time/Year-End Short-Term RSU Award Agreement. † of Year-End Short-Term Restricted Stock Award Agreement (incorporated by reference to Exhibit 10.57 to the Registrant’s Annual Report on Form 10-K for the fiscal year ended Decemb",
+   "tsvector": "'-12':10 '-31':11 '/year-end':25 '10':5,57 '10.37':19 '10.57':48 '15':13 '2024':9 'agreement':31,42 'annual':53 'award':30,41 'decemb':64 'end':8,35,63 'exhibit':14,47 'financi':16 'fiscal':61 'form':20,56 'fy2024':12 'goldman':1 'group':3 'inc':4 'incorpor':43 'k':6,58 'one':23 'one-tim':22 'period':7 'refer':45 'registr':51 'report':54 'restrict':39 'rsu':29 'sach':2 'schedul':18 'short':27,37 'short-term':26,36 'statement':17 'stock':40 'term':28,38 'time':24 'year':34,62 'year-end':33"
+  },
+  {
+   "text": "Apple Inc. | 8-K (period ended 2022-04-28) | PR-3: LIABILITIES AND SHAREHOLDERS’ EQUITY | Non-current liabilities: ,399 | 63,090\nTotal liabilities and shareholders’ equity | 350,662 | 351,002\n\n\nApple Inc.\n\nCONDENSED CONSOLIDATED STATEMENTS OF CASH FLOWS (Unaudited)\n\n(In millions)\n\nSix Months Ended | Six Months Ended | Six Months Ended | Six Months Ended | Si",
+   "tsvector": "'-04':8 '-28':9 '-3':11 '002':31 '090':22 '2022':7 '350':28 '351':30 '399':20 '63':21 '662':29 '8':3 'appl':1,32 'cash':38 'condens':34 'consolid':35 'current':18 'end':6,45,48,51,54 'equiti':15,27 'flow':39 'inc':2,33 'k':4 'liabil':12,19,24 'million':42 'month':44,47,50,53 'non':17 'non-curr':16 'period':5 'pr':10 'sharehold':14,26 'si':55 'six':43,46,49,52 'statement':36 'total':23 'unaudit':40"
+  },
+  {
+   "text": "Robinhood Markets, Inc. | 10-Q (period ended 2024-09-30, Q3 FY2024) | PII-1A: RISK FACTORS | Risks Related to Cryptocurrency Products and Services We hold all settled cryptocurrencies in custody on behalf of customers in two types of wallets: (i) hot wallets, which are managed online, and (ii) cold wallets, which are managed entirely offline and require phys",
+   "tsvector": "'-09':9 '-30':10 '10':4 '1a':15 '2024':8 'behalf':33 'cold':50 'cryptocurr':21,29 'custodi':31 'custom':35 'end':7 'entir':55 'factor':17 'fy2024':12 'hold':26 'hot':42 'ii':49 'inc':3 'manag':46,54 'market':2 'offlin':56 'onlin':47 'period':6 'phys':59 'pii':14 'pii-1a':13 'product':22 'q':5 'q3':11 'relat':19 'requir':58 'risk':16,18 'robinhood':1 'servic':24 'settl':28 'two':37 'type':38 'wallet':40,43,51"
+  },
+  {
+   "text": "Robinhood Markets, Inc. | 10-K (period ended 2022-12-31) | 9A: CONTROLS AND PROCEDURES ITEM 9A. CONTROLS AND PROCEDURES\n\nEvaluation of Disclosure Controls and Procedures\n\nOur management, with the participation of our Chief Executive Officer and Chief Financial Officer, has evaluated the effectiveness of our disclosure controls and procedures (as defined in R",
+   "tsvector": "'-12':9 '-31':10 '10':4 '2022':8 '9a':11,16 'chief':33,37 'control':12,17,23,47 'defin':51 'disclosur':22,46 'effect':43 'end':7 'evalu':20,41 'execut':34 'financi':38 'inc':3 'item':15 'k':5 'manag':27 'market':2 'offic':35,39 'particip':30 'period':6 'procedur':14,19,25,49 'r':53 'robinhood':1"
+  },
+  {
+   "text": "Robinhood Markets, Inc. | 10-Q (period ended 2021-09-30) | PII-2: MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS fees effective in June 2021, and a decrease in bank charges of $1.5 million for the three months ended September 30, 2021 as a result of more favorable pricing from one of our banking counterparties.\n\nTechnol",
+   "tsvector": "'-09':9 '-2':12 '-30':10 '1.5':37 '10':4 '2021':8,29,46 '30':45 'analysi':17 'bank':34,58 'charg':35 'condit':20 'counterparti':59 'decreas':32 'discuss':15 'effect':26 'end':7,43 'favor':52 'fee':25 'financi':19 'inc':3 'june':28 'manag':13 'market':2 'million':38 'month':42 'one':55 'oper':24 'period':6 'pii':11 'price':53 'q':5 'result':22,49 'robinhood':1 'septemb':44 'technol':60 'three':41"
+  },
+  {
+   "text": "Meta Platforms, Inc. | 10-Q (period ended 2025-06-30, Q2 FY2025) | PI-1: Financial Statements | CONDENSED CONSOLIDATED STATEMENTS OF STOCKHOLDERS' EQUITY Three Months Ended June 30, 2025 | Three Months Ended June 30, 2025 | Three Months Ended June 30, 2025 | Three Months Ended June 30, 2025 | Three Months Ended June 30, 2025 | Three Months Ended June 30, 202",
+   "tsvector": "'-06':9 '-1':14 '-30':10 '10':4 '202':58 '2025':8,28,34,40,46,52 '30':27,33,39,45,51,57 'condens':17 'consolid':18 'end':7,25,31,37,43,49,55 'equiti':22 'financi':15 'fy2025':12 'inc':3 'june':26,32,38,44,50,56 'meta':1 'month':24,30,36,42,48,54 'period':6 'pi':13 'platform':2 'q':5 'q2':11 'statement':16,19 'stockhold':21 'three':23,29,35,41,47,53"
+  },
+  {
+   "text": "GOLDMAN SACHS GROUP INC | 10-K (period ended 2025-12-31, FY2025) | 1A: Risk Factors | THE GOLDMAN SACHS GROUP, INC. AND SUBSIDIARIES parties may also attempt to place individuals in our offices or induce employees, clients or other users of our systems to disclose sensitive information or provide access to our data or that of our clients, and these types of ",
+   "tsvector": "'-12':10 '-31':11 '10':5 '1a':13 '2025':9 'access':49 'also':25 'attempt':26 'client':36,57 'data':52 'disclos':44 'employe':35 'end':8 'factor':15 'fy2025':12 'goldman':1,17 'group':3,19 'inc':4,20 'individu':29 'induc':34 'inform':46 'k':6 'may':24 'offic':32 'parti':23 'period':7 'place':28 'provid':48 'risk':14 'sach':2,18 'sensit':45 'subsidiari':22 'system':42 'type':60 'user':39"
+  },
+  {
+   "text": "Robinhood Markets, Inc. | 10-Q (period ended 2026-06-30, Q2 FY2026) | PII-1A: RISK FACTORS | Damage to our brand and reputation could also be caused by: of extending or obtaining third-party intellectual property rights to use various technologies in new countries;\n\n•the need to offer customer support and other aspects of our offering (including websites, ar",
+   "tsvector": "'-06':9 '-30':10 '10':4 '1a':15 '2026':8 'also':25 'ar':60 'aspect':54 'brand':21 'caus':27 'could':24 'countri':45 'custom':50 'damag':18 'end':7 'extend':30 'factor':17 'fy2026':12 'inc':3 'includ':58 'intellectu':36 'market':2 'need':47 'new':44 'obtain':32 'offer':49,57 'parti':35 'period':6 'pii':14 'pii-1a':13 'properti':37 'q':5 'q2':11 'reput':23 'right':38 'risk':16 'robinhood':1 'support':51 'technolog':42 'third':34 'third-parti':33 'use':40 'various':41 'websit':59"
+  },
+  {
+   "text": "MICRON TECHNOLOGY INC | 10-K (period ended 2025-08-28, FY2025) | 7: MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS | Critical Accounting Estimates spending, and other factors that significantly impact our analyses of the amount of net deferred tax assets that are more likely than not to be realized.\n\nInventories: Invent",
+   "tsvector": "'-08':9 '-28':10 '10':4 '2025':8 '7':12 'account':26 'amount':39 'analys':36 'analysi':17 'asset':44 'condit':20 'critic':25 'defer':42 'discuss':15 'end':7 'estim':27 'factor':31 'financi':19 'fy2025':11 'impact':34 'inc':3 'invent':55 'inventori':54 'k':5 'like':48 'manag':13 'micron':1 'net':41 'oper':24 'period':6 'realiz':53 'result':22 'signific':33 'spend':28 'tax':43 'technolog':2"
+  },
+  {
+   "text": "Meta Platforms, Inc. | 10-Q (period ended 2025-03-31, Q1 FY2025) | PII-1: Legal Proceedings | Other Actions way in which we identified, assessed, and mitigated against certain systemic risks on Instagram and Facebook. We are also responding to regulatory inquiries and litigation related to allegedly deceptive advertising, including but not limited to financi",
+   "tsvector": "'-03':9 '-1':14 '-31':10 '10':4 '2025':8 'action':18 'advertis':48 'alleg':46 'also':37 'assess':24 'certain':28 'decept':47 'end':7 'facebook':34 'financ':54 'fy2025':12 'identifi':23 'inc':3 'includ':49 'inquiri':41 'instagram':32 'legal':15 'limit':52 'litig':43 'meta':1 'mitig':26 'period':6 'pii':13 'platform':2 'proceed':16 'q':5 'q1':11 'regulatori':40 'relat':44 'respond':38 'risk':30 'system':29 'way':19"
+  },
+  {
+   "text": "GOLDMAN SACHS GROUP INC | 10-Q (period ended 2025-09-30, Q3 FY2025) | PI-1: Financial Statements (Unaudited) | Banco Espirito Santo S.A. and Oak Finance In December 2014, September 2015 and December 2015, the Bank of Portugal (BoP) rendered decisions to reverse an earlier transfer to Novo Banco of an $835 million facility agreement (the Facility), structured",
+   "tsvector": "'-09':10 '-1':15 '-30':11 '10':5 '2014':28 '2015':30,33 '2025':9 '835':51 'agreement':54 'banco':19,48 'bank':35 'bop':38 'decemb':27,32 'decis':40 'earlier':44 'end':8 'espirito':20 'facil':53,56 'financ':25 'financi':16 'fy2025':13 'goldman':1 'group':3 'inc':4 'million':52 'novo':47 'oak':24 'period':7 'pi':14 'portug':37 'q':6 'q3':12 'render':39 'revers':42 's.a':22 'sach':2 'santo':21 'septemb':29 'statement':17 'structur':57 'transfer':45 'unaudit':18"
+  },
+  {
+   "text": "Gold.com, Inc. | 10-K (period ended 2024-06-30, FY2024) | 1A: RISK FACTORS | We engage in a variety of financing activities with our customers: on our minting operations or we might be unable to timely satisfy customer requirements for coin and bullion products. This could lead to a loss of sales and could adversely impact our reputation.\n\nWe are dependent o",
+   "tsvector": "'-06':8 '-30':9 '10':3 '1a':11 '2024':7 'activ':21 'advers':54 'bullion':42 'coin':40 'could':45,53 'custom':24,37 'depend':60 'end':6 'engag':15 'factor':13 'financ':20 'fy2024':10 'gold.com':1 'impact':55 'inc':2 'k':4 'lead':46 'loss':49 'might':31 'mint':27 'o':61 'oper':28 'period':5 'product':43 'reput':57 'requir':38 'risk':12 'sale':51 'satisfi':36 'time':35 'unabl':33 'varieti':18"
+  },
+  {
+   "text": "FORD MOTOR CO | 10-Q (period ended 2025-06-30, Q2 FY2025) | PI-1: Financial Statements | Equity Attributable to Ford Motor Company Capital Stock | Cap. in Excess of Par Value of Stock | Retained Earnings | Accumulated Other Comprehensive Income/(Loss) (Note 16) | Treasury Stock | Total | Equity Attributable to Non-controlling Interests | Total Equity\n 42,870",
+   "tsvector": "'-06':9 '-1':14 '-30':10 '10':4 '16':41 '2025':8 '42':54 '870':55 'accumul':35 'attribut':18,46 'cap':25 'capit':23 'co':3 'compani':22 'comprehens':37 'control':50 'earn':34 'end':7 'equiti':17,45,53 'excess':27 'financi':15 'ford':1,20 'fy2025':12 'incom':38 'interest':51 'loss':39 'motor':2,21 'non':49 'non-control':48 'note':40 'par':29 'period':6 'pi':13 'q':5 'q2':11 'retain':33 'statement':16 'stock':24,32,43 'total':44,52 'treasuri':42 'valu':30"
+  },
+  {
+   "text": "Robinhood Markets, Inc. | 10-K (period ended 2024-12-31, FY2024) | 1A: RISK FACTORS | Risks Related to Our Brokerage Products and Services are owed by any one cryptocurrency market maker. Similarly, we routinely have unsecured PFOF receivables from equities and options market makers. Any payment default by a market maker could have adverse effects on our fin",
+   "tsvector": "'-12':9 '-31':10 '10':4 '1a':12 '2024':8 'advers':53 'brokerag':19 'could':51 'cryptocurr':28 'default':46 'effect':54 'end':7 'equiti':39 'factor':14 'fin':57 'fy2024':11 'inc':3 'k':5 'maker':30,43,50 'market':2,29,42,49 'one':27 'option':41 'owe':24 'payment':45 'period':6 'pfof':36 'product':20 'receiv':37 'relat':16 'risk':13,15 'robinhood':1 'routin':33 'servic':22 'similar':31 'unsecur':35"
+  },
+  {
+   "text": "Apple Inc. | 10-Q (period ended 2026-06-27, Q3 FY2026) | PI-1: Financial Statements | Note 10 – Segment Information Nine Months Ended June 27, 2026 | Nine Months Ended June 27, 2026 | Nine Months Ended June 27, 2026 | Nine Months Ended June 27, 2026 | Nine Months Ended June 27, 2026 | Nine Months Ended June 27, 2026\nAmericas | Europe | Greater China | Japan ",
+   "tsvector": "'-06':8 '-1':13 '-27':9 '10':3,17 '2026':7,25,31,37,43,49,55 '27':24,30,36,42,48,54 'america':56 'appl':1 'china':59 'end':6,22,28,34,40,46,52 'europ':57 'financi':14 'fy2026':11 'greater':58 'inc':2 'inform':19 'japan':60 'june':23,29,35,41,47,53 'month':21,27,33,39,45,51 'nine':20,26,32,38,44,50 'note':16 'period':5 'pi':12 'q':4 'q3':10 'segment':18 'statement':15"
+  },
+  {
+   "text": "Meta Platforms, Inc. | 10-K (period ended 2024-12-31, FY2024) | 8: Financial Statements and Supplementary Data | Deferred tax liabilities: examination by the Irish Revenue Commissioners for our 2020 tax year and our 2021 and subsequent tax years remain open to examination.\n\nIn July 2016, we received a Statutory Notice of Deficiency (Notice) from the IRS rela",
+   "tsvector": "'-12':9 '-31':10 '10':4 '2016':45 '2020':29 '2021':34 '2024':8 '8':12 'commission':26 'data':17 'defer':18 'defici':52 'end':7 'examin':21,42 'financi':13 'fy2024':11 'inc':3 'ir':56 'irish':24 'juli':44 'k':5 'liabil':20 'meta':1 'notic':50,53 'open':40 'period':6 'platform':2 'receiv':47 'rela':57 'remain':39 'revenu':25 'statement':14 'statutori':49 'subsequ':36 'supplementari':16 'tax':19,30,37 'year':31,38"
+  },
+  {
+   "text": "FORD MOTOR CO | 8-K (period ended 2024-04-24) | PR-1: 17 Special Items ($B) ) investing activities (1,341) (3,521) Cash flows from financing activities Proceeds from issuances of long-term debt 13,912 16,488 Payments of long-term debt (12,228) (14,179) Net change in short-term debt (1,966) (1,416) All other financing activities (53) (50) Net cash provided by",
+   "tsvector": "'-04':9 '-1':12 '-24':10 '1':19,57,59 '12':46 '13':36 '14':48 '16':38 '17':13 '179':49 '2024':8 '228':47 '3':21 '341':20 '416':60 '488':39 '50':66 '521':22 '53':65 '8':4 '912':37 '966':58 'activ':18,27,64 'b':16 'cash':23,68 'chang':51 'co':3 'debt':35,45,56 'end':7 'financ':26,63 'flow':24 'ford':1 'invest':17 'issuanc':30 'item':15 'k':5 'long':33,43 'long-term':32,42 'motor':2 'net':50,67 'payment':40 'period':6 'pr':11 'proceed':28 'provid':69 'short':54 'short-term':53 'special':14 'term':34,44,55"
+  },
+  {
+   "text": "Apple Inc. | 8-K (period ended 2023-05-04) | PR-2: ASSETS | Current assets: Current assets:\n\nCash and cash equivalents | 24,687 | 23,646\nMarketable securities | 31,185 | 24,658\nAccounts receivable, net | 17,936 | 28,184\nInventories | 7,482 | 4,946\nVendor non-trade receivables | 17,963 | 32,748\nOther current assets | 13,660 | 21,223\nTotal current assets | 112",
+   "tsvector": "'-04':9 '-05':8 '-2':11 '112':62 '13':55 '17':34,48 '184':37 '185':28 '2023':7 '21':57 '223':58 '23':23 '24':21,29 '28':36 '31':27 '32':50 '4':41 '482':40 '646':24 '658':30 '660':56 '687':22 '7':39 '748':51 '8':3 '936':35 '946':42 '963':49 'account':31 'appl':1 'asset':12,14,16,54,61 'cash':17,19 'current':13,15,53,60 'end':6 'equival':20 'inc':2 'inventori':38 'k':4 'market':25 'net':33 'non':45 'non-trad':44 'period':5 'pr':10 'receiv':32,47 'secur':26 'total':59 'trade':46 'vendor':43"
+  },
+  {
+   "text": "Gold.com, Inc. | 10-Q (period ended 2024-03-31, Q3 FY2024) | PI-1: FINANCIAL STATEMENTS | 14. RELATED PARTY TRANSACTIONS of the applicable statute of limitations. As of March 31, 2024, there have been no material changes to our unrecognized tax benefits or any related interest or penalties since June 30, 2023.\n\n14. RELATED PARTY TRANSACTIONS\n\nRelated parties",
+   "tsvector": "'-03':8 '-1':13 '-31':9 '10':3 '14':16,52 '2023':51 '2024':7,30 '30':50 '31':29 'applic':22 'benefit':41 'chang':36 'end':6 'financi':14 'fy2024':11 'gold.com':1 'inc':2 'interest':45 'june':49 'limit':25 'march':28 'materi':35 'parti':18,54,57 'penalti':47 'period':5 'pi':12 'q':4 'q3':10 'relat':17,44,53,56 'sinc':48 'statement':15 'statut':23 'tax':40 'transact':19,55 'unrecogn':39"
+  },
+  {
+   "text": "FORD MOTOR CO | 10-K (period ended 2024-12-31, FY2024) | 7: Management’s Discussion and Analysis of Financial Condition and Results of Operations | •Significant change in the asset grouping is recognized for the amount by which the carrying value of the asset group exceeds its estimated fair value. When an impairment loss is recognized for assets to be held ",
+   "tsvector": "'-12':9 '-31':10 '10':4 '2024':8 '7':12 'amount':35 'analysi':17 'asset':29,43,57 'carri':39 'chang':26 'co':3 'condit':20 'discuss':15 'end':7 'estim':47 'exceed':45 'fair':48 'financi':19 'ford':1 'fy2024':11 'group':30,44 'held':60 'impair':52 'k':5 'loss':53 'manag':13 'motor':2 'oper':24 'period':6 'recogn':32,55 'result':22 'signific':25 'valu':40,49"
+  },
+  {
+   "text": "GOLDMAN SACHS GROUP INC | 10-Q (period ended 2024-03-31, Q1 FY2024) | PI-1: Financial Statements (Unaudited) | Maximum Payout/Notional Amount of Purchased Credit Derivatives | 66,302 | 8,465 | 1,418 | 780 | 76,965\nTotal | 524,155 | 34,910 | 6,807 | 10,021 | 575,893\n\nMaximum Payout/Notional Amount of Purchased Credit Derivatives\n\nOffsetting | 411,502 | 18,542",
+   "tsvector": "'-03':10 '-1':15 '-31':11 '021':43 '1':30 '10':5,42 '155':37 '18':56 '2024':9 '302':27 '34':38 '411':54 '418':31 '465':29 '502':55 '524':36 '542':57 '575':44 '6':40 '66':26 '76':33 '780':32 '8':28 '807':41 '893':45 '910':39 '965':34 'amount':21,48 'credit':24,51 'deriv':25,52 'end':8 'financi':16 'fy2024':13 'goldman':1 'group':3 'inc':4 'maximum':19,46 'offset':53 'payout/notional':20,47 'period':7 'pi':14 'purchas':23,50 'q':6 'q1':12 'sach':2 'statement':17 'total':35 'unaudit':18"
+  },
+  {
+   "text": "lululemon athletica inc. | 10-Q (period ended 2026-08-02, Q2 FY2027) | PII-2: UNREGISTERED SALES OF EQUITY SECURITIES AND USE OF PROCEEDS | ITEM 2. UNREGISTERED SALES OF EQUITY SECURITIES AND USE OF PROCEEDS The timing and amount of repurchases will depend on market conditions, trading eligibility, and other factors.\n\nThe following table summarizes purchases",
+   "tsvector": "'-02':10 '-08':9 '-2':14 '10':4 '2':25 '2026':8 'amount':38 'athletica':2 'condit':45 'depend':42 'elig':47 'end':7 'equiti':18,29 'factor':50 'follow':52 'fy2027':12 'inc':3 'item':24 'lululemon':1 'market':44 'period':6 'pii':13 'proceed':23,34 'purchas':55 'q':5 'q2':11 'repurchas':40 'sale':16,27 'secur':19,30 'summar':54 'tabl':53 'time':36 'trade':46 'unregist':15,26 'use':21,32"
+  },
+  {
+   "text": "AMAZON COM INC | 10-K (period ended 2021-12-31, FY2021) | 1A: | Risk Factors | We Could Be Harmed by Data Loss or Other Security Breaches human-caused disasters (including public health crises) or extreme weather (including as a result of climate change), geopolitical events and security issues, labor or trade disputes, and similar events.\n\nWe Could Be Harme",
+   "tsvector": "'-12':9 '-31':10 '10':4 '1a':12 '2021':8 'amazon':1 'breach':25 'caus':28 'chang':43 'climat':42 'com':2 'could':16,57 'crise':33 'data':20 'disast':29 'disput':52 'end':7 'event':45,55 'extrem':35 'factor':14 'fy2021':11 'geopolit':44 'harm':18,59 'health':32 'human':27 'human-caus':26 'inc':3 'includ':30,37 'issu':48 'k':5 'labor':49 'loss':21 'period':6 'public':31 'result':40 'risk':13 'secur':24,47 'similar':54 'trade':51 'weather':36"
+  },
+  {
+   "text": "Meta Platforms, Inc. | 10-Q (period ended 2025-03-31, Q1 FY2025) | PII-1A: Risk Factors | Risks Related to Ownership of Our Class A Common Stock he could, in the future, continue to control a majority of the combined voting power of our outstanding capital stock.\n\nOur status as a \"controlled company\" could make our Class A common stock less attractive to som",
+   "tsvector": "'-03':9 '-31':10 '10':4 '1a':15 '2025':8 'attract':62 'capit':46 'class':24,57 'combin':40 'common':26,59 'compani':53 'continu':33 'control':35,52 'could':29,54 'end':7 'factor':17 'futur':32 'fy2025':12 'inc':3 'less':61 'major':37 'make':55 'meta':1 'outstand':45 'ownership':21 'period':6 'pii':14 'pii-1a':13 'platform':2 'power':42 'q':5 'q1':11 'relat':19 'risk':16,18 'som':64 'status':49 'stock':27,47,60 'vote':41"
+  },
+  {
+   "text": "HORTON D R INC /DE/ | 10-Q (period ended 2022-03-31, Q2 FY2022) | PI-2: MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS | RESULTS OF OPERATIONS – FINANCIAL SERVICES Three Months Ended March 31, | Three Months Ended March 31, | Three Months Ended March 31, | Three Months Ended March 31, | Three Months Ended March 31, | Th",
+   "tsvector": "'-03':11 '-2':16 '-31':12 '/de':5 '10':6 '2022':10 '31':38,43,48,53,58 'analysi':21 'condit':24 'd':2 'discuss':19 'end':9,36,41,46,51,56 'financi':23,32 'fy2022':14 'horton':1 'inc':4 'manag':17 'march':37,42,47,52,57 'month':35,40,45,50,55 'oper':28,31 'period':8 'pi':15 'q':7 'q2':13 'r':3 'result':26,29 'servic':33 'th':59 'three':34,39,44,49,54"
+  },
+  {
+   "text": "Robinhood Markets, Inc. | 10-Q (period ended 2026-06-30, Q2 FY2026) | PII-1A: RISK FACTORS | Certain Non-U.S. Regulations , and sovereignty. The only claim currently being asserted against Robinhood and RHD is for civil violation of the Racketeer Influenced and Corrupt Organizations Act for working with the Kalshi defendants to offer event contracts through ",
+   "tsvector": "'-06':9 '-30':10 '10':4 '1a':15 '2026':8 'act':47 'assert':31 'certain':18 'civil':38 'claim':28 'contract':57 'corrupt':45 'current':29 'defend':53 'end':7 'event':56 'factor':17 'fy2026':12 'inc':3 'influenc':43 'kalshi':52 'market':2 'non':20 'non-u':19 'offer':55 'organ':46 'period':6 'pii':14 'pii-1a':13 'q':5 'q2':11 'racket':42 'regul':23 'rhd':35 'risk':16 'robinhood':1,33 'sovereignti':25 'u':21 'violat':39 'work':49"
+  },
+  {
+   "text": "FORD MOTOR CO | 10-K (period ended 2024-12-31, FY2024) | 7: Management’s Discussion and Analysis of Financial Condition and Results of Operations | Key Metrics by ceasing production of EcoSport and Fiesta small vehicles and production losses during the UAW strike. Full year 2023 revenue increased 8%, driven by higher wholesales, favorable mix, and higher net",
+   "tsvector": "'-12':9 '-31':10 '10':4 '2023':45 '2024':8 '7':12 '8':48 'analysi':17 'ceas':28 'co':3 'condit':20 'discuss':15 'driven':49 'ecosport':31 'end':7 'favor':53 'fiesta':33 'financi':19 'ford':1 'full':43 'fy2024':11 'higher':51,56 'increas':47 'k':5 'key':25 'loss':38 'manag':13 'metric':26 'mix':54 'motor':2 'net':57 'oper':24 'period':6 'product':29,37 'result':22 'revenu':46 'small':34 'strike':42 'uaw':41 'vehicl':35 'wholesal':52 'year':44"
+  },
+  {
+   "text": "GOLDMAN SACHS GROUP INC | 10-K (period ended 2025-12-31, FY2025) | 8: Financial Statements and Supplementary Data | Notes to Consolidated Financial Statements , the parties informed the court that they had reached a settlement in principle, subject to final documentation and court approval, to resolve the action. The firm has reserved the full amount of its ",
+   "tsvector": "'-12':10 '-31':11 '10':5 '2025':9 '8':13 'action':47 'amount':54 'approv':43 'consolid':21 'court':28,42 'data':18 'document':40 'end':8 'final':39 'financi':14,22 'firm':49 'full':53 'fy2025':12 'goldman':1 'group':3 'inc':4 'inform':26 'k':6 'note':19 'parti':25 'period':7 'principl':36 'reach':32 'reserv':51 'resolv':45 'sach':2 'settlement':34 'statement':15,23 'subject':37 'supplementari':17"
+  },
+  {
+   "text": "GOLDMAN SACHS GROUP INC | 10-Q (period ended 2024-09-30, Q3 FY2024) | PI-1: Financial Statements (Unaudited) | Trading Assets and Liabilities to value these instruments) and transfers of certain unsecured long- and short-term borrowings to level 2 (principally due to increased price transparency of certain volatility inputs used to value these instruments).\n",
+   "tsvector": "'-09':10 '-1':15 '-30':11 '10':5 '2':40 '2024':9 'asset':20 'borrow':37 'certain':30,48 'due':42 'end':8 'financi':16 'fy2024':13 'goldman':1 'group':3 'inc':4 'increas':44 'input':50 'instrument':26,55 'level':39 'liabil':22 'long':32 'period':7 'pi':14 'price':45 'princip':41 'q':6 'q3':12 'sach':2 'short':35 'short-term':34 'statement':17 'term':36 'trade':19 'transfer':28 'transpar':46 'unaudit':18 'unsecur':31 'use':51 'valu':24,53 'volatil':49"
+  },
+  {
+   "text": "GOLDMAN SACHS GROUP INC | 10-Q (period ended 2026-06-30, Q2 FY2026) | PI-1: Financial Statements (Unaudited) | Notes to Consolidated Financial Statements As of December 2025 | As of December 2025 | As of December 2025 | As of December 2025 | As of December 2025 | As of December 2025\n$ in millions | Investment- Grade | Non-Investment- Grade | Other Metrics/ U",
+   "tsvector": "'-06':10 '-1':15 '-30':11 '10':5 '2025':27,31,35,39,43,47 '2026':9 'consolid':21 'decemb':26,30,34,38,42,46 'end':8 'financi':16,22 'fy2026':13 'goldman':1 'grade':51,55 'group':3 'inc':4 'invest':50,54 'metric':57 'million':49 'non':53 'non-invest':52 'note':19 'period':7 'pi':14 'q':6 'q2':12 'sach':2 'statement':17,23 'u':58 'unaudit':18"
+  },
+  {
+   "text": "Robinhood Markets, Inc. | 10-Q (period ended 2024-09-30, Q3 FY2024) | PII-6: | Exhibit Index | 116 | Operating activities: Months Ended September 30,\n(in millions) | 2023 | 2023 | 2023 | 2024 | 2024 | 2024\n\nOperating activities:\n\nNet income (loss) | ( 571 ) | 495\n\nAdjustments to reconcile net income (loss) to net cash provided by (used in) operating activiti",
+   "tsvector": "'-09':9 '-30':10 '-6':14 '10':4 '116':17 '2023':26,27,28 '2024':8,29,30,31 '30':23 '495':38 '571':37 'activ':19,33,53 'adjust':39 'cash':47 'end':7,21 'exhibit':15 'fy2024':12 'inc':3 'incom':35,43 'index':16 'loss':36,44 'market':2 'million':25 'month':20 'net':34,42,46 'oper':18,32,52 'period':6 'pii':13 'provid':48 'q':5 'q3':11 'reconcil':41 'robinhood':1 'septemb':22 'use':50"
+  },
+  {
+   "text": "Robinhood Markets, Inc. | 8-K (period ended 2022-04-26) | PR-3: Contacts Non-GAAP Financial Measures\n\nWe collect and analyze operating and financial data to evaluate the health of our business, allocate our resources and assess our performance. In addition to total net revenues, net income (loss) and other results under GAAP, we utilize non-GAAP calculations",
+   "tsvector": "'-04':9 '-26':10 '-3':12 '2022':8 '8':4 'addit':42 'alloc':34 'analyz':22 'assess':38 'busi':33 'calcul':60 'collect':20 'contact':13 'data':26 'end':7 'evalu':28 'financi':17,25 'gaap':16,54,59 'health':30 'inc':3 'incom':48 'k':5 'loss':49 'market':2 'measur':18 'net':45,47 'non':15,58 'non-gaap':14,57 'oper':23 'perform':40 'period':6 'pr':11 'resourc':36 'result':52 'revenu':46 'robinhood':1 'total':44 'util':56"
+  },
+  {
+   "text": "Alphabet Inc. | 10-K (period ended 2025-12-31, FY2025) | 7: MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS | Accrued Legal and Regulatory C shares.\n\nThe company has declared a quarterly cash dividend in the current quarter, and intends to pay quarterly cash dividends in the future, subject to review and approval by the ",
+   "tsvector": "'-12':8 '-31':9 '10':3 '2025':7 '7':11 'accru':24 'alphabet':1 'analysi':16 'approv':56 'c':28 'cash':36,47 'compani':31 'condit':19 'current':40 'declar':33 'discuss':14 'dividend':37,48 'end':6 'financi':18 'futur':51 'fy2025':10 'inc':2 'intend':43 'k':4 'legal':25 'manag':12 'oper':23 'pay':45 'period':5 'quarter':35,41,46 'regulatori':27 'result':21 'review':54 'share':29 'subject':52"
+  },
+  {
+   "text": "lululemon athletica inc. | 10-Q (period ended 2026-08-02, Q2 FY2027) | PII-1A: RISK FACTORS | Risks related to global economic, political, and regulatory conditions and effective tax rate. We are also negotiating an APA with China Mainland's State Tax Administration, the outcome of which could impact our effective tax rate.\n\nCurrent economic and political co",
+   "tsvector": "'-02':10 '-08':9 '10':4 '1a':15 '2026':8 'administr':43 'also':33 'apa':36 'athletica':2 'china':38 'co':58 'condit':26 'could':48 'current':54 'econom':22,55 'effect':28,51 'end':7 'factor':17 'fy2027':12 'global':21 'impact':49 'inc':3 'lululemon':1 'mainland':39 'negoti':34 'outcom':45 'period':6 'pii':14 'pii-1a':13 'polit':23,57 'q':5 'q2':11 'rate':30,53 'regulatori':25 'relat':19 'risk':16,18 'state':41 'tax':29,42,52"
+  },
+  {
+   "text": "Gold.com, Inc. | 10-Q (period ended 2024-12-31, Q2 FY2025) | PI-1: FINANCIAL STATEMENTS | Identifiable intangible assets: Existing customer relationships | 4 - 15 | 4.1 | 75,568 | ( 57,387) | — | 18,181 | 75,568 | ( 52,203) | — | 23,365\nDeveloped technology | 4 | 3.0 | 20,336 | ( 11,436) | — | 8,900 | 20,336 | ( 8,933) | — | 11,403\nNon-compete and other | 3 ",
+   "tsvector": "'-1':13 '-12':8 '-31':9 '10':3 '11':43,51 '15':23 '18':29 '181':30 '20':41,47 '2024':7 '203':34 '23':35 '3':58 '3.0':40 '336':42,48 '365':36 '387':28 '4':22,39 '4.1':24 '403':52 '436':44 '52':33 '568':26,32 '57':27 '75':25,31 '8':45,49 '900':46 '933':50 'asset':18 'compet':55 'custom':20 'develop':37 'end':6 'exist':19 'financi':14 'fy2025':11 'gold.com':1 'identifi':16 'inc':2 'intang':17 'non':54 'non-compet':53 'period':5 'pi':12 'q':4 'q2':10 'relationship':21 'statement':15 'technolog':38"
+  },
+  {
+   "text": "Gold.com, Inc. | 10-K (period ended 2024-06-30, FY2024) | 8: FINANCIAL STATEMENTS AND SUPPLEMENTAL DATA | Lines of Credit - Trading Credit Facility FR rate plus an applicable margin of 236 basis points. As of June 30, 2024, the interest rate on our Trading Credit Facility was approximately 7.7% and the daily SOFR rate was approximately 5.3%.\n\nThe Trading Cre",
+   "tsvector": "'-06':8 '-30':9 '10':3 '2024':7,37 '236':30 '30':36 '5.3':56 '7.7':48 '8':11 'applic':27 'approxim':47,55 'basi':31 'cre':59 'credit':19,21,44 'daili':51 'data':16 'end':6 'facil':22,45 'financi':12 'fr':23 'fy2024':10 'gold.com':1 'inc':2 'interest':39 'june':35 'k':4 'line':17 'margin':28 'period':5 'plus':25 'point':32 'rate':24,40,53 'sofr':52 'statement':13 'supplement':15 'trade':20,43,58"
+  },
+  {
+   "text": "Robinhood Markets, Inc. | 10-K (period ended 2021-12-31) | 9A: CONTROLS AND PROCEDURES ITEM 9A. CONTROLS AND PROCEDURES\n\nEvaluation of Disclosure Controls and Procedures\n\nOur management, with the participation of our Chief Executive Officer and our Chief Financial Officer, has evaluated the effectiveness of our disclosure controls and procedures as of the en",
+   "tsvector": "'-12':9 '-31':10 '10':4 '2021':8 '9a':11,16 'chief':33,38 'control':12,17,23,48 'disclosur':22,47 'effect':44 'en':54 'end':7 'evalu':20,42 'execut':34 'financi':39 'inc':3 'item':15 'k':5 'manag':27 'market':2 'offic':35,40 'particip':30 'period':6 'procedur':14,19,25,50 'robinhood':1"
+  },
+  {
+   "text": "Gold.com, Inc. | 10-Q (period ended 2024-12-31, Q2 FY2025) | PI-2: MANAGEMENT’S DISCUSSION AND ANALYSIS OF FINANCIAL CONDITION AND RESULTS OF OPERATIONS | Direct-to-Consumer es within the precious metals retail market, including JMBullion.com, ProvidentMetals.com, Silver.com, CyberMetals.com, GoldPrice.org, SilverPrice.org, BGASC.com, BullionMax.com, and Gol",
+   "tsvector": "'-12':8 '-2':13 '-31':9 '10':3 '2024':7 'analysi':18 'bgasc.com':44 'bullionmax.com':45 'condit':21 'consum':29 'cybermetals.com':41 'direct':27 'direct-to-consum':26 'discuss':16 'end':6 'es':30 'financi':20 'fy2025':11 'gol':47 'gold.com':1 'goldprice.org':42 'inc':2 'includ':37 'jmbullion.com':38 'manag':14 'market':36 'metal':34 'oper':25 'period':5 'pi':12 'precious':33 'providentmetals.com':39 'q':4 'q2':10 'result':23 'retail':35 'silver.com':40 'silverprice.org':43 'within':31"
+  },
+  {
+   "text": "Apple Inc. | 10-K (period ended 2025-09-27, FY2025) | 1A: Risk Factors | Financial Risks -term prepayments, the Company’s results of operations, financial condition and stock price could be materially adversely affected.\n\nThe Company is subject to changes in tax rates, the adoption of new U.S. or international tax legislation and exposure to additional tax l",
+   "tsvector": "'-09':8 '-27':9 '10':3 '1a':11 '2025':7 'addit':55 'adopt':44 'advers':32 'affect':33 'appl':1 'chang':39 'compani':19,35 'condit':25 'could':29 'end':6 'exposur':53 'factor':13 'financi':14,24 'fy2025':10 'inc':2 'intern':49 'k':4 'l':57 'legisl':51 'materi':31 'new':46 'oper':23 'period':5 'prepay':17 'price':28 'rate':42 'result':21 'risk':12,15 'stock':27 'subject':37 'tax':41,50,56 'term':16 'u.s':47"
+  }
+ ],
+ "tsquery_cases": [
+  {
+   "query": "year-over-year \"cost of revenue\" or tariffs -china",
+   "websearch": "'year-over-year' <-> 'year' <2> 'year' & 'cost' <2> 'revenu' | 'tariff' & !'china'",
+   "plainto": "'year-over-year' & 'year' & 'year' & 'cost' & 'revenu' & 'tariff' & 'china'",
+   "or": "'year-over-year' | 'year' | 'year' | 'cost' | 'revenu' | 'tariff' | 'china'"
+  },
+  {
+   "query": "Apple's tariffs impact business",
+   "websearch": "'appl' & 'tariff' & 'impact' & 'busi'",
+   "plainto": "'appl' & 'tariff' & 'impact' & 'busi'",
+   "or": "'appl' | 'tariff' | 'impact' | 'busi'"
+  },
+  {
+   "query": "\"the of\"",
+   "websearch": "",
+   "plainto": "",
+   "or": ""
+  },
+  {
+   "query": "or tariffs",
+   "websearch": "'tariff'",
+   "plainto": "'tariff'",
+   "or": "'tariff'"
+  },
+  {
+   "query": "a or b c",
+   "websearch": "'b' & 'c'",
+   "plainto": "'b' & 'c'",
+   "or": "'b' | 'c'"
+  },
+  {
+   "query": "tariffs -",
+   "websearch": "'tariff'",
+   "plainto": "'tariff'",
+   "or": "'tariff'"
+  },
+  {
+   "query": "-tariffs",
+   "websearch": "!'tariff'",
+   "plainto": "'tariff'",
+   "or": "'tariff'"
+  },
+  {
+   "query": "tariffs or -china",
+   "websearch": "'tariff' | !'china'",
+   "plainto": "'tariff' & 'china'",
+   "or": "'tariff' | 'china'"
+  },
+  {
+   "query": "second-quarter 2026 cash capital expenditures",
+   "websearch": "'second-quart' <-> 'second' <-> 'quarter' & '2026' & 'cash' & 'capit' & 'expenditur'",
+   "plainto": "'second-quart' & 'second' & 'quarter' & '2026' & 'cash' & 'capit' & 'expenditur'",
+   "or": "'second-quart' | 'second' | 'quarter' | '2026' | 'cash' | 'capit' | 'expenditur'"
+  },
+  {
+   "query": "Item 1A: risk (factors)",
+   "websearch": "'item' & '1a' & 'risk' & 'factor'",
+   "plainto": "'item' & '1a' & 'risk' & 'factor'",
+   "or": "'item' | '1a' | 'risk' | 'factor'"
+  },
+  {
+   "query": "\"well-known risk\"",
+   "websearch": "'well-known' <-> 'well' <-> 'known' <-> 'risk'",
+   "plainto": "'well-known' & 'well' & 'known' & 'risk'",
+   "or": "'well-known' | 'well' | 'known' | 'risk'"
+  },
+  {
+   "query": "x:y",
+   "websearch": "'x' & 'y'",
+   "plainto": "'x' & 'y'",
+   "or": "'x' | 'y'"
+  },
+  {
+   "query": "it's",
+   "websearch": "",
+   "plainto": "",
+   "or": ""
+  },
+  {
+   "query": "net sales increased June 27, 2026",
+   "websearch": "'net' & 'sale' & 'increas' & 'june' & '27' & '2026'",
+   "plainto": "'net' & 'sale' & 'increas' & 'june' & '27' & '2026'",
+   "or": "'net' | 'sale' | 'increas' | 'june' | '27' | '2026'"
+  },
+  {
+   "query": "NVDA commitments and capacity obligations 2026-07-26",
+   "websearch": "'nvda' & 'commit' & 'capac' & 'oblig' & '2026' <-> '-07' <-> '-26'",
+   "plainto": "'nvda' & 'commit' & 'capac' & 'oblig' & '2026' & '-07' & '-26'",
+   "or": "'nvda' | 'commit' | 'capac' | 'oblig' | '2026' | '-07' | '-26'"
+  },
+  {
+   "query": "\"of the cost\"",
+   "websearch": "'cost'",
+   "plainto": "'cost'",
+   "or": "'cost'"
+  },
+  {
+   "query": "a \"b c\" or d e",
+   "websearch": "'b' <-> 'c' | 'd' & 'e'",
+   "plainto": "'b' & 'c' & 'd' & 'e'",
+   "or": "'b' | 'c' | 'd' | 'e'"
+  },
+  {
+   "query": "1,234 $5.5",
+   "websearch": "'1' <-> '234' & '5.5'",
+   "plainto": "'1' & '234' & '5.5'",
+   "or": "'1' | '234' | '5.5'"
+  },
+  {
+   "query": "U.S.-based",
+   "websearch": "'u.s' <-> 'base'",
+   "plainto": "'u.s' & 'base'",
+   "or": "'u.s' | 'base'"
+  },
+  {
+   "query": "-a -b c",
+   "websearch": "!'b' & 'c'",
+   "plainto": "'b' & 'c'",
+   "or": "'b' | 'c'"
+  },
+  {
+   "query": "cats or dogs or \"the mice\"",
+   "websearch": "'cat' | 'dog' | 'mice'",
+   "plainto": "'cat' & 'dog' & 'mice'",
+   "or": "'cat' | 'dog' | 'mice'"
+  },
+  {
+   "query": "iPhone",
+   "websearch": "'iphon'",
+   "plainto": "'iphon'",
+   "or": "'iphon'"
+  },
+  {
+   "query": "App Store commissions",
+   "websearch": "'app' & 'store' & 'commiss'",
+   "plainto": "'app' & 'store' & 'commiss'",
+   "or": "'app' | 'store' | 'commiss'"
+  },
+  {
+   "query": "Vision Pro",
+   "websearch": "'vision' & 'pro'",
+   "plainto": "'vision' & 'pro'",
+   "or": "'vision' | 'pro'"
+  },
+  {
+   "query": "Digital Markets Act",
+   "websearch": "'digit' & 'market' & 'act'",
+   "plainto": "'digit' & 'market' & 'act'",
+   "or": "'digit' | 'market' | 'act'"
+  },
+  {
+   "query": "AWS",
+   "websearch": "'aw'",
+   "plainto": "'aw'",
+   "or": "'aw'"
+  },
+  {
+   "query": "Project Kuiper",
+   "websearch": "'project' & 'kuiper'",
+   "plainto": "'project' & 'kuiper'",
+   "or": "'project' | 'kuiper'"
+  },
+  {
+   "query": "fulfillment network",
+   "websearch": "'fulfil' & 'network'",
+   "plainto": "'fulfil' & 'network'",
+   "or": "'fulfil' | 'network'"
+  },
+  {
+   "query": "Ford Pro",
+   "websearch": "'ford' & 'pro'",
+   "plainto": "'ford' & 'pro'",
+   "or": "'ford' | 'pro'"
+  },
+  {
+   "query": "Model e",
+   "websearch": "'model' & 'e'",
+   "plainto": "'model' & 'e'",
+   "or": "'model' | 'e'"
+  },
+  {
+   "query": "F-150 Lightning",
+   "websearch": "'f' <-> '-150' & 'lightn'",
+   "plainto": "'f' & '-150' & 'lightn'",
+   "or": "'f' | '-150' | 'lightn'"
+  },
+  {
+   "query": "Pueblo Viejo",
+   "websearch": "'pueblo' & 'viejo'",
+   "plainto": "'pueblo' & 'viejo'",
+   "or": "'pueblo' | 'viejo'"
+  },
+  {
+   "query": "Loulo-Gounkoto",
+   "websearch": "'loulo-gounkoto' <-> 'loulo' <-> 'gounkoto'",
+   "plainto": "'loulo-gounkoto' & 'loulo' & 'gounkoto'",
+   "or": "'loulo-gounkoto' | 'loulo' | 'gounkoto'"
+  },
+  {
+   "query": "all-in sustaining costs",
+   "websearch": "'all-in' & 'sustain' & 'cost'",
+   "plainto": "'all-in' & 'sustain' & 'cost'",
+   "or": "'all-in' | 'sustain' | 'cost'"
+  },
+  {
+   "query": "Waymo",
+   "websearch": "'waymo'",
+   "plainto": "'waymo'",
+   "or": "'waymo'"
+  },
+  {
+   "query": "traffic acquisition costs",
+   "websearch": "'traffic' & 'acquisit' & 'cost'",
+   "plainto": "'traffic' & 'acquisit' & 'cost'",
+   "or": "'traffic' | 'acquisit' | 'cost'"
+  },
+  {
+   "query": "YouTube Shorts",
+   "websearch": "'youtub' & 'short'",
+   "plainto": "'youtub' & 'short'",
+   "or": "'youtub' | 'short'"
+  },
+  {
+   "query": "Marcus",
+   "websearch": "'marcus'",
+   "plainto": "'marcus'",
+   "or": "'marcus'"
+  },
+  {
+   "query": "Asset & Wealth Management",
+   "websearch": "'asset' & 'wealth' & 'manag'",
+   "plainto": "'asset' & 'wealth' & 'manag'",
+   "or": "'asset' | 'wealth' | 'manag'"
+  },
+  {
+   "query": "Robinhood Gold",
+   "websearch": "'robinhood' & 'gold'",
+   "plainto": "'robinhood' & 'gold'",
+   "or": "'robinhood' | 'gold'"
+  },
+  {
+   "query": "payment for order flow",
+   "websearch": "'payment' & 'order' & 'flow'",
+   "plainto": "'payment' & 'order' & 'flow'",
+   "or": "'payment' | 'order' | 'flow'"
+  },
+  {
+   "query": "Bitstamp",
+   "websearch": "'bitstamp'",
+   "plainto": "'bitstamp'",
+   "or": "'bitstamp'"
+  },
+  {
+   "query": "Reality Labs",
+   "websearch": "'realiti' & 'lab'",
+   "plainto": "'realiti' & 'lab'",
+   "or": "'realiti' | 'lab'"
+  },
+  {
+   "query": "Family of Apps",
+   "websearch": "'famili' & 'app'",
+   "plainto": "'famili' & 'app'",
+   "or": "'famili' | 'app'"
+  },
+  {
+   "query": "Llama",
+   "websearch": "'llama'",
+   "plainto": "'llama'",
+   "or": "'llama'"
+  },
+  {
+   "query": "Activision Blizzard",
+   "websearch": "'activis' & 'blizzard'",
+   "plainto": "'activis' & 'blizzard'",
+   "or": "'activis' | 'blizzard'"
+  },
+  {
+   "query": "Copilot",
+   "websearch": "'copilot'",
+   "plainto": "'copilot'",
+   "or": "'copilot'"
+  },
+  {
+   "query": "HBM",
+   "websearch": "'hbm'",
+   "plainto": "'hbm'",
+   "or": "'hbm'"
+  },
+  {
+   "query": "NAND",
+   "websearch": "'nand'",
+   "plainto": "'nand'",
+   "or": "'nand'"
+  },
+  {
+   "query": "Blackwell",
+   "websearch": "'blackwel'",
+   "plainto": "'blackwel'",
+   "or": "'blackwel'"
+  },
+  {
+   "query": "CUDA",
+   "websearch": "'cuda'",
+   "plainto": "'cuda'",
+   "or": "'cuda'"
+  },
+  {
+   "query": "Cybertruck",
+   "websearch": "'cybertruck'",
+   "plainto": "'cybertruck'",
+   "or": "'cybertruck'"
+  },
+  {
+   "query": "Megapack",
+   "websearch": "'megapack'",
+   "plainto": "'megapack'",
+   "or": "'megapack'"
+  },
+  {
+   "query": "China Mainland",
+   "websearch": "'china' & 'mainland'",
+   "plainto": "'china' & 'mainland'",
+   "or": "'china' | 'mainland'"
+  },
+  {
+   "query": "GreenLake",
+   "websearch": "'greenlak'",
+   "plainto": "'greenlak'",
+   "or": "'greenlak'"
+  },
+  {
+   "query": "Pro customers",
+   "websearch": "'pro' & 'custom'",
+   "plainto": "'pro' & 'custom'",
+   "or": "'pro' | 'custom'"
+  },
+  {
+   "query": "SRS Distribution",
+   "websearch": "'srs' & 'distribut'",
+   "plainto": "'srs' & 'distribut'",
+   "or": "'srs' | 'distribut'"
+  },
+  {
+   "query": "talc",
+   "websearch": "'talc'",
+   "plainto": "'talc'",
+   "or": "'talc'"
+  },
+  {
+   "query": "First Republic",
+   "websearch": "'first' & 'republ'",
+   "plainto": "'first' & 'republ'",
+   "or": "'first' | 'republ'"
+  },
+  {
+   "query": "Guyana",
+   "websearch": "'guyana'",
+   "plainto": "'guyana'",
+   "or": "'guyana'"
+  },
+  {
+   "query": "Forestar",
+   "websearch": "'forestar'",
+   "plainto": "'forestar'",
+   "or": "'forestar'"
+  },
+  {
+   "query": "supply chain disruption",
+   "websearch": "'suppli' & 'chain' & 'disrupt'",
+   "plainto": "'suppli' & 'chain' & 'disrupt'",
+   "or": "'suppli' | 'chain' | 'disrupt'"
+  },
+  {
+   "query": "foreign currency exchange rates",
+   "websearch": "'foreign' & 'currenc' & 'exchang' & 'rate'",
+   "plainto": "'foreign' & 'currenc' & 'exchang' & 'rate'",
+   "or": "'foreign' | 'currenc' | 'exchang' | 'rate'"
+  },
+  {
+   "query": "goodwill impairment",
+   "websearch": "'goodwil' & 'impair'",
+   "plainto": "'goodwil' & 'impair'",
+   "or": "'goodwil' | 'impair'"
+  },
+  {
+   "query": "cybersecurity incident",
+   "websearch": "'cybersecur' & 'incid'",
+   "plainto": "'cybersecur' & 'incid'",
+   "or": "'cybersecur' | 'incid'"
+  },
+  {
+   "query": "interest rate risk",
+   "websearch": "'interest' & 'rate' & 'risk'",
+   "plainto": "'interest' & 'rate' & 'risk'",
+   "or": "'interest' | 'rate' | 'risk'"
+  },
+  {
+   "query": "liquidity and capital resources",
+   "websearch": "'liquid' & 'capit' & 'resourc'",
+   "plainto": "'liquid' & 'capit' & 'resourc'",
+   "or": "'liquid' | 'capit' | 'resourc'"
+  },
+  {
+   "query": "critical accounting estimates",
+   "websearch": "'critic' & 'account' & 'estim'",
+   "plainto": "'critic' & 'account' & 'estim'",
+   "or": "'critic' | 'account' | 'estim'"
+  },
+  {
+   "query": "material weakness internal control",
+   "websearch": "'materi' & 'weak' & 'intern' & 'control'",
+   "plainto": "'materi' & 'weak' & 'intern' & 'control'",
+   "or": "'materi' | 'weak' | 'intern' | 'control'"
+  },
+  {
+   "query": "climate change regulation",
+   "websearch": "'climat' & 'chang' & 'regul'",
+   "plainto": "'climat' & 'chang' & 'regul'",
+   "or": "'climat' | 'chang' | 'regul'"
+  },
+  {
+   "query": "export controls China",
+   "websearch": "'export' & 'control' & 'china'",
+   "plainto": "'export' & 'control' & 'china'",
+   "or": "'export' | 'control' | 'china'"
+  },
+  {
+   "query": "labor shortages",
+   "websearch": "'labor' & 'shortag'",
+   "plainto": "'labor' & 'shortag'",
+   "or": "'labor' | 'shortag'"
+  },
+  {
+   "query": "inflationary pressures",
+   "websearch": "'inflationari' & 'pressur'",
+   "plainto": "'inflationari' & 'pressur'",
+   "or": "'inflationari' | 'pressur'"
+  },
+  {
+   "query": "competition",
+   "websearch": "'competit'",
+   "plainto": "'competit'",
+   "or": "'competit'"
+  },
+  {
+   "query": "key personnel retention",
+   "websearch": "'key' & 'personnel' & 'retent'",
+   "plainto": "'key' & 'personnel' & 'retent'",
+   "or": "'key' | 'personnel' | 'retent'"
+  },
+  {
+   "query": "litigation",
+   "websearch": "'litig'",
+   "plainto": "'litig'",
+   "or": "'litig'"
+  },
+  {
+   "query": "regulatory capital requirements",
+   "websearch": "'regulatori' & 'capit' & 'requir'",
+   "plainto": "'regulatori' & 'capit' & 'requir'",
+   "or": "'regulatori' | 'capit' | 'requir'"
+  },
+  {
+   "query": "allowance for credit losses",
+   "websearch": "'allow' & 'credit' & 'loss'",
+   "plainto": "'allow' & 'credit' & 'loss'",
+   "or": "'allow' | 'credit' | 'loss'"
+  },
+  {
+   "query": "tariffs",
+   "websearch": "'tariff'",
+   "plainto": "'tariff'",
+   "or": "'tariff'"
+  },
+  {
+   "query": "artificial intelligence",
+   "websearch": "'artifici' & 'intellig'",
+   "plainto": "'artifici' & 'intellig'",
+   "or": "'artifici' | 'intellig'"
+  },
+  {
+   "query": "share repurchase",
+   "websearch": "'share' & 'repurchas'",
+   "plainto": "'share' & 'repurchas'",
+   "or": "'share' | 'repurchas'"
+  },
+  {
+   "query": "dividends",
+   "websearch": "'dividend'",
+   "plainto": "'dividend'",
+   "or": "'dividend'"
+  },
+  {
+   "query": "unrecognized tax benefits",
+   "websearch": "'unrecogn' & 'tax' & 'benefit'",
+   "plainto": "'unrecogn' & 'tax' & 'benefit'",
+   "or": "'unrecogn' | 'tax' | 'benefit'"
+  },
+  {
+   "query": "operating lease liabilities",
+   "websearch": "'oper' & 'leas' & 'liabil'",
+   "plainto": "'oper' & 'leas' & 'liabil'",
+   "or": "'oper' | 'leas' | 'liabil'"
+  },
+  {
+   "query": "segment information",
+   "websearch": "'segment' & 'inform'",
+   "plainto": "'segment' & 'inform'",
+   "or": "'segment' | 'inform'"
+  },
+  {
+   "query": "risk factors have not materially changed",
+   "websearch": "'risk' & 'factor' & 'materi' & 'chang'",
+   "plainto": "'risk' & 'factor' & 'materi' & 'chang'",
+   "or": "'risk' | 'factor' | 'materi' | 'chang'"
+  },
+  {
+   "query": "$1.5 billion",
+   "websearch": "'1.5' & 'billion'",
+   "plainto": "'1.5' & 'billion'",
+   "or": "'1.5' | 'billion'"
+  },
+  {
+   "query": "10-K",
+   "websearch": "'10' <-> 'k'",
+   "plainto": "'10' & 'k'",
+   "or": "'10' | 'k'"
+  },
+  {
+   "query": "Q2 2026",
+   "websearch": "'q2' & '2026'",
+   "plainto": "'q2' & '2026'",
+   "or": "'q2' | '2026'"
+  },
+  {
+   "query": "NVDA",
+   "websearch": "'nvda'",
+   "plainto": "'nvda'",
+   "or": "'nvda'"
+  },
+  {
+   "query": "401(k)",
+   "websearch": "'401' & 'k'",
+   "plainto": "'401' & 'k'",
+   "or": "'401' | 'k'"
+  },
+  {
+   "query": "3.5%",
+   "websearch": "'3.5'",
+   "plainto": "'3.5'",
+   "or": "'3.5'"
+  },
+  {
+   "query": "June 27, 2026",
+   "websearch": "'june' & '27' & '2026'",
+   "plainto": "'june' & '27' & '2026'",
+   "or": "'june' | '27' | '2026'"
+  },
+  {
+   "query": "Item 1A",
+   "websearch": "'item' & '1a'",
+   "plainto": "'item' & '1a'",
+   "or": "'item' | '1a'"
+  },
+  {
+   "query": "Item 2.02",
+   "websearch": "'item' & '2.02'",
+   "plainto": "'item' & '2.02'",
+   "or": "'item' | '2.02'"
+  },
+  {
+   "query": "COVID-19",
+   "websearch": "'covid' <-> '-19'",
+   "plainto": "'covid' & '-19'",
+   "or": "'covid' | '-19'"
+  },
+  {
+   "query": "2025",
+   "websearch": "'2025'",
+   "plainto": "'2025'",
+   "or": "'2025'"
+  },
+  {
+   "query": "CET1 ratio 15.7%",
+   "websearch": "'cet1' & 'ratio' & '15.7'",
+   "plainto": "'cet1' & 'ratio' & '15.7'",
+   "or": "'cet1' | 'ratio' | '15.7'"
+  },
+  {
+   "query": "1,000",
+   "websearch": "'1' <-> '000'",
+   "plainto": "'1' & '000'",
+   "or": "'1' | '000'"
+  },
+  {
+   "query": "0.25",
+   "websearch": "'0.25'",
+   "plainto": "'0.25'",
+   "or": "'0.25'"
+  },
+  {
+   "query": "12/31/2025",
+   "websearch": "'12/31/2025'",
+   "plainto": "'12/31/2025'",
+   "or": "'12/31/2025'"
+  },
+  {
+   "query": "U.S. GAAP",
+   "websearch": "'u.s' & 'gaap'",
+   "plainto": "'u.s' & 'gaap'",
+   "or": "'u.s' | 'gaap'"
+  },
+  {
+   "query": "non-GAAP",
+   "websearch": "'non-gaap' <-> 'non' <-> 'gaap'",
+   "plainto": "'non-gaap' & 'non' & 'gaap'",
+   "or": "'non-gaap' | 'non' | 'gaap'"
+  },
+  {
+   "query": "5G",
+   "websearch": "'5g'",
+   "plainto": "'5g'",
+   "or": "'5g'"
+  },
+  {
+   "query": "fiscal 2027",
+   "websearch": "'fiscal' & '2027'",
+   "plainto": "'fiscal' & '2027'",
+   "or": "'fiscal' | '2027'"
+  },
+  {
+   "query": "www.sec.gov",
+   "websearch": "'www.sec.gov'",
+   "plainto": "'www.sec.gov'",
+   "or": "'www.sec.gov'"
+  },
+  {
+   "query": "investor.apple.com",
+   "websearch": "'investor.apple.com'",
+   "plainto": "'investor.apple.com'",
+   "or": "'investor.apple.com'"
+  },
+  {
+   "query": "Form 10-K/A",
+   "websearch": "'form' & '10' <-> 'k/a'",
+   "plainto": "'form' & '10' & 'k/a'",
+   "or": "'form' | '10' | 'k/a'"
+  },
+  {
+   "query": "\"share repurchase program\"",
+   "websearch": "'share' <-> 'repurchas' <-> 'program'",
+   "plainto": "'share' & 'repurchas' & 'program'",
+   "or": "'share' | 'repurchas' | 'program'"
+  },
+  {
+   "query": "\"net interest income\"",
+   "websearch": "'net' <-> 'interest' <-> 'incom'",
+   "plainto": "'net' & 'interest' & 'incom'",
+   "or": "'net' | 'interest' | 'incom'"
+  },
+  {
+   "query": "\"free cash flow\"",
+   "websearch": "'free' <-> 'cash' <-> 'flow'",
+   "plainto": "'free' & 'cash' & 'flow'",
+   "or": "'free' | 'cash' | 'flow'"
+  },
+  {
+   "query": "\"forward-looking statements\"",
+   "websearch": "'forward-look' <-> 'forward' <-> 'look' <-> 'statement'",
+   "plainto": "'forward-look' & 'forward' & 'look' & 'statement'",
+   "or": "'forward-look' | 'forward' | 'look' | 'statement'"
+  },
+  {
+   "query": "\"artificial intelligence\" risks",
+   "websearch": "'artifici' <-> 'intellig' & 'risk'",
+   "plainto": "'artifici' & 'intellig' & 'risk'",
+   "or": "'artifici' | 'intellig' | 'risk'"
+  },
+  {
+   "query": "\"supply chain\" -china",
+   "websearch": "'suppli' <-> 'chain' & !'china'",
+   "plainto": "'suppli' & 'chain' & 'china'",
+   "or": "'suppli' | 'chain' | 'china'"
+  },
+  {
+   "query": "\"data center\" or cloud",
+   "websearch": "'data' <-> 'center' | 'cloud'",
+   "plainto": "'data' & 'center' & 'cloud'",
+   "or": "'data' | 'center' | 'cloud'"
+  },
+  {
+   "query": "\"cost of revenue\"",
+   "websearch": "'cost' <2> 'revenu'",
+   "plainto": "'cost' & 'revenu'",
+   "or": "'cost' | 'revenu'"
+  },
+  {
+   "query": "\"results of operations\" inflation",
+   "websearch": "'result' <2> 'oper' & 'inflat'",
+   "plainto": "'result' & 'oper' & 'inflat'",
+   "or": "'result' | 'oper' | 'inflat'"
+  },
+  {
+   "query": "\"Item 1A\"",
+   "websearch": "'item' <-> '1a'",
+   "plainto": "'item' & '1a'",
+   "or": "'item' | '1a'"
+  },
+  {
+   "query": "tariffs or duties -china",
+   "websearch": "'tariff' | 'duti' & !'china'",
+   "plainto": "'tariff' & 'duti' & 'china'",
+   "or": "'tariff' | 'duti' | 'china'"
+  },
+  {
+   "query": "\"year-over-year\" increase",
+   "websearch": "'year-over-year' <-> 'year' <2> 'year' & 'increas'",
+   "plainto": "'year-over-year' & 'year' & 'year' & 'increas'",
+   "or": "'year-over-year' | 'year' | 'year' | 'increas'"
+  },
+  {
+   "query": "\"Reality Labs\" or metaverse",
+   "websearch": "'realiti' <-> 'lab' | 'metavers'",
+   "plainto": "'realiti' & 'lab' & 'metavers'",
+   "or": "'realiti' | 'lab' | 'metavers'"
+  },
+  {
+   "query": "\"Full Self-Driving\" regulatory",
+   "websearch": "'full' <-> 'self-driv' <-> 'self' <-> 'drive' & 'regulatori'",
+   "plainto": "'full' & 'self-driv' & 'self' & 'drive' & 'regulatori'",
+   "or": "'full' | 'self-driv' | 'self' | 'drive' | 'regulatori'"
+  },
+  {
+   "query": "\"the\"",
+   "websearch": "",
+   "plainto": "",
+   "or": ""
+  },
+  {
+   "query": "\"in the ordinary course of business\"",
+   "websearch": "'ordinari' <-> 'cours' <2> 'busi'",
+   "plainto": "'ordinari' & 'cours' & 'busi'",
+   "or": "'ordinari' | 'cours' | 'busi'"
+  },
+  {
+   "query": "\"material adverse effect\" pandemic",
+   "websearch": "'materi' <-> 'advers' <-> 'effect' & 'pandem'",
+   "plainto": "'materi' & 'advers' & 'effect' & 'pandem'",
+   "or": "'materi' | 'advers' | 'effect' | 'pandem'"
+  },
+  {
+   "query": "-revenue",
+   "websearch": "!'revenu'",
+   "plainto": "'revenu'",
+   "or": "'revenu'"
+  },
+  {
+   "query": "\"interest rate\" or \"exchange rate\" -swap",
+   "websearch": "'interest' <-> 'rate' | 'exchang' <-> 'rate' & !'swap'",
+   "plainto": "'interest' & 'rate' & 'exchang' & 'rate' & 'swap'",
+   "or": "'interest' | 'rate' | 'exchang' | 'rate' | 'swap'"
+  },
+  {
+   "query": "\"goodwill\"",
+   "websearch": "'goodwil'",
+   "plainto": "'goodwil'",
+   "or": "'goodwil'"
+  },
+  {
+   "query": "What are the main risks to the company's supply chain and manufacturing operations?",
+   "websearch": "'main' & 'risk' & 'compani' & 'suppli' & 'chain' & 'manufactur' & 'oper'",
+   "plainto": "'main' & 'risk' & 'compani' & 'suppli' & 'chain' & 'manufactur' & 'oper'",
+   "or": "'main' | 'risk' | 'compani' | 'suppli' | 'chain' | 'manufactur' | 'oper'"
+  },
+  {
+   "query": "How did the company's gross margin change compared to the prior year and why?",
+   "websearch": "'compani' & 'gross' & 'margin' & 'chang' & 'compar' & 'prior' & 'year'",
+   "plainto": "'compani' & 'gross' & 'margin' & 'chang' & 'compar' & 'prior' & 'year'",
+   "or": "'compani' | 'gross' | 'margin' | 'chang' | 'compar' | 'prior' | 'year'"
+  },
+  {
+   "query": "What does management say about competition from new entrants in electric vehicles?",
+   "websearch": "'manag' & 'say' & 'competit' & 'new' & 'entrant' & 'electr' & 'vehicl'",
+   "plainto": "'manag' & 'say' & 'competit' & 'new' & 'entrant' & 'electr' & 'vehicl'",
+   "or": "'manag' | 'say' | 'competit' | 'new' | 'entrant' | 'electr' | 'vehicl'"
+  },
+  {
+   "query": "How much did the company spend on share repurchases during the fiscal year?",
+   "websearch": "'much' & 'compani' & 'spend' & 'share' & 'repurchas' & 'fiscal' & 'year'",
+   "plainto": "'much' & 'compani' & 'spend' & 'share' & 'repurchas' & 'fiscal' & 'year'",
+   "or": "'much' | 'compani' | 'spend' | 'share' | 'repurchas' | 'fiscal' | 'year'"
+  },
+  {
+   "query": "What legal proceedings relating to talc are disclosed?",
+   "websearch": "'legal' & 'proceed' & 'relat' & 'talc' & 'disclos'",
+   "plainto": "'legal' & 'proceed' & 'relat' & 'talc' & 'disclos'",
+   "or": "'legal' | 'proceed' | 'relat' | 'talc' | 'disclos'"
+  },
+  {
+   "query": "Which factors drove the increase in net interest income this quarter?",
+   "websearch": "'factor' & 'drove' & 'increas' & 'net' & 'interest' & 'incom' & 'quarter'",
+   "plainto": "'factor' & 'drove' & 'increas' & 'net' & 'interest' & 'incom' & 'quarter'",
+   "or": "'factor' | 'drove' | 'increas' | 'net' | 'interest' | 'incom' | 'quarter'"
+  },
+  {
+   "query": "What is the company's exposure to China and export restrictions on advanced chips?",
+   "websearch": "'compani' & 'exposur' & 'china' & 'export' & 'restrict' & 'advanc' & 'chip'",
+   "plainto": "'compani' & 'exposur' & 'china' & 'export' & 'restrict' & 'advanc' & 'chip'",
+   "or": "'compani' | 'exposur' | 'china' | 'export' | 'restrict' | 'advanc' | 'chip'"
+  },
+  {
+   "query": "How does the company describe its capital allocation priorities and dividend policy?",
+   "websearch": "'compani' & 'describ' & 'capit' & 'alloc' & 'prioriti' & 'dividend' & 'polici'",
+   "plainto": "'compani' & 'describ' & 'capit' & 'alloc' & 'prioriti' & 'dividend' & 'polici'",
+   "or": "'compani' | 'describ' | 'capit' | 'alloc' | 'prioriti' | 'dividend' | 'polici'"
+  },
+  {
+   "query": "What are the drivers of home sales gross margin and incentives?",
+   "websearch": "'driver' & 'home' & 'sale' & 'gross' & 'margin' & 'incent'",
+   "plainto": "'driver' & 'home' & 'sale' & 'gross' & 'margin' & 'incent'",
+   "or": "'driver' | 'home' | 'sale' | 'gross' | 'margin' | 'incent'"
+  },
+  {
+   "query": "What did the company say about consumer demand and markdowns in the Americas?",
+   "websearch": "'compani' & 'say' & 'consum' & 'demand' & 'markdown' & 'america'",
+   "plainto": "'compani' & 'say' & 'consum' & 'demand' & 'markdown' & 'america'",
+   "or": "'compani' | 'say' | 'consum' | 'demand' | 'markdown' | 'america'"
+  },
+  {
+   "query": "How does the company manage cybersecurity risk and who oversees it?",
+   "websearch": "'compani' & 'manag' & 'cybersecur' & 'risk' & 'overse'",
+   "plainto": "'compani' & 'manag' & 'cybersecur' & 'risk' & 'overse'",
+   "or": "'compani' | 'manag' | 'cybersecur' | 'risk' | 'overse'"
+  },
+  {
+   "query": "What happened with the Juniper Networks acquisition and its regulatory review?",
+   "websearch": "'happen' & 'junip' & 'network' & 'acquisit' & 'regulatori' & 'review'",
+   "plainto": "'happen' & 'junip' & 'network' & 'acquisit' & 'regulatori' & 'review'",
+   "or": "'happen' | 'junip' | 'network' | 'acquisit' | 'regulatori' | 'review'"
+  },
+  {
+   "query": "Describe the risks associated with cryptocurrency trading revenue",
+   "websearch": "'describ' & 'risk' & 'associ' & 'cryptocurr' & 'trade' & 'revenu'",
+   "plainto": "'describ' & 'risk' & 'associ' & 'cryptocurr' & 'trade' & 'revenu'",
+   "or": "'describ' | 'risk' | 'associ' | 'cryptocurr' | 'trade' | 'revenu'"
+  },
+  {
+   "query": "How are mine closure and rehabilitation obligations estimated?",
+   "websearch": "'mine' & 'closur' & 'rehabilit' & 'oblig' & 'estim'",
+   "plainto": "'mine' & 'closur' & 'rehabilit' & 'oblig' & 'estim'",
+   "or": "'mine' | 'closur' | 'rehabilit' | 'oblig' | 'estim'"
+  },
+  {
+   "query": "What were the main drivers of Google Cloud revenue growth?",
+   "websearch": "'main' & 'driver' & 'googl' & 'cloud' & 'revenu' & 'growth'",
+   "plainto": "'main' & 'driver' & 'googl' & 'cloud' & 'revenu' & 'growth'",
+   "or": "'main' | 'driver' | 'googl' | 'cloud' | 'revenu' | 'growth'"
+  },
+  {
+   "query": "Services net sales",
+   "websearch": "'servic' & 'net' & 'sale'",
+   "plainto": "'servic' & 'net' & 'sale'",
+   "or": "'servic' | 'net' | 'sale'"
+  },
+  {
+   "query": "Azure",
+   "websearch": "'azur'",
+   "plainto": "'azur'",
+   "or": "'azur'"
+  },
+  {
+   "query": "data center",
+   "websearch": "'data' & 'center'",
+   "plainto": "'data' & 'center'",
+   "or": "'data' | 'center'"
+  },
+  {
+   "query": "deliveries",
+   "websearch": "'deliveri'",
+   "plainto": "'deliveri'",
+   "or": "'deliveri'"
+  },
+  {
+   "query": "credit card net charge-offs",
+   "websearch": "'credit' & 'card' & 'net' & 'charge-off' <-> 'charg' <-> 'off'",
+   "plainto": "'credit' & 'card' & 'net' & 'charge-off' & 'charg' & 'off'",
+   "or": "'credit' | 'card' | 'net' | 'charge-off' | 'charg' | 'off'"
+  },
+  {
+   "query": "Reality Labs operating loss",
+   "websearch": "'realiti' & 'lab' & 'oper' & 'loss'",
+   "plainto": "'realiti' & 'lab' & 'oper' & 'loss'",
+   "or": "'realiti' | 'lab' | 'oper' | 'loss'"
+  },
+  {
+   "query": "AWS segment sales",
+   "websearch": "'aw' & 'segment' & 'sale'",
+   "plainto": "'aw' & 'segment' & 'sale'",
+   "or": "'aw' | 'segment' | 'sale'"
+  },
+  {
+   "query": "Pioneer",
+   "websearch": "'pioneer'",
+   "plainto": "'pioneer'",
+   "or": "'pioneer'"
+  },
+  {
+   "query": "Marcus",
+   "websearch": "'marcus'",
+   "plainto": "'marcus'",
+   "or": "'marcus'"
+  },
+  {
+   "query": "SRS",
+   "websearch": "'srs'",
+   "plainto": "'srs'",
+   "or": "'srs'"
+  },
+  {
+   "query": "Ford Pro EBIT",
+   "websearch": "'ford' & 'pro' & 'ebit'",
+   "plainto": "'ford' & 'pro' & 'ebit'",
+   "or": "'ford' | 'pro' | 'ebit'"
+  },
+  {
+   "query": "HBM",
+   "websearch": "'hbm'",
+   "plainto": "'hbm'",
+   "or": "'hbm'"
+  },
+  {
+   "query": "tariffs",
+   "websearch": "'tariff'",
+   "plainto": "'tariff'",
+   "or": "'tariff'"
+  },
+  {
+   "query": "recession",
+   "websearch": "'recess'",
+   "plainto": "'recess'",
+   "or": "'recess'"
+  },
+  {
+   "query": "housing turnover",
+   "websearch": "'hous' & 'turnov'",
+   "plainto": "'hous' & 'turnov'",
+   "or": "'hous' | 'turnov'"
+  }
+ ]
+}
