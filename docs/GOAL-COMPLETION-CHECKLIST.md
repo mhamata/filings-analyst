@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-10-15T18:46:08Z · **2 of 15 checklist items complete** · 58 verified milestones recorded.
+**Snapshot:** 2026-10-15T20:02:53Z · **2 of 15 checklist items complete** · 60 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -257,15 +257,15 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 10. [ ] **Make monitoring persistent and dependable.** Status: Partial foundation. Evaluate supported rules while the app is closed; explain each match, source, change, coverage and actual check; maintain an auditable inbox and authorized delivery. Completion evidence: known-event and revision replays measure missed events, duplicates, stale coverage and usefulness; retries and missed-run recovery work; pausing or withdrawing permission prevents subsequent delivery. Establish sustained operation for declared workloads.
 
-   **Latest update — 2026-10-15T18:06:18Z:** Build phase 8 (Session 3), server slice verified locally: discovery ledger from the EDGAR current feed and submissions JSON, owner-scoped watchlists and rules with an append-only audit, a cursor evaluator with deduplicated events, and an inbox API. Replay on the read-only corpus: 135 of 135 known events, 0 missed, 0 duplicates, 0 on rerun; all 7 S4.9 recast filings fire figure_revised with both filed values and accessions and no control-set false positives; 93 of 93 events recovered after a simulated outage. Guidance: no cited dated guidance values exist, so the rule is guidance_disclosure (Items 2.02/7.01, guidance not compared). Live measurement (M4) started 2026-10-15 18:05Z against SEC on a disposable database. Production needs G8 and G9.
+   **Latest update — 2026-10-15T20:02:53Z:** Build phase 8 (Session 3): web inbox verified (terminal ALRT window and classic pane on the server inbox, rules with audit, watchlists, shown recorded once on first visible render, every unseen alert read each poll; demo e2e and axe clean). Live delivery (M4) interim on this Mac against SEC, 501 filing rules, 18:21-20:02Z: 3 events, accepted to created p50 0.78 min and max 1.01 min (SLO 10 min met on all), CAT 8-K accepted to shown in the web inbox 1.44 min; two after-close 8-Ks created but not yet shown at the cut-off. The run continues to about 22:22Z; finalizing steps are in S8.4. Security review fixes landed (account creation and write limits, payer-link bounds, append-only alert audit via sql/work/019). Not deployed; production needs G8 and G9.
 
-   **Next action:** Inventory supported rules and their current execution boundaries; define a known-event/revision replay and durable inbox contract.
+   **Next action:** Finalize M4 (S8.4 section 4) and verify live-delivery-measured; then G8/G9 for production.
 
    **Dependency:** Persistent execution and permissioned delivery decisions. No external notification is authorized by this checklist.
 
    - [x] Phase 8: owner-scoped watchlists and alert rules evaluated on the server with no browser open
    - [x] Phase 8: known-event replay (0 missed, 0 duplicates), recast replay and missed-run recovery on the local corpus
-   - [ ] Phase 8: inbox and rules in the terminal and classic views, recording when an alert is shown
+   - [x] Phase 8: inbox and rules in the terminal and classic views, recording when an alert is shown
    - [ ] Phase 8: accepted to discovered to created to shown measured live against SEC
    - [ ] Phase 8: discovery and evaluation running in production (gates G8, G9)
 
@@ -273,19 +273,22 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Phase 8 spec](</Users/zazu/Desktop/Projects/Stock Filing app/docs/monitoring/PHASE-8-SPEC.md>)
    - Evidence: [Phase 8 server report](</Users/zazu/Desktop/Projects/Stock Filing app/docs/monitoring/S8-SERVER-REPORT.md>)
    - Evidence: [Alert replay report](</Users/zazu/Desktop/Projects/Stock Filing app/docs/monitoring/S8.3-REPLAY-REPORT.md>)
+   - Evidence: [Live delivery (interim)](</Users/zazu/Desktop/Projects/Stock Filing app/docs/monitoring/S8.4-LIVE-DELIVERY.md>)
+   - Evidence: [Phase 8 web report](</Users/zazu/Desktop/Projects/Stock Filing app/docs/monitoring/S8-WEB-REPORT.md>)
+   - Evidence: [Session 3 security review](</Users/zazu/Desktop/Projects/Stock Filing app/docs/handoffs/S3-SECURITY-REVIEW.md>)
 
 11. [ ] **Make the service understandable and operationally dependable.** Status: Partial foundation. Complete accessible navigation, keyboard use, readable layouts, mobile workflows, clear errors, saved unfinished work and truthful progress/stop controls. Define representative company universes, users, document volumes and recurring workloads. Completion evidence: measured latency, concurrent-use and recovery tests, resource use, deployment checks and service-specific availability/recovery targets. Verify deployed behavior before labelling a locally verified feature deployed.
 
-   **Latest update — 2026-10-15T18:06:18Z:** Build phase 8 (Session 3): public GET /api/status with freshness, watcher, evaluator, delivery and capacity components (unmeasured stays unmeasured) and written SLOs; API availability waits for an external probe (G10). Cost per research account per day from session_usage through owner-to-payer links plus alert work shares, verified on synthetic data; the answer route change is a best-effort dependency and fa/pipeline.py spend code is untouched.
+   **Latest update — 2026-10-15T20:02:53Z:** Build phase 8 (Session 3): public /status page renders every component from /api/status with state, value, target and measured time; unmeasured values stay unmeasured (Playwright and axe). SLOs written in docs/monitoring/SLO.md; availability waits for an external probe (G10). The status snapshot is single-flight after the security review. Session 3 hands off to Session 4 (phases 9-11).
 
-   **Next action:** Define representative workloads and service targets alongside the task matrix; retain accessible recovery and truthful source/error states.
+   **Next action:** Session 4: phases 9 (collaboration and permissions), 10 (evaluation, pricing and launch) and 11 (native UI, conditional); see docs/handoffs/SESSION-4-HANDOFF.md.
 
    **Dependency:** Representative client observation and eventual deployment-specific operating conditions. Local workload design can proceed.
 
    - [x] React + FastAPI cutover confirmed in production (read-only)
    - [x] Rust gateway serves sessions, limits, quotes, filings, events and SSE passthrough locally with an unchanged answer contract
    - [ ] Gateway deployed blue-green with rollback and measured on production
-   - [ ] Phase 8: public status endpoint and page with written SLOs; unmeasured values stay unmeasured
+   - [x] Phase 8: public status endpoint and page with written SLOs; unmeasured values stay unmeasured
    - [x] Phase 8: cost per research account per day from answer usage and alert work
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)

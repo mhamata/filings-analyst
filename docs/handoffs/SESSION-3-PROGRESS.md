@@ -73,3 +73,7 @@ Slice-by-slice record for phases 6, 7 and 8 ([protocol](../AUTONOMOUS-BUILD-SESS
   - Fixed in 3e26771, which also makes the per-address account limit configurable (`WORK_OWNER_CREATIONS_PER_ADDRESS_PER_HOUR`, 1000 only in the Playwright servers; production keeps 5).
   - CI is green on all six jobs at 3e26771, which is published to `codex/full-workspace`.
 - **M4 first live event.** CAT 8-K (Items 5.02, 8.01), accepted 19:31:00Z: discovered +46 s, created +0.7 s, shown in the web inbox +39 s, so about 86 s from acceptance to shown.
+- **Handoff (20:03Z, at the user's request).**
+  - [SESSION-4-HANDOFF.md](SESSION-4-HANDOFF.md) written.
+  - M4 is reported as interim in [S8.4](../monitoring/S8.4-LIVE-DELIVERY.md) (1 h 41 min, 3 events). The run continues to about 22:22Z, with finalizing steps in S8.4 §4.
+  - Phase status: 6 complete except G7; 7 complete except G8; 8 complete except G8–G10 and the full M4 window.
