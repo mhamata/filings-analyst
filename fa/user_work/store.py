@@ -16,12 +16,15 @@ from typing import Protocol
 
 from fa.user_work.models import (Limits, Owner, OwnerNotFound, PutResult, QuotaExceeded, RecordConflict,
                                  RecordInput, RecordMeta, RecordNotFound, RecordPage, RecordQuery,
-                                 StoredRecord, Usage, validate_record)
+                                 StoredRecord, Usage, WorkError, validate_record)
+from fa.user_work.spaces import Spaces, remove_owner
+from fa.user_work.spaces_memory import MemorySpaceState, memory_transaction
 
 
 class WorkStore(Protocol):
     durable: bool
     limits: Limits
+    spaces: Spaces  # team spaces (PHASE-9-SPEC D9.9)
 
     def create_owner(self, key_hash: bytes) -> Owner: ...
     def owner(self, owner_id: uuid.UUID) -> Owner | None: ...
@@ -86,6 +89,14 @@ class MemoryWorkStore:
         self._owners: dict[uuid.UUID, tuple[Owner, bytes]] = {}
         self._records: dict[uuid.UUID, dict[str, StoredRecord]] = {}
         self._lock = threading.RLock()
+        self._space_state = MemorySpaceState()
+        self.spaces = Spaces(memory_transaction(self._lock, self._space_state, self._source_record))
+
+    def _source_record(self, owner_id: uuid.UUID, record_id: str) -> StoredRecord | None:
+        try:
+            return self.get_record(owner_id, record_id)
+        except WorkError:
+            return None
 
     # ------------------------------------------------------------ owners --
     def create_owner(self, key_hash: bytes) -> Owner:
@@ -122,6 +133,9 @@ class MemoryWorkStore:
         with self._lock:
             if owner_id not in self._owners:
                 raise OwnerNotFound("No research account.")
+            # D9.6: memberships end (or sole-member spaces are purged) in the same step.
+            with self.spaces.transaction() as tx:
+                remove_owner(tx, owner_id)
             removed = len(self._records.pop(owner_id, {}))
             del self._owners[owner_id]
             return removed

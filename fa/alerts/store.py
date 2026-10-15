@@ -8,6 +8,12 @@ Two implementations of one contract:
 * ``MemoryAlertStore`` for ``APP_MODE=demo``: not durable, and nothing
   evaluates its rules.
 
+Space rules (PHASE-9-SPEC D9.5, D9.7) belong to a team space instead of an
+owner: members read them, admins change them, and each change is a
+``space_events`` row written in the same transaction under the space lock.
+An event from a space rule is visible (inbox, shown, read) only while the
+membership period that received it is active.
+
 Every method takes the owner id. Another owner's id behaves exactly like a
 missing one (``NotFound``), so existence is never revealed. Rule and
 watchlist edits carry the version the client last read, and a stale version
@@ -20,13 +26,18 @@ import base64
 import copy
 import threading
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any, Protocol
 
 from psycopg.types.json import Jsonb
 
 from fa.alerts.rules import RuleError, normalize_params, normalize_ticker
+from fa.user_work import spaces as team
+
+MAX_RULES_PER_SPACE = 200
+SPACE_RULE_EVENTS = {"pause": "rule_paused", "resume": "rule_resumed", "withdraw": "rule_withdrawn"}
 
 MAX_RULES_PER_OWNER = 200
 MAX_WATCHLISTS_PER_OWNER = 50
@@ -126,6 +137,32 @@ class AlertStore(Protocol):
     def inbox(self, owner: str, *, status: str = "all", limit: int = 50, cursor: str | None = None) -> dict: ...
     def mark_shown(self, owner: str, event_id: str, channel: str) -> dict: ...
     def mark_read(self, owner: str, event_id: str) -> dict: ...
+    def list_space_rules(self, owner: str, space_id: str) -> list[dict]: ...
+    def create_space_rule(self, owner: str, space_id: str, *, ticker: str, cik: int, kind: str,
+                          params: dict | None) -> dict: ...
+    def change_space_rule_status(self, owner: str, space_id: str, rule_id: str, action: str, *,
+                                 version: int | None = None) -> dict: ...
+
+
+def _owner_uuid(owner: str) -> uuid.UUID:
+    try:
+        return uuid.UUID(str(owner))
+    except (TypeError, ValueError) as error:
+        raise team.SpaceNotFound() from error
+
+
+def validate_space_rule(ticker: str, kind: str, params: dict | None) -> tuple[str, dict]:
+    if kind == "thesis_check_changed":
+        # Thesis rules write grades into the rule owner's account; they stay personal.
+        raise Invalid("thesis_check_changed rules are personal and cannot belong to a space")
+    return validate_rule(ticker, kind, params)
+
+
+def _public_event(event: dict, space_name: str | None = None) -> dict:
+    public = {k: copy.deepcopy(v) for k, v in event.items() if k not in ("owner_id", "member_id")}
+    public.setdefault("space_id", None)
+    public["space_name"] = space_name
+    return public
 
 
 def _check_inbox(status: str, limit: int) -> None:
@@ -148,11 +185,41 @@ class MemoryAlertStore:
         self.changes: list[dict] = []
         self.watchlists: dict[tuple[str, str], dict] = {}
         self.events: dict[str, dict] = {}
+        self._spaces: team.Spaces | None = None
+
+    def bind_spaces(self, spaces: team.Spaces) -> None:
+        """The memory work store's spaces (memberships, trail); bound by the route layer."""
+        self._spaces = spaces
+
+    @contextmanager
+    def _space_tx(self) -> Iterator[Any]:
+        """The spaces transaction first, then this store's lock, always in that order."""
+        if self._spaces is None:
+            yield None
+            return
+        with self._spaces.transaction() as tx:
+            yield tx
+
+    @staticmethod
+    def _visible(tx, owner: str, event: dict) -> bool:
+        if not event.get("space_id"):
+            return True
+        if tx is None:
+            return False
+        member = tx.member(uuid.UUID(event["member_id"]))
+        return member is not None and member.status == "active" and str(member.owner_id) == owner
+
+    @staticmethod
+    def _space_name(tx, event: dict) -> str | None:
+        if not event.get("space_id") or tx is None:
+            return None
+        space = tx.space(uuid.UUID(event["space_id"]), lock=False)
+        return space.name if space else None
 
     # rules
     def _rule(self, owner: str, rule_id: str) -> dict:
         rule = self.rules.get(_uuid(rule_id))
-        if rule is None or rule["owner_id"] != owner:
+        if rule is None or rule["owner_id"] is None or rule["owner_id"] != owner:
             raise NotFound("rule not found")
         return rule
 
@@ -261,8 +328,8 @@ class MemoryAlertStore:
     def inbox(self, owner, *, status="all", limit=50, cursor=None):
         _check_inbox(status, limit)
         after = decode_cursor(cursor)
-        with self._lock:
-            rows = [e for e in self.events.values() if e["owner_id"] == owner
+        with self._space_tx() as tx, self._lock:
+            rows = [e for e in self.events.values() if e["owner_id"] == owner and self._visible(tx, owner, e)
                     and (status != "unseen" or e["shown_at"] is None)
                     and (status != "unread" or e["read_at"] is None)]
             rows.sort(key=lambda e: (e["created_at"], e["event_id"]), reverse=True)
@@ -272,35 +339,115 @@ class MemoryAlertStore:
             page = rows[:limit]
             next_cursor = (encode_cursor(datetime.fromisoformat(page[-1]["created_at"].replace("Z", "+00:00")),
                                          page[-1]["event_id"]) if len(rows) > limit else None)
-            return {"events": [{k: copy.deepcopy(v) for k, v in e.items() if k != "owner_id"} for e in page],
-                    "next_cursor": next_cursor}
+            return {"events": [_public_event(e, self._space_name(tx, e)) for e in page], "next_cursor": next_cursor}
 
-    def _event(self, owner, event_id):
+    def _event(self, tx, owner, event_id):
         event = self.events.get(_uuid(event_id))
-        if event is None or event["owner_id"] != owner:
+        if event is None or event["owner_id"] != owner or not self._visible(tx, owner, event):
             raise NotFound("event not found")
         return event
 
     def mark_shown(self, owner, event_id, channel):
         if channel not in SHOWN_CHANNELS:
             raise Invalid("channel must be web or os")
-        with self._lock:
-            event = self._event(owner, event_id)
+        with self._space_tx() as tx, self._lock:
+            event = self._event(tx, owner, event_id)
             if event["shown_at"] is None:
                 event.update(shown_at=_iso(_now()), shown_channel=channel)
-            return {k: copy.deepcopy(v) for k, v in event.items() if k != "owner_id"}
+            return _public_event(event, self._space_name(tx, event))
 
     def mark_read(self, owner, event_id):
-        with self._lock:
-            event = self._event(owner, event_id)
+        with self._space_tx() as tx, self._lock:
+            event = self._event(tx, owner, event_id)
             if event["read_at"] is None:
                 event["read_at"] = _iso(_now())
-            return {k: copy.deepcopy(v) for k, v in event.items() if k != "owner_id"}
+            return _public_event(event, self._space_name(tx, event))
+
+    # space rules
+    def list_space_rules(self, owner, space_id):
+        with self._space_tx() as tx:
+            if tx is None:
+                raise team.SpaceNotFound()
+            space, _ = team.gate(tx, _owner_uuid(owner), space_id, "read", lock=False)
+            with self._lock:
+                mine = [r for r in self.rules.values() if r.get("space_id") == str(space.space_id)]
+                return [self._public_rule(r) for r in sorted(mine, key=lambda r: r["created_at"], reverse=True)]
+
+    def create_space_rule(self, owner, space_id, *, ticker, cik, kind, params):
+        ticker, params = validate_space_rule(ticker, kind, params)
+        with self._space_tx() as tx:
+            if tx is None:
+                raise team.SpaceNotFound()
+            space, me = team.gate(tx, _owner_uuid(owner), space_id, "manage", lock=True)
+            with self._lock:
+                if sum(1 for r in self.rules.values() if r.get("space_id") == str(space.space_id)) >= MAX_RULES_PER_SPACE:
+                    raise TooMany(f"at most {MAX_RULES_PER_SPACE} rules per space")
+                now = _iso(_now())
+                rule = {"rule_id": str(uuid.uuid4()), "owner_id": None, "space_id": str(space.space_id),
+                        "ticker": ticker, "cik": int(cik), "kind": kind, "params": params, "status": "active",
+                        "effective_from": now, "created_at": now, "updated_at": now, "version": 1}
+                self.rules[rule["rule_id"]] = rule
+            team.append(tx, space.space_id, me, "rule_created", rule_id=rule["rule_id"], data=_audit_view(rule))
+            return self._public_rule(rule)
+
+    def change_space_rule_status(self, owner, space_id, rule_id, action, *, version=None):
+        if action not in ACTIONS:
+            raise Invalid("action must be pause, resume or withdraw")
+        with self._space_tx() as tx:
+            if tx is None:
+                raise team.SpaceNotFound()
+            space, me = team.gate(tx, _owner_uuid(owner), space_id, "manage", lock=True)
+            with self._lock:
+                rule = self.rules.get(_uuid(rule_id))
+                if rule is None or rule.get("space_id") != str(space.space_id):
+                    raise NotFound("rule not found")
+                if version is not None and rule["version"] != version:
+                    raise Conflict("the rule changed since it was read")
+                required, target = ACTIONS[action]
+                if rule["status"] == "withdrawn" or (required and rule["status"] != required):
+                    raise Conflict(f"a {rule['status']} rule cannot be {action}d")
+                before = _audit_view(rule)
+                rule.update(status=target, version=rule["version"] + 1, updated_at=_iso(_now()))
+            team.append(tx, space.space_id, me, SPACE_RULE_EVENTS[action], rule_id=rule["rule_id"],
+                        data={"before": before, "after": _audit_view(rule)})
+            return self._public_rule(rule)
+
+    def add_space_event(self, space_id: str, rule_id: str, event: dict) -> int:
+        """Demo and tests only: the fan-out the evaluator's insert performs, one row per active member."""
+        with self._space_tx() as tx, self._lock:
+            members = [m for m in tx.members(uuid.UUID(space_id)) if m.status == "active" and m.owner_id] if tx else []
+            created = 0
+            for member in members:
+                owner = str(member.owner_id)
+                if any(e["rule_id"] == rule_id and e["owner_id"] == owner and e.get("dedupe_key") == event.get("dedupe_key")
+                       for e in self.events.values()):
+                    continue
+                stored = {"event_id": str(uuid.uuid4()), "owner_id": owner, "created_at": _iso(_now()),
+                          "shown_at": None, "shown_channel": None, "read_at": None, **copy.deepcopy(event),
+                          "rule_id": rule_id, "space_id": space_id, "member_id": str(member.member_id)}
+                self.events[stored["event_id"]] = stored
+                created += 1
+            return created
+
+    def delete_space(self, space_id: str) -> None:
+        """Mirror of the Postgres cascade from work_spaces."""
+        with self._lock:
+            self.rules = {k: v for k, v in self.rules.items() if v.get("space_id") != space_id}
+            self.events = {k: v for k, v in self.events.items() if v.get("space_id") != space_id}
+
+    def prune_spaces(self) -> None:
+        """Drop space rules and events of spaces that no longer exist (after a demo account deletion)."""
+        with self._space_tx() as tx, self._lock:
+            gone = {r["space_id"] for r in self.rules.values() if r.get("space_id")} | {
+                e["space_id"] for e in self.events.values() if e.get("space_id")}
+            gone = {sid for sid in gone if tx is None or tx.space(uuid.UUID(sid), lock=False) is None}
+            self.rules = {k: v for k, v in self.rules.items() if v.get("space_id") not in gone}
+            self.events = {k: v for k, v in self.events.items() if v.get("space_id") not in gone}
 
     def delete_owner(self, owner: str) -> None:
         """Mirror of the Postgres cascade, for the demo owner deletion."""
         with self._lock:
-            self.rules = {k: v for k, v in self.rules.items() if v["owner_id"] != owner}
+            self.rules = {k: v for k, v in self.rules.items() if v["owner_id"] is None or v["owner_id"] != owner}
             self.changes = [c for c in self.changes if c["owner_id"] != owner]
             self.watchlists = {k: v for k, v in self.watchlists.items() if k[0] != owner}
             self.events = {k: v for k, v in self.events.items() if v["owner_id"] != owner}
@@ -313,15 +460,21 @@ def _audit_view(rule: dict) -> dict:
 
 # ---------------------------------------------------------------- postgres --
 
-_RULE_COLUMNS = ("rule_id::text, ticker, cik, kind, params, status, effective_from, created_at, updated_at, version")
-_EVENT_COLUMNS = ("event_id::text, rule_id::text, kind, ticker, title, body, accession, form, items, accepted_at, "
-                  "discovered_at, created_at, shown_at, shown_channel, read_at, source_url, explanation")
+_RULE_COLUMNS = ("rule_id::text, ticker, cik, kind, params, status, effective_from, created_at, updated_at, version, "
+                 "space_id::text")
+_EVENT_COLUMNS = ("e.event_id::text, e.rule_id::text, e.kind, e.ticker, e.title, e.body, e.accession, e.form, e.items, "
+                  "e.accepted_at, e.discovered_at, e.created_at, e.shown_at, e.shown_channel, e.read_at, e.source_url, "
+                  "e.explanation, e.space_id::text, (select s.name from work_spaces s where s.space_id = e.space_id)")
+# An event from a space rule is visible only while the membership period that
+# received it is active (PHASE-9-SPEC D9.5); personal events are unaffected.
+_EVENT_VISIBLE = ("(e.space_id is null or exists (select 1 from space_members m where m.member_id = e.member_id "
+                  "and m.owner_id = e.owner_id and m.status = 'active'))")
 _WATCHLIST_COLUMNS = "watchlist_id::text, name, tickers, version, created_at, updated_at"
 
 
 def _rule_row(row) -> dict:
     keys = ("rule_id", "ticker", "cik", "kind", "params", "status", "effective_from", "created_at", "updated_at",
-            "version")
+            "version", "space_id")
     rule = dict(zip(keys, row))
     for key in ("effective_from", "created_at", "updated_at"):
         rule[key] = _iso(rule[key])
@@ -331,7 +484,8 @@ def _rule_row(row) -> dict:
 
 def _event_row(row) -> dict:
     keys = ("event_id", "rule_id", "kind", "ticker", "title", "body", "accession", "form", "items", "accepted_at",
-            "discovered_at", "created_at", "shown_at", "shown_channel", "read_at", "source_url", "explanation")
+            "discovered_at", "created_at", "shown_at", "shown_channel", "read_at", "source_url", "explanation",
+            "space_id", "space_name")
     event = dict(zip(keys, row))
     for key in ("accepted_at", "discovered_at", "created_at", "shown_at", "read_at"):
         event[key] = _iso(event[key])
@@ -484,19 +638,19 @@ class PostgresAlertStore:
     def inbox(self, owner, *, status="all", limit=50, cursor=None):
         _check_inbox(status, limit)
         after = decode_cursor(cursor)
-        where = ["owner_id = %s"]
+        where = ["e.owner_id = %s", _EVENT_VISIBLE]
         params: list[Any] = [_uuid(owner)]
         if status == "unseen":
-            where.append("shown_at is null")
+            where.append("e.shown_at is null")
         elif status == "unread":
-            where.append("read_at is null")
+            where.append("e.read_at is null")
         if after is not None:
-            where.append("(created_at, event_id) < (%s, %s::uuid)")
+            where.append("(e.created_at, e.event_id) < (%s, %s::uuid)")
             params.extend(after)
         with self._connect() as connection:
             rows = connection.execute(
-                f"""select {_EVENT_COLUMNS} from alert_events where {' and '.join(where)}
-                    order by created_at desc, event_id desc limit %s""", (*params, limit + 1)).fetchall()
+                f"""select {_EVENT_COLUMNS} from alert_events e where {' and '.join(where)}
+                    order by e.created_at desc, e.event_id desc limit %s""", (*params, limit + 1)).fetchall()
         events = [_event_row(r) for r in rows[:limit]]
         next_cursor = None
         if len(rows) > limit:
@@ -509,9 +663,9 @@ class PostgresAlertStore:
             raise Invalid("channel must be web or os")
         with self._connect() as connection:
             row = connection.execute(
-                f"""update alert_events set shown_at = coalesce(shown_at, now()),
-                           shown_channel = coalesce(shown_channel, %s)
-                    where event_id = %s and owner_id = %s returning {_EVENT_COLUMNS}""",
+                f"""update alert_events e set shown_at = coalesce(e.shown_at, now()),
+                           shown_channel = coalesce(e.shown_channel, %s)
+                    where e.event_id = %s and e.owner_id = %s and {_EVENT_VISIBLE} returning {_EVENT_COLUMNS}""",
                 (channel, _uuid(event_id), _uuid(owner))).fetchone()
             if row is None:
                 raise NotFound("event not found")
@@ -520,9 +674,66 @@ class PostgresAlertStore:
     def mark_read(self, owner, event_id):
         with self._connect() as connection:
             row = connection.execute(
-                f"""update alert_events set read_at = coalesce(read_at, now())
-                    where event_id = %s and owner_id = %s returning {_EVENT_COLUMNS}""",
+                f"""update alert_events e set read_at = coalesce(e.read_at, now())
+                    where e.event_id = %s and e.owner_id = %s and {_EVENT_VISIBLE} returning {_EVENT_COLUMNS}""",
                 (_uuid(event_id), _uuid(owner))).fetchone()
             if row is None:
                 raise NotFound("event not found")
             return _event_row(row)
+
+    # space rules: the gate, the rule row and the trail event share one transaction.
+    def list_space_rules(self, owner, space_id):
+        from fa.user_work.spaces_postgres import PostgresSpaceTx
+
+        with self._connect() as connection:
+            space, _ = team.gate(PostgresSpaceTx(connection), _owner_uuid(owner), space_id, "read", lock=False)
+            return [_rule_row(r) for r in connection.execute(
+                f"select {_RULE_COLUMNS} from alert_rules where space_id = %s order by created_at desc, rule_id",
+                (space.space_id,)).fetchall()]
+
+    def create_space_rule(self, owner, space_id, *, ticker, cik, kind, params):
+        from fa.user_work.spaces_postgres import PostgresSpaceTx
+
+        ticker, params = validate_space_rule(ticker, kind, params)
+        rule_id = str(uuid.uuid4())
+        with self._connect() as connection:
+            tx = PostgresSpaceTx(connection)
+            space, me = team.gate(tx, _owner_uuid(owner), space_id, "manage", lock=True)
+            count = connection.execute("select count(*) from alert_rules where space_id = %s",
+                                       (space.space_id,)).fetchone()[0]
+            if count >= MAX_RULES_PER_SPACE:
+                raise TooMany(f"at most {MAX_RULES_PER_SPACE} rules per space")
+            row = connection.execute(
+                f"""insert into alert_rules (rule_id, space_id, ticker, cik, kind, params)
+                    values (%s, %s, %s, %s, %s, %s) returning {_RULE_COLUMNS}""",
+                (rule_id, space.space_id, ticker, int(cik), kind, Jsonb(params))).fetchone()
+            rule = _rule_row(row)
+            team.append(tx, space.space_id, me, "rule_created", rule_id=rule_id, data=_audit_view(rule))
+            return rule
+
+    def change_space_rule_status(self, owner, space_id, rule_id, action, *, version=None):
+        from fa.user_work.spaces_postgres import PostgresSpaceTx
+
+        if action not in ACTIONS:
+            raise Invalid("action must be pause, resume or withdraw")
+        with self._connect() as connection:
+            tx = PostgresSpaceTx(connection)
+            space, me = team.gate(tx, _owner_uuid(owner), space_id, "manage", lock=True)
+            found = connection.execute(
+                f"select {_RULE_COLUMNS} from alert_rules where rule_id = %s and space_id = %s for update",
+                (_uuid(rule_id), space.space_id)).fetchone()
+            if found is None:
+                raise NotFound("rule not found")
+            rule = _rule_row(found)
+            if version is not None and rule["version"] != version:
+                raise Conflict("the rule changed since it was read")
+            required, target = ACTIONS[action]
+            if rule["status"] == "withdrawn" or (required and rule["status"] != required):
+                raise Conflict(f"a {rule['status']} rule cannot be {action}d")
+            row = connection.execute(
+                f"""update alert_rules set status = %s, version = version + 1, updated_at = now()
+                    where rule_id = %s returning {_RULE_COLUMNS}""", (target, rule["rule_id"])).fetchone()
+            updated = _rule_row(row)
+            team.append(tx, space.space_id, me, SPACE_RULE_EVENTS[action], rule_id=rule["rule_id"],
+                        data={"before": _audit_view(rule), "after": _audit_view(updated)})
+            return updated

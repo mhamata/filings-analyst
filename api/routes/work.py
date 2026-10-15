@@ -315,6 +315,7 @@ def _delete_memory_alert_data(store: WorkStore, owner: Owner) -> None:
     alert_store = alerts.current_store(store)
     if isinstance(alert_store, MemoryAlertStore):
         alert_store.delete_owner(str(owner.owner_id))
+        alert_store.prune_spaces()  # spaces this owner was the only member of were purged (D9.6)
 
 
 @router.delete("/owner", response_model=DeleteOwnerOut, dependencies=[*WRITE, Depends(_write_budget)])

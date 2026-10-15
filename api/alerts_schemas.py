@@ -28,6 +28,8 @@ class AlertEventOut(BaseModel):
     source_url: str | None = None
     explanation: dict[str, Any] = Field(
         description="rule, filing (accession, form, items, accepted_at, url), matched, checked, checked_at")
+    space_id: str | None = Field(default=None, description="Set when the event comes from a team space's rule")
+    space_name: str | None = Field(default=None, description="The team space's name, for labelling the alert")
 
 
 class InboxOut(BaseModel):
@@ -74,6 +76,16 @@ class RuleOut(BaseModel):
     created_at: str
     updated_at: str
     version: int
+    space_id: str | None = Field(default=None, description="Set for a team space's rule; null for a personal rule")
+
+
+class SpaceRuleIn(BaseModel):
+    """A team space's rule: any kind except thesis_check_changed, which stays personal."""
+    model_config = ConfigDict(extra="forbid")
+
+    ticker: str = Field(min_length=1, max_length=10)
+    kind: Literal["filing", "8k_items", "guidance_disclosure", "figure_revised"]
+    params: dict[str, Any] = Field(default_factory=dict)
 
 
 class RuleListOut(BaseModel):

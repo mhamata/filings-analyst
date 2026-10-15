@@ -21,11 +21,12 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 
 from api import session
 from api.alerts_schemas import (AlertEventOut, InboxOut, RuleActionIn, RuleChangesOut, RuleEditIn, RuleIn,
-                                RuleListOut, RuleOut, ShownIn, WatchlistIn, WatchlistListOut, WatchlistOut)
+                                RuleListOut, RuleOut, ShownIn, SpaceRuleIn, WatchlistIn, WatchlistListOut, WatchlistOut)
+from api.routes import spaces as spaces_routes
 from api.routes import work
 from fa.alerts import store as alert_store
 from fa.alerts.rules import RuleError, normalize_ticker
-from fa.user_work.models import Owner
+from fa.user_work.models import Owner, WorkError
 from fa.user_work.store import MemoryWorkStore
 
 log = logging.getLogger(__name__)
@@ -33,6 +34,8 @@ router = APIRouter(prefix="/api/alerts", tags=["alerts"], route_class=work.NoSto
 WRITE = [Depends(session.require_csrf), Depends(work._write_budget)]
 # Rules and watchlists are also limited per research account, across sessions.
 OWNER_WRITE = [*WRITE, Depends(work.owner_write_budget)]
+# Space rules also count against the space's own write budget (PHASE-9-SPEC D9.8).
+SPACE_WRITE = [*OWNER_WRITE, Depends(spaces_routes.space_write_budget)]
 UUID_PATH = r"^[0-9a-fA-F-]{36}$"
 
 _lock = threading.Lock()
@@ -76,7 +79,11 @@ def current_store(work_store=Depends(work.require_store)) -> alert_store.AlertSt
 
                 _store = alert_store.PostgresAlertStore(
                     _pooled_connect(settings.work_database_url or settings.database_url))
-        return _store
+        store = _store
+    if isinstance(store, alert_store.MemoryAlertStore) and isinstance(work_store, MemoryWorkStore):
+        # Demo mode: space memberships and the trail live in the memory work store.
+        store.bind_spaces(work_store.spaces)
+    return store
 
 
 def _owner_id(owner: Owner) -> str:
@@ -90,6 +97,8 @@ def _errors() -> Iterator[None]:
     except alert_store.AlertStoreError as error:
         raise HTTPException(status_code=error.status, detail={"error": {"code": error.code, "message": str(error)}},
                             headers=work.NO_STORE) from None
+    except WorkError as error:  # space membership and role (404 space_not_found, 403 role_forbidden)
+        raise spaces_routes.space_error(error) from None
 
 
 def _resolve_cik(ticker: str) -> int:
@@ -177,6 +186,43 @@ def _action(action: str):
 for _name in ("pause", "resume", "withdraw"):
     router.add_api_route(f"/rules/{{rule_id}}/{_name}", _action(_name), methods=["POST"], response_model=RuleOut,
                          dependencies=OWNER_WRITE, name=f"{_name}_rule")
+
+
+# ------------------------------------------------------------- space rules --
+# Read: any active member. Write: admin. Changes are recorded in the space's
+# trail, not in alert_rule_changes.
+
+@router.get("/spaces/{space_id}/rules", response_model=RuleListOut)
+def list_space_rules(space_id: str = Path(pattern=UUID_PATH), owner: Owner = Depends(work.require_owner),
+                     store: alert_store.AlertStore = Depends(current_store)) -> RuleListOut:
+    with _errors():
+        return RuleListOut(rules=[RuleOut(**r) for r in store.list_space_rules(_owner_id(owner), space_id)],
+                           durable=store.durable)
+
+
+@router.post("/spaces/{space_id}/rules", response_model=RuleOut, status_code=201, dependencies=SPACE_WRITE)
+def create_space_rule(body: SpaceRuleIn, space_id: str = Path(pattern=UUID_PATH), owner: Owner = Depends(work.require_owner),
+                      store: alert_store.AlertStore = Depends(current_store)) -> RuleOut:
+    with _errors():
+        cik = _resolve_cik(body.ticker)
+        return RuleOut(**store.create_space_rule(_owner_id(owner), space_id, ticker=body.ticker, cik=cik,
+                                                 kind=body.kind, params=body.params))
+
+
+def _space_action(action: str):
+    def handler(space_id: str = Path(pattern=UUID_PATH), rule_id: str = Path(pattern=UUID_PATH), body: RuleActionIn | None = None,
+                owner: Owner = Depends(work.require_owner),
+                store: alert_store.AlertStore = Depends(current_store)) -> RuleOut:
+        with _errors():
+            return RuleOut(**store.change_space_rule_status(_owner_id(owner), space_id, rule_id, action,
+                                                            version=body.version if body else None))
+    handler.__name__ = f"{action}_space_rule"
+    return handler
+
+
+for _name in ("pause", "resume", "withdraw"):
+    router.add_api_route(f"/spaces/{{space_id}}/rules/{{rule_id}}/{_name}", _space_action(_name), methods=["POST"],
+                         response_model=RuleOut, dependencies=SPACE_WRITE, name=f"{_name}_space_rule")
 
 
 # -------------------------------------------------------------- watchlists --

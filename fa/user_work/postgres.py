@@ -18,6 +18,8 @@ import psycopg
 from fa.user_work.models import (Limits, Owner, OwnerNotFound, PutResult, RecordConflict, RecordInput,
                                  RecordMeta, RecordNotFound, RecordPage, RecordQuery, StoredRecord, Usage,
                                  validate_record)
+from fa.user_work.spaces import Spaces, remove_owner
+from fa.user_work.spaces_postgres import PostgresSpaceTx
 from fa.user_work.store import _utc, check_quota, same_metadata
 
 _META_COLUMNS = """
@@ -56,6 +58,13 @@ class PostgresWorkStore:
         self._pooled = pooled
         self._pool = None
         self._pool_lock = threading.Lock()
+        self.spaces = Spaces(self._space_transaction)
+
+    @contextmanager
+    def _space_transaction(self) -> Iterator[PostgresSpaceTx]:
+        """One space operation = one transaction (PHASE-9-SPEC D9.4)."""
+        with self._connection() as connection:
+            yield PostgresSpaceTx(connection)
 
     @contextmanager
     def _connection(self) -> Iterator[psycopg.Connection]:
@@ -113,9 +122,13 @@ class PostgresWorkStore:
 
         It is set before anything is removed, even for an owner with no
         records, because sql/work/019 lets the cascade into alert_rules and
-        alert_rule_changes (and the work_owners delete itself) run only under it."""
+        alert_rule_changes (and the work_owners delete itself) run only under it.
+        Space memberships end first (PHASE-9-SPEC D9.6)."""
         with self._connection() as connection:
             connection.execute("select set_config('fa.work_purge', 'on', true)")
+            # D9.6: end this owner's memberships (purging spaces it was the only
+            # active member of) before its records and its row go.
+            remove_owner(PostgresSpaceTx(connection), owner_id)
             removed = connection.execute("delete from work_records where owner_id = %s", (owner_id,)).rowcount
             gone = connection.execute("delete from work_owners where owner_id = %s", (owner_id,)).rowcount
             if not gone:

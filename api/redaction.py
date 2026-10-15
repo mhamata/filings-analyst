@@ -1,4 +1,4 @@
-"""Keep bring-your-own keys out of every log line.
+"""Keep bring-your-own keys, recovery keys and invitation codes out of every log line.
 
 A visitor's OpenAI key arrives in the ``X-OpenAI-Key`` header, is used for
 that request and forgotten. Nothing should log it, but a stray exception
@@ -19,6 +19,9 @@ REPLACEMENT = "sk-***"
 # values (<owner uuid>.<generation>.<hmac>) are credentials too.
 RECOVERY_KEY_RE = re.compile(r"fa1_[A-Za-z2-7]{8,}")
 RECOVERY_KEY_REPLACEMENT = "fa1_***"
+# Team-space invitation codes (fai1_ + base32, PHASE-9-SPEC D9.2) admit their holder to a space.
+INVITE_CODE_RE = re.compile(r"fai1_[A-Za-z2-7]{8,}")
+INVITE_CODE_REPLACEMENT = "fai1_***"
 OWNER_COOKIE_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\.\d{1,9}\.[0-9a-f]{64}")
 OWNER_COOKIE_REPLACEMENT = "fa_owner-***"
 _installed = False
@@ -26,6 +29,7 @@ _installed = False
 
 def redact(text: str) -> str:
     text = KEY_RE.sub(REPLACEMENT, text)
+    text = INVITE_CODE_RE.sub(INVITE_CODE_REPLACEMENT, text)
     text = RECOVERY_KEY_RE.sub(RECOVERY_KEY_REPLACEMENT, text)
     return OWNER_COOKIE_RE.sub(OWNER_COOKIE_REPLACEMENT, text)
 
