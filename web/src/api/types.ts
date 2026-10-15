@@ -1134,15 +1134,15 @@ export interface components {
             /**
              * Form
              * @default 10-K
-             * @constant
+             * @enum {string}
              */
-            form: "10-K";
+            form: "10-K" | "10-Q";
             /**
              * Item
              * @default 1A
-             * @constant
+             * @enum {string}
              */
-            item: "1A";
+            item: "1A" | "7";
             latest: components["schemas"]["FilingIdentity"] | null;
             prior: components["schemas"]["FilingIdentity"] | null;
             /** Comparison Available */
@@ -5050,8 +5050,8 @@ export interface operations {
     risk_changes_api_companies__ticker__changes_get: {
         parameters: {
             query?: {
-                form?: "10-K";
-                item?: "1A";
+                form?: "10-K" | "10-Q";
+                item?: "1A" | "7";
                 accession?: string | null;
             };
             header?: never;
