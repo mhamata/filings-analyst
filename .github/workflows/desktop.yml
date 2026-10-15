@@ -1,0 +1,128 @@
+name: desktop
+
+# Phase 6 desktop checks (docs/desktop/PHASE-6-SPEC.md) on Windows x64:
+#   E4  the Tauri app builds an NSIS installer plus its updater signature;
+#   E6  silent install, load and notify self-tests, a tampered-signature update
+#       that must be rejected, and the signed update from v0.1.0 to v0.1.1;
+#   E8  no fa-ingest in the desktop dependency tree.
+# macOS is tested on the build Mac (docs/desktop/S6.3-REPORT.md); no macOS
+# runner is used. The updater key is generated in the job and never uploaded:
+# only the logs are kept, for three days. Signing identities are gate G7.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "desktop/**"
+      - "rust/fa-desktop-proxy/**"
+      - ".github/workflows/desktop.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    env:
+      RUST_TOOLCHAIN: "1.99.0"
+      CARGO_TERM_COLOR: always
+      # Lean CI builds: the release profile has no debug info already.
+      CARGO_INCREMENTAL: "0"
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            web/package-lock.json
+            desktop/package-lock.json
+      - name: Install the pinned Rust toolchain
+        run: |
+          rustup toolchain install $env:RUST_TOOLCHAIN --profile minimal
+          rustup default $env:RUST_TOOLCHAIN
+          rustc --version
+          cargo --version
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            desktop/src-tauri/target
+          key: cargo-${{ runner.os }}-desktop-${{ env.RUST_TOOLCHAIN }}-${{ hashFiles('desktop/src-tauri/Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-desktop-${{ env.RUST_TOOLCHAIN }}-
+      - name: E8 - no fa-ingest in the desktop dependency tree (D6.7)
+        run: |
+          $tree = cargo tree --locked --manifest-path desktop/src-tauri/Cargo.toml --target all -e normal,build
+          if ($LASTEXITCODE -ne 0) { throw "cargo tree failed" }
+          if ($tree | Select-String -SimpleMatch "fa-ingest") { throw "fa-ingest is in the desktop dependency tree (D6.7)" }
+          "fa-ingest absent from $($tree.Count) dependency-tree lines"
+      - name: Build the web app the desktop embeds
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+      - name: Install the Tauri CLI
+        working-directory: desktop
+        run: npm ci
+      - name: Generate an ephemeral updater key and the two test configs
+        working-directory: desktop
+        run: |
+          $work = Join-Path $env:RUNNER_TEMP "desktop"
+          New-Item -ItemType Directory -Force -Path $work, "$work/v010", "$work/feed", "$work/logs" | Out-Null
+          $password = [guid]::NewGuid().ToString("N")
+          "::add-mask::$password"
+          Set-Content -Path "$work/password.txt" -Value $password -NoNewline
+          npx tauri signer generate --ci -p $password -w "$work/updater.key"
+          if ($LASTEXITCODE -ne 0) { throw "signer generate failed" }
+          $pubkey = (Get-Content -Raw "$work/updater.key.pub").Trim()
+          foreach ($version in "0.1.0", "0.1.1") {
+            $config = [ordered]@{
+              version = $version
+              bundle = @{ createUpdaterArtifacts = $true }
+              plugins = @{ updater = [ordered]@{
+                pubkey = $pubkey
+                endpoints = @("http://127.0.0.1:8599/latest.json")
+                dangerousInsecureTransportProtocol = $true
+                windows = @{ installMode = "quiet" }
+              } }
+            }
+            $config | ConvertTo-Json -Depth 6 | Set-Content -Path "$work/test-$version.json" -Encoding utf8
+          }
+          "WORK=$work" >> $env:GITHUB_ENV
+      - name: E4 - build the v0.1.0 and v0.1.1 NSIS installers with updater signatures
+        working-directory: desktop
+        run: |
+          $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content -Raw "$env:WORK/updater.key"
+          $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = Get-Content -Raw "$env:WORK/password.txt"
+          $bundle = "src-tauri/target/release/bundle/nsis"
+          foreach ($version in "0.1.0", "0.1.1") {
+            Remove-Item $bundle -Recurse -Force -ErrorAction SilentlyContinue
+            npx tauri build --bundles nsis --config "$env:WORK/test-$version.json" *> "$env:WORK/logs/build-$version.log"
+            $code = $LASTEXITCODE
+            Get-Content "$env:WORK/logs/build-$version.log" -Tail 12
+            if ($code -ne 0) { throw "tauri build $version failed ($code)" }
+            $out = if ($version -eq "0.1.0") { "$env:WORK/v010" } else { "$env:WORK/feed" }
+            Copy-Item "$bundle/*-setup.exe", "$bundle/*-setup.exe.sig" $out
+          }
+          Get-ChildItem "$env:WORK/v010", "$env:WORK/feed" | Format-Table Name, Length -AutoSize | Out-String | Tee-Object -FilePath "$env:WORK/logs/artifacts.txt"
+          Get-FileHash "$env:WORK/v010/*", "$env:WORK/feed/*" | Format-Table Hash, Path -AutoSize | Out-String -Width 300 | Add-Content "$env:WORK/logs/artifacts.txt"
+      - name: E6 - install, self-tests, tampered-signature rejection and signed update
+        run: ./desktop/ci/e6.ps1 -Work $env:WORK
+      - name: Upload the desktop logs (no key material)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: desktop-windows-logs
+          path: ${{ runner.temp }}/desktop/logs
+          retention-days: 3
+          if-no-files-found: warn

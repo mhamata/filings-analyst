@@ -237,6 +237,16 @@ jobs:
       # upstreams. It links a bundled SQLite and no webview, so Linux runs it.
       - name: Run the fa-desktop-proxy contract, cache and notifier tests
         run: cargo test --locked -p fa-desktop-proxy
+      # E8 (D6.7): the desktop app must not link fa-ingest, whose cl100k ranks
+      # still wait on a licence confirmation. Resolution only; nothing is built.
+      - name: Check that the desktop dependency tree has no fa-ingest
+        run: |
+          cargo tree --locked --manifest-path ../desktop/src-tauri/Cargo.toml --target all -e normal,build > "$RUNNER_TEMP/desktop-tree.txt"
+          if grep -n "fa-ingest" "$RUNNER_TEMP/desktop-tree.txt"; then
+            echo "fa-ingest is in the desktop dependency tree (D6.7)" >&2
+            exit 1
+          fi
+          echo "fa-ingest absent from $(wc -l < "$RUNNER_TEMP/desktop-tree.txt") dependency-tree lines"
 
   # The Python/Rust agreement. Same service, env and setup as `test`, so the
   # unit suite differs only in FA_CORE, FA_INGEST and FA_DIFF: shadow fails on
