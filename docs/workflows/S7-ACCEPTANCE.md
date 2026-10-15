@@ -9,7 +9,7 @@ migration on Supabase production). W1, W2, W4 and W5 are in
 | Check | Status | Evidence |
 |---|---|---|
 | W3 web on the demo API (memory store, labelled "Not durable") | **Verified** | `web/e2e/research-account.spec.ts`, 2 tests, passed in the full demo suite (220 passed) |
-| W6 real-data journey, Gold.com (GOLD, CIK 1591588) | **Verified, with one open export defect** | `web/e2e-work/gold-account-journey.spec.ts`, 2 passed; memo, client memo, HTML and cited answer lint 100%; the CSV has 3 derived rows without a filing date (open issue 1) |
+| W6 real-data journey, Gold.com (GOLD, CIK 1591588) | **Verified** (rerun 2026-10-15T18:44Z after the CSV fix db901b7) | `web/e2e-work/gold-account-journey.spec.ts`, 2 passed; memo, client memo, HTML and cited answer lint 100%; both CSV tables pass the row lint (37/37 rows with accession, filed date and captured date; X-Export-Lint `pass; rows=37; errors=0`) |
 
 ## W3: demo API
 
@@ -86,14 +86,26 @@ python -I docs/workflows/logs/s7-w6-lint.py docs/workflows   # run with the repo
 
 The server was started and stopped inside the same shell command as the run.
 
-### Results (run 2026-10-15T18:25:56Z – 18:26:00Z)
+### Rerun after the CSV fix (2026-10-15T18:44:41Z – 18:44:45Z)
+
+The first run (18:25:56Z) found open issue 1 below. After the server fix
+(commit db901b7: derived table rows carry their inputs' filings, and the CSV is
+linted row by row), the Phase 7 server builder reran the same spec unchanged,
+with the same environment, except that the web app was built into the
+scratchpad (`vite build --outDir <scratchpad>/dist`, served through `WEB_DIST`)
+so the shared `web/dist` was not rebuilt, and the launcher passed the
+read-only option as `options=-c%20default_transaction_read_only%3Don`. The
+tables and files below are from the rerun; the first run's files are in git
+history (commit d56db5d).
+
+### Results (rerun 2026-10-15T18:44:41Z – 18:44:45Z)
 
 | Step | Result | Evidence id |
 |---|---|---|
-| Real filing evidence | Two sentences pinned from GOLD's 10-K, accession `0001193125-25-200462`, filed 2025-09-11 (`is_synthetic: false`) | `pin-7105aac2-0e3a-4e0c-9ed9-a715819a4d59`, `pin-dd41398e-224b-47c7-97ab-1a95b8e2c7db` |
+| Real filing evidence | Two sentences pinned from GOLD's 10-K, accession `0001193125-25-200462`, filed 2025-09-11 (`is_synthetic: false`) | `pin-29dc7c8d-99ad-4c14-ab63-a87489a57f87`, `pin-dc7c6ed2-0434-4b55-bd5d-fad63a799ce9` |
 | Investigation (HF-9) | "Gold.com earnings quality (W6)" with the two pins and the retained answer attached | `investigation-20fdecfb-17d5-4f1a-813b-a3a90bd6b20f` |
-| V1 saved and verified | "Saved to your research account (verified)" | `update-848ffde5-3c8d-4dea-9b81-61b951a4820f` |
-| V2 saved and verified (HF-10) | Adds the author's working view | `update-e51f2308-0d4a-4e85-a5d6-35e8807f344d` |
+| V1 saved and verified | "Saved to your research account (verified)" | `update-78dc6204-9b6f-4c9d-891f-b890fcec3bc6` |
+| V2 saved and verified (HF-10) | Adds the author's working view | `update-a9dea8e3-9d62-4111-b8ab-9df31177f19d` |
 | New context: link, restore | Preview "1 investigations · 2 records", "2 records added"; restored strings equal the originals byte for byte | `restoredByteIdentical: true` in [s7-w6-run.json](s7-w6-run.json) |
 | Restored V2 account status | Verified in the new context (account bytes equal the restored bytes) | screenshot below |
 | Retained answer saved to the account | Verified | `answer-0b0f6a2e-5d1c-4c1e-9a7b-000000000001` |
@@ -102,19 +114,19 @@ Exports (files in [s7-w6-exports/](s7-w6-exports/), headers from the live respon
 
 | Export | File | X-Export-Lint | Offline lint |
 |---|---|---|---|
-| Memo, private (md) | `update-e51f2308-….md` | `pass; claims=8; sources=39; errors=0` | pass, 8/8 claim lines carry markers (100%), 14 markers |
-| Memo, client (md) | `client-update-e51f2308-….md` | `pass; claims=8; sources=39; errors=0` | pass, 100%; no "Author's judgment" or "Private notes" section and no working-view text |
-| Memo, private (html) | `update-e51f2308-….html` | `pass; claims=8; sources=39; errors=0` | pass, 100% |
-| Table (csv) | `update-e51f2308-….csv` | none (CSV) | BOM and CRLF present; 37 rows; **3 derived rows have empty `accession` and `filed`** |
+| Memo, private (md) | `update-a9dea8e3-….md` | `pass; claims=8; sources=39; errors=0` | pass, 8/8 claim lines carry markers (100%), 14 markers |
+| Memo, client (md) | `client-update-a9dea8e3-….md` | `pass; claims=8; sources=39; errors=0` | pass, 100%; no "Author's judgment" or "Private notes" section and no working-view text |
+| Memo, private (html) | `update-a9dea8e3-….html` | `pass; claims=8; sources=39; errors=0` | pass, 100% |
+| Table (csv) | `update-a9dea8e3-….csv` | `pass; rows=37; errors=0` | pass: BOM and CRLF; 37 rows, each with an accession, filed date and captured date; derived rows `F945`, `F1041`, `F698` now carry their inputs' accessions (for example F945: `0001193125-26-215252; 0001193125-26-041321`), the latest input filed date (2026-05-11), a `derivation` column and a `source_note` |
 | Cited answer (md) | `answer-0b0f6a2e-….md` | `pass; claims=4; sources=37; errors=0` | pass, 4/4 claim lines (100%), 10 markers |
-| Answer table (csv) | `answer-0b0f6a2e-….csv` | none (CSV) | same 37 rows and the same 3 derived rows |
+| Answer table (csv) | `answer-0b0f6a2e-….csv` | `pass; rows=37; errors=0` | pass, same 37 rows |
 
 Logs: [Playwright](logs/s7-w6-playwright.log), [offline lint](logs/s7-w6-export-lint.log), lint script [s7-w6-lint.py](logs/s7-w6-lint.py).
 Screenshots: [V2 verified](screenshots/s7-w6-v2-verified.png), [restore preview in the new context](screenshots/s7-w6-restore-preview.png), [restored V2 with exports](screenshots/s7-w6-restored-exports.png).
 
 ### Open issues found by W6
 
-1. **CSV derived rows lack a filing date** (server export,
+1. **Resolved by db901b7 (rerun above).** CSV derived rows lacked a filing date (server export,
    `fa/user_work/exports.py`, outside this slice). Three rows with
    `form=derived` (evidence `F945` net cash from operations, `F1041` capital
    expenditures, `F698` net income) have empty `accession` and `filed`. The

@@ -15,8 +15,9 @@ for item in run["exports"]:
             line += f" client_hidden_sections_present={hidden}"; ok &= not hidden
     else:
         rows = list(csv.DictReader(io.StringIO(text)))
-        missing = [r["label"] for r in rows if not (r["evidence_id"] and r["captured_at"] and (r["accession"] or r["form"]) and (r["filed"]))]
-        line = f"{item['file']}: rows={len(rows)} columns={list(rows[0].keys()) if rows else []} rows_missing_citation_or_date={len(missing)} bom={path.read_bytes()[:3]==b'\xef\xbb\xbf'} crlf={b'\r\n' in path.read_bytes()}"
-        ok &= not missing
+        rep = export_lint.lint_csv(text)
+        line = (f"{item['file']}: {'pass' if rep.ok else 'FAIL'} rows={len(rows)} columns={list(rows[0].keys()) if rows else []} "
+                f"row_errors={rep.errors} bom={path.read_bytes()[:3]==b'\xef\xbb\xbf'} crlf={b'\r\n' in path.read_bytes()}")
+        ok &= rep.ok
     print(line)
 print("ALL PASS" if ok else "SOME CHECKS FAILED")

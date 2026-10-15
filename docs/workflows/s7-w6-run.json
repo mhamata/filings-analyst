@@ -1,19 +1,19 @@
 {
-  "startedAt": "2026-10-15T18:25:56.877Z",
+  "startedAt": "2026-10-15T18:44:41.539Z",
   "recordIds": {
-    "v1": "update-848ffde5-3c8d-4dea-9b81-61b951a4820f",
-    "v2": "update-e51f2308-0d4a-4e85-a5d6-35e8807f344d",
+    "v1": "update-78dc6204-9b6f-4c9d-891f-b890fcec3bc6",
+    "v2": "update-a9dea8e3-9d62-4111-b8ab-9df31177f19d",
     "answer": "answer-0b0f6a2e-5d1c-4c1e-9a7b-000000000001"
   },
   "pins": [
     {
-      "id": "pin-7105aac2-0e3a-4e0c-9ed9-a715819a4d59",
+      "id": "pin-29dc7c8d-99ad-4c14-ab63-a87489a57f87",
       "accession": "0001193125-25-200462",
       "form": "10-K",
       "filed": "2025-09-11"
     },
     {
-      "id": "pin-dd41398e-224b-47c7-97ab-1a95b8e2c7db",
+      "id": "pin-dc7c6ed2-0434-4b55-bd5d-fad63a799ce9",
       "accession": "0001193125-25-200462",
       "form": "10-K",
       "filed": "2025-09-11"
@@ -26,7 +26,7 @@
       "file": "s7-w6-exports/answer-0b0f6a2e-5d1c-4c1e-9a7b-000000000001.md",
       "status": 200,
       "lint": "pass; claims=4; sources=37; errors=0",
-      "sha256": "747561a21d6b8e84dc538caf7669cd173a87f41347592f415b5db7a038a888ec",
+      "sha256": "a8939eb434fa659229c6f20fb8efe33f78aea528262594b25e9c8f248979f293",
       "bytes": 18090
     },
     {
@@ -34,47 +34,47 @@
       "recordId": "answer-0b0f6a2e-5d1c-4c1e-9a7b-000000000001",
       "file": "s7-w6-exports/answer-0b0f6a2e-5d1c-4c1e-9a7b-000000000001.csv",
       "status": 200,
-      "lint": null,
-      "sha256": "46beaef62d4a36423cec2d3ab5629de31bc94b9cf5ac07dffdfe465fb9b5fd7c",
-      "bytes": 7471
+      "lint": "pass; rows=37; errors=0",
+      "sha256": "bdab8422c594422803f37d1b62f121b6b933ec047c687b684a539849b5146344",
+      "bytes": 10856
     },
     {
       "label": "Export memo (private, Markdown)",
-      "recordId": "update-e51f2308-0d4a-4e85-a5d6-35e8807f344d",
-      "file": "s7-w6-exports/update-e51f2308-0d4a-4e85-a5d6-35e8807f344d.md",
+      "recordId": "update-a9dea8e3-9d62-4111-b8ab-9df31177f19d",
+      "file": "s7-w6-exports/update-a9dea8e3-9d62-4111-b8ab-9df31177f19d.md",
       "status": 200,
       "lint": "pass; claims=8; sources=39; errors=0",
-      "sha256": "2b16c54f4267e3fb84469a531593b9add0acb130cd2ac87999b42d6c4ecbb99e",
+      "sha256": "02ef6b47f76581d2eb92a2ac92f98b0297c7da97985f6dab5e9773891cf4fdaf",
       "bytes": 19594
     },
     {
       "label": "Export memo for a client (Markdown)",
-      "recordId": "update-e51f2308-0d4a-4e85-a5d6-35e8807f344d",
-      "file": "s7-w6-exports/client-update-e51f2308-0d4a-4e85-a5d6-35e8807f344d.md",
+      "recordId": "update-a9dea8e3-9d62-4111-b8ab-9df31177f19d",
+      "file": "s7-w6-exports/client-update-a9dea8e3-9d62-4111-b8ab-9df31177f19d.md",
       "status": 200,
       "lint": "pass; claims=8; sources=39; errors=0",
-      "sha256": "1f7d8319029ee6bc788a6299e00c92f4a066b95b05c10a449beb219aec903c22",
+      "sha256": "316e3c820a87abc444fdc3b0f0ae0d103dace9ddcad14175b854d481202316c3",
       "bytes": 18874
     },
     {
       "label": "Export memo (private, HTML)",
-      "recordId": "update-e51f2308-0d4a-4e85-a5d6-35e8807f344d",
-      "file": "s7-w6-exports/update-e51f2308-0d4a-4e85-a5d6-35e8807f344d.html",
+      "recordId": "update-a9dea8e3-9d62-4111-b8ab-9df31177f19d",
+      "file": "s7-w6-exports/update-a9dea8e3-9d62-4111-b8ab-9df31177f19d.html",
       "status": 200,
       "lint": "pass; claims=8; sources=39; errors=0",
-      "sha256": "98d25da2b2cda39fdfc28f70e06d9f02582e6c741a8ba69787a739f980a86854",
+      "sha256": "e3244b960cadba0b30ce6b50cd49b34985b3ced8fcfe0d82c7473f29b5c61f2d",
       "bytes": 25980
     },
     {
       "label": "Export table (CSV)",
-      "recordId": "update-e51f2308-0d4a-4e85-a5d6-35e8807f344d",
-      "file": "s7-w6-exports/update-e51f2308-0d4a-4e85-a5d6-35e8807f344d.csv",
+      "recordId": "update-a9dea8e3-9d62-4111-b8ab-9df31177f19d",
+      "file": "s7-w6-exports/update-a9dea8e3-9d62-4111-b8ab-9df31177f19d.csv",
       "status": 200,
-      "lint": null,
-      "sha256": "46beaef62d4a36423cec2d3ab5629de31bc94b9cf5ac07dffdfe465fb9b5fd7c",
-      "bytes": 7471
+      "lint": "pass; rows=37; errors=0",
+      "sha256": "bdab8422c594422803f37d1b62f121b6b933ec047c687b684a539849b5146344",
+      "bytes": 10856
     }
   ],
   "restoredByteIdentical": true,
-  "finishedAt": "2026-10-15T18:26:00.717Z"
+  "finishedAt": "2026-10-15T18:44:45.314Z"
 }

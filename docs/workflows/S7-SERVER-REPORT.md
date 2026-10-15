@@ -123,12 +123,21 @@ Another owner's record: 404 `not_found`. Store disabled: 503
   original markers (`[D4]`); sources are keyed by those ids, followed through
   formula inputs.
 - CSV: BOM, CRLF, columns `label, value, unit, period, period_end, concept,
-  issuer, form, accession, filed, evidence_id, captured_at`; one row per figure
+  issuer, form, accession, filed, evidence_id, captured_at, derivation,
+  source_note` (the last two added by db901b7); one row per figure
   with a value in pins, saved-answer references and economic readings;
   text cells beginning with `= + - @` are prefixed with `'`.
 - Not rendered: calendar preparations (the memo says they are retained in
   the saved version) and answer `report` tables.
-- `fa/user_work/export_lint.py`: claim lines need a marker, markers resolve,
+- Derived table rows (fix db901b7, found by W6): `accession` lists every
+  input filing's accession (stored input order through derived inputs, then
+  stored `derivation_sources`; joined with "; "), `filed` is the latest input
+  filed date, `derivation` repeats the stored formula, inputs, `derived_from`
+  and sources, and `source_note` says when the snapshot lacks inputs or a
+  filing. Nothing is recomputed.
+- `fa/user_work/export_lint.py`: `lint_csv` requires each row to have an
+  accession or a `source_note`, a filed date and a captured date
+  (`X-Export-Lint: pass; rows=N; errors=0` for CSV). For md/html: claim lines need a marker, markers resolve,
   sources have document and captured dates, no orphans; HTML is reduced to the
   same lines.
 
