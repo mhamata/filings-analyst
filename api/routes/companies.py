@@ -3,7 +3,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter
 
-from api.services import console
+from api.coverage_schemas import CompanyCoverageOut
+from api.services import console, coverage
 from api.schemas import CompanyOut, FilingsOut, MetricSeriesOut, OverviewOut
 
 router = APIRouter(prefix="/api/companies", tags=["companies"])
@@ -39,3 +40,11 @@ def filings(ticker: str) -> FilingsOut:
     return FilingsOut(filings=result.filings, source=result.source,
                       availability=result.availability.value,
                       is_synthetic=result.is_synthetic, message=result.message)
+
+
+@router.get("/{ticker}/coverage", response_model=CompanyCoverageOut)
+def company_coverage(ticker: str) -> CompanyCoverageOut:
+    """What this product's sources hold for the issuer, per period and source.
+
+    Read-only: no database writes and no SEC request. Unknown ticker: 404."""
+    return coverage.company_coverage(ticker)

@@ -8,7 +8,9 @@ unassessed, with the rule that put it there (see ``RULES``).
 
 Everything here is read-only: SELECT statements on the corpus, and the SEC
 submissions JSON read by path from the EDGAR cache (never fetched, never
-locked). ``build_company`` takes the statement loader as an argument.
+locked). ``build_company`` takes the statement loader as an argument: the
+matrix script passes the calculation-golden loader, the API passes
+``load_statement_analysis`` (the app's statement build measured from today).
 """
 from __future__ import annotations
 
@@ -137,7 +139,7 @@ RULES: dict[tuple[str, str], str] = {
 
 def cell(cls: str, rule: str, **detail) -> dict:
     """One classified cell. Unknown (class, rule) pairs are a programming error."""
-    if (cls, rule) not in RULES:
+    if (cls, rule) not in RULES and (cls, rule) not in PRODUCT_RULES:
         raise ValueError(f"unknown rule {cls}.{rule}")
     out = {"class": cls, "rule": rule}
     detail = {key: value for key, value in detail.items() if value not in (None, [], {}, "")}
@@ -729,11 +731,16 @@ def benchmark_issuers(path: Path) -> list[str]:
 # ------------------------------------------------------------ per company --
 
 def build_company(conn, company: dict, cutoffs: dict, today: date, fact_accessions: dict[str, date],
-                  benchmark: set[str], *, load_analysis, submissions_cache: Path) -> dict:
+                  benchmark: set[str], *, load_analysis, submissions_cache: Path,
+                  calendar_fallback: bool = False) -> dict:
     """One company's record: every window period's cells plus company-level sources.
 
     ``load_analysis(conn, ticker) -> (recorded, tables, analysis)`` supplies the
-    statement tables and derived facts."""
+    statement tables and derived facts. ``calendar_fallback`` (the product
+    endpoint) builds the periods from the statement columns when the SEC
+    submissions are not cached, and marks every calendar-dependent cell
+    ``unassessed.calendar_unavailable``; the script leaves it off, so a company
+    without cached submissions keeps an empty window there."""
     from fa import analytics, fiscal_identity
     cik, ticker = company["cik"], company["ticker"]
     submissions, cache_meta = cached_submissions(cik, submissions_cache)
@@ -773,6 +780,9 @@ def build_company(conn, company: dict, cutoffs: dict, today: date, fact_accessio
     column_ends = sorted({date.fromisoformat(p["end"]) for table in tables.values()
                           for p in table.get("periods", [])})
     periods = [snap_projected(period, column_ends) for period in periods]
+    fallback = calendar_fallback and submissions is None
+    if fallback:
+        periods = column_periods(tables)
     release_map = assign_releases(releases, [entry["end"] for entry in calendar])
     derived_by_key = Counter(fact["period_key"] for fact in derived)
     axis = analytics._axis_statement(tables) if tables else None
@@ -801,6 +811,8 @@ def build_company(conn, company: dict, cutoffs: dict, today: date, fact_accessio
             cells.get(f"xbrl_{axis}") if axis else None, identity,
             axis_column["label"] if axis_column else None, analysis_error)
         cells["fiscal_identity"] = identity
+        if fallback:
+            cells = mask_calendar_cells(cells)
         label = (axis_column or next((c for t in tables.values() if (c := _column(t, key))), None) or {}).get("label") \
             or fiscal_identity.label(period["kind"], period["end"], proven)
         out_periods.append({
@@ -906,3 +918,332 @@ def summarize(companies: list[dict]) -> dict:
     }
 
 
+
+# ================================================================ product --
+# One company's coverage row for the API. Nothing below changes the matrix
+# script's output: the extra rule is product-only and stays out of RULES.
+
+PRODUCT_RULES: dict[tuple[str, str], str] = {
+    ("unassessed", "calendar_unavailable"):
+        "The SEC submissions for this company are not in the local EDGAR cache, so the filing "
+        "calendar (which periods were due and which reports, 8-Ks and documents SEC lists) "
+        "cannot be assessed. Periods come from the statement columns instead.",
+}
+# Cells that do not depend on the SEC filing calendar keep their class when it
+# is unavailable; every other cell becomes unassessed.calendar_unavailable.
+_CALENDAR_FREE = {("unassessed", "analysis_error"), ("unassessed", "identity_row_cap")}
+STATEMENT_HORIZON = {"quarters": 8, "years": 5}   # api/services/financials.py HORIZON
+TOP_GAPS = 8
+SOURCE_LABELS = {
+    "periodic_filing": "10-Q/10-K filing", "primary_document": "Filing text indexed",
+    "earnings_release_8k": "Earnings release (8-K Item 2.02)", "xbrl_income": "Income statement (XBRL)",
+    "xbrl_balance": "Balance sheet (XBRL)", "xbrl_cash_flow": "Cash flow statement (XBRL)",
+    "derived_facts": "Derived facts", "fiscal_identity": "Fiscal period name",
+    "earnings_call_transcript": "Earnings call transcripts", "consensus_estimates": "Consensus estimates",
+    "operating_metrics": "Operating metrics",
+}
+CORPUS_FORMS = tuple(sorted({*PERIODIC_FORMS, *AMENDMENT_FORMS, *RELEASE_FORMS}))
+_SEVERITY = {"conflicting": 0, "stale": 1, "unavailable": 2, "unsupported": 3, "unassessed": 4, "supported": 5}
+
+
+def rule_meaning(cls: str, rule: str) -> str:
+    return RULES.get((cls, rule)) or PRODUCT_RULES[(cls, rule)]
+
+
+def column_periods(tables: dict) -> list[dict]:
+    """Window periods from the statement columns when the SEC calendar is
+    unavailable: the latest 8 quarter and 3 annual column ends, none observed."""
+    ends: dict[str, set] = {"quarter": set(), "annual": set()}
+    for table in tables.values():
+        for column in table.get("periods", []):
+            if column.get("kind") in ends:
+                ends[column["kind"]].add(date.fromisoformat(column["end"]))
+    out = []
+    for kind, limit in (("quarter", QUARTERS_IN_WINDOW), ("annual", YEARS_IN_WINDOW)):
+        for end in sorted(ends[kind])[-limit:]:
+            out.append({"kind": kind, "end": end, "observed": False, "fiscal_year_end": kind == "annual",
+                        "report": None, "other_originals": [], "amendments": [], "before_first_report": False,
+                        "accepted_after_cutoff": False, "post_cutoff": False, "end_source": "xbrl_column"})
+    return sorted(out, key=lambda period: (period["end"], period["kind"]))
+
+
+def mask_calendar_cells(cells: dict) -> dict:
+    """Keep what the statements and identities show; the rest needs the calendar."""
+    out = {}
+    for source, value in cells.items():
+        pair = (value["class"], value["rule"])
+        keep = value["class"] in ("supported", "conflicting", "unsupported") or pair in _CALENDAR_FREE
+        if keep and source not in ("periodic_filing", "primary_document", "earnings_release_8k"):
+            out[source] = value
+        else:
+            out[source] = cell("unassessed", "calendar_unavailable", why="submissions_not_cached")
+    return out
+
+
+def load_statement_analysis(conn, ticker: str, *, as_of: date):
+    """The app's statement build (api/services/financials.py: same horizon and
+    look-back, measured from ``as_of``) and analyze with review off. Mirrors
+    scripts/capture_calc_golden.py corpus_tables, which pins ``as_of``."""
+    from fa import analytics, facts, fiscal, fiscal_identity, statements
+    found = facts.lookup_company(conn, ticker)
+    if found is None:
+        raise LookupError(f"{ticker} is not available in the filing database.")
+    cik = int(found[0])
+    row = conn.execute("select fiscal_year_end from companies where cik = %s", (cik,)).fetchone()
+    fiscal_year_end = row[0] if row else None
+    year_end = fiscal.fiscal_year_end_month(fiscal_year_end)
+    wanted = statements.statements_for(list(statements.STATEMENTS))
+    since = as_of - timedelta(days=statements._LOOKBACK_DAYS)
+    rows = statements.fetch_statement_rows(conn, cik, wanted, since=since)
+    identities = fiscal_identity.load_identities(conn, cik)
+    tables = {kind: statements.build_from_rows(rows, kind, statements.Horizon(**STATEMENT_HORIZON), cik=cik,
+                                               year_end_month=year_end, fiscal_identities=identities)
+              for kind in wanted}
+    statements.number_cells(tables)
+    recorded = {"source": "corpus", "ticker": ticker, "cik": cik, "as_of": as_of, "since": since}
+    return recorded, tables, analytics.analyze(copy.deepcopy(tables))
+
+
+def company_row(conn, ticker: str) -> dict:
+    """The companies row behind a ticker (current aliases first); LookupError when absent."""
+    from fa import facts
+    found = facts.lookup_company(conn, ticker)
+    if found is None:
+        raise LookupError(f"{ticker.upper()} is not in the filing corpus.")
+    row = conn.execute("select cik, ticker, name, fiscal_year_end, added_at from companies where cik = %s",
+                       (int(found[0]),)).fetchone()
+    if row is None:
+        raise LookupError(f"{ticker.upper()} is not in the filing corpus.")
+    cik, canonical, name, fye, added = row
+    return {"cik": int(cik), "ticker": canonical, "name": name, "fiscal_year_end": fye,
+            "added_at": added.astimezone(timezone.utc).isoformat() if added else None}
+
+
+def filings_cutoffs(conn) -> dict:
+    """The corpus cutoff from the filings table alone (the facts count is not needed per company)."""
+    max_acceptance, max_filing_date, count = conn.execute(
+        "select max(acceptance_datetime), max(filing_date), count(*) from filings").fetchone()
+    return {"acceptance": max_acceptance.astimezone(timezone.utc) if max_acceptance else None,
+            "filing_date": max_filing_date, "filings": count}
+
+
+def company_fact_accessions(conn, cik: int) -> dict[str, date]:
+    """periodic_fact_accessions for one CIK."""
+    return {accession: filed for accession, filed in conn.execute(
+        """select accession, max(filed) from facts
+           where cik = %s and form in ('10-K', '10-Q', '10-K/A', '10-Q/A') group by accession""",
+        (cik,)).fetchall()}
+
+
+# ------------------------------------------------------------ plain words --
+
+_ERROR_WORDS = {"RateLimitError": "a rate limit", "APIConnectionError": "a connection error",
+                "AuthenticationError": "an authentication error", "APITimeoutError": "a timeout"}
+_WHY_WORDS = {
+    "listed_not_registered": "SEC lists it, but the corpus has not registered it.",
+    "ingested_without_chunks": "Registered, but no passages were indexed.",
+    "no_original_report_listed": "SEC lists no original 10-Q/10-K for this period by the corpus cutoff.",
+    "period_not_reported": "No periodic report was filed for this period.",
+    "no_item_2_02_8k_listed": "No Item 2.02 earnings 8-K is listed for this period.",
+    "accepted_after_cutoff": "Filed after the corpus cutoff.",
+    "due_after_cutoff": "Due after the corpus cutoff; the corpus cannot hold it yet.",
+    "due_after_cutoff_not_listed": "Due after the corpus cutoff; the corpus cannot hold it yet.",
+    "period_after_cutoff": "The period closes after the corpus cutoff.",
+    "report_has_no_stored_facts": "The report has no stored XBRL facts.",
+    "own_period_filing_not_registered": "The period's own filing is not registered, so its fiscal name is not proven.",
+    "no_fact_at_report_date": "No stored fact at the report date, so the fiscal name is not proven.",
+    "statement_has_no_columns": "The statement catalog recognises no line for this filer.",
+    "no_axis_statement": "No statement to derive from.",
+    "no_computable_inputs": "The statement has the period, but no derived figure has all its inputs.",
+    "label_not_proven": "The period's fiscal name is not proven, so derived figures are withheld.",
+    "submissions_not_cached": "The SEC filing calendar is not cached, so this was not assessed.",
+}
+
+
+def _why_text(why: str) -> str:
+    if why in _WHY_WORDS:
+        return _WHY_WORDS[why]
+    kind, _, code = why.partition(":")
+    if kind == "ingestion_failed":
+        return f"Indexing failed on {_ERROR_WORDS.get(code, code or 'an unknown error')}; retry pending."
+    if kind == "skipped" and code == "PressReleaseExhibitNotFound":
+        return "No EX-99 press-release exhibit was filed with the 8-K."
+    if kind == "skipped":
+        return f"Skipped at ingestion ({code or 'no reason recorded'})."
+    if kind == "status":
+        return f"Filing status {code}; not indexed."
+    return why.replace("_", " ") + "."
+
+
+def plain_reason(value: dict) -> str:
+    """One sentence a client can read for a classified cell."""
+    cls, rule, detail = value["class"], value["rule"], value.get("detail") or {}
+    why = detail.get("why")
+    if why:
+        return " ".join(dict.fromkeys(_why_text(part) for part in str(why).split(";")))
+    if rule == "listed_and_registered":
+        return f"{detail.get('form', 'Report')} {detail.get('accession', '')} is registered.".replace("  ", " ")
+    if rule == "indexed":
+        return f"Indexed ({detail.get('chunks', 0)} passages)."
+    if rule == "release_indexed":
+        return f"Earnings release indexed ({detail.get('accession')})."
+    if rule == "column_built":
+        return f"Statement column {detail.get('label', '')} built.".replace("  ", " ")
+    if rule == "derived_at_period":
+        return f"{detail.get('count', 0)} derived figures."
+    if rule == "proven":
+        return f"Fiscal name {detail.get('label')} proven from the period's own filing."
+    if rule == "restatement":
+        return f"Later filings restate {', '.join(detail.get('lines', []))}; the newest filed value is shown."
+    if rule == "unit_change":
+        return f"{', '.join(detail.get('lines', []))} also reported in another unit for this period."
+    if rule == "period_end_mismatch":
+        return f"The XBRL column ends {detail.get('column_end')}, not on the report date."
+    if rule == "report_date_mismatch":
+        return f"The corpus gives report date {detail.get('corpus_report_date')}, SEC another."
+    if rule == "company_facts_cutoff":
+        return (f"The stored XBRL facts end with a filing of {detail.get('periodic_facts_max_filed') or 'no date'}; "
+                f"this report was filed {detail.get('report_filed') or 'later'}.")
+    if rule == "statement_truncated":
+        return f"The statement's latest column is {detail.get('latest_column')}."
+    if rule == "no_xbrl_value":
+        return "No value the line-item catalog accepts for this period."
+    if rule.startswith("identity_"):
+        return f"Fiscal name withheld ({rule.removeprefix('identity_').replace('_', ' ')})."
+    if rule == "pending_gate":
+        return "Needs a data provider whose access is pending approval."
+    if rule == "by_decision":
+        return "Not carried by this product (earnings-call transcripts are out of scope)."
+    if rule == "no_rule":
+        return "Not measured yet."
+    if rule == "analysis_error":
+        return "The statement analysis failed for this company; nothing was assessed."
+    return rule_meaning(cls, rule)
+
+
+def _cell_view(source: str, value: dict) -> dict:
+    return {"source": source, "label": SOURCE_LABELS.get(source, source), "class": value["class"],
+            "rule": value["rule"], "reason": plain_reason(value)}
+
+
+def _filing_state(row: dict, period_key_by_accession: dict) -> dict:
+    status = row.get("status")
+    if row["form"] in RELEASE_FORMS:
+        chunks, indexed = row.get("ex99_chunks") or 0, status == "ingested" and (row.get("ex99_chunks") or 0) > 0
+        empty = "Registered, but no EX-99 passages were indexed."
+    else:
+        chunks, indexed = row.get("primary_chunks") or 0, status == "ingested" and (row.get("primary_chunks") or 0) > 0
+        empty = "Registered, but no passages were indexed."
+    if indexed:
+        reason = f"Indexed ({chunks} passages)."
+    elif status == "failed":
+        reason = _why_text(f"ingestion_failed:{row.get('error_code') or 'unknown'}")
+    elif status == "skipped":
+        reason = _why_text(f"skipped:{row.get('error_code') or 'unknown'}")
+    elif status == "ingested":
+        reason = empty
+    else:
+        reason = _why_text(f"status:{status}")
+    filed = row.get("filing_date")
+    report = row.get("report_date")
+    return {"accession": row["accession"], "form": row["form"],
+            "filing_date": filed.isoformat() if filed else None,
+            "report_date": report.isoformat() if report else None,
+            "period_key": period_key_by_accession.get(row["accession"]),
+            "state": "indexed" if indexed else "not_indexed", "reason": reason}
+
+
+def coverage_view(record: dict, filings: list[dict], tables: dict, cutoffs: dict, today: date) -> dict:
+    """The API's compact coverage row for one company, from build_company's record."""
+    counts = Counter()
+    post_counts = Counter()
+    gaps, withheld, periods = [], [], []
+    accession_period: dict[str, str] = {}
+    corpus_date = cutoffs["filing_date"].isoformat() if cutoffs.get("filing_date") else None
+    facts_date = record.get("periodic_facts_max_filed")
+    for period in record["periods"]:
+        cells = []
+        for source in PERIOD_SOURCES:
+            value = period["cells"][source]
+            view = _cell_view(source, value)
+            cells.append(view)
+            (post_counts if period["post_cutoff"] else counts)[value["class"]] += 1
+            if value["class"] != "supported" and not period["post_cutoff"]:
+                as_of = (value.get("detail") or {}).get("periodic_facts_max_filed") \
+                    or (facts_date if source.startswith(("xbrl_", "derived", "fiscal")) else corpus_date)
+                gaps.append({**view, "period_key": period["key"], "period_label": period["label"],
+                             "end": period["end"], "as_of": as_of})
+            if source == "fiscal_identity" and (value["rule"].startswith("identity_") or value["rule"] == "identity_row_cap"):
+                withheld.append({"period_key": period["key"], "period_label": period["label"], "end": period["end"],
+                                 "what": "fiscal_identity", "rule": f"{value['class']}.{value['rule']}",
+                                 "reason": view["reason"]})
+        report = period["report"]
+        if report:
+            accession_period[report["accession"]] = period["key"]
+        periods.append({"key": period["key"], "kind": period["kind"], "end": period["end"],
+                        "label": period["label"], "observed": period["observed"],
+                        "post_cutoff": period["post_cutoff"], "report": report, "cells": cells})
+    for statement, table in sorted(tables.items()):
+        for flag in (table.get("flags") or {}).get("withheld_quarters", []):
+            withheld.append({"period_key": flag["period"], "period_label": (_column(table, flag["period"]) or {}).get("label"),
+                             "end": flag["period"].partition(":")[2] or None, "what": f"xbrl_{statement}:{flag['line']}",
+                             "rule": "withheld.derived_q4_restated_year",
+                             "reason": flag.get("note") or "Fourth quarter withheld: the year was restated after its quarters."})
+    company_sources = []
+    for source, value in record["company_sources"].items():
+        counts[value["class"]] += 1
+        view = _cell_view(source, value)
+        company_sources.append(view)
+        if value["class"] != "supported":
+            gaps.append({**view, "period_key": None, "period_label": None, "end": None, "as_of": today.isoformat()})
+    gaps.sort(key=lambda gap: (_SEVERITY[gap["class"]], gap["period_key"] is None, -(date.fromisoformat(gap["end"]).toordinal() if gap["end"] else 0), gap["source"]))
+    used = sorted({f"{cell_['class']}.{cell_['rule']}" for period in periods for cell_ in period["cells"]}
+                  | {f"{view['class']}.{view['rule']}" for view in company_sources})
+    cache = record["submissions_cache"]
+    calendar_ok = cache.get("status") == "cached"
+    return {
+        "schema_version": 1,
+        "ticker": record["ticker"], "cik": record["cik"], "name": record["name"],
+        "fiscal_year_end": record["fiscal_year_end"],
+        "calendar": {"status": "cached" if calendar_ok else "unavailable",
+                     "fetched_at": cache.get("fetched_at"),
+                     "reason": None if calendar_ok else (
+                         "The SEC filing calendar for this company is not in the local EDGAR cache, so filing, "
+                         "document and earnings-release cells are unassessed; no SEC request is made to fill it.")},
+        "as_of": {"today": today.isoformat(),
+                  "corpus_cutoff_acceptance": cutoffs["acceptance"].isoformat() if cutoffs.get("acceptance") else None,
+                  "corpus_max_filing_date": corpus_date,
+                  "periodic_facts_max_filed": facts_date,
+                  "submissions_fetched_at": cache.get("fetched_at")},
+        "counts": {cls: counts.get(cls, 0) for cls in CLASSES},
+        "post_cutoff_counts": {cls: post_counts.get(cls, 0) for cls in CLASSES},
+        "gap_total": len(gaps),
+        "gaps": gaps[:TOP_GAPS],
+        "withheld": withheld,
+        "periods": periods,
+        "company_sources": company_sources,
+        "filings": [_filing_state(row, accession_period) for row in sorted(
+            filings, key=lambda row: (row.get("filing_date") or date.min, row["accession"]), reverse=True)],
+        "corpus_forms": list(CORPUS_FORMS),
+        "rules": {name: rule_meaning(*name.split(".", 1)) for name in used},
+        "analysis_error": record.get("analysis_error"),
+    }
+
+
+def company_coverage(conn, ticker: str, *, today: date, submissions_cache: Path) -> dict:
+    """One company's coverage row: read-only corpus reads and the cached SEC calendar."""
+    company = company_row(conn, ticker)
+    cutoffs = filings_cutoffs(conn)
+    if cutoffs["acceptance"] is None:
+        raise LookupError("The filing corpus is empty.")
+    captured: dict = {}
+
+    def load(conn_, ticker_):
+        recorded, tables, analysis = load_statement_analysis(conn_, ticker_, as_of=today)
+        captured["tables"] = tables
+        return recorded, tables, analysis
+
+    record = build_company(conn, company, cutoffs, today, company_fact_accessions(conn, company["cik"]),
+                           set(), load_analysis=load, submissions_cache=submissions_cache,
+                           calendar_fallback=True)
+    return coverage_view(record, corpus_filings(conn, company["cik"]), captured.get("tables", {}), cutoffs, today)
