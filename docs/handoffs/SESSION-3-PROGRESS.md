@@ -52,3 +52,9 @@ Slice-by-slice record for phases 6, 7 and 8 ([protocol](../AUTONOMOUS-BUILD-SESS
 - **Fixes landed:**
   - Poller reconnect, with backoff and failed-run records (f8658fe).
   - Inbox reads every unseen alert before the newest page (7426c22..9b0f5e4).
+- **Phase 7: complete except gate G8.** W1–W6 pass ([acceptance](../workflows/S7-ACCEPTANCE.md), [web report](../workflows/S7-WEB-REPORT.md)).
+  - The W6 CSV defect (derived rows without sources) is fixed in db901b7, with a CSV lint. The rerun is clean.
+  - The main loop reviewed `accountSync.ts`: it only reads local storage, sends the exact string and compares SHA-256; a 409 shows as unconfirmed and nothing is overwritten.
+  - Dated decision entry added to DECISIONS-v1.2 (5fd31de).
+  - Pushed 727a87a to `build/session-3`.
+- **Security review launched** (one opus/high reviewer, read-only) over the account, alerts and proxy surfaces. Its report goes to `docs/handoffs/S3-SECURITY-REVIEW.md`.
