@@ -324,3 +324,146 @@ def test_statements_whose_spine_covers_every_filed_period_keep_their_flag_keys(a
     tables = [statements.build_from_rows(apple_rows, statement)
               for statement in statements.STATEMENTS]
     assert all("filed_after_columns" not in table["flags"] for table in tables)
+
+
+# ------------------------------------------ utility revenue (fallback tier) --
+# DTE and XEL file total operating revenue only as
+# RegulatedAndUnregulatedOperatingRevenue (docs/coverage/S4.2-REPORT.md).
+
+UTILITY_REVENUE = "RegulatedAndUnregulatedOperatingRevenue"
+
+
+def _fiscal_years(concept, years, *, q4_value=400.0):
+    """Q1-Q3 as filed three-month rows and the calendar year as an annual row,
+    so Q4 is derived from the year, as a utility's 10-Qs and 10-K report it."""
+    rows = []
+    for year in years:
+        quarter_values = [100.0 + year % 100, 110.0 + year % 100, 120.0 + year % 100]
+        for quarter, value in enumerate(quarter_values, start=1):
+            start = date(year, 3 * quarter - 2, 1)
+            end = date(year, 3 * quarter, 30 if quarter in (2, 3) else 31)
+            rows.append(_row(concept, end, value, start=start, filed=end,
+                             accession=f"{concept}-{end}"))
+        rows.append(_row(concept, date(year, 12, 31), sum(quarter_values) + q4_value,
+                         start=date(year, 1, 1), filed=date(year + 1, 2, 15),
+                         accession=f"{concept}-FY{year}"))
+    return rows
+
+
+def _revenue_line(table):
+    return next(line for line in table["lines"] if line["key"] == "revenue")
+
+
+def test_a_utility_filing_only_regulated_operating_revenue_gets_eight_quarters_and_five_years():
+    rows = _fiscal_years(UTILITY_REVENUE, range(2021, 2026))
+    table = statements.build_from_rows(rows, "income", Horizon(8, 5), year_end_month=12)
+    kinds = [period["kind"] for period in table["periods"]]
+    assert (kinds.count("quarter"), kinds.count("annual")) == (8, 5)
+
+
+def test_every_revenue_cell_of_such_a_utility_cites_the_regulated_operating_revenue_concept():
+    rows = _fiscal_years(UTILITY_REVENUE, range(2021, 2026))
+    table = statements.build_from_rows(rows, "income", Horizon(8, 5), year_end_month=12)
+    cells = _revenue_line(table)["cells"].values()
+    assert {cell["concept"] for cell in cells} == {UTILITY_REVENUE}
+
+
+def test_a_utility_fourth_quarter_derived_from_its_year_keeps_the_filed_concept():
+    rows = _fiscal_years(UTILITY_REVENUE, range(2021, 2026))
+    table = statements.build_from_rows(rows, "income", Horizon(8, 5), year_end_month=12)
+    q4 = _revenue_line(table)["cells"]["Q:2025-12-31"]
+    assert (q4["derived"], q4["value"], q4["concept"]) == (True, 400.0, UTILITY_REVENUE)
+
+
+def test_a_standard_revenue_concept_in_some_periods_keeps_the_utility_concept_out_of_every_period():
+    rows = _fiscal_years(UTILITY_REVENUE, range(2021, 2026))
+    rows += _quarters("Revenues", [100.0, 110.0, 120.0, 130.0])   # 2025 quarters only
+    table = statements.build_from_rows(rows, "income", Horizon(8, 5), year_end_month=12)
+    cells = [cell for cell in _revenue_line(table)["cells"].values() if cell]
+    assert ({cell["concept"] for cell in cells}, len(table["periods"])) == ({"Revenues"}, 4)
+
+
+def test_a_standard_revenue_row_in_any_unit_or_period_keeps_the_primary_tier():
+    rows = _fiscal_years(UTILITY_REVENUE, range(2021, 2026))
+    rows.append(_row("Revenues", date(2020, 12, 31), 5.0, start=date(2020, 1, 1), unit="EUR"))
+    table = statements.build_from_rows(rows, "income", Horizon(8, 5), year_end_month=12)
+    assert table["periods"] == []
+
+
+def test_lease_income_never_fills_the_revenue_line():
+    rows = _quarters("OperatingLeaseLeaseIncome", [20.0, 20.0, 21.0, -368.0])
+    rows += _quarters("NetIncomeLoss", [30.0, 31.0, 32.0, 33.0])
+    table = statements.build_from_rows(rows, "income", Horizon(4, 0), year_end_month=12)
+    assert (table["periods"], _revenue_line(table)["tagged"]) == ([], False)
+
+
+def test_the_utility_revenue_names_the_fiscal_year_when_none_is_given():
+    rows = [{**row, "end_date": date(row["end_date"].year, 6, 30),
+             "start_date": date(row["end_date"].year - 1, 7, 1)}
+            for row in _fiscal_years(UTILITY_REVENUE, range(2021, 2026))
+            if row["accession"].startswith(f"{UTILITY_REVENUE}-FY")]
+    rows.append(_row("Assets", date(2025, 6, 30), 9000.0))
+    table = statements.build_from_rows(rows, "balance", Horizon(4, 2))
+    assert table["year_end_month"] == 6
+
+
+_COLUMNS = ("concept", "unit", "val", "start_date", "end_date", "frame", "form", "filed",
+            "accession", "primary_doc")
+
+
+class _FakeConnection:
+    """Answers `fetch_rows` from fixture rows and records each concept list read."""
+
+    def __init__(self, rows):
+        self.rows, self.queries, self.result = rows, [], []
+        self.description = [type("Column", (), {"name": name}) for name in _COLUMNS]
+
+    def cursor(self):
+        return self
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def execute(self, sql, params):
+        self.queries.append(list(params[1]))
+        self.result = [row for row in self.rows if row["concept"] in params[1]]
+
+    def fetchall(self):
+        return [tuple(row[name] for name in _COLUMNS) for row in self.result]
+
+
+ALL_STATEMENTS = list(statements.STATEMENTS)
+
+
+def test_a_company_filing_a_standard_revenue_concept_reads_one_query_without_the_utility_concept():
+    conn = _FakeConnection(_quarters("Revenues", [1.0, 2.0, 3.0, 4.0])
+                           + _fiscal_years(UTILITY_REVENUE, [2025]))
+    statements.fetch_statement_rows(conn, 1, ALL_STATEMENTS)
+    assert conn.queries == [statements.statement_concepts(ALL_STATEMENTS)]
+
+
+def test_the_standard_revenue_query_is_the_one_read_before_the_fallback_tier_existed():
+    expected = sorted({concept for item in statements.LINE_ITEMS for concept in item.concepts})
+    assert statements.statement_concepts(ALL_STATEMENTS) == expected
+
+
+def test_a_company_without_a_standard_revenue_concept_reads_the_utility_concept_in_a_second_query():
+    conn = _FakeConnection(_fiscal_years(UTILITY_REVENUE, [2025]) + _quarters("NetIncomeLoss", [1.0, 2.0, 3.0, 4.0]))
+    rows = statements.fetch_statement_rows(conn, 1, ALL_STATEMENTS)
+    assert (conn.queries[1:], {row["concept"] for row in rows}) == (
+        [[UTILITY_REVENUE]], {UTILITY_REVENUE, "NetIncomeLoss"})
+
+
+def test_neither_query_reads_lease_income():
+    read = set(statements.statement_concepts(ALL_STATEMENTS)) | set(
+        statements.fallback_concepts_for(ALL_STATEMENTS, []))
+    assert read & {"OperatingLeaseLeaseIncome", "OperatingLeasesIncomeStatementLeaseRevenue"} == set()
+
+
+def test_the_q_and_a_revenue_metric_is_unchanged_by_the_statement_fallback():
+    from fa.facts import METRICS
+    assert list(statements.line_item("revenue").concepts) == METRICS["revenue"]
+

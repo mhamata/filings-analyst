@@ -1118,10 +1118,8 @@ def corpus_tables(conn, ticker: str) -> tuple[dict, dict]:
     fiscal_year_end = conn.execute("select fiscal_year_end from companies where cik = %s", (cik,)).fetchone()[0]
     year_end = fiscal.fiscal_year_end_month(fiscal_year_end)
     wanted = statements.statements_for(list(statements.STATEMENTS))
-    concepts = sorted({concept for item in statements.LINE_ITEMS
-                       if item.statement in wanted or item.key == "revenue" for concept in item.concepts})
     since = CORPUS_AS_OF - timedelta(days=statements._LOOKBACK_DAYS)
-    rows = statements.fetch_rows(conn, int(cik), concepts, since=since)
+    rows = statements.fetch_statement_rows(conn, int(cik), wanted, since=since)
     identities = fiscal_identity.load_identities(conn, int(cik))
     tables = {kind: statements.build_from_rows(rows, kind, statements.Horizon(**HORIZON), cik=int(cik),
                                                year_end_month=year_end, fiscal_identities=identities)

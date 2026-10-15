@@ -30,6 +30,10 @@ Design notes:
   year ends it reports. Every other line fills by matching period end, so a
   line the filer does not tag shows as "not tagged" instead of shifting the
   columns.
+- A line may name a fallback concept tier (revenue: a utility's
+  RegulatedAndUnregulatedOperatingRevenue). It is read only for a company
+  with no row of the line's primary concepts, and then for every column;
+  each cell keeps the concept it was filed under.
 - Period labels follow the filer's own fiscal calendar (`fa/fiscal.py`), the
   way the verifier reads them: "Q3 2026" for Apple's quarter ended June 27,
   2026, "FY2025" for the year ended September 27, 2025.
@@ -44,7 +48,7 @@ Design notes:
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, timedelta
 from typing import Any
 
@@ -93,6 +97,11 @@ class LineItem:
     # a "liability_change" is filed as the increase in the liability (cash
     # effect is itself). Empty for lines outside the reconciliation.
     bridge: str = ""
+    # A second concept tier, read for a company only when the rows read hold
+    # no row at all (any unit, duration or date) of the primary `concepts`.
+    # The choice is made once per company, so one tier supplies every column
+    # and a line never mixes the two tiers across its periods.
+    fallback_concepts: tuple[str, ...] = ()
 
 
 # These income lines identify financial activity whose costs may be reported
@@ -106,9 +115,10 @@ GROSS_PROFIT_SCOPE_REASON = (
 
 
 def _item(key, statement, label, concepts, *, kind="duration", unit="USD",
-          flow="neutral", aliases=(), spine=False, optional=False, bridge="") -> LineItem:
+          flow="neutral", aliases=(), spine=False, optional=False, bridge="",
+          fallback=()) -> LineItem:
     return LineItem(key, statement, label, tuple(concepts), kind, unit, flow,
-                    tuple(aliases), spine, optional, bridge)
+                    tuple(aliases), spine, optional, bridge, tuple(fallback))
 
 
 
@@ -120,9 +130,18 @@ class Horizon:
 
 LINE_ITEMS: tuple[LineItem, ...] = (
     # ------------------------------------------------------ income statement --
+    # Utilities (DTE, XEL) file total operating revenue only as
+    # RegulatedAndUnregulatedOperatingRevenue. It is read only for a company
+    # that files no standard revenue concept in the rows read, and then for
+    # every period: a utility that files both (AWK) keeps the standard
+    # concepts, whose values differ slightly. Lease income
+    # (OperatingLeaseLeaseIncome) is deliberately not a fallback: for a bank
+    # (FITB) it is a lease sub-component, not revenue (PENDING-APPROVALS Q4).
+    # Statements only: facts.METRICS, which the Q&A path reads, is unchanged.
     _item("revenue", "income", "Revenue", METRICS["revenue"], flow="inflow", spine=True,
           aliases=("revenue", "revenues", "net sales", "total net sales", "sales",
-                   "net revenues", "total revenue", "total revenues")),
+                   "net revenues", "total revenue", "total revenues"),
+          fallback=["RegulatedAndUnregulatedOperatingRevenue"]),
     _item("cost_of_revenue", "income", "Cost of revenue",
           ["CostOfRevenue", "CostOfGoodsAndServicesSold"], flow="expense",
           aliases=("cost of revenue", "cost of revenues", "cost of sales",
@@ -456,6 +475,30 @@ def statements_for(scope: str | list[str] | None) -> list[str]:
     return [statement for statement in STATEMENTS if statement in wanted] or list(STATEMENTS)
 
 
+def line_concepts(item: LineItem) -> tuple[str, ...]:
+    """Every concept a cell of this line may carry: the primary tier, then the
+    fallback tier."""
+    return item.concepts + item.fallback_concepts
+
+
+def _scoped_items(statements: list[str]) -> list[LineItem]:
+    # Revenue is always read: it names the fiscal year for every statement.
+    return [item for item in LINE_ITEMS if item.statement in statements or item.key == "revenue"]
+
+
+def statement_concepts(statements: list[str]) -> list[str]:
+    """The primary concepts to read for these statements."""
+    return sorted({concept for item in _scoped_items(statements) for concept in item.concepts})
+
+
+def fallback_concepts_for(statements: list[str], rows: list[dict]) -> list[str]:
+    """The fallback concepts to read next: those of every line in scope whose
+    primary concepts have no row among `rows` (see `resolve_line`)."""
+    return sorted({concept for item in _scoped_items(statements)
+                   if resolve_line(item, rows) is not item
+                   for concept in item.fallback_concepts})
+
+
 # --------------------------------------------------------------- pure logic --
 
 def period_key(kind: str, end: date) -> str:
@@ -484,6 +527,19 @@ def _bucket(row: dict) -> str | None:
         if low <= days <= high:
             return name
     return None
+
+
+def resolve_line(item: LineItem, rows: list[dict]) -> LineItem:
+    """The line as this company's rows are read: its primary concepts, or its
+    fallback concepts alone when no row of any primary concept exists.
+
+    The test is company-level, over every row read (any unit, duration or
+    date), never per period, so one tier supplies all of the line's columns."""
+    if not item.fallback_concepts:
+        return item
+    if any(row["concept"] in item.concepts for row in rows):
+        return item
+    return replace(item, concepts=item.fallback_concepts)
 
 
 def _rows_for(item: LineItem, rows: list[dict]) -> dict[str, list[dict]]:
@@ -778,11 +834,11 @@ def build_from_rows(rows: list[dict], statement: str, horizon: Horizon = Horizon
                     fiscal_identities: dict | None = None) -> dict:
     """Build a statement without I/O. None retains legacy/synthetic labels;
     an explicit identity map (including empty) requires proven live names."""
-    items = items_for(statement)
+    items = [resolve_line(item, rows) for item in items_for(statement)]
     spine = next(item for item in items if item.spine)
     spine_series = canonical_series(spine, rows)
     if year_end_month is None:
-        income_spine = canonical_series(line_item("revenue"), rows)
+        income_spine = canonical_series(resolve_line(line_item("revenue"), rows), rows)
         year_end_month = infer_year_end_month(
             income_spine["annual"] or spine_series["annual"])
     periods = spine_periods(spine_series, spine.kind, horizon, year_end_month,
@@ -853,15 +909,27 @@ def fetch_rows(conn: psycopg.Connection, cik: int, concepts: list[str],
     return rows
 
 
+def fetch_statement_rows(conn: psycopg.Connection, cik: int, statements: list[str],
+                         *, end_before: date | None = None, since: date | None = None) -> list[dict]:
+    """The rows the builder reads. The primary concepts come in one query; a
+    line's fallback concepts are read in a second query only when the first
+    holds no row of that line's primary concepts. The first query does not
+    depend on the fallback tier, so a company that files a primary concept
+    reads exactly the rows, in the same order, it read before the tier existed."""
+    rows = fetch_rows(conn, cik, statement_concepts(statements), end_before=end_before, since=since)
+    fallback = fallback_concepts_for(statements, rows)
+    if fallback:
+        rows += fetch_rows(conn, cik, fallback, end_before=end_before, since=since)
+    return rows
+
+
 def build_statements(conn: psycopg.Connection, cik: int, statements: list[str],
                      horizon: Horizon = Horizon(), *, year_end_month: int | None = None,
                      end_before: date | None = None) -> dict[str, dict]:
-    """Build statements with one values query and one bounded identity query."""
+    """Build statements with one values query (two when a line falls back to
+    its second concept tier) and one bounded identity query."""
     wanted = statements_for(statements)
-    concepts = sorted({concept for item in LINE_ITEMS
-                       if item.statement in wanted or item.key == "revenue"
-                       for concept in item.concepts})
-    rows = fetch_rows(conn, cik, concepts, end_before=end_before)
+    rows = fetch_statement_rows(conn, cik, wanted, end_before=end_before)
     identities = fiscal_identity.load_identities(conn, cik, end_before=end_before)
     return {statement: build_from_rows(rows, statement, horizon, cik=cik,
                                        year_end_month=year_end_month,
