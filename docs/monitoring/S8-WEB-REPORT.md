@@ -125,7 +125,13 @@ The e2e cases cover:
    - Why: the demo memory store has no outside way to create alert events, and the server report names no demo fixture hook. So `/api/alerts/inbox`, `/events/{id}/shown` and `/events/{id}/read` are answered by stateful route mocks in `e2e/server-alerts.spec.ts`.
    - What is real: the owner, the rules and the audit trail are the real demo API.
    - What covers the server side: the server's own tests cover the shown and read endpoints (first time kept). M4 is where the web inbox meets real events.
-2. **The inbox shows the newest 50 events.** `next_cursor` is not followed, and there is no "load more". If more than 50 events arrive between two 60 s polls, the older ones are never rendered, so never shown. That is unlikely at the M4 rate, but the M4 report should check its unmeasured counts.
+2. **Bursts between polls (fixed 2026-10-15, main-loop follow-up).**
+   - Each poll first reads every unseen event with `status=unseen`, following `next_cursor` in pages of 200 up to 1,000 per poll. It then reads the newest 50 of all events for context, and merges them by `event_id`, unseen first.
+   - If the cap is hit, the inbox shows "N+ more new alerts not loaded". Those events load on a later poll, once the loaded ones are shown and leave the unseen set.
+   - Shown recording is unchanged: only rows rendered while the page is visible.
+   - Vitest covers a 120-event burst (all 120 rendered, each posted shown exactly once, one unseen read), cursor following with unseen-first merge, and the cap line.
+   - The e2e spec passed 18/18 with `--repeat-each=3`, against a build in the scratchpad (`WEB_DIST=…/scratchpad/dist-alerts`), so the shared `web/dist` was not rebuilt.
+   - The axe scan now waits for the opened window's title-bar flash to finish. One light-theme run had flagged the frame's mid-animation colours.
 3. **Shown means rendered on a visible page, not scrolled into view.** That is the spec's wording. A row below the fold of a visible inbox counts as shown. An IntersectionObserver would be stricter, and would make created → shown longer.
 4. **`ALRT` is not on any default page.** The default grids are full, and changing `PAGE_DEFS` would change saved layouts and the page lists that existing e2e specs assert. It opens with `ALRT`, `ALERT` or `ALERTS` from the command line. The main loop should decide whether the Market page gets it.
 5. **The thesis rule needs a typed lineage id.** There is no picker from saved theses, because that list lives in the phase 7 modules, which this builder does not import.
