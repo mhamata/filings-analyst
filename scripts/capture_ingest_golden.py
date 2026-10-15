@@ -104,13 +104,15 @@ FACT_KEY = (0, 1, 2, 3, 5, 6, 12)
 # Chosen 2026-10-15 from the 20 benchmark issuers' ingested documents
 # (docs/rust/INGEST-INVENTORY.md 5.3): 2 small ex99, 1 large ex99, 2 10-Q,
 # 2 10-K (one over 4 MB) and a small 10-K/A. full=True keeps full text outputs.
+# MU's 10-K is one of the 2 of 47 benchmark 10-Ks that current Python labels
+# with a fiscal year, so the FY branch of fiscal_label_for is pinned offline.
 TIER_S_DOCUMENTS = (
     ("0001628280-24-041816", "ex991.htm", True),                       # TSLA 8-K ex99, 11 KB
     ("0001783879-22-000219", "ex991606a_crfnx2022q3xfi.htm", True),    # HOOD 8-K ex99, 28 KB
     ("0001193125-26-380542", "gold-ex99_1.htm", False),                # GOLD 8-K ex99, 2.7 MB
     ("0000320193-26-000006", "aapl-20251227.htm", False),              # AAPL 10-Q, 0.8 MB
     ("0001628280-25-047240", "meta-20250930.htm", False),              # META 10-Q, 1.8 MB
-    ("0000320193-25-000079", "aapl-20250927.htm", False),              # AAPL 10-K, 1.5 MB
+    ("0000723125-25-000028", "mu-20250828.htm", False),                # MU 10-K, 2.4 MB, labelled FY2025
     ("0000037996-26-000015", "f-20251231.htm", False),                 # F 10-K, 5.3 MB
     ("0000886982-24-000012", "gs-20231231.htm", True),                 # GS 10-K/A, 0.1 MB
 )
@@ -743,6 +745,12 @@ def refresh_tier_s_inputs(conn, cache_dir: Path) -> None:
         write_gz(blob_path(url), content)
         blobs.append({"url": url, "url_sha256": url_sha256(url), "content_sha256": sha256_bytes(content),
                       "bytes": len(content), "blob": str(blob_path(url).relative_to(ROOT))})
+    # Generated inputs no source refers to any more are removed (they are outputs of this script).
+    keep_blobs = {blob_path(url).name for url in urls}
+    keep_texts = {text_path(doc.key).name for doc in documents}
+    for stale in [*(INPUT_DIR / "blobs").glob("*.gz"), *(INPUT_DIR / "text").glob("*.gz")]:
+        if stale.name not in (keep_blobs if stale.parent.name == "blobs" else keep_texts):
+            stale.unlink()
     sources = {"schema": SCHEMA, "note": "tier S sources: SEC bytes from the EDGAR cache, metadata from the corpus",
                "companies": companies, "documents": [doc.describe() for doc in documents], "blobs": blobs}
     SOURCES_FILE.parent.mkdir(parents=True, exist_ok=True)
@@ -1347,8 +1355,9 @@ def sources_from_manifest(text: str) -> dict:
     manifest = json.loads(text)
     sources: dict[str, Any] = {"companies": manifest["inputs"]["companies"],
                                "uncached_index": manifest["inputs"].get("uncached_index", 0)}
-    for kind in ("companyfacts", "submissions", "index", "documents"):
-        sources[kind] = [item for item in manifest["sources"] if item["kind"] == kind]
+    for kind, item_kind in (("companyfacts", "companyfacts"), ("submissions", "submissions"), ("index", "index"),
+                            ("documents", "document")):
+        sources[kind] = [item for item in manifest["sources"] if item["kind"] == item_kind]
     return sources
 
 
@@ -1439,7 +1448,8 @@ def chunk_drift(conn, source: dict, result: dict) -> dict:
     chunks = result.get("chunks") or []
     entry = {"key": source["key"], "ticker": source["ticker"], "form": source["form"], "doc_type": source["doc_type"],
              "stored": len(stored), "python": len(chunks),
-             "content_sha256_matches_db": result["html_sha256_utf8"] == source.get("stored_content_sha256")}
+             "content_sha256_matches_db": result["html_sha256_utf8"] == source.get("stored_content_sha256"),
+             "replacement_chars_introduced": result["replacement_chars_introduced"]}
     if result["chunking"].get("error"):
         entry.update(cls="python_error", error=result["chunking"]["error"])
         return entry
@@ -1473,7 +1483,9 @@ def summarize_drift(drift: dict) -> dict:
                    "by_form": {f"{form} {doc_type} {cls}": count for (form, doc_type, cls), count in sorted(by_form.items())},
                    "stored_chunks": sum(entry["stored"] for entry in drift["chunks"]),
                    "python_chunks": sum(entry["python"] for entry in drift["chunks"]),
-                   "source_sha_matches": sum(1 for entry in drift["chunks"] if entry["content_sha256_matches_db"])},
+                   "source_sha_matches": sum(1 for entry in drift["chunks"] if entry["content_sha256_matches_db"]),
+                   "chunks_with_introduced_replacement_chars": sum(entry["replacement_chars_introduced"]
+                                                                   for entry in drift["chunks"])},
         "facts": {"issuers": len(drift["facts"]), "keys_equal": sum(1 for entry in drift["facts"] if entry["keys_equal"]),
                   "python_written": sum(entry["python_written"] for entry in drift["facts"]),
                   "stored": sum(entry["stored"] for entry in drift["facts"]),

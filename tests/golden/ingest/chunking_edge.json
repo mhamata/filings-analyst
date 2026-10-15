@@ -3,7 +3,7 @@
  "group": "chunking_edge",
  "generated_by": "scripts/capture_ingest_golden.py",
  "python": "3.14.6",
- "source_commit": "9d0c952d650ada6edff9480006ea529683cb79ee+dirty",
+ "source_commit": "d606e927e065f9fb4cd16e3aa6319513ca095232+dirty",
  "libraries": {"beautifulsoup4":"4.15.0","lxml":"6.1.2","libxml2":"2.14.6","tiktoken":"0.14.0"},
  "inputs": {"splitter":{"child_tokens":350,"overlap_tokens":50,"parent_tokens":1500},"note":"synthetic inputs"},
  "cases": [

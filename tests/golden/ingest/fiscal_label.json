@@ -3,7 +3,7 @@
  "group": "fiscal_label",
  "generated_by": "scripts/capture_ingest_golden.py",
  "python": "3.14.6",
- "source_commit": "9d0c952d650ada6edff9480006ea529683cb79ee+dirty",
+ "source_commit": "d606e927e065f9fb4cd16e3aa6319513ca095232+dirty",
  "libraries": {"beautifulsoup4":"4.15.0","lxml":"6.1.2","libxml2":"2.14.6","tiktoken":"0.14.0"},
  "inputs": {"report_date_type":"date unless report_date_type says str"},
  "cases": [
@@ -12,7 +12,7 @@
 {"id":"fiscal_label/0001193125-26-380542_gold-ex99_1.htm","fn":"fa.ingest.fiscal_label_for","args":{"document":"0001193125-26-380542_gold-ex99_1.htm","form":"8-K","report_date":"2026-09-02","cik":1591588,"fiscal_year_end":"0630"},"result":null,"error":null},
 {"id":"fiscal_label/0000320193-26-000006_aapl-20251227.htm","fn":"fa.ingest.fiscal_label_for","args":{"document":"0000320193-26-000006_aapl-20251227.htm","form":"10-Q","report_date":"2025-12-27","cik":320193,"fiscal_year_end":"0926"},"result":"Q1 FY2026","error":null},
 {"id":"fiscal_label/0001628280-25-047240_meta-20250930.htm","fn":"fa.ingest.fiscal_label_for","args":{"document":"0001628280-25-047240_meta-20250930.htm","form":"10-Q","report_date":"2025-09-30","cik":1326801,"fiscal_year_end":"1231"},"result":"Q3 FY2025","error":null},
-{"id":"fiscal_label/0000320193-25-000079_aapl-20250927.htm","fn":"fa.ingest.fiscal_label_for","args":{"document":"0000320193-25-000079_aapl-20250927.htm","form":"10-K","report_date":"2025-09-27","cik":320193,"fiscal_year_end":"0926"},"result":null,"error":null},
+{"id":"fiscal_label/0000723125-25-000028_mu-20250828.htm","fn":"fa.ingest.fiscal_label_for","args":{"document":"0000723125-25-000028_mu-20250828.htm","form":"10-K","report_date":"2025-08-28","cik":723125,"fiscal_year_end":"0903"},"result":"FY2025","error":null},
 {"id":"fiscal_label/0000037996-26-000015_f-20251231.htm","fn":"fa.ingest.fiscal_label_for","args":{"document":"0000037996-26-000015_f-20251231.htm","form":"10-K","report_date":"2025-12-31","cik":37996,"fiscal_year_end":"1231"},"result":null,"error":null},
 {"id":"fiscal_label/0000886982-24-000012_gs-20231231.htm","fn":"fa.ingest.fiscal_label_for","args":{"document":"0000886982-24-000012_gs-20231231.htm","form":"10-K/A","report_date":"2023-12-31","cik":886982,"fiscal_year_end":"1231"},"result":null,"error":null},
 {"id":"fiscal_label/0000320193-26-000006_aapl-20251227.htm-wrong-cik","fn":"fa.ingest.fiscal_label_for","args":{"document":"0000320193-26-000006_aapl-20251227.htm","form":"10-Q","report_date":"2025-12-27","cik":320194,"fiscal_year_end":"0926"},"result":null,"error":null},

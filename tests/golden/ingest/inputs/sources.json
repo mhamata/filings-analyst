@@ -39,6 +39,12 @@
    "fiscal_year_end": "1231"
   },
   {
+   "ticker": "MU",
+   "cik": 723125,
+   "company": "MICRON TECHNOLOGY INC",
+   "fiscal_year_end": "0903"
+  },
+  {
    "ticker": "TSLA",
    "cik": 1318605,
    "company": "Tesla, Inc.",
@@ -128,18 +134,18 @@
    "full": false
   },
   {
-   "key": "0000320193-25-000079_aapl-20250927.htm",
-   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
-   "cik": 320193,
-   "ticker": "AAPL",
-   "company": "Apple Inc.",
-   "fiscal_year_end": "0926",
-   "accession": "0000320193-25-000079",
-   "filename": "aapl-20250927.htm",
+   "key": "0000723125-25-000028_mu-20250828.htm",
+   "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000028/mu-20250828.htm",
+   "cik": 723125,
+   "ticker": "MU",
+   "company": "MICRON TECHNOLOGY INC",
+   "fiscal_year_end": "0903",
+   "accession": "0000723125-25-000028",
+   "filename": "mu-20250828.htm",
    "doc_type": "primary",
    "form": "10-K",
-   "filing_date": "2025-10-31",
-   "report_date": "2025-09-27",
+   "filing_date": "2025-10-03",
+   "report_date": "2025-08-28",
    "full": false
   },
   {
@@ -210,11 +216,11 @@
    "blob": "tests/golden/ingest/inputs/blobs/02a646935a9f37556aa395fd9de64cd57fa56847c48049003790d5d81c3c9697.gz"
   },
   {
-   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019325000079/aapl-20250927.htm",
-   "url_sha256": "9a1590d0917107a7b31cc7b82b144987885c7c2fac68bc1d8c58fc81a10e3731",
-   "content_sha256": "548ae59778cf08ee0f2ee088e7ece20d947076c3c01f74d2d65db4c2777e436a",
-   "bytes": 1520208,
-   "blob": "tests/golden/ingest/inputs/blobs/9a1590d0917107a7b31cc7b82b144987885c7c2fac68bc1d8c58fc81a10e3731.gz"
+   "url": "https://www.sec.gov/Archives/edgar/data/723125/000072312525000028/mu-20250828.htm",
+   "url_sha256": "7d1e7056aefc48a38de696e9568385e22553bd4fbff2233252ba92b744ddcb0e",
+   "content_sha256": "7deb81957a1fa7ecc94cc478df53516b1936b25b54c741903780871e2f0046fb",
+   "bytes": 2439110,
+   "blob": "tests/golden/ingest/inputs/blobs/7d1e7056aefc48a38de696e9568385e22553bd4fbff2233252ba92b744ddcb0e.gz"
   },
   {
    "url": "https://www.sec.gov/Archives/edgar/data/37996/000003799626000015/f-20251231.htm",

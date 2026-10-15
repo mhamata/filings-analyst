@@ -3,7 +3,7 @@
  "group": "submissions_filings",
  "generated_by": "scripts/capture_ingest_golden.py",
  "python": "3.14.6",
- "source_commit": "9d0c952d650ada6edff9480006ea529683cb79ee+dirty",
+ "source_commit": "d606e927e065f9fb4cd16e3aa6319513ca095232+dirty",
  "libraries": {"beautifulsoup4":"4.15.0","lxml":"6.1.2","libxml2":"2.14.6","tiktoken":"0.14.0"},
  "inputs": [{"ticker":"XOM","cik":2115436,"files":[{"url":"https://data.sec.gov/submissions/CIK0002115436.json","url_sha256":"6184e86d63ee20e590a23859d25a9fa36503d36de0a23c67c4c766c07cbcb03c","content_sha256":"c8aee4327ac005e1db4dc0294f3af5a40300a1a06e373df76af16b3bec260db8","bytes":6154,"blob":"tests/golden/ingest/inputs/blobs/6184e86d63ee20e590a23859d25a9fa36503d36de0a23c67c4c766c07cbcb03c.gz"}]},{"ticker":"HOOD","cik":1783879,"files":[{"url":"https://data.sec.gov/submissions/CIK0001783879.json","url_sha256":"92542f56e1ee2fdd62f9acb44db0485c147872f04fd1773ff82288b1d5addc6f","content_sha256":"01cd66a28c509fcd0eb2f9f1f843ae0df3c963388233ddd3e0d1d15609eebae5","bytes":161204,"blob":"tests/golden/ingest/inputs/blobs/92542f56e1ee2fdd62f9acb44db0485c147872f04fd1773ff82288b1d5addc6f.gz"},{"url":"https://data.sec.gov/submissions/CIK0001783879-submissions-001.json","url_sha256":"e944390b73ad725f8df0350013c0207f5aa2567b14697e9939133471641585d4","content_sha256":"a2ec9603b8f175bfdfacd8cf5cfb9deca919983a0f5d0758fb5b192b1a001669","bytes":29563,"blob":"tests/golden/ingest/inputs/blobs/e944390b73ad725f8df0350013c0207f5aa2567b14697e9939133471641585d4.gz"}]}],
  "cases": [

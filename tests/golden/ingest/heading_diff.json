@@ -3,7 +3,7 @@
  "group": "heading_diff",
  "generated_by": "scripts/capture_ingest_golden.py",
  "python": "3.14.6",
- "source_commit": "9d0c952d650ada6edff9480006ea529683cb79ee+dirty",
+ "source_commit": "d606e927e065f9fb4cd16e3aa6319513ca095232+dirty",
  "libraries": {"beautifulsoup4":"4.15.0","lxml":"6.1.2","libxml2":"2.14.6","tiktoken":"0.14.0"},
  "inputs": [{"case":"AAPL_latest","file":"tests/golden/ingest/inputs/heading_diff/AAPL_latest.json.gz","queries":3,"sha256":"235583fbd2dbefe19c2659732bd03de010e77e74b3a5da0f5490b93c1ba766ec"},{"case":"AAPL_0000320193-24-000123","file":"tests/golden/ingest/inputs/heading_diff/AAPL_0000320193-24-000123.json.gz","queries":5,"sha256":"1f6a25e02ee6d3873677f45a9500cf8bc343e195de5c4ebc257ebea96b99f143"},{"case":"AAPL_0000320193-21-000105","file":"tests/golden/ingest/inputs/heading_diff/AAPL_0000320193-21-000105.json.gz","queries":4,"sha256":"67fc8138413617f5fa42a5e4b3c3267652f8e561df54edeab6a791595009e105"},{"case":"F_latest","file":"tests/golden/ingest/inputs/heading_diff/F_latest.json.gz","queries":3,"sha256":"caa21679d74fff99c7de9b7b0ae587ecd0b918d5b45aec61835b14746c7ef76d"}],
  "cases": [
