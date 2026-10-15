@@ -115,7 +115,8 @@ jobs:
             Copy-Item "$bundle/*-setup.exe", "$bundle/*-setup.exe.sig" $out
           }
           Get-ChildItem "$env:WORK/v010", "$env:WORK/feed" | Format-Table Name, Length -AutoSize | Out-String | Tee-Object -FilePath "$env:WORK/logs/artifacts.txt"
-          Get-FileHash "$env:WORK/v010/*", "$env:WORK/feed/*" | Format-Table Hash, Path -AutoSize | Out-String -Width 300 | Add-Content "$env:WORK/logs/artifacts.txt"
+          Get-ChildItem "$env:WORK/v010", "$env:WORK/feed" -File | Get-FileHash -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path -Leaf $_.Path)" } | Add-Content "$env:WORK/logs/artifacts.txt"
       - name: E6 - install, self-tests, tampered-signature rejection and signed update
         run: ./desktop/ci/e6.ps1 -Work $env:WORK
       - name: Upload the desktop logs (no key material)
