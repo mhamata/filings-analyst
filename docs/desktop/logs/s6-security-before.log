@@ -1,0 +1,47 @@
+   Compiling fa-desktop-proxy v0.1.0 (/Users/zazu/Desktop/Projects/Stock Filing app/.claude/worktrees/heuristic-elion-94bd48/rust/fa-desktop-proxy)
+    Finished `test` profile [unoptimized] target(s) in 1.34s
+     Running tests/security.rs (target-proxy/debug/deps/security-7a20cfcab92ac507)
+
+running 5 tests
+test cross_site_and_same_site_api_requests_are_refused ... FAILED
+test cookies_are_not_learned_from_requests_the_webview_did_not_make ... FAILED
+test ordinary_paths_with_dots_and_encoded_query_slashes_are_still_forwarded ... ok
+test encoded_slashes_and_dot_segments_are_refused_and_never_forwarded ... FAILED
+test cookies_are_learned_from_the_webview_by_fetch_metadata_or_origin_and_referer ... ok
+
+failures:
+
+---- cross_site_and_same_site_api_requests_are_refused stdout ----
+
+thread 'cross_site_and_same_site_api_requests_are_refused' (1044730) panicked at fa-desktop-proxy/tests/security.rs:98:9:
+assertion `left == right` failed: GET with cross-site
+  left: 200
+ right: 403
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- cookies_are_not_learned_from_requests_the_webview_did_not_make stdout ----
+
+thread 'cookies_are_not_learned_from_requests_the_webview_did_not_make' (1044729) panicked at fa-desktop-proxy/tests/security.rs:148:9:
+assertion `left == right` failed: []
+  left: Some("fa_session=s1.sig; fa_owner=o1")
+ right: None
+
+---- encoded_slashes_and_dot_segments_are_refused_and_never_forwarded stdout ----
+
+thread 'encoded_slashes_and_dot_segments_are_refused_and_never_forwarded' (1044731) panicked at fa-desktop-proxy/tests/security.rs:49:9:
+/api/documents/%2e%2e/work%2Fowner: HTTP/1.1 404 Not Found
+content-length: 22
+date: Thu, 15 Oct 2026 19:01:36 GMT
+connection: close
+
+{"detail":"Not Found"}
+
+
+failures:
+    cookies_are_not_learned_from_requests_the_webview_did_not_make
+    cross_site_and_same_site_api_requests_are_refused
+    encoded_slashes_and_dot_segments_are_refused_and_never_forwarded
+
+test result: FAILED. 2 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+error: test failed, to rerun pass `-p fa-desktop-proxy --test security`

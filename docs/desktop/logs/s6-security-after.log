@@ -1,0 +1,96 @@
+   Compiling fa-desktop-proxy v0.1.0 (/Users/zazu/Desktop/Projects/Stock Filing app/.claude/worktrees/heuristic-elion-94bd48/rust/fa-desktop-proxy)
+    Finished `test` profile [unoptimized] target(s) in 1.39s
+     Running unittests src/lib.rs (target-proxy/debug/deps/fa_desktop_proxy-83a7134d27dedba3)
+
+running 8 tests
+test notifier::tests::parses_the_accepted_inbox_shapes ... ok
+test cookies::tests::rewrite_drops_domain_and_secure_only ... ok
+test routes::tests::classification_uses_the_decoded_path ... ok
+test cookies::tests::jar_tracks_only_session_and_owner ... ok
+test timefmt::tests::formats_known_instants ... ok
+test routes::tests::the_review_path_is_refused_rather_than_classified_as_a_document ... ok
+test server::tests::webview_provenance_needs_same_origin_metadata_or_our_origin ... ok
+test routes::tests::literal_routes_beat_placeholders ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target-proxy/debug/deps/fa_desktop_proxy-8d7b5d2764458063)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/cache.rs (target-proxy/debug/deps/cache-22d9f26831554e3f)
+
+running 14 tests
+test an_entry_over_the_per_entry_limit_is_not_stored ... ok
+test a_connect_error_serves_the_stored_copy_offline ... ok
+test offline_without_a_stored_copy_is_a_503_with_the_offline_detail ... ok
+test cookies_are_never_part_of_the_key_or_the_stored_data ... ok
+test runtime_is_always_forwarded_while_the_upstream_answers ... ok
+test the_total_budget_evicts_the_least_recently_used_entry ... ok
+test runtime_on_a_connect_error_serves_the_stored_copy_or_the_offline_503 ... ok
+test runtime_is_served_from_the_last_200_only_when_the_upstream_fails ... ok
+test an_upstream_503_serves_the_stored_copy_with_the_offline_marker ... ok
+test a_streamed_response_over_the_entry_limit_passes_through_unstored ... ok
+test only_allowlisted_get_routes_are_stored ... ok
+test no_store_and_private_responses_are_not_stored ... ok
+test a_slow_upstream_serves_the_stored_copy_after_the_offline_timeout ... ok
+test a_stored_entry_is_revalidated_and_a_304_serves_the_stored_body ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s
+
+     Running tests/notifier.rs (target-proxy/debug/deps/notifier-6a84327ad0e45045)
+
+running 4 tests
+test without_an_owner_cookie_the_notifier_stays_idle ... ok
+test a_404_inbox_leaves_the_notifier_idle ... ok
+test an_alert_that_could_not_be_shown_is_not_reported_shown ... ok
+test each_new_alert_is_notified_once_and_reported_shown_on_the_os_channel ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/proxy.rs (target-proxy/debug/deps/proxy-ddbbb581f15a09ea)
+
+running 11 tests
+test directory_files_refuse_paths_outside_the_root ... ok
+test a_foreign_host_is_rejected ... ok
+test an_unreachable_upstream_gives_a_json_error_for_uncached_routes ... ok
+test cookies_and_the_csrf_header_reach_the_upstream_with_its_own_host ... ok
+test set_cookie_is_rewritten_for_the_local_origin_and_remembered_in_memory ... ok
+test sse_events_arrive_before_the_upstream_finishes ... ok
+test api_responses_match_the_upstream_byte_for_byte ... ok
+test serves_static_files_with_an_spa_fallback ... ok
+test a_cross_origin_write_is_rejected_but_reads_are_not ... ok
+test request_bodies_over_the_cap_are_refused ... ok
+test the_default_cap_admits_a_25_mb_backup ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/routes.rs (target-proxy/debug/deps/routes-5e2feb4b7201682e)
+
+running 4 tests
+test every_get_route_is_classified_exactly_once ... ok
+test cached_routes_are_get_only_and_independent_of_session_owner_and_keys ... ok
+test each_template_decides_its_own_concrete_path ... ok
+test the_snapshot_matches_web_openapi_json_when_it_exists ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/security.rs (target-proxy/debug/deps/security-7a20cfcab92ac507)
+
+running 5 tests
+test ordinary_paths_with_dots_and_encoded_query_slashes_are_still_forwarded ... ok
+test cookies_are_not_learned_from_requests_the_webview_did_not_make ... ok
+test cross_site_and_same_site_api_requests_are_refused ... ok
+test cookies_are_learned_from_the_webview_by_fetch_metadata_or_origin_and_referer ... ok
+test encoded_slashes_and_dot_segments_are_refused_and_never_forwarded ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+   Doc-tests fa_desktop_proxy
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

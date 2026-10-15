@@ -7,7 +7,10 @@
 //! * Request bodies over the cap are refused with `413`, by `Content-Length` before
 //!   anything is sent, or mid-stream for a chunked body.
 //! * `Set-Cookie` is rewritten for the loopback origin; `fa_session` and `fa_owner`
-//!   are remembered in memory for the notifier.
+//!   are remembered in memory for the notifier, but only from requests the webview's
+//!   own page made (S3 security review, finding 8).
+//! * The cache decision uses the checked, percent-decoded path, and a path that
+//!   reqwest would normalise into another one is refused (finding 7).
 
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -28,7 +31,7 @@ use http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode};
 
 use crate::cache::{cache_key, forbids_storing, Entry};
 use crate::cookies::rewrite_set_cookie;
-use crate::server::{json_error, Shared};
+use crate::server::{json_error, Shared, REFUSED_PATH_DETAIL};
 use crate::timefmt::rfc3339_utc;
 
 pub const OFFLINE_MISS_DETAIL: &str = "Offline, and this page was not saved on this computer.";
@@ -62,14 +65,27 @@ pub fn strip_hop_by_hop(headers: &mut HeaderMap) {
     }
 }
 
-pub(crate) async fn forward(shared: &Arc<Shared>, request: Request) -> Response {
+/// `classified` is the checked, percent-decoded path that decides caching (see
+/// [`crate::routes::normalised_api_path`]); `from_webview` says whether the
+/// notifier may learn cookies from this exchange.
+pub(crate) async fn forward(
+    shared: &Arc<Shared>,
+    request: Request,
+    classified: &str,
+    from_webview: bool,
+) -> Response {
     let (parts, body) = request.into_parts();
     let path_and_query = parts
         .uri
         .path_and_query()
         .map(|pq| pq.as_str().to_owned())
         .unwrap_or_else(|| "/".into());
-    let url = format!("{}{}", shared.upstream, path_and_query);
+    // Send exactly the path that was classified: if reqwest's URL parser would
+    // normalise it into something else, refuse instead (S3 review finding 7).
+    let url = match reqwest::Url::parse(&format!("{}{}", shared.upstream, path_and_query)) {
+        Ok(url) if url.path() == format!("{}{}", shared.upstream_path, parts.uri.path()) => url,
+        _ => return json_error(StatusCode::BAD_REQUEST, REFUSED_PATH_DETAIL),
+    };
 
     let declared_length = parts
         .headers
@@ -82,13 +98,17 @@ pub(crate) async fn forward(shared: &Arc<Shared>, request: Request) -> Response 
     let has_body = declared_length.is_some_and(|length| length > 0)
         || parts.headers.contains_key(TRANSFER_ENCODING);
 
-    for cookie in parts
-        .headers
-        .get_all(COOKIE)
-        .iter()
-        .filter_map(|value| value.to_str().ok())
-    {
-        shared.cookies.observe_request(cookie);
+    // Only the webview's own requests teach the notifier its cookies; a request from
+    // the user's ordinary browser or another localhost page must not (finding 8).
+    if from_webview {
+        for cookie in parts
+            .headers
+            .get_all(COOKIE)
+            .iter()
+            .filter_map(|value| value.to_str().ok())
+        {
+            shared.cookies.observe_request(cookie);
+        }
     }
 
     let mut headers = parts.headers.clone();
@@ -97,12 +117,12 @@ pub(crate) async fn forward(shared: &Arc<Shared>, request: Request) -> Response 
 
     let cacheable = parts.method == Method::GET
         && shared.cache.is_some()
-        && crate::routes::is_cacheable(parts.uri.path());
+        && crate::routes::is_cacheable(classified);
     // Offline-only (runtime): stored like a cached route, but the upstream is always
     // asked and nothing is revalidated or served from the store while it answers.
     let offline_only = parts.method == Method::GET
         && shared.cache.is_some()
-        && crate::routes::is_offline_only(parts.uri.path());
+        && crate::routes::is_offline_only(classified);
     let storable = cacheable || offline_only;
     let key = cache_key(&path_and_query);
     let client_conditional =
@@ -146,7 +166,7 @@ pub(crate) async fn forward(shared: &Arc<Shared>, request: Request) -> Response 
     let exceeded = Arc::new(AtomicBool::new(false));
     let mut builder = shared
         .client
-        .request(parts.method.clone(), &url)
+        .request(parts.method.clone(), url)
         .headers(headers);
     if has_body {
         let cap = shared.body_cap;
@@ -224,7 +244,9 @@ pub(crate) async fn forward(shared: &Arc<Shared>, request: Request) -> Response 
     if !set_cookies.is_empty() {
         response_headers.remove(SET_COOKIE);
         for cookie in &set_cookies {
-            shared.cookies.observe_set_cookie(cookie);
+            if from_webview {
+                shared.cookies.observe_set_cookie(cookie);
+            }
             if let Ok(value) = HeaderValue::from_str(&rewrite_set_cookie(cookie)) {
                 response_headers.append(SET_COOKIE, value);
             }

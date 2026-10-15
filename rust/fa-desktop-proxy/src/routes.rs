@@ -169,6 +169,54 @@ pub fn decision_for(path: &str) -> Decision {
         .unwrap_or(Never("not classified"))
 }
 
+/// The path an `/api` request is classified by, or `None` when it must be refused
+/// with `400` and never forwarded (S3 security review, finding 7).
+///
+/// The upstream routes a normalised and percent-decoded path: reqwest's URL parser
+/// removes dot segments (including `%2e` forms) and uvicorn decodes `%2F` before
+/// Starlette matches a route. So a path is refused when it holds a backslash, an
+/// encoded `/`, `\`, `.` or `%` (the last catches double encoding), a decoded
+/// control character, or a segment that ends in `.` (covers `.`, `..` and trailing
+/// dots). What is left decodes without changing its segments, and the decoded path
+/// is the one the cache table is matched against.
+pub fn normalised_api_path(raw: &str) -> Option<String> {
+    let lower = raw.to_ascii_lowercase();
+    if raw.contains('\\')
+        || ["%2f", "%5c", "%2e", "%25"]
+            .iter()
+            .any(|encoded| lower.contains(encoded))
+    {
+        return None;
+    }
+    let decoded = percent_decode(raw)?;
+    if decoded.chars().any(|c| c.is_control() || c == '\\') {
+        return None;
+    }
+    if decoded.split('/').any(|segment| segment.ends_with('.')) {
+        return None;
+    }
+    Some(decoded)
+}
+
+/// Decode `%XX` escapes once; a malformed escape or invalid UTF-8 gives `None`.
+fn percent_decode(raw: &str) -> Option<String> {
+    let bytes = raw.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] != b'%' {
+            out.push(bytes[index]);
+            index += 1;
+            continue;
+        }
+        let high = (*bytes.get(index + 1)? as char).to_digit(16)?;
+        let low = (*bytes.get(index + 2)? as char).to_digit(16)?;
+        out.push((high * 16 + low) as u8);
+        index += 3;
+    }
+    String::from_utf8(out).ok()
+}
+
 /// May a `GET` to `path` be cached?
 pub fn is_cacheable(path: &str) -> bool {
     decision_for(path) == Cache
@@ -199,5 +247,34 @@ mod tests {
         assert!(!is_offline_only("/api/runtime/extra"));
         assert!(!is_offline_only("/api/symbols"));
         assert!(!is_cacheable("/api/companies//filings"));
+    }
+
+    #[test]
+    fn the_review_path_is_refused_rather_than_classified_as_a_document() {
+        assert_eq!(
+            decision_for("/api/documents/%2e%2e/work%2Fowner"),
+            Cache,
+            "the raw path matches the document template, which is why it must be refused"
+        );
+        assert_eq!(
+            normalised_api_path("/api/documents/%2e%2e/work%2Fowner"),
+            None
+        );
+        assert_eq!(normalised_api_path("/api/documents/%252e%252e/x"), None);
+        assert_eq!(normalised_api_path("/api/documents/a/%2E"), None);
+        assert_eq!(normalised_api_path("/api/companies/AAPL./filings"), None);
+        assert_eq!(normalised_api_path("/api/companies/AAPL\\x"), None);
+        assert_eq!(normalised_api_path("/api/companies/AAPL%zz"), None);
+        assert_eq!(normalised_api_path("/api/companies/AAPL%ff"), None);
+    }
+
+    #[test]
+    fn classification_uses_the_decoded_path() {
+        let decoded = normalised_api_path("/api/%61lerts/inbox").unwrap();
+        assert_eq!(decoded, "/api/alerts/inbox");
+        assert!(!is_cacheable(&decoded));
+        let decoded = normalised_api_path("/api/companies/BRK.B/%66ilings").unwrap();
+        assert_eq!(decoded, "/api/companies/BRK.B/filings");
+        assert!(is_cacheable(&decoded));
     }
 }

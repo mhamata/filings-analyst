@@ -10,8 +10,8 @@ use axum::body::Body;
 use axum::extract::{Request, State};
 use axum::response::Response;
 use axum::Router;
-use http::header::{CACHE_CONTROL, CONTENT_LENGTH, CONTENT_TYPE, HOST, ORIGIN};
-use http::{HeaderValue, Method, StatusCode};
+use http::header::{CACHE_CONTROL, CONTENT_LENGTH, CONTENT_TYPE, HOST, ORIGIN, REFERER};
+use http::{HeaderMap, HeaderValue, Method, StatusCode};
 use tokio::net::TcpListener;
 use tokio::sync::oneshot;
 use tokio::task::JoinHandle;
@@ -84,6 +84,9 @@ impl ProxyStats {
 
 pub(crate) struct Shared {
     pub upstream: String,
+    /// The upstream URL's own path without a trailing `/` (usually empty), so the
+    /// forwarder can check that reqwest sends exactly the path it classified.
+    pub upstream_path: String,
     pub files: Arc<dyn StaticFiles>,
     pub cache: Option<Cache>,
     pub offline_after: Duration,
@@ -128,6 +131,9 @@ pub async fn start(config: ProxyConfig) -> std::io::Result<RunningProxy> {
     let stats = Arc::new(ProxyStats::default());
     let shared = Arc::new(Shared {
         upstream: config.upstream.clone(),
+        upstream_path: reqwest::Url::parse(&config.upstream)
+            .map(|url| url.path().trim_end_matches('/').to_owned())
+            .unwrap_or_default(),
         files: config.files.clone(),
         cache: config.cache.clone(),
         offline_after: config.offline_after,
@@ -218,10 +224,81 @@ async fn route(shared: &Arc<Shared>, request: Request) -> Response {
     }
     let path = request.uri().path();
     if path == "/api" || path.starts_with("/api/") {
+        // S3 review finding 8: a page on another site, or on another localhost port
+        // (same-site), may not drive the API through the webview's session.
+        if is_other_site(request.headers()) {
+            shared.stats.rejected.fetch_add(1, Ordering::Relaxed);
+            return json_error(
+                StatusCode::FORBIDDEN,
+                "Requests from other sites are not accepted.",
+            );
+        }
+        // S3 review finding 7: classify the path the upstream will route, or refuse.
+        let Some(classified) = crate::routes::normalised_api_path(path) else {
+            shared.stats.rejected.fetch_add(1, Ordering::Relaxed);
+            return json_error(StatusCode::BAD_REQUEST, REFUSED_PATH_DETAIL);
+        };
+        let from_webview = from_webview(request.headers(), &shared.allowed_origins);
         shared.stats.api_forwarded.fetch_add(1, Ordering::Relaxed);
-        return forward::forward(shared, request).await;
+        return forward::forward(shared, request, &classified, from_webview).await;
     }
     serve_static(shared, &method, path)
+}
+
+pub(crate) const REFUSED_PATH_DETAIL: &str =
+    "This address has encoded separators or dot segments and is not forwarded.";
+
+/// `Sec-Fetch-Site: cross-site` or `same-site`. Another `localhost` port is
+/// same-site, so it is refused too; `same-origin` and `none` (a typed or
+/// bookmarked navigation) pass.
+pub(crate) fn is_other_site(headers: &HeaderMap) -> bool {
+    headers
+        .get("sec-fetch-site")
+        .map(|site| {
+            let site = site.as_bytes();
+            site.eq_ignore_ascii_case(b"cross-site") || site.eq_ignore_ascii_case(b"same-site")
+        })
+        .unwrap_or(false)
+}
+
+/// Did the webview's own page make this request? Only then may the notifier learn
+/// `fa_session` and `fa_owner` from it (S3 review finding 8).
+///
+/// * With Fetch Metadata (WebView2, WKWebView on macOS 13.4+): `Sec-Fetch-Site`
+///   must be `same-origin`.
+/// * Without it (WKWebView on macOS 11 to 13.3, which the app still supports):
+///   the `Origin`, or else the `Referer`, must be this proxy's own origin.
+/// * A present `Origin` must always be ours, whatever `Sec-Fetch-Site` says.
+pub(crate) fn from_webview(headers: &HeaderMap, allowed_origins: &[String]) -> bool {
+    let is_ours = |origin: &str| {
+        allowed_origins
+            .iter()
+            .any(|allowed| allowed.eq_ignore_ascii_case(origin))
+    };
+    let origin = headers
+        .get(ORIGIN)
+        .map(|value| value.to_str().unwrap_or(""));
+    if origin.is_some_and(|origin| !is_ours(origin)) {
+        return false;
+    }
+    if let Some(site) = headers.get("sec-fetch-site") {
+        return site.as_bytes().eq_ignore_ascii_case(b"same-origin");
+    }
+    if origin.is_some() {
+        return true;
+    }
+    let Some(referer) = headers.get(REFERER).and_then(|value| value.to_str().ok()) else {
+        return false;
+    };
+    allowed_origins.iter().any(|allowed| {
+        referer.len() >= allowed.len()
+            && referer.is_char_boundary(allowed.len())
+            && referer[..allowed.len()].eq_ignore_ascii_case(allowed)
+            && matches!(
+                referer.as_bytes().get(allowed.len()),
+                None | Some(b'/' | b'?' | b'#')
+            )
+    })
 }
 
 fn serve_static(shared: &Shared, method: &Method, path: &str) -> Response {
@@ -269,4 +346,54 @@ pub(crate) fn json_error(status: StatusCode, detail: &str) -> Response {
         .headers_mut()
         .insert(CONTENT_TYPE, HeaderValue::from_static("application/json"));
     response
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn origins() -> [String; 2] {
+        [
+            "http://127.0.0.1:4100".to_owned(),
+            "http://localhost:4100".to_owned(),
+        ]
+    }
+
+    fn headers(pairs: &[(&'static str, &str)]) -> HeaderMap {
+        let mut map = HeaderMap::new();
+        for (name, value) in pairs {
+            map.insert(*name, HeaderValue::from_str(value).unwrap());
+        }
+        map
+    }
+
+    #[test]
+    fn webview_provenance_needs_same_origin_metadata_or_our_origin() {
+        let origins = origins();
+        let yes = [
+            headers(&[("sec-fetch-site", "same-origin")]),
+            headers(&[("origin", "http://127.0.0.1:4100")]),
+            headers(&[("referer", "http://localhost:4100/terminal")]),
+            headers(&[("referer", "http://127.0.0.1:4100")]),
+        ];
+        for map in &yes {
+            assert!(from_webview(map, &origins), "{map:?}");
+        }
+        let no = [
+            headers(&[]),
+            headers(&[("sec-fetch-site", "none")]),
+            headers(&[("sec-fetch-site", "same-site")]),
+            headers(&[("sec-fetch-site", "same-origin"), ("origin", "null")]),
+            headers(&[("origin", "http://127.0.0.1:4101")]),
+            headers(&[("referer", "http://127.0.0.1:41000/")]),
+            headers(&[("referer", "http://127.0.0.1:4100.evil.example/")]),
+            headers(&[
+                ("sec-fetch-site", "cross-site"),
+                ("referer", "http://127.0.0.1:4100/"),
+            ]),
+        ];
+        for map in &no {
+            assert!(!from_webview(map, &origins), "{map:?}");
+        }
+    }
 }

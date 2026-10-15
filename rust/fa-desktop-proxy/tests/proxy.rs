@@ -155,8 +155,11 @@ async fn sse_events_arrive_before_the_upstream_finishes() {
 async fn set_cookie_is_rewritten_for_the_local_origin_and_remembered_in_memory() {
     let mock = mock_upstream().await;
     let proxy = proxy_with(&mock.origin(), |_| {}).await;
+    // Learned only because the webview's page made the request (S3 review finding 8;
+    // tests/security.rs covers requests it did not make).
     let response = client()
         .get(format!("{}/api/cookie", proxy.origin()))
+        .header("Sec-Fetch-Site", "same-origin")
         .send()
         .await
         .unwrap();
