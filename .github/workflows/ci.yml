@@ -221,6 +221,11 @@ jobs:
         run: |
           dpkg -s libsqlite3-dev >/dev/null 2>&1 || { sudo apt-get update && sudo apt-get install -y --no-install-recommends libsqlite3-dev; }
           cargo test --locked -p fa-cache
+      # Analyzer parity against the committed Postgres fixture and a small
+      # in-memory index; the full shadow index and the database stay local
+      # (docs/rust/S5.9-REPORT.md).
+      - name: Run the fa-search analyzer and shadow-index tests
+        run: cargo test --locked -p fa-search
       - name: Run the fa-gateway tests
         run: cargo test --locked -p fa-gateway
       - name: Build the fa-gateway release binary the deploy uses
