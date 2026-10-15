@@ -177,3 +177,16 @@ If the terminal cannot be used, the classic workspace at `http://127.0.0.1:8530/
 - `16a3550` test(e2e): cover ALRT, the classic server inbox and /status on the demo API
 
 `web/src/api/types.ts` was not touched. No files owned by the phase 7 or desktop builders were edited.
+
+## 7. 2026-10-15 follow-up: thesis picker and QM account count
+
+Open issues 5 and 6 are **closed** (implemented and verified in vitest and the demo e2e; not deployed).
+
+- **Issue 5, `5f6a3a4`.** The thesis rule form, shared by `ALRT` and the classic pane, now has a "Saved thesis checklist" picker. It lists the owner's checklists from `GET /api/work/records?kind=thesis_version`: one entry per lineage with ticker, saved date (UTC) and version count. Picking one also sets the ticker. "Or enter the lineage id by hand" remains, including when the listing fails.
+  - Defect found and fixed: the form accepted only UUIDs, but the NOTE window saves checklists under `thesis-<TICKER>`, so every real checklist was rejected. The form now accepts UUIDs and `thesis-<TICKER>` (both within the server's `[A-Za-z0-9:_-]{1,160}`). The existing "not-a-uuid is rejected" test still passes unchanged.
+  - Test: `web/tests/alerts-thesis-picker.test.tsx`.
+- **Issue 6, `48ebe35`.** When an owner is linked and the store is enabled, QM's Alerts column adds "Account: N unread" per ticker, beside the browser rules' "N on · M unread". The browser span's title now reads "Browser rules: …".
+  - The count uses the inbox's own query and key (`useServerInbox`, unseen cap 1,000), so an open inbox and QM share one 60 s poll. QM never records shown.
+  - It counts unread events among the loaded ones: every unseen event plus the newest 50.
+  - Test: `web/tests/qm-server-unread.test.tsx` (count, labels, no inbox read when unlinked, one shared poll with an open inbox). The existing QM test file mocks the hook to "no account".
+- **Runs.** `npm run lint` passed, and vitest passed 153 files and 2,843 tests. `e2e/server-alerts.spec.ts` passed 6/6 and `e2e/research-account.spec.ts` 2/2 when each spec ran on its own server. When five specs shared one demo server, the ALRT 390 px test got a 429 on owner creation: the per-address owner-creation limit. That is environmental, not a regression.
