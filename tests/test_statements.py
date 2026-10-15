@@ -5,7 +5,7 @@ no database is touched."""
 from __future__ import annotations
 
 import json
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
@@ -467,3 +467,23 @@ def test_the_q_and_a_revenue_metric_is_unchanged_by_the_statement_fallback():
     from fa.facts import METRICS
     assert list(statements.line_item("revenue").concepts) == METRICS["revenue"]
 
+
+def _filed_quarters(concept, values, cik=936340):
+    """2025 quarters as a 10-Q/10-K filer reports them, with source-shaped accessions."""
+    quarters = ((date(2025, 1, 1), date(2025, 3, 31)), (date(2025, 4, 1), date(2025, 6, 30)),
+                (date(2025, 7, 1), date(2025, 9, 30)), (date(2025, 10, 1), date(2025, 12, 31)))
+    return [{"concept": concept, "unit": "USD", "val": value, "start_date": start, "end_date": end,
+             "frame": None, "form": "10-Q", "filed": end + timedelta(days=30),
+             "accession": f"{cik:010d}-25-{index:06d}", "primary_doc": "q.htm"}
+            for index, ((start, end), value) in enumerate(zip(quarters, values), start=1)]
+
+
+def test_the_gross_margin_of_a_utility_reads_its_regulated_operating_revenue(monkeypatch):
+    from api.services.financial_values import FinancialValueBuilder
+    from tests.test_earnings_meaning_acceptance import _adapt_tables
+    rows = (_filed_quarters(UTILITY_REVENUE, [1000.0, 1100.0, 1200.0, 1300.0])
+            + _filed_quarters("CostOfRevenue", [600.0, 650.0, 700.0, 750.0]))
+    tables = {kind: statements.build_from_rows(rows, kind, Horizon(4, 0), cik=936340, year_end_month=12)
+              for kind in statements.STATEMENTS}
+    builder = FinancialValueBuilder(_adapt_tables(monkeypatch, tables, "DTE", 936340))
+    assert builder.point("gross_margin", "Q4 2025", "quarterly").value == pytest.approx(550.0 / 1300.0)

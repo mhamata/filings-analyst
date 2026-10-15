@@ -317,3 +317,19 @@ def test_legacy_embedded_earnings_inherit_only_missing_native_fields(override,ex
     evidence={row['evidence_id']:row for row in [*company.cells.values(),*company.derived]}
     assert comparison_scope('net_margin',company.derived[0],evidence)==expected
     assert company==saved
+
+
+def revenue_concept(concept):
+    """The generated net margin with its revenue denominator filed under another concept."""
+    point,bundle=observation('net_margin','parent')
+    next(row for row in bundle.citations if row.n=='F2').evidence_span['concept']=concept
+    return point,bundle
+
+
+def test_a_utility_net_margin_over_regulated_operating_revenue_keeps_its_earnings_context():
+    # DTE and XEL revenue is read from this concept when they file no standard one (fa/statements.py).
+    assert assessment('net_margin',*revenue_concept('RegulatedAndUnregulatedOperatingRevenue')).context is not None
+
+
+def test_a_net_margin_over_lease_income_has_no_verified_earnings_context():
+    assert assessment('net_margin',*revenue_concept('OperatingLeaseLeaseIncome')).context is None

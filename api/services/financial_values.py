@@ -330,7 +330,7 @@ class FinancialValueBuilder:
                 or (point.period_start, point.period_end) != (period.start, period.end)
                 or (span.get("start_date"), span.get("period_end")) != (period.start, period.end)
                 or span.get("concept") != cell.concept or bool(source.derived) != cell.derived
-                or cell.concept not in statements.line_item(key).concepts
+                or cell.concept not in statements.line_concepts(statements.line_item(key))
                 or not self._currency_source_graph(point.evidence_id)):
             return missing
         if cell.derived:

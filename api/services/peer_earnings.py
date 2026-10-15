@@ -12,8 +12,7 @@ from urllib.parse import urlsplit
 from api.earnings_schemas import EarningsContext
 from api.grid_schemas import GridEvidenceBundle
 from api.metrics_schemas import MetricPoint
-from fa import earnings
-from fa.facts import METRICS
+from fa import earnings, statements
 from fa.statement_coverage import exact_date
 
 EARNINGS_PEER_KEYS = frozenset(('net_margin', 'cash_conv', 'roe'))
@@ -203,7 +202,7 @@ def _context(key, point, root, mode):
             return None
     else:
         other = root.children[0 if key == 'cash_conv' else 1]
-        allowed = {'NetCashProvidedByUsedInOperatingActivities'} if key == 'cash_conv' else set(METRICS['revenue'])
+        allowed = {'NetCashProvidedByUsedInOperatingActivities'} if key == 'cash_conv' else set(statements.line_concepts(statements.line_item('revenue')))
         if not _flow(other, allowed) or (other.start, other.end) != (root.start, root.end) or root.children[1].value <= 0:
             return None
     expected = earnings.ratio_context(scope, role, cash_conversion=key == 'cash_conv')
