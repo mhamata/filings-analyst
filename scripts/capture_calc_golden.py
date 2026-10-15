@@ -225,8 +225,11 @@ def _adapt_rows(args):
 
 
 def _adapt_q4(args):
-    return {**args, "annual": _row_dates(args["annual"]),
-            "quarters": [_row_dates(row) for row in args["quarters"]]}
+    adapted = {**args, "annual": _row_dates(args["annual"]),
+               "quarters": [_row_dates(row) for row in args["quarters"]]}
+    if "original" in args:   # S4.9 cases only: the year's first as-filed row
+        adapted["original"] = _row_dates(args["original"])
+    return adapted
 
 
 def _adapt_analyze(args):
@@ -1062,6 +1065,31 @@ def periods_cases() -> tuple[str, Cases]:
     _metric_period_cases(cases, _apple_rows(), "apple", facts.METRICS)
     for ticker in sorted(demo_data.COMPANIES):
         _metric_period_cases(cases, demo_financials.raw_rows(ticker), f"demo-{ticker.lower()}", ("revenue", "net_income"))
+    # ---- derive_q4 with the year's first as-filed row (S4.9), appended so
+    # every earlier case keeps its id. The book's quarters are filed before
+    # its year; the original is the year as first filed, before the annual row.
+    for lane, cast in (("float", float), ("decimal", lambda value: Decimal(str(value)))):
+        annual, quarters = _q4_book()
+        annual["val"] = cast(annual["val"])
+        for row in quarters:
+            row["val"] = cast(row["val"])
+        original = {**annual, "val": cast(410.0), "filed": annual["filed"] - timedelta(days=300),
+                    "accession": "0000000000-00-000009"}
+        cases.add("derive_q4", f"{lane}-restated-year-after-quarters", annual=annual, quarters=quarters, original=original)
+        cases.add("derive_q4", f"{lane}-year-equal-to-original", annual=annual, quarters=quarters,
+                  original={**original, "val": annual["val"]})
+        cases.add("derive_q4", f"{lane}-quarters-in-the-restating-filing",
+                  annual=annual, quarters=[{**row, "filed": annual["filed"]} for row in quarters], original=original)
+        cases.add("derive_q4", f"{lane}-one-quarter-filed-before-the-year",
+                  annual=annual, quarters=[quarters[0], *({**row, "filed": annual["filed"]} for row in quarters[1:])],
+                  original=original)
+        cases.add("derive_q4", f"{lane}-original-none", annual=annual, quarters=quarters, original=None)
+        cases.add("derive_q4", f"{lane}-annual-without-filed", annual={**annual, "filed": None}, quarters=quarters,
+                  original=original)
+        cases.add("derive_q4", f"{lane}-quarters-without-filed", annual=annual,
+                  quarters=[{**row, "filed": None} for row in quarters], original=original)
+        cases.add("derive_q4", f"{lane}-restated-but-structurally-invalid", annual=annual, quarters=quarters[:2],
+                  original=original)
     return ("trailing windows and Q4 derivation: tests/test_ttm_periods.py quarters() at the 79/80/99/100/101 and "
             "349/350/380/381 day boundaries, 52/53-week mixes, gaps, overlaps and invalid cells; "
             "tests/test_facts_logic.py priority rules; synthetic Q4 books in the float and Decimal lanes (incl. YTD-"

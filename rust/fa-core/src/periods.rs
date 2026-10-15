@@ -405,18 +405,51 @@ fn next_day(value: &PyValue) -> PyResult<PyValue> {
     }
 }
 
-/// `facts.derive_q4(annual, quarters)` with the golden interpreter's `sum()`.
-pub fn derive_q4(annual: &PyDict, quarters: &[PyDict]) -> PyResult<Option<PyDict>> {
-    derive_q4_with(annual, quarters, SumSemantics::GOLDEN)
+/// `facts.derive_q4(annual, quarters, original)` with the golden interpreter's `sum()`.
+pub fn derive_q4(annual: &PyDict, quarters: &[PyDict], original: Option<&PyDict>) -> PyResult<Option<PyDict>> {
+    derive_q4_with(annual, quarters, original, SumSemantics::GOLDEN)
 }
 
-/// `facts.derive_q4(annual, quarters)`: FY minus the three quarters inside it,
-/// only with full structural proof (exactly three quarters starting at the
-/// annual start, each 80..=100 days, contiguous, leaving an 80..=100-day
-/// remainder, compatible earnings, and every source snapshot valid).
+/// `facts.restated_after_quarters(annual, inside, original)`: the year is a
+/// restatement its quarters do not share when the annual row was filed after
+/// at least one quarter row and its value differs from `original`, the
+/// issuer's first as-filed row for the year. No `original`, or an annual row
+/// without a filing date, makes no such finding. Python's `any()` order and
+/// short-circuit are kept, so a comparison error surfaces at the same quarter.
+pub fn restated_after_quarters(annual: &PyDict, inside: &[&PyDict], original: Option<&PyDict>) -> PyResult<bool> {
+    let Some(original) = original else { return Ok(false) };
+    let filed = get(annual, "filed");
+    if filed.is_none() {
+        return Ok(false);
+    }
+    let mut filed_after_a_quarter = false;
+    for quarter in inside {
+        let quarter_filed = get(quarter, "filed");
+        if !quarter_filed.is_none() && py_compare(quarter_filed, filed, CompareOp::Lt)? {
+            filed_after_a_quarter = true;
+            break;
+        }
+    }
+    if !filed_after_a_quarter {
+        return Ok(false);
+    }
+    Ok(!py_eq(index(annual, "val")?, index(original, "val")?))
+}
+
+/// `facts.derive_q4(annual, quarters, original)`: FY minus the three quarters
+/// inside it, only with full structural proof (exactly three quarters
+/// starting at the annual start, each 80..=100 days, contiguous, leaving an
+/// 80..=100-day remainder, compatible earnings, and every source snapshot
+/// valid), and only when the year is not a restatement filed after its
+/// quarters (`restated_after_quarters`).
 /// `semantics` selects CPython 3.12 or 3.14 `sum()` for int values met after
 /// a float (the only lane where the versions differ).
-pub fn derive_q4_with(annual: &PyDict, quarters: &[PyDict], semantics: SumSemantics) -> PyResult<Option<PyDict>> {
+pub fn derive_q4_with(
+    annual: &PyDict,
+    quarters: &[PyDict],
+    original: Option<&PyDict>,
+    semantics: SumSemantics,
+) -> PyResult<Option<PyDict>> {
     if get(annual, "start_date").is_none() {
         return Ok(None);
     }
@@ -455,6 +488,9 @@ pub fn derive_q4_with(annual: &PyDict, quarters: &[PyDict], semantics: SumSemant
         expected_start = next_day(end)?;
     }
     if !(low..=high).contains(&days_between(index(annual, "end_date")?, &expected_start)?) {
+        return Ok(None);
+    }
+    if restated_after_quarters(annual, &inside, original)? {
         return Ok(None);
     }
     let annual_value = index(annual, "val")?;
@@ -602,7 +638,7 @@ mod tests {
             row("2025-03-29", 95.0, Some("2024-12-29"), None, None, "Revenues"),
             row("2025-06-28", 90.0, Some("2025-03-30"), None, None, "Revenues"),
         ];
-        let q4 = derive_q4(&apple_like_annual(), &quarters).unwrap().unwrap();
+        let q4 = derive_q4(&apple_like_annual(), &quarters, None).unwrap().unwrap();
         assert_eq!(get(&q4, "val"), &PyValue::Float(95.0));
         assert_eq!(get(&q4, "end_date"), &date("2025-09-27"));
         assert_eq!(get(&q4, "start_date"), &date("2025-06-29"));
@@ -616,7 +652,7 @@ mod tests {
             row("2024-12-28", 120.0, Some("2024-09-29"), None, None, "Revenues"),
             row("2025-03-29", 95.0, Some("2024-12-29"), None, None, "Revenues"),
         ];
-        assert_eq!(derive_q4(&apple_like_annual(), &only_two).unwrap(), None);
+        assert_eq!(derive_q4(&apple_like_annual(), &only_two, None).unwrap(), None);
     }
 
     // tests/test_facts_logic.py::test_quarters_from_another_fiscal_year_do_not_leak_into_q4
@@ -628,8 +664,58 @@ mod tests {
             row("2025-03-29", 95.0, Some("2024-12-29"), None, None, "Revenues"),
             row("2025-06-28", 90.0, Some("2025-03-30"), None, None, "Revenues"),
         ];
-        let q4 = derive_q4(&apple_like_annual(), &quarters).unwrap().unwrap();
+        let q4 = derive_q4(&apple_like_annual(), &quarters, None).unwrap().unwrap();
         assert_eq!(get(&q4, "val"), &PyValue::Float(95.0));
+    }
+
+    /// GPN's shape (S4.9): the year was restated in a 10-K filed after its
+    /// quarters, which keep the earlier presentation.
+    fn restated_year() -> (PyDict, PyDict, [PyDict; 3]) {
+        let annual = row("2024-12-31", 7_736.0, Some("2024-01-01"), None, Some("2026-02-20"), "Revenues");
+        let original = row("2024-12-31", 10_106.0, Some("2024-01-01"), None, Some("2025-02-13"), "Revenues");
+        let quarters = [
+            row("2024-03-31", 2_420.0, Some("2024-01-01"), None, Some("2025-04-30"), "Revenues"),
+            row("2024-06-30", 2_570.0, Some("2024-04-01"), None, Some("2025-07-30"), "Revenues"),
+            row("2024-09-30", 1_998.0, Some("2024-07-01"), None, Some("2025-10-30"), "Revenues"),
+        ];
+        (annual, original, quarters)
+    }
+
+    // tests/test_restated_fourth_quarter.py::test_a_year_restated_after_its_quarters_withholds_the_derived_fourth_quarter
+    #[test]
+    fn a_year_restated_after_its_quarters_withholds_the_derived_fourth_quarter() {
+        let (annual, original, quarters) = restated_year();
+        assert_eq!(derive_q4(&annual, &quarters, Some(&original)).unwrap(), None);
+        let inside: Vec<&PyDict> = quarters.iter().collect();
+        assert!(restated_after_quarters(&annual, &inside, Some(&original)).unwrap());
+    }
+
+    // tests/test_restated_fourth_quarter.py::test_a_year_equal_to_its_original_amount_still_derives_the_fourth_quarter
+    #[test]
+    fn a_year_equal_to_its_original_amount_still_derives_the_fourth_quarter() {
+        let (annual, _original, quarters) = restated_year();
+        let same = row("2024-12-31", 7_736.0, Some("2024-01-01"), None, Some("2025-02-13"), "Revenues");
+        let q4 = derive_q4(&annual, &quarters, Some(&same)).unwrap().unwrap();
+        assert_eq!(get(&q4, "val"), &PyValue::Float(748.0));
+    }
+
+    // tests/test_restated_fourth_quarter.py::test_quarters_restated_in_the_same_filing_as_the_year_still_derive_the_fourth_quarter
+    #[test]
+    fn quarters_restated_in_the_same_filing_as_the_year_still_derive_the_fourth_quarter() {
+        let (annual, original, mut quarters) = restated_year();
+        for quarter in quarters.iter_mut() {
+            quarter.insert("filed".into(), date("2026-02-20"));
+        }
+        let q4 = derive_q4(&annual, &quarters, Some(&original)).unwrap().unwrap();
+        assert_eq!(get(&q4, "val"), &PyValue::Float(748.0));
+    }
+
+    // tests/test_restated_fourth_quarter.py::test_without_an_original_row_the_fourth_quarter_is_derived_as_before
+    #[test]
+    fn without_an_original_row_the_fourth_quarter_is_derived_as_before() {
+        let (annual, _original, quarters) = restated_year();
+        let q4 = derive_q4(&annual, &quarters, None).unwrap().unwrap();
+        assert_eq!(get(&q4, "val"), &PyValue::Float(748.0));
     }
 
     fn decimal(text: &str) -> PyValue {
@@ -675,11 +761,11 @@ mod tests {
             quarter("2025-04-01", "2025-06-30", "25"),
             quarter("2025-07-01", "2025-09-30", "42"),
         ];
-        let q4 = derive_q4(&rows[3], &quarters).unwrap().unwrap();
+        let q4 = derive_q4(&rows[3], &quarters, None).unwrap().unwrap();
         assert_eq!(get(&q4, "val"), &decimal("63"));
         let mut short = rows[3].clone();
         short.insert("end_date".into(), date("2025-11-01"));
-        assert_eq!(derive_q4(&short, &quarters).unwrap(), None);
+        assert_eq!(derive_q4(&short, &quarters, None).unwrap(), None);
     }
 
     // tests/test_source_provenance.py::test_deep_source_graphs_are_bounded_before_serialization

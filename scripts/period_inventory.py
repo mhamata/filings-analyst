@@ -228,6 +228,32 @@ def non_periodic_cells(tables: dict) -> list[dict]:
             for entry in evidence_cells(tables).values() if not facts.is_periodic_form(entry["cell"].get("form"))]
 
 
+def withheld_fourth_quarters(tables: dict) -> list[dict]:
+    """Fourth quarters the statement builder withholds because the year was
+    restated after its quarters were filed (``fa.facts.restated_after_quarters``),
+    with the year's, the original's and the quarters' filings."""
+    out = []
+    for name in ("income", "balance", "cash_flow"):
+        table = tables.get(name) or {}
+        labels = {period["key"]: period["label"] for period in table.get("periods", [])}
+        for entry in (table.get("flags") or {}).get("withheld_quarters", []):
+            annual, original = entry["annual"], entry["original"]
+            out.append({"statement": name, "line": entry["line"], "period": entry["period"],
+                        "label": labels.get(entry["period"], entry["period"]),
+                        "year_value": annual["value"], "year_source": f"{annual['accession']} ({annual['form']}, {annual['filed']})",
+                        "original_value": original["value"],
+                        "original_source": f"{original['accession']} ({original['form']}, {original['filed']})",
+                        "quarter_sources": [f"{q['accession']} ({q['form']}, {q['filed']})" for q in entry["quarters"]]})
+    return out
+
+
+def _restatement_size(item: dict) -> str:
+    """|restated year - original| / |original|, bucketed for the summary."""
+    ratio = abs(item["year_value"] - item["original_value"]) / max(abs(item["original_value"]), 1.0)
+    return ("under 0.1%" if ratio < 0.001 else "0.1% to 1%" if ratio < 0.01
+            else "1% to 10%" if ratio < 0.1 else "10% or more")
+
+
 def _constituents(fact: dict, cells: dict, derived: dict) -> tuple[list[dict], list[str]]:
     """Four quarter cells behind a TTM fact (a sum of four filed cells), or for
     a combination of TTM facts (free cash flow, capital returned) the cells of
@@ -390,9 +416,10 @@ def build_company(conn, company: dict, sec_reports: dict, fact_accessions: froze
         recorded, tables, analysis = cm.load_company_analysis(conn, ticker)
     except Exception as error:  # reported per company, never hidden
         record["error"] = f"{type(error).__name__}: {error}"
-        record.update(periods=[], ttm=[], ttm_withheld=[], non_periodic_cells=[])
+        record.update(periods=[], ttm=[], ttm_withheld=[], non_periodic_cells=[], withheld_fourth_quarters=[])
         return record
     record["non_periodic_cells"] = non_periodic_cells(tables)
+    record["withheld_fourth_quarters"] = withheld_fourth_quarters(tables)
     rows = fiscal_identity.load_identity_rows(conn, cik)
     explanation = fiscal_identity.explain_identities(rows)
     filings = {row["accession"]: row for row in cm.corpus_filings(conn, cik)}
@@ -436,12 +463,19 @@ def summarize(companies: list[dict]) -> dict:
     errors = []
     non_periodic = Counter()
     non_periodic_companies = set()
+    restated_q4 = Counter()
+    restated_q4_lines = Counter()
+    restated_q4_companies = Counter()
     for company in companies:
         if company.get("error"):
             errors.append({"ticker": company["ticker"], "error": company["error"]})
         for cell in company.get("non_periodic_cells", []):
             non_periodic[str(cell["form"])] += 1
             non_periodic_companies.add(company["ticker"])
+        for item in company.get("withheld_fourth_quarters", []):
+            restated_q4[_restatement_size(item)] += 1
+            restated_q4_lines[item["line"]] += 1
+            restated_q4_companies[company["ticker"]] += 1
         for period in company["periods"]:
             status = period["identity"]
             statuses[(period["kind"], status["status"])] += 1
@@ -498,6 +532,9 @@ def summarize(companies: list[dict]) -> dict:
         "chain_broken_companies": sorted(chain_broken),
         "non_periodic_cells": {"cells": sum(non_periodic.values()), "by_form": dict(sorted(non_periodic.items())),
                                "companies": sorted(non_periodic_companies)},
+        "withheld_fourth_quarters": {"cells": sum(restated_q4.values()), "by_restatement_size": dict(sorted(restated_q4.items())),
+                                     "by_line": dict(restated_q4_lines.most_common()),
+                                     "companies": dict(sorted(restated_q4_companies.items()))},
     }
 
 
@@ -550,7 +587,13 @@ def render_markdown(payload: dict, json_name: str) -> str:
         f"- Statement cells whose source filing is not a periodic report (a proxy statement, an 8-K or another "
         f"form): {summary['non_periodic_cells']['cells']:,} in {len(summary['non_periodic_cells']['companies'])} "
         "companies" + (" (" + ", ".join(f"{form} {n:,}" for form, n in summary["non_periodic_cells"]["by_form"].items())
-                       + ")" if summary["non_periodic_cells"]["cells"] else "") + ".",
+                       + ")" if summary["non_periodic_cells"]["cells"] else "") + ". Only the issuer's own 8-K "
+        "restatements of periods its periodic reports cover are read; a proxy form here would be a defect.",
+        f"- Fourth-quarter cells withheld because the year was restated after its quarters were filed: "
+        f"{summary['withheld_fourth_quarters']['cells']:,} in {len(summary['withheld_fourth_quarters']['companies'])} "
+        "companies" + (" (restatement size: " + ", ".join(
+            f"{size} {n:,}" for size, n in summary["withheld_fourth_quarters"]["by_restatement_size"].items()) + ")"
+            if summary["withheld_fourth_quarters"]["cells"] else "") + ".",
         "",
         "## Statement periods by identity status",
         "",
@@ -663,6 +706,21 @@ def render_markdown(payload: dict, json_name: str) -> str:
                   *[f"| {u['ticker']} | {u['key']} | {u['label']} | {_fmt(u['ttm_value'])} | {_fmt(u['fy_value'])} | "
                     f"{_fmt(u['difference'])} | {', '.join(u['quarter_concepts'])} / {u['fy_concept']} | "
                     f"{u['fy_source']} |" for u in summary["fiscal_year_ttm_unreconciled"]]]
+    else:
+        lines.append("None.")
+    lines += ["", "## Fourth quarters withheld because the year was restated after its quarters", "",
+              "`facts.derive_q4` withholds a fourth quarter when the year's row was filed after at least one of "
+              "its quarters and differs from the amount first filed for the year (the earliest periodic filing). "
+              "The column stays, the cell explains why, and every TTM and calculation that needs the quarter is "
+              "not formed.", ""]
+    listed = [(company["ticker"], item) for company in payload["companies"]
+              for item in company.get("withheld_fourth_quarters", [])]
+    if listed:
+        lines += ["| Company | Line | Period | Year (restated) | Year as first filed | Year source | Original source |",
+                  "|---|---|---|---:|---:|---|---|",
+                  *[f"| {ticker} | {item['line']} | {item['label']} | {_fmt(item['year_value'])} | "
+                    f"{_fmt(item['original_value'])} | {item['year_source']} | {item['original_source']} |"
+                    for ticker, item in listed]]
     else:
         lines.append("None.")
     lines += ["", "## TTM windows not formed inside the axis, by company", "",

@@ -56,7 +56,8 @@ import psycopg
 
 from fa import fiscal, fiscal_identity, earnings
 from fa.facts import (METRICS, PERIOD_BUCKET_DAYS, candidate_form_sql, derive_q4, keep_issuer_rows,
-                      period_bucket, pick_canonical)
+                      original_annual, period_bucket, pick_canonical, q4_restatement_conflict,
+                      restated_q4_note)
 
 STATEMENTS = ("income", "balance", "cash_flow")
 STATEMENT_LABELS = {
@@ -607,32 +608,53 @@ def derive_ytd_quarters(quarters: list[dict], halves: list[dict],
 
 def canonical_series(item: LineItem, rows: list[dict]) -> dict[str, list[dict]]:
     """Canonical rows per bucket, newest first, with the quarters a filer
-    never reports as quarters derived from year-to-date and annual rows."""
+    never reports as quarters derived from year-to-date and annual rows.
+
+    ``withheld`` lists the fourth quarters derive_q4 withholds because the
+    year was restated after its quarters were filed (each with its end, start,
+    the annual and original rows and the three quarters). They are not
+    recovered from another derivation; the statement keeps their column and
+    explains the empty cell."""
     if item.key == 'net_income' and len(item.concepts) > 1:
         # Derive each reported attribution independently before preserving the
         # established alias preference for directly filed or valid derived levels.
         from dataclasses import replace
         variants = [canonical_series(replace(item, concepts=(name,)), rows) for name in item.concepts]
-        return {period: pick_canonical([row for series in variants for row in series[period]], list(item.concepts))
-                for period in ('quarter', 'annual')}
+        merged = {period: pick_canonical([row for series in variants for row in series[period]], list(item.concepts))
+                  for period in ('quarter', 'annual')}
+        ends = {row["end_date"] for row in merged["quarter"]}
+        withheld: dict = {}
+        for series in variants:
+            for entry in series["withheld"]:
+                if entry["end_date"] not in ends:
+                    withheld.setdefault(entry["end_date"], entry)
+        return {**merged, "withheld": list(withheld.values())}
     buckets = _rows_for(item, rows)
     concepts = list(item.concepts)
     if item.kind == "instant":
-        return {"quarter": pick_canonical(buckets["instant"], concepts), "annual": []}
+        return {"quarter": pick_canonical(buckets["instant"], concepts), "annual": [], "withheld": []}
     # EPS and weighted-average shares are not additive across periods. The
     # former blanket subtraction produced negative Q4 share counts and EPS
     # with the wrong denominator. Keep only directly filed values for them.
     if item.unit != "USD":
         return {"quarter": pick_canonical(buckets["quarter"], concepts),
-                "annual": pick_canonical(buckets["annual"], concepts)}
+                "annual": pick_canonical(buckets["annual"], concepts), "withheld": []}
     quarters = derive_ytd_quarters(
         pick_canonical(buckets["quarter"], concepts),
         pick_canonical(buckets["half"], concepts),
         pick_canonical(buckets["nine"], concepts))
     annuals = pick_canonical(buckets["annual"], concepts)
     known_ends = {row["end_date"] for row in quarters}
+    restated: list[dict] = []
     for annual in annuals:
-        q4 = derive_q4(annual, quarters)
+        original = original_annual(annual, buckets["annual"])
+        q4 = derive_q4(annual, quarters, original)
+        if q4 is None and annual["end_date"] not in known_ends:
+            conflict = q4_restatement_conflict(annual, quarters, original)
+            if conflict is not None:
+                restated.append({"end_date": annual["end_date"], "start_date": conflict[1],
+                                 "annual": annual, "original": original, "quarters": conflict[0]})
+                continue
         if q4 is None and item.key == 'net_income':
             nine = next((row for row in pick_canonical(buckets['nine'], concepts)
                          if row['start_date'] == annual['start_date'] and row['end_date'] < annual['end_date']), None)
@@ -643,7 +665,7 @@ def canonical_series(item: LineItem, rows: list[dict]) -> dict[str, list[dict]]:
             quarters.append(q4)
             known_ends.add(q4["end_date"])
     quarters.sort(key=lambda row: row["end_date"], reverse=True)
-    return {"quarter": quarters, "annual": annuals}
+    return {"quarter": quarters, "annual": annuals, "withheld": restated}
 
 
 def infer_year_end_month(annual_rows: list[dict], fallback: int = 12) -> int:
@@ -657,7 +679,11 @@ def spine_periods(series: dict[str, list[dict]], kind: str, horizon: Horizon,
     """The statement's columns: last N quarter ends, then last M year ends,
     each oldest to newest. For instant lines the year ends are the quarter
     ends that close a fiscal year."""
-    quarter_rows = series["quarter"][:horizon.quarters]
+    # A fourth quarter withheld for a restated year keeps its column, so the
+    # statement shows the period and explains the empty cell rather than
+    # shifting every line's columns by a quarter.
+    quarter_rows = sorted([*series["quarter"], *series.get("withheld", [])],
+                          key=lambda row: row["end_date"], reverse=True)[:horizon.quarters]
     if kind == "instant" and fiscal_identities is not None:
         # An instant has no annual duration. Only a proven annual filing end
         # promotes it to the annual spine; today's calendar cannot name history.
@@ -728,12 +754,19 @@ def fill_line(item: LineItem, series: dict[str, list[dict]], periods: list[dict]
         else:
             row = by_bucket[period["kind"]].get(period["end"])
         cells[period["key"]] = _cell(row, item.unit) if row else None
+    reasons = ({period['key']: 'No directly filed or same-attribution earnings derivation is available for this period.'
+                for period in periods if cells[period['key']] is None} if item.key == 'net_income' else {})
+    withheld = {entry["end_date"].isoformat(): entry for entry in series.get("withheld", [])}
+    for period in periods:
+        entry = withheld.get(period["end"]) if period["kind"] == "quarter" else None
+        if entry is not None and cells[period["key"]] is None:
+            reasons[period["key"]] = restated_q4_note(item.label, period["label"], entry["annual"],
+                                                      entry["original"], entry["quarters"], item.unit)
     return {"key": item.key, "label": item.label, "unit": item.unit,
             "kind": item.kind, "flow": item.flow,
             "tagged": any(cell is not None for cell in cells.values()),
             "cells": cells,
-            **({'missing_reasons': {period['key']: 'No directly filed or same-attribution earnings derivation is available for this period.'
-                                   for period in periods if cells[period['key']] is None}} if item.key == 'net_income' else {})}
+            **({'missing_reasons': reasons} if reasons or item.key == 'net_income' else {})}
 
 
 def restatements(item: LineItem, rows: list[dict], periods: list[dict],
@@ -792,8 +825,11 @@ def filed_after(item: LineItem, rows: list[dict], last_end: str | None) -> bool:
 
 
 def quality_flags(statement: str, lines: list[dict], periods: list[dict],
-                  items: list[LineItem], rows: list[dict]) -> dict:
+                  items: list[LineItem], rows: list[dict], withheld: list[dict] = ()) -> dict:
+    """``withheld`` (withheld_quarter_flags) are filed quarters whose derived
+    fourth quarter is withheld; they are not reported as missing."""
     quarter_keys = [period["key"] for period in periods if period["kind"] == "quarter"]
+    withheld_keys = {(entry["line"], entry["period"]) for entry in withheld}
     flags: dict[str, list] = {"not_tagged": [], "missing_quarters": [],
                               "restatements": [], "unit_changes": [], "derived_quarters": []}
     by_key = {item.key: item for item in items}
@@ -806,7 +842,8 @@ def quality_flags(statement: str, lines: list[dict], periods: list[dict],
             if filed_after(item, rows, last_end):
                 unshown.append(line["key"])
             continue
-        missing = [key for key in quarter_keys if line["cells"].get(key) is None]
+        missing = [key for key in quarter_keys if line["cells"].get(key) is None
+                   and (line["key"], key) not in withheld_keys]
         if missing and len(missing) < len(quarter_keys):
             flags["missing_quarters"].append({"line": line["key"], "periods": missing})
         for key, cell in line["cells"].items():
@@ -841,9 +878,16 @@ def build_from_rows(rows: list[dict], statement: str, horizon: Horizon = Horizon
     periods = spine_periods(spine_series, spine.kind, horizon, year_end_month,
                            fiscal_identities)
     lines = []
+    withheld: list[dict] = []
     for item in items:
         series = spine_series if item is spine else canonical_series(item, rows)
         lines.append(fill_line(item, series, periods))
+        withheld.extend(withheld_quarter_flags(item, series, periods, lines[-1]))
+    flags = quality_flags(statement, lines, periods, items, rows, withheld)
+    # Present only when a column's fourth quarter is withheld, so statements
+    # without one keep the shape recorded in the calculation goldens.
+    if withheld:
+        flags["withheld_quarters"] = withheld
     return {
         "statement": statement,
         "label": STATEMENT_LABELS[statement],
@@ -852,8 +896,28 @@ def build_from_rows(rows: list[dict], statement: str, horizon: Horizon = Horizon
         "fiscal_identities": fiscal_identities,
         "periods": periods,
         "lines": lines,
-        "flags": quality_flags(statement, lines, periods, items, rows),
+        "flags": flags,
     }
+
+
+def withheld_quarter_flags(item: LineItem, series: dict[str, list[dict]], periods: list[dict],
+                           line: dict) -> list[dict]:
+    """The line's columns whose fourth quarter is withheld because the year
+    was restated after its quarters, with the year's, the original's and the
+    quarters' filings."""
+    def source(row: dict) -> dict:
+        filed = row.get("filed")
+        return {"value": float(row["val"]), "accession": row.get("accession"), "form": row.get("form"),
+                "filed": filed.isoformat() if hasattr(filed, "isoformat") else (filed or "")}
+    entries = {entry["end_date"].isoformat(): entry for entry in series.get("withheld", [])}
+    return [{"line": item.key, "period": period["key"],
+             "annual": source(entries[period["end"]]["annual"]),
+             "original": source(entries[period["end"]]["original"]),
+             "quarters": [source(quarter) for quarter in entries[period["end"]]["quarters"]],
+             "note": line["missing_reasons"][period["key"]]}
+            for period in periods
+            if period["kind"] == "quarter" and period["end"] in entries
+            and line["cells"].get(period["key"]) is None]
 
 
 def number_cells(tables: dict[str, dict], start: int = 1) -> list[dict]:

@@ -464,9 +464,10 @@ def validate_filed_source_identity(snapshot: dict) -> None:
         raise ValueError("A source filing predates its reporting period.")
 
 
-@dispatch("facts.derive_q4")
-def derive_q4(annual: dict, quarters: list[dict]) -> dict | None:
-    """FY total minus the three quarters inside it. None unless exactly three fit."""
+def _q4_window(annual: dict, quarters: list[dict]) -> tuple[list[dict], Any] | None:
+    """The three quarters inside the year, oldest first, and the fourth
+    quarter's start; None unless they tile the year's first three quarters
+    and leave a quarter-length remainder with compatible earnings."""
     if annual.get("start_date") is None:
         return None
     inside = [q for q in quarters
@@ -486,6 +487,90 @@ def derive_q4(annual: dict, quarters: list[dict]) -> dict | None:
             return None
         expected_start = quarter["end_date"] + timedelta(days=1)
     if not low <= (annual["end_date"] - expected_start).days <= high:
+        return None
+    return inside, expected_start
+
+
+def restated_after_quarters(annual: dict, inside: list[dict], original: dict | None) -> bool:
+    """Whether the year is a restatement its quarters do not share.
+
+    True when the annual row was filed after at least one of the quarter rows
+    and its amount differs from ``original``, the issuer's first as-filed
+    amount for that year (original_annual). Quarters restated in the same or
+    a later filing than the year, and a year equal to its original amount,
+    are compatible. Under the 2026-09-08 earnings attribution decision a
+    derivation needs compatible inputs, so such a fourth quarter is withheld,
+    not recovered."""
+    if original is None:
+        return False
+    filed = annual.get("filed")
+    if filed is None:
+        return False
+    if not any(quarter.get("filed") is not None and quarter["filed"] < filed for quarter in inside):
+        return False
+    return annual["val"] != original["val"]
+
+
+def original_annual(annual: dict, rows: Iterable[dict]) -> dict | None:
+    """The issuer's original as-filed row for the annual row's period: among
+    ``rows``, the earliest-filed periodic-report row of the same concept and
+    dates (accession breaks a tie). None when no periodic row reports it."""
+    same = [row for row in rows
+            if row.get("concept") == annual.get("concept")
+            and row.get("start_date") == annual.get("start_date")
+            and row["end_date"] == annual["end_date"]
+            and is_periodic_form(row.get("form"))]
+    if not same:
+        return None
+    return min(same, key=lambda row: (row.get("filed") or date.max, row.get("accession") or ""))
+
+
+def q4_restatement_conflict(annual: dict, quarters: list[dict],
+                            original: dict | None) -> tuple[list[dict], Any] | None:
+    """The quarters and Q4 start of a fourth quarter that derive_q4 withholds
+    because the year was restated after its quarters; None otherwise. The
+    statement builder uses it to explain the empty cell."""
+    window = _q4_window(annual, quarters)
+    if window is None or not restated_after_quarters(annual, window[0], original):
+        return None
+    return window
+
+
+def _filing_text(row: dict) -> str:
+    """A row's filing as a note names it: accession, form and filing date."""
+    filed = row.get("filed")
+    filed = filed.isoformat() if hasattr(filed, "isoformat") else (filed or "an unstated date")
+    return f"{row.get('accession') or 'an unrecorded source'} ({row.get('form') or 'unknown form'}, filed {filed})"
+
+
+def restated_q4_note(line_label: str, period_label: str, annual: dict, original: dict,
+                     inside: list[dict], unit: str = "USD") -> str:
+    """Why a fourth quarter is withheld: the line, the quarter, the restated
+    year and its original amount with their filings, and the quarters'
+    filings."""
+    def amount(row: dict) -> str:
+        return f"{float(row['val']):,.0f} {unit}"
+    quarters = [_filing_text(quarter) for quarter in inside]
+    quarters = list(dict.fromkeys(quarters))
+    joined = quarters[0] if len(quarters) == 1 else ", ".join(quarters[:-1]) + " and " + quarters[-1]
+    return (f"{line_label} for {period_label} is withheld. It would be the year minus its first three quarters, "
+            f"but the year, {amount(annual)} in {_filing_text(annual)}, restates the amount first filed for it, "
+            f"{amount(original)} in {_filing_text(original)}, and was filed after quarters that come from {joined}. "
+            f"Quarters filed before the restated year are not shown to share its restatement, so the difference "
+            f"is not shown as a fourth quarter, and no calculation uses it.")
+
+
+@dispatch("facts.derive_q4")
+def derive_q4(annual: dict, quarters: list[dict], original: dict | None = None) -> dict | None:
+    """FY total minus the three quarters inside it. None unless exactly three
+    fit, and None when the year was restated after its quarters were filed
+    (restated_after_quarters; ``original`` is the year's first as-filed row,
+    and without it that test is not made)."""
+    window = _q4_window(annual, quarters)
+    if window is None:
+        return None
+    inside, expected_start = window
+    if restated_after_quarters(annual, inside, original):
         return None
     value = annual["val"] - sum(q["val"] for q in inside)
     q4_start = expected_start
@@ -541,8 +626,13 @@ def _fetch(conn: psycopg.Connection, cik: int, concepts: list[str], unit: str,
 
 def get_metric(conn: psycopg.Connection, cik: int, metric: str,
                period: str = "quarter", n: int = 1,
-               end_before: date | None = None, *, earnings_scope: str | None = None) -> list[dict]:
-    """Up to n most recent canonical values for one metric, newest first."""
+               end_before: date | None = None, *, earnings_scope: str | None = None,
+               notes: list[str] | None = None) -> list[dict]:
+    """Up to n most recent canonical values for one metric, newest first.
+
+    A fourth quarter withheld because its year was restated after its
+    quarters (derive_q4) is not returned; when ``notes`` is a list, a note
+    for each such quarter inside the returned span is appended to it."""
     concepts = METRICS[metric]
     if earnings_scope is not None:
         if metric != 'net_income' or earnings_scope not in earnings.KNOWN:
@@ -558,15 +648,28 @@ def get_metric(conn: psycopg.Connection, cik: int, metric: str,
     # Quarter subtraction applies to additive dollar totals. Annual EPS and
     # weighted-average shares cannot be subtracted into a valid Q4 figure;
     # preserve their directly reported quarters and leave gaps unavailable.
+    withheld: list[tuple[date, str]] = []
     if effective_period == "quarter" and metric not in INSTANT_METRICS and unit == "USD":
-        annuals = pick_canonical(
-            _fetch(conn, cik, concepts, unit, "annual", end_before, memo=memo), concepts)
+        annual_rows = _fetch(conn, cik, concepts, unit, "annual", end_before, memo=memo)
+        annuals = pick_canonical(annual_rows, concepts)
         known_ends = {r["end_date"] for r in rows}
         for annual in annuals:
-            q4 = derive_q4(annual, rows)
+            original = original_annual(annual, annual_rows)
+            q4 = derive_q4(annual, rows, original)
+            if q4 is None and annual["end_date"] not in known_ends:
+                conflict = q4_restatement_conflict(annual, rows, original)
+                if conflict is not None:
+                    withheld.append((annual["end_date"], restated_q4_note(
+                        metric.replace("_", " ").capitalize(),
+                        f"the quarter ended {annual['end_date'].isoformat()}",
+                        annual, original, conflict[0], unit)))
             if q4 and q4["end_date"] not in known_ends:
                 rows.append(q4)
         rows.sort(key=lambda r: r["end_date"], reverse=True)
+    if notes is not None and withheld:
+        shown = rows[:n]
+        oldest = shown[-1]["end_date"] if len(shown) == n else date.min
+        notes.extend(note for end, note in sorted(withheld, reverse=True) if end >= oldest)
 
     for row in rows:
         row.setdefault("derived", False)
@@ -665,10 +768,12 @@ def financial_metric_tool(conn: psycopg.Connection, ticker: str, metric: str,
     cik, name, _primary_ticker = row
     if metric not in METRICS:
         return {"error": f"unknown metric {metric}", "known": sorted(METRICS)}
-    facts = get_metric(conn, cik, metric, period=period, n=n)
+    notes: list[str] = []
+    facts = get_metric(conn, cik, metric, period=period, n=n, notes=notes)
     if not facts:
         return {"company": name, "results": [],
-                "note": "No tagged fact for this metric and period yet."}
+                "note": "No tagged fact for this metric and period yet.",
+                **({"withheld": notes} if notes else {})}
     def clean(value: float) -> float | int:
         value = float(value)
         return int(value) if value.is_integer() else value
@@ -687,4 +792,4 @@ def financial_metric_tool(conn: psycopg.Connection, ticker: str, metric: str,
                     "period_end": str(f["end_date"]),
                     "primary_doc": f.get("primary_doc")},
          "derived": f["derived"], "tier": 1}
-        for f in facts]}
+        for f in facts], **({"withheld": notes} if notes else {})}

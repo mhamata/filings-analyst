@@ -49,7 +49,16 @@ fn dispatch(case: &Case, golden: &Golden) -> Outcome {
             let derived = (|| {
                 let annual = rows(vec![arg(case, "annual")])?.remove(0);
                 let quarters = rows(list_arg(case, "quarters"))?;
-                periods::derive_q4_with(&annual, &quarters, golden.sum_semantics())
+                // `original` is recorded only by cases that pin the
+                // restated-year rule (S4.9); absent means Python's default None.
+                let original = match case.args.get("original") {
+                    Some(_) => match arg(case, "original") {
+                        PyValue::None => None,
+                        value => Some(rows(vec![value])?.remove(0)),
+                    },
+                    None => None,
+                };
+                periods::derive_q4_with(&annual, &quarters, original.as_ref(), golden.sum_semantics())
             })();
             Outcome::of(derived, |q4| q4.as_ref().map_or(Value::Null, dict_value))
         }

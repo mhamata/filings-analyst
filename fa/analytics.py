@@ -1379,6 +1379,10 @@ def data_notes(tables: dict[str, dict]) -> list[str]:
             labels = [p["label"] for p in table["periods"] if p["key"] in entry["periods"]]
             notes.append(f"{line_item(entry['line']).label} is not tagged for "
                          f"{', '.join(labels)}.")
+        # A fourth quarter withheld because its year was restated after its
+        # quarters (facts.restated_after_quarters) is filed, not untagged; the
+        # statement builder wrote its note.
+        notes.extend(entry["note"] for entry in flags.get("withheld_quarters") or [])
         for entry in flags["restatements"]:
             label = next((p["label"] for p in table["periods"] if p["key"] == entry["period"]),
                          entry["period"])

@@ -575,18 +575,24 @@ fn pick_canonical<'py>(
     PyList::new(py, order.into_iter().map(|position| row_objects[position].clone()))
 }
 
-/// `facts.derive_q4(annual, quarters)` with the running interpreter's `sum()`.
+/// `facts.derive_q4(annual, quarters, original=None)` with the running interpreter's `sum()`.
 #[pyfunction]
+#[pyo3(signature = (annual, quarters, original=None))]
 fn derive_q4<'py>(
     py: Python<'py>,
     annual: &Bound<'py, PyAny>,
     quarters: &Bound<'py, PyAny>,
+    original: Option<&Bound<'py, PyAny>>,
 ) -> PyResult<Option<Bound<'py, PyDict>>> {
     let mut conv = Converter::new(py)?;
     let annual = conv.dict_arg(annual, None)?;
     let quarter_objects = items(quarters)?;
     let quarters = quarter_objects.iter().map(|row| conv.dict_arg(row, None)).collect::<PyResult<Vec<_>>>()?;
-    match core(py, periods::derive_q4_with(&annual, &quarters, sum_semantics()))? {
+    let original = match original {
+        Some(row) if !row.is_none() => Some(conv.dict_arg(row, None)?),
+        _ => None,
+    };
+    match core(py, periods::derive_q4_with(&annual, &quarters, original.as_ref(), sum_semantics()))? {
         Some(row) => Ok(Some(dict_object(&conv, &row)?)),
         None => Ok(None),
     }

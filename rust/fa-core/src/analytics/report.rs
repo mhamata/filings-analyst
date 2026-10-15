@@ -250,6 +250,17 @@ pub fn data_notes(tables: &PyDict) -> PyResult<Vec<String>> {
             let item = line_item(as_text(index(&entry, "line")?, "a line key")?)?;
             notes.push(format!("{} is not tagged for {}.", item.label, labels.join(", ")));
         }
+        // A fourth quarter withheld because its year was restated after its
+        // quarters is filed, not untagged; the statement builder wrote its note.
+        // `flags.get("withheld_quarters") or []`.
+        let withheld: Vec<PyValue> = match get(&flags, "withheld_quarters") {
+            value if !value.truthy() => Vec::new(),
+            value => list(value, "withheld_quarters")?,
+        };
+        for entry in withheld {
+            let entry = dict(&entry, "a withheld-quarter entry")?;
+            notes.push(as_text(index(&entry, "note")?, "a withheld-quarter note")?.to_string());
+        }
         for entry in list(index(&flags, "restatements")?, "restatements")? {
             let entry = dict(&entry, "a restatement entry")?;
             let wanted = index(&entry, "period")?;
