@@ -1,0 +1,80 @@
+{
+  "startedAt": "2026-10-15T18:25:56.877Z",
+  "recordIds": {
+    "v1": "update-848ffde5-3c8d-4dea-9b81-61b951a4820f",
+    "v2": "update-e51f2308-0d4a-4e85-a5d6-35e8807f344d",
+    "answer": "answer-0b0f6a2e-5d1c-4c1e-9a7b-000000000001"
+  },
+  "pins": [
+    {
+      "id": "pin-7105aac2-0e3a-4e0c-9ed9-a715819a4d59",
+      "accession": "0001193125-25-200462",
+      "form": "10-K",
+      "filed": "2025-09-11"
+    },
+    {
+      "id": "pin-dd41398e-224b-47c7-97ab-1a95b8e2c7db",
+      "accession": "0001193125-25-200462",
+      "form": "10-K",
+      "filed": "2025-09-11"
+    }
+  ],
+  "exports": [
+    {
+      "label": "Export cited answer (Markdown)",
+      "recordId": "answer-0b0f6a2e-5d1c-4c1e-9a7b-000000000001",
+      "file": "s7-w6-exports/answer-0b0f6a2e-5d1c-4c1e-9a7b-000000000001.md",
+      "status": 200,
+      "lint": "pass; claims=4; sources=37; errors=0",
+      "sha256": "747561a21d6b8e84dc538caf7669cd173a87f41347592f415b5db7a038a888ec",
+      "bytes": 18090
+    },
+    {
+      "label": "Export answer table (CSV)",
+      "recordId": "answer-0b0f6a2e-5d1c-4c1e-9a7b-000000000001",
+      "file": "s7-w6-exports/answer-0b0f6a2e-5d1c-4c1e-9a7b-000000000001.csv",
+      "status": 200,
+      "lint": null,
+      "sha256": "46beaef62d4a36423cec2d3ab5629de31bc94b9cf5ac07dffdfe465fb9b5fd7c",
+      "bytes": 7471
+    },
+    {
+      "label": "Export memo (private, Markdown)",
+      "recordId": "update-e51f2308-0d4a-4e85-a5d6-35e8807f344d",
+      "file": "s7-w6-exports/update-e51f2308-0d4a-4e85-a5d6-35e8807f344d.md",
+      "status": 200,
+      "lint": "pass; claims=8; sources=39; errors=0",
+      "sha256": "2b16c54f4267e3fb84469a531593b9add0acb130cd2ac87999b42d6c4ecbb99e",
+      "bytes": 19594
+    },
+    {
+      "label": "Export memo for a client (Markdown)",
+      "recordId": "update-e51f2308-0d4a-4e85-a5d6-35e8807f344d",
+      "file": "s7-w6-exports/client-update-e51f2308-0d4a-4e85-a5d6-35e8807f344d.md",
+      "status": 200,
+      "lint": "pass; claims=8; sources=39; errors=0",
+      "sha256": "1f7d8319029ee6bc788a6299e00c92f4a066b95b05c10a449beb219aec903c22",
+      "bytes": 18874
+    },
+    {
+      "label": "Export memo (private, HTML)",
+      "recordId": "update-e51f2308-0d4a-4e85-a5d6-35e8807f344d",
+      "file": "s7-w6-exports/update-e51f2308-0d4a-4e85-a5d6-35e8807f344d.html",
+      "status": 200,
+      "lint": "pass; claims=8; sources=39; errors=0",
+      "sha256": "98d25da2b2cda39fdfc28f70e06d9f02582e6c741a8ba69787a739f980a86854",
+      "bytes": 25980
+    },
+    {
+      "label": "Export table (CSV)",
+      "recordId": "update-e51f2308-0d4a-4e85-a5d6-35e8807f344d",
+      "file": "s7-w6-exports/update-e51f2308-0d4a-4e85-a5d6-35e8807f344d.csv",
+      "status": 200,
+      "lint": null,
+      "sha256": "46beaef62d4a36423cec2d3ab5629de31bc94b9cf5ac07dffdfe465fb9b5fd7c",
+      "bytes": 7471
+    }
+  ],
+  "restoredByteIdentical": true,
+  "finishedAt": "2026-10-15T18:26:00.717Z"
+}
