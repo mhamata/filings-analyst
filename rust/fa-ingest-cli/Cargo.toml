@@ -13,3 +13,5 @@ path = "src/main.rs"
 
 [dependencies]
 fa-ingest = { path = "../fa-ingest" }
+# Only for `fa-html-cli tree5`, which measures html5ever's own HTML5 tree builder.
+html5ever = "0.39"
