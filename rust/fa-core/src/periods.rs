@@ -10,7 +10,7 @@
 //! (live rows), `float` (fixtures) or `int`, with Python's mixed-type rules.
 
 use crate::date::Date;
-use crate::earnings::{compatible_earnings, compatible_earnings_dicts, earnings_metadata_dict, is_earnings, is_earnings_dict, Scope};
+use crate::earnings::{compatible_earnings_dicts, earnings_metadata_dict, is_earnings_dict, Scope};
 use crate::error::{PyError, PyErrorKind, PyResult};
 use crate::pydecimal::PyDecimal;
 use crate::pysum::{py_sum_values, SumSemantics};
@@ -32,8 +32,21 @@ pub fn trailing_window(cells: &[PyValue]) -> PyResult<Option<(String, String)>> 
     if cells.len() != 4 {
         return Ok(None);
     }
+    let mut dicts: Vec<&PyDict> = Vec::with_capacity(4);
     for cell in cells {
         let Some(dict) = cell.as_dict() else { return Ok(None) };
+        dicts.push(dict);
+    }
+    trailing_window_dicts(&dicts)
+}
+
+/// [`trailing_window`] over cells already known to be dicts (the statement
+/// grid's cells), so callers need not clone them into [`PyValue`]s.
+pub fn trailing_window_dicts(cells: &[&PyDict]) -> PyResult<Option<(String, String)>> {
+    if cells.len() != 4 {
+        return Ok(None);
+    }
+    for dict in cells {
         if get(dict, "unit").as_str() != Some("USD") {
             return Ok(None);
         }
@@ -44,8 +57,7 @@ pub fn trailing_window(cells: &[PyValue]) -> PyResult<Option<(String, String)>> 
     }
     let mut ranges: Vec<(Date, Date)> = Vec::with_capacity(4);
     let mut texts: Vec<(&str, &str)> = Vec::with_capacity(4);
-    for cell in cells {
-        let dict = cell.as_dict().expect("checked above");
+    for dict in cells {
         let (Some(start), Some(end)) = (
             dict.get("start").and_then(PyValue::as_str),
             dict.get("end").and_then(PyValue::as_str),
@@ -71,7 +83,7 @@ pub fn trailing_window(cells: &[PyValue]) -> PyResult<Option<(String, String)>> 
     if !(350..=380).contains(&(ranges[3].1.days_since(ranges[0].0) + 1)) {
         return Ok(None);
     }
-    if cells.iter().any(is_earnings) && !compatible_earnings(cells) {
+    if cells.iter().any(|dict| is_earnings_dict(dict)) && !compatible_earnings_dicts(cells.iter().copied()) {
         return Ok(None);
     }
     Ok(Some((ranges[0].0.isoformat(), ranges[3].1.isoformat())))

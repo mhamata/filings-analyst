@@ -1,0 +1,259 @@
+//! Behaviour tests for `analyze`, transcribed from the Python suite and run
+//! on the same Apple tables the Python tests build (`apple_tables`:
+//! `build_from_rows(fixture, Horizon(8, 5))` + `number_cells`, which is the
+//! `statements_apple_fixture` golden). Python sources are cited per test.
+
+mod common;
+
+use std::collections::HashMap;
+
+use common::*;
+use fa_core::analytics::{analyze, Analysis, ChangeRequest, DerivedFact};
+use fa_core::{codec, ops, PyDict, PyValue};
+use serde_json::Value;
+
+const STATEMENTS: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/golden/calc/statements_apple_fixture.json"));
+
+fn apple_tables() -> PyDict {
+    let golden = load(STATEMENTS, "statements_apple_fixture");
+    match codec::decode(&golden.cases[0].result).expect("tables decode") {
+        PyValue::Dict(tables) => tables,
+        other => panic!("tables {other:?}"),
+    }
+}
+
+fn dict_mut(value: &mut PyValue) -> &mut PyDict {
+    match value {
+        PyValue::Dict(dict) => dict,
+        other => panic!("not a dict: {other:?}"),
+    }
+}
+
+/// The cell of `line` at `period_key` in `statement`.
+fn cell_mut<'a>(tables: &'a mut PyDict, statement: &str, line: &str, period_key: &str) -> &'a mut PyDict {
+    let table = dict_mut(tables.get_mut(statement).expect("statement"));
+    let PyValue::List(lines) = table.get_mut("lines").expect("lines") else { panic!("lines") };
+    let line = lines
+        .iter_mut()
+        .map(dict_mut)
+        .find(|candidate| candidate.get("key") == Some(&PyValue::str(line)))
+        .expect("line");
+    dict_mut(dict_mut(line.get_mut("cells").expect("cells")).get_mut(period_key).expect("cell"))
+}
+
+/// `find(result, key, label='Q3 2026')` in tests/test_ttm_periods.py.
+fn find<'a>(analysis: &'a Analysis, key: &str, label: &str) -> Option<&'a DerivedFact> {
+    analysis.derived.iter().find(|fact| fact.key == key && fact.period_label == label)
+}
+
+// tests/test_ttm_periods.py::test_a_bad_cash_flow_window_withholds_its_dependents_without_renumbering_other_results
+#[test]
+fn a_bad_cash_flow_window_withholds_its_dependents_without_renumbering_other_results() {
+    let mut tables = apple_tables();
+    let before = analyze(&tables, 1, None, false).unwrap();
+    cell_mut(&mut tables, "cash_flow", "operating_cash_flow", "Q:2026-06-27").insert("start".into(), PyValue::None);
+    let retained = tables.clone();
+    let after = analyze(&tables, 1, None, false).unwrap();
+    let expected: HashMap<(String, String), String> =
+        before.derived.iter().map(|f| ((f.key.clone(), f.period_label.clone()), f.evidence_id.clone())).collect();
+    assert!(find(&after, "operating_cash_flow_ttm", "Q3 2026").is_none());
+    assert!(find(&after, "free_cash_flow_ttm", "Q3 2026").is_none());
+    assert_eq!(tables, retained, "analyze must not mutate its input tables");
+    assert!(after.derived.iter().all(|f| expected[&(f.key.clone(), f.period_label.clone())] == f.evidence_id));
+    assert!(after.notes.iter().any(|note| note.contains("trailing")));
+    assert!(after.derived.len() < before.derived.len());
+}
+
+// tests/test_ttm_periods.py::test_roe_is_unavailable_when_equity_does_not_bracket_the_earnings_window
+#[test]
+fn roe_is_unavailable_when_equity_does_not_bracket_the_earnings_window() {
+    let baseline = analyze(&apple_tables(), 1, None, false).unwrap();
+    let roe = find(&baseline, "roe", "Q3 2026").expect("baseline quarterly ROE");
+    let income = find(&baseline, "net_income_ttm", "Q3 2026").expect("baseline TTM net income");
+    assert_eq!(roe.start, income.start, "quarterly ROE spans the TTM earnings window");
+    for change in ["prior_end", "current_end", "instant_start", "equity_unit", "boolean_equity", "infinite_equity", "compact_prior_date"] {
+        let mut tables = apple_tables();
+        {
+            let current = cell_mut(&mut tables, "balance", "stockholders_equity", "Q:2026-06-27");
+            match change {
+                "current_end" => {
+                    current.insert("end".into(), PyValue::str("2026-06-26"));
+                }
+                "instant_start" => {
+                    current.insert("start".into(), PyValue::str("2026-03-29"));
+                }
+                _ => {}
+            }
+        }
+        let prior = cell_mut(&mut tables, "balance", "stockholders_equity", "Q:2025-06-28");
+        match change {
+            "prior_end" => {
+                prior.insert("end".into(), PyValue::str("2025-06-27"));
+            }
+            "equity_unit" => {
+                prior.insert("unit".into(), PyValue::str("EUR"));
+            }
+            "boolean_equity" => {
+                prior.insert("value".into(), PyValue::Bool(true));
+            }
+            "infinite_equity" => {
+                prior.insert("value".into(), PyValue::Float(f64::INFINITY));
+            }
+            "compact_prior_date" => {
+                let end = prior["end"].as_str().unwrap().replace('-', "");
+                prior.insert("end".into(), PyValue::Str(end));
+            }
+            _ => {}
+        }
+        assert!(find(&analyze(&tables, 1, None, false).unwrap(), "roe", "Q3 2026").is_none(), "{change}");
+    }
+}
+
+// tests/test_ttm_periods.py::test_combined_ttm_amounts_keep_the_same_full_window_as_both_operands
+#[test]
+fn combined_ttm_amounts_keep_the_same_full_window_as_both_operands() {
+    let result = analyze(&apple_tables(), 1, None, false).unwrap();
+    let rows: HashMap<&str, &DerivedFact> = result.derived.iter().map(|f| (f.evidence_id.as_str(), f)).collect();
+    for key in ["free_cash_flow_ttm", "capital_returned_ttm"] {
+        let fact = find(&result, key, "Q3 2026").expect(key);
+        for input in &fact.inputs {
+            assert_eq!((&fact.start, &fact.end), (&rows[input.as_str()].start, &rows[input.as_str()].end), "{key}");
+        }
+    }
+}
+
+/// Every evidence id's value: cells and derived facts.
+fn values(tables: &PyDict, analysis: &Analysis) -> PyDict {
+    let mut out = PyDict::new();
+    for table in tables.values() {
+        let PyValue::Dict(table) = table else { continue };
+        let PyValue::List(lines) = &table["lines"] else { continue };
+        for line in lines {
+            let PyValue::Dict(cells) = &line.as_dict().unwrap()["cells"] else { continue };
+            for cell in cells.values() {
+                if let PyValue::Dict(cell) = cell {
+                    if let Some(PyValue::Str(id)) = cell.get("evidence_id") {
+                        out.insert(id.clone(), cell["value"].clone());
+                    }
+                }
+            }
+        }
+    }
+    for fact in &analysis.derived {
+        out.insert(fact.evidence_id.clone(), PyValue::Float(fact.value));
+    }
+    out
+}
+
+// tests/test_analytics.py::test_every_derived_fact_recomputes_from_its_inputs (and its
+// predecessor: every input exists and a derived input was created earlier), over
+// review, bridge and the base facts.
+#[test]
+fn every_derived_fact_recomputes_from_its_inputs() {
+    let tables = apple_tables();
+    let change = ChangeRequest { line: "operating_cash_flow", earlier: "Q3 2025", later: "Q3 2026" };
+    let analysis = analyze(&tables, 1, Some(change), true).unwrap();
+    let values = values(&tables, &analysis);
+    let mut bit_exact = 0;
+    for fact in &analysis.derived {
+        for input in &fact.inputs {
+            assert!(values.contains_key(input), "{} input {input}", fact.key);
+            if let Some(number) = input.strip_prefix('D') {
+                assert!(number.parse::<i64>().unwrap() < fact.evidence_id[1..].parse::<i64>().unwrap(), "{}", fact.key);
+            }
+        }
+        let PyValue::Dict(as_dict) = codec::decode(&fact.to_json().unwrap()).unwrap() else { panic!() };
+        let again = ops::recompute(&as_dict, &values).unwrap().unwrap_or_else(|| panic!("{} does not recompute", fact.key));
+        let tolerance = f64::max(1e-9 * fact.value.abs(), 1e-12);
+        assert!((again - fact.value).abs() <= tolerance, "{} {}: {again} vs {}", fact.key, fact.evidence_id, fact.value);
+        bit_exact += usize::from(again.to_bits() == fact.value.to_bits());
+    }
+    eprintln!("{} of {} derived facts recompute bit for bit", bit_exact, analysis.derived.len());
+}
+
+// Python `analyze(tables, start=100)` numbers from D100 (checked against
+// Python 3.14.6: first id D100, 702 facts); ids are allocated before gating,
+// so shifting the start shifts every id and nothing else.
+#[test]
+fn ids_start_at_the_requested_number_and_shift_uniformly() {
+    let tables = apple_tables();
+    let one = analyze(&tables, 1, None, false).unwrap();
+    let hundred = analyze(&tables, 100, None, false).unwrap();
+    assert_eq!(hundred.derived[0].evidence_id, "D100");
+    assert_eq!((one.derived.len(), hundred.derived.len()), (702, 702));
+    let shift = |id: &str| match id.strip_prefix('D') {
+        Some(number) => format!("D{}", number.parse::<i64>().unwrap() + 99),
+        None => id.to_string(),
+    };
+    for (a, b) in one.derived.iter().zip(&hundred.derived) {
+        assert_eq!(shift(&a.evidence_id), b.evidence_id);
+        assert_eq!(a.inputs.iter().map(|id| shift(id)).collect::<Vec<_>>(), b.inputs);
+        assert_eq!((a.value.to_bits(), &a.formula, &a.label), (b.value.to_bits(), &b.formula, &b.label));
+    }
+    assert_eq!(hundred.movers, one.movers.iter().map(|id| shift(id)).collect::<Vec<_>>());
+}
+
+// Unguarded divisions raise as Python's do: average total assets of zero in
+// ROA (`ni / ((a_now + a_then) / 2)`) is ZeroDivisionError from analyze
+// (checked against Python 3.14.6 on the same mutation).
+#[test]
+fn an_unguarded_zero_division_raises_the_python_error_class() {
+    let mut tables = apple_tables();
+    cell_mut(&mut tables, "balance", "total_assets", "FY:2024-09-28").insert("value".into(), PyValue::Float(5.0e11));
+    cell_mut(&mut tables, "balance", "total_assets", "FY:2025-09-27").insert("value".into(), PyValue::Float(-5.0e11));
+    let error = analyze(&tables, 1, None, false).unwrap_err();
+    assert_eq!(error.class_name(), "ZeroDivisionError");
+}
+
+// The one-call JSON entry point equals the typed call, and refuses inputs the
+// port does not model with Unsupported (the binding then uses Python).
+#[test]
+fn the_json_entry_point_matches_the_typed_call() {
+    let golden = load(STATEMENTS, "statements_apple_fixture");
+    let mut args = serde_json::Map::new();
+    args.insert("tables".into(), golden.cases[0].result.clone());
+    args.insert("review".into(), Value::Bool(true));
+    let text = serde_json::to_string(&Value::Object(args.clone())).unwrap();
+    let from_json: Value = serde_json::from_str(&fa_core::analyze_json(&text).unwrap()).unwrap();
+    let typed = analyze(&apple_tables(), 1, None, true).unwrap().to_json().unwrap();
+    compare(&typed, &from_json, "$", 0).unwrap();
+    let mut bad = args;
+    bad["tables"]["income"]["periods"][0]["label"] = Value::from(7);
+    assert_eq!(fa_core::analyze_value(&Value::Object(bad)).unwrap_err().class_name(), "Unsupported");
+    assert_eq!(fa_core::analyze_json("{not json").unwrap_err().class_name(), "Unsupported");
+}
+
+// tests/test_change_bridge.py: the bridge's residual is the change minus the
+// components, and the components carry their signs.
+#[test]
+fn the_change_bridge_reconciles_to_the_change() {
+    let change = ChangeRequest { line: "operating_cash_flow", earlier: "Q3 2025", later: "Q3 2026" };
+    let analysis = analyze(&apple_tables(), 1, Some(change), false).unwrap();
+    let bridge: Vec<&DerivedFact> = analysis.derived.iter().filter(|f| f.kind == "bridge").collect();
+    let total = bridge.iter().find(|f| f.key == "operating_cash_flow_change").expect("change fact");
+    let other = bridge.iter().find(|f| f.key == "operating_cash_flow_bridge_other").expect("residual fact");
+    let components: Vec<&&DerivedFact> = bridge.iter().filter(|f| f.op == "signed_diff").collect();
+    assert!(components.len() >= 3);
+    let explained = fa_core::pysum::py_sum_iter(components.iter().map(|f| f.value));
+    assert_eq!(other.value.to_bits(), (total.value - explained).to_bits());
+    assert_eq!(other.inputs[0], total.evidence_id);
+    let net_income = components.iter().find(|f| f.key == "net_income_bridge").expect("net income component");
+    assert!(net_income.formula.starts_with("+(") && net_income.params["sign"] == PyValue::Int(1));
+    assert!(components.iter().filter(|f| f.params["sign"] == PyValue::Int(-1)).all(|f| f.formula.starts_with('\u{2212}')));
+    // An unknown bridge line adds nothing (and allocates no ids).
+    let none = ChangeRequest { line: "revenue", earlier: "Q3 2025", later: "Q3 2026" };
+    assert_eq!(analyze(&apple_tables(), 1, Some(none), false).unwrap().derived.len(), 702);
+}
+
+// A non-finite input makes a growth value NaN; Python still ranks the movers
+// (timsort with NaN keys). Python 3.14.6 on this mutation: D91 D83 D56 D42.
+#[test]
+fn movers_rank_a_nan_growth_value_as_python_does() {
+    let mut tables = apple_tables();
+    cell_mut(&mut tables, "balance", "stockholders_equity", "Q:2025-06-28").insert("value".into(), PyValue::Float(f64::INFINITY));
+    let analysis = analyze(&tables, 1, None, false).unwrap();
+    assert!(find(&analysis, "stockholders_equity_yoy", "Q3 2026").unwrap().value.is_nan());
+    assert_eq!(analysis.movers, ["D91", "D83", "D56", "D42"]);
+    let production = fa_core::analyze_with(&tables, 1, None, false, fa_core::SumSemantics::Py312).unwrap();
+    assert_eq!(production.movers.len(), 4);
+}

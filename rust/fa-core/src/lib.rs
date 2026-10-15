@@ -12,9 +12,15 @@ pub mod error;
 pub mod pychar;
 pub mod pydecimal;
 pub mod pyfloat;
+pub mod pysort;
 pub mod pysum;
 pub mod value;
 
+pub mod codec;
+
+pub mod analytics;
+pub mod bridge;
+pub mod catalog;
 pub mod earnings;
 pub mod fiscal;
 pub mod fiscal_identity;
@@ -26,6 +32,7 @@ pub mod valuation;
 
 mod unicode_tables;
 
+pub use analytics::{analyze, analyze_json, analyze_json_with, analyze_value, analyze_value_with, analyze_with, Analysis, DerivedFact};
 pub use date::Date;
 pub use error::{PyError, PyErrorKind, PyResult};
 pub use pydecimal::PyDecimal;

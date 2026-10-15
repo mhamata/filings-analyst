@@ -1,0 +1,17 @@
+# fa-core wasm32-unknown-unknown build, 2026-10-15T03:12Z
+   Compiling hashbrown v0.17.1
+   Compiling equivalent v1.0.3
+   Compiling serde_core v1.0.229
+   Compiling serde v1.0.229
+   Compiling zmij v1.0.23
+   Compiling rust_decimal v1.43.0
+   Compiling num-traits v0.2.19
+   Compiling serde_json v1.0.154
+   Compiling arrayvec v0.7.8
+   Compiling memchr v2.8.3
+   Compiling itoa v1.0.18
+   Compiling foldhash v0.2.0
+   Compiling indexmap v2.14.2
+   Compiling fa-core v0.1.0 (/Users/zazu/Desktop/Projects/Stock Filing app/.claude/worktrees/build-session-1/rust/fa-core)
+    Finished `dev` profile [unoptimized] target(s) in 2.28s
+exit 0

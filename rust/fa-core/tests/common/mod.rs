@@ -296,3 +296,71 @@ pub fn run(golden: &Golden, mut call: impl FnMut(&Case) -> Outcome, ulps: impl F
 pub fn exact(_: &Case) -> u64 {
     0
 }
+
+/// Resolve the `$ref` golden extension (`capture_calc_golden.resolve_refs`):
+/// `{"$ref": "<group>#<case id>"}` is that case's `result`, and with
+/// `"field": f, "take": n` it is `result[f][:n]`. `lookup(group, case id)`
+/// returns the referenced case's `result`.
+pub fn resolve_refs(value: &Value, lookup: &dyn Fn(&str, &str) -> Value) -> Value {
+    match value {
+        Value::Array(items) => Value::Array(items.iter().map(|item| resolve_refs(item, lookup)).collect()),
+        Value::Object(map) => {
+            if let Some(Value::String(reference)) = map.get("$ref") {
+                let (group, case_id) = reference.split_once('#').unwrap_or((reference.as_str(), ""));
+                let mut target = lookup(group, case_id);
+                if let Some(Value::String(field)) = map.get("field") {
+                    let take = map["take"].as_u64().expect("take") as usize;
+                    let items = target[field.as_str()].as_array().expect("a list field").clone();
+                    target = Value::Array(items.into_iter().take(take).collect());
+                }
+                return resolve_refs(&target, lookup);
+            }
+            Value::Object(map.iter().map(|(k, v)| (k.clone(), resolve_refs(v, lookup))).collect())
+        }
+        other => other.clone(),
+    }
+}
+
+/// Every golden file a test embeds, by group, for `$ref` lookups.
+pub struct GoldenSet {
+    files: Vec<(String, Value)>,
+}
+
+impl GoldenSet {
+    pub fn new(texts: &[(&str, &str)]) -> GoldenSet {
+        let files = texts
+            .iter()
+            .map(|(group, text)| {
+                let value: Value = serde_json::from_str(text).expect("golden file is JSON");
+                assert_eq!(value["schema"], "fa-golden-v1", "schema");
+                assert_eq!(value["group"], *group, "group");
+                (group.to_string(), value)
+            })
+            .collect();
+        GoldenSet { files }
+    }
+
+    pub fn file(&self, group: &str) -> &Value {
+        &self.files.iter().find(|(name, _)| name == group).unwrap_or_else(|| panic!("golden group {group} is not loaded")).1
+    }
+
+    /// The `result` of case `case_id` in `group`.
+    pub fn result(&self, group: &str, case_id: &str) -> Value {
+        self.file(group)["cases"]
+            .as_array()
+            .expect("cases")
+            .iter()
+            .find(|case| case["id"] == case_id)
+            .unwrap_or_else(|| panic!("{group}#{case_id} not found"))["result"]
+            .clone()
+    }
+
+    /// `group`'s cases with every `$ref` resolved.
+    pub fn resolved(&self, group: &str) -> Golden {
+        let lookup = |g: &str, id: &str| self.result(g, id);
+        let file = self.file(group);
+        let resolved = resolve_refs(file, &lookup);
+        let text = serde_json::to_string(&resolved).expect("serialize");
+        load(&text, group)
+    }
+}
