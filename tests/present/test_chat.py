@@ -24,6 +24,23 @@ def test_the_status_line_starts_reading_and_ends_done():
     assert chat.SERVICE_UNAVAILABLE_LABEL == "Service unavailable"
 
 
+def test_a_rejected_server_key_is_the_operators_service_error():
+    assert chat.provider_auth_failure(user_key=False) == {
+        "route": "service_error", "error_code": "provider_auth",
+        "message": "The answer service's model key was rejected; the operator needs to update it."}
+
+
+def test_a_rejected_visitor_key_is_the_visitors_setup_to_fix():
+    assert chat.provider_auth_failure(user_key=True) == {
+        "route": "setup_required", "error_code": "provider_auth",
+        "message": "Your API key was rejected; check it and try again."}
+
+
+def test_both_rejected_key_outcomes_give_the_question_back():
+    assert all(chat.should_refund(chat.provider_auth_failure(user_key=user_key))
+               for user_key in (False, True))
+
+
 def test_outcomes_that_gave_no_answer_are_refunded():
     for route in ("out_of_scope", "service_busy", "service_error", "setup_required", "invalid_request"):
         assert chat.should_refund({"route": route}), route

@@ -14,6 +14,7 @@ from api.services import answers
 from fa.present import chat
 from tests.api.conftest import (CONVERSATION, CSRF, FakeAnswerBackend, ask, events_of, only,
                                 parse_frames, stream_text)
+from tests.provider_helpers import KEY_TAIL, rejected_key_error
 
 SEC_DOC = "https://www.sec.gov/Archives/edgar/data/320193/000032019326000079/aapl-20260627.htm"
 FACT = {
@@ -288,6 +289,95 @@ def test_a_raising_pipeline_becomes_a_safe_error_frame(live, live_client):
         "route": "service_error", "error_code": "answer_failed",
         "message": "The answer service could not complete this question. Please retry."})
     assert session.quota.asked(_session_id(live_client)) == 0
+
+
+# ----------------------------------------------------------- rejected key --
+
+VISITOR_KEY = {"X-OpenAI-Key": "sk-proj-visitortest0123456789abcdef"}
+
+
+def _rejected_key_result(*, user_key: bool) -> dict:
+    """What ``fa.pipeline`` returns when OpenAI rejects the key mid-graph."""
+    failure = chat.provider_auth_failure(user_key=user_key)
+    return {**SERVICE_BUSY, "answer": failure["message"], "route": failure["route"],
+            "error_code": failure["error_code"], "latency_ms": 40,
+            "next_actions": [{"kind": "retry"}] if user_key else []}
+
+
+def test_a_rejected_server_key_is_a_done_frame_with_the_operators_words(live, live_client):
+    _install(live, FakeAnswerBackend(_rejected_key_result(user_key=False)))
+
+    frames = ask(live_client, context_ticker="AAPL")
+    (done,) = only(frames, "done")
+
+    assert "error" not in events_of(frames)
+    assert (done["route"], done["error_code"], done["answer"]) == (
+        "service_error", "provider_auth",
+        "The answer service's model key was rejected; the operator needs to update it.")
+    AnswerResult.model_validate(done)
+
+
+def test_a_rejected_server_key_card_has_no_retry_button(live, live_client):
+    _install(live, FakeAnswerBackend(_rejected_key_result(user_key=False)))
+
+    (done,) = only(ask(live_client, context_ticker="AAPL"), "done")
+
+    assert done["presentation"]["actions"] == []
+
+
+def test_a_rejected_server_key_refunds_and_grants_no_free_retry(live, live_client):
+    _install(live, FakeAnswerBackend(_rejected_key_result(user_key=False)))
+
+    ask(live_client, context_ticker="AAPL")
+    sid = _session_id(live_client)
+
+    assert (session.quota.asked(sid), session.free_retries.consume(sid)) == (0, False)
+
+
+def test_a_rejected_visitor_key_is_the_visitors_setup_with_a_retry(live, live_client):
+    _install(live, FakeAnswerBackend(_rejected_key_result(user_key=True)))
+
+    (done,) = only(ask(live_client, context_ticker="AAPL", headers=VISITOR_KEY), "done")
+
+    assert (done["route"], done["error_code"], done["answer"]) == (
+        "setup_required", "provider_auth", "Your API key was rejected; check it and try again.")
+    assert done["presentation"]["badge"]["label"] == "SETUP REQUIRED"
+    assert [action["label"] for action in done["presentation"]["actions"]] == ["Retry this question"]
+
+
+def test_a_raised_server_key_rejection_is_a_provider_auth_error_frame(live, live_client):
+    _install(live, FakeAnswerBackend(FINAL, error=rejected_key_error()))
+
+    status, text = stream_text(live_client, "/api/answers",
+                               {"question": "What was Apple's revenue?", "conversation_id": CONVERSATION})
+    frames = parse_frames(text)
+
+    assert status == 200 and KEY_TAIL not in text
+    assert frames[-1] == ("error", {
+        "route": "service_error", "error_code": "provider_auth",
+        "message": "The answer service's model key was rejected; the operator needs to update it."})
+    assert session.quota.asked(_session_id(live_client)) == 0
+
+
+def test_a_raised_visitor_key_rejection_names_the_visitors_key(live, live_client):
+    _install(live, FakeAnswerBackend(FINAL, error=rejected_key_error()))
+
+    frames = ask(live_client, headers=VISITOR_KEY)
+
+    assert frames[-1] == ("error", {
+        "route": "setup_required", "error_code": "provider_auth",
+        "message": "Your API key was rejected; check it and try again."})
+
+
+def test_a_raised_key_rejection_is_logged_without_the_key_or_a_traceback(live, live_client, caplog):
+    _install(live, FakeAnswerBackend(FINAL, error=rejected_key_error()))
+
+    with caplog.at_level(logging.WARNING, logger="api.services.answers"):
+        ask(live_client)
+
+    (record,) = [r for r in caplog.records if "rejected" in r.getMessage()]
+    assert "rejected the operator key" in record.getMessage()
+    assert record.exc_info is None and KEY_TAIL not in caplog.text
 
 
 # -------------------------------------------------------------- readiness --

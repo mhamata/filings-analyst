@@ -26,6 +26,7 @@ from api.streaming import EventQueue
 from fa import demo_data, filing_scope as scopes
 from fa.present import chat, presentation
 from fa.present.safety import SEC_HOSTS, safe_https_url
+from fa.provider_errors import is_provider_auth_failure
 
 log = logging.getLogger(__name__)
 
@@ -376,12 +377,21 @@ class AnswerRun:
                 on_background=self.on_background, **scope_options)
             self._settle(final)
         except Exception as error:
-            # The type only in the message; redaction covers the traceback.
-            log.warning("answer pipeline raised %s", type(error).__name__, exc_info=error)
             self._refund()
-            safe_put(self.queue, "error", dict(ANSWER_FAILED_EVENT))
+            safe_put(self.queue, "error", self._failure_event(error))
         finally:
             safe_close(self.queue)
+
+    def _failure_event(self, error: Exception) -> dict:
+        """The error frame for a pipeline that raised. A rejected key gets
+        its own code and words; anything else is the generic retry."""
+        if is_provider_auth_failure(error):
+            # No traceback: the provider's message quotes part of the key.
+            log.warning("answer provider rejected the %s key", "visitor" if self.api_key else "operator")
+            return chat.provider_auth_failure(user_key=bool(self.api_key))
+        # The type only in the message; redaction covers the traceback.
+        log.warning("answer pipeline raised %s", type(error).__name__, exc_info=error)
+        return dict(ANSWER_FAILED_EVENT)
 
     def _settle(self, final: Any) -> None:
         final = self._guarded(final)

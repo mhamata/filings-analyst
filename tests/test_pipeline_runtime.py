@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -13,6 +14,7 @@ from langchain_core.messages import AIMessage
 from eval.metrics import numeric_evidence_details
 from fa import agent_graph, pipeline
 from fa.operations import ServingReadinessSnapshot
+from tests.provider_helpers import KEY_TAIL, provider_outage_error, rejected_key_error
 
 
 class _ConcurrentGraph:
@@ -931,6 +933,82 @@ def test_internal_execution_failure_refunds_the_reserved_question(monkeypatch):
         operator_funded=pipeline._operator_key_is_in_use(None),
         session_id="failed",
     )]
+
+
+class _RejectedKeyGraph:
+    """The first embeddings call fails as OpenAI fails a revoked key."""
+
+    def stream(self, state, config, stream_mode):
+        raise rejected_key_error()
+        yield
+
+
+def _answer_with_a_rejected_key(monkeypatch, *, visitor_key: str | None = None) -> dict:
+    _allow_offline_answers(monkeypatch, _RejectedKeyGraph())
+    # The server holds a key and does not require visitors to bring one, so
+    # only a visitor key in the request makes the key the visitor's.
+    monkeypatch.setattr(pipeline, "settings", replace(
+        pipeline.settings, require_user_key=False, openai_api_key="sk-operator-test-key-0000"))
+    return pipeline.answer("Revenue?", session_id="rejected", api_key=visitor_key)
+
+
+def test_a_rejected_server_key_tells_the_reader_the_operator_must_act(monkeypatch):
+    result = _answer_with_a_rejected_key(monkeypatch)
+
+    assert (result["route"], result["error_code"], result["answer"]) == (
+        "service_error", "provider_auth",
+        "The answer service's model key was rejected; the operator needs to update it.")
+
+
+def test_a_rejected_server_key_offers_no_retry(monkeypatch):
+    result = _answer_with_a_rejected_key(monkeypatch)
+
+    assert result["next_actions"] == []
+
+
+def test_a_rejected_visitor_key_asks_the_visitor_to_check_it(monkeypatch):
+    result = _answer_with_a_rejected_key(monkeypatch, visitor_key="sk-visitor-test-key-0000")
+
+    assert (result["route"], result["error_code"], result["answer"]) == (
+        "setup_required", "provider_auth", "Your API key was rejected; check it and try again.")
+
+
+def test_a_rejected_visitor_key_keeps_the_retry_for_after_the_fix(monkeypatch):
+    result = _answer_with_a_rejected_key(monkeypatch, visitor_key="sk-visitor-test-key-0000")
+
+    assert result["next_actions"] == [{"kind": "retry"}]
+
+
+def test_a_rejected_key_gives_the_reserved_question_back(monkeypatch):
+    refunded = []
+    monkeypatch.setattr(pipeline, "_refund_question", refunded.append)
+
+    _answer_with_a_rejected_key(monkeypatch)
+
+    assert len(refunded) == 1
+
+
+def test_a_rejected_key_is_logged_by_owner_without_the_key_or_a_traceback(monkeypatch, caplog):
+    with caplog.at_level(logging.WARNING, logger="fa.pipeline"):
+        _answer_with_a_rejected_key(monkeypatch)
+
+    (record,) = [r for r in caplog.records if "rejected" in r.getMessage()]
+    assert "rejected the operator key" in record.getMessage()
+    assert record.exc_info is None and KEY_TAIL not in caplog.text
+
+
+def test_a_provider_outage_is_still_the_generic_retryable_failure(monkeypatch):
+    class OutageGraph:
+        def stream(self, state, config, stream_mode):
+            raise provider_outage_error()
+            yield
+
+    _allow_offline_answers(monkeypatch, OutageGraph())
+
+    result = pipeline.answer("Revenue?", session_id="outage")
+
+    assert (result["error_code"], result["next_actions"]) == (
+        "answer_execution_failed", [{"kind": "retry"}])
 
 
 def test_same_byok_key_shares_quota_across_conversation_sessions(monkeypatch):

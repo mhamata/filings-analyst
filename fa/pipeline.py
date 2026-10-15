@@ -36,13 +36,14 @@ from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
 from fa import analytics, db, facts, fiscal, fiscal_identity, model_budget, operations, privacy, rule_events, statements
-from fa import clarify, filing_scope as scopes
+from fa import clarify, filing_scope as scopes, provider_errors
 from fa.config import settings
 from fa.edgar_client import EdgarClient
 from fa.feedback import RATING_COMMENT_MAX_CHARS, RATING_REASONS
 from fa.graph import (BYOK_KEY, ENRICH_ENABLED, ENRICH_ON_PARTIAL, ENRICH_TIERS,
                       build_graph)
 from fa.ingestion_jobs import company_readiness
+from fa.present.chat import provider_auth_failure
 from fa.statement_coverage import read_statement_coverage
 from fa import earnings
 
@@ -249,6 +250,26 @@ def _error_result(message: str, route: str, error_code: str,
     if steps is not None:
         result["steps"] = steps
     return result
+
+
+def _provider_auth_result(*, operator_funded: bool, latency_ms: int,
+                          steps: int | None = None) -> dict:
+    """The provider rejected the key, so asking again with the same key
+    cannot help. The operator's key needs the operator: that card offers
+    nothing to click. A visitor can fix their key in the key box and retry."""
+    failure = provider_auth_failure(user_key=not operator_funded)
+    result = _error_result(failure["message"], failure["route"], failure["error_code"],
+                           latency_ms=latency_ms, steps=steps)
+    result["next_actions"] = [] if operator_funded else [{"kind": "retry"}]
+    return result
+
+
+def _log_provider_auth(session_id: str, *, operator_funded: bool) -> None:
+    # No traceback: the cause is known, and the provider's message quotes
+    # part of the key. The operator still learns which key to replace.
+    log.warning("answer provider rejected the %s key (session %s)",
+                "operator" if operator_funded else "visitor",
+                privacy.stable_session_identifier(session_id)[:16] if session_id else "-")
 
 
 _GRAPH_UNAVAILABLE_CODES = frozenset({
@@ -1197,17 +1218,22 @@ def answer(question: str, session_id: str = "", api_key: str | None = None,
                             first_token_ms = int((time.perf_counter() - started) * 1000)
                         if delta and on_token:
                             on_token(delta)
-        except Exception:
-            # The user sees a retry message; the operator needs the cause. A
-            # benchmark run recorded one of these with nothing in the log.
-            log.warning("answer execution failed (session %s)",
-                        privacy.stable_session_identifier(session_id)[:16] if session_id else "-",
-                        exc_info=True)
+        except Exception as error:
+            latency_ms = int((time.perf_counter() - started) * 1000)
+            if provider_errors.is_provider_auth_failure(error):
+                _log_provider_auth(session_id, operator_funded=operator_funded)
+                failure = _provider_auth_result(
+                    operator_funded=operator_funded, latency_ms=latency_ms)
+            else:
+                # The user sees a retry message; the operator needs the cause. A
+                # benchmark run recorded one of these with nothing in the log.
+                log.warning("answer execution failed (session %s)",
+                            privacy.stable_session_identifier(session_id)[:16] if session_id else "-",
+                            exc_info=True)
+                failure = _error_result(
+                    "The answer service could not complete this question. Please retry.",
+                    "service_error", "answer_execution_failed", latency_ms=latency_ms)
             _refund_question(usage_identity)
-            failure = _error_result(
-                "The answer service could not complete this question. Please retry.",
-                "service_error", "answer_execution_failed",
-                latency_ms=int((time.perf_counter() - started) * 1000))
             failure["timings"] = {
                 "nodes_ms": dict(node_timings), "total_ms": failure["latency_ms"],
                 "first_token_ms": first_token_ms}
@@ -1351,12 +1377,17 @@ def answer_agent(question: str, session_id: str = "", api_key: str | None = None
                                 merged["blocks"] = merged.get("blocks", []) + value
                             else:
                                 merged[field] = value
-        except Exception:
+        except Exception as error:
             _refund_question(usage_identity)
-            failure = _error_result(
-                "The answer service could not complete this question. Please retry.",
-                "service_error", "agent_execution_failed",
-                latency_ms=int((time.perf_counter() - started) * 1000), steps=0)
+            latency_ms = int((time.perf_counter() - started) * 1000)
+            if provider_errors.is_provider_auth_failure(error):
+                _log_provider_auth(session_id, operator_funded=operator_funded)
+                failure = _provider_auth_result(
+                    operator_funded=operator_funded, latency_ms=latency_ms, steps=0)
+            else:
+                failure = _error_result(
+                    "The answer service could not complete this question. Please retry.",
+                    "service_error", "agent_execution_failed", latency_ms=latency_ms, steps=0)
             failure["timings"] = {"nodes_ms": dict(node_timings),
                                   "total_ms": failure["latency_ms"]}
             failure["usage"] = usage
