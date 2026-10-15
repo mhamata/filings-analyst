@@ -3,7 +3,7 @@
 # the core stays free of FFI and I/O.
 [workspace]
 resolver = "2"
-members = ["fa-core"]
+members = ["fa-core", "fa-gateway"]
 
 [workspace.package]
 edition = "2021"
