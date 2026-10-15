@@ -13,5 +13,7 @@ export default defineConfig({
     // Charts and the data layer change far less often than app code; give them their own cached chunks
     rollupOptions: { output: { manualChunks: { charts: ["recharts"], vendor: ["react", "react-dom", "@tanstack/react-query", "zustand"] } } },
   },
-  test: { environment: "jsdom", globals: true, setupFiles: ["./tests/setup.ts"], include: ["tests/**/*.test.ts", "tests/**/*.test.tsx"] },
+  // CSS is skipped in tests except the terminal's token file, so a test can
+  // read the v3 token values jsdom computes for .term in each theme.
+  test: { environment: "jsdom", globals: true, setupFiles: ["./tests/setup.ts"], css: { include: [/src\/terminal\/terminal-tokens\.css$/] }, include: ["tests/**/*.test.ts", "tests/**/*.test.tsx"] },
 });
