@@ -51,9 +51,26 @@ def recomputed() -> dict[str, str]:
     return {group.name: capture.render(group, commit) for group in groups}
 
 
+# Case files that live beside the capture groups but are written by another
+# script and replayed only by the Rust tests, with their own format marker.
+# They are named here one by one so an unlisted file still fails the check.
+NON_CAPTURE_CASE_FILES = {
+    # scripts/fa_cache_parity.py cases -> rust/fa-ingest/tests/cache_read.rs
+    "cache_read": "fa-cache-read-cases-v1",
+}
+
+
 def test_every_group_has_a_committed_golden_file():
-    group_files = [path.stem for path in GOLDEN_DIR.glob("*.json") if path != capture.MANIFEST_M]
+    group_files = [path.stem for path in GOLDEN_DIR.glob("*.json")
+                   if path != capture.MANIFEST_M and path.stem not in NON_CAPTURE_CASE_FILES]
     assert sorted(group_files) == sorted(capture.GROUPS)
+
+
+@pytest.mark.parametrize("name", sorted(NON_CAPTURE_CASE_FILES))
+def test_non_capture_case_files_are_not_capture_groups(name):
+    data = json.loads((GOLDEN_DIR / f"{name}.json").read_text(encoding="utf-8"))
+    assert name not in capture.GROUPS
+    assert data.get("format") == NON_CAPTURE_CASE_FILES[name] and "schema" not in data
 
 
 def test_tier_m_manifest_names_each_source_by_its_url_digest():
