@@ -10,7 +10,8 @@ import {
   type DragMode, type PixelRect, type Rect, type TermWindow, type WindowState,
 } from "./layout";
 import { WINDOW_COMPONENTS } from "./registry";
-import { AI_PLACEHOLDER, useTerminalStore } from "./store";
+import { useDockStore } from "./dock/dockStore";
+import { useTerminalStore } from "./store";
 import { WindowScope, type WindowScopeValue } from "./WindowScope";
 
 interface DragState {
@@ -181,7 +182,7 @@ export function WindowFrame({ win, issuer, focused, narrow, menuOpen, workspace,
         <span className="tm-win-t">{def.title}</span>
         <span className="tm-hb">
           <button type="button" className="tm-ask" aria-label={`Ask AI about ${win.fn}`} title="Ask AI about this window (Ctrl+J)"
-            onClick={() => store().toast(AI_PLACEHOLDER)}>AI</button>
+            onClick={() => { store().focusWindow(win.uid); useDockStore.getState().askAbout({ uid: win.uid, fn: win.fn, issuer }); }}>AI</button>
           <button type="button" className="tm-mx" aria-label={`${win.max ? "Restore" : "Maximize"} ${win.fn}`} title={`${win.max ? "Restore" : "Maximize"} (Ctrl+M)`}
             onClick={() => store().toggleMaximize(win.uid)}><MaxIcon max={win.max} /></button>
           <button type="button" data-close aria-label={`Close ${win.fn}`} title="Close (Esc Esc)" onClick={() => store().closeWindow(win.uid)}><CloseIcon /></button>

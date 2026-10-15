@@ -17,7 +17,9 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { keys: ["Ctrl M"], action: "Maximize or restore the focused window (or double-click its title)" },
   { keys: ["Ctrl/⌘ Z"], action: "Undo the last layout change or close" },
   { keys: ["Esc Esc"], action: "Close the focused window" },
-  { keys: ["Ctrl/⌘ J"], action: "Ask AI about the focused window (arrives with the AI dock)" },
+  { keys: ["Ctrl/⌘ J"], action: "Ask AI about the focused window (focuses the question box; also each window's AI button)" },
+  { keys: ["Enter", "Shift Enter"], action: "In the question box: send, or add a line" },
+  { keys: ["Esc"], action: "Close the AI sheet on a narrow screen" },
   { keys: ["?"], action: "Show this help" },
 ];
 

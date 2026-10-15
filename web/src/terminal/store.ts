@@ -15,6 +15,8 @@ import {
   type UndoEntry, type WindowState,
 } from "./layout";
 import type { ParsedCommand } from "./parser";
+import { windowTarget } from "./dock/context";
+import { useDockStore } from "./dock/dockStore";
 
 export const TERMINAL_STORAGE_KEY = "fa-terminal-v1";
 export const HISTORY_LIMIT = 30;
@@ -22,7 +24,6 @@ const TOAST_LIMIT = 4;
 const PAGE_NAME = new Map(PAGE_DEFS.map((page) => [page.id, page.name]));
 
 export const DROP_TAKEN = "That space is taken. Drop on a title bar to swap.";
-export const AI_PLACEHOLDER = "Asking AI about a window arrives with the AI dock. Nothing was sent.";
 export const RESIZE_TAKEN = "That space is taken. Windows never overlap; resize into free space.";
 
 export interface ToastAction { label: string; run: () => void }
@@ -273,7 +274,10 @@ export const useTerminalStore = create<TerminalState>()(
             get().setHelpOpen(true);
             notes.push("Keyboard and command help");
           } else if (command.action === "AI") {
-            notes.push("The AI dock arrives in a later build; nothing was asked");
+            const focused = current().wins.find((win) => win.uid === current().focus) ?? null;
+            const target = focused ? windowTarget(focused, get().groups) : null;
+            useDockStore.getState().askAbout(target);
+            notes.push(`AI dock · ask about ${target ? `${target.fn} · ${target.issuer}` : get().groups.red}`);
           }
 
           const { ticker, fn } = command;

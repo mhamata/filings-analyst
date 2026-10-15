@@ -129,7 +129,7 @@ export const COMMAND_DESCRIPTIONS: Readonly<Record<CommandWord, string>> = {
   TILE: "Tile the open windows",
   UNDO: "Undo the last layout change",
   HELP: "Keyboard and command syntax",
-  AI: "Ask AI (arrives with the AI dock)",
+  AI: "Show the AI dock and focus the question box",
 };
 
 /** A word the grammar reserves; a single reserved word never means a ticker. */

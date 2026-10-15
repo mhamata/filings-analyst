@@ -6,7 +6,9 @@ import { useEffect, useRef, type RefObject } from "react";
 import { isTypingTarget } from "../lib/hotkeys";
 import { hasActiveDialog } from "../features/settings/useDialogFocus";
 import { PAGE_IDS } from "./catalog";
-import { AI_PLACEHOLDER, focusedWindow, useTerminalStore } from "./store";
+import { windowTarget } from "./dock/context";
+import { useDockStore } from "./dock/dockStore";
+import { focusedWindow, useTerminalStore } from "./store";
 
 const ARROWS: Record<string, readonly [number, number]> = {
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
@@ -51,7 +53,7 @@ export function useTerminalKeys(commandLine: RefObject<HTMLInputElement | null>,
       }
       if (mod && !event.shiftKey && !event.altKey && key === "j") {
         event.preventDefault();
-        store.toast(AI_PLACEHOLDER);
+        useDockStore.getState().askAbout(focused ? windowTarget(focused, store.groups) : null);
         return;
       }
       if (mod && !event.shiftKey && !event.altKey && key === "k") {
