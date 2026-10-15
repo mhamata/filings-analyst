@@ -14,12 +14,22 @@ const PAGES: { tab: RegExp; windows: string[] }[] = [
 
 const commandLine = (page: Page) => page.getByRole("combobox", { name: "Command line" });
 const windowFor = (page: Page, fn: string) => page.getByRole("tabpanel").getByRole("region", { name: new RegExp(`^${fn} `) });
+// Window bodies hold labelled sections of their own (S3.2/S3.3), so window
+// frames are counted by class rather than by every region in the panel.
+const windowFrames = (page: Page) => page.getByRole("tabpanel").locator("section.tm-win");
 const pageTab = (page: Page, name: RegExp) => page.getByRole("tablist", { name: "Pages" }).getByRole("tab", { name });
 const warning = (page: Page) => page.locator(".tm-warn[role=status]");
 
+/** Runs a command, re-pressing Enter while the directory is still loading
+ *  (the line refuses honestly and keeps the text; see terminal-helpers). */
 async function run(page: Page, command: string) {
   await commandLine(page).fill(command);
   await commandLine(page).press("Enter");
+  for (let attempt = 0; attempt < 20 && await page.getByRole("alert").filter({ hasText: /symbol directory is still loading/ }).count(); attempt += 1) {
+    await page.waitForTimeout(250);
+    await commandLine(page).fill(command);
+    await commandLine(page).press("Enter");
+  }
 }
 
 /** Wait until window moves and resizes have finished animating. */
@@ -81,9 +91,11 @@ test("five pages render their windows in both themes with v3 tokens and no conso
   for (const { tab, windows } of PAGES) {
     await pageTab(page, tab).click();
     await expect(pageTab(page, tab)).toHaveAttribute("aria-selected", "true");
-    const regions = page.getByRole("tabpanel").getByRole("region");
-    await expect(regions).toHaveCount(windows.length);
-    for (const fn of windows) await expect(windowFor(page, fn)).toContainText("content arrives in S3.");
+    await expect(windowFrames(page)).toHaveCount(windows.length);
+    for (const fn of windows) {
+      await expect(windowFor(page, fn)).toBeVisible();
+      await expect(windowFor(page, fn)).not.toContainText("failed to render");
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
 
@@ -111,7 +123,7 @@ test("five pages render their windows in both themes with v3 tokens and no conso
 
 test("the palette refuses an unknown symbol and opens TICKER FN with its options", async ({ page }) => {
   await page.goto("/terminal");
-  const regions = page.getByRole("tabpanel").getByRole("region");
+  const regions = windowFrames(page);
   await expect(regions).toHaveCount(6);
 
   await run(page, "ZZZZ DES");
@@ -128,12 +140,56 @@ test("the palette refuses an unknown symbol and opens TICKER FN with its options
   await commandLine(page).pressSequentially("DES");
   await commandLine(page).press("Enter");
   await expect(page.getByRole("status").filter({ hasText: "Red group → AAPL · DES Company snapshot" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "DES Company snapshot · AAPL" })).toContainText("DES · AAPL — content arrives in S3.2");
+  await expect(page.getByRole("region", { name: "DES Company snapshot · AAPL" })).toContainText("Apple Inc.");
 
+  // A4: no adjusted basis exists, so FA shows GAAP with a visible notice.
   await run(page, "MSFT FA Q ADJ");
   const fa = page.getByRole("region", { name: "FA Financial statements · MSFT" });
-  await expect(fa).toContainText("Requested: per Q · basis ADJ");
+  await expect(fa.getByRole("group", { name: "Periods" }).getByRole("button", { name: "Quarterly" })).toHaveAttribute("aria-pressed", "true");
+  await expect(fa.getByRole("group", { name: "Basis" }).getByRole("button", { pressed: true })).toHaveCount(1);
+  await expect(fa.getByRole("note").filter({ hasText: "Adjusted basis not available." })).toContainText("Showing GAAP as reported.");
+  await expect(fa.locator("caption").first()).toContainText("GAAP as reported");
   await expect(page.getByRole("region", { name: "EVT Earnings event · MSFT" })).toBeVisible();
+});
+
+test("a function code that is also a listed ticker means the function; $ forces the issuer and shows its coverage", async ({ page }) => {
+  // The demo directory has no FA or G; add the real collisions (First
+  // Advantage, Genpact) and FA's coverage as the API reports a directory
+  // symbol outside the corpus.
+  await page.route("**/api/symbols*", async (route) => {
+    const response = await route.fetch();
+    const rows = (await response.json()) as [string, string][];
+    await route.fulfill({ response, json: [...rows, ["FA", "First Advantage Corporation"], ["G", "Genpact Limited"]] });
+  });
+  await page.route("**/api/companies/FA", (route) => route.fulfill({ json: {
+    ticker: "FA", name: "First Advantage Corporation", cik: 1210677, ingested: false, indexed: false, coverage: null, examples: [],
+    can_ingest: false, ingest_unavailable_reason: "Ingestion is operator-only on this deployment." } }));
+  await page.goto("/terminal");
+  await pageTab(page, /^Company/).click();
+  await windowFor(page, "DES").click();
+
+  await run(page, "G");
+  await expect(page.getByRole("region", { name: "G Price chart · AAPL" })).toBeVisible();
+  await run(page, "FA Q ADJ");
+  await expect(page.getByRole("region", { name: "FA Financial statements · AAPL" }).getByRole("note").filter({ hasText: "Adjusted basis not available." })).toBeVisible();
+
+  await windowFor(page, "DES").click();
+  await run(page, "$FA DES");
+  const des = page.getByRole("region", { name: "DES Company snapshot · FA" });
+  await expect(des).toContainText("FA is not in the indexed corpus.");
+  await expect(des).toContainText("Ingestion is operator-only on this deployment.");
+  await expect(des).not.toContainText("Apple Inc.");
+});
+
+test("closing a window offers Undo in its toast, and Undo restores it in place", async ({ page }) => {
+  await page.goto("/terminal");
+  const before = await gridRect(page, "GUID");
+  await windowFor(page, "GUID").getByRole("button", { name: "Close GUID" }).click();
+  await expect(windowFor(page, "GUID")).toHaveCount(0);
+  await page.locator(".tm-toast").filter({ hasText: /GUID/ }).getByRole("button", { name: "Undo" }).click();
+  await expect(windowFor(page, "GUID")).toBeVisible();
+  await expect.poll(() => gridRect(page, "GUID")).toEqual(before);
+  await expect(windowFrames(page)).toHaveCount(6);
 });
 
 test("drags snap to the grid with a ghost, and a drop onto another window is rejected", async ({ page }) => {
@@ -177,7 +233,7 @@ test("a drop on a title bar swaps, and tile and undo restore the layout", async 
   const before = await Promise.all(PAGES[0].windows.map((fn) => gridRect(page, fn)));
   await page.getByRole("button", { name: "Tile open windows" }).click();
   await expect(page.getByText("Tiled 6 open windows. Nothing was opened or closed.")).toBeVisible();
-  await expect(page.getByRole("tabpanel").getByRole("region")).toHaveCount(6);
+  await expect(windowFrames(page)).toHaveCount(6);
   await page.getByRole("navigation", { name: "Workspace pages" }).getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("Undid: tile.")).toBeVisible();
   await expect.poll(() => Promise.all(PAGES[0].windows.map((fn) => gridRect(page, fn)))).toEqual(before);
@@ -237,7 +293,7 @@ test("the layout persists across a reload and Reset restores the defaults", asyn
   await windowFor(page, "EE").getByRole("button", { name: "Close EE" }).click();
   await page.getByRole("button", { name: "L (large text)" }).click();
   await page.reload();
-  await expect(page.getByRole("tabpanel").getByRole("region")).toHaveCount(5);
+  await expect(windowFrames(page)).toHaveCount(5);
   await expect(page.getByRole("button", { name: "L (large text)" })).toHaveAttribute("aria-pressed", "true");
 
   await page.keyboard.press("?");
@@ -246,7 +302,7 @@ test("the layout persists across a reload and Reset restores the defaults", asyn
   await help.getByRole("button", { name: "Reset layout…" }).click();
   await help.getByRole("button", { name: "Reset layout", exact: true }).click();
   await expect(help).toHaveCount(0);
-  await expect(page.getByRole("tabpanel").getByRole("region")).toHaveCount(6);
+  await expect(windowFrames(page)).toHaveCount(6);
   expect(await page.evaluate(() => localStorage.getItem("fa-terminal-v1"))).toBeNull();
 });
 
