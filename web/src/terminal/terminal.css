@@ -191,15 +191,17 @@
 .term.narrow { grid-template-rows: auto auto auto minmax(320px, 1fr) auto; overflow-x: hidden; overflow-y: auto; padding-inline: 12px; }
 .term.narrow .tm-top { flex-wrap: wrap; position: sticky; top: -10px; z-index: 950; background: var(--bg); padding-block: 4px; }
 .term.narrow .tm-brand-name { display: none; }
-.term.narrow .tm-cmd { order: 3; flex: 1 1 100%; max-width: none; height: 44px; }
+/* 44px touch targets (A10): the input fills the bar, so any tap on it focuses the line. */
+.term.narrow .tm-cmd { order: 3; flex: 1 1 100%; max-width: none; height: 46px; }
+.term.narrow .tm-cmd-input { align-self: stretch; min-height: 44px; }
 .term.narrow .tm-cmd-list { width: calc(100% + 2px); }
 .term.narrow .tm-ribbon { order: 4; flex-basis: 100%; overflow-x: auto; }
 .term.narrow .tm-tools { margin-left: auto; flex-wrap: wrap; }
 .term.narrow .tm-tbtn { min-width: 44px; height: 44px; }
-.term.narrow .tm-seg button { height: 40px; }
+.term.narrow .tm-seg button { height: 44px; min-width: 44px; }
 .term.narrow .tm-pages { flex-wrap: wrap; }
 .term.narrow .tm-tabs { flex: 1 1 100%; }
-.term.narrow .tm-tab { height: 40px; }
+.term.narrow .tm-tab { height: 44px; }
 .term.narrow .tm-tab .tm-hint { display: none; }
 .term.narrow .tm-pages-right { margin-left: 0; flex-wrap: wrap; }
 .term.narrow .tm-warn { white-space: normal; height: auto; min-height: 26px; padding-block: 4px; }
@@ -210,14 +212,13 @@
 .term.narrow .tm-win.focused { display: flex; box-shadow: var(--shadow); }
 .term.narrow .tm-hb .tm-mx { display: none; }
 .term.narrow .tm-hb button { width: 44px; height: 44px; }
-.term.narrow .tm-hb button.tm-ask { height: 32px; }
-.term.narrow .tm-linkbtn { height: 32px; }
+.term.narrow .tm-hb button.tm-ask { height: 44px; }
+.term.narrow .tm-linkbtn { height: 44px; }
 .term.narrow .tm-status { flex-wrap: wrap; }
 .term.narrow .tm-hints, .term.narrow .tm-tray { display: none; }
 .term.narrow .tm-classic { min-height: 44px; display: inline-flex; align-items: center; }
 .term.narrow .tm-classic-long { display: none; }
 .term.narrow .tm-classic-short { display: inline; }
-.term.narrow .tm-seg button { min-width: 32px; }
 .term.narrow .tm-pages-right:has(.tm-warn:empty) { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
