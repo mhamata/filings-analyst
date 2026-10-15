@@ -220,3 +220,21 @@ def test_the_migrate_command_applies_017_and_018_once(monkeypatch):
         assert names == ["017_user_work.sql", "018_alerts.sql"]
     finally:
         drop_schema(base, schema)
+
+
+class SeedCorpus:
+    def execute(self, sql, params=None):
+        class Result:
+            def fetchall(self):
+                return [("AAPL", 320193), ("BRK.B", 1067983), ("bad ticker!", 1)]
+        return Result()
+
+    def rollback(self):
+        pass
+
+
+def test_seeding_the_universe_creates_an_owner_and_one_rule_per_company(alert_db):
+    with psycopg.connect(alert_db) as connection:
+        key, created = cli.seed_universe(connection, SeedCorpus(), "filing", {"forms": ["8-K"]})
+        audit = connection.execute("select count(*) from alert_rule_changes").fetchone()[0]
+    assert (key.startswith("fa1_"), created, audit) == (True, 2, 2)

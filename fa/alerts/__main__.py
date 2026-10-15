@@ -32,8 +32,48 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--no-corpus", action="store_true",
                      help="skip figure_revised and thesis rules (no corpus connection)")
     run.add_argument("--max-runs", type=int, default=0, help="stop polling after this many runs (0: no limit)")
-    commands.add_parser("migrate", help="apply sql/017 and sql/018 to WORK_DATABASE_URL")
+    commands.add_parser("migrate", help="apply the work migrations (sql/work/) to WORK_DATABASE_URL")
+    seed = commands.add_parser(
+        "seed-universe", help="measurement only: one research account with a rule on every corpus company")
+    seed.add_argument("--kind", choices=("filing", "8k_items"), default="filing")
+    seed.add_argument("--forms", default="8-K,10-Q,10-K", help="for --kind filing")
+    seed.add_argument("--items", default="2.02,5.02,7.01,8.01", help="for --kind 8k_items")
     return parser
+
+
+def seed_universe(work, corpus, kind: str, params: dict) -> tuple[str, int]:
+    """Create one research account and a rule per corpus company; returns (recovery key, rules).
+
+    For the M4 live measurement on the disposable work database only. The
+    per-owner rule quota applies to the API, not to this operator tool. The
+    key is returned once so a browser can link the account and open its inbox."""
+    import uuid
+
+    from psycopg.types.json import Jsonb
+
+    from fa.alerts.rules import normalize_params
+    from fa.user_work import owner_keys
+
+    params = normalize_params(kind, params)
+    key = owner_keys.new_recovery_key()
+    owner = str(uuid.uuid4())
+    work.execute("insert into work_owners (owner_id, key_hash) values (%s, %s)", (owner, owner_keys.key_hash(key)))
+    companies = corpus.execute("select ticker, cik from companies order by ticker").fetchall()
+    corpus.rollback()
+    created = 0
+    for ticker, cik in companies:
+        ticker = str(ticker).upper()
+        if not ticker.replace(".", "").replace("-", "").isalnum() or len(ticker) > 10:
+            continue
+        rule_id = str(uuid.uuid4())
+        work.execute("""insert into alert_rules (rule_id, owner_id, ticker, cik, kind, params)
+                        values (%s, %s, %s, %s, %s, %s)""", (rule_id, owner, ticker, int(cik), kind, Jsonb(params)))
+        work.execute("""insert into alert_rule_changes (owner_id, rule_id, action, after)
+                        values (%s, %s, 'create', %s)""",
+                     (owner, rule_id, Jsonb({"kind": kind, "params": params, "status": "active", "seeded": True})))
+        created += 1
+    work.commit()
+    return key, created
 
 
 def _work_connection(url: str) -> psycopg.Connection:
@@ -79,6 +119,17 @@ def main(argv: list[str] | None = None) -> int:
         with _work_connection(settings.work_database_url) as work:
             applied = apply_alert_schema(work)
         print("Applied migrations: " + ", ".join(applied) if applied else "Alert schema is current")
+        return 0
+    if args.command == "seed-universe":
+        if not settings.corpus_database_url:
+            print("DATABASE_URL (the corpus) is not set", file=sys.stderr)
+            return 2
+        params = ({"forms": [f.strip() for f in args.forms.split(",") if f.strip()]} if args.kind == "filing"
+                  else {"items": [i.strip() for i in args.items.split(",") if i.strip()]})
+        with _work_connection(settings.work_database_url) as work, \
+                _corpus_connector(settings.corpus_database_url)() as corpus:
+            key, created = seed_universe(work, corpus, args.kind, params)
+        print(json.dumps({"rules": created, "kind": args.kind, "params": params, "recovery_key": key}))
         return 0
     if args.poll and not settings.enabled:
         print("ALERTS_ENABLED is not 1; the alert worker does not poll", file=sys.stderr)
