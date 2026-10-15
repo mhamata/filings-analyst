@@ -16,6 +16,16 @@ Maintained by the autonomous build sessions ([protocol](../AUTONOMOUS-BUILD-SESS
 - **Conservative reading taken.** Both are ported at exact parity. The EV/EBITDA arithmetic is first extracted into a pure Python function so it can be golden-tested. No new EV components are added.
 - **Needed from you.** Confirm, or say whether you want a standalone enterprise value with more components (a new calculation, not parity).
 
+## Open questions about scope (drafts proceed meanwhile)
+
+### Q3. Client journeys and the manual-baseline protocol — Session 1, 2026-10-15
+
+[Client journeys v1](../baseline/CLIENT-JOURNEYS-v1.md) and [the manual-baseline protocol](../baseline/MANUAL-BASELINE-PROTOCOL-v1.md) are written. Six of the seven journeys are drafts.
+1. Do the six draft journeys (hedge-fund analyst to reviewer, advisor client brief, asset-manager committee preparation, research team, family office, corporate research/IR) describe your intended clients? Should "research team" follow an independent research firm (as drafted) or a hedge fund's in-house team?
+2. Should "financially curious users" get their own journey? Not drafted.
+3. Protocol settings, proposed as defaults until you say otherwise: a 240-minute time cap per task; performers find the filings themselves; product time includes waiting for generation, with the waits also logged separately; HPE's product run waits for its filings to be indexed rather than switching company.
+4. Today's investigation export includes private notes, so an advisor must clean a client brief by hand. Should exports leave private notes out by default? (A product change; not made.)
+
 ## Gates (prepared work waiting for your yes)
 
 Entries are added as phases reach them.
