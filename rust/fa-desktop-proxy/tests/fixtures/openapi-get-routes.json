@@ -1,5 +1,38 @@
 [
  {
+  "path": "/api/alerts/inbox",
+  "params": [
+   "query:cursor",
+   "query:limit",
+   "query:status"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/alerts/rules",
+  "params": [],
+  "security": false
+ },
+ {
+  "path": "/api/alerts/rules/{rule_id}/changes",
+  "params": [
+   "path:rule_id"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/alerts/watchlists",
+  "params": [],
+  "security": false
+ },
+ {
+  "path": "/api/alerts/watchlists/{watchlist_id}",
+  "params": [
+   "path:watchlist_id"
+  ],
+  "security": false
+ },
+ {
   "path": "/api/calendar",
   "params": [
    "query:include_earnings",
@@ -251,6 +284,11 @@
   "security": false
  },
  {
+  "path": "/api/status",
+  "params": [],
+  "security": false
+ },
+ {
   "path": "/api/symbols",
   "params": [],
   "security": false
@@ -266,6 +304,48 @@
   "path": "/api/watchlist/feed",
   "params": [
    "query:tickers"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/work/export/investigations",
+  "params": [
+   "query:ids"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/work/owner",
+  "params": [],
+  "security": false
+ },
+ {
+  "path": "/api/work/records",
+  "params": [
+   "query:cursor",
+   "query:include_withdrawn",
+   "query:kind",
+   "query:limit",
+   "query:lineage_id",
+   "query:subject"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/work/records/{record_id}",
+  "params": [
+   "path:record_id"
+  ],
+  "security": false
+ },
+ {
+  "path": "/api/work/records/{record_id}/export",
+  "params": [
+   "path:record_id",
+   "query:attachments",
+   "query:audience",
+   "query:format",
+   "query:include"
   ],
   "security": false
  }

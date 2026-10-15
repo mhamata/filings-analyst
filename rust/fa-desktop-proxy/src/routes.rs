@@ -17,8 +17,47 @@ pub enum Decision {
 
 use Decision::{Cache, Never};
 
-/// Classification of every `GET` route in `web/openapi.json` (2026-10-15).
+/// Classification of every `GET` route in `web/openapi.json` (2026-10-15, after the
+/// phase 7 work and phase 8 alert routes landed).
 pub const GET_ROUTES: &[(&str, Decision)] = &[
+    (
+        "/api/alerts/inbox",
+        Never("alerts: owner-scoped, and the notifier must see them live"),
+    ),
+    ("/api/alerts/rules", Never("alerts: owner-scoped")),
+    (
+        "/api/alerts/rules/{rule_id}/changes",
+        Never("alerts: owner-scoped"),
+    ),
+    ("/api/alerts/watchlists", Never("alerts: owner-scoped")),
+    (
+        "/api/alerts/watchlists/{watchlist_id}",
+        Never("alerts: owner-scoped"),
+    ),
+    (
+        "/api/status",
+        Never("status page: must reflect the live service"),
+    ),
+    (
+        "/api/work/export/investigations",
+        Never("work: owner-scoped, served no-store"),
+    ),
+    (
+        "/api/work/owner",
+        Never("work: owner-scoped, served no-store"),
+    ),
+    (
+        "/api/work/records",
+        Never("work: owner-scoped, served no-store"),
+    ),
+    (
+        "/api/work/records/{record_id}",
+        Never("work: owner-scoped, served no-store"),
+    ),
+    (
+        "/api/work/records/{record_id}/export",
+        Never("work: owner-scoped, served no-store"),
+    ),
     ("/api/calendar", Cache),
     ("/api/calendar/earnings/reported", Cache),
     ("/api/calendar/economic/mentions", Cache),
