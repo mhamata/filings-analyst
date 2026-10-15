@@ -16,7 +16,44 @@ Maintained by the autonomous build sessions ([protocol](../AUTONOMOUS-BUILD-SESS
 - **Conservative reading taken.** Both are ported at exact parity. The EV/EBITDA arithmetic is first extracted into a pure Python function so it can be golden-tested. No new EV components are added.
 - **Needed from you.** Confirm, or say whether you want a standalone enterprise value with more components (a new calculation, not parity).
 
+### Q4. Industry revenue concepts on the `revenue` line (utilities, REITs) — Session 2, 2026-10-15
+
+- **Finding.** DTE and XEL (utilities) file total revenue only as `RegulatedAndUnregulatedOperatingRevenue`; VMRK (REIT) only as `OperatingLeaseLeaseIncome`. Neither concept is in the revenue catalog, so their income statements are empty ([diagnosis](../coverage/NO-FACT-COMPANIES-2026-10-15.md)). Appending them blindly would put lease sub-components into a bank's revenue (FITB: −368M) and mix concepts across AWK's quarters.
+- **Reading taken.** The utility concept is treated as total operating revenue and used **only** for a company with no standard revenue concept anywhere in its window, one concept for all periods (planned slice S4.2). Lease income is **not** treated as revenue.
+- **Needed from you.** Confirm the utility rule, and say whether a REIT's lease income may stand for revenue (and under what guard).
+
+### Q5. Derived "net revenue" for banks — Session 2, 2026-10-15
+
+- **Finding.** SYF and TFC (and RF since 2022, FITB since Q4 2024) file no total-revenue concept, only net interest income and noninterest income. The efficiency ratio already calls their sum "net revenues".
+- **Reading taken.** No derived revenue is shown. These banks get balance-sheet and cash-flow analysis (slice S4.1) and a note saying why income-based figures are absent.
+- **Needed from you.** May the product show NII + noninterest income as a derived `[D#]` "net revenue" line (with both inputs cited), and if so on the revenue line or on a separate bank line?
+
+### Q6. Stale income axis — Session 2, 2026-10-15
+
+- **Finding.** When the income statement's latest period is older than the balance sheet's (FITB ends 2024-09-30, RF 2021-12-31), analysis stops at the income axis and later quarters are silently missing.
+- **Reading taken.** Numbers are unchanged; a coverage note now names both end dates (slice S4.1). The axis falls back to another statement only when the income table has **no** usable periods.
+- **Needed from you.** Should balance-sheet and cash-flow figures be derived for periods after a stale income axis? (This changes XOM, RF and FITB results.)
+
+### Q7. Revenue that exists only in an issuer extension (APA, likely XOM) — Session 2, 2026-10-15
+
+- **Reading taken.** Not derived and not invented; recorded as unavailable. APA gets balance-sheet and cash-flow analysis only.
+- **Needed from you.** Is a derived total (for example `OperatingIncomeLoss + CostsAndExpenses`) acceptable, or must the product say revenue is unavailable? Reading issuer extension concepts from filing XBRL is possible later (companyfacts omits extensions).
+
+### Q8. Exact-date period labels for 51 companies — Session 2, 2026-10-15
+
+- **Finding.** 51 companies have some periods labelled `Quarter ended YYYY-MM-DD` because their fiscal identity was withheld (ambiguous, invalid or repeated names; [FISCAL-IDENTITY decision](../FISCAL-IDENTITY-2026-09-07.md)). Those periods drop out of quarter-based analysis.
+- **Reading taken.** Rules unchanged. The phase-4 period inventory classifies each withheld identity by rule.
+- **Needed from you.** Should an unambiguous SEC `fy/fp` on a clean own-period filing be trusted when another end repeats the name?
+
 ## Open questions about scope (drafts proceed meanwhile)
+
+### Q9. Phase 5 ingest port: four scope readings — Session 2, 2026-10-15
+
+From the [ingest inventory](../rust/INGEST-INVENTORY.md) §8. Readings taken (say if you want otherwise):
+1. **Re-ingest policy:** the Rust ingest must equal *current* Python output. Existing documents and chunks are left untouched; only new filings would ever use a Rust path, and a drift report is published (current Python reproduces stored chunks for 4 of 10 sampled filings).
+2. **"10-Q/10-K diff":** first an exact port of today's 10-K Item 1A heading diff, then the same algorithm extended to 10-K MD&A and 10-Q risk-factor parts, in Python and Rust together.
+3. **Search:** a tantivy index is accepted on recall@10 and MRR against captured Postgres result lists (100+ queries) with identical filters, not on score parity. Dense search and `chunks` stay in Postgres.
+4. **HTML parser:** html5ever is measured first and accepted only if exact or if every difference is listed. Local cache index: SQLite.
 
 ### Q3. Client journeys and the manual-baseline protocol — Session 1, 2026-10-15
 

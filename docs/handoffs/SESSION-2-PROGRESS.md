@@ -11,7 +11,9 @@ Updated after every slice so an auto-summary loses nothing. Protocol: [autonomou
 
 ## Phase 3: Terminal UI in the real app
 
-Status: **planned**. Client outcome and acceptance evidence: pending the inventories.
+Status: **planned**, S3.1 in progress. Inventories: [web app](../terminal/WEB-APP-INVENTORY.md) (vitest 2266/2266 green on a scratch copy), [prototype](../terminal/PROTOTYPE-INVENTORY.md). Client outcome, acceptance A1–A15, decisions D1–D12 and slices S3.1–S3.5: [PHASE-3-SPEC.md](../terminal/PHASE-3-SPEC.md) (ffe7418).
+
+- S3.1 foundation (tokens, shell, layout store, window manager, link groups, parser/palette, registry placeholders): `opus`/`high` builder launched; report will land at `docs/terminal/S3.1-REPORT.md`.
 
 ## Phase 4: Coverage and source completeness
 
