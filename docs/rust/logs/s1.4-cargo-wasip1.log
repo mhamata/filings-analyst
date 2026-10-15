@@ -1,0 +1,240 @@
+# cargo test -p fa-core --target wasm32-wasip1 -- --nocapture --test-threads=1, 2026-10-15T03:50:17Z, HEAD 492af9e, rustc 1.99.0 (b940084d7 2026-09-28), wasmtime 49.0.3 (f96eabaa1 2026-10-14)
+   Compiling fa-core v0.1.0 (/Users/zazu/Desktop/Projects/Stock Filing app/.claude/worktrees/build-session-1/rust/fa-core)
+    Finished `test` profile [unoptimized] target(s) in 1.59s
+     Running unittests src/lib.rs (target/wasm32-wasip1/debug/deps/fa_core-b47224b7baae968a.wasm)
+
+running 66 tests
+test analytics::gating::tests::net_income_is_replaced_at_word_boundaries_ignoring_case ... ok
+test analytics::report::tests::thousands_format_matches_python ... ok
+test codec::tests::round_trips_the_golden_encoding ... ok
+test date::tests::adding_past_the_maximum_date_overflows ... ok
+test date::tests::ordinals_round_trip_across_the_whole_range ... ok
+test date::tests::strict_parsing_requires_the_canonical_form ... ok
+test earnings::tests::deep_or_over_budget_trees_are_unknown ... ok
+test earnings::tests::earnings_follow_the_concept_not_the_amount ... ok
+test earnings::tests::serialized_scope_annotations_do_not_override_original_concepts ... ok
+test earnings::tests::year_ago_period_gate_counts_both_first_and_last_days ... ok
+test fiscal::tests::fiscal_labels_follow_the_filers_calendar ... ok
+test fiscal::tests::fiscal_year_bounds_add_the_slack_on_both_sides ... ok
+test fiscal::tests::only_the_word_calendar_forces_a_calendar_reading ... ok
+test fiscal::tests::quarter_and_year_membership ... ok
+test fiscal::tests::unusable_year_end_fields_are_none ... ok
+test fiscal::tests::year_end_month_absorbs_week_based_calendars ... ok
+test fiscal_identity::tests::a_calendar_change_preserves_each_proven_annual_end ... ok
+test fiscal_identity::tests::a_capped_read_does_not_hide_a_conflict_beyond_the_limit ... ok
+test fiscal_identity::tests::a_comparative_has_only_an_exact_date_label ... ok
+test fiscal_identity::tests::agreeing_amendments_retain_sorted_accessions ... ok
+test fiscal_identity::tests::annual_anchors_name_q4_but_quarter_anchors_never_name_a_year ... ok
+test fiscal_identity::tests::conflicting_amendments_withhold_the_name ... ok
+test fiscal_identity::tests::duplicate_fiscal_names_at_distinct_ends_are_both_withheld ... ok
+test fiscal_identity::tests::labels_follow_each_issuers_proven_focus ... ok
+test fiscal_identity::tests::unbound_or_incompatible_metadata_cannot_supply_a_fiscal_name ... ok
+test labels::tests::period_label_helpers_walk_the_fiscal_calendar ... ok
+test labels::tests::python_regex_quirks_are_reproduced ... ok
+test ops::tests::ccc_with_list_params_escapes_as_attribute_error ... ok
+test ops::tests::every_python_op_name_is_known ... ok
+test ops::tests::recompute_returns_none_for_a_missing_input_or_unknown_op ... ok
+test ops::tests::too_few_inputs_escape_as_index_error_like_python ... ok
+test periods::tests::alias_rank_then_frame_then_filed ... ok
+test periods::tests::bank_net_revenues_do_not_outrank_standard_tags ... ok
+test periods::tests::decimal_q4_subtracts_exactly_and_rejects_a_short_remainder ... ok
+test periods::tests::deep_source_graphs_are_bounded ... ok
+test periods::tests::distinct_period_ends_all_survive_newest_first ... ok
+test periods::tests::exact_ties_keep_input_order_like_a_stable_reverse_sort ... ok
+test periods::tests::framed_occurrence_beats_a_later_filed_comparative ... ok
+test periods::tests::q4_is_full_year_minus_the_three_quarters_inside_it ... ok
+test periods::tests::q4_is_not_derived_when_a_quarter_is_missing ... ok
+test periods::tests::quarters_from_another_fiscal_year_do_not_leak_into_q4 ... ok
+test periods::tests::real_52_and_53_week_quarters_determine_the_trailing_window ... ok
+test periods::tests::trailing_year_start_accepts_compact_dates_and_returns_the_text_given ... ok
+test periods::tests::unverified_quarter_windows_cannot_become_trailing_years ... ok
+test periods::tests::without_a_frame_the_most_recently_filed_wins ... ok
+test pychar::tests::int_strips_unicode_whitespace_and_rejects_blank_text ... ok
+test pychar::tests::unicode_digits_have_python_decimal_values ... ok
+test pychar::tests::word_characters_follow_python_not_rust ... ok
+test pydecimal::tests::infinities_and_signaling_nans_follow_the_default_context_traps ... ok
+test pydecimal::tests::str_matches_python_for_plain_and_scientific_forms ... ok
+test pyfloat::tests::g_formats_the_review_day_counts ... ok
+test pyfloat::tests::pow_mirrors_cpython_special_cases ... ok
+test pyfloat::tests::repr_switches_to_exponent_form_like_python ... ok
+test pysort::tests::without_nan_it_is_a_stable_sort ... ok
+test pysum::tests::a_tenth_ten_times_is_exactly_one ... ok
+test pysum::tests::an_empty_sum_is_the_int_zero ... ok
+test pysum::tests::ints_on_the_float_path_differ_between_312_and_314 ... ok
+test pysum::tests::negative_zero_sums_to_positive_zero ... ok
+test review::tests::days_follow_python_evaluation_order ... ok
+test review::tests::formulas_name_the_fixed_day_counts ... ok
+test valuation::tests::a_filing_after_the_observation_day_is_refused ... ok
+test valuation::tests::enterprise_value_over_ebitda_in_python_order ... ok
+test valuation::tests::the_first_failing_guard_names_the_reason ... ok
+test value::tests::int_and_float_compare_exactly ... ok
+test value::tests::mixed_decimal_and_float_arithmetic_is_a_type_error ... ok
+test value::tests::ordering_strings_against_dates_is_a_type_error ... ok
+
+test result: ok. 66 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/analytics_behaviour.rs (target/wasm32-wasip1/debug/deps/analytics_behaviour-fb1bef5ec1f7d4bf.wasm)
+
+running 9 tests
+test a_bad_cash_flow_window_withholds_its_dependents_without_renumbering_other_results ... ok
+test an_unguarded_zero_division_raises_the_python_error_class ... ok
+test combined_ttm_amounts_keep_the_same_full_window_as_both_operands ... ok
+test every_derived_fact_recomputes_from_its_inputs ... 864 of 864 derived facts recompute bit for bit
+ok
+test ids_start_at_the_requested_number_and_shift_uniformly ... ok
+test movers_rank_a_nan_growth_value_as_python_does ... ok
+test roe_is_unavailable_when_equity_does_not_bracket_the_earnings_window ... ok
+test the_change_bridge_reconciles_to_the_change ... ok
+test the_json_entry_point_matches_the_typed_call ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+
+     Running tests/golden_analytics.rs (target/wasm32-wasip1/debug/deps/golden_analytics-206e59fe7a70effe.wasm)
+
+running 22 tests
+test analytics_aapl ... golden analytics_aapl (python 3.14.6): 2 cases, 2 passed, 1742 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_amzn ... golden analytics_amzn (python 3.14.6): 2 cases, 2 passed, 1267 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_apple_fixture ... golden analytics_apple_fixture (python 3.14.6): 3 cases, 3 passed, 2268 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_demo_aapl ... golden analytics_demo_aapl (python 3.14.6): 2 cases, 2 passed, 1766 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_dhi ... golden analytics_dhi (python 3.14.6): 2 cases, 2 passed, 955 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_f ... golden analytics_f (python 3.14.6): 2 cases, 2 passed, 1279 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_gold ... golden analytics_gold (python 3.14.6): 2 cases, 2 passed, 883 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_googl ... golden analytics_googl (python 3.14.6): 2 cases, 2 passed, 1462 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_gs ... golden analytics_gs (python 3.14.6): 2 cases, 2 passed, 933 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_hd ... golden analytics_hd (python 3.14.6): 2 cases, 2 passed, 1492 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_hood ... golden analytics_hood (python 3.14.6): 2 cases, 2 passed, 795 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_hpe ... golden analytics_hpe (python 3.14.6): 2 cases, 2 passed, 1492 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_jnj ... golden analytics_jnj (python 3.14.6): 2 cases, 2 passed, 1342 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_jpm ... golden analytics_jpm (python 3.14.6): 2 cases, 2 passed, 713 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_low ... golden analytics_low (python 3.14.6): 2 cases, 2 passed, 1395 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_lulu ... golden analytics_lulu (python 3.14.6): 2 cases, 2 passed, 1095 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_meta ... golden analytics_meta (python 3.14.6): 2 cases, 2 passed, 1298 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_msft ... golden analytics_msft (python 3.14.6): 2 cases, 2 passed, 1599 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_mu ... golden analytics_mu (python 3.14.6): 2 cases, 2 passed, 1575 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_nvda ... golden analytics_nvda (python 3.14.6): 2 cases, 2 passed, 1700 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_tsla ... golden analytics_tsla (python 3.14.6): 2 cases, 2 passed, 1523 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+test analytics_xom ... golden analytics_xom (python 3.14.6): 2 cases, 2 passed, 13 derived facts compared (0 cagr within 1 ulp, rest bit-exact)
+ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.75s
+
+     Running tests/golden_earnings.rs (target/wasm32-wasip1/debug/deps/golden_earnings-f88e9ba6fd3ec62f.wasm)
+
+running 1 test
+test earnings_golden_cases_match_python ... golden earnings (python 3.14.6): 158 cases, 158 passed (158 bit-exact, 0 within the documented tolerance []), by function {"comparable_headline_periods": 18, "compatible_earnings": 8, "concept": 22, "earnings_metadata": 28, "equity_scope": 8, "is_earnings": 22, "ratio_context": 24, "source_earnings_scope": 28}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/golden_fiscal.rs (target/wasm32-wasip1/debug/deps/golden_fiscal-1faee8e82fa4be37.wasm)
+
+running 1 test
+test fiscal_golden_cases_match_python ... golden fiscal (python 3.14.6): 2369 cases, 2369 passed (2369 bit-exact, 0 within the documented tolerance []), by function {"fiscal_label": 1298, "fiscal_year_bounds": 55, "fiscal_year_end_month": 46, "in_fiscal_quarter": 147, "in_fiscal_year": 100, "label_is_calendar": 46, "nominal_year_month": 677}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/golden_fiscal_identity.rs (target/wasm32-wasip1/debug/deps/golden_fiscal_identity-940ecdf7f5448f48.wasm)
+
+running 1 test
+test fiscal_identity_golden_cases_match_python ... golden fiscal_identity (python 3.14.6): 67 cases, 67 passed (67 bit-exact, 0 within the documented tolerance []), by function {"_cik": 11, "_date": 15, "label": 17, "resolve_identities": 24}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden_labels.rs (target/wasm32-wasip1/debug/deps/golden_labels-df14860c4c8f47a7.wasm)
+
+running 1 test
+test labels_golden_cases_match_python ... golden labels (python 3.14.6): 114 cases, 114 passed (114 bit-exact, 0 within the documented tolerance []), by function {"parse_label": 38, "prior_quarter_label": 38, "year_ago_label": 38}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden_ops.rs (target/wasm32-wasip1/debug/deps/golden_ops-a0d18e908f487ee0.wasm)
+
+running 1 test
+test ops_golden_cases_match_python ... golden ops (python 3.14.6): 112 cases, 112 passed (112 bit-exact, 0 within the documented tolerance []), by function {"recompute": 112}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/golden_periods.rs (target/wasm32-wasip1/debug/deps/golden_periods-bb1d286676f15c11.wasm)
+
+running 2 tests
+test periods_corpus_golden_cases_match_python ... golden periods_corpus (python 3.14.6): 165 cases, 165 passed (165 bit-exact, 0 within the documented tolerance []), by function {"derive_q4": 85, "pick_canonical": 80}
+ok
+test periods_golden_cases_match_python ... golden periods (python 3.14.6): 363 cases, 363 passed (363 bit-exact, 0 within the documented tolerance []), by function {"derive_q4": 224, "pick_canonical": 84, "trailing_window": 37, "trailing_year_start": 18}
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/golden_valuation.rs (target/wasm32-wasip1/debug/deps/golden_valuation-627422669117134e.wasm)
+
+running 1 test
+test valuation_golden_cases_match_python ... golden valuation (python 3.14.6): 50 cases, 50 passed (50 bit-exact, 0 within the documented tolerance []), by function {"ev_to_ebitda": 50}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/py_probe.rs (target/wasm32-wasip1/debug/deps/py_probe-d86bb600e2f9f689.wasm)
+
+running 8 tests
+test builtin_sum_matches_cpython_312_and_314 ... probe sum: 32 of 323 vectors differ between CPython 3.12.10 and 3.14.6
+probe sum: 646 vectors, 646 passed
+ok
+test date_fromisoformat_matches_python ... probe fromisoformat: 53 vectors, 53 passed
+ok
+test decimal_context_arithmetic_matches_python ... probe decimal: 212 results need >28 fractional digits or >i128 alignment and report Unsupported
+probe decimal: 2000 vectors, 2000 passed
+ok
+test fiscal_and_label_vectors_match_python ... probe fiscal + labels: 505 vectors, 505 passed
+ok
+test float_from_str_matches_python ... probe float(str): 44 vectors, 44 passed
+ok
+test float_repr_and_g_format_match_python ... probe float repr + format g: 4680 vectors, 4680 passed
+ok
+test randomized_recompute_matches_python ... probe recompute: 418 vectors, 418 passed
+ok
+test str_strip_matches_python ... probe strip: 8 vectors, 8 passed
+ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests/py_sort_probe.rs (target/wasm32-wasip1/debug/deps/py_sort_probe-7587deedc57a2ae6.wasm)
+
+running 2 tests
+test sort_matches_python_312 ... sort probe python "3.12.10": 1500 cases, 0 differ
+ok
+test sort_matches_python_314 ... sort probe python "3.14.6": 1500 cases, 0 differ
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests fa_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+exit 0
