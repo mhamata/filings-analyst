@@ -33,8 +33,9 @@ Status: **planned**, S4.1 and S4.5 in progress. [Diagnosis of the six no-fact co
 
 Status: **planned**, S5.0 in progress. [Ingest inventory](../rust/INGEST-INVENTORY.md): stored chunks cannot be goldens (current Python reproduces 4 of 10 sampled filings); the 37 GB cache holds every body, so parity runs need no network; the only diff today is the 10-K Item 1A heading overlap. Spec: [PHASE-5-SPEC.md](../rust/PHASE-5-SPEC.md) (R1–R10); scope readings in PENDING-APPROVALS Q9. Carries the open `rust-core-speed` milestone (goal item 4) as R9.
 
-- S5.0 ingest golden capture (Python only): `opus`/`high` builder launched.
-- Rust slices (5.1+) wait for S4.1 to finish so two builders do not share the Rust workspace at once.
+- **S5.0 verified (R1)** (d606e92 .. d91b431): [report](../rust/S5.0-REPORT.md), [drift](../rust/INGEST-DRIFT-2026-10-15.md). `scripts/capture_ingest_golden.py` (`fa-ingest-golden-v1`); tier S committed (9 groups, 88 cases, 3.4 MB), tier M manifest (2,048 digest cases over 968 sources); `--check` green under Python 3.14.6 and 3.12.10. Facts flatten equals the `facts` table for the 20 issuers; chunk drift: 193 of 381 documents exact. Three ingest defects pinned (CANDIDATE-FIXES I1–I3).
+- **S5.1+S5.2 verified (R2, R3)** (fa-ingest crate + `fa-ingest-cli`, up to de08754): [report](../rust/S5.1-REPORT.md). Exact on every cached file: 501/501 companyfacts (12,725,113 rows, equal to `facts` on keys and values), 502 submissions + 861 pages (206,214 records), 10,266/10,266 exhibit picks; tier S native + wasm32-wasip1; 470,000 fuzz cases. Speed: facts 4.9× (vs 3.14) / 3.0× (vs 3.12), submissions 3.8×, exhibit pick 2.5×. 371 stale stored `frame` values in 7 issuers (data drift). Open: live binding/shadow, CI step only run locally, 3.12 vs 3.14 timestamp-parser difference on synthetic edge cases (port follows 3.14).
+- S5.3 (heading diff exact port + MD&A and 10-Q extension) and S5.4+S5.5 (section split + cl100k chunking): `opus`/`high` builders running. Disk: removed `rust/target-gateway` (710 MB build cache) to stay above the 3 GB floor.
 
 ## Next step
 
