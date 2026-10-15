@@ -1,0 +1,29 @@
+# E3 proxy access summary (RUST_LOG=fa_desktop_proxy=info run, 2026-10-15)
+total requests: 4031
+api requests: 3013
+static requests: 1018
+## cache markers
+3865 cache=-
+ 166 cache=revalidated
+## statuses
+4030  200 cache
+   1  404 cache
+## api families
+1340  GET /api/companies
+ 534  GET /api/market
+ 307  GET /api/watchlist
+ 243  GET /api/runtime
+ 243  GET /api/calendar
+ 167  GET /api/symbols
+  74  GET /api/documents
+  40  GET /api/filings
+  39  GET /api/search
+  22  POST /api/answers
+   3  GET /api/grid
+   1  GET /api/health
+## the 404
+GET /api/companies/ZZZZQ/coverage 404 cache=-
+## playwright tails
+direct:   212 passed (2.3m)
+desktop:   212 passed (2.2m)
+desktop (info run):   212 passed (2.2m)
