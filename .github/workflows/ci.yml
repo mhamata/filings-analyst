@@ -232,8 +232,9 @@ jobs:
         run: cargo build --locked -p fa-gateway --release
 
   # The Python/Rust agreement. Same service, env and setup as `test`, so the
-  # unit suite differs only in FA_CORE: shadow fails on any mismatch or Rust
-  # panic (tests/conftest.py); rust lets Rust serve every dispatched function.
+  # unit suite differs only in FA_CORE, FA_INGEST and FA_DIFF: shadow fails on
+  # any mismatch or Rust panic (tests/conftest.py); rust lets Rust serve every
+  # dispatched function.
   python-shadow:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -285,7 +286,8 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             rust/target
-          key: cargo-${{ runner.os }}-maturin-${{ env.RUST_TOOLCHAIN }}-${{ hashFiles('rust/Cargo.lock') }}
+            rust/fa-ingest-py/target
+          key: cargo-${{ runner.os }}-maturin-${{ env.RUST_TOOLCHAIN }}-${{ hashFiles('rust/Cargo.lock', 'rust/fa-ingest-py/Cargo.lock') }}
           restore-keys: |
             cargo-${{ runner.os }}-maturin-${{ env.RUST_TOOLCHAIN }}-
       # maturin lives in its own venv, so the app environment is exactly the
@@ -297,17 +299,28 @@ jobs:
           "$RUNNER_TEMP/maturin/bin/python" -m pip install --require-hashes --requirement "$RUNNER_TEMP/maturin-requirements.txt"
           "$RUNNER_TEMP/maturin/bin/maturin" build --release --locked -m rust/fa-core-py/Cargo.toml --out "$RUNNER_TEMP/wheels"
           python -m pip install --no-deps --no-index --find-links "$RUNNER_TEMP/wheels" fa-core-native
+      # fa-ingest-py is its own workspace and lockfile (rust/fa-ingest-py/Cargo.toml),
+      # built with the same pinned maturin.
+      - name: Build the fa_ingest_native wheel with maturin and install it
+        run: |
+          "$RUNNER_TEMP/maturin/bin/maturin" build --release --locked -m rust/fa-ingest-py/Cargo.toml --out "$RUNNER_TEMP/wheels"
+          python -m pip install --no-deps --no-index --find-links "$RUNNER_TEMP/wheels" fa-ingest-native
       - name: Wait for disposable Postgres
         run: python scripts/wait_for_db.py
       - name: Apply immutable migration ledger
         run: python scripts/migrate.py
-      # fa/core_backend.py quietly falls back to python when fa_core_native
-      # cannot be imported, so each step first proves the requested mode is live.
+      # fa/core_backend.py, fa/ingest_backend.py and api/services/changes.py
+      # quietly fall back to python when their native module cannot be
+      # imported, so each step first proves the requested mode is live.
       - name: Run unit tests with Rust shadowing Python (any mismatch fails)
         env:
           FA_CORE: shadow
+          FA_INGEST: shadow
+          FA_DIFF: shadow
         run: |
           python -c "from fa import core_backend; mode = core_backend.active_mode(); assert mode == 'shadow', f'FA_CORE=shadow is running {mode}'"
+          python -c "from fa import ingest_backend as b; modes = {s: b.stage_mode(s) for s in b.STAGES}; assert set(modes.values()) == {'shadow'}, f'FA_INGEST=shadow is running {modes}'"
+          python -c "from api.services import changes; mode = changes.active_mode(); assert mode == 'shadow', f'FA_DIFF=shadow is running {mode}'"
           python -m pytest tests --ignore=tests/integration -q
       - name: Run unit tests with Rust serving the calculations
         env:
