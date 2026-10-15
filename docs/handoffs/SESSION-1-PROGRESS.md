@@ -32,8 +32,10 @@ Goal progress recorded at 2026-10-15T02:28:52Z (items 4, 11, 13). Note: `docs/go
 - Local full-corpus copy for real inputs and benchmarks: Docker `filings-analyst-db` (127.0.0.1:5433, db `postgres`): 501 companies, 12,725,113 facts. Start with `docker start filings-analyst-db` (OrbStack).
 - Toolchain: wasm32-wasip1 + wasm32-unknown-unknown targets, wasmtime 49, maturin 1.15 in the main venv. Workspace `rust/` with `fa-core` deps pinned.
 - Done: S1.0 golden capture (see phase 0).
-- Worker running: S1.1 Rust tier 1 port.
-- Next: S1.2 analytics port (after S1.1, same crate), S1.3 PyO3 binding + FA_CORE switch, then shadow benchmark over 501 companies and TTM speed benchmark.
+- Done: S1.1 tier-1 port, commit 949db30 — 3,398 golden cases in 8 groups bit-exact natively and under wasm32-wasip1 (78 tests), wasm32-unknown-unknown builds, clippy clean; 30 reproduced quirks in [CANDIDATE-FIXES.md](../rust/CANDIDATE-FIXES.md). Note for the binding: CPython `sum()` differs between 3.12.10 (production) and 3.14.6 when ints follow floats; `fa-core` has `SumSemantics` and the binding must pass the running interpreter's version. Decimal values beyond `rust_decimal` range return `Unsupported` → binding falls back to Python.
+- **Disk gate (PENDING-APPROVALS G1):** host data volume full (~0.7 GB free). OrbStack stopped to protect Postgres volumes; Rust dev/test profiles are lean (no debug info, no incremental). The 501-company shadow benchmark needs ~3 GB and OrbStack running.
+- Worker running: S1.2 analytics/review/bridge port (disk-budgeted).
+- Next: S1.3 PyO3 binding (after S1.2 or when disk allows a parallel build), S1.3 PyO3 binding + FA_CORE switch, then shadow benchmark over 501 companies and TTM speed benchmark.
 
 ## Phase 2 — Rust gateway
 
