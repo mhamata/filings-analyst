@@ -714,6 +714,406 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/work/owner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Owner Status */
+        get: operations["owner_status_api_work_owner_get"];
+        put?: never;
+        /** Create Owner */
+        post: operations["create_owner_api_work_owner_post"];
+        /** Delete Owner */
+        delete: operations["delete_owner_api_work_owner_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/owner/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Link Owner */
+        post: operations["link_owner_api_work_owner_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/owner/rotate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rotate Owner Key */
+        post: operations["rotate_owner_key_api_work_owner_rotate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/owner/unlink": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unlink Owner */
+        post: operations["unlink_owner_api_work_owner_unlink_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Records
+         * @description Metadata only, newest first.
+         */
+        get: operations["list_records_api_work_records_get"];
+        put?: never;
+        /**
+         * Save Record
+         * @description Same id and bytes: ``existing`` (200). Same id, other bytes: 409, never overwritten.
+         */
+        post: operations["save_record_api_work_records_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/records/{record_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Record
+         * @description The exact stored body string and its SHA-256.
+         */
+        get: operations["read_record_api_work_records__record_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/records/{record_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Record
+         * @description Writes a tombstone naming the record; nothing is rewritten or removed.
+         */
+        post: operations["withdraw_record_api_work_records__record_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/records/{record_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Record
+         * @description Reproduced from the stored bytes of one saved record; ``X-Export-Lint`` reports the claim check.
+         */
+        get: operations["export_record_api_work_records__record_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/export/investigations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Investigations
+         * @description Every saved update of the selected investigations, in the browser's version-1 backup envelope.
+         */
+        get: operations["export_investigations_api_work_export_investigations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/work/thesis/grade": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Grade Thesis
+         * @description Grades against the same company metrics the terminal shows; no new financial calculation.
+         */
+        post: operations["grade_thesis_api_work_thesis_grade_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Inbox */
+        get: operations["inbox_api_alerts_inbox_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/events/{event_id}/shown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Event Shown */
+        post: operations["event_shown_api_alerts_events__event_id__shown_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/events/{event_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Event Read */
+        post: operations["event_read_api_alerts_events__event_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Rules */
+        get: operations["list_rules_api_alerts_rules_get"];
+        put?: never;
+        /** Create Rule */
+        post: operations["create_rule_api_alerts_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/rules/{rule_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Rule */
+        put: operations["edit_rule_api_alerts_rules__rule_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/rules/{rule_id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rule Changes */
+        get: operations["rule_changes_api_alerts_rules__rule_id__changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/rules/{rule_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause Rule */
+        post: operations["pause_rule_api_alerts_rules__rule_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/rules/{rule_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume Rule */
+        post: operations["resume_rule_api_alerts_rules__rule_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/rules/{rule_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw Rule */
+        post: operations["withdraw_rule_api_alerts_rules__rule_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/watchlists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Watchlists */
+        get: operations["list_watchlists_api_alerts_watchlists_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/watchlists/{watchlist_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Watchlist */
+        get: operations["get_watchlist_api_alerts_watchlists__watchlist_id__get"];
+        /** Put Watchlist */
+        put: operations["put_watchlist_api_alerts_watchlists__watchlist_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Service Status */
+        get: operations["service_status_api_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -781,6 +1181,60 @@ export interface components {
              * @default 0
              */
             filings_read: number;
+        };
+        /** AlertEventOut */
+        AlertEventOut: {
+            /** Event Id */
+            event_id: string;
+            /** Rule Id */
+            rule_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "filing" | "8k_items" | "guidance_disclosure" | "figure_revised" | "thesis_check_changed";
+            /** Ticker */
+            ticker: string;
+            /**
+             * Title
+             * @description Plain text; the desktop notifier shows it as-is
+             */
+            title: string;
+            /**
+             * Body
+             * @description Plain text; the desktop notifier shows it as-is
+             */
+            body: string;
+            /** Accession */
+            accession?: string | null;
+            /** Form */
+            form?: string | null;
+            /** Items */
+            items?: string[];
+            /**
+             * Accepted At
+             * @description SEC acceptance time, ISO 8601 UTC
+             */
+            accepted_at?: string | null;
+            /** Discovered At */
+            discovered_at?: string | null;
+            /** Created At */
+            created_at: string;
+            /** Shown At */
+            shown_at?: string | null;
+            /** Shown Channel */
+            shown_channel?: ("web" | "os") | null;
+            /** Read At */
+            read_at?: string | null;
+            /** Source Url */
+            source_url?: string | null;
+            /**
+             * Explanation
+             * @description rule, filing (accession, form, items, accepted_at, url), matched, checked, checked_at
+             */
+            explanation: {
+                [key: string]: unknown;
+            };
         };
         /**
          * AnswerRequest
@@ -1752,6 +2206,16 @@ export interface components {
             rule: string;
             /** Reason */
             reason: string;
+        };
+        /** DeleteOwnerIn */
+        DeleteOwnerIn: {
+            /** Confirm */
+            confirm: string;
+        };
+        /** DeleteOwnerOut */
+        DeleteOwnerOut: {
+            /** Deleted Records */
+            deleted_records: number;
         };
         /** DisclosedHolder */
         DisclosedHolder: {
@@ -3150,6 +3614,18 @@ export interface components {
             /** Is Synthetic */
             is_synthetic: boolean;
         };
+        /** InboxOut */
+        InboxOut: {
+            /** Events */
+            events: components["schemas"]["AlertEventOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+            /**
+             * Durable
+             * @description False in demo mode: the inbox lives in process memory
+             */
+            durable: boolean;
+        };
         /** IndexedStatementOriginal */
         IndexedStatementOriginal: {
             /** Accession */
@@ -3425,6 +3901,11 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** LinkIn */
+        LinkIn: {
+            /** Recovery Key */
+            recovery_key: string;
+        };
         /** LiveOut */
         LiveOut: {
             /**
@@ -3672,6 +4153,33 @@ export interface components {
             };
         } & {
             [key: string]: unknown;
+        };
+        /** OwnerStatusOut */
+        OwnerStatusOut: {
+            /**
+             * Enabled
+             * @description False when the server has no work store; nothing else is available then.
+             */
+            enabled: boolean;
+            /**
+             * Durable
+             * @description False for the demo store, which is lost when the server restarts.
+             */
+            durable: boolean;
+            /** Linked */
+            linked: boolean;
+            /** Created At */
+            created_at?: string | null;
+            /**
+             * Record Count
+             * @default 0
+             */
+            record_count: number;
+            /**
+             * Stored Chars
+             * @default 0
+             */
+            stored_chars: number;
         };
         /** OwnershipDisclosure */
         OwnershipDisclosure: {
@@ -3971,6 +4479,142 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** RecordIn */
+        RecordIn: {
+            /** Record Id */
+            record_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "investigation_version" | "note_version" | "thesis_version" | "thesis_grade" | "workspace_layout" | "answer_snapshot" | "pin_snapshot";
+            /** Subject */
+            subject?: string | null;
+            /** Lineage Id */
+            lineage_id?: string | null;
+            /** Parent Ids */
+            parent_ids?: string[];
+            /** Schema Version */
+            schema_version: number;
+            /** Client Created At */
+            client_created_at?: string | null;
+            /**
+             * Body
+             * @description The exact JSON text the browser stored, as a string.
+             */
+            body: string;
+        };
+        /** RecordListOut */
+        RecordListOut: {
+            /** Records */
+            records: components["schemas"]["RecordMetaOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** RecordMetaOut */
+        RecordMetaOut: {
+            /** Record Id */
+            record_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "investigation_version" | "note_version" | "thesis_version" | "thesis_grade" | "workspace_layout" | "answer_snapshot" | "pin_snapshot" | "tombstone";
+            /** Subject */
+            subject: string | null;
+            /** Lineage Id */
+            lineage_id: string | null;
+            /** Parent Ids */
+            parent_ids: string[];
+            /** Schema Version */
+            schema_version: number;
+            /** Client Created At */
+            client_created_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Sha256 */
+            sha256: string;
+            /** Chars */
+            chars: number;
+            /**
+             * Is Head
+             * @description No other (non-tombstone) record of this owner names it as a parent.
+             */
+            is_head: boolean;
+            /** Withdrawn */
+            withdrawn: boolean;
+        };
+        /** RecordOut */
+        RecordOut: {
+            /** Record Id */
+            record_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "investigation_version" | "note_version" | "thesis_version" | "thesis_grade" | "workspace_layout" | "answer_snapshot" | "pin_snapshot" | "tombstone";
+            /** Subject */
+            subject: string | null;
+            /** Lineage Id */
+            lineage_id: string | null;
+            /** Parent Ids */
+            parent_ids: string[];
+            /** Schema Version */
+            schema_version: number;
+            /** Client Created At */
+            client_created_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Sha256 */
+            sha256: string;
+            /** Chars */
+            chars: number;
+            /**
+             * Is Head
+             * @description No other (non-tombstone) record of this owner names it as a parent.
+             */
+            is_head: boolean;
+            /** Withdrawn */
+            withdrawn: boolean;
+            /** Body */
+            body: string;
+        };
+        /** RecordSavedOut */
+        RecordSavedOut: {
+            /** Record Id */
+            record_id: string;
+            /**
+             * Sha256
+             * @description Lowercase hex SHA-256 of the UTF-8 body bytes.
+             */
+            sha256: string;
+            /** Chars */
+            chars: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "created" | "existing";
+        };
+        /** RecoveryKeyOut */
+        RecoveryKeyOut: {
+            /**
+             * Recovery Key
+             * @description Shown once. The server keeps only its SHA-256.
+             */
+            recovery_key: string;
+        };
         /**
          * Report
          * @description Statement analysis, peer comparison or extracted tables (contract
@@ -4115,6 +4759,107 @@ export interface components {
             capture: components["schemas"]["EconomicSourceCapture"];
             view: components["schemas"]["EconomicSourceView"];
         };
+        /** RotateIn */
+        RotateIn: {
+            /**
+             * Sign Out Other Devices
+             * @default false
+             */
+            sign_out_other_devices: boolean;
+        };
+        /** RuleActionIn */
+        RuleActionIn: {
+            /** Version */
+            version?: number | null;
+        };
+        /** RuleChangeOut */
+        RuleChangeOut: {
+            /** Change Id */
+            change_id: number;
+            /** Rule Id */
+            rule_id: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "create" | "edit" | "pause" | "resume" | "withdraw";
+            /** Changed At */
+            changed_at: string;
+            /** Before */
+            before?: {
+                [key: string]: unknown;
+            } | null;
+            /** After */
+            after: {
+                [key: string]: unknown;
+            };
+        };
+        /** RuleChangesOut */
+        RuleChangesOut: {
+            /** Changes */
+            changes: components["schemas"]["RuleChangeOut"][];
+        };
+        /** RuleEditIn */
+        RuleEditIn: {
+            /** Version */
+            version: number;
+            /** Params */
+            params?: {
+                [key: string]: unknown;
+            };
+        };
+        /** RuleIn */
+        RuleIn: {
+            /** Ticker */
+            ticker: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "filing" | "8k_items" | "guidance_disclosure" | "figure_revised" | "thesis_check_changed";
+            /** Params */
+            params?: {
+                [key: string]: unknown;
+            };
+        };
+        /** RuleListOut */
+        RuleListOut: {
+            /** Rules */
+            rules: components["schemas"]["RuleOut"][];
+            /** Durable */
+            durable: boolean;
+        };
+        /** RuleOut */
+        RuleOut: {
+            /** Rule Id */
+            rule_id: string;
+            /** Ticker */
+            ticker: string;
+            /** Cik */
+            cik: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "filing" | "8k_items" | "guidance_disclosure" | "figure_revised" | "thesis_check_changed";
+            /** Params */
+            params: {
+                [key: string]: unknown;
+            };
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "active" | "paused" | "withdrawn";
+            /** Effective From */
+            effective_from: string;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
         /** RuntimeOut */
         RuntimeOut: {
             /** Mode */
@@ -4151,6 +4896,13 @@ export interface components {
              */
             filing_scope_supported: boolean;
         };
+        /** SaveGradeIn */
+        SaveGradeIn: {
+            /** Record Id */
+            record_id: string;
+            /** Thesis Version Id */
+            thesis_version_id: string;
+        };
         /** SavedOut */
         SavedOut: {
             /** Saved */
@@ -4168,6 +4920,14 @@ export interface components {
             report_date?: string | null;
             /** Indexed Passages */
             indexed_passages: number;
+        };
+        /** ShownIn */
+        ShownIn: {
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "web" | "os";
         };
         /** StatementCoverage */
         StatementCoverage: {
@@ -4245,6 +5005,31 @@ export interface components {
             ranges?: components["schemas"]["MarketRangeOut"][];
             volume_context?: components["schemas"]["VolumeContextOut"] | null;
         };
+        /** StatusComponentOut */
+        StatusComponentOut: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "breached" | "saturated" | "unavailable" | "unmeasured";
+            /**
+             * Measured At
+             * @description ISO 8601 UTC time of the measurement; null when unmeasured
+             */
+            measured_at?: string | null;
+            /**
+             * Value
+             * @description The measured value, or the string "unmeasured"
+             */
+            value?: unknown;
+            /**
+             * Target
+             * @description The SLO target this component is held to (docs/monitoring/SLO.md)
+             */
+            target?: unknown;
+            /** Detail */
+            detail?: string | null;
+        };
         /** StatusEvent */
         StatusEvent: {
             /** Label */
@@ -4256,6 +5041,131 @@ export interface components {
              * @default 0
              */
             draft: number;
+        };
+        /** StatusOut */
+        StatusOut: {
+            /** Generated At */
+            generated_at: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "live" | "demo" | "unavailable";
+            /**
+             * Overall
+             * @enum {string}
+             */
+            overall: "ok" | "degraded";
+            /**
+             * Slo Document
+             * @default docs/monitoring/SLO.md
+             */
+            slo_document: string;
+            /** Components */
+            components: {
+                [key: string]: components["schemas"]["StatusComponentOut"];
+            };
+        };
+        /** ThesisCheckIn */
+        ThesisCheckIn: {
+            /** Id */
+            id: string;
+            /**
+             * Metric
+             * @enum {string}
+             */
+            metric: "revenue_yoy" | "eps_yoy" | "gross_margin" | "gross_margin_yoy" | "op_margin" | "fcf_margin" | "eps" | "eps_vs_consensus" | "revenue_vs_consensus" | "guidance_vs_consensus" | "call_commentary";
+            /**
+             * Comparator
+             * @enum {string}
+             */
+            comparator: ">=" | "<=";
+            /** Threshold */
+            threshold: number;
+            /**
+             * Unit
+             * @description Optional; must match the metric's unit when given.
+             */
+            unit?: ("%" | "pp" | "$") | null;
+        };
+        /** ThesisGradeIn */
+        ThesisGradeIn: {
+            /** Ticker */
+            ticker: string;
+            /** Checks */
+            checks: components["schemas"]["ThesisCheckIn"][];
+            /** Investigation Id */
+            investigation_id?: string | null;
+            /** @description Store this run as an immutable thesis_grade record. */
+            save_as?: components["schemas"]["SaveGradeIn"] | null;
+        };
+        /** ThesisGradeOut */
+        ThesisGradeOut: {
+            /**
+             * Graded At
+             * Format: date-time
+             */
+            graded_at: string;
+            /** Ticker */
+            ticker: string;
+            /** Investigation Id */
+            investigation_id?: string | null;
+            /** Metrics Snapshot At */
+            metrics_snapshot_at?: string | null;
+            /**
+             * Is Synthetic
+             * @default false
+             */
+            is_synthetic: boolean;
+            /** Results */
+            results: components["schemas"]["ThesisResultOut"][];
+            saved?: components["schemas"]["RecordSavedOut"] | null;
+        };
+        /** ThesisResultOut */
+        ThesisResultOut: {
+            /** Id */
+            id: string;
+            /** Metric */
+            metric: string;
+            /** Label */
+            label: string;
+            /** Comparator */
+            comparator: string;
+            /** Threshold */
+            threshold: number;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "met" | "missed" | "cannot_grade";
+            /**
+             * State
+             * @description The browser grader's state for the same inputs.
+             * @enum {string}
+             */
+            state: "met" | "missed" | "na" | "pend";
+            /** Text */
+            text: string;
+            /** Value */
+            value: number | null;
+            /** Unit */
+            unit: string | null;
+            /** Period */
+            period: string | null;
+            /** Period Label */
+            period_label: string | null;
+            /** Period End */
+            period_end: string | null;
+            /** Accession */
+            accession: string | null;
+            /** Form */
+            form: string | null;
+            /** Filed At */
+            filed_at: string | null;
+            /** Evidence Id */
+            evidence_id: string | null;
+            /** Reason */
+            reason: string | null;
         };
         /**
          * Usage
@@ -4470,24 +5380,24 @@ export interface components {
             /** Source Url */
             source_url?: string | null;
         };
-        /** WatchlistOut */
-        WatchlistOut: {
+        /** WatchlistIn */
+        WatchlistIn: {
+            /** Name */
+            name: string;
             /** Tickers */
-            tickers: string[];
-            /** Rows */
-            rows: components["schemas"]["WatchlistRow"][];
-            /** Source */
-            source: string;
-            /** Is Synthetic */
-            is_synthetic: boolean;
-            availability: components["schemas"]["Availability"];
+            tickers?: string[];
             /**
-             * Checked At
-             * Format: date-time
+             * Version
+             * @description The version last read; null or 0 to create
              */
-            checked_at: string;
-            /** Message */
-            message: string;
+            version?: number | null;
+        };
+        /** WatchlistListOut */
+        WatchlistListOut: {
+            /** Watchlists */
+            watchlists: components["schemas"]["api__alerts_schemas__WatchlistOut"][];
+            /** Durable */
+            durable: boolean;
         };
         /** WatchlistQuote */
         WatchlistQuote: {
@@ -4526,6 +5436,21 @@ export interface components {
             cik?: number | null;
             quote: components["schemas"]["WatchlistQuote"];
         };
+        /** WatchlistOut */
+        api__alerts_schemas__WatchlistOut: {
+            /** Watchlist Id */
+            watchlist_id: string;
+            /** Name */
+            name: string;
+            /** Tickers */
+            tickers: string[];
+            /** Version */
+            version: number;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+        };
         /** MetricPoint */
         api__metrics_schemas__MetricPoint: {
             /** Earnings Scope */
@@ -4560,6 +5485,25 @@ export interface components {
             period: string;
             /** Value */
             value: number;
+        };
+        /** WatchlistOut */
+        api__watchlist_schemas__WatchlistOut: {
+            /** Tickers */
+            tickers: string[];
+            /** Rows */
+            rows: components["schemas"]["WatchlistRow"][];
+            /** Source */
+            source: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+            availability: components["schemas"]["Availability"];
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Message */
+            message: string;
         };
     };
     responses: never;
@@ -5968,7 +6912,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WatchlistOut"];
+                    "application/json": components["schemas"]["api__watchlist_schemas__WatchlistOut"];
                 };
             };
             /** @description Validation Error */
@@ -6009,6 +6953,821 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    owner_status_api_work_owner_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerStatusOut"];
+                };
+            };
+        };
+    };
+    create_owner_api_work_owner_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryKeyOut"];
+                };
+            };
+        };
+    };
+    delete_owner_api_work_owner_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteOwnerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeleteOwnerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    link_owner_api_work_owner_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rotate_owner_key_api_work_owner_rotate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RotateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryKeyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlink_owner_api_work_owner_unlink_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_records_api_work_records_get: {
+        parameters: {
+            query?: {
+                kind?: string | null;
+                subject?: string | null;
+                lineage_id?: string | null;
+                include_withdrawn?: boolean;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_record_api_work_records_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordSavedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_record_api_work_records__record_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_record_api_work_records__record_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordSavedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_record_api_work_records__record_id__export_get: {
+        parameters: {
+            query?: {
+                format?: string;
+                audience?: string;
+                include?: string | null;
+                attachments?: string | null;
+            };
+            header?: never;
+            path: {
+                record_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_investigations_api_work_export_investigations_get: {
+        parameters: {
+            query: {
+                ids: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    grade_thesis_api_work_thesis_grade_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ThesisGradeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ThesisGradeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inbox_api_alerts_inbox_get: {
+        parameters: {
+            query?: {
+                status?: string;
+                limit?: number;
+                cursor?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    event_shown_api_alerts_events__event_id__shown_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShownIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    event_read_api_alerts_events__event_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertEventOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_rules_api_alerts_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleListOut"];
+                };
+            };
+        };
+    };
+    create_rule_api_alerts_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_rule_api_alerts_rules__rule_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RuleEditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rule_changes_api_alerts_rules__rule_id__changes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleChangesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pause_rule_api_alerts_rules__rule_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RuleActionIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_rule_api_alerts_rules__rule_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RuleActionIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_rule_api_alerts_rules__rule_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rule_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RuleActionIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_watchlists_api_alerts_watchlists_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WatchlistListOut"];
+                };
+            };
+        };
+    };
+    get_watchlist_api_alerts_watchlists__watchlist_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                watchlist_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api__alerts_schemas__WatchlistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_watchlist_api_alerts_watchlists__watchlist_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                watchlist_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WatchlistIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["api__alerts_schemas__WatchlistOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    service_status_api_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
                 };
             };
         };
