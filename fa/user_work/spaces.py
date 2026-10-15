@@ -416,6 +416,8 @@ def gate(tx: SpaceTx, owner_id: uuid.UUID, space_id: Any, capability: str, *, lo
     With ``lock`` the space row is locked first, so a write is serialised
     with every other write to the space, including revocations."""
     space_uuid = parse_uuid(space_id, SpaceNotFound)
+    if lock and tx.active_member(space_uuid, owner_id) is None:
+        raise SpaceNotFound()  # S9 I4: a non-member never waits for, or holds, the space lock
     space = tx.space(space_uuid, lock=lock)
     if space is None:
         raise SpaceNotFound()
@@ -516,6 +518,15 @@ class Spaces:
                             "sole_admin": [m.member_id for m in admins] == [me.member_id] and len(active) > 1,
                             "sole_member": len(active) == 1})
             return sorted(out, key=lambda s: (s["created_at"], s["space_id"]))
+
+    def is_active_member(self, owner_id: uuid.UUID, space_id: str) -> bool:
+        """A plain read (no lock, no write) for the per-space write budget (S9 F1)."""
+        try:
+            space_uuid = uuid.UUID(str(space_id))
+        except (TypeError, ValueError):
+            return False
+        with self.transaction() as tx:
+            return tx.active_member(space_uuid, owner_id) is not None
 
     def _space_view(self, tx: SpaceTx, space: Space, me: Member) -> dict:
         members = tx.members(space.space_id)

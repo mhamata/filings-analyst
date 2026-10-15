@@ -5,7 +5,8 @@ caller who is not an active member of the space, including a revoked one,
 gets ``404 space_not_found``, exactly as for a space that does not exist; a
 member whose role lacks the capability gets ``403 role_forbidden``. Every
 response is ``Cache-Control: no-store``. Writes need the CSRF header and pass
-the session, owner and per-space (120 a minute) write budgets; joining also
+the session, owner and per-space (120 a minute, charged only to active
+members) write budgets; joining also
 shares the recovery-key link budget. Invitation codes appear once, in the
 response that creates them, and never in a URL or a log line.
 """
@@ -46,8 +47,16 @@ def reset_limits() -> None:
     space_write_limiter.clear()
 
 
-def space_write_budget(space_id: str = _uuid_path()) -> None:
-    """120 writes a minute per space, across all of its members."""
+def space_write_budget(space_id: str = _uuid_path(), owner: Owner = Depends(work.require_owner),
+                       store: WorkStore = Depends(work.require_store)) -> None:
+    """120 writes a minute per space, across its active members only (S9 F1).
+
+    Membership is resolved with a plain read before anything is charged, so a
+    caller who is not an active member (an outsider, or a revoked or departed
+    member) never spends the space's budget: they pay only the session and
+    owner budgets and then get the same ``404`` as for a missing space."""
+    if not store.spaces.is_active_member(owner.owner_id, space_id):
+        return
     if not space_write_limiter.allow(space_id.lower()):
         raise work._error(429, "rate_limited", session.WRITE_LIMITED_MESSAGE)
 
