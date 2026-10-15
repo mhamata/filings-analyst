@@ -89,6 +89,14 @@ From the [ingest inventory](../rust/INGEST-INVENTORY.md) §8. Readings taken (sa
 - **Before switching edge limits from log to enforce (later, separate yes).** `GATEWAY_TRUST_FLY_HEADERS=1` must stay set (or every visitor shares Fly's proxy address); the session-mint cap (120 per IP per hour) is exceeded by a contract run, office NATs and probably Fly's health checker, so read a week of log-mode data first; thresholds are per gateway machine; `SESSION_SECRET` must be identical in both groups.
 - **Meanwhile.** Nothing changes in production. Gateway work continues locally.
 
+### G3. Consensus-estimates and price provider access (phase 4 exit item C5) — Session 2, 2026-10-15
+
+- **Why.** Consensus, revisions, earnings surprise, NTM multiples, the frozen pre-announcement snapshot and implied move have no source in the corpus. Without them the terminal's EE window and parts of ERN, EVT, DES, QM and CAL show "not available" (phase 3 spec A13). Phase 4 cannot close without approved access.
+- **Prepared.** [Provider options](../coverage/PROVIDER-OPTIONS-2026-10-15.md): 12 candidates, published prices where they exist (seen 2026-10-15), and three tiers. Its §5 lists decisions D1–D5 and an 8-point contract checklist. This is research, not a recommendation to sign; re-check every price on the vendor page.
+- **Exact request.** D1 first, at no spend: a named person (you) requests written quotes and draft terms from Zacks, Intrinio (Enterprise with Zacks EPS), Massive (Business plus Benzinga) and FMP (display agreement). Contacting vendors is outside the standing authorization, so nothing has been sent. Then choose D2 (prices only, Intrinio Startup, from $333/month for six months) and D3 or D4 (estimates) once quotes arrive.
+- **Related compliance check (needs counsel or you).** Today's delayed quotes come from the unofficial Yahoo (`yfinance`) source. Whether they may be shown to paying clients was not researched and is unverified. A licensed price feed (D2) removes the question.
+- **Meanwhile.** Windows that depend on these feeds render an explicit "not available" state; nothing is estimated or substituted.
+
 ## Human or external items
 
 - **Timed manual baselines** (phase 0, goal items 13/14): need a person with a timer following [the protocol](../baseline/MANUAL-BASELINE-PROTOCOL-v1.md). An agent must not supply these numbers.
