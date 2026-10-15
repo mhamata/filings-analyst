@@ -6,6 +6,8 @@ import { openDocument } from "../documents/state";
 import { SourceLink } from "../documents/SourceLink";
 import { ALERT_KINDS, RULE_LIMIT, type AlertKind } from "./models";
 import { checkAlerts } from "./monitor";
+import { MoveLocalRules, OwnerNote, ServerInbox, ServerRules, ServerWatchlists, useServerReady } from "./ServerAlerts";
+import { useServerInbox } from "./server";
 import { useAlertStore } from "./store";
 import "./alerts.css";
 
@@ -13,16 +15,20 @@ export function AlertPreview() {
   const runtime = useRuntime();
   const rules = useAlertStore((state) => state.rules);
   const relevant = rules.filter((rule) => rule.synthetic === runtime.data?.is_synthetic);
-  const unread = relevant.reduce((total, rule) => total + rule.notices.filter((notice) => !notice.read).length, 0);
+  const ready = useServerReady();
+  const inbox = useServerInbox(ready);
+  const serverUnread = inbox.data?.events.filter((event) => !event.read_at).length ?? 0;
+  const unread = relevant.reduce((total, rule) => total + rule.notices.filter((notice) => !notice.read).length, 0) + serverUnread;
   const open = () => {
     useAppStore.getState().setEvidenceOpen(true); useChatStore.getState().setEtab("research"); useChatStore.getState().setMobile("evid");
     requestAnimationFrame(() => document.getElementById("research-alerts")?.scrollIntoView({ block: "start" }));
   };
-  return <div className="sec alert-preview"><div className="sec-h">Alerts <span className="faint">{relevant.filter((rule) => rule.enabled).length} on</span></div><button type="button" onClick={open}>Manage alerts{unread > 0 && <span className="badge">{unread} unread</span>}</button><p>Source checks while this app is open.</p></div>;
+  return <div className="sec alert-preview"><div className="sec-h">Alerts <span className="faint">{relevant.filter((rule) => rule.enabled).length} on</span></div><button type="button" onClick={open}>Manage alerts{unread > 0 && <span className="badge">{unread} unread</span>}</button><p>{ready ? "Server rules run while this app is closed; browser rules check while it is open." : "Source checks while this app is open."}</p></div>;
 }
 
 export function AlertsPane({ ticker }: { ticker: string }) {
   const runtime = useRuntime();
+  const ready = useServerReady();
   const watchlist = useAppStore((state) => state.watchlist);
   const { rules, checking, storageError, add, toggle, remove, markRead, retry } = useAlertStore();
   const [kind, setKind] = useState<AlertKind>("filing");
@@ -39,6 +45,9 @@ export function AlertsPane({ ticker }: { ticker: string }) {
     setMessage(problem || "Alert rules saved. The first successful check establishes their baseline.");
   };
   return <section className="alerts-pane" id="research-alerts" aria-label="Saved source alerts"><h3>Alerts</h3>
+    <OwnerNote />
+    {ready && <><ServerInbox heading="h4" /><ServerRules heading="h4" defaultTicker={ticker} /><ServerWatchlists heading="h4" /><MoveLocalRules synthetic={synthetic} />
+      <h4>Rules in this browser</h4></>}
     <p>Checks run about every two minutes while this app is open. The first successful check records existing matches; later checks add newly observed sources below. Closing this app stops checks. Email and Slack delivery are not connected.</p>
     {synthetic && <p className="source-note">Demo rules and notices are synthetic and kept separate from live rules.</p>}
     <form onSubmit={submit} className="alert-form"><label>Alert type<select value={kind} onChange={(event) => setKind(event.target.value as AlertKind)}>{Object.entries(ALERT_KINDS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>

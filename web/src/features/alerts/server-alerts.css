@@ -1,0 +1,39 @@
+/* Server alerts (phase 8): classic token names only, so the same views sit in
+   the classic pane and in the terminal, which re-points these tokens to v3. */
+.sa-section { display: grid; gap: 8px; margin: 14px 0; min-width: 0; }
+.sa-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.sa-head h2, .sa-head h3, .sa-head h4, .sa-head h5 { margin: 0; font-size: 13px; font-weight: 600; }
+.sa-note { margin: 0; color: var(--faint); font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }
+.sa-empty { margin: 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; color: var(--muted); }
+.sa-error { padding: 8px 10px; border: 1px solid var(--down); border-radius: 6px; font-size: 12px; overflow-wrap: anywhere; }
+.sa-mono { font-family: var(--font-mono, ui-monospace, Menlo, Consolas, monospace); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.sa-chip { display: inline-block; padding: 1px 7px; border: 1px solid var(--border); border-radius: 5px; font-size: 11px; color: var(--muted); }
+.sa-event, .sa-rule { display: grid; gap: 6px; border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px; font-size: 12px; min-width: 0; }
+.sa-event.unread { border-left: 3px solid var(--accent); }
+.sa-rule.withdrawn { opacity: .8; }
+.sa-event-title, .sa-sub { margin: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.sa-rule p, .sa-event p { margin: 0; overflow-wrap: anywhere; }
+.sa-body { white-space: pre-wrap; line-height: 1.5; }
+.sa-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 2px 10px; margin: 0; font-size: 12px; }
+.sa-kv dt { color: var(--faint); }
+.sa-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.sa-details summary, .sa-history > button { cursor: pointer; font-size: 12px; }
+.sa-details ul, .sa-audit, .sa-report { margin: 6px 0; padding-left: 18px; display: grid; gap: 4px; font-size: 12px; overflow-wrap: anywhere; }
+.sa-details p { margin: 4px 0 0; color: var(--muted); }
+.sa-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sa-event button, .sa-rule button, .sa-section > .sa-head button, .sa-form button, .sa-move button, .sa-error button, .sa-history > button {
+  min-height: 28px; padding: 3px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--raised, transparent); color: var(--text); font: inherit; font-size: 12px; cursor: pointer;
+}
+.sa-event button:disabled, .sa-rule button:disabled, .sa-form button:disabled, .sa-move button:disabled { opacity: .6; cursor: default; }
+.sa-form { display: grid; gap: 6px; min-width: 0; font-size: 12px; }
+.sa-form input:not([type="checkbox"]), .sa-form select, .sa-form textarea {
+  width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; color: var(--text); background: var(--input-bg, var(--bg)); border: 1px solid var(--border); border-radius: 5px; padding: 6px 8px; font: inherit;
+}
+.sa-form > button[type="submit"] { justify-self: start; }
+.sa-fieldset { margin: 0; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; display: grid; gap: 4px; min-width: 0; }
+.sa-fieldset legend { padding: 0 4px; color: var(--muted); }
+.sa-items { max-height: 180px; overflow: auto; }
+.sa-check { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; overflow-wrap: anywhere; }
+.sa-check input { margin-top: 2px; flex: none; }
+.sa-move { display: grid; gap: 6px; margin: 10px 0; }
+.sa-move > button { justify-self: start; }
