@@ -43,7 +43,10 @@ Goal progress recorded at 2026-10-15T02:28:52Z (items 4, 11, 13). Note: `docs/go
 - Inventory: [gateway-inventory.md](../rust/gateway-inventory.md). Spec and decisions: [PHASE2-SPEC.md](../rust/PHASE2-SPEC.md) (Option B process group; byte-compatible sessions; edge limits log-only by default; proxy + edge caches; deploy gated).
 - Done: G1 proxy core, commits f6e09f9 (gateway), 18dfca9 (contract base-URL mode), bda73f0 (latency) — 92 Rust tests incl. all 16 SSE invariants; 138 contract cases pass in process, direct and through the gateway; +0.08 ms per read at c=1 on loopback ([latency](../rust/GATEWAY-LATENCY-2026-10-15.md)).
 - Done: G3 deploy preparation, commit cc0ca40 — `deploy/gateway/` (image, final + transition fly configs, checks, smoke, guarded rollback to v68) and [the runbook](../rust/GATEWAY-DEPLOY-RUNBOOK.md); root Dockerfile/fly.toml unchanged. Approval text is in runbook section 9; it goes into PENDING-APPROVALS once G2 is verified.
-- Worker running: G2 sessions (byte-compatible `fa_session`), edge limits (log mode default), edge caches.
+- Done: G2 sessions/limits/caches, commit 3f5c079 — 182 Rust tests; session vectors asserted by Python and Rust; Python accepts gateway-minted cookies; contract 138/138 through the gateway with sessions native, cache on, limits log. Python fix 893a32f (non-ASCII session signature → 500). Proposed first release ships `GATEWAY_CACHE=off` (20a0a47): stacking on Python's caches would let a quote reach 150 s instead of 120 s.
+- Done: full-gateway latency re-measured, commit 239d8aa — +0.1 ms p50 / +0.13 ms p95 per read at c=1, zero errors.
+
+**Phase 2: complete except gate G2** (production blue-green deploy, PENDING-APPROVALS G2). Goal progress recorded 2026-10-15T03:28:00Z (items 10, 11).
 
 ## Next step
 
