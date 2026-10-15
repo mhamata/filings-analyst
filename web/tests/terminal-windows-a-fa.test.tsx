@@ -48,6 +48,18 @@ describe("FA window", () => {
     expect(screen.getByTitle("Cost of revenue was not filed for this quarter.")).toHaveTextContent("—");
   });
 
+  it("keeps a keyboard-focused cell's evidence id visible when the pointer moves away (A12)", async () => {
+    installApi({ "/api/runtime": runtime, "/api/companies/AAPL/financials": financials() });
+    renderWindow(<FAWindow />, { fn: "FA" });
+    const derived = await screen.findByRole("button", { name: /Gross profit, Q3 FY2026: 43,880, derived\. Evidence D-gp-q3/ });
+    fireEvent.focus(derived);
+    const inspector = document.getElementById(derived.getAttribute("aria-describedby")!)!;
+    expect(inspector).toHaveTextContent("evidence D-gp-q3 · derived");
+    fireEvent.mouseEnter(screen.getByRole("button", { name: /Revenue, Q2 FY2026/ }));
+    fireEvent.mouseLeave(screen.getByRole("region", { name: "Income statement table" }));
+    expect(inspector).toHaveTextContent("evidence D-gp-q3 · derived");
+  });
+
   it("opens annual columns and passes statement and period choices to the window state", async () => {
     installApi({ "/api/runtime": runtime, "/api/companies/AAPL/financials": financials() });
     const { scope } = renderWindow(<FAWindow />, { fn: "FA", st: { per: "A" } });

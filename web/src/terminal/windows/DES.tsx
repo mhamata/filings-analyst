@@ -10,13 +10,15 @@ import { useCompany, useMetricSeries, useOverview, useQuote, useStats } from "..
 import type { CompanyOut, MetricKey, OverviewOut, QuoteOut, StatsOut } from "../../api/models";
 import type { CalendarOut, EarningsEvent } from "../../features/calendar/models";
 import { dateLabel } from "../../features/calendar/models";
-import { metricValue, type ValuationPerformanceOut } from "../../features/company-metrics/models";
+import type { ValuationPerformanceOut } from "../../features/company-metrics/models";
 import { useValuationPerformance } from "../../features/company-metrics/queries";
 import { useWorkspaceQuery } from "../../features/documents/queries";
 import { deltaText, fmtBillions, fmtEps, fmtPct, fmtPrice, formatHeadlineMoney } from "../../lib/format";
 import type { FnCode } from "../catalog";
 import { useTerminalStore } from "../store";
 import { useWindowScope } from "../WindowScope";
+import { openTargetInTerminal } from "./openSource";
+import { inputsProvenance, periodText } from "./provenance";
 import { Empty, errorText, Failure, Loading, NotAvailable, Pv, sameIssuer, Spark, stamp } from "./waKit";
 
 const HOT: readonly (readonly [FnCode, string])[] = [
@@ -123,6 +125,14 @@ function inputLine(input: ValuationPerformanceOut["valuations"][number]["inputs"
   return `${input.label}: ${value} · ${when} · ${input.source_kind}${input.evidence_id ? ` · evidence ${input.evidence_id}` : ""}`;
 }
 
+type Figure = ValuationPerformanceOut["valuations"][number];
+
+/** A server multiple or yield at display precision; the exact value is in its inputs detail. */
+function figureText(figure: Figure): string {
+  const value = figure.value as number;
+  return figure.display === "percent" ? `${(value * 100).toFixed(2)}%` : `${value.toFixed(2)}×`;
+}
+
 function KeyStats({ issuer, enabled }: { issuer: string; enabled: boolean }) {
   const query = useValuationPerformance(issuer, enabled);
   const [open, setOpen] = useState<string | null>(null);
@@ -136,20 +146,23 @@ function KeyStats({ issuer, enabled }: { issuer: string; enabled: boolean }) {
   const figures = wanted.map((key) => data.valuations.find((figure) => figure.key === key)).filter((figure) => figure !== undefined);
   return <dl className="wa-kv">
     <dt>Market cap</dt>
-    {market.market_cap ? <dd>{formatHeadlineMoney(market.market_cap)} <Pv title={`${market.source} · ${market.message}`}>{`quote ${stamp(market.observed_at)}`}</Pv></dd>
+    {market.market_cap ? <dd>{formatHeadlineMoney(market.market_cap)} <Pv title={market.message}>{`${market.source} · quote ${stamp(market.observed_at)}`}</Pv></dd>
       : <dd className="wa-na-cell">unavailable · {market.message || market.source}</dd>}
     <dt>Enterprise value</dt>
     <dd className="wa-na-cell">not shown standalone (EV-bridge definition pending approval); EV/EBITDA lists its dated inputs</dd>
     {figures.map((figure) => {
       const expanded = open === figure.key;
       const detailId = `des-${figure.key}-inputs`;
+      const missing = figure.value === null || figure.value === undefined;
       return [
         <dt key={`${figure.key}-t`}>{figure.label} · TTM</dt>,
-        <dd key={`${figure.key}-v`} className={figure.value === null || figure.value === undefined ? "wa-na-cell" : undefined}>
-          {figure.value === null || figure.value === undefined ? `unavailable · ${figure.reason ?? "missing input"}` : metricValue(figure.value, figure.display)}
+        <dd key={`${figure.key}-v`} className={missing ? "wa-na-cell" : undefined}>
+          {missing ? `unavailable · ${figure.reason ?? "missing input"}` : figureText(figure)}
           <button type="button" className="wa-pv" aria-expanded={expanded} aria-controls={detailId} onClick={() => setOpen(expanded ? null : figure.key)}>inputs</button>
+          {/* Each number shows its sources and dates without hover (A12). */}
+          {!missing && <span className="wa-src">{inputsProvenance(figure.inputs)}</span>}
         </dd>,
-        expanded ? <dd key={`${figure.key}-d`} id={detailId} className="wa-detail"><code>{figure.formula}</code><ul>{figure.inputs.map((input) => <li key={input.label}>{inputLine(input)}</li>)}</ul></dd> : null,
+        expanded ? <dd key={`${figure.key}-d`} id={detailId} className="wa-detail"><code>{figure.formula}</code>{!missing && <span> · server value {figure.value}</span>}<ul>{figure.inputs.map((input) => <li key={input.label}>{inputLine(input)}</li>)}</ul></dd> : null,
       ];
     })}
     <dt>P/E · NTM</dt><dd className="wa-na-cell">not available ({CONSENSUS})</dd>
@@ -166,10 +179,24 @@ function tileValue(key: MetricKey, overview: OverviewOut): { value: string | nul
   return { value: overview.gross_margin === null ? null : fmtPct(overview.gross_margin), yoy: null };
 }
 
+/** The tile's filed period and, for y/y, the compared year-ago period, from the server. */
+function tilePeriods(metric: MetricKey, overview: OverviewOut): { period: string | null; prior: string | null } {
+  const comparison = metric === "gross_margin" ? null : overview.metric_comparisons?.[metric] ?? null;
+  const current = comparison?.current;
+  const provenance = overview.metric_provenance?.[metric] ?? null;
+  const period = current?.period_end ? periodText(current.period_start, current.period_end) : provenance?.period_end ? `period ended ${provenance.period_end}` : null;
+  const prior = comparison?.prior?.period_end ? periodText(comparison.prior.period_start, comparison.prior.period_end) : null;
+  return { period, prior };
+}
+
 function MetricTile({ issuer, metric, label, overview }: { issuer: string; metric: MetricKey; label: string; overview: OverviewOut }) {
   const series = useMetricSeries(issuer, metric, true);
   const { value, yoy } = tileValue(metric, overview);
   const provenance = overview.metric_provenance?.[metric] ?? null;
+  const { period, prior } = tilePeriods(metric, overview);
+  const badge = `${provenance?.form ?? overview.source}${provenance?.filed_date ? ` · ${provenance.filed_date}` : overview.filed_date ? ` · ${overview.filed_date}` : ""}`;
+  const sourceName = [provenance?.form, provenance?.accession ? `accession ${provenance.accession}` : null, provenance?.filed_date ? `filed ${provenance.filed_date}` : null,
+    period, provenance?.formula ? `formula ${provenance.formula}` : null].filter(Boolean).join(", ");
   const points = series.data && sameIssuer(series.data.ticker, issuer) ? series.data.points : [];
   const reason = overview.metric_unavailable_reasons?.[metric];
   return <div className="wa-tile">
@@ -180,7 +207,11 @@ function MetricTile({ issuer, metric, label, overview }: { issuer: string; metri
       {value === null ? <span>{reason ?? "Not reported for this period"}</span> : <>
         {yoy !== null && <span className={`wa-delta ${yoy >= 0 ? "up" : "down"}`}>{deltaText(yoy)} y/y</span>}
         {metric === "gross_margin" && overview.gross_margin_pp !== null && <span className="wa-delta">{overview.gross_margin_pp >= 0 ? "+" : ""}{overview.gross_margin_pp.toFixed(1)} pp y/y</span>}
-        <Pv title={provenance ? [provenance.source, provenance.accession, provenance.formula].filter(Boolean).join(" · ") : overview.source}>{provenance?.form ?? overview.source}{provenance?.filed_date ? ` · ${provenance.filed_date}` : overview.filed_date ? ` · ${overview.filed_date}` : ""}</Pv>
+        {provenance?.accession
+          ? <button type="button" className="wa-pv" aria-label={`Open ${label} source in CF: ${sourceName}`} title={provenance.source ?? overview.source}
+            onClick={() => openTargetInTerminal({ ticker: issuer, accession: provenance.accession!, form: provenance.form ?? undefined })}>{badge}</button>
+          : <Pv title={overview.source}>{badge}</Pv>}
+        <span className="wa-src">{period ?? "period dates not supplied"}{prior ? ` · y/y vs ${prior}` : ""}</span>
       </>}
     </span>
   </div>;

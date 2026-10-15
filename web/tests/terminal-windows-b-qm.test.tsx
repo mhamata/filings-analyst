@@ -85,6 +85,21 @@ describe("QM", () => {
     expect(within(rowOf("MSFT")).getByTitle("A required input is missing.")).toHaveTextContent("—");
   });
 
+  it("prints each figure's source and as-of: quote time, prior close, schedule source, YoY periods and P/E inputs (A12)", () => {
+    const uid = marketQm();
+    routes();
+    renderQm(uid);
+    expect(screen.getByText("Quotes: Yahoo Finance delayed · checked Oct 15, 2026, 8:00 AM EDT")).toBeInTheDocument();
+    const row = rowOf("AAPL");
+    expect(within(row).getByText("observed Oct 15, 2026, 11:00 AM EDT")).toBeInTheDocument();
+    expect(within(row).getByText("vs prior close $99.00, same quote")).toBeInTheDocument();
+    expect(within(row).getByText("Schedule: Company announcement")).toBeInTheDocument();
+    expect(within(row).getByText("Q3 FY2026 vs year-ago quarter")).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: /Open evidence DR in CF/ })).toBeInTheDocument();
+    expect(within(row).getByText("quote Oct 14, 2026, 4:00 PM EDT · FA1 2024-09-29 to 2025-09-27")).toBeInTheDocument();
+    expect(within(rowOf("NVDA")).getByText("8-K filed 2026-08-27")).toBeInTheDocument();
+  });
+
   it("shows print dates from the calendar and the last indexed release", () => {
     const uid = marketQm();
     routes();

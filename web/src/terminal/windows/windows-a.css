@@ -53,6 +53,11 @@ button.wa-pv:hover, button.wa-pv[aria-expanded="true"] { color: var(--fg); borde
 .wa-kv dd { margin: 0; min-width: 0; text-align: right; font: 500 calc(var(--fs, 13px) - .5px) var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; display: inline-flex; flex-wrap: wrap; gap: 2px 6px; justify-content: flex-end; align-items: center; }
 .wa-kv dd .wa-pv { max-width: 100%; height: auto; min-height: 18px; white-space: normal; overflow-wrap: anywhere; }
 .wa-kv dd.wa-na-cell { font-family: var(--font-ui); color: var(--muted); white-space: normal; text-align: right; font-size: 11.5px; }
+/* Visible provenance under a figure: its sources, evidence ids and dates (A12). */
+.wa-src { display: block; font: 400 10px/1.35 var(--font-mono); color: var(--muted); white-space: normal; overflow-wrap: anywhere; }
+.wa-kv dd .wa-src { flex-basis: 100%; text-align: right; }
+.wa-tile .wa-src { flex-basis: 100%; }
+.wa-tile button.wa-pv { height: auto; min-height: 18px; white-space: normal; text-align: left; }
 .wa-detail { grid-column: 1 / -1; margin: 0 0 4px; padding: 6px 8px; border-left: 2px solid var(--accent-line); background: var(--hover); font-size: 11.5px; color: var(--fg-2); }
 .wa-detail code { font-family: var(--font-mono); font-size: 11px; color: var(--fg); white-space: normal; }
 .wa-detail ul { margin: 4px 0 0; padding-left: 16px; }

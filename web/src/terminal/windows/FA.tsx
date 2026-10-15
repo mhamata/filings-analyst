@@ -4,7 +4,7 @@
 // formula (hover, focus or select), column headers show start to end dates
 // (A12), and the server's data notes are shown. No adjusted basis exists in
 // the statement source, so ADJ shows GAAP with a visible notice (A4).
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import type { Citation } from "../../api/answers";
 import { StatementCoverageNotice } from "../../features/financials/StatementCoverageNotice";
@@ -53,15 +53,15 @@ function cellProvenance(line: FinancialLine, period: FinancialPeriod, cell: Fina
 
 interface Selected { line: FinancialLine; period: FinancialPeriod; cell: FinancialCell }
 
-function Inspector({ selected, data, pinned }: { selected: Selected | null; data: FinancialsOut; pinned: boolean }) {
-  if (!selected) return <p className="wa-note" aria-live="polite">Hover, focus or select a value to see its evidence id, period, filing and formula.</p>;
+function Inspector({ id, selected, data, pinned }: { id: string; selected: Selected | null; data: FinancialsOut; pinned: boolean }) {
+  if (!selected) return <p id={id} className="wa-note" aria-live="polite">Hover, focus or select a value to see its evidence id, period, filing and formula.</p>;
   const { line, period, cell } = selected;
   const citation: Citation | undefined = data.citations.find((entry) => String(entry.n) === cell.evidence_id);
   const openSource = () => {
     if (citation?.accession) openCitationInTerminal(citation);
     else if (cell.accession) openTargetInTerminal({ ticker: data.ticker, accession: cell.accession, form: cell.form ?? undefined });
   };
-  return <div className="wa-inspector" aria-live="polite">
+  return <div id={id} className="wa-inspector" aria-live="polite">
     <span><b>{line.label}</b> · {period.label} · {periodRange(period, line.kind === "instant")}</span>
     <span className="mono">{statementValue(cell.value, cell.unit, "raw")} {cell.unit} · evidence {cell.evidence_id} · {cell.derived ? "derived" : "as filed"}</span>
     {cell.formula && <code>{cell.formula}</code>}
@@ -74,8 +74,10 @@ function Inspector({ selected, data, pinned }: { selected: Selected | null; data
 
 function Statement({ data, per, stmt, scale }: { data: FinancialsOut; per: Per; stmt: Stmt; scale: FinancialScale }) {
   const view = PER_VIEW[per];
+  const inspectorId = `${useId().replaceAll(":", "")}-inspector`;
   const statement = financialStatementForView(data, STMT_KIND[stmt], view);
   const [hover, setHover] = useState<Selected | null>(null);
+  const [focused, setFocused] = useState<Selected | null>(null);
   const [chosen, setChosen] = useState<Selected | null>(null);
   if (!statement) return <Empty title={`No ${STMT_OPTIONS.find(([key]) => key === stmt)?.[1].toLowerCase()} statement for ${data.ticker}.`}>{data.message}</Empty>;
   const periods = visibleFinancialPeriods(statement, view).reverse();
@@ -85,7 +87,10 @@ function Statement({ data, per, stmt, scale }: { data: FinancialsOut; per: Per; 
   return <>
     <StatementCoverageNotice value={data.statement_coverage} ticker={data.ticker} cik={data.cik} scope={statement.statement} />
     {per === "TTM" && <p className="wa-note">{balance ? "The latest balance column is an as-of snapshot; balances are never added over time." : "TTM spans four contiguous quarters as supplied by the server; annual columns are separate filed observations."}{!statement.periods.some((period) => period.kind === "ttm") && " The source supplied no trailing column."}</p>}
-    <div className="wa-tw" role="region" aria-label={`${statement.label} table`} tabIndex={0} onMouseLeave={() => setHover(null)}>
+    {/* Keyboard focus keeps its cell in the inspector even after the pointer
+        leaves the table, so the evidence id never depends on hover (A12). */}
+    <div className="wa-tw" role="region" aria-label={`${statement.label} table`} tabIndex={0} onMouseLeave={() => setHover(null)}
+      onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(null); }}>
       <table className="wa-t">
         <caption>{statement.label} · GAAP as reported · {scale === "millions" ? "USD in millions; per-share values and share counts unscaled" : "exact amounts in each row's unit"}</caption>
         <thead><tr><th scope="col">Line item</th>{periods.map((period) => <th scope="col" key={period.key}>{period.label}<small>{periodRange(period, balance)}</small></th>)}</tr></thead>
@@ -98,7 +103,7 @@ function Statement({ data, per, stmt, scale }: { data: FinancialsOut; per: Per; 
             const target = { line, period, cell };
             return <td key={period.key}><button type="button" className="wa-cell" aria-pressed={isChosen(line, period)}
               title={cellProvenance(line, period, cell)} aria-label={`${line.label}, ${period.label}: ${value}${cell.derived ? ", derived" : ""}. Evidence ${cell.evidence_id}`}
-              onMouseEnter={() => setHover(target)} onFocus={() => setHover(target)}
+              aria-describedby={inspectorId} onMouseEnter={() => setHover(target)} onFocus={() => { setHover(null); setFocused(target); }}
               onClick={() => setChosen(isChosen(line, period) ? null : target)}>
               {value}{cell.derived && <small>derived</small>}
             </button></td>;
@@ -106,7 +111,7 @@ function Statement({ data, per, stmt, scale }: { data: FinancialsOut; per: Per; 
         </tr>)}</tbody>
       </table>
     </div>
-    <Inspector selected={chosen ?? hover} data={data} pinned={Boolean(chosen)} />
+    <Inspector id={inspectorId} selected={chosen ?? hover ?? focused} data={data} pinned={Boolean(chosen)} />
   </>;
 }
 

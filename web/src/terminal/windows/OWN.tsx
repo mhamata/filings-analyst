@@ -6,6 +6,7 @@
 import { ownershipBundle, ownershipValue, type OwnershipOut } from "../../features/ownership/models";
 import { useWindowScope } from "../WindowScope";
 import { useInsiders, useIssuerOwnership, useIssuerStats } from "./dataB";
+import { sourceHost } from "./provenance";
 import { Empty, Evidence, NotAvailable, SourceLink, SourceState, exact, perShare, safeUrl, stamp, useOpenInCF } from "./sharedB";
 
 const INSIDER_ROWS = 12;
@@ -73,14 +74,23 @@ function ShortInterest({ issuer }: { issuer: string }) {
   const query = useIssuerStats(issuer);
   if (query.isError || query.isLoading) return <SourceState query={query} what={`${issuer} delayed market statistics`} />;
   const rows = query.data?.rows.filter((row) => /^(Short interest|Shares short)/i.test(row.label)) ?? [];
+  // The provider is named by its host; the server puts the figure's own
+  // settlement date in the row label ("· as of YYYY-MM-DD"), and a row
+  // without one says so instead of borrowing the retrieval time (A12).
+  const host = sourceHost(query.data?.source_url) ?? "market-data provider";
   return (
     <section role="group" aria-label="Short interest">
       <div className="wb-h">Short interest · delayed market data, display only
         {query.data?.retrieved_at && <span className="wb-pv">retrieved {stamp(query.data.retrieved_at)}</span>}
-        {safeUrl(query.data?.source_url) && <SourceLink url={query.data?.source_url}>source</SourceLink>}
+        {safeUrl(query.data?.source_url) ? <SourceLink url={query.data?.source_url}>{host} ↗</SourceLink> : <span className="wb-pv">{host}</span>}
       </div>
       {!rows.length ? <Empty>The delayed statistics for {issuer} have no short-interest row.</Empty> : (
-        <dl className="wb-kv">{rows.map((row) => <div key={row.label} style={{ display: "contents" }}><dt>{row.label}</dt><dd>{row.value}</dd></div>)}</dl>
+        <dl className="wb-kv">{rows.map((row) => (
+          <div key={row.label} style={{ display: "contents" }}>
+            <dt>{row.label}{!/\bas of\b/i.test(row.label) && <span className="wb-note"> · figure date not stated by the provider</span>}</dt>
+            <dd>{row.value}<small>{host}{query.data?.is_synthetic ? " · demo statistics" : ""}</small></dd>
+          </div>
+        ))}</dl>
       )}
     </section>
   );

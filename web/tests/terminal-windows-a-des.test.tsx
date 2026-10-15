@@ -5,10 +5,11 @@
 import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useDocumentStore } from "../src/features/documents/state";
 import { DESWindow } from "../src/terminal/windows/DES";
 import { useTerminalStore } from "../src/terminal/store";
 import { effectiveIssuer } from "../src/terminal/layout";
-import { company, desRoutes, fail, installApi, overview, PENDING, renderWindow, runtime, storeWindow } from "./terminal-windows-a-fixtures";
+import { ACCESSION, company, desRoutes, fail, installApi, overview, PENDING, renderWindow, runtime, storeWindow } from "./terminal-windows-a-fixtures";
 
 beforeEach(() => { localStorage.clear(); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -106,5 +107,29 @@ describe("DES window", () => {
     expect(cf).toMatchObject({ link: scope.link, pin: null });
     expect(effectiveIssuer(cf!, state.groups)).toBe("AAPL");
     expect(state.pages.company.focus).toBe(cf!.uid);
+  });
+
+  it("prints every TTM multiple's input sources and dates, and the market cap's source, without hover (A12)", async () => {
+    installApi(desRoutes("AAPL"));
+    renderWindow(<DESWindow />, { issuer: "AAPL" });
+    const pe = (await screen.findByText("35.18×", { exact: false })).closest("dd")!;
+    expect(within(pe).getByText("quote Oct 14, 2026, 4:00 PM EDT · F7 2024-09-29 to 2025-09-27")).not.toHaveAttribute("title");
+    expect(screen.getByText("Market data provider · quote Oct 14, 2026, 4:00 PM EDT")).toBeInTheDocument();
+  });
+
+  it("gives each headline tile its filing, accession and compared periods, reachable by keyboard (A12)", async () => {
+    const current = { value: 94.04e9, unit: "USD", period_start: "2026-03-29", period_end: "2026-06-27", source: null };
+    const prior = { value: 85.78e9, unit: "USD", period_start: "2025-03-30", period_end: "2025-06-28", source: null };
+    useDocumentStore.setState({ target: null });
+    installApi({ ...desRoutes("AAPL"), "/api/companies/AAPL/overview": overview("AAPL", {
+      metric_comparisons: { revenue: { current, prior, change_kind: "increase", change_ratio: 0.096, reason: null } },
+      metric_provenance: { revenue: { source: "SEC XBRL", form: "10-Q", filed_date: "2026-08-01", accession: ACCESSION, period_end: "2026-06-27" } } }) });
+    storeWindow("DES", "company");
+    renderWindow(<DESWindow />, { issuer: "AAPL" });
+    const source = await screen.findByRole("button", { name: `Open Revenue source in CF: 10-Q, accession ${ACCESSION}, filed 2026-08-01, 2026-03-29 to 2026-06-27` });
+    expect(source).toHaveTextContent("10-Q · 2026-08-01");
+    expect(source.closest(".wa-tile")).toHaveTextContent("2026-03-29 to 2026-06-27 · y/y vs 2025-03-30 to 2025-06-28");
+    fireEvent.click(source);
+    expect(useDocumentStore.getState().target).toMatchObject({ ticker: "AAPL", accession: ACCESSION });
   });
 });

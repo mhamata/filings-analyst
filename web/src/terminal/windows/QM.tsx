@@ -15,7 +15,8 @@ import { GROUP_NAME } from "../catalog";
 import { useTerminalStore } from "../store";
 import { useWindowScope } from "../WindowScope";
 import { useEarningsCalendar, useIssuerMetrics, useIssuerValuation, useReported, useWatchlistQuotes } from "./dataB";
-import { Empty, Pill, SourceState, change, daysBetween, multiple, newYorkDate, perShare } from "./sharedB";
+import { inputsProvenance, observedText } from "./provenance";
+import { Empty, Evidence, Pill, SourceState, change, daysBetween, multiple, newYorkDate, perShare } from "./sharedB";
 
 type SortKey = "tk" | "px" | "ch" | "print";
 const SORT_LABEL: Record<SortKey, string> = { tk: "Issuer", px: "Last", ch: "Chg", print: "Next print" };
@@ -34,7 +35,10 @@ function RevenueYoy({ ticker }: { ticker: string }) {
   if (query.isError || !row || row.yoy.value === null || row.yoy.value === undefined) {
     return <span className="wb-note" title={query.isError ? "Filed metrics could not be read" : row?.yoy.reason ?? "Not supplied"}>—</span>;
   }
-  return <span title={`${row.latest.period_label ?? row.latest.period_end ?? ""} vs year-ago · ${row.yoy.evidence_id ?? ""}`}>{change(row.yoy.value, row.yoy.unit)}</span>;
+  // The compared quarters and the change's evidence id, visible (A12).
+  return <span>{change(row.yoy.value, row.yoy.unit)}
+    <small className="wb-src">{row.latest.period_label ?? row.latest.period_end ?? "latest"} vs {row.prior?.period_label ?? row.prior?.period_end ?? "year-ago quarter"}</small>
+    <Evidence id={row.yoy.evidence_id} bundle={query.data?.bundle} /></span>;
 }
 
 function PriceEarnings({ ticker }: { ticker: string }) {
@@ -44,7 +48,8 @@ function PriceEarnings({ ticker }: { ticker: string }) {
   if (query.isError || !figure || figure.value === null || figure.value === undefined) {
     return <span className="wb-note" title={query.isError ? "Valuation could not be read" : figure?.reason ?? "Not supplied"}>—</span>;
   }
-  return <span title={figure.formula}>{multiple(figure.value)}</span>;
+  // Every input's source and date: the quote time and the filed EPS evidence id and period (A12).
+  return <span title={figure.formula}>{multiple(figure.value)}<small className="wb-src">{inputsProvenance(figure.inputs)}</small></span>;
 }
 
 function Status({ line, today }: { line: Line; today: string }) {
@@ -112,7 +117,8 @@ export function QMWindow() {
   return (
     <div className="wb">
       <div className="wb-row wb-between">
-        <span className="wb-sub">{fromWatchlist ? `Watchlist · ${tickers.length} issuers` : "Watchlist is empty · showing the four link-group issuers"}</span>
+        <span className="wb-sub">{fromWatchlist ? `Watchlist · ${tickers.length} issuers` : "Watchlist is empty · showing the four link-group issuers"}
+          {quotes.data && <span className="wb-pv">Quotes: {quotes.data.source} · checked {observedText(quotes.data.checked_at)}</span>}</span>
         <span className="wb-note">Row click loads the issuer into the {GROUP_NAME[scope.link]} group</span>
       </div>
       {!tickers.length ? <Empty>No issuers to monitor. Add companies to the watchlist in the classic workspace.</Empty> : (
@@ -136,9 +142,12 @@ export function QMWindow() {
                         {line.quote?.company && <small>{line.quote.company}</small>}
                       </td>
                       <td title={quote ? `observed ${quoteTimestamp(quote.observed_at)} · ${quote.message}` : undefined}>
-                        {quote && quote.availability === "available" && quote.price !== null ? `${perShare(quote.price)}` : <span className="wb-note">{quotes.isLoading ? "…" : "unavailable"}</span>}</td>
-                      <td className={quote?.change_pct === null || quote?.change_pct === undefined ? undefined : quote.change_pct >= 0 ? "wb-up" : "wb-down"}>{moved ?? "—"}</td>
-                      <td>{line.next ? <>{line.next.date}<small>{line.next.time}</small></> : line.last ? <>{line.last.date}<small>last release</small></> : "—"}</td>
+                        {quote && quote.availability === "available" && quote.price !== null ? <>{perShare(quote.price)}
+                          <small className="wb-src">observed {observedText(quote.observed_at)}</small></> : <span className="wb-note">{quotes.isLoading ? "…" : "unavailable"}</span>}</td>
+                      <td className={quote?.change_pct === null || quote?.change_pct === undefined ? undefined : quote.change_pct >= 0 ? "wb-up" : "wb-down"}>{moved ?? "—"}
+                        {moved && quote && <small className="wb-src">vs prior close {perShare(quote.previous_close)}, same quote</small>}</td>
+                      <td>{line.next ? <>{line.next.date}<small>{line.next.time}</small><small className="wb-src">{line.next.source_name ? `Schedule: ${line.next.source_name}` : "schedule source unnamed"}</small></>
+                        : line.last ? <>{line.last.date}<small>last release</small><small className="wb-src">{line.last.source.form} filed {line.last.filing_date}</small></> : "—"}</td>
                       <td className="l"><Status line={line} today={today} /></td>
                       <td><RevenueYoy ticker={line.ticker} /></td>
                       <td><PriceEarnings ticker={line.ticker} /></td>

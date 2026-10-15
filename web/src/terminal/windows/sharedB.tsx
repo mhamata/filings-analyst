@@ -124,15 +124,18 @@ export function Evidence({ id, bundle, label }: { id: string | null | undefined;
   );
 }
 
-/** A server value that opens its own source in CF; the title names the
- *  evidence id, form and filing date. Plain text when it cannot be resolved. */
-export function EvidenceValue({ id, bundle, children }: { id: string | null | undefined; bundle?: BundleLike | null; children: ReactNode }) {
+/** A server value that opens its own source in CF. Its accessible name
+ *  carries the evidence id, form and filing date, so keyboard and screen-reader
+ *  users get the source without hover (A12). When the source cannot be opened,
+ *  the evidence id is printed under the value instead. */
+export function EvidenceValue({ id, bundle, children, label }: { id: string | null | undefined; bundle?: BundleLike | null; children: ReactNode; label?: string }) {
   const openSource = useOpenInCF();
   const citation = id ? citationFor(bundle, id) : null;
   const target = citation ? targetFor(bundle, citation) : null;
   const title = id ? [id, citation?.form, citation?.filed_date ? `filed ${citation.filed_date}` : null].filter(Boolean).join(" · ") : undefined;
-  if (!target) return <span title={title}>{children}</span>;
-  return <button type="button" className="wb-linkbtn wb-mono" title={`Open source in CF · ${title}`} onClick={() => openSource(target)}>{children}</button>;
+  if (!target) return <span title={title}>{children}{id && <small className="wb-src">{id}</small>}</span>;
+  return <button type="button" className="wb-linkbtn wb-mono" title={`Open source in CF · ${title}`}
+    aria-label={label ? `${label}. Evidence ${title}. Opens the source in CF` : undefined} onClick={() => openSource(target)}>{children}</button>;
 }
 
 /** The real clock, refreshed every `intervalMs` (countdowns, "today"). */

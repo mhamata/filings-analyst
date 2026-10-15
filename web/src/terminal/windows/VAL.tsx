@@ -5,10 +5,13 @@
 // the server's own dates. NTM multiples, multiple history and peer medians of
 // market multiples have no source and say so; filed-metric peer medians come
 // from /api/companies/{t}/metrics?peers=.
+import { Fragment, useState } from "react";
+
 import { useAppStore } from "../../state/store";
-import type { ValuationPerformanceOut } from "../../features/company-metrics/models";
+import type { CompanyMetricRow, CompanyMetricsOut, ValuationPerformanceOut } from "../../features/company-metrics/models";
 import { useWindowScope } from "../WindowScope";
 import { useIssuerMetrics, useIssuerValuation } from "./dataB";
+import { inputsProvenance } from "./provenance";
 import {
   Empty, Evidence, NotAvailable, Pill, SourceLink, SourceState, daysBetween, exact, metric, money, multiple, percent, perShare, safeUrl, stamp,
 } from "./sharedB";
@@ -74,10 +77,33 @@ export function quoteBalanceGap(figure: Figure | undefined): { days: number; obs
   return days === null ? null : { days: Math.abs(days), observed: observed.slice(0, 10), balance };
 }
 
+/** The EV bridge's four inputs, matched by what each one is rather than by
+ *  its position, so a new or reordered server input is never mislabelled
+ *  with a sign. Null when the inputs are not exactly these four. */
+export function bridgeInputs(figure: Figure): { cap: Input; debt: Input; cash: Input; ebitda: Input } | null {
+  const find = (test: (input: Input) => boolean) => figure.inputs.filter(test);
+  const cap = find((input) => input.source_kind === "market" && /market cap/i.test(input.label));
+  const debt = find((input) => input.source_kind !== "market" && /debt/i.test(input.label));
+  const cash = find((input) => input.source_kind !== "market" && /cash/i.test(input.label));
+  const ebitda = find((input) => input.source_kind !== "market" && /ebitda/i.test(input.label));
+  if (figure.inputs.length !== 4 || [cap, debt, cash, ebitda].some((matches) => matches.length !== 1)) return null;
+  return { cap: cap[0], debt: debt[0], cash: cash[0], ebitda: ebitda[0] };
+}
+
 function EvBridge({ data }: { data: ValuationPerformanceOut }) {
   const figure = data.valuations.find((entry) => entry.key === "ev_ebitda");
   if (!figure) return <Empty>The server returned no EV / EBITDA figure, so there is no bridge to show.</Empty>;
-  const [cap, debt, cash, ebitda] = figure.inputs;
+  const roles = bridgeInputs(figure);
+  if (!roles) {
+    return (
+      <section role="group" aria-label="Enterprise value bridge">
+        <div className="wb-h">Enterprise value bridge · inputs as the server lists them</div>
+        <p className="wb-note">The server&apos;s EV / EBITDA inputs are not the four this window knows (market cap, debt, cash, EBITDA), so they are listed without bridge signs. Formula: {figure.formula}.</p>
+        <InputsTable figure={figure} data={data} />
+      </section>
+    );
+  }
+  const { cap, debt, cash, ebitda } = roles;
   const gap = quoteBalanceGap(figure);
   const row = (sign: string, input: Input | undefined) => input && (
     <tr key={input.label}>
@@ -106,6 +132,42 @@ function EvBridge({ data }: { data: ValuationPerformanceOut }) {
   );
 }
 
+function PeerMedianRow({ row, data }: { row: CompanyMetricRow; data: CompanyMetricsOut }) {
+  const [open, setOpen] = useState(false);
+  const median = row.median;
+  const members = median?.members ?? [];
+  const detailId = `val-peers-${row.key}`;
+  return (
+    <Fragment>
+      <tr>
+        <td>{row.label}<small>{row.latest.period_label ?? row.latest.period_end ?? ""}</small></td>
+        <td>{metric(row.latest.value, row.display, row.latest.unit)} <Evidence id={row.latest.evidence_id} bundle={data.bundle} /></td>
+        <td title={median?.reason ?? median?.convention ?? undefined}>{median && median.count ? <>
+          {metric(median.value, row.display, row.latest.unit)}
+          <small className="wb-src">{median.convention} · peer periods to {data.peer_reference_period_end ?? "date unavailable"}</small>
+        </> : median?.reason ? <>unassessed<small className="wb-src">{median.reason}</small></> : "—"}</td>
+        <td>{members.length ? (
+          <button type="button" className="wb-linkbtn" aria-expanded={open} aria-controls={detailId}
+            aria-label={`${median?.count ?? 0} peers in the ${row.label} median: show each peer's value, period and evidence`} onClick={() => setOpen(!open)}>{median?.count ?? 0}</button>
+        ) : median?.count ?? 0}</td>
+      </tr>
+      {open && (
+        <tr id={detailId}>
+          <td className="l wrap" colSpan={4}>
+            <ul className="wb-members">
+              {members.map((member) => (
+                <li key={member.ticker}><b className="wb-mono">{member.ticker}</b> {metric(member.value, row.display, row.latest.unit)} · period end {member.period_end}{" "}
+                  <Evidence id={member.evidence_id} bundle={member.bundle} label={`${member.ticker} ${member.evidence_id}`} /></li>
+              ))}
+            </ul>
+            {(median?.excluded?.length ?? 0) > 0 && <small className="wb-src">Excluded: {median!.excluded!.map((entry) => entry.ticker).join(", ")}</small>}
+          </td>
+        </tr>
+      )}
+    </Fragment>
+  );
+}
+
 function PeerContext({ issuer }: { issuer: string }) {
   const watchlist = useAppStore((state) => state.watchlist);
   const peers = [...new Set(watchlist.map((symbol) => symbol.toUpperCase()))].filter((symbol) => symbol !== issuer).slice(0, 20);
@@ -121,14 +183,7 @@ function PeerContext({ issuer }: { issuer: string }) {
           <table className="wb-t" aria-label="Peer medians">
             <thead><tr><th scope="col">Metric</th><th scope="col">{issuer}</th><th scope="col">Peer median</th><th scope="col">Peers</th></tr></thead>
             <tbody>
-              {rows.map((row) => (
-                <tr key={row.key}>
-                  <td>{row.label}<small>{row.latest.period_label ?? row.latest.period_end ?? ""}</small></td>
-                  <td>{metric(row.latest.value, row.display, row.latest.unit)} <Evidence id={row.latest.evidence_id} bundle={query.data?.bundle} /></td>
-                  <td title={row.median?.reason ?? row.median?.convention ?? undefined}>{row.median && row.median.count ? metric(row.median.value, row.display, row.latest.unit) : row.median?.reason ? "unassessed" : "—"}</td>
-                  <td>{row.median?.count ?? 0}</td>
-                </tr>
-              ))}
+              {query.data && rows.map((row) => <PeerMedianRow key={row.key} row={row} data={query.data!} />)}
             </tbody>
           </table>
         </div>
@@ -163,7 +218,11 @@ export function VALWindow() {
                   {data.valuations.map((figure) => (
                     <tr key={figure.key} className={`click${figure.key === selected?.key ? " sel" : ""}`} onClick={() => setSt({ m: figure.key })}>
                       <td><button type="button" className="wb-linkbtn" aria-pressed={figure.key === selected?.key} onClick={(event) => { event.stopPropagation(); setSt({ m: figure.key }); }}>{figure.label}</button></td>
-                      <td title={figure.reason ?? figure.formula}>{figure.value === null || figure.value === undefined ? <span className="wb-note">unavailable</span> : figureValue(figure)}</td>
+                      <td title={figure.reason ?? figure.formula}>{figure.value === null || figure.value === undefined ? <span className="wb-note">unavailable</span> : <>
+                        {figureValue(figure)}
+                        {/* Sources and dates of every input, visible for unselected rows too (A12). */}
+                        <small className="wb-src">{inputsProvenance(figure.inputs)}</small>
+                      </>}</td>
                       <td className="na" title="No consensus estimates source">n/a</td>
                       <td className="na" title="No point-in-time fundamentals history">n/a</td>
                       <td className="na" title="Peer medians exist only for filed metrics">n/a</td>
