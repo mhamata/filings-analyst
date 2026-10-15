@@ -43,9 +43,9 @@ def test_reconciliation_updates_confirmed_conflict_and_awaiting_rows_set_wise():
             tier1_id = connection.execute(
                 """insert into facts
                        (cik, taxonomy, concept, unit, val, start_date, end_date,
-                        filed, accession)
+                        filed, accession, form)
                    values (%s, 'us-gaap', 'Revenues', 'USD', 100,
-                           '2026-04-01', '2026-06-30', '2026-08-01', %s)
+                           '2026-04-01', '2026-06-30', '2026-08-01', %s, '10-Q')
                    returning id""",
                 (cik, accession),
             ).fetchone()[0]
@@ -54,10 +54,10 @@ def test_reconciliation_updates_confirmed_conflict_and_awaiting_rows_set_wise():
             connection.execute(
                 """insert into facts
                        (cik, taxonomy, concept, unit, val, start_date, end_date,
-                        filed, accession)
+                        filed, accession, form)
                    values (%s, 'us-gaap', 'Revenues', 'USD', 190,
                            '2026-01-01', '2026-06-30', '2026-08-02',
-                           '0009876543-26-000002')""",
+                           '0009876543-26-000002', '10-Q')""",
                 (cik,),
             )
             for period, value in (
@@ -129,9 +129,9 @@ def test_reconciliation_leaves_multiple_period_compatible_values_awaiting():
                 connection.execute(
                     """insert into facts
                            (cik, taxonomy, concept, unit, val, start_date,
-                            end_date, filed, accession)
+                            end_date, filed, accession, form)
                        values (%s, 'us-gaap', %s, 'USD', %s, '2026-04-01',
-                               '2026-06-30', '2026-08-01', %s)""",
+                               '2026-06-30', '2026-08-01', %s, '10-Q')""",
                     (cik, concept, value, fact_accession),
                 )
             connection.execute(
@@ -156,6 +156,53 @@ def test_reconciliation_leaves_multiple_period_compatible_values_awaiting():
                 "awaiting_tier1": 1,
             }
             assert status == "awaiting_tier1"
+        finally:
+            connection.execute("delete from pr_facts where cik = %s", (cik,))
+            connection.execute("delete from facts where cik = %s", (cik,))
+            connection.execute("delete from filings where cik = %s", (cik,))
+            connection.execute("delete from companies where cik = %s", (cik,))
+            connection.commit()
+
+
+def test_a_proxy_statement_fact_never_confirms_a_press_release_fact():
+    """Tier 1 is read from periodic reports only (facts.periodic_form_sql).
+    A proxy statement's equal NetIncomeLoss-style tag leaves the press-release
+    value awaiting the 10-Q or 10-K."""
+    cik = 987_654_323
+    accession = "0009876543-26-000020"
+    with psycopg.connect(_disposable_database_url()) as connection:
+        try:
+            connection.execute(
+                "insert into companies (cik, ticker, name) values (%s, 'T2PXY', 'Tier Two Proxy')",
+                (cik,),
+            )
+            connection.execute(
+                """insert into filings
+                       (accession, cik, form, filing_date, primary_doc)
+                   values (%s, %s, '8-K', '2026-08-01', 'release.htm')""",
+                (accession, cik),
+            )
+            connection.execute(
+                """insert into facts
+                       (cik, taxonomy, concept, unit, val, start_date, end_date,
+                        filed, accession, form)
+                   values (%s, 'us-gaap', 'Revenues', 'USD', 100, '2026-04-01',
+                           '2026-06-30', '2026-08-05', '0009876543-26-000021', 'DEF 14A')""",
+                (cik,),
+            )
+            connection.execute(
+                """insert into pr_facts
+                       (cik, accession, metric, period_label, end_date,
+                        val, unit, confidence)
+                   values (%s, %s, 'revenue', 'quarter ended 2026-06-30',
+                           '2026-06-30', 100, 'USD', 0.9)""",
+                (cik, accession),
+            )
+            connection.commit()
+
+            result = reconcile_press_release_facts(connection, cik=cik)
+
+            assert result == {"confirmed": 0, "conflict": 0, "awaiting_tier1": 1}
         finally:
             connection.execute("delete from pr_facts where cik = %s", (cik,))
             connection.execute("delete from facts where cik = %s", (cik,))

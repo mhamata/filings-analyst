@@ -13,6 +13,9 @@ Three gotchas this module designs around (PRD 8.2):
    The SEC marks one occurrence canonical with a `frame`; prefer it, then the
    most recently filed.
 3. Q4 is never reported as a quarter. It is derived: full year minus Q1-Q3.
+4. Companyfacts mixes forms. A proxy statement or an 8-K can tag the same
+   concept and period as the 10-K, often with the SEC frame. Only periodic
+   reports are read (PERIODIC_FORMS, periodic_form_sql).
 
 The period logic lives in pure functions (`pick_canonical`, `derive_q4`) so
 the trickiest behavior in the pipeline is unit-testable without a database.
@@ -60,6 +63,39 @@ METRICS: dict[str, list[str]] = {
 INSTANT_METRICS = {"total_assets", "cash", "long_term_debt"}
 
 _DURATION_DAYS = {"quarter": (80, 100), "annual": (350, 380)}
+
+# Financial figures come from the issuer's periodic reports only: annual and
+# quarterly reports, transition reports, a foreign issuer's annual report, and
+# their amendments. Companyfacts also carries ordinary us-gaap concepts from
+# other forms. A proxy statement's pay-versus-performance table tags
+# NetIncomeLoss, sometimes in unscaled millions (PG&E's DEF 14A
+# 0001004980-26-000020 tags its 2025 net income as 2,593 USD), and 8-K recasts
+# re-tag earlier periods outside the report of record. The SEC usually assigns
+# the calendar frame to the latest filing, so pick_canonical's frame and
+# latest-filed preferences chose these rows. Every facts query that feeds a
+# statement cell, a metric series or answer evidence filters with
+# periodic_form_sql, so every path reads the same rows and rejects the same
+# forms. The rows' own form is used (companyfacts `form`); it agrees with the
+# filings table on every joined row. Measured reach and the choice of forms:
+# docs/coverage/S4.8-REPORT.md.
+PERIODIC_FORMS: tuple[str, ...] = (
+    "10-K", "10-K/A", "10-KT", "10-KT/A", "10-Q", "10-Q/A", "10-QT", "10-QT/A",
+    "20-F", "20-F/A", "40-F", "40-F/A")
+
+
+def is_periodic_form(form: object) -> bool:
+    """Whether a fact's filing form is a periodic report (PERIODIC_FORMS)."""
+    return isinstance(form, str) and form in PERIODIC_FORMS
+
+
+def periodic_form_sql(alias: str = "f") -> str:
+    """The SQL predicate that keeps only facts filed in a periodic report.
+
+    The forms are this module's constants, written as literals so a query's
+    positional parameters are unchanged."""
+    if not alias.isidentifier():
+        raise ValueError("A facts table alias must be an identifier.")
+    return f"{alias}.form in ({', '.join(repr(form) for form in PERIODIC_FORMS)})"
 
 
 def normalize_ticker(ticker: str) -> str:
@@ -310,6 +346,7 @@ def _fetch(conn: psycopg.Connection, cik: int, concepts: list[str], unit: str,
                 left join filings fi on fi.accession = f.accession
                 where f.cik = %s and f.taxonomy = 'us-gaap'
                   and f.concept = any(%s) and f.unit = %s {duration_clause}
+                  and {periodic_form_sql("f")}
                 order by f.end_date desc,
                          array_position(%s, f.concept),
                          (f.frame is not null) desc,
@@ -360,13 +397,14 @@ def get_metric_for_frame(conn: psycopg.Connection, metric: str, frame: str,
     concepts = METRICS[metric]
     with conn.cursor() as cursor:
         cursor.execute(
-            """select distinct on (f.cik)
+            f"""select distinct on (f.cik)
                       f.cik, f.concept, f.val, f.start_date, f.end_date,
                       f.form, f.filed, f.accession, fi.primary_doc, f.unit
                from facts f
                left join filings fi on fi.accession = f.accession
                where f.taxonomy = 'us-gaap' and f.concept = any(%s)
                  and f.unit = %s and f.frame = %s and f.cik = any(%s)
+                 and {periodic_form_sql("f")}
                order by f.cik, array_position(%s, f.concept),
                         f.filed desc nulls last, f.accession desc nulls last""",
             (concepts, default_unit(metric), frame, ciks, concepts))
@@ -420,6 +458,7 @@ def latest_common_frame(conn: psycopg.Connection, metric: str, ciks: list[int],
                 from facts f
                 where f.taxonomy = 'us-gaap' and f.concept = any(%s)
                   and f.unit = %s and f.cik = any(%s) and f.frame is not null
+                  and {periodic_form_sql("f")}
                   {duration_clause}
                 group by f.frame
                 having count(distinct f.cik) = %s

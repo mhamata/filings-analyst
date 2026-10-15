@@ -55,7 +55,7 @@ from typing import Any
 import psycopg
 
 from fa import fiscal, fiscal_identity, earnings
-from fa.facts import METRICS, derive_q4, pick_canonical
+from fa.facts import METRICS, derive_q4, periodic_form_sql, pick_canonical
 
 STATEMENTS = ("income", "balance", "cash_flow")
 STATEMENT_LABELS = {
@@ -886,7 +886,10 @@ def number_cells(tables: dict[str, dict], start: int = 1) -> list[dict]:
 def fetch_rows(conn: psycopg.Connection, cik: int, concepts: list[str],
                *, end_before: date | None = None, since: date | None = None) -> list[dict]:
     """Every us-gaap row for the concepts, all units and durations, so the
-    builder can pick canonical values and still see restatements."""
+    builder can pick canonical values and still see restatements. Only rows
+    filed in a periodic report are read (facts.periodic_form_sql): a proxy
+    statement's or an 8-K's tags never become a cell, a restatement, a
+    year-end inference or a reason to switch a line's concept tier."""
     since = since or (date.today() - timedelta(days=_LOOKBACK_DAYS))
     params: list[Any] = [cik, concepts, since]
     clause = ""
@@ -901,6 +904,7 @@ def fetch_rows(conn: psycopg.Connection, cik: int, concepts: list[str],
                 left join filings fi on fi.accession = f.accession
                 where f.cik = %s and f.taxonomy = 'us-gaap'
                   and f.concept = any(%s) and f.end_date >= %s {clause}
+                  and {periodic_form_sql("f")}
                 order by f.end_date desc, f.filed desc nulls last""", params)
         columns = [column.name for column in cursor.description]
         rows = [dict(zip(columns, row)) for row in cursor.fetchall()]

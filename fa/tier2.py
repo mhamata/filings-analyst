@@ -787,6 +787,7 @@ def reconcile_press_release_facts(
                  from facts as fact
                  where fact.cik = candidate.cik
                    and fact.taxonomy = 'us-gaap'
+                   and {facts.periodic_form_sql("fact")}
                    and fact.concept in (
                      select jsonb_array_elements_text(
                        coalesce(%s::jsonb -> candidate.metric, '[]'::jsonb)

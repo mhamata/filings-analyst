@@ -215,6 +215,17 @@ def evidence_cells(tables: dict) -> dict[str, dict]:
     return out
 
 
+def non_periodic_cells(tables: dict) -> list[dict]:
+    """Statement cells whose source filing is not a periodic report
+    (``fa.facts.is_periodic_form``): a proxy statement, an 8-K or any other
+    form. S4.8 reads facts from periodic reports only, so this is empty."""
+    from fa import facts
+    return [{"statement": entry["statement"], "line": entry["line"], "label": entry["label"],
+             "form": entry["cell"].get("form"), "accession": entry["cell"].get("accession"),
+             "value": entry["cell"].get("value"), "derived": bool(entry["cell"].get("derived"))}
+            for entry in evidence_cells(tables).values() if not facts.is_periodic_form(entry["cell"].get("form"))]
+
+
 def _constituents(fact: dict, cells: dict, derived: dict) -> tuple[list[dict], list[str]]:
     """Four quarter cells behind a TTM fact (a sum of four filed cells), or for
     a combination of TTM facts (free cash flow, capital returned) the cells of
@@ -369,8 +380,9 @@ def build_company(conn, company: dict, sec_reports: dict, fact_accessions: froze
         recorded, tables, analysis = cm.load_company_analysis(conn, ticker)
     except Exception as error:  # reported per company, never hidden
         record["error"] = f"{type(error).__name__}: {error}"
-        record.update(periods=[], ttm=[], ttm_withheld=[])
+        record.update(periods=[], ttm=[], ttm_withheld=[], non_periodic_cells=[])
         return record
+    record["non_periodic_cells"] = non_periodic_cells(tables)
     rows = fiscal_identity.load_identity_rows(conn, cik)
     explanation = fiscal_identity.explain_identities(rows)
     filings = {row["accession"]: row for row in cm.corpus_filings(conn, cik)}
@@ -411,9 +423,14 @@ def summarize(companies: list[dict]) -> dict:
     chain_broken = set()
     ttm_total = 0
     errors = []
+    non_periodic = Counter()
+    non_periodic_companies = set()
     for company in companies:
         if company.get("error"):
             errors.append({"ticker": company["ticker"], "error": company["error"]})
+        for cell in company.get("non_periodic_cells", []):
+            non_periodic[str(cell["form"])] += 1
+            non_periodic_companies.add(company["ticker"])
         for period in company["periods"]:
             status = period["identity"]
             statuses[(period["kind"], status["status"])] += 1
@@ -465,6 +482,8 @@ def summarize(companies: list[dict]) -> dict:
         "ttm_withheld": dict(sorted(withheld.items())),
         "fiscal_year_ttm_unreconciled": unreconciled,
         "chain_broken_companies": sorted(chain_broken),
+        "non_periodic_cells": {"cells": sum(non_periodic.values()), "by_form": dict(sorted(non_periodic.items())),
+                               "companies": sorted(non_periodic_companies)},
     }
 
 
@@ -514,6 +533,10 @@ def render_markdown(payload: dict, json_name: str) -> str:
         + (", ".join(f"{key} {n:,}" for key, n in summary["ttm_withheld"].items()) or "none") + ". "
         "`before_axis_start` is expected for the oldest three axis quarters; `chain_broken` companies: "
         + (", ".join(summary["chain_broken_companies"]) or "none") + ".",
+        f"- Statement cells whose source filing is not a periodic report (a proxy statement, an 8-K or another "
+        f"form): {summary['non_periodic_cells']['cells']:,} in {len(summary['non_periodic_cells']['companies'])} "
+        "companies" + (" (" + ", ".join(f"{form} {n:,}" for form, n in summary["non_periodic_cells"]["by_form"].items())
+                       + ")" if summary["non_periodic_cells"]["cells"] else "") + ".",
         "",
         "## Statement periods by identity status",
         "",
