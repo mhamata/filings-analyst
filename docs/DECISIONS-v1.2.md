@@ -980,3 +980,35 @@ The separately diagnosed analytical TTM start dates and chronological-input
 metadata remain an open correctness defect. Peer attribution and preservation
 checks do not certify every analytical duration, the full institutional task,
 shared review permissions, deployment, or the wider benchmark.
+
+## October 15, 2026 — desktop shell, research account and server alerts
+
+The desktop app is a Tauri 2 shell around a loopback proxy, `fa-desktop-proxy`. The proxy serves the same `web/dist` the browser receives and forwards `/api` to the hosted service. The web code keeps same-origin paths, the session cookie, the CSRF header and SSE unchanged. Web content gets no native commands. The proxy rejects foreign `Host` and `Origin` values and rewrites upstream cookies for the loopback origin. It never writes cookies to disk.
+
+The proxy's local cache stores only allowlisted, session-independent GET responses. They are revalidated with entity tags while online. They are served only when the service is unreachable, marked with the time they were fetched, and the web shows an offline banner. `/api/runtime` is stored solely as an offline fallback and never answers an online request. Cached figures keep their own as-of dates, so the evidence boundary is unchanged. Updates install only after the updater verifies a signature. Code signing, the production updater key and the public update feed are pending (gate G7). Details: [the phase 6 spec](desktop/PHASE-6-SPEC.md).
+
+A research account is created explicitly. The server returns a recovery key once and stores only its SHA-256. A device is bound by an `fa_owner` cookie, signed with the session secret under its own context label and carrying a generation, so rotation can sign out other devices. Another browser or device joins by entering the key. The account holds no personal data, and it does not establish authorship authentication, team access or reviewer approval.
+
+Saved work on the server consists of immutable records holding the exact JSON text the browser stored. Every save is confirmed by comparing SHA-256 values. A database trigger rejects every update. Deletion happens only when the owner deletes the whole account. The browser stays local-first:
+- Explicit saves are confirmed locally first and then mirrored.
+- A failed or mismatched account copy is shown as unconfirmed, never as saved.
+- Restoring from the account goes through the existing preview and explicit restore. The earlier recovery guarantees therefore apply unchanged.
+
+The work tables live in `sql/work/` and are applied with `migrate.py --work`, optionally to a separate database. The corpus ledger and its health check do not depend on them. Production use needs gate G8.
+
+Thesis checks are graded on the server with the same rules as the browser grader, from the company-metrics values the terminal shows. Every grade names its evidence id, period and filing. Grades can be saved as dated, immutable history. Exports are rendered from one saved version:
+- The author's judgment is labelled separately from sourced claims.
+- The client audience excludes it unless chosen.
+- A lint requires every sourced claim, and every table row, to resolve to a dated source.
+
+Alert rules, watchlists and an inbox are owner-scoped and evaluated on the server while the app is closed. Discovery reads the SEC current-filings feed and company submissions into a ledger separate from the corpus, so ingestion and its cost are unchanged. A cursor evaluator with deduplicated events makes reruns and missed-run recovery exact.
+
+Each alert explains:
+- the rule;
+- the filing, with its SEC acceptance time;
+- what matched;
+- when it was checked.
+
+Revisions are filed values restated in a later filing, and both filed values are shown. Guidance alerts flag Items 2.02 and 7.01 without comparing guidance, because no cited, dated guidance values exist. Estimate revisions wait on consensus data (G3). Delivery is in-app and through desktop notifications only.
+
+The time from SEC acceptance to an alert being shown is measured and published with SLOs on a public status page. Unmeasured values stay unmeasured. Production evaluation needs gates G8 and G9; an external availability probe needs G10.
