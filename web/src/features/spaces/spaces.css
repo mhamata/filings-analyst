@@ -10,6 +10,11 @@
 .ts-form { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: end; }
 .ts-form label { display: grid; gap: 2px; min-width: 0; }
 .ts-form input, .ts-form select, .ts-form textarea { max-width: 100%; }
+/* Explicit theme colours: a native select keeps light system colours in the dark
+   theme on some platforms (Linux Chromium in CI), which fails contrast. */
+.team-spaces select, .team-spaces textarea, .team-spaces input:not([type="checkbox"]):not([type="radio"]) {
+  color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 4px 6px;
+}
 .ts-check { display: flex; gap: 6px; align-items: flex-start; }
 .ts-confirm { flex-basis: 100%; }
 .ts-note, .ts-meta { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }
