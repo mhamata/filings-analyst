@@ -123,7 +123,7 @@ describe("CF window", () => {
     installApi({ "/api/runtime": runtime, "/api/companies/AAPL/changes": changesOut() });
     storeWindow("CF", "post");
     renderWindow(<CFWindow />, { ...liveScope("CF"), st: { view: "changes" } });
-    expect(screen.getByRole("note")).toHaveTextContent(CHANGES_SCOPE);
+    expect(screen.getByRole("note")).toHaveTextContent(CHANGES_SCOPE["10-K-1A"]);
     expect(await screen.findByRole("article", { name: "Added wording" })).toHaveTextContent("Tariffs and trade restrictions could reduce demand.");
     fireEvent.click(screen.getByRole("button", { name: "Read prior Item 1A" }));
     expect(useDocumentStore.getState().target).toEqual({ ticker: "AAPL", accession: "0000320193-24-000123", documentId: 20, item: "1A" });
@@ -137,6 +137,6 @@ describe("CF window", () => {
     installApi({ "/api/runtime": runtime, "/api/companies/AAPL/changes": { ...changesOut(), rows: [] } });
     renderWindow(<CFWindow />, { fn: "CF", st: { view: "changes" } });
     expect(await screen.findByText("No added, removed or reworded headings between these two 10-Ks.")).toBeInTheDocument();
-    expect(within(screen.getByRole("group", { name: "Filings view" })).getByRole("button", { name: "10-K Item 1A changes" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(screen.getByRole("group", { name: "Filings view" })).getByRole("button", { name: "Filing changes" })).toHaveAttribute("aria-pressed", "true");
   });
 });

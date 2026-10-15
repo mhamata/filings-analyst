@@ -4,15 +4,20 @@
 //            passage highlight and the 10-K Item 1A comparison it already has;
 //   Index    indexed filings from the filing database (readable here) and the
 //            SEC EDGAR recent-filings list (read here when indexed);
-//   Changes  the 10-K Item 1A risk-factor heading comparison, labelled with
-//            its exact scope (heading-level, two latest indexed 10-Ks only).
+//   Changes  the filing-wording comparison in a chosen scope (10-K risk
+//            factors, 10-K MD&A, or a 10-Q's risk factors against its previous
+//            disclosure), labelled with that scope's exact limits.
 // openCitationInTerminal / openTargetInTerminal (openSource.ts) set the target
 // and open this window; the reader then scrolls to and marks the passage.
 import { useEffect, useRef } from "react";
 
 import { useFeed, useFilings } from "../../api/queries";
 import type { FilingRow } from "../../api/models";
-import { ChangeCard } from "../../features/changes/ChangesTab";
+import { ChangeCard, readSectionLabel } from "../../features/changes/ChangesTab";
+import {
+  CHANGE_SCOPE_IDS, CHANGE_SCOPES, DEFAULT_CHANGE_SCOPE, isChangeScopeId, matchesScope, notRepeatedNote, rowLabels, sectionOf,
+  type ChangeScopeId, type ChangesOut,
+} from "../../features/changes/models";
 import { useChanges } from "../../features/changes/useChanges";
 import { DocumentTab } from "../../features/documents/DocumentTab";
 import { safeSourceUrl } from "../../features/documents/SourceLink";
@@ -22,8 +27,12 @@ import { openTargetInTerminal } from "./openSource";
 import { Empty, Failure, Loading, Seg, sameIssuer } from "./waKit";
 
 type View = "reader" | "index" | "changes";
-const VIEWS = [["reader", "Reader"], ["index", "Filing index"], ["changes", "10-K Item 1A changes"]] as const;
-export const CHANGES_SCOPE = "Scope: risk-factor headings in Item 1A of the two latest indexed 10-K filings. Heading-level comparison only; full risk-factor text, 10-Q risk updates and other Items are not compared.";
+const VIEWS = [["reader", "Reader"], ["index", "Filing index"], ["changes", "Filing changes"]] as const;
+const SCOPE_OPTIONS = CHANGE_SCOPE_IDS.map((id) => [id, CHANGE_SCOPES[id].label] as const);
+/** Each scope's note says what is and is not compared (shown above the result). */
+export const CHANGES_SCOPE: Record<ChangeScopeId, string> = {
+  "10-K-1A": CHANGE_SCOPES["10-K-1A"].note, "10-K-7": CHANGE_SCOPES["10-K-7"].note, "10-Q-1A": CHANGE_SCOPES["10-Q-1A"].note,
+};
 
 /** Keep the single reader on this window's issuer. Only an issuer change (or
  *  a first mount on a target for another company) resets it to the latest
@@ -94,36 +103,48 @@ function FilingIndex({ issuer, onRead }: { issuer: string; onRead: () => void })
   </div>;
 }
 
-function Changes({ issuer, onRead }: { issuer: string; onRead: () => void }) {
-  const query = useChanges(issuer);
+/** "these two 10-Ks", "these two 10-Qs", or "these two filings" when a 10-Q is
+ *  compared with a 10-K: the forms come from the response, never a constant. */
+function pairName(data: ChangesOut): string {
+  return data.latest && data.prior && data.latest.form === data.prior.form ? `these two ${data.latest.form}s` : "these two filings";
+}
+
+function Changes({ issuer, onRead, scope, onScope }: { issuer: string; onRead: () => void; scope: ChangeScopeId; onScope: (scope: ChangeScopeId) => void }) {
+  const query = useChanges(issuer, undefined, scope);
   const data = query.data;
-  const read = (accession: string, documentId: number | null | undefined) => {
-    openTargetInTerminal({ ticker: issuer, accession, documentId: documentId ?? undefined, item: "1A" });
+  const wording = CHANGE_SCOPES[scope];
+  const read = (accession: string, documentId: number | null | undefined, form: string) => {
+    openTargetInTerminal({ ticker: issuer, accession, documentId: documentId ?? undefined, item: sectionOf(scope, form) });
     onRead();
   };
+  const what = `${wording.section} ${wording.unit} comparison`;
   return <div className="wa">
-    <p className="wa-note" role="note">{CHANGES_SCOPE}</p>
-    {query.isLoading ? <Loading what="the Item 1A heading comparison" />
-      : query.isError ? <Failure what="The Item 1A comparison" error={query.error} onRetry={() => void query.refetch()} />
+    <Seg label="Comparison scope" value={scope} options={SCOPE_OPTIONS} onChange={onScope} />
+    <p className="wa-note" role="note">{CHANGES_SCOPE[scope]}</p>
+    {query.isLoading ? <Loading what={`the ${what}`} />
+      : query.isError ? <Failure what={`The ${wording.section} comparison`} error={query.error} onRetry={() => void query.refetch()} />
       : !data || !sameIssuer(data.ticker, issuer) ? <Loading what={`${issuer}'s comparison`} />
+      : !matchesScope(data, scope) ? <Empty title={`The server did not return the ${wording.label} comparison.`}>No other comparison has been substituted.</Empty>
       : <>
         <p className="wa-note"><b>{data.source}</b> · {data.message}</p>
         <div className="wa-cols2">{(["prior", "latest"] as const).map((side) => {
           const filing = data[side];
+          const title = side === "prior" ? "Prior" : "Latest";
           return <div className="wa-card" key={side}>
-            <span className="wa-h">{side === "prior" ? "Prior" : "Latest"} 10-K</span>
+            <span className="wa-h">{filing ? `${title} ${filing.form}` : `${title} filing`}</span>
             {filing ? <>
               <span className="wa-sub">Period ended <b className="mono">{filing.report_date ?? "unavailable"}</b> · filed {filing.filing_date}</span>
               <span className="wa-note mono">{filing.accession}</span>
-              <span><button type="button" className="wa-btn" onClick={() => read(filing.accession, filing.document_id)}>Read {side} Item 1A</button></span>
-            </> : <span className="wa-note">No {side} indexed 10-K.</span>}
+              <span><button type="button" className="wa-btn" onClick={() => read(filing.accession, filing.document_id, filing.form)}>{readSectionLabel(side, scope, filing.form)}</button></span>
+            </> : <span className="wa-note">No {side} indexed filing.</span>}
           </div>;
         })}</div>
         <p className="wa-note">{data.method}</p>
-        {!data.comparison_available ? <Empty title="No heading comparison is available for this company." />
-          : !data.rows.some((row) => row.status !== "unchanged") ? <Empty title="No added, removed or reworded headings between these two 10-Ks." />
+        {notRepeatedNote(data) && <p className="wa-note">{notRepeatedNote(data)}</p>}
+        {!data.comparison_available ? <Empty title={`No ${wording.unit} comparison is available for this company.`} />
+          : !data.rows.some((row) => row.status !== "unchanged") ? <Empty title={`No added, removed or reworded ${wording.units} between ${pairName(data)}.`} />
           : <div className="changes-list">{data.rows.filter((row) => row.status !== "unchanged").map((row) => <ChangeCard key={row.id} row={row} ticker={data.ticker}
-              filings={data.prior && data.latest ? { prior: data.prior.accession, latest: data.latest.accession } : null} />)}</div>}
+              labels={rowLabels(data)} scope={scope} filings={data.prior && data.latest ? { prior: data.prior.accession, latest: data.latest.accession } : null} />)}</div>}
       </>}
   </div>;
 }
@@ -131,11 +152,12 @@ function Changes({ issuer, onRead }: { issuer: string; onRead: () => void }) {
 export function CFWindow() {
   const { issuer, st, setSt } = useWindowScope();
   const view: View = VIEWS.some(([key]) => key === st.view) ? st.view as View : "reader";
+  const scope: ChangeScopeId = isChangeScopeId(st.scope) ? st.scope : DEFAULT_CHANGE_SCOPE;
   const toReader = () => setSt({ view: "reader" });
   return <div className="wa wa-cf">
     <Seg label="Filings view" value={view} options={VIEWS} onChange={(value) => setSt({ view: value })} />
     <div className="wa-cf-body">
-      {view === "reader" ? <Reader issuer={issuer} /> : view === "index" ? <FilingIndex issuer={issuer} onRead={toReader} /> : <Changes issuer={issuer} onRead={toReader} />}
+      {view === "reader" ? <Reader issuer={issuer} /> : view === "index" ? <FilingIndex issuer={issuer} onRead={toReader} /> : <Changes issuer={issuer} onRead={toReader} scope={scope} onScope={(next) => setSt({ scope: next })} />}
     </div>
   </div>;
 }

@@ -34,10 +34,16 @@
 .change-passage { padding: 14px; min-width: 0; }
 .change-passage p { margin: 6px 0 12px; line-height: 1.8; font-size: 13px; overflow-wrap: anywhere; }
 .changes-empty { padding: 22px 12px; color: var(--muted); line-height: 1.7; }
+.changes-scope { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0; border: 0; min-width: 0; }
+.changes-scope legend { width: 100%; padding: 0 0 4px; color: var(--muted); font-size: 11px; }
+.changes-scope label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 12px; cursor: pointer; }
+.changes-scope label:has(input:checked) { border-color: var(--accent); color: var(--strong); background: var(--panel-soft); }
+.changes-scope input { margin: 0; accent-color: var(--accent); }
+.changes-relabel { border-left: 2px solid var(--muted); padding-left: 10px; }
 @media (max-width: 960px) {
   .changes-view { padding: 16px; }
   .changes-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .changes-view button, .changes-filter input, .changes-toggle { min-height: 44px; }
+  .changes-view button, .changes-filter input, .changes-toggle, .changes-scope label { min-height: 44px; }
   .changes-filings, .change-pair { grid-template-columns: minmax(0, 1fr); }
   .change-pair .change-passage + .change-passage { border-left: 0; border-top: 1px solid var(--border); }
 }

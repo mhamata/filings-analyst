@@ -30,7 +30,7 @@ it("does not read a comparison until the reader requests it", () => {
 it("compares the reader source while another company is selected in the console", () => {
   render(<ReaderComparison ticker="AAPL" accession={selected} />);
   open();
-  expect(mocks.query).toHaveBeenLastCalledWith("AAPL", selected);
+  expect(mocks.query).toHaveBeenLastCalledWith("AAPL", selected, "10-K-1A");
 });
 it("opens the exact prior filing and uses no question", () => {
   render(<ReaderComparison ticker="AAPL" accession={selected} />);

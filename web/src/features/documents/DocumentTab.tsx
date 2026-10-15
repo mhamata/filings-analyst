@@ -8,6 +8,7 @@ import type { DocumentBlock, DocumentOut } from "./models";
 import { PassageActions, readerCitation } from "./PassageActions";
 import { FilingQuestions } from "./FilingQuestions";
 import { ReaderComparison } from "./ReaderComparison";
+import { comparableSection } from "../changes/models";
 import { documentFindKey, ReaderFind } from "./ReaderFind";
 import { SentenceParagraph } from "./SentenceParagraph";
 import { DocumentCoverageNote } from "./DocumentCoverageNote";
@@ -70,7 +71,7 @@ function Reader({ data, target, reloadSource }: { data: DocumentOut; target: Doc
     <div className="document-meta"><span>Filed {data.filing.filing_date}</span>{data.filing.report_date && <span>Period ended {data.filing.report_date}</span>}<span className="mono">{data.filing.accession}</span></div>
     <DocumentCoverageNote data={data} />
     <FilingQuestions ticker={data.filing.ticker} accessions={[data.filing.accession]} />
-    {data.filing.form === "10-K" && data.selected_section === "1A" && <ReaderComparison key={data.filing.accession} ticker={data.filing.ticker} accession={data.filing.accession} />}
+    {comparableSection(data.filing.form, data.selected_section) && <ReaderComparison key={`${data.filing.accession}-${data.selected_section}`} ticker={data.filing.ticker} accession={data.filing.accession} form={data.filing.form} section={data.selected_section} />}
     <div className="document-controls">
       <label>Document<select value={data.filing.document_id} onChange={(event) => move({ documentId: Number(event.target.value), item: undefined })}>{data.documents.map((document) => <option key={document.id} value={document.id}>{document.doc_type} · {document.filename}</option>)}</select></label>
       <label>Section<select value={data.selected_section} onChange={(event) => move({ item: event.target.value })}>{data.sections.map((section) => <option key={section.label} value={section.label}>{section.title || section.label} ({section.block_count})</option>)}</select></label>
