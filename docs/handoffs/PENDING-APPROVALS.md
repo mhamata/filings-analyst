@@ -106,6 +106,12 @@ From the [ingest inventory](../rust/INGEST-INVENTORY.md) §8. Readings taken (sa
 - **Reading taken.** The phase 6 desktop app does not link `fa-ingest`. A CI check enforces that, so this does not block the desktop build. Any later desktop or browser build that embeds the ranks waits for your answer.
 - **Needed from you.** Confirm the MIT reading, or choose to download the ranks at first run instead of embedding them.
 
+### Q15. What happens to research a member shared when they delete their account — Session 4, 2026-10-15
+
+- **Finding.** Phase 9 shares an exact saved version by copying it into a team space, so reviewers can rely on the bytes they approved. Account deletion today promises to remove "all my saved research". The two conflict for items already shared.
+- **Reading taken** ([phase 9 spec D9.6](../collaboration/PHASE-9-SPEC.md)). Shared copies are the team's: they stay in the space, attributed to "Deleted member" and a short id. The member's display name and account link are removed. A space the member was the only member of is deleted with the account. The deletion dialog lists both cases before the user confirms, and PRIVACY.md says so.
+- **Needed from you.** Confirm, or choose that account deletion also removes every item the member shared (reviewers then lose those versions and their approvals).
+
 ## Gates (prepared work waiting for your yes)
 
 ### G1. Free disk space on this Mac — Session 1, 2026-10-15T03:00Z — **resolved**
@@ -259,6 +265,7 @@ linux/amd64 build (CI, Fly) was not timed; CI's `image` job is the first measure
 - **Exact request.** Run `python scripts/migrate.py` against the production database. That applies `sql/017_user_work.sql` and `sql/018_alerts.sql`; both are additive and create new tables only. Then set `WORK_STORE_ENABLED=1` on the app. Until then the live app shows the research-account features as unavailable.
 - **Rollback.** Unset `WORK_STORE_ENABLED`. The tables can stay, empty and unused.
 - **Meanwhile.** Phases 7 and 8 are verified locally (disposable Postgres and the read-only corpus).
+- **Extended by Session 4.** The same request now includes `sql/work/019_alert_audit_immutable.sql` and `sql/work/020_spaces.sql` (phase 9 team spaces; additive: new tables, two nullable columns, one unique index replaced on `alert_events`). All work migrations are applied with `python scripts/migrate.py --work`.
 
 ### G9. Deploy this branch and run alert discovery and evaluation in production (phase 8) — Session 3, 2026-10-15
 
@@ -274,6 +281,13 @@ linux/amd64 build (CI, Fly) was not timed; CI's `image` job is the first measure
 
 - **Why.** API availability can only be measured honestly from outside the service. [SLO.md](../monitoring/SLO.md) marks it unmeasured until a probe exists.
 - **Exact request.** Choose and create an uptime-check service, for example a free tier of an uptime monitor or a scheduled GitHub Action against `/api/health/live`. Creating an account, or scheduling against production, needs your yes.
+
+### G11. Verified identity for team members (phase 9) — Session 4, 2026-10-15
+
+- **Why.** Goal item 9 asks for named contributors and authenticated reviewer approval. A research account is an anonymous recovery-key holder, so phase 9 display names are typed by members and labelled "not verified".
+- **Exact request.** Choose an identity method for members, for example email sign-in links (needs an email provider and sends messages to people) or single sign-on with a provider such as Google Workspace or Microsoft Entra (needs an OAuth client registration). Creating the provider account, credentials or client registration needs your yes.
+- **Prepared.** Spaces, roles, exact-version sharing, review trails and revocation work with research accounts. Every name is shown with the member's short id. A verified identity would attach to the membership without changing the trail.
+- **Meanwhile.** Phase 9 can be at best "complete except gates G8 and G11". Inviting real people is also a contact gate: invitations are codes an admin hands over themselves.
 
 ## Human or external items
 

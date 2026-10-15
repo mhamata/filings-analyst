@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-10-15T20:02:53Z · **2 of 15 checklist items complete** · 60 verified milestones recorded.
+**Snapshot:** 2026-10-15T20:34:25Z · **2 of 15 checklist items complete** · 60 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -245,15 +245,24 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Verified earnings, source, version and export workflow with limits](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md>)
    - Evidence: [Phase 7 acceptance (W1-W6)](</Users/zazu/Desktop/Projects/Stock Filing app/docs/workflows/S7-ACCEPTANCE.md>)
 
-9. [ ] **Implement permissioned professional collaboration and review.** Status: Planned. Support ownership, contributions, analyst-to-reviewer handoffs, comments, access boundaries and approval of an exact version. Protect client and firm information in search, generation, storage, caches, exports and integrations. Completion evidence: attribution, tenant/client isolation, permission changes, revocation and concurrent review pass; edited content cannot inherit an earlier approval; no known material confidentiality defect remains in an accepted shared feature.
+9. [ ] **Implement permissioned professional collaboration and review.** Status: In progress. Support ownership, contributions, analyst-to-reviewer handoffs, comments, access boundaries and approval of an exact version. Protect client and firm information in search, generation, storage, caches, exports and integrations. Completion evidence: attribution, tenant/client isolation, permission changes, revocation and concurrent review pass; edited content cannot inherit an earlier approval; no known material confidentiality defect remains in an accepted shared feature.
 
-   **Latest update — 2026-09-08T04:12:27Z:** Personal local research does not establish shared ownership, authenticated reviewer approval, tenant permissions or revocation.
+   **Latest update — 2026-10-15T20:34:25Z:** Build phase 9 (Session 4) planned: spec written from an inventory of the research account and alerts. Spaces with viewer/author/reviewer/admin roles, hashed single-use invite codes, sharing that copies one exact saved version (SHA-256 checked) into immutable space items, an append-only per-space event trail with gap-free sequence numbers, decisions bound to the version's SHA-256 with stale-review protection, revocation enforced in SQL including the alert evaluator's fan-out insert and the inbox. Display names are member-entered and labelled unverified (G11). Shared copies remain after a member deletes their account (reading of Q15). Server builder running.
 
-   **Next action:** Define one analyst-to-reviewer workflow, exact-version approval and access/attribution contract before implementing shared state.
+   **Next action:** Build phase 9 to its spec: server (spaces, roles, exact-version sharing, review trail, revocation incl. alert fan-out), then web (classic panel and TEAM window), then an independent security review of the sharing surface (T1-T12).
 
-   **Dependency:** Named service identity, authorization and isolation decisions; representative professional review tasks.
+   **Dependency:** Verified named identity is gate G11; production use needs G8 (now including sql/work/020). Inviting real people is a contact gate. Representative professional review tasks remain external.
+
+   - [ ] Phase 9: spaces, roles and invitations with the role matrix enforced on every route (T1, T2)
+   - [ ] Phase 9: exact-version sharing and an immutable review trail; edited content never inherits approval (T3-T5, T8, T9)
+   - [ ] Phase 9: revocation stops access and alert delivery; cross-space isolation, caches and exports (T6, T7)
+   - [ ] Phase 9: team spaces in the classic workspace and the terminal TEAM window, two-account e2e (T10)
+   - [ ] Phase 9: independent security review of the sharing surface with no open cross-space disclosure defect (T11)
+   - [ ] Verified member identity (gate G11)
 
    - Evidence: [Full product scope and prospective acceptance standards](</Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md>)
+   - Evidence: [Phase 9 inventory](</Users/zazu/Desktop/Projects/Stock Filing app/docs/collaboration/S9-INVENTORY.md>)
+   - Evidence: [Phase 9 spec](</Users/zazu/Desktop/Projects/Stock Filing app/docs/collaboration/PHASE-9-SPEC.md>)
 
 10. [ ] **Make monitoring persistent and dependable.** Status: Partial foundation. Evaluate supported rules while the app is closed; explain each match, source, change, coverage and actual check; maintain an auditable inbox and authorized delivery. Completion evidence: known-event and revision replays measure missed events, duplicates, stale coverage and usefulness; retries and missed-run recovery work; pausing or withdrawing permission prevents subsequent delivery. Establish sustained operation for declared workloads.
 
@@ -299,9 +308,9 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 12. [ ] **Add approved organizational knowledge and integrations where client evidence justifies them.** Status: Planned. Identify the actual task before adding firm administration, internal content, selected licensed sources or external integrations. Define each selected extension's source access, retention/export rights, identity, attribution and permission contract. Completion evidence: demonstrated task benefit, safe isolation, revocation, durability and representative performance for the agreed extensions. This item does not imply an unlimited content catalogue or silently include previously excluded consensus, transcripts, price targets, scenarios or generated investment opinions.
 
-   **Latest update — 2026-09-08T04:12:27Z:** No new organizational source, licensed provider or external integration is implied by the full goal. Each requires a demonstrated client task and explicit access/retention/permission scope.
+   **Latest update — 2026-10-15T20:34:25Z:** Build phase 9 (Session 4): no client evidence yet justifies organisational knowledge, firm administration beyond team spaces, licensed sources or external integrations, so none is built (phase 9 spec T12). Evidence that would justify one: a representative client task that fails without it, with the source rights and permission contract defined.
 
-   **Next action:** Record justified extension candidates from task evidence without expanding source commitments or activating integrations.
+   **Next action:** Keep recording candidate extensions only from client task evidence; phase 9 builds team spaces without firm administration, internal content, licensed sources or integrations.
 
    **Dependency:** Client evidence and selected source/account rights, permissions and authorization.
 
