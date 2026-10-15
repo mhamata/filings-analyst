@@ -51,7 +51,7 @@ describe("terminal shell", () => {
   it("renders five page tabs and the Prep page's six windows on their issuers", () => {
     renderTerminal();
     const tabs = within(screen.getByRole("tablist", { name: "Pages" })).getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["1Prepbefore the print", "2Live printrelease + call", "3Post-mortemafter the print", "4CompanyDES, split", "5Marketwatchlist + calendars"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["1Prep before the print", "2Live print release + call", "3Post-mortem after the print", "4Company DES, split", "5Market watchlist + calendars"]);
     expect(tabs[0]).toHaveAttribute("aria-selected", "true");
     const panel = screen.getByRole("tabpanel");
     expect(panel).toHaveAttribute("aria-labelledby", "tm-tab-prep");

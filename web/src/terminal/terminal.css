@@ -78,6 +78,7 @@
 .tm-tbtn:hover { color: var(--fg); background: var(--raise); }
 .tm-classic { font-size: 12px; white-space: nowrap; color: var(--fg-2); text-decoration: none; padding: 0 4px; }
 .tm-classic:hover { color: var(--fg); text-decoration: underline; }
+.tm-classic-short { display: none; }
 
 /* ---------- pages ---------- */
 .tm-pages { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -191,7 +192,7 @@
 .term.narrow .tm-ribbon { order: 4; flex-basis: 100%; overflow-x: auto; }
 .term.narrow .tm-tools { margin-left: auto; flex-wrap: wrap; }
 .term.narrow .tm-tbtn { min-width: 44px; height: 44px; }
-.term.narrow .tm-seg button { min-width: 36px; height: 40px; }
+.term.narrow .tm-seg button { height: 40px; }
 .term.narrow .tm-pages { flex-wrap: wrap; }
 .term.narrow .tm-tabs { flex: 1 1 100%; }
 .term.narrow .tm-tab { height: 40px; }
@@ -210,6 +211,10 @@
 .term.narrow .tm-status { flex-wrap: wrap; }
 .term.narrow .tm-hints, .term.narrow .tm-tray { display: none; }
 .term.narrow .tm-classic { min-height: 44px; display: inline-flex; align-items: center; }
+.term.narrow .tm-classic-long { display: none; }
+.term.narrow .tm-classic-short { display: inline; }
+.term.narrow .tm-seg button { min-width: 32px; }
+.term.narrow .tm-pages-right:has(.tm-warn:empty) { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .term *, .term *::before, .term *::after { animation: none !important; transition: none !important; }

@@ -78,7 +78,9 @@ function Tools() {
       </div>
       <button type="button" className="tm-tbtn" aria-label="Switch between light and dark" title="Switch between light and dark" onClick={() => useAppStore.getState().toggleTheme()}>◐</button>
       <button type="button" className="tm-tbtn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" onClick={() => useTerminalStore.getState().setHelpOpen(true)}>?</button>
-      <a className="tm-classic" href="/">Open classic workspace</a>
+      <a className="tm-classic" href="/" aria-label="Open classic workspace">
+        <span className="tm-classic-long">Open classic workspace</span><span className="tm-classic-short">Classic</span>
+      </a>
     </div>
   );
 }
@@ -125,7 +127,7 @@ function PagesBar({ narrow }: { narrow: boolean }) {
         {PAGE_DEFS.map((def, index) => (
           <button key={def.id} type="button" role="tab" id={tabId(def.id)} aria-selected={page === def.id} aria-controls="tm-ws"
             tabIndex={page === def.id ? 0 : -1} className="tm-tab" title={`${def.name} (Alt+${index + 1})`} onClick={() => switchPage(def.id)}>
-            <span className="tm-n" aria-hidden="true">{index + 1}</span>{def.name}<span className="tm-hint">{def.hint}</span>
+            <span className="tm-n" aria-hidden="true">{index + 1}</span>{def.name} <span className="tm-hint">{def.hint}</span>
           </button>
         ))}
       </div>
