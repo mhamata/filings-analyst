@@ -263,11 +263,30 @@ def clean_space_name(name: str) -> str:
     return cleaned
 
 
+# Letters and symbols that render blank (S9 F6): Hangul fillers, the braille blank, Khmer inherent vowels.
+_BLANK_LOOKING = frozenset("\u115f\u1160\u3164\uffa0\u2800\u17b4\u17b5")
+# The UI shows a member as "Name (short id)": six hex characters in brackets.
+_SHORT_ID_LOOKALIKE = re.compile(r"\(\s*[0-9a-f]{6}\s*\)", re.IGNORECASE)
+# Characters that reorder how text is displayed (S9 F7). Zero-width joiners stay: emoji need them.
+_BIDI_CONTROLS = frozenset("\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
+
+
 def clean_display_name(name: str) -> str:
+    """A visible name that cannot pass for a short id (S9 F6); uniqueness uses :func:`display_name_key`."""
     cleaned = unicodedata.normalize("NFC", (name or "").strip())
     if not 1 <= len(cleaned) <= 60 or _has_control(cleaned):
         raise SpaceError("A display name is 1 to 60 characters without control characters.")
+    if any(ch in _BLANK_LOOKING for ch in cleaned) or not any(unicodedata.category(ch)[0] in "LN" for ch in cleaned):
+        raise SpaceError("A display name needs at least one visible letter or digit and no blank characters.")
+    if _SHORT_ID_LOOKALIKE.search(unicodedata.normalize("NFKC", cleaned)):
+        raise SpaceError("A display name cannot contain six letters or digits in brackets, because that looks "
+                         "like a member's short id.")
     return cleaned
+
+
+def display_name_key(name: str) -> str:
+    """The comparison key for name uniqueness: compatibility forms (full-width letters, ligatures) and case fold."""
+    return unicodedata.normalize("NFKC", unicodedata.normalize("NFKC", name).casefold())
 
 
 def _has_control(text: str) -> bool:
@@ -280,6 +299,9 @@ def _clean_text(text: str | None, limits: SpaceLimits, *, required: bool) -> str
             raise SpaceError("The text is empty.")
         return None
     text = unicodedata.normalize("NFC", text)
+    if any(ch in _BIDI_CONTROLS for ch in text):
+        raise SpaceError("Text cannot contain direction-control characters, because they can show it in a "
+                         "different order than it was written.")
     if len(text) > limits.text_chars:
         raise SpaceError(f"Text is limited to {limits.text_chars:,} characters.")
     return text
@@ -648,7 +670,7 @@ class Spaces:
             active = [m for m in tx.members(space.space_id) if m.status == "active"]
             if len(active) >= self.limits.members_per_space:
                 raise SpaceLimit(f"A space has at most {self.limits.members_per_space} active members.")
-            if display_name.lower() in {(m.display_name or "").lower() for m in active}:
+            if display_name_key(display_name) in {display_name_key(m.display_name) for m in active if m.display_name}:
                 raise SpaceConflict("Another member of this space uses that name.", code="name_taken")
             me = Member(member_id=uuid.uuid4(), space_id=space.space_id, owner_id=owner_id, display_name=display_name,
                         role=invite.role, status="active", joined_at=now, invited_by=invite.created_by)

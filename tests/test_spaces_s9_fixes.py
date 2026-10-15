@@ -291,3 +291,60 @@ def test_sharing_the_bytes_of_a_retracted_item_again_says_it_was_retracted(app):
     assert call(admin, "POST", f"/api/work/spaces/{space_id}/items/{item['item_id']}/retract").status_code == 200
     again = share(admin, space_id, "v1", sha)
     assert (again.status_code, error_code(again)) == (409, "item_retracted")
+
+
+# ----------------------------------------------------------- F6, F7 --
+
+@pytest.mark.parametrize("name", [
+    "Adaㅤ",          # Hangul filler: invisible as a suffix
+    "ㅤ",             # Hangul filler alone: a blank name
+    "⠀",             # braille blank
+    "́",             # a combining accent with nothing to sit on
+    "Ada​",          # zero-width space (Cf)
+    "Ada‮",          # right-to-left override (Cf)
+    "Ada (000000)",       # the short-id suffix the UI shows
+    "Ada (A1b2C3)",
+    "Ada （abcdef）",  # the same with full-width brackets
+])
+def test_display_names_that_are_blank_invisible_or_fake_a_short_id_are_refused(app, name):
+    admin, other = owner_client(app), owner_client(app)
+    space_id = create_space(admin)
+    joined = join(other, invite(admin, space_id, "viewer"), name)
+    assert joined.status_code == 422, joined.text
+
+
+@pytest.mark.parametrize("name", ["ADA", "Ａda", "ada"])
+def test_display_names_are_unique_after_compatibility_and_case_folding(app, name):
+    admin, other = owner_client(app), owner_client(app)
+    space_id = create_space(admin, display_name="Ada")
+    joined = join(other, invite(admin, space_id, "viewer"), name)
+    assert (joined.status_code, error_code(joined)) == (409, "name_taken")
+
+
+@pytest.mark.parametrize("name", ["Ada Lovelace", "José", "李雷", "Ada \U0001f680", "Ada (desk)"])
+def test_ordinary_display_names_are_still_accepted(app, name):
+    admin, other = owner_client(app), owner_client(app)
+    space_id = create_space(admin, display_name="Someone else")
+    assert join(other, invite(admin, space_id, "viewer"), name).status_code == 201
+
+
+def _shared_item(app):
+    admin = owner_client(app)
+    space_id = create_space(admin)
+    item = share(admin, space_id, "v1", save(admin, investigation("v1"))).json()
+    return admin, f"/api/work/spaces/{space_id}/items/{item['item_id']}"
+
+
+@pytest.mark.parametrize("control", ["‮", "‪", "⁦", "⁩", "‏", "؜"])
+def test_comments_with_direction_controls_are_refused(app, control):
+    admin, path = _shared_item(app)
+    refused = call(admin, "POST", f"{path}/comments", {"text": f"Approved {control}gnirb ok"})
+    assert refused.status_code == 422, refused.text
+
+
+def test_comments_keep_ordinary_text_and_emoji(app):
+    admin, path = _shared_item(app)
+    text = "Looks right \U0001f44d\U0001f3fd — family \U0001f468‍\U0001f469‍\U0001f467, שלום"
+    posted = call(admin, "POST", f"{path}/comments", {"text": text})
+    assert posted.status_code == 201, posted.text
+    assert posted.json()["text"] == text
