@@ -10,7 +10,7 @@
 //! fa-ingest-cli submissions --cache DIR --urls FILE [--out FILE.jsonl]
 //! fa-ingest-cli press       --cache DIR --urls FILE [--out FILE.jsonl]
 //! fa-ingest-cli tier-m      --cache DIR --manifest tests/golden/ingest/manifest-tier-m.json
-//! fa-ingest-cli fuzz        --kind datetime|exhibit|facts --input FILE.jsonl
+//! fa-ingest-cli fuzz        --kind datetime|exhibit|facts|float --input FILE.jsonl
 //! ```
 //! Batch modes write one JSON line per input in the golden canonical form
 //! (the tier M manifest's result shapes) and print stage timings to stderr.
@@ -366,6 +366,14 @@ fn run_fuzz(args: &Args) -> Result<bool, String> {
                     .and_then(|flattened| golden_result(&flattened, true, true))
                 {
                     Ok(result) => format!("{{\"value\":{result}}}"),
+                    Err(error) => format!("{{\"error\":{}}}", json_str(error.class())),
+                }
+            }
+            "float" => {
+                // repr(json.loads(literal)) as a string: compares Rust's repr text with Python's directly.
+                let input = text(field(&case, "input"));
+                match pyjson::parse(input.as_bytes()).and_then(|value| value.py_repr()) {
+                    Ok(repr) => format!("{{\"value\":{}}}", json_str(&repr)),
                     Err(error) => format!("{{\"error\":{}}}", json_str(error.class())),
                 }
             }
