@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "description": "sha256 and non-blank row count of each evaluation dataset. Regenerate deliberately with `python scripts/update_golden_manifest.py` after reviewing a dataset change; `--check` fails on drift.",
+  "tracked_patterns": [
+    "eval/golden_*.jsonl",
+    "eval/analysis_fixtures.jsonl",
+    "eval/calibration_set.jsonl",
+    "eval/benchmark_tasks_v*.jsonl"
+  ],
+  "files": {
+    "eval/analysis_fixtures.jsonl": {
+      "sha256": "f5585c038d9dc4e045610ab663813b4fed270f754dc5abf547bf4b562032e6e5",
+      "rows": 30
+    },
+    "eval/benchmark_tasks_v1.jsonl": {
+      "sha256": "802b0e573ee90778b5c7db403fc060cb39ebd001b5f430c08ff780c12f4d935d",
+      "rows": 100
+    },
+    "eval/calibration_set.jsonl": {
+      "sha256": "ae4b77626a175a2efc0f04d27075a61c55790777f18fd2e0f927d829b2102e68",
+      "rows": 30
+    },
+    "eval/golden_analysis.jsonl": {
+      "sha256": "23c0d377fd62910f868e82d179a8b723d48313b308296f67c6a4a0f791ea8a28",
+      "rows": 31
+    },
+    "eval/golden_conversations.jsonl": {
+      "sha256": "f167534c92eaf82cdb72613c20e4ca15ed498129e34e25322eb982c3b1dc6a44",
+      "rows": 6
+    },
+    "eval/golden_narrative.jsonl": {
+      "sha256": "1966d83de786a5c7bfcc9fab615e1fb4d277e9010f7a9d8a559edb1cd3a0009b",
+      "rows": 30
+    },
+    "eval/golden_numeric.jsonl": {
+      "sha256": "434311756d8d7e5bd0ea586ae7b5bf4bd6fe0328724bf9197f32ea41ef65decf",
+      "rows": 68
+    },
+    "eval/golden_unanswerable.jsonl": {
+      "sha256": "d22e078480b38bc73a4fc071318bed412d79f1875d61398fa1255c7e16a66f3b",
+      "rows": 30
+    }
+  }
+}

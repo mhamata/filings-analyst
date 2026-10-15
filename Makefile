@@ -1,6 +1,6 @@
 PYTHON ?= .venv/bin/python
 
-.PHONY: api web demo-api prototype build-web e2e types bootstrap db-up db-wait up migrate health run test test-unit test-integration check golden-check ingest ingest-sp500 watch-ingestion watch-once
+.PHONY: api web demo-api prototype build-web e2e types bootstrap db-up db-wait up migrate health run test test-unit test-integration check golden-check golden-manifest golden-manifest-update ingest ingest-sp500 watch-ingestion watch-once
 
 bootstrap:
 	./scripts/bootstrap.sh
@@ -56,7 +56,15 @@ test-integration:
 golden-check:
 	$(PYTHON) scripts/check_golden_ids.py
 
-check: golden-check test
+# Fails if any eval dataset differs from eval/golden_manifest.json (sha256 + rows).
+golden-manifest:
+	$(PYTHON) scripts/update_golden_manifest.py --check
+
+# Deliberate rewrite after reviewing a dataset change; commit data and manifest together.
+golden-manifest-update:
+	$(PYTHON) scripts/update_golden_manifest.py
+
+check: golden-check golden-manifest test
 	$(PYTHON) -m compileall -q api fa eval tests scripts
 	$(PYTHON) -m pip check
 
