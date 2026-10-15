@@ -188,3 +188,17 @@ FA_CORE=python python scripts/bench_calc.py verify-native DIR DIR/native-results
 ```
 
 Speed is reported separately in [CALC-BENCHMARK-2026-10-15.md](CALC-BENCHMARK-2026-10-15.md).
+
+## Addendum 2026-10-15: S4.1 axis fallback and coverage notes
+
+Worker S4.1, worktree `build-session-2`, commits `7b6d5ae`, `8818b27`, `4d083fb` (local, not pushed, not deployed). Details: [S4.1-REPORT.md](../coverage/S4.1-REPORT.md).
+
+| Evidence | Result | Log |
+|---|---|---|
+| Golden files | 56 (52 + `statements_dte`, `analytics_dte`, `statements_syf`, `analytics_syf`); the 52 earlier files are byte-identical | `/tmp/s41-golden-check-with-dte-syf.log` |
+| Rust native, `cargo test -p fa-core` | 128 passed, 0 failed (115 + 11 behaviour tests + 2 golden sources); DTE 302 and SYF 253 derived facts bit-exact | `/tmp/s41-cargo-native-final.log` |
+| Rust `wasm32-wasip1` (wasmtime) | 128 passed, 0 failed, 13 binaries; DTE and SYF bit-exact | `/tmp/s41-cargo-wasip1.log` |
+| Corpus shadow run, commit `4d083fb` | 501 of 501; 1,847,936 calls compared; 0 mismatches, 0 Rust failures, 0 fallbacks; derived facts 261,472 review off (was 260,630), 322,930 review on (was 321,958) | `/tmp/s41-shadow-after.log`, `/tmp/s41-shadow-after.json` |
+| Native from JSON (`bench_calc.py verify-native`) | 1,002 analyses compared, 0 differ | `/tmp/s41-verify-native.log` |
+
+A `--corpus --check` recapture would change `statements_xom` and `analytics_xom` (a new `filed_after_columns` flag and note); they were not regenerated (see the S4.1 report).
