@@ -1,0 +1,27 @@
+=== listeners on :8551: 0
+API probe: 000
+=== cache entries before: 9
+GET /api/calendar/earnings/reported?tickers=AAPL|200|2026-10-15T17:55:57Z|389
+GET /api/calendar?tickers=AAPL|200|2026-10-15T17:55:57Z|11875
+GET /api/companies/AAPL|200|2026-10-15T17:55:57Z|600
+GET /api/companies/AAPL/metrics?mode=quarterly&peers=|200|2026-10-15T17:55:57Z|306152
+GET /api/companies/ingested|200|2026-10-15T17:55:57Z|74
+GET /api/filings/recent?ticker=AAPL|200|2026-10-15T17:55:57Z|1123
+GET /api/market/AAPL/bars?range=1M&interval=1d&adjustment=splits|200|2026-10-15T17:55:57Z|4914
+GET /api/search?q=guidance&tickers=AAPL&form=8-K&offset=0&limit=50|200|2026-10-15T17:55:57Z|258
+GET /api/symbols|200|2026-10-15T17:55:57Z|315
+filings-analyst-desktop 0.1.1 (selftest: Some(Load))
+proxy http://127.0.0.1:51738 -> http://127.0.0.1:8551
+proxy: GET /terminal 200 cache=-
+proxy: GET /assets/index-CKstOIkY.js 200 cache=-
+proxy: GET /assets/vendor-BF_NWvlO.js 200 cache=-
+proxy: GET /assets/charts-DcHN8jaT.js 200 cache=-
+proxy: GET /assets/index-BMYj9McP.css 200 cache=-
+proxy: GET /assets/Terminal-uTrzWi1B.js 200 cache=-
+proxy: GET /assets/Terminal-CPQ4L5O2.css 200 cache=-
+proxy: GET /api/runtime 502 cache=-
+SELFTEST load FAILED: page_loaded=true static=7 api_ok=false
+EXIT load-offline 1
+filings-analyst-desktop 0.1.1 (selftest: Some(Version))
+SELFTEST version 0.1.1
+EXIT version 0

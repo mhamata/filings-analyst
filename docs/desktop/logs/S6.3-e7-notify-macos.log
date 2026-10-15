@@ -1,0 +1,7 @@
+filings-analyst-desktop 0.1.1 (selftest: Some(Notify))
+notification plugin show(event e7-selftest-1) -> Ok(())
+SELFTEST notify outcome: Notified(["e7-selftest-1"])
+EXIT notify 0
+--- mock upstream requests
+{"method": "GET", "path": "/api/alerts/inbox?status=unseen", "x-requested-with": null, "cookie": "fa_session=sess-e7; fa_owner=owner-e7", "body": ""}
+{"method": "POST", "path": "/api/alerts/events/e7-selftest-1/shown", "x-requested-with": "filings-analyst", "cookie": "fa_session=sess-e7; fa_owner=owner-e7", "body": "{\"channel\":\"os\"}"}

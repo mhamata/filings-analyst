@@ -1,0 +1,8 @@
+# Standalone fa-desktop-proxy on a copy of the app's cache ($SCRATCH/data/cache), API stopped
+INFO fa_desktop_proxy: proxy listening addr=127.0.0.1:8562 upstream=http://127.0.0.1:8551
+WARN fa_desktop_proxy::upstream: upstream unreachable path=/api/symbols error=error sending request for url (http://127.0.0.1:8551/api/symbols)
+INFO fa_desktop_proxy::access: GET /api/symbols 200 cache=offline; fetched-at=2026-10-15T17:55:57Z
+WARN fa_desktop_proxy::upstream: upstream unreachable path=/api/companies/ingested error=error sending request for url (http://127.0.0.1:8551/api/companies/ingested)
+INFO fa_desktop_proxy::access: GET /api/companies/ingested 200 cache=offline; fetched-at=2026-10-15T17:55:57Z
+WARN fa_desktop_proxy::upstream: upstream unreachable path=/api/companies/AAPL error=error sending request for url (http://127.0.0.1:8551/api/companies/AAPL)
+INFO fa_desktop_proxy::access: GET /api/companies/AAPL 200 cache=offline; fetched-at=2026-10-15T17:55:57Z

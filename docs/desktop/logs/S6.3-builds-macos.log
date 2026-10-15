@@ -1,0 +1,25 @@
+# tauri build tails
+## 0.1.0
+   Compiling thiserror-impl v2.0.21
+   Compiling filings-analyst-desktop v0.1.0 ($REPO/desktop/src-tauri)
+    Finished `release` profile [optimized] target(s) in 1m 30s
+       Built application at: $REPO/desktop/src-tauri/target/release/filings-analyst-desktop
+    Bundling Filings Analyst.app ($REPO/desktop/src-tauri/target/release/bundle/macos/Filings Analyst.app)
+    Bundling $REPO/desktop/src-tauri/target/release/bundle/macos/Filings Analyst.app.tar.gz ($REPO/desktop/src-tauri/target/release/bundle/macos/Filings Analyst.app.tar.gz)
+    Finished 1 bundle at:
+    Finished 1 updater signature at:
+## 0.1.1
+   Compiling filings-analyst-desktop v0.1.0 ($REPO/desktop/src-tauri)
+    Finished `release` profile [optimized] target(s) in 48.65s
+       Built application at: $REPO/desktop/src-tauri/target/release/filings-analyst-desktop
+    Bundling Filings Analyst.app ($REPO/desktop/src-tauri/target/release/bundle/macos/Filings Analyst.app)
+    Bundling $REPO/desktop/src-tauri/target/release/bundle/macos/Filings Analyst.app.tar.gz ($REPO/desktop/src-tauri/target/release/bundle/macos/Filings Analyst.app.tar.gz)
+    Finished 1 bundle at:
+    Finished 1 updater signature at:
+## sha256 (v0.1.0 artifacts, installed binary before update)
+fadf78c60b1f4e22419943726c731000f11da48de0fdcc91b21fe9f113083e2b  release-0.1.0/Filings Analyst.app.tar.gz
+b3f2e2aed012521ed284429b276a930d9a6641c2e637013e38015924f79950b6  release-0.1.0/Filings Analyst.app.tar.gz.sig
+86cdf5c07eb2e8e65cefc67d484570f9ccf80587a690f2874270dd7c96e9f142  Applications/Filings Analyst.app/Contents/MacOS/filings-analyst-desktop
+## sha256 (v0.1.1 feed artifacts)
+44d49a881515ac3cd7ca53af154333e9997529088433e4e91e3b1396e6d0861a  feed/Filings Analyst.app.tar.gz
+fdd06b1f9773de35aa77dbe5435a4273954e5423e75efac22e8684c352410aea  feed/Filings Analyst.app.tar.gz.sig
