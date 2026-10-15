@@ -20,6 +20,8 @@ pub mod isodate;
 pub mod pychar;
 pub mod pyfloat;
 pub mod pyjson;
+pub mod pystr;
+pub mod split;
 pub mod submissions;
 
 pub use error::Error;
