@@ -2,7 +2,7 @@
 
 Every write runs in one transaction that first locks the owner's row, so the
 quota check and the insert cannot interleave with another write for the same
-owner. The table's trigger (sql/017_user_work.sql) rejects UPDATE, and DELETE
+owner. The table's trigger (sql/work/017_user_work.sql) rejects UPDATE, and DELETE
 outside :meth:`PostgresWorkStore.delete_owner`, which is the only purge path.
 """
 from __future__ import annotations

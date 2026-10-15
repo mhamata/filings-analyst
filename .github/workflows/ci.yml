@@ -46,6 +46,8 @@ jobs:
         run: python scripts/wait_for_db.py
       - name: Apply immutable migration ledger
         run: python scripts/migrate.py
+      - name: Apply work-store migrations (sql/work)
+        run: python scripts/migrate.py --work
       - name: Validate golden IDs
         run: python scripts/check_golden_ids.py
       - name: Run unit tests without network or paid APIs

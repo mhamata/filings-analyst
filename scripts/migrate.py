@@ -1,8 +1,9 @@
 """Apply the checked-in immutable migration ledger.
 
-``--work`` applies only the work-store migrations to ``WORK_DATABASE_URL``
-(a separate database that holds user research and no corpus). Without it,
-every migration runs on ``DATABASE_URL``, as before.
+Without flags, the corpus migrations (top-level ``sql/*.sql``) run on
+``DATABASE_URL``. ``--work`` applies the work migrations (``sql/work/*.sql``:
+research records and alerts) to ``WORK_DATABASE_URL``, falling back to
+``DATABASE_URL``; the corpus health check never requires them.
 """
 from __future__ import annotations
 

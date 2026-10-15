@@ -2,7 +2,7 @@
 
 Every test gets a fresh Postgres schema in the disposable database
 ``filings_analyst_test``: sql/017 (the phase 7 owners) and sql/018 are run
-inside it, and the schema is dropped afterwards. The shared ``public`` ledger
+inside it (from sql/work/), and the schema is dropped afterwards. The shared ``public`` ledger
 is never touched, so these tests do not interfere with the phase 7 suite.
 If sql/017 cannot run (it is another builder's file), a minimal
 ``work_owners`` table with 017's columns stands in, and the test output says so.
@@ -19,7 +19,7 @@ import psycopg
 import pytest
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "")
-SQL_DIR = Path(__file__).resolve().parents[2] / "sql"
+SQL_DIR = Path(__file__).resolve().parents[2] / "sql" / "work"
 
 _MINIMAL_OWNERS = """
 create table if not exists work_owners (

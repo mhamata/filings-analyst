@@ -54,7 +54,7 @@ from fa.alerts.discovery import Discovered  # noqa: E402
 from fa.alerts.items import parse_items  # noqa: E402
 from fa.alerts.rules import Rule, default_revision_concepts, normalize_params  # noqa: E402
 
-SQL_DIR = PROJECT_ROOT / "sql"
+SQL_DIR = PROJECT_ROOT / "sql" / "work"
 FORMS = ("8-K", "8-K/A", "10-Q", "10-Q/A", "10-K", "10-K/A")
 RECAST_ISSUERS = ("KMB", "COHR", "D", "GE", "CVS")
 CONTROL_ISSUERS = ("AAPL", "MSFT", "JNJ", "PG", "KO", "HD", "PEP", "WMT")

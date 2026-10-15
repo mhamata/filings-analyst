@@ -9,6 +9,7 @@ import psycopg
 import pytest
 
 from fa import db
+from fa.user_work import schema as work_schema
 
 
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "")
@@ -36,10 +37,15 @@ def test_real_migration_ledger_is_complete_and_idempotent() -> None:
         ).fetchall()
 
     expected_names = sorted(path.name for path in db.SQL_DIR.glob("*.sql"))
+    # The work migrations (sql/work/) share this ledger when `scripts/migrate.py
+    # --work` runs on the same database (CI does); apply_schema never applies them.
+    work_names = set(work_schema.work_migrations())
     applied_now = set(first_repeat)
     assert first_repeat == [name for name in expected_names if name in applied_now]
     assert second_repeat == []
-    assert [name for name, _checksum in rows] == expected_names
+    assert applied_now.isdisjoint(work_names)
+    assert [name for name, _checksum in rows if name not in work_names] == expected_names
+    assert {name for name, _checksum in rows} - set(expected_names) <= work_names
     assert all(len(checksum) == 64 for _name, checksum in rows)
 
 
