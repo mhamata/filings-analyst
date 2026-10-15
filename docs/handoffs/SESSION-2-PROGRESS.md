@@ -17,12 +17,18 @@ Status: **planned**, S3.1 in progress. Inventories: [web app](../terminal/WEB-AP
 
 ## Phase 4: Coverage and source completeness
 
-Status: **planned**. First slice: diagnose and fix the six companies with no derived facts (APA, DTE, SYF, TFC, VMRK, XEL).
+Status: **planned**, S4.1 and S4.5 in progress. [Diagnosis of the six no-fact companies](../coverage/NO-FACT-COMPANIES-2026-10-15.md): the income table supplies the analysis axis even when empty; causes are missing utility/REIT revenue concepts (DTE, XEL, VMRK), no total-revenue concept at banks (SYF, TFC), and revenue absent from the source (APA). The "not tagged by the filer" note is false for all six (correctness defect, open). Spec: [PHASE-4-SPEC.md](../coverage/PHASE-4-SPEC.md). Questions Q4–Q8 recorded with conservative readings.
+
+- S4.1 (honest notes + axis fallback when the income table has no usable periods, Python and Rust together): `opus`/`high` builder launched.
+- S4.5 provider options research: `sonnet`/`medium` scout launched → `docs/coverage/PROVIDER-OPTIONS-2026-10-15.md`.
 
 ## Phase 5: Rust parsing, filing diff and search
 
-Status: **planned**. Carries the open `rust-core-speed` milestone (goal item 4).
+Status: **planned**, S5.0 in progress. [Ingest inventory](../rust/INGEST-INVENTORY.md): stored chunks cannot be goldens (current Python reproduces 4 of 10 sampled filings); the 37 GB cache holds every body, so parity runs need no network; the only diff today is the 10-K Item 1A heading overlap. Spec: [PHASE-5-SPEC.md](../rust/PHASE-5-SPEC.md) (R1–R10); scope readings in PENDING-APPROVALS Q9. Carries the open `rust-core-speed` milestone (goal item 4) as R9.
+
+- S5.0 ingest golden capture (Python only): `opus`/`high` builder launched.
+- Rust slices (5.1+) wait for S4.1 to finish so two builders do not share the Rust workspace at once.
 
 ## Next step
 
-Read the four inventories, then write each phase's client outcome and acceptance evidence.
+Review S3.1, S4.1 and S5.0 reports as they land (Fable reviews the analytics and Rust parity hunks itself), push verified slices, then launch S3.2/S3.3/S3.4, S4.2/S4.3 and S5.1.
