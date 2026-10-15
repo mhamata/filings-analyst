@@ -1,0 +1,48 @@
+# Secrets and local state must not enter the Docker build context.
+.env
+.env.*
+!.env.example
+.git/
+.github/
+.venv/
+.venv-*/
+.cache/
+# Local export/review artifacts are not production build inputs.
+tmp/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.DS_Store
+
+# Runtime images do not need contributor or generated artifacts.
+docs/
+eval/
+notebooks/
+tests/
+scripts/
+*.pdf
+*.md
+!README.md
+
+# Web front end: dependencies, builds, the test suites and generated files
+# never enter the context; the image builds web/ from its sources alone.
+web/node_modules/
+web/dist/
+web/e2e/
+web/tests/
+web/playwright.config.ts
+web/playwright-report/
+web/test-results/
+web/blob-report/
+web/tsconfig.tsbuildinfo
+web/openapi.json
+
+# ---- Additions for deploy/gateway/Dockerfile. Everything above is the root
+# .dockerignore verbatim (check_gateway_deploy.py keeps it so), so the web and
+# Python stages see the same build context as production.
+# Rust build output: hundreds of MB the image never needs.
+rust/target/
+rust/target-*/
+rust/*/target/
+# Claude Code worktrees, when building from the main checkout.
+.claude/

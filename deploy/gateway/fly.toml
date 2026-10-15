@@ -1,0 +1,184 @@
+# PROPOSED fly.toml for the fa-gateway rollout (Phase 2, Option B). Not applied:
+# production still deploys with the repository-root fly.toml. Use this file only
+# through docs/rust/GATEWAY-DEPLOY-RUNBOOK.md, after approval, and always with
+# --process-groups (a bare `fly deploy -c` would also roll `app` and `watcher`).
+#
+# One shared image, three process groups. `gateway` is the public entry point:
+# the Rust fa-gateway answers liveness itself and proxies everything else to
+# `app` over Fly's private network. `app` is one uvicorn worker serving the JSON
+# API and the React workspace (web/dist) from the same origin; it keeps the
+# corpus volume and is no longer reachable from the internet directly. The
+# watcher polls SEC EDGAR, drains ingestion work, extracts tier-2 facts, and
+# reconciles them. Secrets (DATABASE_URL, SEC_USER_AGENT, SESSION_SECRET,
+# OPENAI_API_KEY) are injected with `fly secrets set` and never baked into the
+# image or this file. Fly secrets are app-wide, so the gateway signs and checks
+# the fa_session cookie with the same SESSION_SECRET as the app.
+app = "filings-analyst"
+primary_region = "iad"
+
+# Seconds between SIGTERM and SIGKILL on a stopping machine, for every process
+# group. The windows, shortest first:
+#   uvicorn graceful shutdown (app)               95 s
+#   <= gateway drain, GATEWAY_DRAIN_SECONDS        100 s
+#   <  kill_timeout                                120 s
+# so a stopping gateway keeps proxying every stream the app would still finish,
+# and exits before it is killed. Known gap, unchanged here: uvicorn runs the
+# 90 s detached-worker drain (API_DRAIN_TIMEOUT) after its 95 s connection wait,
+# so a stopping app machine can need about 185 s in the worst case. See the
+# runbook before raising this value.
+kill_timeout = 120
+
+[processes]
+  # `--host=` (an empty host) makes uvicorn listen on every IPv4 and IPv6
+  # address. The gateway reaches the app over Fly's private network, which is
+  # IPv6 only. `--host ::` alone would refuse IPv4, because asyncio marks IPv6
+  # listeners IPV6_V6ONLY (checked with uvicorn 0.52.4 on 2026-10-14), and the
+  # platform check and `fly ssh` probes use IPv4.
+  app = "python -m uvicorn api.main:app --host= --port 8080 --timeout-graceful-shutdown 95"
+  watcher = "python -m fa.watcher --poll --poll-seconds 900 --max-jobs 100"
+  gateway = "/usr/local/bin/fa-gateway"
+
+[env]
+  APP_MODE = "live"
+  CACHE_DIR = "/data/edgar"
+  # Session cookies travel only over the live HTTPS connection.
+  SESSION_COOKIE_SECURE = "1"
+  # The October 3 grading release uses the operator's server-side OpenAI
+  # secret so the professor can ask questions without entering a key.
+  # Per-session and per-answer limits still apply to funded requests.
+  REQUIRE_USER_KEY = "0"
+  ALLOW_PUBLIC_INGEST = "1"
+  # Existing-corpus demo transfer does not authorize expanded automatic ingestion.
+  WATCHER_ENABLED = "0"
+  # A visitor reviews this ceiling before explicitly starting a five-year
+  # company import with their own key. No generation runs as part of indexing.
+  INGEST_MAX_INPUT_TOKENS = "50000000"
+  INGEST_MAX_USD = "1.00"
+  INGEST_EMBEDDING_USD_PER_MILLION = "0.02"
+  INGEST_EMBEDDING_MODEL = "text-embedding-3-small"
+  PUBLIC_INGEST_FILING_LIMIT = "0"
+  # The existing-corpus copy completed and passed postflight on 2026-09-11;
+  # set to "1" again only while another corpus transfer is running.
+  CORPUS_TRANSFER_ACTIVE = "0"
+  # New visitors receive web background under answers by default. Their
+  # explicit preference can still turn it off for a particular session.
+  WEB_ENRICH = "1"
+  # API process limits. Detached workers (answers and public ingestions that
+  # outlive their request) get their own thread budget so a burst never
+  # starves the request pool the health check runs on; at most two public
+  # ingestions run at a time, one per company; a stopping process waits this
+  # many seconds for detached work before uvicorn's graceful timeout ends it.
+  API_WORKER_LIMIT = "12"
+  PUBLIC_INGEST_MAX_CONCURRENT = "2"
+  API_DRAIN_TIMEOUT = "90"
+  # SESSION_SECRET signs the session cookie so a deploy keeps sessions and
+  # their question quota. It is a secret: `fly secrets set SESSION_SECRET=...`,
+  # never a value in this file.
+  # OpenAI list prices per million tokens, standard tier, as published on
+  # 2026-09-03 (developers.openai.com/api/docs/pricing): the answer's cost
+  # telemetry and the operator spend guard are only as real as these.
+  GEN_INPUT_COST_PER_MILLION_TOKENS = "2.50"
+  GEN_CACHED_INPUT_COST_PER_MILLION_TOKENS = "0.25"
+  GEN_OUTPUT_COST_PER_MILLION_TOKENS = "15.00"
+  FAST_INPUT_COST_PER_MILLION_TOKENS = "0.75"
+  FAST_CACHED_INPUT_COST_PER_MILLION_TOKENS = "0.075"
+  FAST_OUTPUT_COST_PER_MILLION_TOKENS = "4.50"
+  EMBED_INPUT_COST_PER_MILLION_TOKENS = "0.02"
+  # The built-in web search tool: $10 per 1,000 calls for reasoning models.
+  WEB_SEARCH_COST_PER_CALL_USD = "0.01"
+  # The web background card runs on the fast model. Measured 2026-09-03 on
+  # 30 cards against gpt-5.4 at medium depth, the judge scored low depth
+  # level (relevance 2.0 vs 1.8, readability 1.9 vs 1.77, framing 1.83 vs
+  # 1.97, beyond-filing 1.97 vs 2.0) at a third of the cost ($0.035 vs
+  # $0.102 a card) and half the latency (10 s vs 21 s). Raised to medium on
+  # 2026-09-11 at the operator's request for more and more varied sources;
+  # the grading release funds the card with the server-side operator key.
+  ENRICH_MODEL = "gpt-5.4-mini"
+  ENRICH_SEARCH_CONTEXT_SIZE = "medium"
+  # fa-gateway settings (docs/rust/PHASE2-SPEC.md, "Configuration"). [env] is
+  # app-wide; the Python processes never read GATEWAY_*. SESSION_COOKIE_SECURE
+  # above and the SESSION_SECRET secret are read by both the app and the gateway.
+  # IPv4 only, on purpose: Fly's proxy reaches it, while the IPv6 private network
+  # does not, so no other machine can reach it directly and forge Fly-Client-IP.
+  GATEWAY_LISTEN = "0.0.0.0:8080"
+  # Every started `app` machine by its private IPv6 address. Fly's .internal DNS
+  # (external, verify) is resolved again for each new upstream connection.
+  GATEWAY_UPSTREAM = "http://app.process.filings-analyst.internal:8080"
+  GATEWAY_SESSIONS = "native"
+  # Log what would be limited; "enforce" only after the logs have been reviewed.
+  GATEWAY_LIMITS = "log"
+  GATEWAY_CACHE = "on"
+  GATEWAY_TRUST_FLY_HEADERS = "1"
+  GATEWAY_NATIVE_HEALTH = "on"
+  # At least uvicorn's 95 s graceful window and below kill_timeout.
+  GATEWAY_DRAIN_SECONDS = "100"
+  GATEWAY_LOG = "info"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["gateway"]
+
+  # Liveness of the gateway, answered by the gateway itself, so an app restart
+  # behind it does not take the public entry point out of rotation; proxied
+  # requests get a 503 error envelope with Retry-After meanwhile. Readiness of
+  # the app (database, corpus) is /api/health/ready, proxied, for operators.
+  [[http_service.checks]]
+    interval = "15s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/api/health/live"
+
+# The app group is no longer behind [http_service], so it gets its own machine
+# check with the timings it had there. `fly checks list` reports it, and deploys
+# wait for it (external, verify).
+[checks]
+  [checks.app_live]
+    type = "http"
+    port = 8080
+    method = "get"
+    path = "/api/health/live"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "30s"
+    processes = ["app"]
+
+# The verified SEC corpus lives on a persistent volume. Rolling releases keep
+# that volume attached; blue-green replacements cannot share its writable disk.
+# [deploy] applies to the whole app, so it stays rolling for every group. The
+# gateway group has no volume and is released blue-green per invocation:
+#   fly deploy --process-groups gateway --strategy bluegreen ...
+[deploy]
+  strategy = "rolling"
+
+[[mounts]]
+  source = "edgar_sources"
+  destination = "/data"
+  processes = ["app"]
+
+# The Streamlit UI idled near 450 MB with LangChain, pandas and Altair loaded
+# and grew with each open session; 1 GB left too little headroom before the
+# out-of-memory killer restarted it, hence 2 GB. The uvicorn process keeps no
+# per-session state and loads no Altair, so the app machine is to be
+# re-measured in Phase 5 (idle RSS with the pipeline loaded, expected 350 to
+# 450 MB) before this is lowered. The watcher stays at 1 GB.
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "2gb"
+  processes = ["app"]
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "1gb"
+  processes = ["watcher"]
+
+# The gateway holds no corpus and loads no Python. 512 MB leaves room for the
+# edge caches until its RSS is measured; lower it after that.
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"
+  processes = ["gateway"]
