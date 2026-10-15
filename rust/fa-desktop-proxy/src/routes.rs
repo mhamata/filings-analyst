@@ -5,6 +5,10 @@
 //! `tests/routes.rs` fails on an unlisted route). Only read-only routes whose answer
 //! does not depend on the session, the owner or a key are cached. A route the table
 //! does not know, and anything under [`NEVER_PREFIXES`], is never cached.
+//!
+//! `/api/runtime` is [`Decision::OfflineOnly`] (D6.4 amendment, 2026-10-15): the web
+//! app renders nothing until it succeeds, so its last `200` is stored and served
+//! only when the upstream is unreachable, never as an online cache hit.
 
 /// A cache decision for one OpenAPI path template.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -13,9 +17,12 @@ pub enum Decision {
     Cache,
     /// Never cached, with the reason.
     Never(&'static str),
+    /// Stored, but served only under the offline conditions (connect error,
+    /// timeout, upstream 502/503/504) and never as an online cache hit.
+    OfflineOnly(&'static str),
 }
 
-use Decision::{Cache, Never};
+use Decision::{Cache, Never, OfflineOnly};
 
 /// Classification of every `GET` route in `web/openapi.json` (2026-10-15, after the
 /// phase 7 work and phase 8 alert routes landed).
@@ -102,7 +109,9 @@ pub const GET_ROUTES: &[(&str, Decision)] = &[
     ("/api/market/{ticker}/stats", Cache),
     (
         "/api/runtime",
-        Never("runtime: process mode, limits and session budget"),
+        OfflineOnly(
+            "runtime: server mode and availability only; the web renders nothing without it",
+        ),
     ),
     ("/api/search", Cache),
     ("/api/symbols", Cache),
@@ -110,12 +119,11 @@ pub const GET_ROUTES: &[(&str, Decision)] = &[
     ("/api/watchlist/feed", Cache),
 ];
 
-/// Families that are never cached whatever the table says: answers, keys, runtime,
-/// work, alerts (D6.4), plus the console and health probes.
+/// Families that are never cached whatever the table says: answers, keys, work,
+/// alerts (D6.4), plus the console and health probes. Runtime is offline-only.
 pub const NEVER_PREFIXES: &[&str] = &[
     "/api/answers",
     "/api/keys",
-    "/api/runtime",
     "/api/work",
     "/api/alerts",
     "/api/console",
@@ -166,6 +174,11 @@ pub fn is_cacheable(path: &str) -> bool {
     decision_for(path) == Cache
 }
 
+/// Is `path` stored for offline use only (never served while the upstream answers)?
+pub fn is_offline_only(path: &str) -> bool {
+    matches!(decision_for(path), OfflineOnly(_))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -182,6 +195,9 @@ mod tests {
         assert!(!is_cacheable("/api/companies/AAPL/ingest"));
         assert!(!is_cacheable("/api/alerts/inbox"));
         assert!(!is_cacheable("/api/runtime"));
+        assert!(is_offline_only("/api/runtime"));
+        assert!(!is_offline_only("/api/runtime/extra"));
+        assert!(!is_offline_only("/api/symbols"));
         assert!(!is_cacheable("/api/companies//filings"));
     }
 }

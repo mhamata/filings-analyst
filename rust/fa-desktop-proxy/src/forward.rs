@@ -98,11 +98,17 @@ pub(crate) async fn forward(shared: &Arc<Shared>, request: Request) -> Response 
     let cacheable = parts.method == Method::GET
         && shared.cache.is_some()
         && crate::routes::is_cacheable(parts.uri.path());
+    // Offline-only (runtime): stored like a cached route, but the upstream is always
+    // asked and nothing is revalidated or served from the store while it answers.
+    let offline_only = parts.method == Method::GET
+        && shared.cache.is_some()
+        && crate::routes::is_offline_only(parts.uri.path());
+    let storable = cacheable || offline_only;
     let key = cache_key(&path_and_query);
     let client_conditional =
         headers.contains_key(IF_NONE_MATCH) || headers.contains_key(IF_MODIFIED_SINCE);
-    let stored = if cacheable {
-        let cache = shared.cache.clone().expect("cacheable implies a cache");
+    let stored = if storable {
+        let cache = shared.cache.clone().expect("storable implies a cache");
         let upstream = shared.upstream.clone();
         let lookup = key.clone();
         tokio::task::spawn_blocking(move || cache.get(&upstream, &lookup))
@@ -113,9 +119,11 @@ pub(crate) async fn forward(shared: &Arc<Shared>, request: Request) -> Response 
         None
     };
     let mut injected_conditional = false;
-    if cacheable {
+    if storable {
         // Stored bodies are identity-encoded, so ask the upstream for identity too.
         headers.remove(http::header::ACCEPT_ENCODING);
+    }
+    if cacheable {
         if let (Some(entry), false) = (&stored, client_conditional) {
             if let Some(etag) = entry
                 .etag
@@ -172,16 +180,16 @@ pub(crate) async fn forward(shared: &Arc<Shared>, request: Request) -> Response 
                 return json_error(StatusCode::PAYLOAD_TOO_LARGE, TOO_LARGE_DETAIL);
             }
             tracing::warn!(target: "fa_desktop_proxy::upstream", path = %parts.uri.path(), %error, "upstream unreachable");
-            return offline_or(shared, cacheable, stored, StatusCode::BAD_GATEWAY);
+            return offline_or(shared, storable, stored, StatusCode::BAD_GATEWAY);
         }
         Err(_) => {
             tracing::warn!(target: "fa_desktop_proxy::upstream", path = %parts.uri.path(), "no upstream headers in time");
-            return offline_or(shared, cacheable, stored, StatusCode::GATEWAY_TIMEOUT);
+            return offline_or(shared, storable, stored, StatusCode::GATEWAY_TIMEOUT);
         }
     };
 
     let status = upstream_response.status();
-    if cacheable && matches!(status.as_u16(), 502..=504) {
+    if storable && matches!(status.as_u16(), 502..=504) {
         return offline_or(shared, true, stored, status);
     }
 
@@ -194,7 +202,7 @@ pub(crate) async fn forward(shared: &Arc<Shared>, request: Request) -> Response 
                     .and_then(|v| v.to_str().ok())
                     == entry.etag.as_deref();
             if matches_stored {
-                let cache = shared.cache.clone().expect("cacheable implies a cache");
+                let cache = shared.cache.clone().expect("storable implies a cache");
                 let upstream = shared.upstream.clone();
                 let refresh_key = key.clone();
                 let _ = tokio::task::spawn_blocking(move || cache.refresh(&upstream, &refresh_key))
@@ -223,7 +231,7 @@ pub(crate) async fn forward(shared: &Arc<Shared>, request: Request) -> Response 
         }
     }
 
-    let store = cacheable
+    let store = storable
         && status == StatusCode::OK
         && !forbids_storing(
             response_headers
@@ -233,7 +241,7 @@ pub(crate) async fn forward(shared: &Arc<Shared>, request: Request) -> Response 
         && !response_headers.contains_key(http::header::CONTENT_ENCODING);
     let stream = upstream_response.bytes_stream();
     let body = if store {
-        let cache = shared.cache.clone().expect("cacheable implies a cache");
+        let cache = shared.cache.clone().expect("storable implies a cache");
         let limit = cache.limits().entry_bytes as usize;
         let header = |name| {
             response_headers

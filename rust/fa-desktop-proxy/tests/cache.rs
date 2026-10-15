@@ -29,7 +29,8 @@ async fn only_allowlisted_get_routes_are_stored() {
     let (_dir, cache) = temp_cache(CacheLimits::default());
     let proxy = proxy_with(&mock.origin(), |config| config.cache = Some(cache.clone())).await;
     let http = client();
-    for path in ["/api/companies/AAPL/filings", "/api/runtime", "/api/fixed"] {
+    // /api/runtime is offline-only and has its own tests below.
+    for path in ["/api/companies/AAPL/filings", "/api/fixed"] {
         let response = http
             .get(format!("{}{path}", proxy.origin()))
             .send()
@@ -355,4 +356,104 @@ async fn cookies_are_never_part_of_the_key_or_the_stored_data() {
     ] {
         assert!(!haystack.contains(secret), "{secret} must not be stored");
     }
+}
+
+#[tokio::test]
+async fn runtime_is_always_forwarded_while_the_upstream_answers() {
+    let mock = mock_upstream().await;
+    let (_dir, cache) = temp_cache(CacheLimits::default());
+    let proxy = proxy_with(&mock.origin(), |config| config.cache = Some(cache.clone())).await;
+    let http = client();
+    let url = format!("{}/api/runtime", proxy.origin());
+    for hit in 1..=3 {
+        let response = http.get(&url).send().await.unwrap();
+        assert_eq!(response.status(), 200);
+        assert!(
+            response.headers().get(CACHE_HEADER).is_none(),
+            "never an online cache hit"
+        );
+        assert_eq!(
+            response.text().await.unwrap(),
+            format!(r#"{{"mode":"demo","hit":{hit}}}"#)
+        );
+        assert!(
+            eventually(|| cache
+                .get(&mock.origin(), &cache_key("/api/runtime"))
+                .is_some())
+            .await
+        );
+    }
+    assert_eq!(
+        mock.state.runtime_hits.load(Ordering::SeqCst),
+        3,
+        "every request reached the upstream"
+    );
+    proxy.shutdown().await;
+}
+
+#[tokio::test]
+async fn runtime_is_served_from_the_last_200_only_when_the_upstream_fails() {
+    let mock = mock_upstream().await;
+    let (_dir, cache) = temp_cache(CacheLimits::default());
+    let proxy = proxy_with(&mock.origin(), |config| config.cache = Some(cache.clone())).await;
+    let http = client();
+    let url = format!("{}/api/runtime", proxy.origin());
+    let online = http.get(&url).send().await.unwrap().text().await.unwrap();
+    assert!(
+        eventually(|| cache
+            .get(&mock.origin(), &cache_key("/api/runtime"))
+            .is_some())
+        .await
+    );
+    let fetched_at = cache
+        .get(&mock.origin(), &cache_key("/api/runtime"))
+        .unwrap()
+        .fetched_at;
+
+    mock.state.down.store(true, Ordering::SeqCst);
+    let offline = http.get(&url).send().await.unwrap();
+    assert_eq!(offline.status(), 200);
+    assert_eq!(
+        offline.headers()[CACHE_HEADER].to_str().unwrap(),
+        format!("offline; fetched-at={fetched_at}")
+    );
+    assert_eq!(offline.text().await.unwrap(), online);
+
+    mock.state.down.store(false, Ordering::SeqCst);
+    let back = http.get(&url).send().await.unwrap();
+    assert!(
+        back.headers().get(CACHE_HEADER).is_none(),
+        "back online, the upstream answers again"
+    );
+    assert_eq!(back.text().await.unwrap(), r#"{"mode":"demo","hit":2}"#);
+    proxy.shutdown().await;
+}
+
+#[tokio::test]
+async fn runtime_on_a_connect_error_serves_the_stored_copy_or_the_offline_503() {
+    let port = closed_port().await;
+    let upstream = format!("http://127.0.0.1:{port}");
+    let (_dir, cache) = temp_cache(CacheLimits::default());
+    let proxy = proxy_with(&upstream, |config| config.cache = Some(cache.clone())).await;
+    let http = client();
+    let url = format!("{}/api/runtime", proxy.origin());
+
+    let missing = http.get(&url).send().await.unwrap();
+    assert_eq!(missing.status(), 503);
+    let body: serde_json::Value = serde_json::from_slice(&missing.bytes().await.unwrap()).unwrap();
+    assert_eq!(body["detail"], OFFLINE_MISS);
+
+    cache.put(
+        &upstream,
+        &cache_key("/api/runtime"),
+        &entry(br#"{"mode":"live"}"#),
+    );
+    let saved = http.get(&url).send().await.unwrap();
+    assert_eq!(saved.status(), 200);
+    assert_eq!(
+        saved.headers()[CACHE_HEADER],
+        "offline; fetched-at=2026-10-15T08:00:00Z"
+    );
+    assert_eq!(saved.text().await.unwrap(), r#"{"mode":"live"}"#);
+    proxy.shutdown().await;
 }

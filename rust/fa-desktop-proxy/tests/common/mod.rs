@@ -30,6 +30,7 @@ pub struct MockState {
     pub filings_hits: AtomicU64,
     pub not_modified: AtomicU64,
     pub inbox_hits: AtomicU64,
+    pub runtime_hits: AtomicU64,
     pub sse_gate: Notify,
     /// Request headers seen per path, newest last.
     pub seen: Mutex<Vec<(String, HashMap<String, String>)>>,
@@ -77,7 +78,7 @@ pub async fn mock_upstream() -> Mock {
         .route("/api/echo", post(echo))
         .route("/api/sse", get(sse))
         .route("/api/cookie", get(cookie))
-        .route("/api/runtime", get(|| async { r#"{"mode":"demo"}"# }))
+        .route("/api/runtime", get(runtime))
         .route("/api/companies/{ticker}/filings", get(filings))
         .route(
             "/api/companies/{ticker}/overview",
@@ -104,6 +105,20 @@ fn cached_json(cache_control: &str, name: &str) -> Response {
         .header("content-type", "application/json")
         .header("cache-control", cache_control)
         .body(Body::from(format!(r#"{{"route":"{name}"}}"#)))
+        .unwrap()
+}
+
+async fn runtime(State(state): State<Arc<MockState>>) -> Response {
+    if state.down.load(Ordering::SeqCst) {
+        return Response::builder()
+            .status(502)
+            .body(Body::from("bad gateway"))
+            .unwrap();
+    }
+    let hit = state.runtime_hits.fetch_add(1, Ordering::SeqCst) + 1;
+    Response::builder()
+        .header("content-type", "application/json")
+        .body(Body::from(format!(r#"{{"mode":"demo","hit":{hit}}}"#)))
         .unwrap()
 }
 

@@ -115,7 +115,7 @@ fn every_get_route_is_classified_exactly_once() {
 fn cached_routes_are_get_only_and_independent_of_session_owner_and_keys() {
     let routes = snapshot();
     for (template, decision) in GET_ROUTES {
-        if *decision != Decision::Cache {
+        if matches!(decision, Decision::Never(_)) {
             continue;
         }
         let route = routes
