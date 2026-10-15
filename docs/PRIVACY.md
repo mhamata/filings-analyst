@@ -153,7 +153,9 @@ anything shaped like a code (`fai1_…`).
 What sharing copies. Sharing copies one exact saved version from your own
 account into the space: its full text (including any private notes or working
 view it contains), its SHA-256, size, kind, ticker, record and lineage ids,
-schema version and the two timestamps. The copy belongs to the space. Your
+schema version and the two timestamps. Every copy you share, in any space,
+counts against your account's record and character limits, just as your own
+saved records do. The copy belongs to the space. Your
 later changes in your own account (a newer version, a withdrawal, a new
 recovery key, or deleting your account) do not change or remove it. The share
 dialog says so before you confirm. The space keeps a permanent trail of what
@@ -175,11 +177,16 @@ keeps the two periods apart. A member who leaves loses access the same way.
 Exports. Any member can export a shared item. Only the member who shared it
 can export the private version; everyone else gets the client version, which
 omits the author's judgment and private notes. Every export names the space,
-the sharer, the SHA-256 and the review status.
+the sharer, the SHA-256 and the review status; a CSV export repeats them as
+extra columns on every row.
 
 Deleting a space. An admin deletes a space with the phrase "delete this space
 and its shared research". That removes its shared copies, trail, invitations,
-space alert rules and their alerts in one transaction.
+space alert rules and their alerts in one transaction. In a space left without
+an admin, its only remaining active member can delete it with the same phrase.
+To enforce the limit of 10 new spaces a day, the time of each space you create
+is kept for up to two days, even after the space is deleted; it is erased with
+your account.
 
 Deleting your account while in spaces. Account deletion (above) also handles
 your memberships, in the same transaction. A space where you are the only
@@ -189,7 +196,8 @@ name and account link are erased from every membership period; items you
 shared stay in the space as the team's copy and are shown as shared by
 "Deleted member" with your short id. If you were the last admin, the space
 continues without an admin: members keep access and nobody can change
-membership. The deletion dialog lists both kinds of space before you confirm.
+membership, but members can leave, and the last one left can delete the
+space. The deletion dialog lists both kinds of space before you confirm.
 Treating shared research as the team's copy is our reading of an open question
 (Q15 in the pending approvals) and may change once it is decided.
 

@@ -315,8 +315,7 @@ def export_item(space_id: str = _uuid_path(), item_id: str = _uuid_path(),
                 include: str | None = Query(default=None, max_length=200),
                 attachments: str | None = Query(default=None, max_length=8000),
                 owner: Owner = Depends(work.require_owner), spaces: Spaces = Depends(_spaces)) -> Response:
-    """Phase 7 renderers with a provenance block (CSV: provenance columns on every row, after the
-    export columns). Only the member who shared the item may ask for
+    """Phase 7 renderers with a provenance block. Only the member who shared the item may ask for
     ``audience=private``; everyone else gets ``client``, and their ``include`` never adds the
     author's judgment or private notes. ``X-Export-Audience`` says which audience was rendered."""
     with errors():
@@ -327,6 +326,7 @@ def export_item(space_id: str = _uuid_path(), item_id: str = _uuid_path(),
     if not data["is_sharer"] and sections is not None:
         sections = [name for name in sections if name not in ("judgment", "notes")]
     provenance = _provenance(data)
+    # A CSV carries the provenance as columns on every row, after the export columns (S9 F10).
     try:
         text = _render(data["item"]["kind"], body, data["item"]["created_at"].isoformat(), format, effective, sections,
                        work._parse_list(attachments), provenance, _provenance_columns(data))
