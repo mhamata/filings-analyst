@@ -46,7 +46,8 @@ Phase 6 is complete when E1–E8 pass. Signing stays open under G7, so the phase
 
 **D6.4 Local cache.** An HTTP response cache in SQLite at `<app_data>/cache/http-cache-v1.sqlite` (rusqlite `bundled`, WAL, busy timeout).
 - **What is cached.** Only `200` responses to `GET`, only on an explicit allowlist of read-only, session-independent routes. The builder classifies every GET route in `web/openapi.json` and records the table in the crate. A test fails if an allowlisted prefix is not a GET route or depends on the session, owner or keys.
-- **Never cached.** Answers, keys, runtime, work, alerts and any `Cache-Control: no-store` or `private` response.
+- **Never cached.** Answers, keys, work, alerts and any `Cache-Control: no-store` or `private` response.
+- **Offline-only fallback (amended 2026-10-15 after E5).** `GET /api/runtime` carries server mode and availability only, with no session, owner or key data. The web app renders nothing until it succeeds. Its last `200` is stored, but it is served **only** under the offline conditions below and never as an online cache hit. Then the offline banner shows, and the saved pages open.
 - **Key.** Method, path and query. Cookies are not part of the key.
 - **Stored.** Status, `content-type`, `etag`, `last-modified`, `cache-control`, the body, `fetched_at` (UTC), the upstream base URL and the last access time.
 - **Online.** Revalidate with `If-None-Match` or `If-Modified-Since`. A `304` serves the stored body and refreshes `fetched_at`. A `200` replaces the entry.
