@@ -156,6 +156,7 @@ export function NOTEWindow() {
   const setNote = useResearchStore((state) => state.setNote);
   const storageError = useResearchStore((state) => state.storageError);
   const checks = saved ?? SUGGESTED_CHECKS;
+  const [accountOpen, setAccountOpen] = useState(false);
   const server = useServerGrades(issuer, checks);
   const serverResults = server && "out" in server ? new Map(server.out.results.map((result) => [result.id, result])) : null;
   const grades = checks.map((check) => {
@@ -198,8 +199,8 @@ export function NOTEWindow() {
         <p className="wb-note">{storageError ?? "Saved in this browser; the same notes appear in the classic workspace's research pane. Save note version keeps a dated copy in your research account."}</p>
       </section>
       <AccountHistory issuer={issuer} checks={checks} note={note} />
-      <details className="wb-account"><summary>Research account and saved layouts</summary>
-        <AccountPanel><LayoutAccountControls /></AccountPanel>
+      <details className="wb-account" onToggle={(event) => setAccountOpen(event.currentTarget.open)}><summary>Research account and saved layouts</summary>
+        {accountOpen && <AccountPanel><LayoutAccountControls /></AccountPanel>}
       </details>
     </div>
   );

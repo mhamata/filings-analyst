@@ -3,10 +3,21 @@ import { useInvestigationStore } from "./investigationStore";
 import { searchInvestigations } from "./investigationSearch";
 import { openInvestigation } from "./investigationNavigation";
 import { InvestigationTransfer } from "./InvestigationTransferPanel";
+import { AccountPanel } from "../account/AccountPanel";
 import { EconomicSourceSaveRecoveryPanel } from "./EconomicSourceSaveRecoveryPanel";
 import "./investigation-index.css";
 
 const PAGE_SIZE = 8;
+
+/** The research account (D7.1). It contacts the server only once opened, so
+ * the backup and restore tools beside it stay free of network requests. */
+function AccountSection() {
+  const [open, setOpen] = useState(false);
+  return <details className="investigation-transfer" onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <summary>Research account</summary>
+    {open && <AccountPanel />}
+  </details>;
+}
 
 export function InvestigationIndex() {
   const { drafts, versions, persistence, issues, hydrate, retryPersistence } = useInvestigationStore();
@@ -31,6 +42,7 @@ export function InvestigationIndex() {
   return <section className="investigation-index sec" aria-label="Investigations across companies">
     <h2>Investigations</h2>
     <p>Search questions, conclusions, saved answers and source text in this browser. Results open the exact draft or saved update.</p>
+    <AccountSection />
     <InvestigationTransfer />
     <EconomicSourceSaveRecoveryPanel />
     {issues.length > 0 && <div role="alert"><p>Some investigation records need attention. Search results may be incomplete.</p><button type="button" onClick={retryPersistence}>Retry investigation storage</button></div>}

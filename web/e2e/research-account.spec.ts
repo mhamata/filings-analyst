@@ -16,8 +16,10 @@ async function showResearch(page: Page) {
 
 async function openAccount(page: Page) {
   const index = page.getByRole("region", { name: "Investigations across companies", exact: true });
-  const summary = index.getByText("Back up or restore investigations", { exact: true });
-  if ((await summary.locator("..").getAttribute("open")) === null) await summary.click();
+  for (const name of ["Research account", "Back up or restore investigations"]) {
+    const summary = index.getByText(name, { exact: true });
+    if ((await summary.locator("..").getAttribute("open")) === null) await summary.click();
+  }
   return index;
 }
 

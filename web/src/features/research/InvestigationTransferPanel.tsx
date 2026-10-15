@@ -16,7 +16,6 @@ import {
   type InvestigationBackup, type InvestigationBackupRecord, type InvestigationRestorePreview, type InvestigationRestoreResult,
 } from "./investigationTransfer";
 import { fetchInvestigationEnvelope, listAllRecords, workErrorText } from "../../api/work";
-import { AccountPanel } from "../account/AccountPanel";
 import { accountReady, useOwnerStore } from "../account/ownerStore";
 import "./investigation-transfer.css";
 
@@ -364,6 +363,6 @@ export function InvestigationTransfer() {
   return <details className="investigation-transfer"><summary>Back up or restore investigations</summary>
     <p>Personal investigations only: questions, drafts, saved updates and their embedded sources. This does not transfer separate company notes, saved-research libraries, alerts, account access or synchronization.</p>
     <p>The backup contains private research text and copied source snapshots. A successful download lets you keep a portable local copy.</p>
-    <AccountPanel /><BackupPanel /><RestorePanel />
+    <BackupPanel /><RestorePanel />
   </details>;
 }
