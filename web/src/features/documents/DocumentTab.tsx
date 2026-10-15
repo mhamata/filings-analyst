@@ -11,6 +11,7 @@ import { ReaderComparison } from "./ReaderComparison";
 import { documentFindKey, ReaderFind } from "./ReaderFind";
 import { SentenceParagraph } from "./SentenceParagraph";
 import { DocumentCoverageNote } from "./DocumentCoverageNote";
+import { focusTerms } from "./focusSpan";
 import { selectedRange, selectionSourceKey, sentenceCitation } from "./textSelection";
 import "./documents.css";
 
@@ -39,6 +40,8 @@ function Reader({ data, target, reloadSource }: { data: DocumentOut; target: Doc
   const setTarget = useDocumentStore((state) => state.setTarget);
   const search = useDocumentFindStore((state) => state.searches[documentFindKey(data)] ?? emptyDocumentFind);
   const find = search.text.trim() === search.query ? search.query : "";
+  // The cited passage may span several blocks; each covered block marks its part.
+  const focus = focusTerms(data.blocks, data.focus_anchor, data.focus_text);
   const content = useRef<HTMLDivElement>(null);
   // Freeze the resolved accession before moving between sections or pages.
   const exact: DocumentTarget = { ...target, ticker: data.filing.ticker, accession: data.filing.accession, documentId: data.filing.document_id, item: data.selected_section, chunkId: undefined, blockId: undefined, selection: undefined };
@@ -79,7 +82,7 @@ function Reader({ data, target, reloadSource }: { data: DocumentOut; target: Doc
       {!data.blocks.length && <p className="document-empty">This section has no readable content in the available source.</p>}
       {data.blocks.map((block) => {
         const selected = selectedRange(data, block, target.selection);
-        const term = find || (block.id === data.focus_anchor ? data.focus_text ?? "" : "");
+        const term = find || (focus.get(block.id) ?? "");
         const citation = readerCitation(data, block);
         return <section key={block.id} data-block={block.id} tabIndex={-1} aria-label={`Filing block ${block.id}`} className={`document-block ${block.id === (target.blockId ?? data.focus_anchor) ? "focused" : ""}`}>
           {block.kind === "paragraph" ? <SentenceParagraph text={block.text} blockId={block.id} term={term} selected={selected} onSelect={(range) => setTarget({ ...target, blockId: block.id,
