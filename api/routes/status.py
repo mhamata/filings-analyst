@@ -15,7 +15,7 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 
 from api import deps, runtime
 from api.status_schemas import COMPONENT_ORDER, StatusComponentOut, StatusOut
@@ -150,9 +150,12 @@ def build_status(now: datetime | None = None) -> StatusOut:
 
 
 @router.get("/status", response_model=StatusOut)
-def service_status(response: Response) -> StatusOut:
+def service_status(request: Request, response: Response) -> StatusOut:
     global _cached
     response.headers["Cache-Control"] = CACHE_CONTROL
+    # A publicly cacheable response must not carry a Set-Cookie: the session
+    # middleware mints the cookie on a visitor's next request instead.
+    request.state.session_is_new = False
     with _lock:
         if _cached is not None and time.monotonic() - _cached[0] < CACHE_SECONDS:
             return _cached[1]

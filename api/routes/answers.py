@@ -4,6 +4,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, Header, HTTPException
 
 from api import deps, runtime, session
+from api.routes.alerts import link_answer_payer
 from api.schemas import (AnswerRequest, AnswerStreamFrame, BackgroundRatingIn, ErrorOut, RatingIn,
                          SavedOut)
 from api.services import answers as answer_service
@@ -28,7 +29,7 @@ def _header_key(value: str | None) -> str | None:
     return (value or "").strip() or None
 
 
-@router.post("", response_class=EventStreamResponse,
+@router.post("", response_class=EventStreamResponse, dependencies=[Depends(link_answer_payer)],
              responses={200: {"model": AnswerStreamFrame, "description": STREAM_DESCRIPTION},
                         403: {"model": ErrorOut}, 409: {"model": ErrorOut}})
 def ask(body: AnswerRequest,

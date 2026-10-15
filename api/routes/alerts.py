@@ -9,11 +9,14 @@ routes. In demo mode the store is process memory, and the responses say
 """
 from __future__ import annotations
 
+import logging
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import datetime, timezone
+from types import SimpleNamespace
 
-from fastapi import APIRouter, Depends, HTTPException, Path, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request
 
 from api import session
 from api.alerts_schemas import (AlertEventOut, InboxOut, RuleActionIn, RuleChangesOut, RuleEditIn, RuleIn,
@@ -24,6 +27,7 @@ from fa.alerts.rules import RuleError, normalize_ticker
 from fa.user_work.models import Owner
 from fa.user_work.store import MemoryWorkStore
 
+log = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/alerts", tags=["alerts"], route_class=work.NoStoreRoute)
 WRITE = [Depends(session.require_csrf), Depends(work._write_budget)]
 UUID_PATH = r"^[0-9a-fA-F-]{36}$"
@@ -40,10 +44,20 @@ def configure_store(store: alert_store.AlertStore | None) -> None:
         _store = store
 
 
+_pools: dict[str, object] = {}
+_pool_lock = threading.Lock()
+
+
 def _pooled_connect(conninfo: str):
+    """A connection factory over one small pool per database URL (shared by the store and the link writer)."""
     from psycopg_pool import ConnectionPool
 
-    pool = ConnectionPool(conninfo, min_size=0, max_size=4, open=True, kwargs={"autocommit": False})
+    with _pool_lock:
+        pool = _pools.get(conninfo)
+        if pool is None:
+            pool = ConnectionPool(conninfo, min_size=0, max_size=4, open=True, timeout=10,
+                                  kwargs={"autocommit": False})
+            _pools[conninfo] = pool
     return pool.connection
 
 
@@ -188,4 +202,70 @@ def put_watchlist(body: WatchlistIn, watchlist_id: str = Path(pattern=UUID_PATH)
                                                   tickers=body.tickers, version=body.version))
 
 
-__all__ = ["router", "configure_store", "current_store"]
+# ------------------------------------------------------ cost attribution --
+
+_linked: set[tuple[str, str, str]] = set()
+_linked_lock = threading.Lock()
+MAX_LINK_CACHE = 50_000
+
+
+def _record_payer(cookies: dict[str, str], session_id: str, api_key: str | None, conversation_id: str) -> None:
+    """Link this device's research account to the answer's payer identity, once per day."""
+    try:
+        from api import deps
+        from fa.alerts.cost import link_owner_payer
+
+        work_store = work.current_store()
+        if work_store is None or isinstance(work_store, MemoryWorkStore):
+            return
+        owner = work._current_owner(SimpleNamespace(cookies=cookies), work_store)
+        backend = deps.backend()
+        if owner is None or backend is None:
+            return
+        key = backend._effective_key(api_key)
+        if not key:
+            return
+        # The same identity fa.pipeline writes to session_usage for this answer.
+        payer = backend._usage_identity(key, operator_funded=backend._operator_key_is_in_use(api_key),
+                                        session_id=f"{session_id}:{conversation_id}")
+        day = datetime.now(timezone.utc).date()
+        marker = (str(owner.owner_id), payer, day.isoformat())
+        with _linked_lock:
+            if marker in _linked:
+                return
+        store = current_store(work_store)
+        if not isinstance(store, alert_store.PostgresAlertStore):
+            return
+        with store._connect() as connection:
+            link_owner_payer(connection, str(owner.owner_id), payer, day)
+        with _linked_lock:
+            if len(_linked) >= MAX_LINK_CACHE:
+                _linked.clear()
+            _linked.add(marker)
+    except Exception as error:  # best effort: never fails or delays an answer
+        log.warning("answer payer link not recorded: %s", type(error).__name__)
+
+
+async def link_answer_payer(request: Request, identity: session.Identity = Depends(session.current_identity),
+                            api_key: str | None = Header(default=None, alias="X-OpenAI-Key")) -> None:
+    """Dependency on POST /api/answers: when a research-account cookie is present,
+    record the owner-to-payer link for the cost report (PHASE-8-SPEC D8.7).
+
+    It runs on a daemon thread and swallows every error, so it can neither fail
+    nor slow the answer. It never touches the spend reservation or settlement
+    in fa/pipeline.py."""
+    try:
+        cookies = dict(request.cookies)
+        from fa.user_work import owner_keys
+
+        if not cookies.get(owner_keys.OWNER_COOKIE):
+            return
+        body = await request.json()
+        conversation_id = str(body.get("conversation_id") or "") if isinstance(body, dict) else ""
+        threading.Thread(target=_record_payer, args=(cookies, identity.session_id, (api_key or "").strip() or None,
+                                                     conversation_id), daemon=True).start()
+    except Exception as error:
+        log.warning("answer payer link skipped: %s", type(error).__name__)
+
+
+__all__ = ["router", "configure_store", "current_store", "link_answer_payer"]
