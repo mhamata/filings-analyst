@@ -9,16 +9,91 @@ exercised on the async generator directly.
 from __future__ import annotations
 
 import json
+import os
 import threading
 import time
+from pathlib import Path
 from typing import Any
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from api import deps, runtime, session
 from api.main import app
 from api.services import console, documents, financials, ingest as ingest_service, keys
+
+# Contract mode: the same tests against a running server.
+#
+# FA_API_BASE_URL=http://127.0.0.1:8530 (or --base-url when this directory is
+# given on the command line) runs only the tests listed in contract_base_url.txt,
+# each through a real HTTP client against that server instead of in process.
+# FA_API_CONTRACT_ONLY=1 selects the same list in process, so the runs compare
+# like for like. scripts/run_api_contract.py drives all three (in process, uvicorn,
+# gateway). Test bodies and assertions are untouched; only the client changes.
+CONTRACT_LIST = Path(__file__).with_name("contract_base_url.txt")
+_remote = {"url": None}
+
+
+def pytest_addoption(parser):
+    parser.addoption("--base-url", action="store", default=None,
+                     help="run the contract subset against a running server (same as FA_API_BASE_URL)")
+
+
+def pytest_configure(config):
+    url = config.getoption("--base-url", default=None) or os.environ.get("FA_API_BASE_URL") or None
+    if url:
+        _remote["url"] = url.rstrip("/")
+        # Test modules import TestClient after this conftest loads, so the
+        # module fixtures that build the full demo app get a remote client too.
+        import fastapi.testclient
+        import starlette.testclient
+        fastapi.testclient.TestClient = RemoteClient
+        starlette.testclient.TestClient = RemoteClient
+
+
+def contract_mode() -> bool:
+    return bool(_remote["url"]) or os.environ.get("FA_API_CONTRACT_ONLY") == "1"
+
+
+def contract_ids() -> set[str]:
+    lines = CONTRACT_LIST.read_text(encoding="utf-8").splitlines()
+    return {line.strip() for line in lines if line.strip() and not line.lstrip().startswith("#")}
+
+
+def pytest_collection_modifyitems(config, items):
+    if not contract_mode():
+        return
+    wanted = contract_ids()
+    selected = [item for item in items if item.nodeid.split("[")[0] in wanted]
+    deselected = [item for item in items if item.nodeid.split("[")[0] not in wanted]
+    collected_files = {item.nodeid.split("::")[0] for item in items}
+    found = {item.nodeid.split("[")[0] for item in selected}
+    stale = sorted(test for test in wanted if test.split("::")[0] in collected_files and test not in found)
+    if stale:
+        raise pytest.UsageError("contract_base_url.txt names tests that no longer exist: " + ", ".join(stale))
+    if deselected:
+        config.hook.pytest_deselected(items=deselected)
+    items[:] = selected
+
+
+class RemoteClient(httpx.Client):
+    """Stands in for TestClient: the same call surface over a real socket to the
+    contract server. The app argument and TestClient-only options are ignored."""
+
+    __test__ = False  # imported into test modules under the name TestClient
+
+    def __init__(self, app: Any = None, base_url: str = "", raise_server_exceptions: bool = True,
+                 root_path: str = "", backend: str = "asyncio", backend_options: Any = None,
+                 cookies: Any = None, headers: Any = None, follow_redirects: bool = True,
+                 client: Any = None, **_ignored: Any) -> None:
+        super().__init__(base_url=_remote["url"], cookies=cookies, headers=headers,
+                         follow_redirects=follow_redirects, timeout=60.0, trust_env=False)
+
+
+def _client_for(application: Any):
+    return RemoteClient() if _remote["url"] else TestClient(application)
+
 
 CSRF = {"X-Requested-With": "filings-analyst"}
 CONVERSATION = "conv-12345678"
@@ -66,7 +141,7 @@ def _clear_singletons() -> None:
 def demo_client(monkeypatch):
     monkeypatch.setenv("APP_MODE", "demo")
     monkeypatch.delenv("ALLOW_PUBLIC_INGEST", raising=False)
-    with TestClient(app) as client:
+    with _client_for(app) as client:
         client.get("/api/health/live")  # the SPA's first request mints the session cookie
         yield client
 
