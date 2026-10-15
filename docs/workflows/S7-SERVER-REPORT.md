@@ -158,8 +158,9 @@ and `snapshotAnswer` on `web/tests/fixtures/peer-answer-retained.json`.
 
 | Suite | Result | Log |
 |---|---|---|
-| `pytest tests --ignore=tests/integration -q -x` | 6596 passed, 32 skipped | `/tmp/claude-502/s7/unit.log` |
-| `pytest tests/integration -q` (TEST_DATABASE_URL = disposable DB, all migrations applied by `scripts/migrate.py`) | 63 passed (33 are this slice's) | `/tmp/claude-502/s7/integration.log` |
+| `pytest tests --ignore=tests/integration -q -x` at c5fd0f4 | 6596 passed, 32 skipped | `/tmp/claude-502/s7/unit.log` |
+| Same suite at 97768dc (after the alerts, status and desktop builders' commits) | 6623 passed, 56 skipped | `/tmp/claude-502/s7/unit-final.log` |
+| `pytest tests/integration -q` (TEST_DATABASE_URL = disposable DB, all migrations applied by `scripts/migrate.py`) | 63 passed at c5fd0f4, 70 passed at 97768dc (33 are this slice's) | `/tmp/claude-502/s7/integration.log`, `integration-final.log` |
 | `npx vitest run tests/work-envelope-fixture.test.ts tests/thesis-parity-fixture.test.ts` | 91 passed | `/tmp/claude-502/v1.log` |
 | `npx tsc --noEmit` (web) | clean | `/tmp/claude-502/tsc.log` |
 
