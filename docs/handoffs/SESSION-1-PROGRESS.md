@@ -17,14 +17,25 @@ Updated after every slice. Re-read this after any context summary. Brief: [SESSI
 | Benchmark tasks, client journeys, manual baselines written down | in progress | — |
 | Regression guardrail (verified behaviour cannot silently regress) | in progress | — |
 
+Python unit baseline (python mode): 5,499 passed, 1 skipped — [log](../baseline/logs/pytest-unit-baseline-2026-10-15.log).
+
+Workers running (2026-10-15 ~02:45Z): P0-A benchmark task file + golden manifest; P0-B client journeys + manual-baseline protocol.
+
 ## Phase 1 — Rust calculation core
 
-Not started (inventory scout running).
+- Inventory: [fa-core-inventory.md](../rust/fa-core-inventory.md). Spec and decisions: [PHASE1-SPEC.md](../rust/PHASE1-SPEC.md).
+- Key decisions: exact parity (quirks reproduced, listed in CANDIDATE-FIXES.md); earnings surprise not ported (no Python reference; PENDING-APPROVALS Q1); EV = EV/EBITDA arithmetic plus the change bridge (Q2); statement building stays in Python until phase 5.
+- Local full-corpus copy for real inputs and benchmarks: Docker `filings-analyst-db` (127.0.0.1:5433, db `postgres`): 501 companies, 12,725,113 facts. Start with `docker start filings-analyst-db` (OrbStack).
+- Toolchain: wasm32-wasip1 + wasm32-unknown-unknown targets, wasmtime 49, maturin 1.15 in the main venv. Workspace `rust/` with `fa-core` deps pinned.
+- Workers running: S1.0 golden capture (Python side, goldens in tests/golden/calc/); S1.1 Rust tier 1 port.
+- Next: S1.2 analytics port (after goldens), S1.3 PyO3 binding + FA_CORE switch, then shadow benchmark over 501 companies and TTM speed benchmark.
 
 ## Phase 2 — Rust gateway
 
-Not started (API inventory scout running).
+- Inventory: [gateway-inventory.md](../rust/gateway-inventory.md). Spec and decisions: [PHASE2-SPEC.md](../rust/PHASE2-SPEC.md) (Option B process group; byte-compatible sessions; edge limits log-only by default; proxy + edge caches; deploy gated).
+- Worker running: G1 proxy core, SSE passthrough, base-URL contract tests, latency harness.
+- Next: G2 sessions, limits, caches; G3 deploy preparation (Dockerfile stage, fly.toml group, runbook) and the gate request.
 
 ## Next step
 
-Read the three scout reports (docs/rust/fa-core-inventory.md, docs/baseline/phase0-eval-inventory.md, docs/rust/gateway-inventory.md) and the baseline pytest log, then write the golden-capture spec.
+Review worker reports as they land; commit each verified slice; launch S1.2 when the goldens exist.

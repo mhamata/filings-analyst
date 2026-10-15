@@ -1,0 +1,27 @@
+# Pending approvals and open questions
+
+Maintained by the autonomous build sessions ([protocol](../AUTONOMOUS-BUILD-SESSIONS.md)). Each entry states the exact request, what is already prepared, and what proceeds meanwhile. Nothing here has been done without approval.
+
+## Open questions about calculation rules (conservative reading taken meanwhile)
+
+### Q1. Earnings surprise: formula, data source and near-zero rule — Session 1, 2026-10-15
+
+- **Finding.** The phase-1 plan asks the Rust core to match Python "surprise" outputs, including near-zero estimates. No surprise calculation exists anywhere in the code, there is no estimates/consensus data and no estimate table ([inventory finding 1](../rust/fa-core-inventory.md)). The only "estimate" in the code is an earnings-*date* estimate.
+- **Conservative reading taken.** Surprise is **not ported** and not invented. Phase 1 is reported as complete except this item.
+- **Needed from you.** (a) The formula (for example `(actual − estimate) / |estimate|`, and whether EPS, revenue or both); (b) the near-zero suppression rule (absolute or relative epsilon, and the behaviour at zero or when signs differ); (c) the estimates source, which is the phase-4 external dependency (approved estimates/consensus provider access, a paid-spend gate).
+
+### Q2. Which "EV bridge" phase 1 means — Session 1, 2026-10-15
+
+- **Finding.** The only enterprise-value arithmetic is the EV/EBITDA ratio `(market cap + total debt − cash and securities) / TTM EBITDA` in `api/services/company_metrics.py`. It excludes minority interest, preferred stock and leases. Separately, `analytics.bridge_facts` is a *change* bridge.
+- **Conservative reading taken.** Both are ported at exact parity. The EV/EBITDA arithmetic is first extracted into a pure Python function so it can be golden-tested. No new EV components are added.
+- **Needed from you.** Confirm, or say whether you want a standalone enterprise value with more components (a new calculation, not parity).
+
+## Gates (prepared work waiting for your yes)
+
+Entries are added as phases reach them.
+
+## Human or external items
+
+- **Timed manual baselines** (phase 0, goal items 13/14): need a person with a timer following [the protocol](../baseline/MANUAL-BASELINE-PROTOCOL-v1.md). An agent must not supply these numbers.
+- **Production cutover measurements** still "to be recorded" in [PRODUCTION.md](../PRODUCTION.md): idle RSS and start-to-healthy time need `fly ssh` (issues an SSH credential) or your own check. The three-turn HOOD smoke spends model budget.
+- **Branch protection and required checks** on GitHub cannot be read from files; please confirm what is enforced on `main`.
