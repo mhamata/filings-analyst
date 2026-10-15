@@ -56,7 +56,6 @@ pub fn trailing_window_dicts(cells: &[&PyDict]) -> PyResult<Option<(String, Stri
         }
     }
     let mut ranges: Vec<(Date, Date)> = Vec::with_capacity(4);
-    let mut texts: Vec<(&str, &str)> = Vec::with_capacity(4);
     for dict in cells {
         let (Some(start), Some(end)) = (
             dict.get("start").and_then(PyValue::as_str),
@@ -64,15 +63,15 @@ pub fn trailing_window_dicts(cells: &[&PyDict]) -> PyResult<Option<(String, Stri
         ) else {
             return Ok(None);
         };
-        let (Ok(start_date), Ok(end_date)) = (Date::fromisoformat(start), Date::fromisoformat(end)) else {
+        // `date.fromisoformat(text)` succeeding and `isoformat() == text`
+        // (Python checks both, and either failure gives None) is exactly
+        // `parse_iso_strict`; it formats no string per cell.
+        let (Some(start_date), Some(end_date)) = (Date::parse_iso_strict(start), Date::parse_iso_strict(end)) else {
             return Ok(None);
         };
         ranges.push((start_date, end_date));
-        texts.push((start, end));
     }
-    if ranges.iter().zip(&texts).any(|((start, end), (s, e))| start.isoformat() != *s || end.isoformat() != *e)
-        || ranges.iter().any(|(start, end)| !(80..=100).contains(&(end.days_since(*start) + 1)))
-    {
+    if ranges.iter().any(|(start, end)| !(80..=100).contains(&(end.days_since(*start) + 1))) {
         return Ok(None);
     }
     for pair in ranges.windows(2) {

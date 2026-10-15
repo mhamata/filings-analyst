@@ -271,4 +271,30 @@ mod tests {
         assert!(Date::parse_iso_strict("2025-W13-1").is_none());
         assert!(Date::parse_iso_strict("2025-02-29").is_none());
     }
+
+    // trailing_window_dicts relies on this: strict parsing accepts exactly
+    // the texts that `fromisoformat` accepts and `isoformat` reproduces.
+    #[test]
+    fn strict_parsing_is_fromisoformat_plus_the_isoformat_guard() {
+        let mut texts: Vec<String> = [
+            "0999-01-01", "0000-01-01", "9999-12-31", "2025-13-01", "2025-00-10", "2025-1-01", "2025-01-1",
+            "+025-01-01", "2025-03-31\n", "2025-03-3a", "2025-03-31x", "2025/03/31", "20250331", "2025W131",
+            "2025-W13", "2025-W13-1", "2024-02-29", "2023-02-29", "", "2025-03-3", "\u{ff12}025-03-31",
+        ]
+        .iter()
+        .map(|text| text.to_string())
+        .collect();
+        for year in [1, 999, 1900, 2000, 2023, 2024, 2100, 9999] {
+            for month in 0..=13 {
+                for day in [0, 1, 28, 29, 30, 31, 32] {
+                    texts.push(format!("{year:04}-{month:02}-{day:02}"));
+                    texts.push(format!("{year:04}{month:02}{day:02}"));
+                }
+            }
+        }
+        for text in &texts {
+            let python = Date::fromisoformat(text).ok().filter(|date| date.isoformat() == *text);
+            assert_eq!(Date::parse_iso_strict(text), python, "{text:?}");
+        }
+    }
 }
