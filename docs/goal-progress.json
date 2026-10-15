@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-10-15T18:06:18Z",
+  "updatedAt": "2026-10-15T18:29:52Z",
   "fragmentPath": "/Users/zazu/.codex/visualizations/2026/09/08/01a07e74-aece-7181-8498-d17b981d6944/filings-analyst-progress.html",
   "introduction": "Created September 8, 2026 at the user's request. This is the remaining-work checklist for the active build goal, grounded in [BUILD-MANDATE.md](BUILD-MANDATE.md), [PRODUCT-GOAL.md](PRODUCT-GOAL.md), and the [dated implementation handoff](HANDOFF-full-workspace.md). It does not replace [current implementation decisions](DECISIONS-v1.2.md).",
   "outcome": "**Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.",
@@ -762,7 +762,7 @@
       "title": "Finish and connect the entire agreed prototype.",
       "requirement": "Verify company discovery and overview, statements, operating metrics, charts, filings and reading, search, comparisons, both calendars, notes, monitoring and reports as complete research journeys. Preserve company, document, period, question, evidence and unfinished work between views. Completion evidence: a reconciled prototype inventory with no silently omitted capability, supported live desktop and mobile journeys, and useful recovery when one source fails.",
       "status": "partial",
-      "nextAction": "Advance the complete Gold.com institutional investigation beyond the verified financial/source-saving route, while preserving every remaining workflow in the 27-row prototype matrix. HPE remains conditional on its existing recovery approval.",
+      "nextAction": "Phase 6 waits on G7 (signing identities, production updater key, public update feed). Continue phases 7 and 8 acceptance.",
       "dependency": "No external dependency for the local inventory. Live verification depends on the stated source coverage.",
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
@@ -801,7 +801,7 @@
         {
           "id": "desktop-install-update-windows",
           "label": "Phase 6: Windows build installs and updates in CI",
-          "complete": false
+          "complete": true
         },
         {
           "id": "desktop-signed",
@@ -845,6 +845,10 @@
         {
           "label": "Phase 6 builder report",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/desktop/S6-BUILDER-REPORT.md"
+        },
+        {
+          "label": "Desktop install and update report",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/desktop/S6.3-REPORT.md"
         }
       ],
       "activity": [
@@ -887,6 +891,10 @@
         {
           "at": "2026-10-15T18:06:18Z",
           "text": "Build phase 6 (Session 3): rust/fa-desktop-proxy (loopback proxy with Host/Origin checks, cookie rewrite, SSE streaming and an allowlisted offline SQLite cache; 35 Rust tests, clippy clean) and a Tauri 2 shell (desktop/src-tauri) without IPC for web content. The demo Playwright suite passes 212/212 through the proxy. macOS arm64: unsigned build installs, updates 0.1.0 to 0.1.1 through a signature-checked loopback feed, and rejects a tampered signature. Offline relaunch and the Windows CI run are in progress; signing is gate G7."
+        },
+        {
+          "at": "2026-10-15T18:29:52Z",
+          "text": "Build phase 6 (Session 3) complete except gate G7 (signing). The desktop proxy now serves the last /api/runtime response only when the service is unreachable (D6.4 amendment), so an offline relaunch opens saved pages: with the API stopped, /terminal and all 10 API calls came from the local cache with the offline header (38 proxy tests, clippy clean). macOS arm64 E5 rerun: install, load, tampered signature rejected, signed update to 0.1.1 with relaunch. Windows CI run 38782920227 at 0e76c18: silent NSIS install, load, notify, tampered-signature rejection and signed update to 0.1.1, 13 of 13 checks. No fa-ingest in the desktop tree (E8). Human checks still open: the macOS notification banner and the in-window offline banner. Nothing deployed or signed."
         }
       ]
     },

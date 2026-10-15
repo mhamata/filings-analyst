@@ -279,4 +279,5 @@ linux/amd64 build (CI, Fly) was not timed; CI's `image` job is the first measure
 
 - **Timed manual baselines** (phase 0, goal items 13/14): need a person with a timer following [the protocol](../baseline/MANUAL-BASELINE-PROTOCOL-v1.md). An agent must not supply these numbers.
 - **Production cutover measurements** still "to be recorded" in [PRODUCTION.md](../PRODUCTION.md): idle RSS and start-to-healthy time need `fly ssh` (issues an SSH credential) or your own check. The three-turn HOOD smoke spends model budget.
+- **Two desktop sights only a person can confirm** (phase 6): that the macOS notification banner appears (macOS asks you to allow notifications for the unsigned app; this session must not change that setting), and that the offline banner shows inside the app window. Steps: [S6.3-REPORT](../desktop/S6.3-REPORT.md).
 - **Branch protection and required checks** on GitHub cannot be read from files; please confirm what is enforced on `main`.

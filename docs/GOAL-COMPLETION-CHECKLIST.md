@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-10-15T18:06:18Z · **2 of 15 checklist items complete** · 55 verified milestones recorded.
+**Snapshot:** 2026-10-15T18:29:52Z · **2 of 15 checklist items complete** · 56 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -170,9 +170,9 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 5. [ ] **Finish and connect the entire agreed prototype.** Status: Partial foundation. Verify company discovery and overview, statements, operating metrics, charts, filings and reading, search, comparisons, both calendars, notes, monitoring and reports as complete research journeys. Preserve company, document, period, question, evidence and unfinished work between views. Completion evidence: a reconciled prototype inventory with no silently omitted capability, supported live desktop and mobile journeys, and useful recovery when one source fails.
 
-   **Latest update — 2026-10-15T18:06:18Z:** Build phase 6 (Session 3): rust/fa-desktop-proxy (loopback proxy with Host/Origin checks, cookie rewrite, SSE streaming and an allowlisted offline SQLite cache; 35 Rust tests, clippy clean) and a Tauri 2 shell (desktop/src-tauri) without IPC for web content. The demo Playwright suite passes 212/212 through the proxy. macOS arm64: unsigned build installs, updates 0.1.0 to 0.1.1 through a signature-checked loopback feed, and rejects a tampered signature. Offline relaunch and the Windows CI run are in progress; signing is gate G7.
+   **Latest update — 2026-10-15T18:29:52Z:** Build phase 6 (Session 3) complete except gate G7 (signing). The desktop proxy now serves the last /api/runtime response only when the service is unreachable (D6.4 amendment), so an offline relaunch opens saved pages: with the API stopped, /terminal and all 10 API calls came from the local cache with the offline header (38 proxy tests, clippy clean). macOS arm64 E5 rerun: install, load, tampered signature rejected, signed update to 0.1.1 with relaunch. Windows CI run 38782920227 at 0e76c18: silent NSIS install, load, notify, tampered-signature rejection and signed update to 0.1.1, 13 of 13 checks. No fa-ingest in the desktop tree (E8). Human checks still open: the macOS notification banner and the in-window offline banner. Nothing deployed or signed.
 
-   **Next action:** Advance the complete Gold.com institutional investigation beyond the verified financial/source-saving route, while preserving every remaining workflow in the 27-row prototype matrix. HPE remains conditional on its existing recovery approval.
+   **Next action:** Phase 6 waits on G7 (signing identities, production updater key, public update feed). Continue phases 7 and 8 acceptance.
 
    **Dependency:** No external dependency for the local inventory. Live verification depends on the stated source coverage.
 
@@ -182,7 +182,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - [x] Terminal acceptance A1-A15 verified on the demo API and local corpus incl. axe and 390px, except A8/A9 on real paid answers (gate G5) (S3.5, S3.6)
    - [x] Phase 6: the desktop app's loopback proxy serves the same web UI (demo Playwright suite 212/212 through it) with an offline response cache
    - [x] Phase 6: unsigned macOS build installs, updates to a new version through the signed updater feed, and rejects a tampered update
-   - [ ] Phase 6: Windows build installs and updates in CI
+   - [x] Phase 6: Windows build installs and updates in CI
    - [ ] Phase 6: signed desktop builds with a production update feed (gate G7)
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
@@ -194,6 +194,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [A12 review and fixes](<docs/terminal/S3.6-REPORT.md>)
    - Evidence: [Phase 6 spec](</Users/zazu/Desktop/Projects/Stock Filing app/docs/desktop/PHASE-6-SPEC.md>)
    - Evidence: [Phase 6 builder report](</Users/zazu/Desktop/Projects/Stock Filing app/docs/desktop/S6-BUILDER-REPORT.md>)
+   - Evidence: [Desktop install and update report](</Users/zazu/Desktop/Projects/Stock Filing app/docs/desktop/S6.3-REPORT.md>)
 
 6. [ ] **Complete evidence-based investigation and thesis workflows.** Status: Partial foundation. Support follow-up research, cross-document and peer investigation, competing explanations, assumptions, supporting and opposing evidence, unresolved questions and reconsideration triggers. Keep reported facts, calculations, guidance, estimates, assistant interpretation and client judgment distinct. Completion evidence: predefined investigations produce source-supported answers and useful next questions; unsupported claims and unnecessary refusals are measured separately; context survives follow-up and new evidence.
 

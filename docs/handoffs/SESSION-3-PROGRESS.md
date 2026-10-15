@@ -44,3 +44,11 @@ Slice-by-slice record for phases 6, 7 and 8 ([protocol](../AUTONOMOUS-BUILD-SESS
   - The inbox shows the newest 50, so a burst of more than 50 between polls could hide older unseen events.
   - `ALRT` is reachable only by command, not on a default page.
   - The thesis rule's id is typed by hand.
+- **Phase 6: complete except gate G7.** E1–E8 pass ([builder report](../desktop/S6-BUILDER-REPORT.md), [install/update](../desktop/S6.3-REPORT.md)).
+  - Offline relaunch fixed (f3096b5).
+  - Windows CI run 38782920227 at 0e76c18: 13 of 13 checks.
+  - CI green at 0e76c18, which is published to `codex/full-workspace`. `build/session-3` is at 4be595c.
+  - The macOS banner and the in-window offline banner are listed as human checks.
+- **Fixes landed:**
+  - Poller reconnect, with backoff and failed-run records (f8658fe).
+  - Inbox reads every unseen alert before the newest page (7426c22..9b0f5e4).
