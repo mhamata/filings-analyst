@@ -61,7 +61,7 @@ const MAX_DEPTH: usize = 512;
 const MAX_NODES: usize = 4_000_000;
 
 /// Functions this module binds, by the name `fa/core_backend.py` dispatches.
-const BOUND: [&str; 17] = [
+const BOUND: [&str; 18] = [
     "fiscal_year_end_month",
     "nominal_year_month",
     "fiscal_label",
@@ -79,6 +79,7 @@ const BOUND: [&str; 17] = [
     "derive_q4",
     "ev_to_ebitda",
     "analyze",
+    "ttm_facts_state",
 ];
 
 fn sum_semantics() -> SumSemantics {
@@ -165,6 +166,10 @@ impl<'py> Converter<'py> {
             return Ok(PyValue::Bool(flag.is_true()));
         }
         if obj.is_exact_instance_of::<PyInt>() {
+            // Most ints fit an i64, whose extraction is one C call.
+            if let Ok(number) = obj.extract::<i64>() {
+                return Ok(PyValue::Int(i128::from(number)));
+            }
             return obj.extract::<i128>().map(PyValue::Int).map_err(|_| unsupported("int beyond i128"));
         }
         if let Ok(number) = obj.cast_exact::<PyFloat>() {
@@ -651,98 +656,14 @@ fn ev_to_ebitda(
 
 // ----------------------------------------------------- fa/analytics.py --
 //
-// `analytics.analyze` goes straight to `fa_core::analyze_with` (the function
-// `analyze_json_with` wraps) with the tables converted object by object, so
-// no JSON encoding can blur a date, tuple or Decimal on the way in; the
-// running interpreter's semantics choose the NaN movers ordering (S1.2). The
-// result is decoded from `Analysis::to_json()`: its fields hold only str, int,
-// float, bool, None, lists and dicts, which `tests/test_core_backend.py`
-// checks type-exact against Python on every `analytics_*` golden case.
+// `analytics.analyze` and `analytics.ttm_facts` cross the boundary as one
+// call each (`boundary.rs`, slice 5.P). The previous `analyze` binding
+// converted every table node, then decoded the result from
+// `Analysis::to_json()` through `serde_json::Value` and `PyValue`; it was
+// replaced because those three conversions cost about 6 ms per company,
+// three times Python's own `analyze` (docs/rust/CALC-BENCHMARK-2026-10-15.md).
 
-mod analyze_binding {
-    use super::*;
-    use fa_core::analytics::{analyze_with, ChangeRequest};
-    use fa_core::codec;
-    use serde_json::Value;
-
-    static ANALYSIS_TYPE: PyOnceLock<Py<PyType>> = PyOnceLock::new();
-
-    const PARAMETERS: [&str; 4] = ["tables", "start", "change", "review"];
-
-    fn json_object<'py>(conv: &Converter<'py>, value: &Value) -> PyResult<Bound<'py, PyAny>> {
-        let value = core(conv.py, codec::decode(value))?;
-        object(conv, &value)
-    }
-
-    /// `analytics.analyze(tables, start=1, change=None, review=False)` ->
-    /// `fa.analytics.Analysis` (its `derived` are `DerivedFact.to_dict()` dicts,
-    /// as Python returns them). Arguments are bound as Python binds them, so an
-    /// explicit `start=None` or a `bool` start (Python prints `DTrue`) uses Python.
-    #[pyfunction]
-    #[pyo3(signature = (*args, **kwargs))]
-    pub fn analyze<'py>(
-        py: Python<'py>,
-        args: &Bound<'py, PyTuple>,
-        kwargs: Option<&Bound<'py, PyDict>>,
-    ) -> PyResult<Bound<'py, PyAny>> {
-        let mut bound: [Option<Bound<'py, PyAny>>; 4] = [None, None, None, None];
-        if args.len() > PARAMETERS.len() {
-            return Err(PyTypeError::new_err("analyze() takes from 1 to 4 positional arguments"));
-        }
-        for (slot, value) in bound.iter_mut().zip(args.iter()) {
-            *slot = Some(value);
-        }
-        if let Some(kwargs) = kwargs {
-            for (key, value) in kwargs.iter() {
-                let key: String = key.extract()?;
-                let Some(position) = PARAMETERS.iter().position(|name| *name == key) else {
-                    return Err(PyTypeError::new_err(format!("analyze() got an unexpected keyword argument '{key}'")));
-                };
-                if bound[position].replace(value).is_some() {
-                    return Err(PyTypeError::new_err(format!("analyze() got multiple values for argument '{key}'")));
-                }
-            }
-        }
-        let [tables, start, change, review] = bound;
-        let tables = tables.ok_or_else(|| PyTypeError::new_err("analyze() missing 1 required positional argument: 'tables'"))?;
-        let mut conv = Converter::new(py)?;
-        let tables = conv.dict_arg(&tables, None)?;
-        let start = match start {
-            None => 1,
-            Some(value) if value.is_exact_instance_of::<PyInt>() => value.extract::<i64>().map_err(|_| unsupported("start beyond i64"))?,
-            Some(_) => return Err(unsupported("start that is not an int")),
-        };
-        let change_text: Option<Vec<String>> = match change {
-            None => None,
-            Some(value) if value.is_none() => None,
-            Some(value) => {
-                let parts = items(&value)?;
-                if parts.len() != 3 {
-                    return Err(unsupported("change that is not three labels"));
-                }
-                Some(parts.iter().map(|part| match part.cast_exact::<PyString>() {
-                    Ok(part) => text(part),
-                    Err(_) => Err(unsupported("change label that is not a str")),
-                }).collect::<PyResult<Vec<_>>>()?)
-            }
-        };
-        let change = change_text.as_ref().map(|parts| ChangeRequest { line: &parts[0], earlier: &parts[1], later: &parts[2] });
-        let review = match review {
-            None => false,
-            Some(value) => value.is_truthy()?,
-        };
-        let analysis = core(py, analyze_with(&tables, start, change, review, sum_semantics()))?;
-        let Value::Object(fields) = core(py, analysis.to_json())? else {
-            return Err(unsupported("analysis did not encode as an object"));
-        };
-        let kwargs = PyDict::new(py);
-        for name in ["derived", "notes", "movers", "headline", "series"] {
-            let value = fields.get(name).ok_or_else(|| unsupported(format!("analysis without {name}")))?;
-            kwargs.set_item(name, json_object(&conv, value)?)?;
-        }
-        ANALYSIS_TYPE.import(py, "fa.analytics", "Analysis")?.call((), Some(&kwargs))
-    }
-}
+mod boundary;
 
 // ----------------------------------------------------------- module --
 
@@ -783,7 +704,9 @@ fn fa_core_native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(pick_canonical, m)?)?;
     m.add_function(wrap_pyfunction!(derive_q4, m)?)?;
     m.add_function(wrap_pyfunction!(ev_to_ebitda, m)?)?;
-    m.add_function(wrap_pyfunction!(analyze_binding::analyze, m)?)?;
+    m.add_function(wrap_pyfunction!(boundary::analyze, m)?)?;
+    m.add_function(wrap_pyfunction!(boundary::analyze_phases, m)?)?;
+    m.add_function(wrap_pyfunction!(boundary::ttm_facts_state, m)?)?;
     m.add_function(wrap_pyfunction!(set_sum_semantics, m)?)?;
     m.add_function(wrap_pyfunction!(sum_semantics_name, m)?)?;
     Ok(())
