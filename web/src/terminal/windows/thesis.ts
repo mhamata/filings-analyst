@@ -8,6 +8,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+import type { ThesisGradeRequest, ThesisResult } from "../../api/work";
 import type { CompanyMetricsOut } from "../../features/company-metrics/models";
 import { preferenceStorage } from "../../lib/preferenceStorage";
 
@@ -93,6 +94,28 @@ export function gradeCheck(check: ThesisCheck, metrics: CompanyMetricsOut | unde
   const met = check.op === ">=" ? value >= comparable : value <= comparable;
   const shown = def.unit === "%" ? `${(value * 100).toFixed(2)}%` : def.unit === "pp" ? `${value > 0 ? "+" : ""}${value.toFixed(2)} pp` : `$${value.toFixed(2)}`;
   return { state: met ? "met" : "missed", text: `Filed: ${shown}${row.latest.period_label ? ` · ${row.latest.period_label}` : ""}`, evidenceId: point.evidence_id, period };
+}
+
+// ------------------------------------------------------- server grading (D7.7)
+
+/** The server grader's request checks; `comparator` is the browser's `op`. */
+export function serverChecks(checks: readonly ThesisCheck[]): ThesisGradeRequest["checks"] {
+  return checks.map((check) => ({ id: check.id, metric: check.metric, comparator: check.op, threshold: check.threshold }));
+}
+
+/** A server result in the browser's grade shape. Server and browser verdicts
+ * are equal for the same inputs (shared parity fixture). */
+export function gradeFromServer(result: ThesisResult): Grade {
+  return { state: result.state, text: result.text, evidenceId: result.evidence_id, period: result.period };
+}
+
+/** Identity of one grading input, so a stale server reply is never shown. */
+export const gradingKey = (ticker: string, checks: readonly ThesisCheck[]) => JSON.stringify([ticker, checks]);
+
+/** The immutable `thesis_version` body for one saved checklist. */
+export function thesisVersionBody(ticker: string, checks: readonly ThesisCheck[], savedAt: string): string {
+  return JSON.stringify({ format: "fa-thesis-checklist", ticker, savedAt,
+    checks: checks.map((check) => ({ id: check.id, metric: check.metric, op: check.op, threshold: check.threshold })) });
 }
 
 // ---------------------------------------------------------------- storage
