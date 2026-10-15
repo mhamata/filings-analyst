@@ -115,6 +115,11 @@ From the [ingest inventory](../rust/INGEST-INVENTORY.md) §8. Readings taken (sa
 ### G2. Put the Rust gateway in front of production (phase 2, Option B) — Session 1, 2026-10-15
 
 - **Prepared, not applied.** `deploy/gateway/` (image build with a Rust release stage, final and transition fly configs, static and smoke checks, a guarded one-command rollback) and [the runbook](../rust/GATEWAY-DEPLOY-RUNBOOK.md). The root `Dockerfile` and `fly.toml` are unchanged. Verified locally: 182 gateway tests (all 16 answer-stream invariants), the 138 API contract cases passing identically in process, direct and through the gateway with native sessions, Python accepting gateway-minted cookies, a `--locked` release build, and a rehearsal against the demo app (cookie continuity, IPv6 upstream, 503 envelope, clean drain). Not verified: anything on Fly, and every item the runbook marks "(external, verify)".
+- **Changed since the rehearsal (Session 2B, 2026-10-15).**
+  - The root Dockerfile, and with it the gateway's embedded copy, now builds `fa_ingest_native` in an `ingest-native` stage (4e947d8, resynced in the following commit).
+  - The module is inactive unless `FA_INGEST` or `FA_DIFF` is set, and it adds 2.6 MB compressed.
+  - `check_gateway_deploy.py` passes. CI's `image` job builds the amd64 image; the rehearsal above predates it.
+  - Do not combine G2 and G6 in one release (G6 prerequisite 3).
 - **What you would see.** The same site at the same address. The app keeps its v68 code and volume; a new small machine in front of it mints and checks session cookies (your current cookie keeps working), logs what edge limits *would* block without blocking anything, and proxies everything else. The edge cache ships **off** (it would let a quote reach 150 s instead of 120 s).
 - **Request.** Approve, as one change window that you run or watch:
   1. Building the gateway image on Fly's remote builder (no local Docker).
@@ -150,6 +155,84 @@ From the [ingest inventory](../rust/INGEST-INVENTORY.md) §8. Readings taken (sa
 - **Exact request.** Run 5 questions through the local API on the local corpus with the configured OpenAI key, using the existing per-question cost settings. Two are company questions, one is filing-scoped, one should be refused and one narrative. Then check that the coverage block and the cited passage match `evidence_span.text`.
 - **Spend.** Uses the configured `GEN_*`/`FAST_*` model prices. Expect well under $1 in total; the run stops after 5 questions. Nothing touches production.
 - **Meanwhile.** Phase 3 is reported as "complete except gate G5" for A8/A9 on real answers.
+
+### G6. Production shadow ingest cycle for R10 (Rust ingest retirement) — S5.10, 2026-10-15
+
+**Request.** After this branch is deployed (see prerequisites), set `FA_INGEST=shadow` and `FA_DIFF=shadow` on the
+`filings-analyst` app, for both the `app` and `watcher` process groups. Leave `FA_INGEST_STAGES` unset, so all seven
+stages run in shadow: facts flatten, submissions → filings, press-release pick, HTML → text, section split, fiscal
+label and chunking.
+
+Keep shadow on for at least one full watcher ingest cycle, `fa.watcher --poll` every 900 s. Keep it on until the
+totals below are reached. Python's results are the only ones used and written. Rust runs on the same inputs and its
+output is discarded.
+
+**Commands.**
+1. `fly secrets set FA_INGEST=shadow FA_DIFF=shadow --app filings-analyst`. Machines restart.
+2. `fly logs --app filings-analyst > g6-shadow-$(date -u +%Y%m%dT%H%MZ).log`. Stream for the whole window: Fly's
+   log retention is short.
+
+**Read afterwards.**
+- `grep -c 'fa_ingest_shadow_mismatch' g6-*.log`: expect 0.
+- `grep 'fa_ingest_shadow_mismatch' g6-*.log | sed 's/.*fa_ingest_shadow_mismatch //' | jq -c '{stage, source, first_difference: .first_difference.path, accepted_class_candidate, p1_markers}'`:
+  one line per difference.
+- `grep 'fa_ingest_rust_failure' g6-*.log | sed 's/.*fa_ingest_rust_failure //' | jq -c '{stage, error, message, source}'`.
+- `grep 'fa_ingest_shadow_summary' g6-*.log | sed 's/.*fa_ingest_shadow_summary //' | jq -s '[.[].stages] | map(to_entries[]) | group_by(.key) | map({stage: .[0].key, calls: (map(.value.calls // 0) | max), compared: (map(.value.compared // 0) | max), matched: (map(.value.matched // 0) | max), mismatches: (map(.value.mismatches // 0) | max), rust_failures: (map(.value.rust_failures // 0) | max), skipped: (map(.value.skipped // 0) | max)})'`.
+  Counters are cumulative per process, so the maximum per machine is the total. Sum the `app` and `watcher`
+  machines.
+- `grep -E 'fa_ingest_native is not importable|FA_INGEST=.* is not one of' g6-*.log`: expect nothing. Otherwise
+  the image lacks the module and the cycle silently ran Python.
+- `grep -c 'fa_diff_shadow_mismatch' g6-*.log`: expect 0. Otherwise
+  `grep 'fa_diff_shadow_mismatch' g6-*.log | sed 's/.*fa_diff_shadow_mismatch //' | jq -c '{ticker, form, item, accessions, python_sha256, rust_sha256}'`:
+  one line per differing comparison (bb6fbd4 puts the record in the message as JSON).
+- `grep 'fa_diff_rust_failure' g6-*.log | sed 's/.*fa_diff_rust_failure //' | jq -c '{ticker, form, item, accessions, mode, error, message}'`:
+  expect nothing.
+
+**Per-stage success criteria for switching that stage.** Applied one stage at a time (`FA_INGEST=rust`
+plus `FA_INGEST_STAGES=<stage>`):
+1. `mismatches = 0`, with one exception. For `fiscal_label`, a mismatch tagged
+   `accepted_class_candidate = P1-html.parser-3.12-vs-3.14` with non-empty `p1_markers` is the accepted S5.6 class.
+   List each such filing and review it before the switch. Any untagged label mismatch blocks.
+2. `rust_failures = 0`. An `Unsupported` failure is listed and accepted individually, or it blocks.
+3. `skipped = 0` in production. Skips only occur with fakes or replaced functions.
+4. Minimum coverage in the window:
+   - `facts_flatten` ≥ 3 companies;
+   - `submissions_filings` ≥ 3;
+   - `press_release_pick` ≥ 3 earnings 8-Ks;
+   - `html_to_text`, `split_sections`, `fiscal_label` and `chunking` ≥ 20 documents, including at least one 10-K,
+     one 10-Q and one 8-K exhibit 99.
+
+   If one cycle brings fewer new filings, keep shadow on through more cycles. R10 asks for at least one cycle, not
+   an empty one.
+
+**Rollback.** `fly secrets unset FA_INGEST FA_DIFF --app filings-analyst`. Machines restart in python mode, the
+default, whose code path is byte-identical to before. Shadow never writes Rust output, so there is no data to undo.
+
+**Cost.** No new spend is expected. Shadow makes no extra EDGAR requests, because Rust reuses the bytes Python
+fetched. It makes no embedding or OpenAI calls and writes nothing. The local measurement on tier M (2,001 stage calls,
+Python 3.12.10, one core) gave:
+- CPU: +26 s over 131 s, about +20 % of ingest-stage CPU. Embedding calls dominate an ingest's wall time.
+- Memory: +124 MB of peak RSS (396 → 520 MB).
+
+The `watcher` VM has 1 GB, so check its RSS in the first cycle. If it is tight, start with
+`FA_INGEST_STAGES=html_to_text,split_sections,fiscal_label,chunking,press_release_pick,submissions_filings` and add
+`facts_flatten` later. Image and build, measured locally on 2026-10-15 (linux/arm64, OrbStack, 10-core Mac):
+the image grows by 2.6 MB compressed (146.4 → 149.0 MB) and 7 MB on disk (683 → 690 MB): a 1.3 MB wheel layer and
+a 3.7 MB installed-module layer. The new stage's steps take about 29 s (rust image pull 7.8 s, apt gcc 7.7 s,
+maturin 2.0 s, cargo compile 9.3 s) and run in parallel with the web and requirements stages under BuildKit. The
+linux/amd64 build (CI, Fly) was not timed; CI's `image` job is the first measurement.
+
+**Prerequisites.**
+1. **Deploy of this branch.** Production runs release v68 (image `filings-analyst:community-pass-20260911-465fa7b`).
+   Enabling shadow means deploying `build/session-2`. That deploy ships every undeployed Python change since v68,
+   including the S4.x figure changes, so G6 depends on that deploy being reviewed and approved on its own.
+   Recommended order: deploy with `FA_INGEST` and `FA_DIFF` unset (python mode) and verify the release. Then set the
+   two variables as a separate step.
+2. **The image must contain `fa_ingest_native`.** Done in 4e947d8: the root `Dockerfile` builds the wheel in an
+   `ingest-native` stage, installs it in the runtime, and fails the build if `fa.ingest_backend` cannot load it.
+   `fa_core_native` stays out (FA_CORE runs Python). Verified locally with CI's `image` smoke (S5.10b below).
+3. **G2 (the Rust gateway in front of production) is related.** Both change the production image. Do not combine
+   them in one release. If G2 goes first, G6 rides on the next image.
 
 ## Human or external items
 
