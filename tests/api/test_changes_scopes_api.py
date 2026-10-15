@@ -5,7 +5,9 @@ heading_diff goldens; these tests cover the scopes added in slice 5.3.
 """
 from contextlib import contextmanager
 from datetime import date
+import hashlib
 import json
+import logging
 
 import pytest
 from fastapi.testclient import TestClient
@@ -283,6 +285,42 @@ def test_shadow_mode_answers_with_python_and_counts_a_mismatch(monkeypatch):
     before = changes.counters["mismatches"]
 
     assert (changes.run_engine(data) == changes.build_changes(data), changes.counters["mismatches"] - before) == (True, 1)
+
+
+def _logged(caplog, event):
+    """The JSON payload of each ``event`` record, read back from the message alone."""
+    prefix = event + " "
+    return [json.loads(record.getMessage()[len(prefix):]) for record in caplog.records
+            if record.getMessage().startswith(prefix)]
+
+
+def test_shadow_mismatch_log_message_carries_the_comparison_as_json(monkeypatch, caplog):
+    data = _demo_input()
+    monkeypatch.setenv("FA_DIFF", "shadow")
+    monkeypatch.setattr(changes, "_native", lambda: FakeNative("{}"))
+    reference = changes.canonical(changes.build_changes(data))
+
+    with caplog.at_level(logging.WARNING, logger=changes.__name__):
+        changes.run_engine(data)
+
+    assert _logged(caplog, changes.MISMATCH_EVENT) == [{
+        "ticker": "AAPL", "form": "10-K", "item": "1A", "accessions": [filing.accession for filing in data.pair],
+        "python_sha256": hashlib.sha256(reference.encode()).hexdigest(),
+        "rust_sha256": hashlib.sha256(b"{}").hexdigest()}]
+
+
+@pytest.mark.parametrize("mode", ["rust", "shadow"])
+def test_rust_failure_log_message_carries_the_error_as_json(monkeypatch, caplog, mode):
+    data = _demo_input()
+    monkeypatch.setenv("FA_DIFF", mode)
+    monkeypatch.setattr(changes, "_native", lambda: FakeNative(RuntimeError("panic")))
+
+    with caplog.at_level(logging.WARNING, logger=changes.__name__):
+        changes.run_engine(data)
+
+    assert _logged(caplog, changes.RUST_FAILURE_EVENT) == [{
+        "ticker": "AAPL", "form": "10-K", "item": "1A", "accessions": [filing.accession for filing in data.pair],
+        "mode": mode, "error": "RuntimeError", "message": "panic"}]
 
 
 def test_engine_input_carries_the_bounds_in_force(monkeypatch):

@@ -497,6 +497,21 @@ def _describe(data: ChangesInput) -> dict:
             "accessions": [filing.accession for filing in data.pair]}
 
 
+def _log_event(event: str, record: dict) -> None:
+    """One warning whose message is the event name and the record as JSON, as FA_INGEST logs.
+
+    The JSON is in the message because production's default handler prints only
+    the message; ``extra`` keeps the record for handlers that read it.
+    """
+    log.warning("%s %s", event, json.dumps(record, sort_keys=True, default=str), extra={"diff": record})
+
+
+def _record_failure(data: ChangesInput, mode: str, error: BaseException) -> None:
+    _count("rust_failures")
+    _log_event(RUST_FAILURE_EVENT, {**_describe(data), "mode": mode, "error": type(error).__name__,
+                                    "message": str(error)[:500]})
+
+
 def run_engine(data: ChangesInput) -> ChangesOut:
     """``build_changes`` through the engine ``FA_DIFF`` selects."""
     mode = active_mode()
@@ -507,23 +522,21 @@ def run_engine(data: ChangesInput) -> ChangesOut:
         try:
             return ChangesOut.model_validate_json(_rust_json(data))
         except Exception as error:  # noqa: BLE001 - any Rust failure falls back to the reference
-            _count("rust_failures")
-            log.warning(RUST_FAILURE_EVENT, extra={"diff": _describe(data), "error": type(error).__name__})
+            _record_failure(data, mode, error)
             return build_changes(data)
     expected = build_changes(data)
     try:
         actual = _rust_json(data)
     except Exception as error:  # noqa: BLE001
-        _count("rust_failures")
-        log.warning(RUST_FAILURE_EVENT, extra={"diff": _describe(data), "error": type(error).__name__})
+        _record_failure(data, mode, error)
         return expected
     _count("compared")
     reference = canonical(expected)
     if actual != reference:
         _count("mismatches")
-        log.warning(MISMATCH_EVENT, extra={"diff": {
+        _log_event(MISMATCH_EVENT, {
             **_describe(data), "python_sha256": hashlib.sha256(reference.encode()).hexdigest(),
-            "rust_sha256": hashlib.sha256(actual.encode()).hexdigest()}})
+            "rust_sha256": hashlib.sha256(actual.encode()).hexdigest()})
     return expected
 
 
