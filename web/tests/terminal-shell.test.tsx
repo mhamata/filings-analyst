@@ -197,7 +197,7 @@ describe("v3 tokens (D2)", () => {
 
   it("computes the v3 dark palette and Geist fonts on .term and re-points classic names", () => {
     expect(computed("dark")).toEqual({
-      "--bg": "#0B0D10", "--panel": "#121519", "--line-2": "rgba(255,255,255,.11)", "--fg": "#E7EAF0", "--muted": "#7A8290",
+      "--bg": "#0B0D10", "--panel": "#121519", "--line-2": "rgba(255,255,255,.11)", "--fg": "#E7EAF0", "--muted": "#8E96A4",
       "--accent": "#6E8BFF", "--up": "#3FCF8E", "--down": "#F2706A", "--g-red": "#F2706A", "--g-blue": "#4FB3F6",
       "--font-ui": '"Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
       "--font-mono": '"Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace', "--r": "10px",
