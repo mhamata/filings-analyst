@@ -266,9 +266,11 @@ def withheld_reason(candidate, cells: dict, candidates_by_id: dict, grid) -> dic
     """Why analyze drops a TTM candidate, using the rules ttm_facts applies:
     `trailing_window` rejects the four cells (with the failing checks (a)-(c)
     and units), the window ends before the label's period end, net income
-    quarters with incompatible earnings attribution, a combination whose
-    input TTM facts are withheld or differ in window, or (valid window) a
-    later dependency or attribution gate."""
+    quarters with incompatible earnings attribution, a fiscal-year window
+    whose quarters do not reconcile to the filed year
+    (``fiscal_year_ttm_does_not_reconcile``), a combination whose input TTM
+    facts are withheld or differ in window, or (valid window) a later
+    dependency or attribution gate."""
     from fa import analytics, earnings
     if not all(identifier in cells for identifier in candidate.inputs):
         parts = [candidates_by_id.get(identifier) for identifier in candidate.inputs]
@@ -294,6 +296,16 @@ def withheld_reason(candidate, cells: dict, candidates_by_id: dict, grid) -> dic
         return {"why": "window_end_differs_from_label_end", "window": list(window)}
     if candidate.line == "net_income" and not earnings.compatible_earnings(quarter_cells):
         return {"why": "earnings_attribution_incompatible"}
+    mismatch = analytics.fiscal_year_mismatch(grid, candidate.line, window, candidate.value)
+    if mismatch is not None:
+        year, annual = mismatch
+        fy_value = float(annual["value"])
+        return {"why": "fiscal_year_ttm_does_not_reconcile", "fy_label": year, "ttm_value": candidate.value,
+                "fy_value": fy_value, "difference": candidate.value - fy_value,
+                "same_window": (annual.get("start"), annual.get("end")) == window,
+                "quarter_sources": [analytics.source_text(cell) for cell in quarter_cells],
+                "fy_source": analytics.source_text(annual), "fy_concept": annual.get("concept"),
+                "quarter_concepts": sorted({str(cell.get("concept")) for cell in quarter_cells})}
     return {"why": "dropped_by_dependency_or_attribution_gate"}
 
 
@@ -395,6 +407,7 @@ def summarize(companies: list[dict]) -> dict:
     q4 = Counter()
     q4_differences = []
     withheld = Counter()
+    unreconciled = []
     chain_broken = set()
     ttm_total = 0
     errors = []
@@ -431,6 +444,8 @@ def summarize(companies: list[dict]) -> dict:
                 violations[violation].append(company["ticker"])
         for item in company["ttm_withheld"]:
             withheld[item["why"]] += 1
+            if item["why"] == "fiscal_year_ttm_does_not_reconcile":
+                unreconciled.append({"ticker": company["ticker"], **item})
             if item["why"] == "no_trailing_chain:chain_broken":
                 chain_broken.add(company["ticker"])
     return {
@@ -448,6 +463,7 @@ def summarize(companies: list[dict]) -> dict:
         "violations": {name: {"facts": len(tickers), "companies": dict(sorted(Counter(tickers).items()))}
                        for name, tickers in sorted(violations.items())},
         "ttm_withheld": dict(sorted(withheld.items())),
+        "fiscal_year_ttm_unreconciled": unreconciled,
         "chain_broken_companies": sorted(chain_broken),
     }
 
@@ -600,6 +616,18 @@ def render_markdown(payload: dict, json_name: str) -> str:
             if by_line:
                 parts = [f"{key} [{', '.join(v)}]: {', '.join(labels)}" for (key, v), labels in sorted(by_line.items())]
                 lines.append(f"- **{company['ticker']}**: " + "; ".join(parts))
+    lines += ["", "## Fiscal-year TTM withheld because the quarters do not reconcile", "",
+              "`analytics.ttm_facts` withholds a TTM whose window closes at a fiscal year end when the four "
+              "quarters do not equal the line's filed FY amount over the same dates exactly; every calculation "
+              "built on it is withheld too, and the filed amounts stay.", ""]
+    if summary["fiscal_year_ttm_unreconciled"]:
+        lines += ["| Company | TTM | Period | Four quarters | Filed FY | TTM - FY | Quarter concepts / FY concept | "
+                  "FY source |", "|---|---|---|---:|---:|---:|---|---|",
+                  *[f"| {u['ticker']} | {u['key']} | {u['label']} | {_fmt(u['ttm_value'])} | {_fmt(u['fy_value'])} | "
+                    f"{_fmt(u['difference'])} | {', '.join(u['quarter_concepts'])} / {u['fy_concept']} | "
+                    f"{u['fy_source']} |" for u in summary["fiscal_year_ttm_unreconciled"]]]
+    else:
+        lines.append("None.")
     lines += ["", "## TTM windows not formed inside the axis, by company", "",
               "Quarter labels on the analysis axis with no trailing window because a prior quarter inside the "
               "axis is missing or has an exact-date label (`chain_broken`), and withheld candidates:", ""]

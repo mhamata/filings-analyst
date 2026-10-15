@@ -11,7 +11,9 @@ use crate::labels::{parse_label, prior_quarter_label, year_ago_label};
 use crate::periods::trailing_window_dicts;
 use crate::pyfloat;
 use crate::pysum::py_sum_iter;
-use crate::value::{index as dict_index, py_eq, PyDict, PyValue};
+use crate::value::{get, index as dict_index, py_eq, to_float, PyDict, PyValue};
+
+use super::report::format_thousands;
 
 use super::{
     aliases, div, find_line_item, id_of, index_get, index_set, item, params, push, truthy, DerivedFact, FactIndex,
@@ -41,6 +43,110 @@ fn matching_windows(facts: &[&DerivedFact]) -> bool {
         })
 }
 
+/// `(annual.get("start"), annual.get("end")) == window`.
+fn same_window(annual: &PyDict, window: (&str, &str)) -> bool {
+    py_eq(get(annual, "start"), &PyValue::Str(window.0.to_string()))
+        && py_eq(get(annual, "end"), &PyValue::Str(window.1.to_string()))
+}
+
+/// `fiscal_year_mismatch(grid, line, window, total)`: the annual column and
+/// the line's filed cell there when a trailing window closing at that fiscal
+/// year end does not reconcile to it (other dates, or a value that is not
+/// exactly equal). None without such a column or cell, or when they agree.
+pub fn fiscal_year_mismatch<'t>(
+    grid: &Grid<'t>,
+    line: &str,
+    window: (&str, &str),
+    total: f64,
+) -> PyResult<Option<(String, GridCell<'t>)>> {
+    let annual_kind = PyValue::Str("annual".to_string());
+    let window_end = PyValue::Str(window.1.to_string());
+    let year = grid
+        .periods
+        .iter()
+        .find(|(_, period)| py_eq(get(period, "kind"), &annual_kind) && py_eq(get(period, "end"), &window_end))
+        .map(|(label, _)| label.clone());
+    let Some(year) = year else { return Ok(None) };
+    let Some(annual) = grid.cell(line, &year) else { return Ok(None) };
+    if same_window(annual.dict, window) && annual.value()? == total {
+        return Ok(None);
+    }
+    Ok(Some((year, annual)))
+}
+
+/// `source_text(cell)`: the accession and its form.
+fn source_text(cell: &PyDict) -> String {
+    match (get(cell, "accession"), get(cell, "form")) {
+        (PyValue::Str(accession), PyValue::Str(form)) if !accession.is_empty() && !form.is_empty() => {
+            format!("{accession} ({form})")
+        }
+        (PyValue::Str(accession), _) if !accession.is_empty() => accession.clone(),
+        _ => "an unrecorded source".to_string(),
+    }
+}
+
+/// `_date_text(value)`.
+fn date_text(value: &PyValue) -> String {
+    match value {
+        PyValue::Str(text) if !text.is_empty() => text.clone(),
+        _ => "an unstated date".to_string(),
+    }
+}
+
+/// `_joined(items)`: `a`, `a and b`, `a, b and c`.
+fn joined(items: &[&str]) -> String {
+    match items {
+        [only] => (*only).to_string(),
+        [rest @ .., last] => format!("{} and {last}", rest.join(", ")),
+        [] => String::new(),
+    }
+}
+
+/// `reconciliation_note(...)`: the line, the period, both amounts and the
+/// filings the quarters and the year come from.
+#[allow(clippy::too_many_arguments)]
+pub fn reconciliation_note(
+    line_label: &str,
+    unit: &str,
+    label: &str,
+    total: f64,
+    window: (&str, &str),
+    year: &str,
+    annual: &PyDict,
+    quarter_sources: &[String],
+) -> PyResult<String> {
+    let amount = to_float(dict_index(annual, "value")?)?;
+    let amounts = if same_window(annual, window) {
+        format!(
+            "the four quarters sum to {} {unit}, but the filed {year} amount is {} {unit}",
+            format_thousands(total),
+            format_thousands(amount)
+        )
+    } else {
+        format!(
+            "the four quarters sum to {} {unit} over {} to {}, but the filed {year} amount is {} {unit} over {} to {}",
+            format_thousands(total),
+            window.0,
+            window.1,
+            format_thousands(amount),
+            date_text(get(annual, "start")),
+            date_text(get(annual, "end"))
+        )
+    };
+    let mut distinct: Vec<&str> = Vec::new();
+    for source in quarter_sources {
+        if !distinct.contains(&source.as_str()) {
+            distinct.push(source);
+        }
+    }
+    Ok(format!(
+        "{line_label}, trailing four quarters, for {label} is withheld: {amounts}. The quarters come from {}; \
+         the year comes from {}. The trailing figure and every calculation that uses it are not shown.",
+        joined(&distinct),
+        source_text(annual)
+    ))
+}
+
 /// `ttm_facts(grid)`: trailing-four-quarter sums, summed newest first (the
 /// existing native order) with the chronological formula and inputs, plus
 /// free cash flow and capital returned over the same windows. Returns the
@@ -57,7 +163,7 @@ pub fn ttm_facts(grid: &Grid, facts: &mut Vec<DerivedFact>) -> PyResult<FactInde
             };
             let dicts: Vec<&PyDict> = cells.iter().map(|cell| cell.dict).collect();
             let window = trailing_window_dicts(&dicts)?;
-            let valid = match &window {
+            let mut valid = match &window {
                 None => false,
                 Some((_, end)) => {
                     py_eq(&PyValue::Str(end.clone()), dict_index(grid.period(label)?, "end")?)
@@ -66,6 +172,25 @@ pub fn ttm_facts(grid: &Grid, facts: &mut Vec<DerivedFact>) -> PyResult<FactInde
             };
             let newest_first: Vec<f64> = cells.iter().rev().map(GridCell::value).collect::<PyResult<_>>()?;
             let total = py_sum_iter(newest_first);
+            // At a fiscal year end the four quarters must reconcile to the
+            // filed year; otherwise the TTM and its dependents are withheld.
+            if let (true, Some((start, end))) = (valid, &window) {
+                if let Some((year, annual)) = fiscal_year_mismatch(grid, line, (start, end), total)? {
+                    valid = false;
+                    let sources: Vec<String> = cells.iter().map(|cell| source_text(cell.dict)).collect();
+                    let note = reconciliation_note(
+                        item.label,
+                        item.unit,
+                        label,
+                        total,
+                        (start, end),
+                        &year,
+                        annual.dict,
+                        &sources,
+                    )?;
+                    grid.reconciliation_notes.borrow_mut().push(note);
+                }
+            }
             let key = format!("{line}_ttm");
             let fact = grid
                 .fact(

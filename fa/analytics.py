@@ -307,6 +307,9 @@ class _Grid:
         self.counter = start
         self.cells: dict[tuple[str, str], dict] = {}
         self.periods: dict[str, dict] = {}     # label -> period dict
+        # One note per fiscal-year TTM withheld because its quarters do not
+        # reconcile to the filed year (ttm_facts); analyze reports them.
+        self.reconciliation_notes: list[str] = []
         for statement in STATEMENTS:
             table = tables.get(statement)
             if not table:
@@ -399,6 +402,65 @@ def trailing_window(cells: list[dict]) -> tuple[str, str] | None:
     return ranges[0][0].isoformat(), ranges[-1][1].isoformat()
 
 
+def fiscal_year_mismatch(grid: _Grid, line: str, window: tuple[str, str],
+                         total: float) -> tuple[str, dict] | None:
+    """The annual column and the line's filed amount there when a trailing
+    window closing at that fiscal year end does not reconcile to it.
+
+    Earnings attribution (DECISIONS, 2026-09-08) lets a derived amount stand
+    only on complete, compatible inputs. Four quarters ending on a fiscal year
+    end describe that year; when their sum differs from the year's filed
+    amount, or the filed year covers other dates, the quarters and the year
+    came from inconsistent sources (recast or as-filed comparatives, another
+    concept or form). Values are compared exactly, as floats; the analysis has
+    no tolerance convention. None when no annual column ends at the window's
+    end, the line has no amount there, or the two agree exactly.
+    """
+    year = next((label for label, period in grid.periods.items()
+                 if period.get("kind") == "annual" and period.get("end") == window[1]), None)
+    if year is None:
+        return None
+    annual = grid.cell(line, year)
+    if annual is None:
+        return None
+    if (annual.get("start"), annual.get("end")) == window and float(annual["value"]) == total:
+        return None
+    return year, annual
+
+
+def source_text(cell: dict) -> str:
+    """A cell's filing as a note names it: the accession and its form."""
+    accession, form = cell.get("accession"), cell.get("form")
+    if not isinstance(accession, str) or not accession:
+        return "an unrecorded source"
+    return f"{accession} ({form})" if isinstance(form, str) and form else accession
+
+
+def _date_text(value: Any) -> str:
+    return value if isinstance(value, str) and value else "an unstated date"
+
+
+def _joined(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def reconciliation_note(line_label: str, unit: str, label: str, total: float, window: tuple[str, str],
+                        year: str, annual: dict, quarter_sources: list[str]) -> str:
+    """Why a fiscal-year TTM is withheld: the line, the period, both amounts,
+    and the filings the quarters and the year come from."""
+    amount = float(annual["value"])
+    if (annual.get("start"), annual.get("end")) == window:
+        amounts = (f"the four quarters sum to {total:,.0f} {unit}, but the filed {year} amount is "
+                   f"{amount:,.0f} {unit}")
+    else:
+        amounts = (f"the four quarters sum to {total:,.0f} {unit} over {window[0]} to {window[1]}, but the "
+                   f"filed {year} amount is {amount:,.0f} {unit} over {_date_text(annual.get('start'))} to "
+                   f"{_date_text(annual.get('end'))}")
+    return (f"{line_label}, trailing four quarters, for {label} is withheld: {amounts}. The quarters come "
+            f"from {_joined(list(dict.fromkeys(quarter_sources)))}; the year comes from {source_text(annual)}. "
+            f"The trailing figure and every calculation that uses it are not shown.")
+
+
 def _matching_windows(*facts: DerivedFact) -> bool:
     return bool(facts) and all(fact.valid_period and fact.start and
         (fact.start, fact.end) == (facts[0].start, facts[0].end) for fact in facts)
@@ -424,8 +486,18 @@ def ttm_facts(grid: _Grid) -> tuple[list[DerivedFact], dict[tuple[str, str], Der
                      and (line != "net_income" or earnings.compatible_earnings(cells)))
             # Keep the existing native summation order (and floating value);
             # the displayed source list and formula are chronological.
+            total = sum(float(cell["value"]) for cell in reversed(cells))
+            # At a fiscal year end the four quarters must reconcile to the
+            # filed year; otherwise the TTM and its dependents are withheld
+            # (period_safe_facts) and the filed amounts remain.
+            mismatch = fiscal_year_mismatch(grid, line, window, total) if valid else None
+            if mismatch is not None:
+                valid = False
+                grid.reconciliation_notes.append(reconciliation_note(
+                    item.label, item.unit, label, total, window, *mismatch,
+                    [source_text(cell) for cell in cells]))
             fact = _fact(grid, f"{line}_ttm", f"{item.label}, trailing four quarters", "amount",
-                         sum(float(cell["value"]) for cell in reversed(cells)), item.unit,
+                         total, item.unit,
                          f"{item.label} {labels[0]} + {labels[1]} + {labels[2]} + {labels[3]}",
                          "sum", [cell["evidence_id"] for cell in cells], label,
                          line=line, aliases=item.aliases + _TTM_ALIASES,
@@ -1511,7 +1583,7 @@ def analyze(tables: dict[str, dict], start: int = 1,
     # derived fact always references an id that already exists.
     return Analysis(
         derived=[fact.to_dict() for fact in facts],
-        notes=data_notes(grid.tables) + ([f'{unavailable_period_count} dependent calculations are unavailable because a complete, consecutive trailing currency-flow window, compatible earnings attribution or matching equity dates could not be established.'] if unavailable_period_count else []) + ([f'{unavailable_scope_count} dependent calculations are unavailable because complete, compatible earnings attribution or required source inputs could not be established.'] if unavailable_scope_count else []),
+        notes=data_notes(grid.tables) + grid.reconciliation_notes + ([f'{unavailable_period_count} dependent calculations are unavailable because a complete, consecutive trailing currency-flow window, compatible earnings attribution or matching equity dates could not be established' + (', or a fiscal-year trailing sum does not reconcile to the filed year' if grid.reconciliation_notes else '') + '.'] if unavailable_period_count else []) + ([f'{unavailable_scope_count} dependent calculations are unavailable because complete, compatible earnings attribution or required source inputs could not be established.'] if unavailable_scope_count else []),
         movers=largest_movers(grid, facts),
         headline=headline(grid, facts),
         series=series(grid, facts),

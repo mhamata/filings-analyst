@@ -212,7 +212,35 @@ class FinancialValueBuilder:
         start = trailing_year_start([(point.period_start, point.period_end) for point in points])
         if start is None:
             return self.missing("USD", label, "The available quarter dates do not form a complete compatible trailing year.")
+        unreconciled = self._unreconciled_year(line, label, labels, points, start)
+        if unreconciled is not None:
+            return self.missing("USD", label, unreconciled)
         return self.derive(f"{line}-sum", label, mode, "USD", f"Sum of four normalized {line.replace('_', ' ')} quarters", "sum", points, start=start)
+
+    def _unreconciled_year(self, line: str, label: str, labels: list[str], points: list[MetricPoint],
+                           start: str) -> str | None:
+        """Why four quarters closing a fiscal year are withheld, or None.
+
+        The rule and note are analytics.ttm_facts': at a fiscal year end the
+        sum must equal the line's filed annual amount over the same dates,
+        exactly, or the trailing figure and everything built on it is
+        unavailable (earnings attribution decision, 2026-09-08). The filed
+        quarters and year stay visible."""
+        end = points[-1].period_end
+        year = next((period for period in self.periods.values()
+                     if period.kind == "annual" and period.end == end), None)
+        annual = self.cells.get((line, year.label)) if year is not None else None
+        if annual is None:
+            return None
+        identifiers = [point.evidence_id for point in points]
+        total = analytics.recompute({"op": "sum", "inputs": identifiers},
+                                    {point.evidence_id: point.value for point in points})
+        if total is None or ((annual.start, annual.end) == (start, end) and total == annual.value):
+            return None
+        quarters = [self.cells.get((line, each)) for each in labels]
+        return analytics.reconciliation_note(
+            statements.line_item(line).label, "USD", label, total, (start, end), year.label,
+            annual.model_dump(), [analytics.source_text(cell.model_dump() if cell else {}) for cell in quarters])
 
     def _income_quarter(self, label: str):
         """A derived subtotal requires an unambiguous actual quarterly spine."""

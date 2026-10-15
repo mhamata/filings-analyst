@@ -33,6 +33,7 @@ pub mod report;
 
 use std::borrow::Cow;
 use std::cell::Cell as Counter;
+use std::cell::RefCell;
 use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 
@@ -372,6 +373,10 @@ pub struct Grid<'t> {
     pub quarters: Vec<String>,
     pub years: Vec<String>,
     quarter_set: HashSet<String>,
+    /// `grid.reconciliation_notes`: one note per fiscal-year TTM that
+    /// `ttm_facts` withholds because its quarters do not reconcile to the
+    /// filed year; `analyze` reports them.
+    pub(crate) reconciliation_notes: RefCell<Vec<String>>,
 }
 
 fn as_dict<'t>(value: &'t PyValue, what: &str) -> PyResult<&'t PyDict> {
@@ -495,7 +500,16 @@ impl<'t> Grid<'t> {
         let quarters: Vec<String> = quarters.into_iter().map(|(_, _, label)| label.to_string()).collect();
         let years: Vec<String> = years.into_iter().map(|(_, label)| label.to_string()).collect();
         let quarter_set = quarters.iter().cloned().collect();
-        Ok(Grid { tables, counter: Counter::new(start), cells, periods, quarters, years, quarter_set })
+        Ok(Grid {
+            tables,
+            counter: Counter::new(start),
+            cells,
+            periods,
+            quarters,
+            years,
+            quarter_set,
+            reconciliation_notes: RefCell::new(Vec::new()),
+        })
     }
 
     /// `grid.cell(line, label)`.
@@ -690,8 +704,15 @@ pub fn analyze_with(
     let (facts, unavailable_period_count) = period_safe_facts(&grid, facts);
     let (facts, unavailable_scope_count) = attribution_safe_facts(&grid, facts)?;
     let mut notes = data_notes(grid.tables)?;
+    let reconciliation = grid.reconciliation_notes.borrow().clone();
+    let unreconciled = if reconciliation.is_empty() {
+        ""
+    } else {
+        ", or a fiscal-year trailing sum does not reconcile to the filed year"
+    };
+    notes.extend(reconciliation);
     if unavailable_period_count > 0 {
-        notes.push(format!("{unavailable_period_count} dependent calculations are unavailable because a complete, consecutive trailing currency-flow window, compatible earnings attribution or matching equity dates could not be established."));
+        notes.push(format!("{unavailable_period_count} dependent calculations are unavailable because a complete, consecutive trailing currency-flow window, compatible earnings attribution or matching equity dates could not be established{unreconciled}."));
     }
     if unavailable_scope_count > 0 {
         notes.push(format!("{unavailable_scope_count} dependent calculations are unavailable because complete, compatible earnings attribution or required source inputs could not be established."));

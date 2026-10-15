@@ -434,3 +434,41 @@ fn a_fallback_axis_note_says_which_columns_the_figures_use() {
         "Derived figures use the balance sheet's columns, so no income statement figure is derived after 2025-12-27."
     )), "{notes:#?}");
 }
+
+// tests/test_ttm_fiscal_year_reconciliation.py::test_a_fiscal_year_ttm_that_reconciles_to_the_filed_year_is_unchanged
+#[test]
+fn a_fiscal_year_ttm_that_reconciles_to_the_filed_year_is_kept() {
+    let analysis = analyze(&apple_tables(), 1, None, false).unwrap();
+    assert_eq!(find(&analysis, "revenue_ttm", "Q4 2025").map(|fact| fact.value), Some(416_161_000_000.0));
+    assert!(analysis.notes.iter().all(|note| !note.contains("is withheld")));
+}
+
+// tests/test_ttm_fiscal_year_reconciliation.py::test_a_fiscal_year_ttm_that_does_not_reconcile_is_withheld_with_both_amounts_and_sources
+// and ::test_the_count_note_names_the_reconciliation_reason
+#[test]
+fn a_fiscal_year_ttm_that_does_not_reconcile_is_withheld_with_a_note() {
+    let mut tables = apple_tables();
+    let before = analyze(&tables, 1, None, false).unwrap();
+    cell_mut(&mut tables, "income", "revenue", "FY:2025-09-27").insert("value".into(), PyValue::Float(416_161_000_001.0));
+    let after = analyze(&tables, 1, None, false).unwrap();
+    assert!(find(&after, "revenue_ttm", "Q4 2025").is_none());
+    assert_eq!(before.derived.len() - after.derived.len(), 4); // the TTM and three dependents
+    assert!(after.notes.contains(
+        &"Revenue, trailing four quarters, for Q4 2025 is withheld: the four quarters sum to 416,161,000,000 USD, \
+          but the filed FY2025 amount is 416,161,000,001 USD. The quarters come from 0000320193-26-000006 (10-Q), \
+          0000320193-26-000013 (10-Q), 0000320193-26-000020 (10-Q) and 0000320193-25-000079 (10-K); the year \
+          comes from 0000320193-25-000079 (10-K). The trailing figure and every calculation that uses it are \
+          not shown."
+            .to_string()
+    ));
+    assert!(after.notes.contains(
+        &"4 dependent calculations are unavailable because a complete, consecutive trailing currency-flow window, \
+          compatible earnings attribution or matching equity dates could not be established, or a fiscal-year \
+          trailing sum does not reconcile to the filed year."
+            .to_string()
+    ));
+    // Every kept fact keeps its id: allocation precedes the gate.
+    let ids: HashMap<(String, String), String> =
+        before.derived.iter().map(|f| ((f.key.clone(), f.period_label.clone()), f.evidence_id.clone())).collect();
+    assert!(after.derived.iter().all(|f| ids[&(f.key.clone(), f.period_label.clone())] == f.evidence_id));
+}
