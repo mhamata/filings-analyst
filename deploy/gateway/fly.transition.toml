@@ -113,7 +113,10 @@ kill_timeout = 120
   GATEWAY_SESSIONS = "native"
   # Log what would be limited; "enforce" only after the logs have been reviewed.
   GATEWAY_LIMITS = "log"
-  GATEWAY_CACHE = "on"
+  # Off for the first release: the edge cache stacks on Python's own caches, so a
+  # quote could be up to 150 s old instead of 120 s (filings similarly). Turn on
+  # only after Python exposes its remaining freshness (session 1 decision).
+  GATEWAY_CACHE = "off"
   GATEWAY_TRUST_FLY_HEADERS = "1"
   GATEWAY_NATIVE_HEALTH = "on"
   # At least uvicorn's 95 s graceful window and below kill_timeout.
