@@ -24,12 +24,25 @@
   history.replaceState(null, "", "/terminal");
 
   const now = () => performance.now();
-  // An occluded WKWebView window stops rendering frames; never hang on that, count it.
-  let rafTimeouts = 0;
+  // An occluded WKWebView window stops rendering frames; never hang on that. A
+  // frame that comes over 1 s late is logged with its phase and how late it was:
+  // a main-thread stall ends within a frame or two of the timer, while occlusion
+  // keeps frames away for seconds (that run is invalid, see main()).
+  const rafLate = [];
   const raf = () => new Promise((resolve) => {
+    const asked = performance.now();
     let done = false;
-    requestAnimationFrame((t) => { if (!done) { done = true; resolve(t); } });
-    setTimeout(() => { if (!done) { done = true; rafTimeouts += 1; resolve(performance.now()); } }, 1000);
+    requestAnimationFrame((t) => {
+      if (!done) { done = true; resolve(t); return; }
+      const late = rafLate.find((entry) => entry.asked === asked);
+      if (late) late.frameAfter = round2(performance.now() - asked);
+    });
+    setTimeout(() => {
+      if (done) return;
+      done = true;
+      rafLate.push({ phase, asked, timerAfter: round2(performance.now() - asked), frameAfter: null });
+      resolve(performance.now());
+    }, 1000);
   });
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const round2 = (x) => Math.round(x * 100) / 100;
@@ -256,8 +269,11 @@
       out.ok = false;
       out.errors.push(`scenario: ${error && error.message}`);
     }
-    out.rafTimeouts = rafTimeouts;
-    out.valid = out.ok && rafTimeouts === 0 && out.visibility.every(([state]) => state === "visible");
+    await sleep(3500);
+    out.rafLate = rafLate.map(({ asked, ...rest }) => ({ ...rest, asked: round2(asked) }));
+    out.rafTimeouts = rafLate.length;
+    const occluded = rafLate.filter((entry) => entry.frameAfter === null || entry.frameAfter > 3000);
+    out.valid = out.ok && occluded.length === 0 && out.visibility.every(([state]) => state === "visible");
     out.finished = new Date().toISOString();
     out.durationMs = round2(now());
     await fetch("/api/__perf/results", {
