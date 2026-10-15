@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-10-15T03:57:44Z · **2 of 15 checklist items complete** · 31 verified milestones recorded.
+**Snapshot:** 2026-10-15T05:04:04Z · **2 of 15 checklist items complete** · 34 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -74,7 +74,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 3. [ ] **Complete and measure company, source and historical coverage.** Status: In progress. Build a company-by-period-by-source matrix, map real client tasks to required sources, and resolve prioritized gaps in filings, statements, operating disclosures, earnings publications and supported economic releases. Refresh ingestion previews before any approved execution. Completion evidence: representative supported histories, including eight observed quarters and three annual periods where applicable for the benchmark; source opening and retrieval work across the declared scope. Publish supported, unsupported, unavailable, stale, conflicting and unassessed coverage. Latest-report counts alone do not satisfy historical coverage.
 
-   **Latest update — 2026-10-15T03:57:44Z:** Found during the phase-1 corpus shadow run (Session 1): six local-corpus companies (APA, DTE, SYF, TFC, VMRK, XEL) produce no derived facts at all. Some have empty income periods, and APA's periods carry an old label format the analysis cannot parse. Python and Rust agree, so this is a coverage/statement-building gap, not a parity defect. Open; not yet diagnosed per company.
+   **Latest update — 2026-10-15T05:04:04Z:** Session 2 phase 4 (S4.1, commits 7b6d5ae, 8818b27, 4d083fb, ba0fdf5): the six local-corpus companies with no derived facts were diagnosed (docs/coverage/NO-FACT-COMPANIES-2026-10-15.md): the income table supplied the analysis axis even when empty. The axis now falls back to the balance sheet only when the income table has no fiscal-period column (Python and Rust together), giving APA 91, DTE 138, SYF 120, TFC 170, VMRK 122, XEL 201 derived figures; no other company changes. Income-based figures stay absent pending PENDING-APPROVALS Q4-Q7. Coverage matrix, period/TTM inventory and the guarded utility revenue concept are in progress; provider access is gate G3.
 
    **Next action:** Preserve the verified Ford/Gold.com source foundations, XOM ownership/history restrictions and nine missing proxy originals. Continue the full Gold.com task preparation. Execute HPE only if the pending exact cap is approved, regenerating subsequent plans.
 
@@ -86,6 +86,9 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - [x] Exact historical-filing recovery policy verified in 118 focused cases
    - [x] Three actual HPE sources and exact capped embedding requests prepared and verified
    - [x] Twenty issuer identities and 8-quarter / 3-annual source slots inventoried with exact gaps
+   - [x] Six zero-fact companies (APA, DTE, SYF, TFC, VMRK, XEL) get balance-sheet and cash-flow analysis with honest coverage notes (S4.1)
+   - [ ] Coverage matrix over a declared universe: 8 quarters, 3 years and every source classed supported/unsupported/unavailable/stale/conflicting/unassessed (S4.3)
+   - [ ] Period and TTM inventory verified for every company, violations listed (S4.4)
 
    - Evidence: [Dated ingestion recovery scope and limitations](</Users/zazu/Desktop/Projects/Stock Filing app/docs/INGESTION-RECOVERY.md>)
    - Evidence: [Successful single-filing recovery result](</Users/zazu/Desktop/Projects/Stock Filing app/docs/INGESTION-RECOVERY-result-LULU-retry-2026-09-07.json>)
@@ -99,10 +102,13 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Independent actual HPE source/payload/plan audit: 111 checks](</tmp/goal-stage36-recovery-acceptance/HPE-PREPARATION-REVIEW.md>)
    - Evidence: [Verified Ford source and coverage journey](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/FORD-COVERAGE-VERIFICATION-2026-09-08.md>)
    - Evidence: [Frozen Gold.com source pack](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/GOLD-SOURCE-PACK-2026-09-08.md>)
+   - Evidence: [Six no-fact companies diagnosis](<docs/coverage/NO-FACT-COMPANIES-2026-10-15.md>)
+   - Evidence: [S4.1 report](<docs/coverage/S4.1-REPORT.md>)
+   - Evidence: [Phase 4 spec](<docs/coverage/PHASE-4-SPEC.md>)
 
 4. [ ] **Pass the critical financial and evidence correctness requirements.** Status: In progress. Preserve company identity, units, currencies, scale, fiscal calendars, reporting periods, revisions, metric definitions and calculation dependencies across viewing, questions, comparison, saving, refreshing and export. Completion evidence: every mandatory identity, period, unit, source-location and arithmetic case passes; important calculations can be reproduced from retained observations. Any known material defect prevents acceptance of the affected capability.
 
-   **Latest update — 2026-10-15T03:57:44Z:** Build phase 1 (Session 1, commits 949db30, 1c25d7e, 9d0c952, a9aaea9, 65b1121): the Rust calculation core rust/fa-core reproduces the fiscal calendar, labels, recomputation language, trailing windows, canonical selection, Q4 derivation, EV/EBITDA, DSO family, all statement analytics, review facts and the change bridge. All golden groups pass bit for bit natively, under wasm32-wasip1 and on Linux CI; the one allowed tolerance (cagr, 1 ulp) was never used. FA_CORE=python|rust|shadow switches 17 functions; the unit suite passes identically in all three modes (5,843 passed), and shadow mode over all 501 local-corpus companies compared 1,833,292 calls with 0 mismatches, 0 Rust failures and 0 fallbacks; CI now runs a shadow-mode suite on Python 3.12.10 on every push. Limits: this proves agreement with Python, not that the Python values are correct; earnings surprise has no implementation and is not ported (PENDING-APPROVALS Q1); statement building stays in Python until phase 5. Speed is not yet a benefit: native Rust TTM is 3.1x faster than Python, but native analyze is 1.18x slower and the binding is 2-3x slower (allocation-heavy dynamic value model), so FA_CORE=rust is not recommended; shadow is the useful mode. Verified locally and in CI; not deployed.
+   **Latest update — 2026-10-15T05:04:04Z:** Session 2 (S4.1): the Financials note claimed net income, diluted EPS and tax were 'Not tagged by the filer' for six companies that file them every quarter, and XOM's cash-flow lines likewise. Corrected in Python and Rust with identical wording; filed lines past the statement's columns now get a precise note and stale income axes name both end dates. 52 original goldens unchanged, XOM regenerated on purpose (notes only), corpus shadow 0 mismatches over 1,847,936 calls. Ingest goldens (S5.0) pinned three ingest defects (docs/rust/CANDIDATE-FIXES.md I1-I3), including 23 acceptance timestamps off by the Eastern offset; open.
 
    **Next action:** Repair analytical trailing-year starts and chronological input order, including quarterly ROE and the legacy embedded-source consumer boundary, while preserving exact amounts and originals. Then execute the complete Gold.com institutional investigation and continue reusable research outputs; do not reopen settled peer-display checks without new evidence.
 
@@ -115,6 +121,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - [x] Python calculation golden outputs committed and enforced by a regression test
    - [x] Rust fa-core matches every golden case natively, in WASM and in shadow mode over the 501-company corpus
    - [ ] Rust core faster than Python end to end (typed data model and boundary)
+   - [x] False "Not tagged by the filer" note corrected in Python and Rust; XOM goldens regenerated on purpose (S4.1)
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
    - Evidence: [HPE section-selection defect and repair evidence](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/HPE-PARSER-DEFECT-2026-09-08.md>)
@@ -135,18 +142,27 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Golden capture: groups, inputs and limits](</Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/GOLDEN-CAPTURE.md>)
    - Evidence: [Rust core golden parity report](</Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/GOLDEN-PARITY-REPORT.md>)
    - Evidence: [Calculation speed over the 501-company corpus](</Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/CALC-BENCHMARK-2026-10-15.md>)
+   - Evidence: [S4.1 report](<docs/coverage/S4.1-REPORT.md>)
+   - Evidence: [Ingest candidate fixes](<docs/rust/CANDIDATE-FIXES.md>)
 
 5. [ ] **Finish and connect the entire agreed prototype.** Status: Partial foundation. Verify company discovery and overview, statements, operating metrics, charts, filings and reading, search, comparisons, both calendars, notes, monitoring and reports as complete research journeys. Preserve company, document, period, question, evidence and unfinished work between views. Completion evidence: a reconciled prototype inventory with no silently omitted capability, supported live desktop and mobile journeys, and useful recovery when one source fails.
 
-   **Latest update — 2026-09-08T10:58:53Z:** The actual comparison workflow now connects compatible peer assessment to original source inspection, saved multi-company reports, immutable investigations and readable exports. The full 27-row live prototype and complete Gold.com institutional task remain open.
+   **Latest update — 2026-10-15T05:04:04Z:** Session 2 phase 3 (S3.1, commits 52fd04b..0194f33): the v3 terminal now runs in the real React app at /terminal beside the unchanged classic workspace: v3 tokens and Geist fonts, five pages, 24x12 snap grid window manager with swap, resize, tile, undo and no overlaps, colour link groups with the multi-issuer warning, strict command grammar and palette over the real symbol directory, narrow mode. Verified on the demo API: vitest 2390 passed, terminal e2e smoke 8/8, classic keyboard and mobile specs unchanged. Windows on real endpoints, the AI dock and full acceptance (local corpus, axe, 390px) are in progress.
 
    **Next action:** Advance the complete Gold.com institutional investigation beyond the verified financial/source-saving route, while preserving every remaining workflow in the 27-row prototype matrix. HPE remains conditional on its existing recovery approval.
 
    **Dependency:** No external dependency for the local inventory. Live verification depends on the stated source coverage.
 
+   - [x] v3 terminal foundation at /terminal (tokens, window manager, link groups, parser, palette) verified on the demo API (S3.1)
+   - [ ] All 18 terminal windows on real endpoints with explicit not-available states (S3.2, S3.3)
+   - [ ] Terminal AI dock on the real answer stream with coverage block and citations opening the passage (S3.4)
+   - [ ] Terminal acceptance A1-A15 on the demo API and the local corpus, incl. axe and 390px (S3.5)
+
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
    - Evidence: [Complete prototype workflow inventory and remaining acceptance gaps](</Users/zazu/Desktop/Projects/Stock Filing app/docs/PROTOTYPE-CAPABILITY-MATRIX.md>)
    - Evidence: [Verified earnings, source, version and export workflow with limits](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md>)
+   - Evidence: [Phase 3 spec](<docs/terminal/PHASE-3-SPEC.md>)
+   - Evidence: [S3.1 report](<docs/terminal/S3.1-REPORT.md>)
 
 6. [ ] **Complete evidence-based investigation and thesis workflows.** Status: Partial foundation. Support follow-up research, cross-document and peer investigation, competing explanations, assumptions, supporting and opposing evidence, unresolved questions and reconsideration triggers. Keep reported facts, calculations, guidance, estimates, assistant interpretation and client judgment distinct. Completion evidence: predefined investigations produce source-supported answers and useful next questions; unsupported claims and unnecessary refusals are measured separately; context survives follow-up and new evidence.
 
