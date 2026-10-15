@@ -367,3 +367,32 @@ def test_the_payload_writes_one_company_per_line_as_valid_json():
     payload = {"schema": "x", "companies": [{"ticker": "B", "z": 1}, {"ticker": "A"}]}
     text = cm.dumps_payload(payload)
     assert (json.loads(text), len(text.splitlines())) == (payload, 7)
+
+
+# ------------------------------------------------- fiscal name sequence --
+
+def proven_identity(year, quarter, kind="quarter"):
+    return {"fiscal_year": year, "fiscal_quarter": quarter, "period_kind": kind, "accessions": ["a"]}
+
+
+def test_a_year_end_named_ahead_of_the_companys_sequence_is_flagged():
+    # Seagate shape: FY2024 ends 2024-06-28, the next 10-K names its year FY2027.
+    identities = {"2024-06-28": proven_identity(2024, 4, "annual"), "2024-09-27": proven_identity(2025, 1),
+                  "2024-12-27": proven_identity(2025, 2), "2025-03-28": proven_identity(2025, 3),
+                  "2025-06-27": proven_identity(2027, 4, "annual"), "2025-10-03": proven_identity(2026, 1)}
+    assert list(cm.identity_sequence_breaks(identities)) == ["2025-06-27"]
+
+
+def test_a_52_53_week_year_end_early_in_january_keeps_the_companys_offset():
+    identities = {"2023-01-01": proven_identity(2022, 4, "annual"), "2023-12-31": proven_identity(2023, 4, "annual"),
+                  "2024-12-29": proven_identity(2024, 4, "annual")}
+    assert cm.identity_sequence_breaks(identities) == {}
+
+
+def test_an_out_of_sequence_proven_name_is_conflicting_in_the_matrix():
+    entry = {"status": "proven", "identity": proven_identity(2027, 4, "annual")}
+    breaks = {"2025-06-27": {"name": "FY2027", "offset_quarters": 8, "company_offset_quarters": 0,
+                             "accessions": ["a"]}}
+    result = cm.classify_identity(period("2025-06-27", kind="annual"), explanation(**{"2025-06-27": entry}),
+                                  {}, context(), breaks)
+    assert result["rule"] == "identity_out_of_sequence"

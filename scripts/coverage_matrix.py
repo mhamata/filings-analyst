@@ -151,6 +151,9 @@ RULES: dict[tuple[str, str], str] = {
         "Own-period filings disagree on the fiscal name (explain rule `ambiguous`).",
     ("conflicting", "identity_repeated_name"):
         "The same fiscal name is proven for two different ends (explain rule `repeated_name`).",
+    ("conflicting", "identity_out_of_sequence"):
+        "The fiscal name is proven, but its distance from the end date differs from the company's "
+        "other proven names (identity_sequence_breaks): e.g. a year end named three fiscal years ahead.",
     ("conflicting", "identity_kind_mismatch"):
         "The annual period's end is proven only as a quarter (its own filing is a 10-Q).",
     ("conflicting", "report_date_mismatch"):
@@ -594,13 +597,15 @@ def _fiscal_label(label: str) -> bool:
 
 
 def classify_identity(period: dict, explanation: dict, corpus_filing: dict | None,
-                      context: StatementContext) -> dict:
+                      context: StatementContext, sequence_breaks: dict | None = None) -> dict:
     end = period["end"].isoformat()
     entry = explanation.get("ends", {}).get(end)
     if entry is not None and entry["status"] == "proven":
         identity = entry["identity"]
         if period["kind"] == "annual" and identity["period_kind"] != "annual":
             return cell("conflicting", "identity_kind_mismatch", identity_kind=identity["period_kind"])
+        if sequence_breaks and end in sequence_breaks:
+            return cell("conflicting", "identity_out_of_sequence", **sequence_breaks[end])
         name = (f"FY{identity['fiscal_year']}" if period["kind"] == "annual"
                 else f"Q{identity['fiscal_quarter']} {identity['fiscal_year']}")
         return cell("supported", "proven", label=name, accessions=identity["accessions"])
@@ -617,6 +622,38 @@ def classify_identity(period: dict, explanation: dict, corpus_filing: dict | Non
         return cell("unavailable", "missing_in_corpus", why="own_period_filing_not_registered")
     return cell("unavailable", "missing_in_corpus", why="no_fact_at_report_date",
                 accession=corpus_filing["accession"])
+
+
+SEQUENCE_SHIFT_DAYS = 14
+
+
+def _quarter_offset(end: str, identity: dict) -> int:
+    """Fiscal quarter index of the name minus the calendar quarter index of the
+    end (moved back SEQUENCE_SHIFT_DAYS so 52/53-week ends early in a month
+    count with the previous month). Constant across a company's names unless
+    its fiscal calendar changes or a name is wrong."""
+    shifted = date.fromisoformat(end) - timedelta(days=SEQUENCE_SHIFT_DAYS)
+    quarter = 4 if identity["period_kind"] == "annual" else identity["fiscal_quarter"]
+    return (identity["fiscal_year"] * 4 + quarter - 1) - (shifted.year * 4 + (shifted.month - 1) // 3)
+
+
+def identity_sequence_breaks(identities: dict[str, dict]) -> dict[str, dict]:
+    """Proven names whose offset differs from the company's most common offset
+    (ties: the smaller offset). Diagnostic only; it does not change a label."""
+    offsets = {end: _quarter_offset(end, identity) for end, identity in identities.items()}
+    if not offsets:
+        return {}
+    counts = Counter(offsets.values())
+    modal = min(counts, key=lambda offset: (-counts[offset], offset))
+    out = {}
+    for end, offset in sorted(offsets.items()):
+        if offset != modal:
+            identity = identities[end]
+            name = (f"FY{identity['fiscal_year']}" if identity["period_kind"] == "annual"
+                    else f"Q{identity['fiscal_quarter']} {identity['fiscal_year']}")
+            out[end] = {"name": name, "offset_quarters": offset, "company_offset_quarters": modal,
+                        "accessions": identity["accessions"]}
+    return out
 
 
 def company_source_cells() -> dict[str, dict]:
@@ -766,6 +803,7 @@ def build_company(conn, company: dict, cutoffs: dict, today: date, fact_accessio
         tables, derived = {}, []
     explanation = fiscal_identity.explain_identities(fiscal_identity.load_identity_rows(conn, cik))
     proven = {end: entry["identity"] for end, entry in explanation["ends"].items() if entry["status"] == "proven"}
+    breaks = identity_sequence_breaks(proven)
     facts_max_filed = max(fact_accessions.values(), default=None)
     context = StatementContext(facts_max_filed=facts_max_filed, fact_accessions=frozenset(fact_accessions),
                                analysis_error=analysis_error)
@@ -783,7 +821,7 @@ def build_company(conn, company: dict, cutoffs: dict, today: date, fact_accessio
     for period in periods:
         report = period["report"]
         corpus_filing = corpus_by_accession.get(report["accession"]) if report else None
-        identity = classify_identity(period, explanation, corpus_filing, context)
+        identity = classify_identity(period, explanation, corpus_filing, context, breaks)
         context.identity_cell = identity
         filing = classify_periodic_filing(period, corpus_filing)
         cells = {
@@ -833,6 +871,7 @@ def build_company(conn, company: dict, cutoffs: dict, today: date, fact_accessio
         "sec_item_2_02_8ks": len(releases),
         "corpus_filings": dict(sorted(Counter(f"{row['form']}:{row['status']}" for row in filings).items())),
         "periodic_facts_max_filed": facts_max_filed.isoformat() if facts_max_filed else None,
+        "identity_sequence_breaks": breaks,
         "identities": {"proven": sum(1 for e in explanation["ends"].values() if e["status"] == "proven"),
                        "withheld": dict(sorted(Counter(e["rule"] for e in explanation["ends"].values()
                                                        if e["status"] == "withheld").items()))},
