@@ -9,6 +9,7 @@
 //! fa-ingest-cli facts       --cache DIR --urls FILE [--out FILE.jsonl]
 //! fa-ingest-cli submissions --cache DIR --urls FILE [--out FILE.jsonl]
 //! fa-ingest-cli press       --cache DIR --urls FILE [--out FILE.jsonl]
+//! fa-ingest-cli rows        --cache DIR --url URL [--out FILE.jsonl]   (written fact rows)
 //! fa-ingest-cli tier-m      --cache DIR --manifest tests/golden/ingest/manifest-tier-m.json
 //! fa-ingest-cli fuzz        --kind datetime|exhibit|facts|float --input FILE.jsonl
 //! ```
@@ -24,7 +25,7 @@ use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use fa_ingest::canon::{self, sha256_hex};
-use fa_ingest::facts::{flatten_companyfacts_counted, golden_result};
+use fa_ingest::facts::{first_occurrence_rows, flatten_companyfacts_counted, golden_result};
 use fa_ingest::isodate::parse_acceptance_text;
 use fa_ingest::pyjson::{self, PyKey, Value};
 use fa_ingest::submissions::{filings_json, registered_json, submission_page_names, submissions_to_filings};
@@ -159,6 +160,24 @@ fn run_facts(args: &Args) -> Result<bool, String> {
     }
     out.flush().map_err(|error| error.to_string())?;
     totals.report("facts_flatten", "rows");
+    Ok(true)
+}
+
+/// The rows `on conflict do nothing` would write for one companyfacts URL, one JSON array per line.
+fn run_rows(args: &Args) -> Result<bool, String> {
+    let cache = args.path("cache")?;
+    let url = args.options.get("url").ok_or("--url is required")?;
+    let body = read_cache(&cache, url)?;
+    let flattened = flatten_companyfacts_counted(&body, cik_of(url)?).map_err(|error| error.to_string())?;
+    let written = first_occurrence_rows(&flattened.rows).map_err(|error| error.to_string())?;
+    let mut out = output(args)?;
+    let mut line = String::new();
+    for row in written {
+        line.clear();
+        row.write_json(&mut line).map_err(|error| error.to_string())?;
+        writeln!(out, "{line}").map_err(|error| error.to_string())?;
+    }
+    out.flush().map_err(|error| error.to_string())?;
     Ok(true)
 }
 
@@ -398,6 +417,7 @@ fn main() -> ExitCode {
         "facts" => run_facts(&args),
         "submissions" => run_submissions(&args),
         "press" => run_press(&args),
+        "rows" => run_rows(&args),
         "tier-m" => run_tier_m(&args),
         "fuzz" => run_fuzz(&args),
         other => Err(format!("unknown command {other}")),

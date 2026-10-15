@@ -12,6 +12,7 @@ rust/fa-ingest-cli, which writes the same JSON lines.
     python scripts/fa_ingest_parity.py compare     --python PY.jsonl --rust RS.jsonl
     python scripts/fa_ingest_parity.py fuzz --kind datetime|exhibit|facts|float --n N --seed S --out CASES.jsonl
     python scripts/fa_ingest_parity.py list-urls   --out-dir DIR    # cache URLs by kind (reads .meta.json sidecars)
+    python scripts/fa_ingest_parity.py facts-db    --urls LIST --rows-dir DIR --out DRIFT.json  # Rust rows vs facts table (read-only)
 
 LIST files hold one cache URL per line. Timings (stderr, one JSON line) cover
 only the stage call with the bytes already in memory, on one core.
@@ -173,6 +174,43 @@ def compare(args) -> int:
     for mismatch in mismatches[:50]:
         print("MISMATCH", json.dumps(mismatch)[:2000])
     return 0 if not mismatches and not extra else 1
+
+
+def facts_db(args) -> int:
+    """Rust's written fact rows (fa-ingest-cli rows) against the local facts table, per issuer.
+
+    Uses the capture script's facts_drift (full unique key, Decimal val, fy, fp,
+    frame, form, filed) over a read-only connection. The rows file is deleted
+    after each issuer, so disk use stays at one issuer.
+    """
+    import subprocess
+
+    conn = cig.corpus_connection(None)
+    tickers = dict(conn.execute("select cik, ticker from companies").fetchall())
+    summary = {"issuers": 0, "keys_equal": 0, "rust_rows": 0, "stored_rows": 0, "val_differs": 0,
+               "other_field_differs": {}, "issuers_with_differences": []}
+    work = Path(args.rows_dir)
+    work.mkdir(parents=True, exist_ok=True)
+    for url in read_urls(args.urls):
+        cik = cik_of(url)
+        rows_path = work / f"rows-{cik}.jsonl"
+        subprocess.run([args.cli, "rows", "--cache", args.cache, "--url", url, "--out", str(rows_path)], check=True)
+        rows = [tuple(json.loads(line)) for line in rows_path.read_text(encoding="utf-8").splitlines()]
+        rows_path.unlink()
+        drift = cig.facts_drift(conn, {"ticker": tickers.get(cik), "cik": cik}, rows)
+        summary["issuers"] += 1
+        summary["rust_rows"] += drift["python_written"]
+        summary["stored_rows"] += drift["stored"]
+        summary["keys_equal"] += bool(drift["keys_equal"])
+        summary["val_differs"] += drift["val_differs"]
+        for name, count in drift["other_field_differs"].items():
+            summary["other_field_differs"][name] = summary["other_field_differs"].get(name, 0) + count
+        if not drift["keys_equal"] or drift["val_differs"] or drift["other_field_differs"]:
+            summary["issuers_with_differences"].append(drift)
+    Path(args.out).write_text(json.dumps(summary, indent=1, default=str) + "\n")
+    print(json.dumps({key: value for key, value in summary.items() if key != "issuers_with_differences"}))
+    print("issuers with differences:", len(summary["issuers_with_differences"]))
+    return 0
 
 
 def list_urls(args) -> None:
@@ -457,7 +495,9 @@ def run_fuzz(args) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["facts", "submissions", "press", "compare", "fuzz", "list-urls"])
+    parser.add_argument("command", choices=["facts", "submissions", "press", "compare", "fuzz", "list-urls", "facts-db"])
+    parser.add_argument("--cli", default=str(ROOT / "rust" / "target-ingest" / "release" / "fa-ingest-cli"))
+    parser.add_argument("--rows-dir")
     parser.add_argument("--cache", default=str(cig.default_cache_dir()))
     parser.add_argument("--urls")
     parser.add_argument("--out")
@@ -480,6 +520,8 @@ def main() -> int:
         run_fuzz(args)
     elif args.command == "list-urls":
         list_urls(args)
+    elif args.command == "facts-db":
+        return facts_db(args)
     return 0
 
 
