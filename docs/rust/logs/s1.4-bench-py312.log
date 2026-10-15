@@ -1,0 +1,77 @@
+== py312 python 2026-10-15T03:51:07Z
+rep 0 (warm-up) done
+rep 1 done
+rep 2 done
+rep 3 done
+wrote docs/rust/logs/s1.4-bench-py312-python.json: 501 companies x 3 reps, mode python; inputs mutated: none
+== py312 rust 2026-10-15T03:52:07Z
+rep 0 (warm-up) done
+rep 1 done
+rep 2 done
+rep 3 done
+wrote docs/rust/logs/s1.4-bench-py312-rust-binding.json: 501 companies x 3 reps, mode rust; inputs mutated: none
+== summarize
+### Whole-corpus totals (seconds for all companies; median of repetitions, [min–max])
+
+| Measure | Python | Rust via binding (FA_CORE=rust) | Rust native | Python ÷ binding | Python ÷ native |
+|---|---:|---:|---:|---:|---:|
+| grid set-up | 0.083 [0.083–0.084] | 0.086 [0.085–0.086] | 0.071 [0.069–0.085] | 1.0× | 1.2× |
+| TTM (`ttm_facts`, grid prebuilt) | 0.181 [0.180–0.182] | 0.420 [0.420–0.420] | 0.064 [0.061–0.068] | 0.4× | 2.8× |
+| `analyze`, review off | 1.600 [1.598–1.604] | 4.782 [4.779–4.947] | 1.846 [1.814–1.911] | 0.3× | 0.9× |
+| `analyze`, review on | 1.924 [1.914–1.927] | 5.471 [5.450–5.542] | 1.991 [1.967–2.563] | 0.4× | 1.0× |
+| statement building (`build_from_rows` + `number_cells`) | 9.441 [9.437–9.455] | 17.069 [17.021–17.140] | — | 0.6× | — |
+| native output encoding (`to_json`, review off) | — | — | 0.429 [0.427–0.440] | — | — |
+
+### Per company (ms; each company's median over repetitions, then across the companies)
+
+| Measure | Runner | p50 | p90 | max |
+|---|---|---:|---:|---:|
+| grid set-up | Python | 0.166 | 0.180 | 0.260 |
+| grid set-up | Rust via binding (FA_CORE=rust) | 0.170 | 0.185 | 0.276 |
+| grid set-up | Rust native | 0.139 | 0.171 | 0.220 |
+| TTM (`ttm_facts`, grid prebuilt) | Python | 0.376 | 0.435 | 0.492 |
+| TTM (`ttm_facts`, grid prebuilt) | Rust via binding (FA_CORE=rust) | 0.890 | 1.040 | 1.130 |
+| TTM (`ttm_facts`, grid prebuilt) | Rust native | 0.135 | 0.158 | 0.172 |
+| `analyze`, review off | Python | 3.054 | 3.722 | 9.062 |
+| `analyze`, review off | Rust via binding (FA_CORE=rust) | 9.973 | 11.6 | 16.8 |
+| `analyze`, review off | Rust native | 3.789 | 4.326 | 4.960 |
+| `analyze`, review on | Python | 3.720 | 4.559 | 10.1 |
+| `analyze`, review on | Rust via binding (FA_CORE=rust) | 11.3 | 13.3 | 18.3 |
+| `analyze`, review on | Rust native | 4.096 | 4.694 | 5.406 |
+| statement building (`build_from_rows` + `number_cells`) | Python | 19.7 | 23.0 | 28.5 |
+| statement building (`build_from_rows` + `number_cells`) | Rust via binding (FA_CORE=rust) | 35.3 | 41.6 | 60.4 |
+| native output encoding (`to_json`, review off) | Rust native | 0.885 | 1.080 | 1.302 |
+
+### Per-company speed-up (Python median ÷ runner median)
+
+| Measure | Runner | min | p10 | p50 | max | companies where the runner is slower |
+|---|---|---:|---:|---:|---:|---:|
+| grid set-up | Rust via binding (FA_CORE=rust) | 0.8× | 0.9× | 1.0× | 1.4× | 379 |
+| grid set-up | Rust native | 0.7× | 1.0× | 1.2× | 7.8× | 80 |
+| TTM (`ttm_facts`, grid prebuilt) | Rust via binding (FA_CORE=rust) | 0.4× | 0.4× | 0.4× | 1.1× | 483 |
+| TTM (`ttm_facts`, grid prebuilt) | Rust native | 1.6× | 2.7× | 2.8× | 239.1× | 0 |
+| `analyze`, review off | Rust via binding (FA_CORE=rust) | 0.1× | 0.3× | 0.3× | 1.1× | 499 |
+| `analyze`, review off | Rust native | 0.1× | 0.7× | 0.8× | 2.6× | 473 |
+| `analyze`, review on | Rust via binding (FA_CORE=rust) | 0.1× | 0.3× | 0.3× | 1.1× | 499 |
+| `analyze`, review on | Rust native | 0.1× | 0.8× | 0.9× | 3.0× | 432 |
+| statement building (`build_from_rows` + `number_cells`) | Rust via binding (FA_CORE=rust) | 0.5× | 0.5× | 0.6× | 0.8× | 501 |
+
+### Output cross-check (counts per company must agree)
+
+- ttm_facts: total 24,899; all runners agree per company: True
+- derived_review_off: total 260,630; all runners agree per company: True
+- derived_review_on: total 321,958; all runners agree per company: True
+
+### Binding counters during the timed warm-up (FA_CORE=rust)
+
+- grid+ttm: calls 67,239 {'analytics.parse_label': 35378, 'analytics.prior_quarter_label': 10142, 'analytics.trailing_window': 21719}; fallbacks 0; rust_failures 0
+- analyze_off: calls 501 {'analytics.analyze': 501}; fallbacks 0; rust_failures 0
+- analyze_on: calls 501 {'analytics.analyze': 501}; fallbacks 0; rust_failures 0
+- build: calls 208,571 {'facts.derive_q4': 94828, 'facts.pick_canonical': 113743}; fallbacks 0; rust_failures 0
+
+Python: {"started_utc": "2026-10-15T03:51:07+00:00", "commit": "492af9ef9c9344ef3d588a261aa2115ae8cdd134", "python": "3.12.10", "fa_core_mode": "python", "native_module": null, "machine": {"hw.model": "Mac16,10", "cpu": "Apple M4", "ncpu": "10", "memory_bytes": "17179869184", "os": "macOS-15.6-arm64-arm-64bit", "loadavg": [2.62, 3.05, 3.05]}, "finished_loadavg": [3.01, 3.06, 3.05], "runner": "python 3.12.10 FA_CORE=python", "reps": 3, "companies": 501}
+
+Rust via binding (FA_CORE=rust): {"started_utc": "2026-10-15T03:52:08+00:00", "commit": "492af9ef9c9344ef3d588a261aa2115ae8cdd134", "python": "3.12.10", "fa_core_mode": "rust", "native_module": "/private/tmp/claude-502/-Users-zazu-Desktop-Projects-Stock-Filing-app/e08622c4-08fe-4290-885a-58ca29c0af7b/scratchpad/py312/lib/python3.12/site-packages/fa_core_native/__init__.py", "machine": {"hw.model": "Mac16,10", "cpu": "Apple M4", "ncpu": "10", "memory_bytes": "17179869184", "os": "macOS-15.6-arm64-arm-64bit", "loadavg": [3.01, 3.06, 3.05]}, "finished_loadavg": [3.88, 3.3, 3.14], "runner": "python 3.12.10 FA_CORE=rust", "reps": 3, "companies": 501}
+
+Rust native: {"runner": "rust native (cargo --release example bench_calc)", "fa_core_version": "0.1.0", "sum_semantics": "Py314", "reps": 7, "companies": 501, "decode_total_seconds": 1.4785488009999999}
+exit 0
