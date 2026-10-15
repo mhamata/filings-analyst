@@ -21,7 +21,7 @@ import { shownRecorder } from "../src/features/alerts/server";
 import { deletionImpact } from "../src/features/spaces/DeletionWarnings";
 import { seenSeq, shareableRecords } from "../src/features/spaces/hooks";
 import { ItemView } from "../src/features/spaces/ItemView";
-import { SHARE_CONFIRMATION, SpaceView } from "../src/features/spaces/SpaceView";
+import { canDeleteSpace, SHARE_CONFIRMATION, SpaceView } from "../src/features/spaces/SpaceView";
 import { TeamSpaces } from "../src/features/spaces/TeamSpaces";
 import { FUNCTIONS, resolveFunction } from "../src/terminal/catalog";
 import { WINDOW_COMPONENTS } from "../src/terminal/registry";
@@ -377,5 +377,25 @@ describe("space alerts and the TEAM window", () => {
     expect(FUNCTIONS.TEAM).toMatchObject({ code: "TEAM", title: "Team spaces", global: true, single: true });
     expect(resolveFunction("SPACES")).toBe("TEAM");
     expect(WINDOW_COMPONENTS.TEAM).toBeTypeOf("function");
+  });
+});
+
+describe("deleting a space", () => {
+  it("lets an admin delete the space", () => {
+    const ana = member(ANA, "Ana", "admin");
+    expect(canDeleteSpace(space(ana, ["read", "contribute", "review", "manage", "export"]))).toBe(true);
+  });
+
+  it("lets the sole active member of a space with no admin delete it", () => {
+    const ben = member(BEN, "Ben", "reviewer");
+    const gone = member(ANA, "Ana", "admin", { status: "removed" });
+    const orphan = { ...space(ben, ["read", "contribute", "review", "export"], [gone, ben]), has_admin: false };
+    expect(canDeleteSpace(orphan)).toBe(true);
+  });
+
+  it("does not let a non-admin delete a space that still has other active members", () => {
+    const ben = member(BEN, "Ben", "reviewer");
+    const orphan = { ...space(ben, ["read", "contribute", "review", "export"], [member(ANA, "Ana", "viewer"), ben]), has_admin: false };
+    expect(canDeleteSpace(orphan)).toBe(false);
   });
 });

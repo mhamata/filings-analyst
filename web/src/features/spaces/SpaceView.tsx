@@ -282,6 +282,14 @@ function SpaceRules({ space, heading, handle }: { space: Space; heading: Heading
 
 // ------------------------------------------------------- leave and delete
 
+/** An admin deletes a space. In a space with no active admin, its sole remaining
+ * active member may delete it too (S9 F8), so nobody is left unable to leave. */
+export function canDeleteSpace(space: Space): boolean {
+  if (can(space, "manage")) return true;
+  const active = space.members.filter((member) => member.status === "active");
+  return !space.has_admin && active.length === 1 && active[0].member_id === space.me.member_id;
+}
+
 function LeaveOrDelete({ space, heading, handle, onLeft }: { space: Space; heading: Heading; handle: FailureHandler; onLeft: (message: string) => void }) {
   const H = heading;
   const client = useQueryClient();
@@ -309,7 +317,7 @@ function LeaveOrDelete({ space, heading, handle, onLeft }: { space: Space; headi
         ? <><button type="button" disabled={busy} onClick={() => void leave()}>Confirm leaving {space.name}</button><button type="button" onClick={() => setConfirmLeave(false)}>Stay</button></>
         : <button type="button" disabled={busy} onClick={() => setConfirmLeave(true)}>Leave space</button>}
     </div>
-    {can(space, "manage") && <details className="ts-details"><summary>Delete this space</summary>
+    {canDeleteSpace(space) && <details className="ts-details"><summary>Delete this space</summary>
       <form onSubmit={(event) => void remove(event)} aria-label="Delete this space">
         <p>This removes the space, every shared item and the whole review trail for every member. Items in members' own research accounts are not changed. Type <code>{DELETE_SPACE_CONFIRMATION}</code> to confirm.</p>
         <input aria-label="Space deletion confirmation" autoComplete="off" value={phrase} onChange={(event) => setPhrase(event.target.value)} />
