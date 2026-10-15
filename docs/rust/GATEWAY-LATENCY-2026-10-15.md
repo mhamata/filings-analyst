@@ -97,3 +97,119 @@ done
 ../../../.venv/bin/python scripts/http_latency.py compare lat/direct.json lat/gateway.json lat/direct-2.json lat/gateway-2.json
 kill %2 %1   # SIGTERM: the gateway drains, then exits
 ```
+
+## Full gateway (sessions native, limits log), 2026-10-15 03:24 UTC
+
+Status: measured on the same developer machine over loopback, with the same harness, scenarios and demo upstream as above. Nothing here was deployed or measured on Fly. Every claim is relative and holds only for this host. Planned, not yet measured: a run on Fly, live mode and TLS (see "What this does not show" above, which still applies).
+
+### Result in one paragraph
+
+With the proposed first-release setup (B: native sessions, limits in `log` mode, cache off), a read at concurrency 1 costs about 0.1 ms more than going straight to uvicorn: GET-mix p50 0.79 ms becomes 0.90 ms and 0.83 ms becomes 0.92 ms, and p95 gains 0.12 to 0.14 ms (about 11 to 14% at p50 and 8 to 10% at p95). That is close to the 0.08 ms measured for the pure proxy earlier, so sessions and log-mode limits add little that this setup can see. At concurrency 8 the median does not move, but p95 rises by 2.0 and 4.7 ms, the same range as the pure proxy. Concurrency 32 is inconclusive again. Stream timings to headers, first `status` and `done` rise by about 0.1 to 0.2 ms, and the gaps between frames do not change. The edge cache (C) is not part of the first release. It made the three cached routes about 2 to 3 times faster per request at concurrency 1, but its concurrency-8 tail was worse than direct in both runs for a reason these runs do not explain.
+
+### Host and versions
+
+| Item | Value |
+|---|---|
+| Host | Apple M4, 10 logical CPUs, 16 GB, macOS 15.6 (arm64); load average 2.5 to 3.4 from other processes before and after the runs |
+| Commit | `e3c16085d41adf8752629efd1356f666eda68dfc` (`build/session-1`, `git rev-parse HEAD`; recorded in every JSON file). `rust/fa-gateway` has no uncommitted changes: it is the code of `3f5c079`, and the two later commits touch only `deploy/gateway/*.toml` and `docs/handoffs/PENDING-APPROVALS.md` |
+| Worktree | Other slices' uncommitted changes (`fa/`, `api/services/financial_values.py`, `rust/fa-core-py`) were present and imported by uvicorn. They apply equally to A, B and C, so they cannot explain a difference between configurations, but they are part of the absolute numbers |
+| Gateway | `fa-gateway` 0.1.0, release profile (`lto = "thin"`, `codegen-units = 1`), rustc 1.99.0, built just before the runs |
+| Upstream | uvicorn 0.52.4, FastAPI 0.141.1, Starlette 1.6.0, Python 3.14.6, one worker, `APP_MODE=demo`, access log on |
+| Harness | `scripts/http_latency.py`, httpx 0.28.1 (async), keep-alive pools sized to the concurrency; the client keeps its cookie jar, so it mints one session per client and reuses it |
+| Measured | 2026-10-15 03:24:18 to 03:24:29 UTC |
+
+### Setup
+
+- **Isolation:** as in the first section (no `OPENAI_API_KEY`, `DATABASE_URL` or `ALLOW_PUBLIC_INGEST`, dotenv disabled, proxies pointed at a closed port).
+- **Secret:** `SESSION_SECRET` was set to one fixed test value (not a real secret) for both uvicorn and the gateway, so the two sides verify each other's cookies.
+- **Configurations:**
+  - **A, direct:** harness to uvicorn on 8530.
+  - **B, first release:** `GATEWAY_SESSIONS=native GATEWAY_LIMITS=log GATEWAY_CACHE=off`, harness to the gateway on 8540. Startup log: `sessions_effective=Native`, `limits_effective=Log`, `cache_effective=Off`.
+  - **C, same with the cache on:** `GATEWAY_CACHE=on`, plus `APP_MODE=demo` in the gateway's environment (the cache stays off without it; both B and C had it set). Startup log: `cache_effective=On`.
+- **Order and freshness:** one uvicorn process for all twelve measurements, in the order A1, B1, C1, A2, B2, C2. The gateway was started fresh before each B and C run and stopped after it, so every cache-on run started with an empty cache. Each scenario's warm-up requests warmed the app's in-process caches, as before.
+- **Load per run:** unchanged from the first section (GET mix 7 variants × 60 requests per concurrency level, financials 30 per encoding, 40 demo answers).
+- **Cache evidence:** the gateway's shutdown line recorded `cache_hits=546 cache_misses=3` in both C runs and `0 / 0` in both B runs. uvicorn's access log agrees: `/api/market/AAPL/quote`, `/api/filings/recent` and `/api/calendar` reached it 734 times each across the six runs (four runs with 183 each, plus one miss per route in each C run), while `/api/runtime` reached it 1,098 times (6 × 183).
+- **Limits and errors:** the harness recorded 0 errors in all six runs. Every gateway run logged 1,400 request lines, all with outcome `complete` (status 200 or 304). `limits_exceeded` and `limits_enforced` were 0 in all four gateway runs, so the "would limit" log path and `enforce` mode were not exercised.
+
+Raw results: `docs/rust/logs/g2-latency-{direct,native-cacheoff,native-cacheon}-{1,2}.json`.
+
+### Results
+
+Each cell is p50 / p95 / p99 in ms; error rate was 0.00% in every cell.
+
+| Scenario | A direct, run 1 | A direct, run 2 | B native, cache off, run 1 | B run 2 | C native, cache on, run 1 | C run 2 |
+|---|---|---|---|---|---|---|
+| GET mix, concurrency 1 (420 req) | 0.79 / 1.37 / 1.59 | 0.83 / 1.47 / 1.70 | 0.90 / 1.51 / 1.96 | 0.92 / 1.59 / 1.84 | 0.79 / 1.05 / 1.18 | 0.78 / 1.10 / 1.35 |
+| GET mix, concurrency 8 (420 req) | 3.43 / 8.10 / 16.19 | 3.34 / 7.47 / 12.68 | 3.34 / 10.14 / 17.30 | 3.37 / 12.13 / 20.93 | 3.12 / 15.12 / 34.80 | 2.81 / 14.23 / 20.36 |
+| GET mix, concurrency 32 (420 req) | 26.99 / 114.73 / 163.17 | 36.96 / 191.31 / 272.97 | 52.33 / 193.12 / 289.68 | 23.62 / 120.49 / 157.57 | 40.56 / 215.72 / 359.42 | 27.60 / 99.89 / 149.20 |
+| financials, identity (2,091,683 B on the wire) | 1.86 / 2.02 / 2.09 | 1.98 / 2.41 / 2.74 | 2.38 / 2.82 / 3.04 | 2.30 / 2.53 / 2.70 | 2.40 / 3.19 / 3.30 | 2.24 / 2.54 / 2.62 |
+| financials, gzip (118,719 B on the wire) | 9.92 / 10.87 / 10.95 | 11.06 / 11.61 / 11.85 | 10.92 / 11.91 / 12.53 | 10.80 / 12.07 / 12.46 | 11.94 / 13.80 / 14.47 | 10.73 / 11.51 / 11.63 |
+| answers stream, time to headers | 1.34 / 1.54 / 1.57 | 1.47 / 1.84 / 2.00 | 1.56 / 1.76 / 3.00 | 1.58 / 1.99 / 2.22 | 1.81 / 2.58 / 2.71 | 1.64 / 2.10 / 2.13 |
+| answers stream, time to first `status` | 1.40 / 1.60 / 1.62 | 1.54 / 1.91 / 2.09 | 1.62 / 1.83 / 3.06 | 1.67 / 2.06 / 2.27 | 1.89 / 2.62 / 2.73 | 1.71 / 2.15 / 2.21 |
+| answers stream, time to `done` | 1.46 / 1.67 / 1.68 | 1.60 / 2.02 / 2.15 | 1.65 / 2.06 / 3.09 | 1.70 / 2.08 / 2.32 | 1.96 / 2.78 / 2.84 | 1.75 / 2.21 / 2.24 |
+| answers stream, inter-frame gap | 0.01 / 0.06 / 0.07 | 0.01 / 0.07 / 0.12 | 0.01 / 0.06 / 0.14 | 0.01 / 0.07 / 0.10 | 0.01 / 0.10 / 0.13 | 0.01 / 0.06 / 0.10 |
+
+Difference from A in the paired run (ms, run 1 / run 2). Each B or C run is compared with the direct run measured just before or after it, so slow stretches of the host partly cancel.
+
+| Scenario | B minus A, p50 | B minus A, p95 | C minus A, p50 | C minus A, p95 |
+|---|---|---|---|---|
+| GET mix, concurrency 1 | +0.11 / +0.09 | +0.14 / +0.12 | +0.01 / -0.05 | -0.32 / -0.36 |
+| GET mix, concurrency 8 | -0.09 / +0.03 | +2.04 / +4.67 | -0.31 / -0.53 | +7.02 / +6.76 |
+| GET mix, concurrency 32 | +25.34 / -13.35 | +78.39 / -70.81 | +13.57 / -9.36 | +100.99 / -91.42 |
+| financials, identity | +0.52 / +0.32 | +0.79 / +0.12 | +0.54 / +0.26 | +1.17 / +0.13 |
+| financials, gzip | +1.01 / -0.26 | +1.03 / +0.47 | +2.02 / -0.33 | +2.93 / -0.10 |
+| stream, time to headers | +0.22 / +0.12 | +0.22 / +0.15 | +0.47 / +0.17 | +1.04 / +0.26 |
+| stream, time to first `status` | +0.23 / +0.13 | +0.23 / +0.15 | +0.50 / +0.17 | +1.02 / +0.24 |
+| stream, time to `done` | +0.20 / +0.09 | +0.40 / +0.06 | +0.50 / +0.15 | +1.11 / +0.20 |
+| stream, inter-frame gap | +0.00 / -0.00 | -0.00 / -0.00 | +0.00 / -0.00 | +0.04 / -0.00 |
+
+GET-mix throughput (requests/s):
+
+| Concurrency | A run 1 | A run 2 | B run 1 | B run 2 | C run 1 | C run 2 |
+|---|---|---|---|---|---|---|
+| 1 | 1,150 | 1,081 | 992 | 987 | 1,427 | 1,397 |
+| 8 | 1,896 | 2,047 | 1,817 | 1,722 | 1,549 | 1,705 |
+| 32 | 809 | 523 | 416 | 805 | 481 | 852 |
+
+Per path at concurrency 1 (p50 / p95, ms):
+
+| Path | A run 1 | A run 2 | B run 1 | B run 2 | C run 1 | C run 2 |
+|---|---|---|---|---|---|---|
+| `/api/runtime` | 0.78 / 0.91 | 0.83 / 1.09 | 0.91 / 1.18 | 0.93 / 1.11 | 0.94 / 1.15 | 0.95 / 1.36 |
+| `/api/symbols` | 0.71 / 0.81 | 0.75 / 0.91 | 0.82 / 1.10 | 0.84 / 0.94 | 0.85 / 1.01 | 0.85 / 1.04 |
+| `/api/symbols` with `If-None-Match` (304) | 0.66 / 0.75 | 0.69 / 0.86 | 0.76 / 0.91 | 0.78 / 0.87 | 0.80 / 1.03 | 0.78 / 0.98 |
+| `/api/companies/AAPL/overview` | 0.79 / 0.92 | 0.83 / 1.00 | 0.89 / 1.08 | 0.92 / 1.18 | 0.95 / 1.09 | 0.94 / 1.19 |
+| `/api/filings/recent` | 0.83 / 1.02 | 0.87 / 1.11 | 0.93 / 1.14 | 0.96 / 1.14 | 0.42 / 0.48 | 0.43 / 0.50 |
+| `/api/market/AAPL/quote` | 0.79 / 0.86 | 0.82 / 1.12 | 0.90 / 1.18 | 0.92 / 1.09 | 0.40 / 0.46 | 0.41 / 0.45 |
+| `/api/calendar` | 1.35 / 1.69 | 1.43 / 1.75 | 1.46 / 2.03 | 1.54 / 1.90 | 0.42 / 0.46 | 0.43 / 0.52 |
+
+### Conclusions (relative, this host only)
+
+1. **The first release (B) adds about 0.1 ms to a read at concurrency 1.** Every path gains 0.09 to 0.13 ms at p50 in both pairs, and the GET-mix p95 gains 0.12 to 0.14 ms. The earlier pure-proxy figure was 0.08 ms. The extra 0.01 to 0.05 ms for native sessions and log-mode limits is smaller than the difference between the two direct runs (0.04 ms at p50, 0.10 ms at p95), so no cost of sessions or limits can be separated from noise here.
+2. **At concurrency 8, B's p95 is 2.0 and 4.7 ms above direct; p50 is unchanged.** The earlier pure proxy showed +1.9 and +4.9 ms, so the tail cost looks the same with sessions and limits added. The per-path p95s at concurrency 8 (6 to 18 ms) are too noisy to rank paths.
+3. **At concurrency 32 the result is inconclusive.** The two direct runs differ by 77 ms at p95 (114.7 vs 191.3), and B and C land on both sides of them, worst in run 1 and best in run 2. One Python worker plus a Python client on the same 10 cores dominates. Do not cite these rows as a gateway effect in either direction.
+4. **Large bodies pay one more copy.** The identity body gains 0.32 to 0.52 ms at p50 (the earlier pure proxy: 0.36 ms). The gzip rows are inconclusive: the app's own compression time varied by 1.1 ms between the two direct runs (9.92 vs 11.06 ms), more than the gateway effect (+1.01 and -0.26 ms).
+5. **Streams show no buffering with sessions and limits.** Time to headers, to first `status` and to `done` rise by 0.09 to 0.23 ms at p50 (p95 up to +0.40 ms in one run), and the inter-frame gap is unchanged (p50 0.01 ms, p95 0.06 to 0.07 ms in all A and B runs). The first pair is slightly worse than the second; the second direct run was itself 0.13 ms slower than the first, so treat the delta as 0.1 to 0.2 ms. Each answer request now also passes a session check and a log-mode limit check in the gateway; no limit event occurred.
+6. **The cache (C) does not apply to the first release, which ships with it off.** For reference only:
+   - At concurrency 1 the three cached routes took 0.40 to 0.43 ms at p50 (quote, filings, calendar) against 0.79 to 1.43 ms direct, so the GET-mix p95 fell 0.32 to 0.36 ms below direct. The uncached paths cost the same as in B (within 0.06 ms at p50).
+   - At concurrency 8, C's p95 was 7.0 and 6.8 ms above direct, worse than B, and the uncached routes rose too (for example `/api/runtime` p95 13.9 and 14.1 ms vs 6.0 and 6.6 ms direct). This run set cannot say why. One untested explanation is that answering three of seven variants instantly lets the closed-loop client push more load at the one uvicorn worker; another is gateway overhead. Re-measure with a load generator that does not share the machine's CPUs before relying on, or enabling, the cache.
+   - The cache-on stream rows were slower in run 1 (time to headers p50 +0.47 ms over direct) than in run 2 (+0.17 ms). A POST does not touch the cache, so treat this as noise until repeated.
+7. **Noise level to keep in mind:** direct-vs-direct differences were up to 0.04 ms (p50) and 0.10 ms (p95) at concurrency 1, 1.1 ms on gzip financials, 0.6 ms on the p95 at concurrency 8, and 77 ms on the p95 at concurrency 32. Only two runs per configuration were taken, and the host carried a load average of 2.5 to 3.4 from other processes. Conclusions 1, 2 and 5 point the same way in both pairs and in the earlier section; the rest should be read as indicative.
+
+### How to reproduce this section
+
+```bash
+# from the worktree root; release binary as above
+export PYTHON_DOTENV_DISABLED=1 HTTP_PROXY=http://127.0.0.1:9 HTTPS_PROXY=http://127.0.0.1:9 NO_PROXY=127.0.0.1,localhost
+unset OPENAI_API_KEY DATABASE_URL ALLOW_PUBLIC_INGEST
+export SESSION_SECRET=<one fixed test value, the same for uvicorn and the gateway>
+APP_MODE=demo ../../../.venv/bin/python -m uvicorn api.main:app --host 127.0.0.1 --port 8530 &
+# per run n in 1 2: direct, then the gateway fresh with the cache off, then fresh with the cache on
+../../../.venv/bin/python scripts/http_latency.py measure --base-url http://127.0.0.1:8530 --label direct-$n --out docs/rust/logs/g2-latency-direct-$n.json
+for cache in off on; do
+  APP_MODE=demo GATEWAY_LISTEN=127.0.0.1:8540 GATEWAY_UPSTREAM=http://127.0.0.1:8530 GATEWAY_SESSIONS=native GATEWAY_LIMITS=log GATEWAY_CACHE=$cache \
+    rust/target-gateway/release/fa-gateway > gateway-$cache-$n.log &
+  ../../../.venv/bin/python scripts/http_latency.py measure --base-url http://127.0.0.1:8540 --label native-cache$cache-$n --out docs/rust/logs/g2-latency-native-cache$cache-$n.json
+  kill %2   # SIGTERM; the "stopped" line reports cache_hits, cache_misses and limits_exceeded
+done
+```
