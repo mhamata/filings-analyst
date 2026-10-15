@@ -54,6 +54,14 @@ describe("CAL window", () => {
     expect(screen.getAllByText("Eastern Time").length).toBeGreaterThan(0);
   });
 
+  it("names its source-status region by calendar kind, so CAL and ECO on one page stay distinct landmarks", () => {
+    renderWindow(<CALWindow />, storeWindow("CAL", "market"));
+    renderWindow(<ECOWindow />, storeWindow("ECO", "market"));
+    expect(screen.getByRole("region", { name: "Earnings calendar source status" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Economic calendar source status" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Calendar source status" })).not.toBeInTheDocument();
+  });
+
   it("loads a clicked company into the window's link group", () => {
     const scope = storeWindow("CAL", "market");
     renderWindow(<CALWindow />, scope);

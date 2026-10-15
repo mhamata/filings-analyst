@@ -10,10 +10,10 @@ function checkedAt(value: string): string {
 }
 
 /** Keep source limitations visible without putting the full policy before every week. */
-export function CalendarSourceStatus({ data }: { data: CalendarOut }) {
+export function CalendarSourceStatus({ data, label = "Calendar source status" }: { data: CalendarOut; label?: string }) {
   const feeds = data.feeds ?? [];
   const available = feeds.filter((feed) => feed.availability === "healthy").length;
-  return <section className="calendar-source-status" aria-label="Calendar source status">
+  return <section className="calendar-source-status" aria-label={label}>
     <div className="calendar-notice" role="note">
       <strong>{data.is_synthetic ? "DEMO · SYNTHETIC SCHEDULE" : data.source}</strong>
       {data.is_synthetic ? <span>Illustrative dates and figures. Demo reference date: {dateLabel(data.as_of)}.</span>

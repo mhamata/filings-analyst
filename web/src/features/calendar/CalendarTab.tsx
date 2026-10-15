@@ -274,7 +274,8 @@ export function CalendarTab({ fixedKind, onSelectCompany, errorRole = "alert" }:
       {kind === "earnings" && <CalendarCompanyPager page={companyPage} />}
       {showReportedHistory ? <><ReportedEarningsHistory tickers={companyPage.symbols} /><p className="calendar-footnote">History covers the selected companies. Research actions use the normal question allowance.</p></> : kind === "economic" && economicView === "published" ? <EconomicReleaseHistory /> : query.isLoading ? <p className="calendar-empty" role="status">Loading the calendar…</p> : query.isError ? <div className="calendar-empty" role={errorRole}><h2>Calendar unavailable</h2><p>{query.error instanceof Error ? query.error.message : "The calendar could not be loaded."}</p><button type="button" onClick={() => void query.refetch()}>Retry calendar</button></div> : !data ? <p className="calendar-empty" role="status">Waiting for the workspace data mode.</p> : <>
         {/* Source policy and per-feed details now share one compact disclosure. */}
-        <CalendarSourceStatus data={data} />
+        {/* Hosted calendars (terminal CAL and ECO) can share a page, so each names its own region. */}
+        <CalendarSourceStatus data={data} label={fixedKind ? `${fixedKind === "earnings" ? "Earnings" : "Economic"} calendar source status` : undefined} />
         {data.availability === "unavailable" ? <div className="calendar-empty" role="status"><h2>Live calendar sources are unavailable</h2><p>Release dates could not be loaded from the connected sources. Retry to check their availability.</p><button onClick={() => void query.refetch()}>Retry sources</button></div> : <CalendarSchedule key={`${data.source}-${data.is_synthetic}`} data={data} companyPage={companyPage} kind={kind} onSelectCompany={onSelectCompany} />}
       </>}
     </section>
