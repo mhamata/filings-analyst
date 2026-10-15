@@ -160,3 +160,18 @@ it("shows source loading without stale cached prices", () => {
   expect(screen.getByRole("status")).toHaveTextContent("Loading price bars");
   expect(screen.queryByText("Latest bar")).not.toBeInTheDocument();
 });
+
+it("prints both bars' dates and closes beside the change vs the prior bar", () => {
+  render(<ChartsTab />);
+  expect(screen.getByText("Change vs prior bar").nextElementSibling).toHaveTextContent("+4 (3.85%) · close 104 on Sep 3, 2026 → close 108 on Sep 4, 2026");
+  fireEvent.keyDown(screen.getByRole("group", { name: /AAPL price chart/ }), { key: "ArrowLeft" });
+  expect(screen.getByText("Change vs prior bar").nextElementSibling).toHaveTextContent("Unavailable · no prior bar in this range");
+});
+
+it("draws provider volume bars without a browser-computed volume average", () => {
+  render(<ChartsTab />);
+  expect(screen.getByRole("checkbox", { name: "Volume" })).toBeChecked();
+  expect(document.querySelectorAll(".chart-volume")).toHaveLength(2);
+  expect(document.querySelector(".chart-volume-average")).toBeNull();
+  expect(screen.queryByText(/Volume SMA 20/)).not.toBeInTheDocument();
+});

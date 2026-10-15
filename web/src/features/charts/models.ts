@@ -22,7 +22,7 @@ export interface ChartOut {
 }
 export const INDICATOR_LABELS: Record<Indicator, string> = {
   sma20: "SMA 20", sma50: "SMA 50", sma200: "SMA 200", ema21: "EMA 21",
-  bollinger: "Bollinger 20 ±2σ", vwap: "Session VWAP", volume: "Volume + SMA 20", rsi: "RSI 14", macd: "MACD 12/26/9",
+  bollinger: "Bollinger 20 ±2σ", vwap: "Session VWAP", volume: "Volume", rsi: "RSI 14", macd: "MACD 12/26/9",
 };
 export function intervalsFor(range: ChartRange): ChartInterval[] {
   return range === "1D" || range === "5D" ? ["5m", "30m"] : range === "MAX" ? ["1wk", "1mo"] : ["1d", "1wk", "1mo"];

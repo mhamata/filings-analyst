@@ -56,8 +56,11 @@ export function PriceChart({ data, peer, style, indicators, crosshair, logarithm
   const id = useId().replaceAll(":", "");
   const values = useMemo(() => {
     const close = bars.map((bar) => bar.close);
+    // No volume average is computed here (A12): a 20-session average volume is
+    // a market statistic the server supplies with its window and as-of
+    // (StatsOut.volume_context); the volume panel draws the provider's bars only.
     return { close, sma20: sma(close, 20), sma50: sma(close, 50), sma200: sma(close, 200), ema21: ema(close, 21),
-      bollinger: bollinger(close), vwap: sessionVwap(bars), rsi: rsi(close), macd: macd(close), volume: sma(bars.map((bar) => bar.volume), 20) };
+      bollinger: bollinger(close), vwap: sessionVwap(bars), rsi: rsi(close), macd: macd(close) };
   }, [bars]);
   const comparison = useMemo(() => peer ? comparePrices(bars, peer.bars) : null, [bars, peer]);
   if (!bars.length) return <p>No complete price bars are available.</p>;
@@ -79,6 +82,7 @@ export function PriceChart({ data, peer, style, indicators, crosshair, logarithm
   });
   const height = nextTop + 8;
   const bar = bars[selected];
+  const prior = selected > 0 ? bars[selected - 1] : null;
   const timeLabel = (stamp: string) => new Date(stamp).toLocaleString("en-US", { timeZone: data.exchange_timezone ?? "UTC", month: "short", day: "numeric", year: "numeric", ...(isIntraday(data.interval) ? { hour: "2-digit", minute: "2-digit" } : {}) });
   const markerAt = (date: string) => {
     for (let index = bars.length - 1; index >= 0; index--) if (bars[index].session_date <= date) return index;
@@ -88,7 +92,9 @@ export function PriceChart({ data, peer, style, indicators, crosshair, logarithm
   const readout = (<dl className="chart-readout" id={`${id}-readout`} aria-live="polite">
       <div><dt>{selected === bars.length - 1 ? "Latest bar" : "Inspecting bar"}</dt><dd>{timeLabel(bar.timestamp)}</dd></div>
       {(["open", "high", "low", "close", "volume"] as const).map((key) => <div key={key}><dt>{key}</dt><dd>{format(bar[key])}</dd></div>)}
-      <div><dt>Change vs prior bar</dt><dd>{selected > 0 ? `${bar.close - bars[selected - 1].close >= 0 ? "+" : ""}${format(bar.close - bars[selected - 1].close)}${bars[selected - 1].close > 0 ? ` (${format((bar.close / bars[selected - 1].close - 1) * 100)}%)` : ""}` : "Unavailable"}</dd></div>
+      <div><dt>Change vs prior bar</dt><dd>{prior ? <>{`${bar.close - prior.close >= 0 ? "+" : ""}${format(bar.close - prior.close)}${prior.close > 0 ? ` (${format((bar.close / prior.close - 1) * 100)}%)` : ""}`}
+        {/* Both bars behind the change, so the reader can check it (A12, S3.3). */}
+        <small className="chart-change-basis">{` · close ${format(prior.close)} on ${timeLabel(prior.timestamp)} → close ${format(bar.close)} on ${timeLabel(bar.timestamp)}`}</small></> : "Unavailable · no prior bar in this range"}</dd></div>
       {comparison && <><div><dt>{data.ticker} change</dt><dd>{primary[selected] === null ? "Unavailable" : `${format(primary[selected])}%`}</dd></div><div><dt>{peer!.ticker} change</dt><dd>{comparison.comparison[selected] === null ? "Unavailable" : `${format(comparison.comparison[selected])}%`}</dd></div></>}
     </dl>);
   const notices = <>{logarithmic && !logAllowed && <p className="chart-notice">Log scale is unavailable for {comparison ? "percentage comparisons" : "zero or negative prices"}. Showing a linear scale.</p>}
@@ -135,7 +141,6 @@ export function PriceChart({ data, peer, style, indicators, crosshair, logarithm
           return <g key={key}><text x={LEFT} y={top - 7} className="chart-panel-label">{INDICATOR_LABELS[key]}</text><Grid {...panel} width={WIDTH} />
             {key === "volume" ? <>
               {bars.map((item, index) => item.volume === null ? null : <rect key={item.timestamp} x={x(index) - width / 2} y={panel.y(item.volume)} width={width} height={Math.max(0, panel.y(0) - panel.y(item.volume))} className={item.close >= item.open ? "chart-up chart-volume" : "chart-down chart-volume"} />)}
-              <path d={pathOf(values.volume, x, panel.y)} className="chart-volume-average" />
             </> : key === "rsi" ? <>
               {[30, 70].map((level) => <line key={level} x1={LEFT} x2={WIDTH - RIGHT} y1={panel.y(level)} y2={panel.y(level)} className="chart-baseline" />)}
               <path d={pathOf(series, x, panel.y)} className="chart-rsi-line" />
@@ -151,7 +156,9 @@ export function PriceChart({ data, peer, style, indicators, crosshair, logarithm
     {compact && <>{readout}{notices}</>}
     <div className="chart-inspect"><button type="button" onClick={() => inspect(selected - 1)} disabled={selected === 0}>Previous bar</button><label>Inspect bar<input aria-label="Inspect price bar" type="range" min={0} max={bars.length - 1} value={selected} onChange={(event) => inspect(Number(event.target.value))} /></label><button type="button" onClick={() => inspect(selected + 1)} disabled={selected === bars.length - 1}>Next bar</button><button type="button" onClick={() => inspect(bars.length - 1)}>Latest</button></div>
     <dl className="chart-indicator-readout">{indicators.map((key) => {
-      const entries: [string, number | null][] = key === "bollinger" ? [["BB lower", values.bollinger.lower[selected]], ["BB middle", values.bollinger.middle[selected]], ["BB upper", values.bollinger.upper[selected]]] : key === "macd" ? [["MACD", values.macd.line[selected]], ["Signal", values.macd.signal[selected]], ["Histogram", values.macd.histogram[selected]]] : [[key === "volume" ? "Volume SMA 20" : INDICATOR_LABELS[key], values[key][selected]]];
+      // The bar's own volume is in the readout above; no average is derived here.
+      if (key === "volume") return null;
+      const entries: [string, number | null][] = key === "bollinger" ? [["BB lower", values.bollinger.lower[selected]], ["BB middle", values.bollinger.middle[selected]], ["BB upper", values.bollinger.upper[selected]]] : key === "macd" ? [["MACD", values.macd.line[selected]], ["Signal", values.macd.signal[selected]], ["Histogram", values.macd.histogram[selected]]] : [[INDICATOR_LABELS[key], values[key][selected]]];
       return entries.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value === null ? "Unavailable · warm-up or missing input" : format(value)}</dd></div>);
     })}</dl>
     {markers.length > 0 && <details className="chart-marker-list"><summary>{markers.length} {markers.some((marker) => marker.transaction) ? "filing and transaction events" : "filed events"} in this price window</summary><ul>{markers.map((marker) => <li key={marker.id}><time>{eventDate(marker)}</time><span className="badge">{marker.label}</span><span>{marker.title}</span><button type="button" onClick={() => onMarker(marker)}>Open {marker.transaction ? marker.label === "P" ? "purchase" : "sale" : marker.form} · {eventDate(marker)}</button></li>)}</ul></details>}

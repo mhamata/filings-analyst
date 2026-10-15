@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useDocumentStore } from "../src/features/documents/state";
 import { GWindow } from "../src/terminal/windows/G";
 import { useTerminalStore } from "../src/terminal/store";
-import { ACCESSION, chart, fail, installApi, PENDING, renderWindow, runtime, storeWindow } from "./terminal-windows-a-fixtures";
+import { ACCESSION, chart, fail, installApi, PENDING, renderWindow, runtime, stats, storeWindow } from "./terminal-windows-a-fixtures";
 
 let observers: (() => void)[] = [];
 let boxWidth = 640;
@@ -85,5 +85,33 @@ describe("G window", () => {
     installApi({ "/api/runtime": runtime, "/api/market/AAPL/bars": { ...chart(), bars: [], message: "The provider returned no complete bars." } });
     renderWindow(<GWindow />, { fn: "G" });
     expect(await screen.findByText("No complete price bars for AAPL in this range.")).toBeInTheDocument();
+  });
+
+  it("prints both bars' dates and closes beside the change vs the prior bar", async () => {
+    installApi({ "/api/runtime": runtime, "/api/market/AAPL/bars": chart() });
+    renderWindow(<GWindow />, { fn: "G" });
+    const change = (await screen.findByText("Change vs prior bar")).nextElementSibling!;
+    expect(change).toHaveTextContent("+1 (0.44248%) · close 226 on Oct 5, 2026 → close 227 on Oct 6, 2026");
+  });
+
+  it("draws no browser-computed volume average and shows the server's 20-session average with its window", async () => {
+    boxHeight = 420;
+    const volume = { average: 51_000_000, current: 50_000_000, relative: 0.98, session_date: "2026-10-06", from_date: "2026-09-08", to_date: "2026-10-05",
+      sessions: 20, note: "Quote-session volume divided by the average of the prior 20 supplied daily sessions.", history_retrieved_at: "2026-10-14T20:00:00Z", history_source_url: "https://finance.yahoo.com/quote/AAPL/history/" };
+    installApi({ "/api/runtime": runtime, "/api/market/AAPL/bars": chart(), "/api/market/AAPL/stats": { ...stats(), volume_context: volume } });
+    renderWindow(<GWindow />, { fn: "G" });
+    const line = await screen.findByRole("group", { name: "Server volume context" });
+    expect(line).toHaveTextContent("Volume 50,000,000 on 2026-10-06 (may be partial) · Average of the 20 sessions 2026-09-08 to 2026-10-05: 51,000,000 · 0.98× average · server market statistics, history checked Oct 14, 2026");
+    expect(document.querySelector(".chart-volume-average")).toBeNull();
+    expect(screen.queryByText(/Volume SMA 20/)).not.toBeInTheDocument();
+  });
+
+  it("says the average volume is not available when the server supplies no full 20-session window", async () => {
+    boxHeight = 420;
+    installApi({ "/api/runtime": runtime, "/api/market/AAPL/bars": chart(),
+      "/api/market/AAPL/stats": { ...stats(), volume_context: { average: null, current: 5e7, relative: null, session_date: "2026-10-06", from_date: null, to_date: null, sessions: 0,
+        note: "Twenty complete prior daily observations and a dated quote are required for the volume comparison." } } });
+    renderWindow(<GWindow />, { fn: "G" });
+    expect((await screen.findByText(/Average volume/)).closest("p")).toHaveTextContent("Average volume: not available (Twenty complete prior daily observations and a dated quote are required for the volume comparison.).");
   });
 });

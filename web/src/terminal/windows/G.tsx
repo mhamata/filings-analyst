@@ -4,19 +4,50 @@
 // st.range. Markers are the filings the bars endpoint returns (10-K, 10-Q,
 // earnings 8-K, Form 4); a marker opens its filing in CF. Prices are delayed,
 // display-only context. There is no options feed, so no implied-move band.
+// The 20-session average volume is the server's market statistic
+// (/api/market/{t}/stats volume_context) with its session window; the chart
+// itself draws no average (A12).
 import { useRef, useState } from "react";
 
+import { useStats } from "../../api/queries";
+import type { StatsOut } from "../../api/models";
 import { PriceChart } from "../../features/charts/PriceChart";
 import { defaultInterval, safeSource, type ChartRange } from "../../features/charts/models";
 import { eventDate, type ChartEvent } from "../../features/charts/insiderMarkers";
 import { useCharts } from "../../features/charts/useCharts";
 import { useWindowScope } from "../WindowScope";
 import { openTargetInTerminal } from "./openSource";
-import { Empty, Failure, Loading, NotAvailable, Seg, stamp, useBoxSize } from "./waKit";
+import { Empty, errorText, Failure, Loading, NotAvailable, sameIssuer, Seg, stamp, useBoxSize } from "./waKit";
 
 const RANGES = [["1D", "1D"], ["5D", "5D"], ["1M", "1M"], ["6M", "6M"], ["1Y", "1Y"]] as const;
 type GRange = (typeof RANGES)[number][0];
 export const IMPLIED_MOVE = "options data not in sources";
+
+type VolumeContext = NonNullable<StatsOut["volume_context"]>;
+const countable = (value: number | null | undefined): value is number => typeof value === "number" && Number.isFinite(value) && value >= 0;
+const volumeText = (value: number) => value.toLocaleString("en-US", { maximumFractionDigits: 0 });
+
+/** The server's prior-20-session average volume with its window, or why it is missing. */
+function ServerVolume({ issuer }: { issuer: string }) {
+  const stats = useStats(issuer);
+  if (stats.isLoading) return <p className="wa-note">Loading the server volume context…</p>;
+  const data = !stats.isError && sameIssuer(stats.data?.ticker, issuer) ? stats.data : undefined;
+  const volume: VolumeContext | null | undefined = data?.volume_context;
+  if (!volume) return <NotAvailable what="Average volume" reason={stats.isError ? errorText(stats.error, "market statistics unavailable") : "the market statistics source supplied no volume context"} />;
+  // Same guards as the classic market context: never a shorter window.
+  const average = volume.sessions === 20 && countable(volume.average) ? volume.average : null;
+  if (average === null) return <NotAvailable what="Average volume" reason={volume.note} />;
+  const current = countable(volume.current) ? volume.current : null;
+  const relative = current !== null && average > 0 && countable(volume.relative) ? volume.relative : null;
+  const history = safeSource(volume.history_source_url ?? null);
+  return <p className="wa-note wa-g-volume" role="group" aria-label="Server volume context">
+    {current !== null && <>Volume {volumeText(current)} on {volume.session_date ?? "session date unavailable"} (may be partial) · </>}
+    Average of the 20 sessions {volume.from_date ?? "start unavailable"} to {volume.to_date ?? "end unavailable"}: <b className="mono">{volumeText(average)}</b>
+    {relative !== null && <> · {relative.toLocaleString("en-US", { maximumFractionDigits: 2 })}× average</>}
+    {" "}· server market statistics{data?.is_synthetic ? " (demo, not market data)" : ""}, history checked {stamp(volume.history_retrieved_at ?? data?.retrieved_at)}
+    {history ? <> · <a href={history} target="_blank" rel="noopener noreferrer">daily volume source ↗</a></> : null}
+  </p>;
+}
 
 export function GWindow() {
   const { issuer, st, setSt } = useWindowScope();
@@ -48,6 +79,7 @@ export function GWindow() {
             markers={data.markers} onMarker={setMarker} width={size.width || undefined} priceHeight={size.width ? priceHeight : undefined} />}
     </div>
     {data && <p className="wa-note">{data.as_of ? `Last bar starts ${stamp(data.as_of)} · ` : ""}checked {stamp(data.retrieved_at)}{source ? <> · <a href={source} target="_blank" rel="noopener noreferrer">price source ↗</a></> : null}{data.availability === "degraded" ? ` · ${data.message}` : ""} · {data.marker_message}</p>}
+    {data && showVolume && <ServerVolume issuer={issuer} />}
     {marker && <div className="wa-card" role="region" aria-label="Selected filing marker">
       <span><b>{marker.title}</b> · {eventDate(marker)} · <span className="mono">{marker.accession}</span></span>
       <div className="wa-row">

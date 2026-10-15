@@ -44,11 +44,13 @@
 .chart-panel-label { fill: var(--muted); font-size: 10px; letter-spacing: .06em; }
 .chart-up { stroke: var(--up, #3a9b78); fill: var(--up, #3a9b78); }
 .chart-down { stroke: var(--down, #cd6574); fill: var(--down, #cd6574); }
-.chart-price-line, .chart-peer-line, .chart-rsi-line, .chart-volume-average { fill: none; stroke-width: 1.8; }
+.chart-price-line, .chart-peer-line, .chart-rsi-line { fill: none; stroke-width: 1.8; }
 .chart-price-line { stroke: var(--accent, #61a8d1); }
 .chart-peer-line { stroke: #d3a85e; }
 .chart-rsi-line { stroke: #ad8bcc; }
-.chart-volume-average { stroke: #deaa5c; stroke-width: 1.2; }
+/* .chart-volume-average removed (S3.6, A12): the chart no longer draws a client-computed
+   20-bar volume average; the server's volume context is shown as text with its window. */
+.chart-change-basis { font-size: .92em; color: var(--muted); }
 .chart-primary-key { color: var(--accent); }
 .chart-peer-key { color: #d3a85e; }
 .chart-area { fill: var(--accent, #61a8d1); opacity: .12; }
