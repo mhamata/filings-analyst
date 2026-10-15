@@ -300,7 +300,7 @@ fn snapshot_dict(dict: &PyDict, unit: &PyValue, depth: usize, budget: &mut i64) 
         if value.truthy() { value.clone() } else { get(dict, b).clone() }
     };
     let derived = get(dict, "derived").truthy();
-    let mut snapshot = PyDict::new();
+    let mut snapshot = PyDict::default();
     snapshot.insert("concept".into(), get(dict, "concept").clone());
     snapshot.insert("value".into(), value.clone());
     snapshot.insert("start".into(), PyValue::Str(iso(&first_truthy("start_date", "start"))));
@@ -517,7 +517,7 @@ pub fn derive_q4_with(
             Err(error) => return Err(error),
         }
     }
-    let mut result = PyDict::new();
+    let mut result = PyDict::default();
     result.insert("concept".into(), index(annual, "concept")?.clone());
     result.insert("val".into(), value);
     result.insert("start_date".into(), expected_start);
@@ -544,7 +544,7 @@ mod tests {
 
     /// tests/test_facts_logic.py::row
     fn row(end: &str, val: f64, start: Option<&str>, frame: Option<&str>, filed: Option<&str>, concept: &str) -> PyDict {
-        let mut row = PyDict::new();
+        let mut row = PyDict::default();
         row.insert("concept".into(), PyValue::str(concept));
         row.insert("val".into(), PyValue::Float(val));
         row.insert("start_date".into(), start.map_or(PyValue::None, date));
@@ -729,7 +729,7 @@ mod tests {
             .enumerate()
             .map(|(position, (end, value))| {
                 let index = position + 1;
-                let mut row = PyDict::new();
+                let mut row = PyDict::default();
                 row.insert("concept".into(), PyValue::str("Revenues"));
                 row.insert("unit".into(), PyValue::str("USD"));
                 row.insert("val".into(), decimal(value));
@@ -792,7 +792,7 @@ mod tests {
         let mut out = Vec::new();
         for (position, length) in lengths.iter().enumerate() {
             let end = cursor.add_days(length - 1).unwrap();
-            let mut cell = PyDict::new();
+            let mut cell = PyDict::default();
             cell.insert("start".into(), PyValue::Str(cursor.isoformat()));
             cell.insert("end".into(), PyValue::Str(end.isoformat()));
             cell.insert("value".into(), PyValue::Int(position as i128 + 1));

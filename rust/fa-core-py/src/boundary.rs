@@ -49,14 +49,14 @@ impl<'py> Converter<'py> {
             return Ok(PyValue::AncestorRef);
         }
         self.enter(pointer)?;
-        let mut out = CoreDict::with_capacity(dict.len());
+        let mut out = fa_core::value::dict_with_capacity(dict.len());
         for (key, value) in dict.iter() {
             let Ok(key) = key.cast_exact::<PyString>() else {
                 return Err(unsupported("dict key that is not a str"));
             };
             let key = key.to_str().map_err(|_| unsupported("string with a lone surrogate"))?;
             if let Some(converted) = child(self, key, &value)? {
-                out.insert(key.to_owned(), converted);
+                out.insert(fa_core::value::Key::new(key), converted);
             }
         }
         self.ancestors.pop();
@@ -170,7 +170,7 @@ fn result_object<'py>(conv: &Converter<'py>, value: &PyValue) -> PyResult<Bound<
 fn result_dict<'py>(conv: &Converter<'py>, dict: &CoreDict) -> PyResult<Bound<'py, PyDict>> {
     let out = PyDict::new(conv.py);
     for (key, value) in dict {
-        out.set_item(key, result_object(conv, value)?)?;
+        out.set_item(key.as_str(), result_object(conv, value)?)?;
     }
     Ok(out)
 }
@@ -514,7 +514,7 @@ pub fn ttm_facts_state<'py>(py: Python<'py>, grid: &Bound<'py, PyAny>) -> PyResu
         let Some(PyValue::Str(id)) = cell.get("evidence_id") else { return Err(unsupported("a cell without a str evidence id")) };
         cell_refs.push((key.clone(), cell, id.as_str()));
     }
-    let no_tables = CoreDict::new();
+    let no_tables = CoreDict::default();
     let rust_grid = Grid::from_parts(&no_tables, counter, cell_refs, period_refs, quarters, years);
     let mut facts: Vec<DerivedFact> = Vec::new();
     let index = core(py, ttm_facts(&rust_grid, &mut facts))?;

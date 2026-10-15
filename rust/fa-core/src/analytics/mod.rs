@@ -299,7 +299,7 @@ pub(crate) fn aliases(parts: &[&[&'static str]]) -> Vec<Cow<'static, str>> {
 
 /// `{name: value, ...}` params.
 pub(crate) fn params<const N: usize>(entries: [(&str, PyValue); N]) -> PyDict {
-    entries.into_iter().map(|(k, v)| (k.to_string(), v)).collect()
+    entries.into_iter().map(|(k, v)| (crate::value::Key::new(k), v)).collect()
 }
 
 // ------------------------------------------------------------------ grid --
@@ -645,7 +645,7 @@ impl<'t> Grid<'t> {
             line: None,
             note: None,
             aliases: Vec::new(),
-            params: PyDict::new(),
+            params: PyDict::default(),
             evidence_id: self.next_id(),
             display,
             earnings_scope: None,

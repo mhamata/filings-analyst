@@ -216,7 +216,7 @@ impl<'py> Converter<'py> {
             return Ok(PyValue::AncestorRef);
         }
         self.enter(pointer)?;
-        let mut out = CoreDict::with_capacity(keys.map_or(dict.len(), <[&str]>::len));
+        let mut out = fa_core::value::dict_with_capacity(keys.map_or(dict.len(), <[&str]>::len));
         for (key, value) in dict.iter() {
             let Ok(key) = key.cast_exact::<PyString>() else {
                 return Err(unsupported("dict key that is not a str"));
@@ -225,7 +225,7 @@ impl<'py> Converter<'py> {
             if keys.is_some_and(|wanted| !wanted.contains(&key)) {
                 continue;
             }
-            let key = key.to_owned();
+            let key = fa_core::value::Key::new(key);
             let value = self.value(&value)?;
             out.insert(key, value);
         }
@@ -335,7 +335,7 @@ fn object<'py>(conv: &Converter<'py>, value: &PyValue) -> PyResult<Bound<'py, Py
 fn dict_object<'py>(conv: &Converter<'py>, dict: &CoreDict) -> PyResult<Bound<'py, PyDict>> {
     let out = PyDict::new(conv.py);
     for (key, value) in dict {
-        out.set_item(key, object(conv, value)?)?;
+        out.set_item(key.as_str(), object(conv, value)?)?;
     }
     Ok(out)
 }
@@ -461,25 +461,25 @@ fn recompute(py: Python<'_>, fact: &Bound<'_, PyAny>, values: &Bound<'_, PyAny>)
     let Ok(values) = values.cast_exact::<PyDict>() else {
         return Err(unsupported("values is not a dict"));
     };
-    let mut reduced = CoreDict::new();
+    let mut reduced = CoreDict::default();
     for key in ["op", "inputs", "params"] {
         if let Some(value) = fact.get_item(key)? {
             let value = if key == "inputs" { conv.iterated(&value)? } else { conv.value(&value)? };
-            reduced.insert(key.to_string(), value);
+            reduced.insert((*key).into(), value);
         }
     }
-    let mut wanted = CoreDict::new();
+    let mut wanted = CoreDict::default();
     if let Some(PyValue::List(ids)) = reduced.get("inputs") {
         for id in ids {
             let PyValue::Str(id) = id else {
                 return Err(unsupported("input id that is not a str"));
             };
-            if wanted.contains_key(id) {
+            if wanted.contains_key(id.as_str()) {
                 continue;
             }
             if let Some(value) = values.get_item(id)? {
                 let value = conv.value(&value)?;
-                wanted.insert(id.clone(), value);
+                wanted.insert(id.clone().into(), value);
             }
         }
     } else if reduced.get("inputs").is_some_and(PyValue::truthy) {
@@ -489,13 +489,13 @@ fn recompute(py: Python<'_>, fact: &Bound<'_, PyAny>, values: &Bound<'_, PyAny>)
         }
         let ids: Vec<String> = match reduced.get("inputs") {
             Some(PyValue::Str(text)) => text.chars().map(|c| c.to_string()).collect(),
-            Some(PyValue::Dict(dict)) => dict.keys().cloned().collect(),
+            Some(PyValue::Dict(dict)) => dict.keys().map(|key| key.as_str().to_owned()).collect(),
             _ => Vec::new(),
         };
         for id in ids {
             if let Some(value) = values.get_item(&id)? {
                 let value = conv.value(&value)?;
-                wanted.insert(id, value);
+                wanted.insert(id.into(), value);
             }
         }
     }
@@ -555,10 +555,10 @@ fn pick_canonical<'py>(
         let Ok(row) = row.cast_exact::<PyDict>() else {
             return Err(unsupported("row is not a dict"));
         };
-        let mut fields = CoreDict::with_capacity(CANONICAL_KEYS.len());
+        let mut fields = fa_core::value::dict_with_capacity(CANONICAL_KEYS.len());
         for (key, name) in CANONICAL_KEYS.iter().zip(&names) {
             if let Some(value) = row.get_item(name)? {
-                fields.insert((*key).to_string(), conv.value(&value)?);
+                fields.insert((*key).into(), conv.value(&value)?);
             }
         }
         converted.push(fields);

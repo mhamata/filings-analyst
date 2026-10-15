@@ -44,7 +44,7 @@ fn identities(case: &Case) -> IndexMap<String, FiscalIdentity> {
                 accessions: accessions.iter().map(|a| a.as_str().expect("accession").to_string()).collect(),
                 basis: BASIS,
             };
-            (end, identity)
+            (String::from(end), identity)
         })
         .collect()
 }

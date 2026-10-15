@@ -124,7 +124,7 @@ fn combined_ttm_amounts_keep_the_same_full_window_as_both_operands() {
 
 /// Every evidence id's value: cells and derived facts.
 fn values(tables: &PyDict, analysis: &Analysis) -> PyDict {
-    let mut out = PyDict::new();
+    let mut out = PyDict::default();
     for table in tables.values() {
         let PyValue::Dict(table) = table else { continue };
         let PyValue::List(lines) = &table["lines"] else { continue };
@@ -133,14 +133,14 @@ fn values(tables: &PyDict, analysis: &Analysis) -> PyDict {
             for cell in cells.values() {
                 if let PyValue::Dict(cell) = cell {
                     if let Some(PyValue::Str(id)) = cell.get("evidence_id") {
-                        out.insert(id.clone(), cell["value"].clone());
+                        out.insert(id.clone().into(), cell["value"].clone());
                     }
                 }
             }
         }
     }
     for fact in &analysis.derived {
-        out.insert(fact.evidence_id.clone(), PyValue::Float(fact.value));
+        out.insert(fact.evidence_id.clone().into(), PyValue::Float(fact.value));
     }
     out
 }
@@ -157,7 +157,7 @@ fn every_derived_fact_recomputes_from_its_inputs() {
     let mut bit_exact = 0;
     for fact in &analysis.derived {
         for input in &fact.inputs {
-            assert!(values.contains_key(input), "{} input {input}", fact.key);
+            assert!(values.contains_key(input.as_str()), "{} input {input}", fact.key);
             if let Some(number) = input.strip_prefix('D') {
                 assert!(number.parse::<i64>().unwrap() < fact.evidence_id[1..].parse::<i64>().unwrap(), "{}", fact.key);
             }

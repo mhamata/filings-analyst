@@ -178,7 +178,7 @@ pub(crate) fn py_iter(value: &PyValue) -> PyResult<Vec<PyValue>> {
     match value {
         PyValue::List(items) => Ok(items.clone()),
         PyValue::Str(text) => Ok(text.chars().map(|c| PyValue::Str(c.to_string())).collect()),
-        PyValue::Dict(dict) => Ok(dict.keys().map(|k| PyValue::Str(k.clone())).collect()),
+        PyValue::Dict(dict) => Ok(dict.keys().map(|k| PyValue::Str(k.as_str().to_owned())).collect()),
         other => Err(PyError::type_error(format!("'{}' object is not iterable", other.type_name()))),
     }
 }
@@ -308,7 +308,7 @@ pub fn apply(op: Op, v: &[f64], params: &PyValue) -> PyResult<f64> {
 
 /// Params for operations that read none (`{}`).
 pub fn no_params() -> PyValue {
-    PyValue::Dict(PyDict::new())
+    PyValue::Dict(PyDict::default())
 }
 
 fn caught_by_recompute(kind: PyErrorKind) -> bool {
@@ -365,7 +365,7 @@ mod tests {
     use super::*;
 
     fn fact(op: &str, inputs: &[&str]) -> PyDict {
-        let mut fact = PyDict::new();
+        let mut fact = PyDict::default();
         fact.insert("op".into(), PyValue::str(op));
         fact.insert("inputs".into(), PyValue::List(inputs.iter().map(|s| PyValue::str(*s)).collect()));
         fact.insert("params".into(), no_params());
@@ -373,7 +373,7 @@ mod tests {
     }
 
     fn values(pairs: &[(&str, f64)]) -> PyDict {
-        pairs.iter().map(|(k, v)| (k.to_string(), PyValue::Float(*v))).collect()
+        pairs.iter().map(|(k, v)| ((*k).into(), PyValue::Float(*v))).collect()
     }
 
     // tests/test_analytics.py::test_recompute_returns_none_for_a_missing_input_or_unknown_op

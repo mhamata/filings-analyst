@@ -249,7 +249,7 @@ mod tests {
 
     /// tests/test_fiscal_identity.py::anchor
     fn anchor(end: &str, year: i64, focus: &str, form: &str, accession: &str, cik: i64) -> PyDict {
-        let mut row = PyDict::new();
+        let mut row = PyDict::default();
         for (key, value) in [
             ("cik", PyValue::from(cik)),
             ("filing_cik", PyValue::from(cik)),
@@ -273,7 +273,7 @@ mod tests {
 
     fn with(mut row: PyDict, changes: &[(&str, PyValue)]) -> PyDict {
         for (key, value) in changes {
-            row.insert(key.to_string(), value.clone());
+            row.insert((*key).into(), value.clone());
         }
         row
     }

@@ -137,7 +137,7 @@ mod tests {
     use super::*;
 
     fn dict(entries: Vec<(&str, PyValue)>) -> PyValue {
-        PyValue::Dict(entries.into_iter().map(|(key, value)| (key.to_string(), value)).collect())
+        PyValue::Dict(entries.into_iter().map(|(key, value)| (key.into(), value)).collect())
     }
 
     #[test]

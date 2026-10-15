@@ -93,7 +93,7 @@ pub fn decode(value: &Value) -> PyValue {
                 }
                 assert!(!map.contains_key("$ref"), "$ref arguments are not used by these groups");
             }
-            PyValue::Dict(map.iter().map(|(k, v)| (k.clone(), decode(v))).collect())
+            PyValue::Dict(map.iter().map(|(k, v)| (k.as_str().into(), decode(v))).collect())
         }
     }
 }
@@ -119,7 +119,7 @@ pub fn encode(value: &PyValue) -> Value {
 }
 
 pub fn dict_value(dict: &PyDict) -> Value {
-    Value::Object(dict.iter().map(|(k, v)| (k.clone(), encode(v))).collect())
+    Value::Object(dict.iter().map(|(k, v)| (k.as_str().to_owned(), encode(v))).collect())
 }
 
 pub fn int(value: i128) -> Value {
@@ -178,7 +178,7 @@ pub fn date_or_value(value: PyValue) -> PyResult<PyValue> {
 /// `_row_dates`: top-level `start_date` / `end_date` / `filed` become dates.
 pub fn row_dates(row: PyValue) -> PyResult<PyValue> {
     let PyValue::Dict(dict) = row else { return Ok(row) };
-    let mut out = PyDict::new();
+    let mut out = PyDict::default();
     for (key, value) in dict {
         let value = if matches!(key.as_str(), "start_date" | "end_date" | "filed") { date_or_value(value)? } else { value };
         out.insert(key, value);

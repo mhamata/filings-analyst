@@ -15,7 +15,7 @@ use serde_json::{Map, Number, Value};
 
 use crate::error::{PyError, PyErrorKind, PyResult};
 use crate::pydecimal::PyDecimal;
-use crate::value::{PyDict, PyValue};
+use crate::value::{Key, PyDict, PyValue};
 
 fn unsupported(message: impl Into<String>) -> PyError {
     PyError::new(PyErrorKind::Unsupported, message)
@@ -65,7 +65,7 @@ pub fn decode(value: &Value) -> PyResult<PyValue> {
 
 /// A JSON object -> Python dict.
 pub fn decode_map(map: &Map<String, Value>) -> PyResult<PyDict> {
-    map.iter().map(|(k, v)| Ok((k.clone(), decode(v)?))).collect()
+    map.iter().map(|(k, v)| Ok((Key::new(k), decode(v)?))).collect()
 }
 
 /// A float in golden form (non-finite values as `{"$float": ...}`).
@@ -111,7 +111,7 @@ pub fn encode(value: &PyValue) -> PyResult<Value> {
 
 /// Python dict -> JSON object, in insertion order.
 pub fn encode_dict(dict: &PyDict) -> PyResult<Value> {
-    Ok(Value::Object(dict.iter().map(|(k, v)| Ok((k.clone(), encode(v)?))).collect::<PyResult<_>>()?))
+    Ok(Value::Object(dict.iter().map(|(k, v)| Ok((k.as_str().to_owned(), encode(v)?))).collect::<PyResult<_>>()?))
 }
 
 #[cfg(test)]

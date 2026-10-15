@@ -18,11 +18,228 @@ use rust_decimal::Decimal;
 
 use crate::date::Date;
 use crate::error::{PyError, PyErrorKind, PyResult};
+use crate::fasthash::FastHash;
 use crate::pydecimal::PyDecimal;
 use crate::pyfloat;
 
 /// A Python dict with string keys, in insertion order.
-pub type PyDict = IndexMap<String, PyValue>;
+///
+/// Keys are [`Key`]s and lookups use the in-crate Fx hasher: a dict key
+/// from the statement tables' fixed vocabulary costs no allocation, and
+/// iteration is insertion order whatever the hasher (S5.P2).
+pub type PyDict = IndexMap<Key, PyValue, FastHash>;
+
+/// An empty [`PyDict`] with room for `capacity` keys.
+pub fn dict_with_capacity(capacity: usize) -> PyDict {
+    PyDict::with_capacity_and_hasher(capacity, FastHash::default())
+}
+
+/// A dict key: a Python `str`. A key from the statement tables' fixed
+/// vocabulary ([`Key::new`]) points at a static string, so converting a
+/// table allocates nothing for it; any other key owns its text. Equality,
+/// ordering and hashing are those of the text, so lookups by `&str` work
+/// and the representation never shows in a result.
+#[derive(Clone)]
+pub enum Key {
+    Static(&'static str),
+    Owned(Box<str>),
+}
+
+impl Key {
+    /// The key for `text`, static when `text` is in the fixed vocabulary.
+    #[inline]
+    pub fn new(text: &str) -> Key {
+        match Key::known(text) {
+            Some(known) => Key::Static(known),
+            None => Key::Owned(text.into()),
+        }
+    }
+
+    #[inline]
+    pub fn as_str(&self) -> &str {
+        match self {
+            Key::Static(text) => text,
+            Key::Owned(text) => text,
+        }
+    }
+
+    /// The static copy of a statement-table key, if `text` is one.
+    fn known(text: &str) -> Option<&'static str> {
+        Some(match text {
+            "accession" => "accession",
+            "accessions" => "accessions",
+            "aliases" => "aliases",
+            "annual" => "annual",
+            "balance" => "balance",
+            "basis" => "basis",
+            "cash_flow" => "cash_flow",
+            "cells" => "cells",
+            "cik" => "cik",
+            "company" => "company",
+            "concept" => "concept",
+            "derivation_sources" => "derivation_sources",
+            "derived" => "derived",
+            "derived_from" => "derived_from",
+            "derived_quarters" => "derived_quarters",
+            "display" => "display",
+            "earnings_context" => "earnings_context",
+            "earnings_scope" => "earnings_scope",
+            "earnings_scope_basis" => "earnings_scope_basis",
+            "end" => "end",
+            "evidence_id" => "evidence_id",
+            "filed" => "filed",
+            "fiscal_identities" => "fiscal_identities",
+            "fiscal_identity" => "fiscal_identity",
+            "fiscal_quarter" => "fiscal_quarter",
+            "fiscal_year" => "fiscal_year",
+            "fiscal_year_end_month" => "fiscal_year_end_month",
+            "flags" => "flags",
+            "flow" => "flow",
+            "form" => "form",
+            "frame" => "frame",
+            "from" => "from",
+            "income" => "income",
+            "inputs" => "inputs",
+            "key" => "key",
+            "kind" => "kind",
+            "label" => "label",
+            "line" => "line",
+            "lines" => "lines",
+            "metric" => "metric",
+            "missing_quarters" => "missing_quarters",
+            "missing_reasons" => "missing_reasons",
+            "not_tagged" => "not_tagged",
+            "note" => "note",
+            "op" => "op",
+            "original" => "original",
+            "params" => "params",
+            "period" => "period",
+            "period_kind" => "period_kind",
+            "periods" => "periods",
+            "primary_doc" => "primary_doc",
+            "quarters" => "quarters",
+            "restatements" => "restatements",
+            "role" => "role",
+            "scope" => "scope",
+            "start" => "start",
+            "statement" => "statement",
+            "tagged" => "tagged",
+            "ticker" => "ticker",
+            "unit" => "unit",
+            "unit_changes" => "unit_changes",
+            "value" => "value",
+            "values" => "values",
+            "year_end_month" => "year_end_month",
+            _ => return None,
+        })
+    }
+}
+
+impl std::ops::Deref for Key {
+    type Target = str;
+    #[inline]
+    fn deref(&self) -> &str {
+        self.as_str()
+    }
+}
+
+impl AsRef<str> for Key {
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+
+impl std::borrow::Borrow<str> for Key {
+    #[inline]
+    fn borrow(&self) -> &str {
+        self.as_str()
+    }
+}
+
+impl std::hash::Hash for Key {
+    #[inline]
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.as_str().hash(state)
+    }
+}
+
+impl PartialEq for Key {
+    #[inline]
+    fn eq(&self, other: &Key) -> bool {
+        self.as_str() == other.as_str()
+    }
+}
+
+impl Eq for Key {}
+
+impl PartialEq<str> for Key {
+    fn eq(&self, other: &str) -> bool {
+        self.as_str() == other
+    }
+}
+
+impl PartialEq<&str> for Key {
+    fn eq(&self, other: &&str) -> bool {
+        self.as_str() == *other
+    }
+}
+
+impl PartialEq<String> for Key {
+    fn eq(&self, other: &String) -> bool {
+        self.as_str() == other.as_str()
+    }
+}
+
+impl PartialOrd for Key {
+    fn partial_cmp(&self, other: &Key) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl Ord for Key {
+    fn cmp(&self, other: &Key) -> Ordering {
+        self.as_str().cmp(other.as_str())
+    }
+}
+
+impl std::fmt::Debug for Key {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Debug::fmt(self.as_str(), f)
+    }
+}
+
+impl std::fmt::Display for Key {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        std::fmt::Display::fmt(self.as_str(), f)
+    }
+}
+
+impl From<&str> for Key {
+    fn from(text: &str) -> Key {
+        Key::new(text)
+    }
+}
+
+impl From<String> for Key {
+    fn from(text: String) -> Key {
+        match Key::known(&text) {
+            Some(known) => Key::Static(known),
+            None => Key::Owned(text.into_boxed_str()),
+        }
+    }
+}
+
+impl From<&String> for Key {
+    fn from(text: &String) -> Key {
+        Key::new(text)
+    }
+}
+
+impl From<Key> for String {
+    fn from(key: Key) -> String {
+        key.as_str().to_owned()
+    }
+}
 
 /// A Python value as the calculation code sees it.
 #[derive(Clone, Debug, PartialEq)]
@@ -574,5 +791,24 @@ mod tests {
         let date = PyValue::Date(Date::new(2025, 1, 1).unwrap());
         assert_eq!(py_compare(&date, &PyValue::str("x"), CompareOp::Lt).unwrap_err().class_name(), "TypeError");
         assert!(!py_eq(&date, &PyValue::str("2025-01-01")));
+    }
+}
+
+#[cfg(test)]
+mod key_tests {
+    use super::*;
+
+    #[test]
+    fn a_vocabulary_key_and_an_owned_key_with_the_same_text_are_the_same_key() {
+        assert!(matches!(Key::new("value"), Key::Static("value")));
+        assert!(matches!(Key::new("Q3 2026"), Key::Owned(_)));
+        let owned = Key::Owned("value".into());
+        assert_eq!(Key::new("value"), owned);
+        let mut dict = PyDict::default();
+        dict.insert(owned, PyValue::Int(1));
+        dict.insert(Key::new("Q3 2026"), PyValue::Int(2));
+        assert_eq!(dict.get("value"), Some(&PyValue::Int(1)));
+        assert_eq!(dict.insert(Key::new("value"), PyValue::Int(3)), Some(PyValue::Int(1)));
+        assert_eq!(dict.keys().map(Key::as_str).collect::<Vec<_>>(), ["value", "Q3 2026"]);
     }
 }

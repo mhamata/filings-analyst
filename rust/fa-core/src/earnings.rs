@@ -226,7 +226,7 @@ pub fn earnings_metadata(row: &PyValue) -> Option<(Scope, ScopeBasis)> {
 
 /// `earnings_metadata(row)` as Python's dict (`{}` when not earnings).
 pub fn earnings_metadata_dict(row: &PyValue) -> PyDict {
-    let mut out = PyDict::new();
+    let mut out = PyDict::default();
     if let Some((scope, basis)) = earnings_metadata(row) {
         out.insert("earnings_scope".into(), PyValue::str(scope.as_str()));
         out.insert("earnings_scope_basis".into(), PyValue::str(basis.as_str()));
@@ -323,7 +323,7 @@ mod tests {
     use super::*;
 
     fn row(concept: &str, derived: bool, children: Option<Vec<PyValue>>) -> PyValue {
-        let mut dict = PyDict::new();
+        let mut dict = PyDict::default();
         dict.insert("concept".into(), PyValue::str(concept));
         dict.insert("value".into(), PyValue::Int(10));
         dict.insert("derived".into(), PyValue::Bool(derived));
@@ -359,7 +359,7 @@ mod tests {
             }
             r
         };
-        let mut forged = PyDict::new();
+        let mut forged = PyDict::default();
         forged.insert("concept".into(), PyValue::str("custom:NetIncomeLoss"));
         forged.insert("earnings_scope".into(), PyValue::str("parent"));
         assert_eq!(source_earnings_scope(&PyValue::Dict(forged)), Scope::Unknown);
@@ -398,7 +398,7 @@ mod tests {
         for (days, allowed) in [(79, false), (80, true), (100, true), (101, false)] {
             let source = |year: i64| {
                 let end = Date::new(year, 6, 30).unwrap();
-                let mut d = PyDict::new();
+                let mut d = PyDict::default();
                 d.insert("period".into(), PyValue::str(format!("Q2 {year}")));
                 d.insert("period_start".into(), PyValue::str(end.add_days(-(days - 1)).unwrap().isoformat()));
                 d.insert("period_end".into(), PyValue::str(format!("{year}-06-30")));
