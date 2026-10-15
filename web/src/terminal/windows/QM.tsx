@@ -6,6 +6,7 @@
 // existing browser-local rules. Clicking a row loads that issuer into this
 // window's link group.
 import { useRuntime } from "../../api/queries";
+import { useServerUnread } from "../../features/alerts/server";
 import { useAlertStore } from "../../features/alerts/store";
 import type { EarningsEvent } from "../../features/calendar/models";
 import type { ReportedEarningsEvent } from "../../features/reported-earnings/models";
@@ -62,13 +63,17 @@ function Status({ line, today }: { line: Line; today: string }) {
   return <span className="wb-note">no date in sources</span>;
 }
 
-function Alerts({ ticker, synthetic }: { ticker: string; synthetic: boolean | undefined }) {
+/** Browser-local rules ("N on · M unread") and, when an owner is linked, the
+ *  research account inbox's unread events ("Account: K unread"). */
+function Alerts({ ticker, synthetic, serverUnread }: { ticker: string; synthetic: boolean | undefined; serverUnread: number }) {
   const rules = useAlertStore((state) => state.rules);
   const mine = rules.filter((rule) => rule.ticker === ticker && rule.synthetic === synthetic);
-  if (!mine.length) return <span className="wb-note">—</span>;
+  const account = serverUnread ? <span title="Unread events in your research account's server inbox">Account: <b className="wb-up">{serverUnread} unread</b></span> : null;
+  if (!mine.length) return account ?? <span className="wb-note">—</span>;
   const on = mine.filter((rule) => rule.enabled).length;
   const unread = mine.reduce((total, rule) => total + rule.notices.filter((notice) => !notice.read).length, 0);
-  return <span title={mine.map((rule) => rule.kind).join(", ")}>{on} on{unread ? <> · <b className="wb-up">{unread} unread</b></> : ""}</span>;
+  const browser = <span title={`Browser rules: ${mine.map((rule) => rule.kind).join(", ")}`}>{on} on{unread ? <> · <b className="wb-up">{unread} unread</b></> : ""}</span>;
+  return account ? <>{browser} · {account}</> : browser;
 }
 
 function sortValue(line: Line, key: SortKey): string | number {
@@ -83,6 +88,7 @@ export function QMWindow() {
   const groups = useTerminalStore((state) => state.groups);
   const watchlist = useAppStore((state) => state.watchlist);
   const runtime = useRuntime();
+  const server = useServerUnread();
   const fromWatchlist = watchlist.length > 0;
   const tickers = selectedWatchlistSymbols(fromWatchlist ? watchlist : Object.values(groups));
   const quotes = useWatchlistQuotes(tickers);
@@ -151,7 +157,7 @@ export function QMWindow() {
                       <td className="l"><Status line={line} today={today} /></td>
                       <td><RevenueYoy ticker={line.ticker} /></td>
                       <td><PriceEarnings ticker={line.ticker} /></td>
-                      <td><Alerts ticker={line.ticker} synthetic={runtime.data?.is_synthetic} /></td>
+                      <td><Alerts ticker={line.ticker} synthetic={runtime.data?.is_synthetic} serverUnread={server.byTicker.get(line.ticker) ?? 0} /></td>
                     </tr>
                   );
                 })}
@@ -167,7 +173,8 @@ export function QMWindow() {
         price ÷ filed annual diluted EPS. EPS surprise is not available (no estimates source; rule pending). Watched issuers are interests, not holdings.
       </p>
       <p className="wb-note">
-        Alerts are the browser-local rules from the classic workspace; checks run only while the classic workspace is open (no server push).{" "}
+        Alerts: &quot;N on&quot; counts the browser-local rules from the classic workspace; their checks run only while the classic workspace is open (no server push).{" "}
+        {server.ready && <>&quot;Account: N unread&quot; counts unread events in your research account&apos;s server inbox (every unseen event plus the newest 50), refreshed with the inbox every 60 s; open ALRT to read them.{" "}</>}
         <a href="/">Manage alerts in the classic workspace</a>
       </p>
     </div>

@@ -10,7 +10,7 @@
 // shared by every inbox on the page, so the classic pane and ALRT never post
 // twice for the same event.
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 
 import {
   fetchInbox, fetchOwnerStatus, fetchRuleChanges, fetchRules, fetchWatchlists, recordShown,
@@ -97,6 +97,35 @@ export function useServerInbox(enabled: boolean, cap = UNSEEN_CAP) {
     refetchIntervalInBackground: false,
     retry: false,
   });
+}
+
+export interface ServerUnread {
+  /** True once the owner is linked and the store is enabled. */
+  ready: boolean;
+  /** Unread events per ticker among the inbox's loaded events. */
+  byTicker: ReadonlyMap<string, number>;
+}
+
+/**
+ * Unread server-inbox events per ticker, read from the same inbox query (and
+ * key) as the inbox views, so a mounted inbox and this count share one poll.
+ * It never records "shown": only rendered inbox rows do that.
+ */
+export function useServerUnread(): ServerUnread {
+  const owner = useOwnerStatus();
+  const ready = serverAlertsReady(owner.data);
+  const inbox = useServerInbox(ready);
+  const byTicker = useMemo(() => {
+    const counts = new Map<string, number>();
+    if (!ready) return counts;
+    for (const event of inbox.data?.events ?? []) {
+      if (event.read_at) continue;
+      const ticker = event.ticker.toUpperCase();
+      counts.set(ticker, (counts.get(ticker) ?? 0) + 1);
+    }
+    return counts;
+  }, [ready, inbox.data]);
+  return { ready, byTicker };
 }
 
 /** Replace one event in every cached inbox with the server's copy. */

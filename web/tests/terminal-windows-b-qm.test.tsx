@@ -8,6 +8,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../src/features/documents/queries", async () => ({ useWorkspaceQuery: (await import("./terminal-windows-b.harness")).resolve }));
 vi.mock("../src/api/queries", () => ({ useRuntime: () => ({ data: { mode: "live", is_synthetic: false }, isError: false, isLoading: false }) }));
+// No research account here; tests/qm-server-unread.test.tsx covers the account inbox count.
+vi.mock("../src/features/alerts/server", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../src/features/alerts/server")>(), useServerUnread: () => ({ ready: false, byTicker: new Map() }),
+}));
 
 import { useAlertStore } from "../src/features/alerts/store";
 import { useAppStore } from "../src/state/store";
