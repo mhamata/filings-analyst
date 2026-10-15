@@ -4,7 +4,7 @@
 
 export const FUNCTION_CODES = [
   "DES", "PROF", "VAL", "KPI", "OWN", "G", "FA", "ERN", "EE",
-  "GUID", "EVT", "TR", "CF", "N", "QM", "CAL", "ECO", "NOTE",
+  "GUID", "EVT", "TR", "CF", "N", "QM", "CAL", "ECO", "NOTE", "ALRT",
 ] as const;
 export type FnCode = (typeof FUNCTION_CODES)[number];
 
@@ -21,11 +21,11 @@ export interface FunctionDef {
   /** One window of this function per page, whatever its link (D8). */
   single: boolean;
   /** The build slice that replaces the placeholder with real content. */
-  slice: "S3.2" | "S3.3";
+  slice: "S3.2" | "S3.3" | "S8.5";
 }
 
 const fn = (code: FnCode, title: string, description: string, w: number, h: number,
-  extra: { aliases?: readonly string[]; global?: boolean; single?: boolean; slice: "S3.2" | "S3.3" }): FunctionDef =>
+  extra: { aliases?: readonly string[]; global?: boolean; single?: boolean; slice: FunctionDef["slice"] }): FunctionDef =>
   ({ code, title, description, w, h, aliases: extra.aliases ?? [], global: extra.global ?? false, single: extra.single ?? false, slice: extra.slice });
 
 export const FUNCTIONS: Readonly<Record<FnCode, FunctionDef>> = {
@@ -47,6 +47,7 @@ export const FUNCTIONS: Readonly<Record<FnCode, FunctionDef>> = {
   CAL: fn("CAL", "Earnings calendar", "Week view of company prints", 14, 6, { global: true, slice: "S3.2" }),
   ECO: fn("ECO", "Economic calendar", "Macro releases: prior, consensus, actual", 7, 6, { global: true, slice: "S3.2" }),
   NOTE: fn("NOTE", "Thesis checklist", "Pre-committed checks for the print", 8, 6, { aliases: ["NOTES", "THESIS"], slice: "S3.3" }),
+  ALRT: fn("ALRT", "Alerts", "Server inbox, rules and watchlists", 8, 8, { aliases: ["ALERT", "ALERTS"], global: true, single: true, slice: "S8.5" }),
 };
 
 const ALIASES: ReadonlyMap<string, FnCode> = new Map(

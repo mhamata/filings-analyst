@@ -3,6 +3,7 @@
 import type { ComponentType } from "react";
 
 import type { FnCode } from "./catalog";
+import { ALRTWindow } from "./windows/ALRT";
 import { CALWindow } from "./windows/CAL";
 import { CFWindow } from "./windows/CF";
 import { DESWindow } from "./windows/DES";
@@ -25,5 +26,5 @@ import { VALWindow } from "./windows/VAL";
 export const WINDOW_COMPONENTS: Readonly<Record<FnCode, ComponentType>> = {
   DES: DESWindow, PROF: PROFWindow, VAL: VALWindow, KPI: KPIWindow, OWN: OWNWindow, G: GWindow,
   FA: FAWindow, ERN: ERNWindow, EE: EEWindow, GUID: GUIDWindow, EVT: EVTWindow, TR: TRWindow,
-  CF: CFWindow, N: NWindow, QM: QMWindow, CAL: CALWindow, ECO: ECOWindow, NOTE: NOTEWindow,
+  CF: CFWindow, N: NWindow, QM: QMWindow, CAL: CALWindow, ECO: ECOWindow, NOTE: NOTEWindow, ALRT: ALRTWindow,
 };
