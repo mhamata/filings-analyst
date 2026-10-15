@@ -10,6 +10,7 @@ import {
   type DragMode, type PixelRect, type Rect, type TermWindow, type WindowState,
 } from "./layout";
 import { WINDOW_COMPONENTS } from "./registry";
+import { useScrollFocus } from "./scrollFocus";
 import { useDockStore } from "./dock/dockStore";
 import { useTerminalStore } from "./store";
 import { WindowScope, type WindowScopeValue } from "./WindowScope";
@@ -64,6 +65,7 @@ class WindowBoundary extends Component<{ fn: string; children: ReactNode }, { er
 export function WindowFrame({ win, issuer, focused, narrow, menuOpen, workspace, ghost, onDragging, onLinkMenu }: WindowFrameProps) {
   const def = FUNCTIONS[win.fn];
   const frame = useRef<HTMLElement>(null);
+  const body = useRef<HTMLDivElement>(null);
   const drag = useRef<DragState | null>(null);
   const flash = useTerminalStore((state) => (state.flash?.uid === win.uid ? state.flash.n : 0));
   const target = def.global ? "ALL" : issuer;
@@ -144,6 +146,7 @@ export function WindowFrame({ win, issuer, focused, narrow, menuOpen, workspace,
   };
 
   const label = `${win.fn} ${def.title}${def.global ? "" : ` · ${issuer}`}`;
+  useScrollFocus(body, label);
   const linkTitle = win.pin
     ? `Pinned to ${issuer}. Change link group or unpin`
     : def.global ? `Global list; rows load into the ${GROUP_NAME[win.link]} group. Change link group`
@@ -189,7 +192,7 @@ export function WindowFrame({ win, issuer, focused, narrow, menuOpen, workspace,
           <button type="button" data-close aria-label={`Close ${win.fn}`} title="Close (Esc Esc)" onClick={() => store().closeWindow(win.uid)}><CloseIcon /></button>
         </span>
       </header>
-      <div className="tm-win-b">
+      <div ref={body} className="tm-win-b">
         <WindowScope value={scope}>
           <WindowBoundary fn={win.fn}><Body /></WindowBoundary>
         </WindowScope>

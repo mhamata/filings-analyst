@@ -63,10 +63,10 @@ export default function Terminal() {
       </header>
       <PagesBar narrow={narrow} />
       {narrow && <WindowList label="Windows on this page" className="tm-mswitch" />}
-      <div className={`tm-main${dockVisible || narrow ? "" : " ai-off"}`}>
+      <main className={`tm-main${dockVisible || narrow ? "" : " ai-off"}`}>
         <Workspace narrow={narrow} tabId={tabId(page)} />
         <AiDock narrow={narrow} />
-      </div>
+      </main>
       <StatusLine />
       <Toasts />
       <HelpSheet />
