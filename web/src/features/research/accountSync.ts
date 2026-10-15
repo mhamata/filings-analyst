@@ -10,7 +10,7 @@ import { create } from "zustand";
 import { ApiError } from "../../api/client";
 import { getRecord, saveRecord, sha256Hex, type RecordInput } from "../../api/work";
 import { accountReady, ensureOwner } from "../account/ownerStore";
-import { INVESTIGATION_VERSION_PREFIX } from "./investigationStore";
+import { INVESTIGATION_VERSION_PREFIX, useInvestigationStore } from "./investigationStore";
 import { ANSWER_PREFIX } from "./store";
 
 /** verified: the account holds these exact bytes. unconfirmed: a save was
@@ -80,7 +80,12 @@ export async function checkExact(recordId: string, body: string): Promise<Accoun
 /** The account record for one locally saved investigation update, built from
  * the exact stored string. Null when the local record is missing or unreadable. */
 export function investigationRecordInput(versionId: string, storage: () => Storage = () => localStorage): RecordInput | null {
-  const raw = readStored(INVESTIGATION_VERSION_PREFIX + versionId, storage);
+  // A restored update is held in its restore journal rather than under its
+  // own key; the store serialises it exactly as a native save would. The
+  // account check compares SHA-256, so any difference shows as unconfirmed.
+  const restored = useInvestigationStore.getState().versions[versionId];
+  const raw = readStored(INVESTIGATION_VERSION_PREFIX + versionId, storage)
+    ?? (restored && useInvestigationStore.getState().persistence[versionId] === "saved" ? JSON.stringify(restored) : null);
   if (raw === null) return null;
   try {
     const version = JSON.parse(raw) as { id: string; investigationId: string; ticker: string; parentVersionIds: string[]; schemaVersion: number; createdAt: string };
@@ -90,15 +95,18 @@ export function investigationRecordInput(versionId: string, storage: () => Stora
   } catch { return null; }
 }
 
-/** The account record for one locally saved answer snapshot. */
+/** The account record for one locally saved answer snapshot. The browser
+ * stores `{version: 1, id, answer}`; the account record is the answer
+ * snapshot itself, serialised exactly as the store serialised it. */
 export function answerRecordInput(answerId: string, storage: () => Storage = () => localStorage): RecordInput | null {
   const raw = readStored(ANSWER_PREFIX + answerId, storage);
   if (raw === null) return null;
   try {
-    const answer = JSON.parse(raw) as { id: string; ticker: string; savedAt: string };
-    if (answer.id !== answerId) return null;
+    const record = JSON.parse(raw) as { version: number; id: string; answer?: { id: string; ticker: string; savedAt: string } };
+    const answer = record.answer;
+    if (record.version !== 1 || record.id !== answerId || !answer || answer.id !== answerId) return null;
     return { record_id: answer.id, kind: "answer_snapshot", subject: answer.ticker, lineage_id: answer.id, parent_ids: [], schema_version: 1,
-      client_created_at: answer.savedAt, body: raw };
+      client_created_at: answer.savedAt, body: JSON.stringify(answer) };
   } catch { return null; }
 }
 

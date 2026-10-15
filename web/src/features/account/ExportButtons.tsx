@@ -19,8 +19,8 @@ export const ANSWER_EXPORTS: ExportChoice[] = [
   { label: "Export answer table (CSV)", options: { format: "csv" } },
 ];
 
-function download(text: string, filename: string, contentType: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: contentType }));
+function download(bytes: ArrayBuffer, filename: string, contentType: string) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: contentType }));
   const link = document.createElement("a");
   try {
     link.href = url; link.download = filename;
@@ -35,7 +35,7 @@ export function ExportButtons({ recordId, choices, label }: { recordId: string; 
     setBusy(true); setNotice(null);
     try {
       const file = await fetchExport(recordId, choice.options);
-      download(file.text, file.filename, file.contentType);
+      download(file.bytes, file.filename, file.contentType);
       setNotice(`${file.filename} downloaded.${file.lint ? ` Citation check: ${file.lint}.` : ""}`);
     } catch (error) {
       setNotice(`The export could not be prepared. ${workErrorText(error, "Retry the export.")}`);

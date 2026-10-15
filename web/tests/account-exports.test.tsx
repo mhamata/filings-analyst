@@ -44,6 +44,18 @@ describe("export buttons", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Citation check: pass; claims=4; sources=3; errors=0.");
   });
 
+  it("downloads the server's exact bytes, keeping a CSV byte-order mark", async () => {
+    const blobs: Blob[] = [];
+    URL.createObjectURL = vi.fn((blob: Blob) => { blobs.push(blob); return "blob:csv"; });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(new Uint8Array([0xef, 0xbb, 0xbf, 0x61, 0x0d, 0x0a]), { status: 200,
+      headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": 'attachment; filename="table.csv"' } })));
+    render(<ExportButtons recordId="update-1" choices={MEMO_EXPORTS} label="Exports" />);
+    fireEvent.click(screen.getByRole("button", { name: "Export table (CSV)" }));
+    await screen.findByText(/table\.csv downloaded/);
+    const bytes = await new Promise<ArrayBuffer>((done) => { const reader = new FileReader(); reader.onload = () => done(reader.result as ArrayBuffer); reader.readAsArrayBuffer(blobs[0]); });
+    expect([...new Uint8Array(bytes)]).toStrictEqual([0xef, 0xbb, 0xbf, 0x61, 0x0d, 0x0a]);
+  });
+
   it("explains a refused export without downloading", async () => {
     failNext = true;
     render(<ExportButtons recordId="answer-1" choices={MEMO_EXPORTS} label="Exports" />);

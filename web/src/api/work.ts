@@ -117,7 +117,9 @@ export const gradeThesis = (request: ThesisGradeRequest) => postJson<ThesisGrade
 export type ExportFormat = "md" | "html" | "csv";
 export type ExportAudience = "private" | "client";
 export interface ExportOptions { format: ExportFormat; audience?: ExportAudience; include?: string[] }
-export interface ExportFile { text: string; filename: string; contentType: string; lint: string | null }
+/** `bytes` are the server's exact bytes (a CSV keeps its UTF-8 BOM, which
+ * `Response.text()` would strip). */
+export interface ExportFile { bytes: ArrayBuffer; filename: string; contentType: string; lint: string | null }
 
 function filenameFrom(disposition: string | null, fallback: string): string {
   const match = disposition?.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
@@ -131,7 +133,7 @@ export async function fetchExport(recordId: string, options: ExportOptions): Pro
   const response = await fetch(`${workPaths.exportRecord(recordId)}?${params}`, { credentials: "same-origin" });
   if (!response.ok) throw await failure(response);
   return {
-    text: await response.text(),
+    bytes: await response.arrayBuffer(),
     filename: filenameFrom(response.headers.get("Content-Disposition"), `${recordId}.${options.format}`),
     contentType: response.headers.get("Content-Type") ?? "application/octet-stream",
     lint: response.headers.get("X-Export-Lint"),

@@ -113,3 +113,14 @@ describe("mirroring a saved investigation update", () => {
     expect(copy.message).toContain("Neither copy was overwritten");
   });
 });
+
+describe("mirroring a saved answer", () => {
+  it("sends the answer snapshot itself, serialised exactly as the store wrote it", async () => {
+    const { answerRecordInput } = await import("../src/features/research/accountSync");
+    const answer = { id: "answer-1", ticker: "GOLD", savedAt: "2026-10-15T14:00:00.000Z", question: "Q", text: "T [D4]" };
+    localStorage.setItem("fa-research-answer-v1:answer-1", JSON.stringify({ version: 1, id: "answer-1", answer }));
+    expect(answerRecordInput("answer-1")).toMatchObject({ record_id: "answer-1", kind: "answer_snapshot", subject: "GOLD", body: JSON.stringify(answer) });
+    localStorage.setItem("fa-research-answer-v1:answer-2", JSON.stringify({ version: 1, id: "answer-2", deleted: true }));
+    expect(answerRecordInput("answer-2")).toBeNull();
+  });
+});
