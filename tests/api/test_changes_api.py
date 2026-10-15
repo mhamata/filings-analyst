@@ -80,7 +80,9 @@ def test_comparison_counts_account_for_every_row(changes_client):
                 status: result["counts"][status] for status in ("added", "removed", "reworded", "unchanged")}
 
 
-@pytest.mark.parametrize("parameters", [{"form": "10-Q"}, {"form": "8-K"}, {"item": "7"}])
+# 10-Q Part II Item 1A and 10-K Item 7 are compared since slice 5.3 (tests/api/test_changes_scopes_api.py);
+# a 10-Q MD&A, other forms and other items stay rejected.
+@pytest.mark.parametrize("parameters", [{"form": "10-Q", "item": "7"}, {"form": "8-K"}, {"item": "2"}])
 def test_unsupported_comparison_scope_is_rejected_instead_of_substituted(changes_client, parameters):
     assert changes_client.get("/api/companies/AAPL/changes", params=parameters).status_code == 422
 

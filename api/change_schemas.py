@@ -1,4 +1,10 @@
-"""Exact source identities for the initial 10-K risk-heading comparison."""
+"""Exact source identities for heading comparisons.
+
+Scopes: 10-K Item 1A (risk headings), 10-K Item 7 (MD&A sentence candidates) and
+10-Q Part II Item 1A (risk headings against the previous risk-factor disclosure).
+`ChangeHeading.item` is the section label of the passage that carries the heading
+("1A", "7" or "PII-1A"), so the reader opens the exact source.
+"""
 from typing import Literal
 
 from pydantic import BaseModel
@@ -35,8 +41,8 @@ class ChangeCounts(BaseModel):
 
 class ChangesOut(BaseModel):
     ticker: str
-    form: Literal["10-K"] = "10-K"
-    item: Literal["1A"] = "1A"
+    form: Literal["10-K", "10-Q"] = "10-K"
+    item: Literal["1A", "7"] = "1A"
     latest: FilingIdentity | None
     prior: FilingIdentity | None
     comparison_available: bool
