@@ -1,0 +1,37 @@
+# G2 Python session vectors + gateway interop, 2026-10-15T03:17:38Z
+# base commit: 32eb50c (G2 changes uncommitted); gateway binary: rust/target-gateway/debug/fa-gateway
+# command: PYTHON_DOTENV_DISABLED=1 .venv/bin/python -m pytest tests/api/test_gateway_session_vectors.py tests/api/test_session.py -v -p no:cacheprovider
+
+============================= test session starts ==============================
+platform darwin -- Python 3.14.6, pytest-9.1.1, pluggy-1.6.0 -- /Users/zazu/Desktop/Projects/Stock Filing app/.venv/bin/python
+rootdir: /Users/zazu/Desktop/Projects/Stock Filing app/.claude/worktrees/build-session-1
+configfile: pyproject.toml
+plugins: anyio-4.14.2, langsmith-0.11.2
+collecting ... collected 22 items
+
+tests/api/test_gateway_session_vectors.py::test_the_committed_vectors_are_what_api_session_produces PASSED [  4%]
+tests/api/test_gateway_session_vectors.py::test_the_vectors_cover_rejection_as_well_as_acceptance PASSED [  9%]
+tests/api/test_gateway_session_vectors.py::test_python_raises_on_a_non_ascii_signature_where_the_gateway_rejects PASSED [ 13%]
+tests/api/test_gateway_session_vectors.py::test_python_accepts_the_cookie_the_gateway_mints PASSED [ 18%]
+tests/api/test_gateway_session_vectors.py::test_the_minted_cookie_has_pythons_exact_attributes PASSED [ 22%]
+tests/api/test_gateway_session_vectors.py::test_forwarded_https_gets_a_secure_cookie PASSED [ 27%]
+tests/api/test_gateway_session_vectors.py::test_the_app_receives_the_minted_token_so_it_never_mints_a_second PASSED [ 31%]
+tests/api/test_gateway_session_vectors.py::test_a_python_minted_cookie_passes_through_without_a_new_one PASSED [ 36%]
+tests/api/test_gateway_session_vectors.py::test_a_tampered_cookie_is_replaced_and_never_reaches_the_app PASSED [ 40%]
+tests/api/test_gateway_session_vectors.py::test_the_gateway_log_never_holds_a_token_or_the_secret PASSED [ 45%]
+tests/api/test_session.py::test_first_visit_sets_a_httponly_lax_cookie_and_reuses_it PASSED [ 50%]
+tests/api/test_session.py::test_forwarded_https_marks_the_cookie_secure PASSED [ 54%]
+tests/api/test_session.py::test_a_forged_cookie_value_is_replaced_not_trusted PASSED [ 59%]
+tests/api/test_session.py::test_writes_require_the_custom_header PASSED  [ 63%]
+tests/api/test_session.py::test_quota_charges_to_the_limit_and_refunds_one_at_a_time PASSED [ 68%]
+tests/api/test_session.py::test_only_well_formed_hex_ids_are_accepted[] PASSED [ 72%]
+tests/api/test_session.py::test_only_well_formed_hex_ids_are_accepted[None] PASSED [ 77%]
+tests/api/test_session.py::test_only_well_formed_hex_ids_are_accepted[abc] PASSED [ 81%]
+tests/api/test_session.py::test_only_well_formed_hex_ids_are_accepted[gggggggggggggggggggggggggggggggg] PASSED [ 86%]
+tests/api/test_session.py::test_a_confirmed_disconnected_reader_can_finish_without_a_response PASSED [ 90%]
+tests/api/test_session.py::test_a_connected_route_returning_no_response_still_raises PASSED [ 95%]
+tests/api/test_session.py::test_a_real_route_error_is_not_hidden_by_a_disconnected_browser PASSED [100%]
+=========================== FA_CORE calculation core ===========================
+
+requested FA_CORE=None; active mode: python
+============================== 22 passed in 1.20s ==============================

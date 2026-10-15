@@ -436,3 +436,77 @@ pub async fn eventually(limit: Duration, condition: impl Fn() -> bool) -> bool {
     }
     condition()
 }
+
+// ----------------------------------------------------------------------------
+// G2 helpers: configuration from variables, log capture, a shared session secret
+// ----------------------------------------------------------------------------
+
+/// The secret the G2 tests share with their "app".
+pub const TEST_SECRET: &str = "g2-test-secret";
+
+/// A configuration parsed the way `main` parses the environment, pointing at `upstream`.
+pub fn config_from(upstream: &str, pairs: &[(&str, &str)]) -> Config {
+    let mut map: std::collections::HashMap<String, String> =
+        pairs.iter().map(|(name, value)| (name.to_string(), value.to_string())).collect();
+    map.insert("GATEWAY_UPSTREAM".into(), upstream.to_string());
+    Config::from_lookup(|name| map.get(name).cloned()).expect("test configuration parses")
+}
+
+pub fn config_for_with(upstream: SocketAddr, pairs: &[(&str, &str)]) -> Config {
+    config_from(&format!("http://{upstream}"), pairs)
+}
+
+/// Every `Set-Cookie` value of a response.
+pub fn set_cookies(parts: &http::response::Parts) -> Vec<String> {
+    parts.headers.get_all("set-cookie").iter().map(|value| value.to_str().unwrap().to_owned()).collect()
+}
+
+/// The token inside an `fa_session` `Set-Cookie` value.
+pub fn token_of(set_cookie: &str) -> String {
+    set_cookie.split(';').next().unwrap().trim().strip_prefix("fa_session=").expect("an fa_session cookie").to_owned()
+}
+
+/// Captured log output of the gateway's own subscriber (single-threaded tests only).
+#[derive(Clone, Default)]
+pub struct LogCapture(Arc<Mutex<Vec<u8>>>);
+
+pub struct LogCaptureWriter(Arc<Mutex<Vec<u8>>>);
+
+impl io::Write for LogCaptureWriter {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+impl<'a> tracing_subscriber::fmt::MakeWriter<'a> for LogCapture {
+    type Writer = LogCaptureWriter;
+
+    fn make_writer(&'a self) -> LogCaptureWriter {
+        LogCaptureWriter(self.0.clone())
+    }
+}
+
+impl LogCapture {
+    pub fn text(&self) -> String {
+        String::from_utf8(self.0.lock().unwrap().clone()).unwrap()
+    }
+
+    pub fn lines_for(&self, target: &str) -> Vec<serde_json::Value> {
+        self.text()
+            .lines()
+            .map(|line| serde_json::from_str::<serde_json::Value>(line).expect("every line is JSON"))
+            .filter(|line| line["target"] == target)
+            .collect()
+    }
+}
+
+pub fn capture_logs(filter: &str) -> (LogCapture, tracing::subscriber::DefaultGuard) {
+    let capture = LogCapture::default();
+    let guard = tracing::subscriber::set_default(fa_gateway::logging::subscriber(capture.clone(), filter));
+    (capture, guard)
+}

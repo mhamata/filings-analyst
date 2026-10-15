@@ -5,15 +5,20 @@
 //! session secret is held in [`Secret`], whose `Debug` output never shows it.
 //!
 //! The spec's switches (`GATEWAY_SESSIONS`, `GATEWAY_LIMITS`, `GATEWAY_CACHE`) are
-//! parsed and validated here, but this build implements none of those native
-//! behaviours yet. [`Config::effective`] reports what the gateway actually does, so
-//! the startup log shows both the requested and the effective mode.
+//! parsed and validated here. [`Config::effective`] reports what the gateway actually
+//! does with them (native sessions need `SESSION_SECRET`; the cache needs `APP_MODE`
+//! to be `demo` or `live`), so the startup log shows both the requested and the
+//! effective mode. Edge-limit rates (`GATEWAY_LIMIT_*`) and cache TTLs
+//! (`GATEWAY_CACHE_TTL_*`) are tunable; a TTL above Python's for that route is refused.
 
 use std::fmt;
 use std::net::SocketAddr;
 use std::time::Duration;
 
 use http::Uri;
+
+use crate::cache::{CacheSettings, CachedRoute};
+use crate::limits::{LimitSettings, RouteClass};
 
 pub const DEFAULT_LISTEN: &str = "0.0.0.0:8080";
 pub const DEFAULT_UPSTREAM: &str = "http://127.0.0.1:8530";
@@ -59,6 +64,66 @@ pub enum CacheMode {
     Off,
 }
 
+/// Python's `configured_mode()` (api/runtime.py): `APP_MODE`, default `auto`, stripped
+/// and lower-cased. Any other value stops the app; the gateway just disables its cache.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AppMode {
+    Demo,
+    Live,
+    Auto,
+    Invalid,
+}
+
+impl AppMode {
+    pub fn parse(raw: Option<&str>) -> AppMode {
+        match raw.map(|value| value.trim().to_lowercase()).as_deref() {
+            None | Some("auto") => AppMode::Auto,
+            Some("demo") => AppMode::Demo,
+            Some("live") => AppMode::Live,
+            Some(_) => AppMode::Invalid,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            AppMode::Demo => "demo",
+            AppMode::Live => "live",
+            AppMode::Auto => "auto",
+            AppMode::Invalid => "invalid",
+        }
+    }
+}
+
+/// `count` events per `per`: a token bucket of `count` tokens refilled continuously.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rate {
+    pub count: u32,
+    pub per: Duration,
+}
+
+impl Rate {
+    pub const fn per_minute(count: u32) -> Rate {
+        Rate { count, per: Duration::from_secs(60) }
+    }
+
+    pub fn per_second(self) -> f64 {
+        f64::from(self.count) / self.per.as_secs_f64()
+    }
+
+    /// Time to refill `tokens` tokens.
+    pub fn time_for(self, tokens: f64) -> Duration {
+        Duration::from_secs_f64((tokens.max(0.0) / self.per_second()).min(1e9))
+    }
+
+    /// `<count>/<seconds>`, for example `30/60`; count at least 1, seconds above 0.
+    pub fn parse(text: &str) -> Option<Rate> {
+        let (count, seconds) = text.split_once('/')?;
+        let count: u32 = count.trim().parse().ok().filter(|count| *count >= 1)?;
+        let seconds: f64 = seconds.trim().parse().ok().filter(|seconds: &f64| seconds.is_finite() && *seconds > 0.0)?;
+        Some(Rate { count, per: Duration::from_secs_f64(seconds) })
+    }
+}
+
 /// A value that must never reach a log line.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Secret(String);
@@ -101,6 +166,10 @@ pub struct Config {
     pub max_body_bytes: u64,
     pub connect_timeout: Duration,
     pub idle_timeout: Duration,
+    /// `APP_MODE`, read the way Python reads it; part of every cache key.
+    pub app_mode: AppMode,
+    pub limit_settings: LimitSettings,
+    pub cache_settings: CacheSettings,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -134,6 +203,9 @@ impl Config {
             max_body_bytes: MAX_BODY_BYTES,
             connect_timeout: CONNECT_TIMEOUT,
             idle_timeout: IDLE_TIMEOUT,
+            app_mode: AppMode::Auto,
+            limit_settings: LimitSettings::default(),
+            cache_settings: CacheSettings::default(),
         }
     }
 
@@ -194,6 +266,54 @@ impl Config {
             },
         };
 
+        // Python reads APP_MODE raw (an empty value is an error there, not "auto").
+        let app_mode = AppMode::parse(lookup("APP_MODE").as_deref());
+
+        let mut limit_settings = LimitSettings::default();
+        let rate = |variable: &'static str, default: Rate| -> Result<Rate, ConfigError> {
+            match get(variable) {
+                None => Ok(default),
+                Some(text) => Rate::parse(&text).ok_or_else(|| invalid(variable, "<count>/<seconds> such as 30/60", &text)),
+            }
+        };
+        for class in RouteClass::ALL {
+            limit_settings.ip[class as usize] = rate(class.ip_env(), class.default_ip())?;
+            limit_settings.session[class as usize] = rate(class.session_env(), class.default_session())?;
+        }
+        limit_settings.mint_ip = rate("GATEWAY_LIMIT_MINT_IP", limit_settings.mint_ip)?;
+        if let Some(text) = get("GATEWAY_LIMIT_MAX_KEYS") {
+            limit_settings.max_keys = positive(&text).ok_or_else(|| invalid("GATEWAY_LIMIT_MAX_KEYS", "a positive integer", &text))?;
+        }
+
+        let mut cache_settings = CacheSettings::default();
+        for route in CachedRoute::ALL {
+            let variable = route.ttl_env();
+            let Some(text) = get(variable) else { continue };
+            let seconds = text.parse::<f64>().ok().filter(|seconds| seconds.is_finite() && *seconds >= 0.0);
+            let Some(seconds) = seconds else {
+                return Err(invalid(variable, "a non-negative number of seconds (0 turns this route's cache off)", &text));
+            };
+            let ttl = Duration::from_secs_f64(seconds);
+            if ttl > route.python_ttl() {
+                return Err(ConfigError {
+                    variable,
+                    reason: format!(
+                        "{seconds} s is above Python's {} s for this route ({}); the edge may not keep data longer",
+                        route.python_ttl().as_secs(),
+                        route.python_source()
+                    ),
+                });
+            }
+            cache_settings.ttl[route.index()] = ttl;
+        }
+        if let Some(text) = get("GATEWAY_CACHE_MAX_BYTES") {
+            cache_settings.max_bytes = positive(&text).ok_or_else(|| invalid("GATEWAY_CACHE_MAX_BYTES", "a positive integer", &text))?;
+        }
+        if let Some(text) = get("GATEWAY_CACHE_MAX_ENTRY_BYTES") {
+            cache_settings.max_entry_bytes =
+                positive(&text).ok_or_else(|| invalid("GATEWAY_CACHE_MAX_ENTRY_BYTES", "a positive integer", &text))?;
+        }
+
         Ok(Config {
             listen,
             upstream,
@@ -205,26 +325,42 @@ impl Config {
             trust_fly_headers,
             drain,
             native_health,
+            app_mode,
+            limit_settings,
+            cache_settings,
             ..Config::for_upstream(Uri::from_static(DEFAULT_UPSTREAM))
         })
     }
 
-    /// What this build does with the requested switches. Sessions, limits and caches
-    /// arrive in later slices; until then each falls back to pure proxying, which is
-    /// also the per-route escape hatch the spec requires (decision 8).
+    /// What the gateway does with the requested switches. Each switch's off value is
+    /// pure proxying, the per-feature escape hatch the spec requires (decision 8):
+    ///
+    /// * sessions are native only with `SESSION_SECRET` set (Python's fallback secret is
+    ///   random per process, so no one else can verify its cookies);
+    /// * limits are as requested;
+    /// * the cache is on only when `APP_MODE` is `demo` or `live` (see [`crate::cache`]).
     pub fn effective(&self) -> Effective {
-        Effective {
-            sessions: SessionsMode::Passthrough,
-            limits: LimitsMode::Off,
-            cache: CacheMode::Off,
-            native_health: self.native_health,
-        }
+        let sessions = if self.sessions == SessionsMode::Native && self.session_secret.is_some() {
+            SessionsMode::Native
+        } else {
+            SessionsMode::Passthrough
+        };
+        let cache = if self.cache == CacheMode::On && matches!(self.app_mode, AppMode::Demo | AppMode::Live) {
+            CacheMode::On
+        } else {
+            CacheMode::Off
+        };
+        Effective { sessions, limits: self.limits, cache, native_health: self.native_health }
     }
 
     /// True when the drain window is shorter than the upstream's graceful window.
     pub fn drain_is_shorter_than_upstream(&self) -> bool {
         self.drain.as_secs_f64() < UPSTREAM_GRACEFUL_SECONDS
     }
+}
+
+fn positive(text: &str) -> Option<usize> {
+    text.parse::<usize>().ok().filter(|value| *value > 0)
 }
 
 fn invalid(variable: &'static str, expected: &str, got: &str) -> ConfigError {
@@ -277,13 +413,65 @@ mod tests {
         assert_eq!(config.sessions, SessionsMode::Native);
     }
 
+    // G1 pinned "every native switch falls back to pure proxying" because no native
+    // behaviour existed yet. G2 implements them, so the durable half of that test is
+    // kept below: each switch's off value still means pure proxying (decision 8).
     #[test]
-    fn this_build_falls_back_to_pure_proxying_for_every_native_switch() {
-        let config = parse(&[("SESSION_SECRET", "x"), ("GATEWAY_LIMITS", "enforce"), ("GATEWAY_CACHE", "on")]).unwrap();
+    fn every_native_switch_falls_back_to_pure_proxying_when_turned_off() {
+        let config = parse(&[
+            ("SESSION_SECRET", "x"),
+            ("APP_MODE", "live"),
+            ("GATEWAY_SESSIONS", "passthrough"),
+            ("GATEWAY_LIMITS", "off"),
+            ("GATEWAY_CACHE", "off"),
+        ])
+        .unwrap();
         let effective = config.effective();
         assert_eq!(effective.sessions, SessionsMode::Passthrough);
         assert_eq!(effective.limits, LimitsMode::Off);
         assert_eq!(effective.cache, CacheMode::Off);
+    }
+
+    #[test]
+    fn requested_native_modes_take_effect_when_they_can_be_honoured() {
+        let config = parse(&[("SESSION_SECRET", "x"), ("APP_MODE", "live"), ("GATEWAY_LIMITS", "enforce")]).unwrap();
+        let effective = config.effective();
+        assert_eq!(effective.sessions, SessionsMode::Native);
+        assert_eq!(effective.limits, LimitsMode::Enforce);
+        assert_eq!(effective.cache, CacheMode::On);
+    }
+
+    #[test]
+    fn native_sessions_without_a_secret_stay_passthrough() {
+        let config = parse(&[("GATEWAY_SESSIONS", "native")]).unwrap();
+        assert_eq!(config.effective().sessions, SessionsMode::Passthrough);
+    }
+
+    #[test]
+    fn the_cache_stays_off_unless_app_mode_is_demo_or_live() {
+        for (value, on) in [("demo", true), (" LIVE ", true), ("auto", false), ("", false), ("staging", false)] {
+            let config = parse(&[("APP_MODE", value)]).unwrap();
+            assert_eq!(config.effective().cache == CacheMode::On, on, "APP_MODE={value:?}");
+        }
+        assert_eq!(parse(&[]).unwrap().effective().cache, CacheMode::Off, "unset means auto");
+    }
+
+    #[test]
+    fn limit_rates_parse_and_bad_ones_name_the_variable() {
+        let config = parse(&[("GATEWAY_LIMIT_ANSWERS_IP", "5/30"), ("GATEWAY_LIMIT_MINT_IP", "10/3600")]).unwrap();
+        assert_eq!(config.limit_settings.ip[0], Rate { count: 5, per: Duration::from_secs(30) });
+        assert_eq!(config.limit_settings.mint_ip, Rate { count: 10, per: Duration::from_secs(3600) });
+        for bad in ["0/60", "5", "5/0", "x/60", "5/-1"] {
+            assert_eq!(parse(&[("GATEWAY_LIMIT_KEYS_SESSION", bad)]).unwrap_err().variable, "GATEWAY_LIMIT_KEYS_SESSION");
+        }
+    }
+
+    #[test]
+    fn a_cache_ttl_above_pythons_is_refused() {
+        assert!(parse(&[("GATEWAY_CACHE_TTL_QUOTE", "120")]).is_ok());
+        assert_eq!(parse(&[("GATEWAY_CACHE_TTL_QUOTE", "121")]).unwrap_err().variable, "GATEWAY_CACHE_TTL_QUOTE");
+        assert_eq!(parse(&[("GATEWAY_CACHE_TTL_FILINGS_FEED", "61")]).unwrap_err().variable, "GATEWAY_CACHE_TTL_FILINGS_FEED");
+        assert_eq!(parse(&[("GATEWAY_CACHE_TTL_CALENDAR", "0")]).unwrap().cache_settings.ttl[3], Duration::ZERO);
     }
 
     #[test]

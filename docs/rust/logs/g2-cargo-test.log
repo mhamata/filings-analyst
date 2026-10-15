@@ -1,0 +1,258 @@
+# G2 cargo test + clippy, 2026-10-15T03:16:59Z
+# base commit: 32eb50c (G2 changes uncommitted)
+# rustc: rustc 1.99.0 (b940084d7 2026-09-28)
+# command: cd rust && CARGO_TARGET_DIR=target-gateway cargo test -p fa-gateway
+
+    Finished `test` profile [unoptimized] target(s) in 0.09s
+     Running unittests src/lib.rs (target-gateway/debug/deps/fa_gateway-62966f0e807aac1e)
+
+running 83 tests
+test cache::tests::no_edge_ttl_exceeds_pythons ... ok
+test cache::tests::other_routes_are_never_cached ... ok
+test cache::tests::covered_routes_are_classified ... ok
+test body_cap::tests::a_numeric_length_is_read ... ok
+test client_ip::tests::a_trusted_fly_header_wins_over_the_peer ... ok
+test body_cap::tests::an_unparsable_length_counts_as_absent ... ok
+test client_ip::tests::a_malformed_fly_header_falls_back_to_the_peer ... ok
+test client_ip::tests::ipv6_addresses_in_one_slash_64_share_a_key ... ok
+test client_ip::tests::the_fly_header_is_ignored_unless_trusted ... ok
+test client_ip::tests::ipv4_mapped_addresses_key_as_ipv4 ... ok
+test config::tests::defaults_match_the_spec ... ok
+test cache::tests::the_key_separates_query_mode_and_encoding ... ok
+test cache::tests::while_python_owns_sessions_a_cookieless_request_goes_to_python ... ok
+test cache::tests::only_plain_shareable_200s_are_storable ... ok
+test cache::tests::requests_with_a_key_credentials_conditions_or_bodies_bypass ... ok
+test cache::tests::an_entry_is_not_served_at_or_after_its_expiry ... ok
+test config::tests::every_native_switch_falls_back_to_pure_proxying_when_turned_off ... ok
+test cache::tests::the_store_evicts_expired_then_soonest_to_expire_within_its_byte_budget ... ok
+test config::tests::invalid_switch_values_name_the_variable ... ok
+test config::tests::ipv6_listen_addresses_parse ... ok
+test config::tests::a_cache_ttl_above_pythons_is_refused ... ok
+test config::tests::drain_seconds_accept_fractions_and_reject_negatives ... ok
+test config::tests::a_drain_shorter_than_uvicorns_is_flagged ... ok
+test config::tests::native_sessions_without_a_secret_stay_passthrough ... ok
+test config::tests::requested_native_modes_take_effect_when_they_can_be_honoured ... ok
+test config::tests::sessions_default_to_native_when_a_secret_is_set ... ok
+test config::tests::https_upstreams_are_refused ... ok
+test config::tests::limit_rates_parse_and_bad_ones_name_the_variable ... ok
+test config::tests::the_secret_never_appears_in_debug_output ... ok
+test config::tests::upstreams_with_a_path_are_refused ... ok
+test config::tests::the_cache_stays_off_unless_app_mode_is_demo_or_live ... ok
+test config::tests::the_secure_cookie_flag_follows_python_only_on_exactly_one ... ok
+test forwarding::tests::an_existing_forwarded_proto_is_kept_for_the_secure_cookie_flag ... ok
+test forwarding::tests::forwarded_for_appends_the_peer_to_an_existing_chain ... ok
+test forwarding::tests::headers_named_in_connection_are_removed ... ok
+test forwarding::tests::host_survives_being_listed_in_connection ... ok
+test forwarding::tests::ipv4_mapped_peers_are_written_as_ipv4 ... ok
+test forwarding::tests::missing_forwarded_proto_and_host_are_filled_in ... ok
+test forwarding::tests::repeated_forwarded_for_headers_are_joined_in_order ... ok
+test forwarding::tests::standard_hop_by_hop_headers_are_removed ... ok
+test forwarding::tests::the_http2_authority_stands_in_for_a_missing_host ... ok
+test health::tests::an_empty_or_differently_named_cookie_does_not_count ... ok
+test health::tests::finds_the_session_cookie_among_others ... ok
+test limits::tests::buckets_refill_continuously_and_report_the_wait ... ok
+test limits::tests::classes_have_separate_buckets ... ok
+test limits::tests::reads_other_paths_and_trailing_slashes_are_not_limited ... ok
+test limits::tests::retry_after_rounds_up_to_whole_seconds ... ok
+test limits::tests::refilled_buckets_are_swept_and_the_store_is_bounded ... ok
+test limits::tests::the_mint_cap_counts_per_slash_64 ... ok
+test limits::tests::the_session_bucket_refuses_once_empty_without_touching_the_ip_bucket ... ok
+test limits::tests::write_routes_are_classified_on_the_decoded_path ... ok
+test request_id::tests::generated_ids_are_32_lowercase_hex_characters ... ok
+test request_id::tests::generated_ids_differ ... ok
+test request_id::tests::ids_with_spaces_quotes_or_excess_length_are_refused ... ok
+test limits::tests::fingerprints_never_contain_the_address ... ok
+test request_id::tests::platform_style_ids_are_accepted ... ok
+test route::tests::a_trailing_slash_leaves_an_empty_segment ... ok
+test route::tests::invalid_or_truncated_escapes_are_kept ... ok
+test route::tests::percent_escapes_are_decoded_like_unquote ... ok
+test session::tests::a_non_ascii_signature_is_rejected_where_python_raises ... ok
+test session::tests::a_session_set_cookie_is_recognised_among_others ... ok
+test session::tests::a_token_is_the_id_a_dot_and_32_hex_characters ... ok
+test session::tests::debug_output_never_shows_the_id ... ok
+test session::tests::injection_leaves_one_session_cookie_and_keeps_the_rest ... ok
+test session::tests::injection_without_cookies_adds_just_the_session ... ok
+test session::tests::minted_ids_are_32_lowercase_hex_and_distinct ... ok
+test session::tests::python_strip_removes_latin1_whitespace ... ok
+test session::tests::quoted_values_are_unquoted_with_octal_escapes ... ok
+test session::tests::secure_follows_the_first_forwarded_proto_value_or_the_setting ... ok
+test session::tests::the_last_session_cookie_wins_as_in_starlette ... ok
+test session::tests::the_set_cookie_value_matches_starlette ... ok
+test upstream::tests::a_get_carrying_a_body_is_not_retried ... ok
+test session::tests::a_valid_token_parses_and_a_tampered_one_does_not ... ok
+test upstream::tests::a_get_is_not_retried_after_the_connection_was_opened ... ok
+test upstream::tests::a_get_with_no_body_is_retried_once_after_a_connect_failure ... ok
+test upstream::tests::nothing_but_get_is_ever_retried ... ok
+test upstream::tests::the_upstream_uri_keeps_the_path_and_query_and_replaces_the_origin ... ok
+test logging::tests::redacts_every_key_in_a_line ... ok
+test logging::tests::stops_at_the_first_character_outside_the_key_alphabet ... ok
+test logging::tests::redacts_a_synthetic_key ... ok
+test logging::tests::matches_pythons_minimum_length ... ok
+test logging::tests::has_no_word_boundary_exactly_like_python ... ok
+test logging::tests::the_writer_redacts_what_it_is_given ... ok
+
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/main.rs (target-gateway/debug/deps/fa_gateway-f271bfbfbc6d5350)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/access_log.rs (target-gateway/debug/deps/access_log-f4d70002bd684bdb)
+
+running 5 tests
+test a_gateway_made_413_is_logged_with_its_status ... ok
+test one_line_per_request_with_only_the_documented_fields ... ok
+test an_upstream_error_status_is_logged_as_it_was_sent ... ok
+test a_synthetic_key_never_reaches_any_log_line ... ok
+test a_client_that_leaves_a_stream_is_logged_as_client_closed ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/drain.rs (target-gateway/debug/deps/drain-4cf2bce77e9d172d)
+
+running 3 tests
+test an_idle_gateway_stops_at_once ... ok
+test streams_that_outlive_the_drain_window_are_closed_and_the_gateway_exits ... ok
+test an_in_flight_stream_finishes_while_new_connections_are_refused ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.71s
+
+     Running tests/edge_cache.rs (target-gateway/debug/deps/edge_cache-73184c0fc4f8faa2)
+
+running 17 tests
+test a_repeat_read_within_the_ttl_is_served_from_the_edge ... ok
+test an_entry_is_never_served_at_or_after_its_ttl ... ok
+test each_route_uses_its_own_ttl ... ok
+test a_response_that_sets_a_cookie_is_never_stored ... ok
+test conditional_requests_reach_the_app_and_its_304_passes_through ... ok
+test a_failure_is_not_stored_and_the_next_read_is_fresh ... ok
+test each_accept_encoding_has_its_own_entry ... ok
+test a_request_with_an_openai_key_bypasses_the_cache_and_is_not_stored ... ok
+test private_or_no_store_answers_are_not_stored ... ok
+test visitors_share_the_body_but_never_each_others_cookie ... ok
+test post_and_head_are_never_cached ... ok
+test while_python_owns_sessions_only_requests_with_a_cookie_are_served_from_the_cache ... ok
+test an_oversized_body_is_delivered_whole_but_not_stored ... ok
+test the_switches_turn_the_cache_off_whole_or_per_route ... ok
+test quotes_filings_and_calendars_are_cached_and_nothing_else_is ... ok
+test concurrent_misses_share_one_upstream_read ... ok
+test waiters_on_an_unstorable_answer_each_ask_the_app_themselves ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+
+     Running tests/edge_limits.rs (target-gateway/debug/deps/edge_limits-87a824f9b28122ac)
+
+running 10 tests
+test the_apps_own_429_passes_through_untouched ... ok
+test a_bucket_refills_with_time ... ok
+test the_session_bucket_follows_the_verified_session ... ok
+test enforce_mode_answers_429_in_the_apps_envelope_with_retry_after ... ok
+test log_mode_serves_everything_and_logs_only_what_it_would_refuse ... ok
+test over_the_mint_cap_enforcement_refuses_writes_and_serves_reads_without_a_cookie ... ok
+test off_mode_never_limits_or_logs ... ok
+test fly_client_ip_counts_only_when_trusted ... ok
+test log_mode_still_mints_over_the_cap_and_says_so ... ok
+test every_write_route_is_limited_and_reads_are_not ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/proxy_edge.rs (target-gateway/debug/deps/proxy_edge-42aad14384d900d0)
+
+running 22 tests
+test a_get_is_retried_at_most_once ... ok
+test a_declared_body_over_64kb_is_refused_like_starlette_without_contacting_the_app ... ok
+test a_get_is_retried_once_after_a_refused_connect_and_succeeds ... ok
+test a_request_without_an_id_gets_one_forwarded_and_echoed ... ok
+test a_malformed_caller_id_is_replaced ... ok
+test a_well_formed_caller_id_is_kept ... ok
+test a_streamed_body_of_exactly_64kb_passes ... ok
+test a_stopped_app_gives_a_503_envelope_with_retry_after_after_two_get_attempts_and_one_post_attempt ... ok
+test every_set_cookie_header_from_the_app_reaches_the_client ... ok
+test flys_forwarded_proto_and_client_chain_survive ... ok
+test first_contact_liveness_goes_to_the_app_so_python_mints_the_cookie ... ok
+test an_http2_client_is_proxied_with_its_authority_as_host ... ok
+test exactly_64kb_is_accepted_as_in_python ... ok
+test host_is_preserved_and_forwarded_headers_are_set ... ok
+test liveness_with_a_session_cookie_is_answered_without_the_app ... ok
+test liveness_stays_green_while_the_app_is_down ... ok
+test paths_and_query_strings_reach_the_app_byte_for_byte ... ok
+test the_native_liveness_switch_falls_back_to_pure_proxying ... ok
+test redirects_pass_through_untouched ... ok
+test other_methods_on_the_liveness_path_are_the_apps_to_answer ... ok
+test a_get_is_not_retried_once_the_connection_was_open ... ok
+test a_streamed_body_that_passes_64kb_is_refused_and_never_completes_upstream ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+
+     Running tests/session_vectors.rs (target-gateway/debug/deps/session_vectors-7a5060be9a93ed62)
+
+running 7 tests
+test the_cookie_name_and_max_age_match_python ... ok
+test every_id_signs_to_the_token_python_mints ... ok
+test every_python_minted_token_verifies_back_to_its_id ... ok
+test the_secure_flag_matches_python_for_every_header_and_setting ... ok
+test every_cookie_value_is_accepted_or_rejected_as_python_does ... ok
+test every_cookie_header_resolves_to_the_session_starlette_reads ... ok
+test the_set_cookie_header_matches_starlette_byte_for_byte ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/sessions.rs (target-gateway/debug/deps/sessions-110110f1c525cc30)
+
+running 12 tests
+test the_413_for_a_new_visitor_now_carries_the_cookie ... ok
+test native_liveness_mints_without_contacting_the_app ... ok
+test the_cookie_rides_on_gateway_made_failures_too ... ok
+test first_contact_mints_one_cookie_and_the_app_sees_the_same_token ... ok
+test a_returning_visitor_keeps_the_session_and_gets_no_cookie ... ok
+test duplicate_session_cookies_resolve_like_starlette_and_reach_the_app_as_one ... ok
+test a_tampered_cookie_is_replaced_before_it_reaches_the_app ... ok
+test other_cookies_the_app_sets_are_kept_beside_the_session ... ok
+test an_app_that_mints_anyway_hands_sessions_back_to_python ... ok
+test forwarded_https_and_the_secure_setting_mark_the_cookie_secure ... ok
+test without_a_secret_cookies_pass_through_opaquely ... ok
+test tokens_ids_and_the_secret_never_reach_a_log_line ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/sse_invariants.rs (target-gateway/debug/deps/sse_invariants-219b2d804252c456)
+
+running 23 tests
+test inv04_headers_are_flushed_before_the_first_frame_exists ... ok
+test inv03_the_apps_stream_headers_arrive_and_connection_scoped_ones_do_not ... ok
+test inv07_a_complete_stream_ends_after_its_single_terminal_frame ... ok
+test inv01_post_body_and_accept_header_reach_the_app_unchanged_and_the_stream_returns ... ok
+test inv10_an_ingest_post_is_not_retried_after_a_refused_connect ... ok
+test inv08_keepalives_every_15s_arrive_with_their_spacing_and_keep_a_long_stream_alive ... ok
+test inv11_an_app_that_sends_no_headers_for_60s_gets_a_504 ... ok
+test inv11_sixty_seconds_of_silence_cuts_the_stream_without_a_made_up_frame ... ok
+test inv11_there_is_no_total_timeout_only_an_idle_one ... ok
+test inv02_pre_stream_errors_pass_with_status_body_and_headers_intact ... ok
+test inv12_each_frame_is_delivered_before_the_next_one_is_produced ... ok
+test inv12_the_gateway_neither_compresses_nor_decompresses ... ok
+test inv13_hop_by_hop_headers_are_dropped_in_both_directions ... ok
+test inv14_the_key_header_and_session_cookie_reach_the_app_unchanged ... ok
+test inv12_large_responses_are_not_capped ... ok
+test inv15_long_lived_streams_do_not_queue_short_requests ... ok
+test inv06_a_live_answers_frames_keep_their_names_order_and_bytes ... ok
+test inv07_an_upstream_reset_reaches_the_client_as_a_cut_stream_with_no_made_up_ending ... ok
+test inv16_a_cut_after_the_answer_keeps_that_frame_whole_and_adds_no_done ... ok
+test inv05_raw_utf8_passes_byte_for_byte_even_split_inside_a_character ... ok
+test inv10_an_answer_post_is_sent_once_even_when_the_connection_breaks ... ok
+test inv09_a_client_disconnect_stops_the_response_but_not_the_apps_work ... ok
+test inv04_headers_are_flushed_before_the_first_frame_over_real_tcp ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+
+   Doc-tests fa_gateway
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+# command: cd rust && CARGO_TARGET_DIR=target-gateway cargo clippy -p fa-gateway --all-targets -- -D warnings
+    Finished `dev` profile [unoptimized] target(s) in 0.07s
+# clippy exit status: 0

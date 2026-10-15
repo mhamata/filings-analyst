@@ -4,10 +4,10 @@
 //! `application/json`). The gateway answers it itself so the platform check keeps
 //! passing while the app machine restarts behind it.
 //!
-//! One wrinkle until the gateway mints sessions (next slice): the SPA's first
-//! request is this one, and Python mints the `fa_session` cookie on first contact.
-//! So in passthrough mode a request that carries no `fa_session` cookie goes to the
-//! app, and is answered natively only if the app cannot answer.
+//! With native sessions the session layer mints the cookie on this response like any
+//! other. In passthrough mode Python owns the cookie, and the SPA's first request is
+//! this one, so a request without an `fa_session` cookie goes to the app (which mints
+//! it) and is answered natively only if the app cannot answer.
 
 use axum::body::Body;
 use axum::extract::Request;
@@ -16,7 +16,6 @@ use http::header::{CONTENT_TYPE, COOKIE};
 use http::{HeaderMap, HeaderValue};
 
 use crate::app::AppState;
-use crate::config::SessionsMode;
 use crate::errors::GatewayError;
 use crate::proxy;
 
@@ -43,8 +42,7 @@ pub fn holds_session_cookie(headers: &HeaderMap) -> bool {
 }
 
 pub async fn live(state: &AppState, request: Request) -> Response {
-    let needs_python_cookie =
-        state.effective.sessions == SessionsMode::Passthrough && !holds_session_cookie(request.headers());
+    let needs_python_cookie = !state.sessions.is_native() && !holds_session_cookie(request.headers());
     if !needs_python_cookie {
         return live_response();
     }

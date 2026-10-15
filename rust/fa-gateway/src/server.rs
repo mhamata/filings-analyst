@@ -52,8 +52,7 @@ impl Gateway {
     }
 
     pub fn with_upstream(config: Config, upstream: Upstream) -> Self {
-        let effective = config.effective();
-        let state = AppState { config: Arc::new(config), effective, upstream };
+        let state = AppState::new(config, upstream);
         let router = app::router(state.clone());
         let mut builder = auto::Builder::new(TokioExecutor::new());
         builder.http1().timer(TokioTimer::new()).header_read_timeout(HEADER_READ_TIMEOUT);
@@ -67,6 +66,18 @@ impl Gateway {
 
     pub fn upstream_stats(&self) -> Arc<UpstreamStats> {
         self.state.upstream.stats()
+    }
+
+    pub fn cache(&self) -> Arc<crate::cache::EdgeCache> {
+        self.state.cache.clone()
+    }
+
+    pub fn limits(&self) -> Arc<crate::limits::EdgeLimits> {
+        self.state.limits.clone()
+    }
+
+    pub fn sessions(&self) -> Arc<crate::session::SessionState> {
+        self.state.sessions.clone()
     }
 
     /// Serve one already-accepted connection until it closes (used by tests that
@@ -147,7 +158,20 @@ impl Gateway {
             }
         };
         while tasks.join_next().await.is_some() {}
-        tracing::info!(target: "fa_gateway::server", outcome = ?outcome, "stopped");
+        let cache = self.state.cache.stats.counts();
+        let limits = &self.state.limits.stats;
+        tracing::info!(
+            target: "fa_gateway::server",
+            outcome = ?outcome,
+            cache_hits = cache.hits,
+            cache_misses = cache.misses,
+            cache_coalesced = cache.coalesced,
+            cache_bypasses = cache.bypasses,
+            limits_exceeded = limits.exceeded.load(std::sync::atomic::Ordering::Relaxed),
+            limits_enforced = limits.enforced.load(std::sync::atomic::Ordering::Relaxed),
+            sessions_native_at_exit = self.state.sessions.is_native(),
+            "stopped"
+        );
         outcome
     }
 }
@@ -166,6 +190,7 @@ pub fn log_startup(config: &Config, bound: SocketAddr) {
         limits_effective = ?effective.limits,
         cache_requested = ?config.cache,
         cache_effective = ?effective.cache,
+        app_mode = config.app_mode.as_str(),
         native_health = effective.native_health,
         trust_fly_headers = config.trust_fly_headers,
         drain_seconds = config.drain.as_secs_f64(),
@@ -174,6 +199,19 @@ pub fn log_startup(config: &Config, bound: SocketAddr) {
         idle_timeout_seconds = config.idle_timeout.as_secs_f64(),
         "gateway starting"
     );
+    if config.sessions == crate::config::SessionsMode::Native && config.session_secret.is_none() {
+        tracing::warn!(
+            target: "fa_gateway::config",
+            "GATEWAY_SESSIONS=native needs SESSION_SECRET (shared with the app); cookies pass through to Python"
+        );
+    }
+    if config.cache == crate::config::CacheMode::On && effective.cache == crate::config::CacheMode::Off {
+        tracing::info!(
+            target: "fa_gateway::config",
+            app_mode = config.app_mode.as_str(),
+            "edge cache off: APP_MODE is not demo or live, so the runtime mode can change underneath it"
+        );
+    }
     if config.drain_is_shorter_than_upstream() {
         tracing::warn!(
             target: "fa_gateway::config",
