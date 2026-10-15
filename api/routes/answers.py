@@ -1,7 +1,7 @@
 """Ask a question (an event stream) and rate what came back."""
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Header, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 
 from api import deps, runtime, session
 from api.routes.alerts import link_answer_payer
@@ -29,10 +29,10 @@ def _header_key(value: str | None) -> str | None:
     return (value or "").strip() or None
 
 
-@router.post("", response_class=EventStreamResponse, dependencies=[Depends(link_answer_payer)],
+@router.post("", response_class=EventStreamResponse,
              responses={200: {"model": AnswerStreamFrame, "description": STREAM_DESCRIPTION},
                         403: {"model": ErrorOut}, 409: {"model": ErrorOut}})
-def ask(body: AnswerRequest,
+def ask(body: AnswerRequest, request: Request,
         identity: session.Identity = Depends(session.current_identity),
         api_key: str | None = Header(default=None, alias="X-OpenAI-Key")) -> EventStreamResponse:
     """The readiness check answers 409 before any stream opens, so the
@@ -46,6 +46,8 @@ def ask(body: AnswerRequest,
     if not readiness.ready:
         raise HTTPException(status_code=409, detail={"error": {"code": readiness.code,
                                                                "message": readiness.message}})
+    # Only a validated, ready request links its payer (S3 review finding 2).
+    link_answer_payer(request, identity.session_id, key, body.conversation_id)
     return EventStreamResponse(
         answer_service.stream(body, session_id=identity.session_id, api_key=key, filing_scope=filing_scope),
         headers=SSE_HEADERS)

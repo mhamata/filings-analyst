@@ -13,10 +13,11 @@ import logging
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from types import SimpleNamespace
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Path, Query, Request
+from cachetools import TTLCache
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request
 
 from api import session
 from api.alerts_schemas import (AlertEventOut, InboxOut, RuleActionIn, RuleChangesOut, RuleEditIn, RuleIn,
@@ -209,63 +210,86 @@ def put_watchlist(body: WatchlistIn, watchlist_id: str = Path(pattern=UUID_PATH)
 _linked: set[tuple[str, str, str]] = set()
 _linked_lock = threading.Lock()
 MAX_LINK_CACHE = 50_000
+# At most two link writers at once (a busy link is dropped, not queued), and at
+# most 200 new links per owner per day: a client choosing fresh conversation
+# ids cannot turn answers into unbounded threads or rows.
+MAX_LINK_WRITERS = 2
+MAX_LINKS_PER_OWNER_PER_DAY = 200
+_link_slots = threading.BoundedSemaphore(MAX_LINK_WRITERS)
+_links_today: TTLCache[tuple[str, str], int] = TTLCache(maxsize=MAX_LINK_CACHE, ttl=2 * 86400)
 
 
-def _record_payer(cookies: dict[str, str], session_id: str, api_key: str | None, conversation_id: str) -> None:
-    """Link this device's research account to the answer's payer identity, once per day."""
+def _payer_identity(session_id: str, api_key: str | None, conversation_id: str) -> str | None:
+    """The same identity fa.pipeline writes to session_usage for this answer, or None."""
+    from api import deps
+
+    backend = deps.backend()
+    key = backend._effective_key(api_key) if backend is not None else None
+    if not key:
+        return None
+    return backend._usage_identity(key, operator_funded=backend._operator_key_is_in_use(api_key),
+                                   session_id=f"{session_id}:{conversation_id}")
+
+
+def _record_payer(cookies: dict[str, str], marker: tuple[str, str, str]) -> None:
+    """Write one owner-to-payer link; runs on a link-writer slot and always frees it."""
     try:
-        from api import deps
         from fa.alerts.cost import link_owner_payer
 
         work_store = work.current_store()
-        if work_store is None or isinstance(work_store, MemoryWorkStore):
+        owner = work._current_owner(SimpleNamespace(cookies=cookies), work_store) if work_store else None
+        if owner is None or str(owner.owner_id) != marker[0]:
             return
-        owner = work._current_owner(SimpleNamespace(cookies=cookies), work_store)
-        backend = deps.backend()
-        if owner is None or backend is None:
-            return
-        key = backend._effective_key(api_key)
-        if not key:
-            return
-        # The same identity fa.pipeline writes to session_usage for this answer.
-        payer = backend._usage_identity(key, operator_funded=backend._operator_key_is_in_use(api_key),
-                                        session_id=f"{session_id}:{conversation_id}")
-        day = datetime.now(timezone.utc).date()
-        marker = (str(owner.owner_id), payer, day.isoformat())
-        with _linked_lock:
-            if marker in _linked:
-                return
         store = current_store(work_store)
         if not isinstance(store, alert_store.PostgresAlertStore):
             return
         with store._connect() as connection:
-            link_owner_payer(connection, str(owner.owner_id), payer, day)
+            link_owner_payer(connection, marker[0], marker[1], date.fromisoformat(marker[2]))
         with _linked_lock:
             if len(_linked) >= MAX_LINK_CACHE:
                 _linked.clear()
             _linked.add(marker)
     except Exception as error:  # best effort: never fails or delays an answer
         log.warning("answer payer link not recorded: %s", type(error).__name__)
+    finally:
+        _link_slots.release()
 
 
-async def link_answer_payer(request: Request, identity: session.Identity = Depends(session.current_identity),
-                            api_key: str | None = Header(default=None, alias="X-OpenAI-Key")) -> None:
-    """Dependency on POST /api/answers: when a research-account cookie is present,
+def link_answer_payer(request: Request, session_id: str, api_key: str | None, conversation_id: str) -> None:
+    """Called by POST /api/answers once the request is validated and ready:
     record the owner-to-payer link for the cost report (PHASE-8-SPEC D8.7).
 
-    It runs on a daemon thread and swallows every error, so it can neither fail
-    nor slow the answer. It never touches the spend reservation or settlement
-    in fa/pipeline.py."""
+    A repeat of today's link, an owner over its daily cap, or a busy writer is
+    skipped without starting a thread. Every error is swallowed, so it can
+    neither fail nor slow the answer. It never touches the spend reservation
+    or settlement in fa/pipeline.py."""
     try:
-        cookies = dict(request.cookies)
         from fa.user_work import owner_keys
 
-        if not cookies.get(owner_keys.OWNER_COOKIE):
+        work_store = work.current_store()
+        claim = work._signer().parse(request.cookies.get(owner_keys.OWNER_COOKIE))
+        if claim is None or work_store is None or isinstance(work_store, MemoryWorkStore):
             return
-        body = await request.json()
-        conversation_id = str(body.get("conversation_id") or "") if isinstance(body, dict) else ""
-        threading.Thread(target=_record_payer, args=(cookies, identity.session_id, (api_key or "").strip() or None,
-                                                     conversation_id), daemon=True).start()
+        payer = _payer_identity(session_id, api_key, conversation_id)
+        if payer is None:
+            return
+        day = datetime.now(timezone.utc).date().isoformat()
+        marker, today = (str(claim.owner_id), payer, day), (str(claim.owner_id), day)
+        with _linked_lock:
+            if marker in _linked:
+                return
+            if _links_today.get(today, 0) >= MAX_LINKS_PER_OWNER_PER_DAY:
+                log.debug("answer payer link skipped: the owner reached today's link cap")
+                return
+            if not _link_slots.acquire(blocking=False):
+                log.debug("answer payer link skipped: the link writers are busy")
+                return
+            _links_today[today] = _links_today.get(today, 0) + 1
+        try:
+            threading.Thread(target=_record_payer, args=(dict(request.cookies), marker), daemon=True).start()
+        except Exception:
+            _link_slots.release()
+            raise
     except Exception as error:
         log.warning("answer payer link skipped: %s", type(error).__name__)
 
