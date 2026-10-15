@@ -15,7 +15,9 @@ def test_metric_lookup_never_derives_non_additive_q4_values(monkeypatch, metric)
                 row(date(2025, 6, 30), 11, date(2025, 4, 1), concept=concept),
                 row(date(2025, 9, 30), 12, date(2025, 7, 1), concept=concept)]
     annuals = [row(date(2025, 12, 31), 11, date(2025, 1, 1), concept=concept)]
-    monkeypatch.setattr(facts, "_fetch", lambda _conn, _cik, _concepts, _unit, period, _before:
+    # 2026-10-15 (S4.9): get_metric passes a per-lookup ``memo`` keyword to
+    # _fetch (one 8-K admission read per lookup); the fake accepts it.
+    monkeypatch.setattr(facts, "_fetch", lambda _conn, _cik, _concepts, _unit, period, _before, **_kwargs:
                         quarters if period == "quarter" else annuals)
 
     assert [result["end_date"] for result in facts.get_metric(None, 1, metric, n=8)] == [

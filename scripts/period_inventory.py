@@ -218,7 +218,9 @@ def evidence_cells(tables: dict) -> dict[str, dict]:
 def non_periodic_cells(tables: dict) -> list[dict]:
     """Statement cells whose source filing is not a periodic report
     (``fa.facts.is_periodic_form``): a proxy statement, an 8-K or any other
-    form. S4.8 reads facts from periodic reports only, so this is empty."""
+    form. S4.8 read facts from periodic reports only; since S4.9 an 8-K row
+    that restates a period the issuer's periodic reports cover is read too
+    (``fa.facts.admitted_restatements``), so only 8-K forms should appear."""
     from fa import facts
     return [{"statement": entry["statement"], "line": entry["line"], "label": entry["label"],
              "form": entry["cell"].get("form"), "accession": entry["cell"].get("accession"),

@@ -764,6 +764,15 @@ def reconcile_press_release_facts(
         filters.append("cik = %s")
         params.append(cik)
     counts = {"confirmed": 0, "conflict": 0, "awaiting_tier1": 0}
+    # Tier 1 is the issuer's periodic reports plus its own 8-K restatements
+    # of those periods (facts.issuer_restatement_ids), as everywhere else.
+    if cik is not None:
+        issuers = [cik]
+    else:
+        issuers = [row[0] for row in connection.execute(
+            """select distinct cik from pr_facts
+               where reconciliation_status in ('pending', 'awaiting_tier1')""").fetchall()]
+    admitted = facts.issuer_restatement_ids(connection, issuers)
     rows = connection.execute(
         f"""with candidates as (
                select id, cik, metric, period_label, val, unit, end_date
@@ -787,7 +796,7 @@ def reconcile_press_release_facts(
                  from facts as fact
                  where fact.cik = candidate.cik
                    and fact.taxonomy = 'us-gaap'
-                   and {facts.periodic_form_sql("fact")}
+                   and {facts.periodic_form_sql("fact", admitted)}
                    and fact.concept in (
                      select jsonb_array_elements_text(
                        coalesce(%s::jsonb -> candidate.metric, '[]'::jsonb)

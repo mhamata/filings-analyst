@@ -14,8 +14,9 @@ Three gotchas this module designs around (PRD 8.2):
    most recently filed.
 3. Q4 is never reported as a quarter. It is derived: full year minus Q1-Q3.
 4. Companyfacts mixes forms. A proxy statement or an 8-K can tag the same
-   concept and period as the 10-K, often with the SEC frame. Only periodic
-   reports are read (PERIODIC_FORMS, periodic_form_sql).
+   concept and period as the 10-K, often with the SEC frame. Periodic reports
+   are read (PERIODIC_FORMS, periodic_form_sql), plus 8-K rows that restate a
+   period the issuer's periodic reports cover (admitted_restatements).
 
 The period logic lives in pure functions (`pick_canonical`, `derive_q4`) so
 the trickiest behavior in the pipeline is unit-testable without a database.
@@ -27,13 +28,13 @@ from decimal import Decimal
 import hashlib
 import json
 import math
-from typing import Any
+from typing import Any, Iterable, Mapping
 
 import psycopg
 
 from fa.edgar_client import EdgarClient
 from fa.operations import advance_corpus_version
-from fa import earnings
+from fa import earnings, fiscal
 from fa.core_backend import dispatch
 
 # Metric name users ask for -> ordered XBRL concept aliases (first match wins).
@@ -64,10 +65,11 @@ INSTANT_METRICS = {"total_assets", "cash", "long_term_debt"}
 
 _DURATION_DAYS = {"quarter": (80, 100), "annual": (350, 380)}
 
-# Financial figures come from the issuer's periodic reports only: annual and
+# Financial figures come from the issuer's periodic reports: annual and
 # quarterly reports, transition reports, a foreign issuer's annual report, and
-# their amendments. Companyfacts also carries ordinary us-gaap concepts from
-# other forms. A proxy statement's pay-versus-performance table tags
+# their amendments (and, since S4.9, the issuer's own 8-K restatements of
+# those periods; see RESTATEMENT_FORMS). Companyfacts also carries ordinary
+# us-gaap concepts from other forms. A proxy statement's pay-versus-performance table tags
 # NetIncomeLoss, sometimes in unscaled millions (PG&E's DEF 14A
 # 0001004980-26-000020 tags its 2025 net income as 2,593 USD), and 8-K recasts
 # re-tag earlier periods outside the report of record. The SEC usually assigns
@@ -82,20 +84,200 @@ PERIODIC_FORMS: tuple[str, ...] = (
     "10-K", "10-K/A", "10-KT", "10-KT/A", "10-Q", "10-Q/A", "10-QT", "10-QT/A",
     "20-F", "20-F/A", "40-F", "40-F/A")
 
+# An 8-K is read only as the issuer's own restatement of a period its periodic
+# reports cover (S4.9, docs/coverage/S4.9-REPORT.md). Recasts for discontinued
+# operations or a segment change (GPN, KMB, D, NWSA, GE, CVS, TKO) restate the
+# issuer's own years and quarters, and the periodic reports filed before them
+# keep the old presentation. Excluding them (S4.8) mixed presentations across
+# a recast boundary and derived GPN's Q4 2024 from a recast year and as-filed
+# quarters. An 8-K can also carry another entity's statements under the
+# buyer's CIK: Amcor's 0001104659-25-041417 holds Berry Global's fiscal years
+# ending 2023-09-30 and 2024-09-28, and Berry's balance sheets on those dates.
+# admitted_restatements decides which 8-K rows are the issuer's own; proxy
+# statements and every other form stay excluded.
+RESTATEMENT_FORMS: tuple[str, ...] = ("8-K", "8-K/A")
+
+# Duration buckets, in (end - start).days. statements._bucket reads these.
+PERIOD_BUCKET_DAYS: tuple[tuple[str, tuple[int, int]], ...] = (
+    ("quarter", (80, 100)), ("half", (170, 195)), ("nine", (260, 285)), ("annual", (350, 380)))
+
 
 def is_periodic_form(form: object) -> bool:
     """Whether a fact's filing form is a periodic report (PERIODIC_FORMS)."""
     return isinstance(form, str) and form in PERIODIC_FORMS
 
 
-def periodic_form_sql(alias: str = "f") -> str:
-    """The SQL predicate that keeps only facts filed in a periodic report.
+def _form_list(forms: tuple[str, ...]) -> str:
+    return ", ".join(repr(form) for form in forms)
 
-    The forms are this module's constants, written as literals so a query's
-    positional parameters are unchanged."""
+
+def _alias(alias: str) -> str:
     if not alias.isidentifier():
         raise ValueError("A facts table alias must be an identifier.")
-    return f"{alias}.form in ({', '.join(repr(form) for form in PERIODIC_FORMS)})"
+    return alias
+
+
+def periodic_form_sql(alias: str = "f", admitted: Iterable[int] = ()) -> str:
+    """The SQL predicate that keeps facts filed in a periodic report, plus the
+    8-K fact rows ``admitted`` as the issuer's own restatements (fact ids from
+    issuer_restatement_ids).
+
+    The forms and ids are written as literals so a query's positional
+    parameters are unchanged; with no admitted id the predicate is exactly
+    the periodic-form test."""
+    alias = _alias(alias)
+    periodic = f"{alias}.form in ({_form_list(PERIODIC_FORMS)})"
+    ids = sorted({_fact_id(value) for value in admitted})
+    if not ids:
+        return periodic
+    return (f"({periodic} or ({alias}.form in ({_form_list(RESTATEMENT_FORMS)}) "
+            f"and {alias}.id in ({', '.join(str(value) for value in ids)})))")
+
+
+def candidate_form_sql(alias: str = "f") -> str:
+    """The predicate a row-returning query uses before keep_issuer_rows: the
+    periodic forms and the 8-K forms. keep_issuer_rows then drops every 8-K
+    row that admitted_restatements does not admit."""
+    alias = _alias(alias)
+    return f"{alias}.form in ({_form_list(PERIODIC_FORMS + RESTATEMENT_FORMS)})"
+
+
+def _fact_id(value: object) -> int:
+    if type(value) is not int or value <= 0:
+        raise ValueError("A fact id must be a positive integer.")
+    return value
+
+
+def period_bucket(start: date | None, end: date) -> str | None:
+    """quarter, half, nine, annual or instant; None for other durations."""
+    if start is None:
+        return "instant"
+    days = (end - start).days
+    for name, (low, high) in PERIOD_BUCKET_DAYS:
+        if low <= days <= high:
+            return name
+    return None
+
+
+def _period_key(row: Mapping) -> tuple | None:
+    """(issuer, concept, unit, bucket, nominal year and month) of a fact row;
+    None when its duration is not a statement period. The nominal month is
+    fiscal.nominal_year_month, the period code's 52/53-week tolerance."""
+    bucket = period_bucket(row.get("start_date"), row["end_date"])
+    if bucket is None:
+        return None
+    return (row.get("cik"), row["concept"], row["unit"], bucket,
+            fiscal.nominal_year_month(row["end_date"]))
+
+
+def admitted_restatements(candidates: Iterable[Mapping], periodic: Iterable[Mapping]) -> frozenset[tuple]:
+    """The 8-K rows that restate the issuer's own periods, as row identities
+    (cik, accession, concept, unit, start_date, end_date).
+
+    ``candidates`` are an issuer's 8-K and 8-K/A fact rows; ``periodic`` are
+    the period identities (cik, concept, unit, start_date, end_date) of its
+    periodic-report rows (at least those of a candidate's concept and unit
+    ending within 40 days of it, which is what _restatement_evidence reads).
+    Rows of several issuers may be mixed: every test is per issuer.
+
+    1. A candidate is covered when a periodic row of the same issuer, concept
+       and unit has the same duration bucket and ends in the same nominal
+       month (exact ends included). A period the periodic reports never cover,
+       such as a fourth quarter that only an 8-K reports as a quarter, stays out.
+    2. A filing that reports an annual period ending in a month in which none
+       of the given periodic rows ends a year is not the issuer's restatement
+       of its own periods: none of its rows is admitted. Amcor's 8-K with Berry Global's years ending 2023-09-30 and
+       2024-09-28 is one; without this test Berry's balance sheet on those
+       dates would be read as Amcor's quarter-end balance sheet, because
+       Amcor's own first fiscal quarter ends on the same day."""
+    candidates = list(candidates)
+    covered: set[tuple] = set()
+    year_months: set[tuple] = set()
+    for row in periodic:
+        key = _period_key(row)
+        if key is None:
+            continue
+        covered.add(key)
+        if key[3] == "annual":
+            year_months.add((key[0], key[4]))
+    foreign = {(row.get("cik"), row.get("accession")) for row in candidates
+               if (key := _period_key(row)) is not None and key[3] == "annual"
+               and (key[0], key[4]) not in year_months}
+    return frozenset(
+        (row.get("cik"), row.get("accession"), row["concept"], row["unit"],
+         row.get("start_date"), row["end_date"])
+        for row in candidates
+        if (row.get("cik"), row.get("accession")) not in foreign
+        and (key := _period_key(row)) is not None and key in covered)
+
+
+# Two ends in the same nominal month are less than 32 days apart, so the
+# periodic rows that can cover a candidate lie within this many days of it.
+_EVIDENCE_WINDOW_DAYS = 40
+
+
+def _restatement_evidence(conn: psycopg.Connection, ciks: list[int]) -> tuple[list[dict], list[dict]]:
+    """The issuers' 8-K fact rows, and the periodic-report periods of the same
+    issuer, concept and unit that end within _EVIDENCE_WINDOW_DAYS of one of
+    them: every periodic row admitted_restatements can use, read through the
+    (cik, concept, unit, end_date) index. Two reads; the second only when the
+    first finds a row."""
+    with conn.cursor() as cursor:
+        cursor.execute(
+            f"""select f.id, f.cik, f.accession, f.concept, f.unit, f.start_date, f.end_date
+                from facts f
+                where f.cik = any(%s) and f.taxonomy = 'us-gaap'
+                  and f.form in ({_form_list(RESTATEMENT_FORMS)})""", (ciks,))
+        columns = [c.name for c in cursor.description]
+        candidates = [dict(zip(columns, row)) for row in cursor.fetchall()]
+        if not candidates:
+            return [], []
+        near = sorted({(row["cik"], row["concept"], row["unit"], row["end_date"]) for row in candidates})
+        cursor.execute(
+            f"""select distinct p.cik, p.concept, p.unit, p.start_date, p.end_date
+                from unnest(%s::bigint[], %s::text[], %s::text[], %s::date[])
+                       as c(cik, concept, unit, end_date)
+                join facts p on p.cik = c.cik and p.concept = c.concept and p.unit = c.unit
+                            and p.end_date between c.end_date - {_EVIDENCE_WINDOW_DAYS}
+                                               and c.end_date + {_EVIDENCE_WINDOW_DAYS}
+                where p.taxonomy = 'us-gaap' and {periodic_form_sql("p")}""",
+            ([key[0] for key in near], [key[1] for key in near], [key[2] for key in near],
+             [key[3] for key in near]))
+        columns = [c.name for c in cursor.description]
+        periodic = [dict(zip(columns, row)) for row in cursor.fetchall()]
+    return candidates, periodic
+
+
+def issuer_restatement_ids(conn: psycopg.Connection, ciks: Iterable[int]) -> frozenset[int]:
+    """The fact ids of the issuers' 8-K rows that admitted_restatements admits,
+    for queries that aggregate in SQL (periodic_form_sql's ``admitted``)."""
+    wanted = sorted({int(cik) for cik in ciks})
+    if not wanted:
+        return frozenset()
+    candidates, periodic = _restatement_evidence(conn, wanted)
+    admitted = admitted_restatements(candidates, periodic)
+    return frozenset(row["id"] for row in candidates
+                     if (row["cik"], row["accession"], row["concept"], row["unit"],
+                         row["start_date"], row["end_date"]) in admitted)
+
+
+def keep_issuer_rows(conn: psycopg.Connection, cik: int, rows: list[dict],
+                     unit: str | None = None, memo: dict | None = None) -> list[dict]:
+    """Rows read with candidate_form_sql, without the 8-K rows that are not
+    the issuer's own restatements. Rows without an 8-K form pass unchanged and
+    no further read is made; ``unit`` stands in for rows read without one.
+    ``memo`` (a dict the caller keeps for one request) shares the decision
+    between the reads of one statement build or metric lookup."""
+    if not any(row.get("form") in RESTATEMENT_FORMS for row in rows):
+        return rows
+    memo = {} if memo is None else memo
+    if int(cik) not in memo:
+        memo[int(cik)] = admitted_restatements(*_restatement_evidence(conn, [int(cik)]))
+    admitted = memo[int(cik)]
+    return [row for row in rows
+            if row.get("form") not in RESTATEMENT_FORMS
+            or (int(cik), row.get("accession"), row["concept"], row.get("unit", unit),
+                row.get("start_date"), row["end_date"]) in admitted]
 
 
 def normalize_ticker(ticker: str) -> str:
@@ -326,7 +508,7 @@ def derive_q4(annual: dict, quarters: list[dict]) -> dict | None:
 # ------------------------------------------------------------------ queries --
 
 def _fetch(conn: psycopg.Connection, cik: int, concepts: list[str], unit: str,
-           period: str, end_before: date | None) -> list[dict]:
+           period: str, end_before: date | None, memo: dict | None = None) -> list[dict]:
     if period == "instant":
         duration_clause = "and f.start_date is null"
         params: list[Any] = [cik, concepts, unit]
@@ -346,14 +528,15 @@ def _fetch(conn: psycopg.Connection, cik: int, concepts: list[str], unit: str,
                 left join filings fi on fi.accession = f.accession
                 where f.cik = %s and f.taxonomy = 'us-gaap'
                   and f.concept = any(%s) and f.unit = %s {duration_clause}
-                  and {periodic_form_sql("f")}
+                  and {candidate_form_sql("f")}
                 order by f.end_date desc,
                          array_position(%s, f.concept),
                          (f.frame is not null) desc,
                          f.filed desc nulls last,
                          f.accession desc nulls last""", [*params, concepts])
         columns = [c.name for c in cursor.description]
-        return [dict(zip(columns, row)) for row in cursor.fetchall()]
+        rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+    return keep_issuer_rows(conn, cik, rows, unit, memo)
 
 
 def get_metric(conn: psycopg.Connection, cik: int, metric: str,
@@ -368,15 +551,16 @@ def get_metric(conn: psycopg.Connection, cik: int, metric: str,
     unit = default_unit(metric)
     effective_period = "instant" if metric in INSTANT_METRICS else period
 
+    memo: dict = {}
     rows = pick_canonical(
-        _fetch(conn, cik, concepts, unit, effective_period, end_before), concepts)
+        _fetch(conn, cik, concepts, unit, effective_period, end_before, memo=memo), concepts)
 
     # Quarter subtraction applies to additive dollar totals. Annual EPS and
     # weighted-average shares cannot be subtracted into a valid Q4 figure;
     # preserve their directly reported quarters and leave gaps unavailable.
     if effective_period == "quarter" and metric not in INSTANT_METRICS and unit == "USD":
         annuals = pick_canonical(
-            _fetch(conn, cik, concepts, unit, "annual", end_before), concepts)
+            _fetch(conn, cik, concepts, unit, "annual", end_before, memo=memo), concepts)
         known_ends = {r["end_date"] for r in rows}
         for annual in annuals:
             q4 = derive_q4(annual, rows)
@@ -395,6 +579,7 @@ def get_metric_for_frame(conn: psycopg.Connection, metric: str, frame: str,
                          ciks: list[int]) -> dict[int, dict]:
     """One metric for several companies on the same calendar frame (comparisons)."""
     concepts = METRICS[metric]
+    admitted = issuer_restatement_ids(conn, ciks)
     with conn.cursor() as cursor:
         cursor.execute(
             f"""select distinct on (f.cik)
@@ -404,7 +589,7 @@ def get_metric_for_frame(conn: psycopg.Connection, metric: str, frame: str,
                left join filings fi on fi.accession = f.accession
                where f.taxonomy = 'us-gaap' and f.concept = any(%s)
                  and f.unit = %s and f.frame = %s and f.cik = any(%s)
-                 and {periodic_form_sql("f")}
+                 and {periodic_form_sql("f", admitted)}
                order by f.cik, array_position(%s, f.concept),
                         f.filed desc nulls last, f.accession desc nulls last""",
             (concepts, default_unit(metric), frame, ciks, concepts))
@@ -452,13 +637,14 @@ def latest_common_frame(conn: psycopg.Connection, metric: str, ciks: list[int],
         duration_clause += " and extract(year from f.end_date) = %s"
         params.append(fiscal_year)
     params.append(len(set(ciks)))
+    admitted = issuer_restatement_ids(conn, ciks)
     with conn.cursor() as cursor:
         cursor.execute(
             f"""select f.frame
                 from facts f
                 where f.taxonomy = 'us-gaap' and f.concept = any(%s)
                   and f.unit = %s and f.cik = any(%s) and f.frame is not null
-                  and {periodic_form_sql("f")}
+                  and {periodic_form_sql("f", admitted)}
                   {duration_clause}
                 group by f.frame
                 having count(distinct f.cik) = %s

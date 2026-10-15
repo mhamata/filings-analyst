@@ -55,7 +55,8 @@ from typing import Any
 import psycopg
 
 from fa import fiscal, fiscal_identity, earnings
-from fa.facts import METRICS, derive_q4, periodic_form_sql, pick_canonical
+from fa.facts import (METRICS, PERIOD_BUCKET_DAYS, candidate_form_sql, derive_q4, keep_issuer_rows,
+                      period_bucket, pick_canonical)
 
 STATEMENTS = ("income", "balance", "cash_flow")
 STATEMENT_LABELS = {
@@ -63,10 +64,10 @@ STATEMENT_LABELS = {
     "balance": "Balance sheet",
     "cash_flow": "Cash flow statement",
 }
-_QUARTER_DAYS = (80, 100)
-_HALF_DAYS = (170, 195)
-_NINE_MONTH_DAYS = (260, 285)
-_ANNUAL_DAYS = (350, 380)
+# The duration buckets moved to facts.PERIOD_BUCKET_DAYS (S4.9) so the 8-K
+# admission test reads the same bounds; these names remain for readers.
+_QUARTER_DAYS, _HALF_DAYS, _NINE_MONTH_DAYS, _ANNUAL_DAYS = (
+    bounds for _name, bounds in PERIOD_BUCKET_DAYS)
 # How far back raw rows are read. Five fiscal years of columns need the
 # comparatives that older filings carry; seven years covers every filer here.
 _LOOKBACK_DAYS = 7 * 366
@@ -518,15 +519,11 @@ def _days(row: dict) -> int | None:
 
 
 def _bucket(row: dict) -> str | None:
-    """quarter, half, nine, annual, or instant; None for other durations."""
-    days = _days(row)
-    if days is None:
-        return "instant"
-    for name, (low, high) in (("quarter", _QUARTER_DAYS), ("half", _HALF_DAYS),
-                              ("nine", _NINE_MONTH_DAYS), ("annual", _ANNUAL_DAYS)):
-        if low <= days <= high:
-            return name
-    return None
+    """quarter, half, nine, annual, or instant; None for other durations.
+
+    The bounds are facts.PERIOD_BUCKET_DAYS, which the 8-K admission test
+    (facts.admitted_restatements) also reads, so both agree on a period."""
+    return period_bucket(row.get("start_date"), row["end_date"])
 
 
 def resolve_line(item: LineItem, rows: list[dict]) -> LineItem:
@@ -884,12 +881,15 @@ def number_cells(tables: dict[str, dict], start: int = 1) -> list[dict]:
 # ------------------------------------------------------------------ queries --
 
 def fetch_rows(conn: psycopg.Connection, cik: int, concepts: list[str],
-               *, end_before: date | None = None, since: date | None = None) -> list[dict]:
+               *, end_before: date | None = None, since: date | None = None,
+               memo: dict | None = None) -> list[dict]:
     """Every us-gaap row for the concepts, all units and durations, so the
     builder can pick canonical values and still see restatements. Only rows
-    filed in a periodic report are read (facts.periodic_form_sql): a proxy
-    statement's or an 8-K's tags never become a cell, a restatement, a
-    year-end inference or a reason to switch a line's concept tier."""
+    filed in a periodic report, and 8-K rows that restate a period the
+    issuer's periodic reports cover (facts.keep_issuer_rows), are read: a
+    proxy statement's tags, or another entity's statements in an 8-K, never
+    become a cell, a restatement, a year-end inference or a reason to switch
+    a line's concept tier."""
     since = since or (date.today() - timedelta(days=_LOOKBACK_DAYS))
     params: list[Any] = [cik, concepts, since]
     clause = ""
@@ -904,10 +904,10 @@ def fetch_rows(conn: psycopg.Connection, cik: int, concepts: list[str],
                 left join filings fi on fi.accession = f.accession
                 where f.cik = %s and f.taxonomy = 'us-gaap'
                   and f.concept = any(%s) and f.end_date >= %s {clause}
-                  and {periodic_form_sql("f")}
+                  and {candidate_form_sql("f")}
                 order by f.end_date desc, f.filed desc nulls last""", params)
         columns = [column.name for column in cursor.description]
-        rows = [dict(zip(columns, row)) for row in cursor.fetchall()]
+        rows = keep_issuer_rows(conn, cik, [dict(zip(columns, row)) for row in cursor.fetchall()], memo=memo)
     for row in rows:
         row["val"] = float(row["val"])
     return rows
@@ -920,10 +920,11 @@ def fetch_statement_rows(conn: psycopg.Connection, cik: int, statements: list[st
     holds no row of that line's primary concepts. The first query does not
     depend on the fallback tier, so a company that files a primary concept
     reads exactly the rows, in the same order, it read before the tier existed."""
-    rows = fetch_rows(conn, cik, statement_concepts(statements), end_before=end_before, since=since)
+    memo: dict = {}
+    rows = fetch_rows(conn, cik, statement_concepts(statements), end_before=end_before, since=since, memo=memo)
     fallback = fallback_concepts_for(statements, rows)
     if fallback:
-        rows += fetch_rows(conn, cik, fallback, end_before=end_before, since=since)
+        rows += fetch_rows(conn, cik, fallback, end_before=end_before, since=since, memo=memo)
     return rows
 
 
