@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-09-08T10:58:53Z · **2 of 15 checklist items complete** · 26 verified milestones recorded.
+**Snapshot:** 2026-10-15T02:28:52Z · **2 of 15 checklist items complete** · 29 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -102,7 +102,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 4. [ ] **Pass the critical financial and evidence correctness requirements.** Status: In progress. Preserve company identity, units, currencies, scale, fiscal calendars, reporting periods, revisions, metric definitions and calculation dependencies across viewing, questions, comparison, saving, refreshing and export. Completion evidence: every mandatory identity, period, unit, source-location and arithmetic case passes; important calculations can be reproduced from retained observations. Any known material defect prevents acceptance of the affected capability.
 
-   **Latest update — 2026-09-08T10:58:53Z:** Bounded peer milestone verified and committed: backend 18dbfff and interface d794f73. All eight final retained-source desktop/phone/light/dark journeys preserve separate earnings bases, excluded originals, six report rows, 37 citations per report, 16 immutable versions and 16 exact memos. Cash multiples and small nonzero percentages remain readable; grouped-company and derived-source save conflicts are repaired. Final 607 backend, 2,194 interface, 169 existing browser cases and independent 60-case/3,473-assertion review pass at their documented scopes. The full financial gate remains open for the separately diagnosed 107 TTM start dates, input order and five quarterly ROE dates.
+   **Latest update — 2026-10-15T02:28:52Z:** Build phase 0 (Session 1, branch build/session-1, commits 884ecea, b4fb262, 47e7415): every deterministic Python calculation now has committed golden outputs, 3,465 cases in 52 groups. They cover the fiscal calendar, labels, the recomputation language, fiscal identity, earnings attribution, trailing windows (the repaired 61a0e39 behaviour), Q4 derivation in float and Decimal lanes, EV/EBITDA (extracted into fa/valuation.py without behaviour change), statement tables and analytics for the Apple fixture, demo books and 20 benchmark issuers from the local corpus copy. tests/test_calc_golden.py fails on any difference without a database; bytes are identical under Python 3.12 and 3.14. Verified locally, not deployed. This guards regressions; it does not establish that the captured values are correct, and earnings surprise has no implementation to capture.
 
    **Next action:** Repair analytical trailing-year starts and chronological input order, including quarterly ROE and the legacy embedded-source consumer boundary, while preserving exact amounts and originals. Then execute the complete Gold.com institutional investigation and continue reusable research outputs; do not reopen settled peer-display checks without new evidence.
 
@@ -112,6 +112,8 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - [x] Dated financial coverage survives actual Ford viewing, saved investigation and exports
    - [x] Ford/Gold.com earnings attribution, source inspection and versioned-source exports verified locally
    - [x] Ford/Gold.com peer attribution exclusions and versioned comparison retention verified locally
+   - [x] Python calculation golden outputs committed and enforced by a regression test
+   - [ ] Rust fa-core matches every golden case natively, in WASM and in shadow mode over the 501-company corpus
 
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
    - Evidence: [HPE section-selection defect and repair evidence](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/HPE-PARSER-DEFECT-2026-09-08.md>)
@@ -129,6 +131,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Peer earnings milestone verification and remaining limits](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/PEER-EARNINGS-VERIFICATION-2026-09-08.md>)
    - Evidence: [Eight final actual-source peer save/export journeys](</tmp/goal-stage39-peer-product/final-verification.json>)
    - Evidence: [Final 2,194 interface and 169 browser regression](</tmp/goal-stage39-regression/PEER-PERCENTAGE-REPORT.md>)
+   - Evidence: [Golden capture: groups, inputs and limits](</Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/GOLDEN-CAPTURE.md>)
 
 5. [ ] **Finish and connect the entire agreed prototype.** Status: Partial foundation. Verify company discovery and overview, statements, operating metrics, charts, filings and reading, search, comparisons, both calendars, notes, monitoring and reports as complete research journeys. Preserve company, document, period, question, evidence and unfinished work between views. Completion evidence: a reconciled prototype inventory with no silently omitted capability, supported live desktop and mobile journeys, and useful recovery when one source fails.
 
@@ -200,13 +203,16 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 11. [ ] **Make the service understandable and operationally dependable.** Status: Partial foundation. Complete accessible navigation, keyboard use, readable layouts, mobile workflows, clear errors, saved unfinished work and truthful progress/stop controls. Define representative company universes, users, document volumes and recurring workloads. Completion evidence: measured latency, concurrent-use and recovery tests, resource use, deployment checks and service-specific availability/recovery targets. Verify deployed behavior before labelling a locally verified feature deployed.
 
-   **Latest update — 2026-09-08T10:58:53Z:** Final 2,194 interface cases and 169 existing browser scenarios pass, plus eight actual-source desktop/phone/light/dark comparison journeys. Root inspected source and saved-investigation views. Dense financial tables still need horizontal navigation; representative usability, workload scale and deployed reliability are not established.
+   **Latest update — 2026-10-15T02:28:52Z:** Build phase 0 (Session 1): the React + FastAPI cutover was confirmed read-only on production at 2026-10-15T01:46Z (React index at /, /api/health/live and /ready 200, Streamlit path falls back to the SPA, Fly release v68, image 465fa7b). The PRODUCTION.md cutover measurements (idle RSS, start-to-healthy, first status event, smoke) remain unrecorded and need fly ssh or model spend. Production is behind this branch; nothing was deployed.
 
    **Next action:** Define representative workloads and service targets alongside the task matrix; retain accessible recovery and truthful source/error states.
 
    **Dependency:** Representative client observation and eventual deployment-specific operating conditions. Local workload design can proceed.
 
+   - [x] React + FastAPI cutover confirmed in production (read-only)
+
    - Evidence: [Dated implementation and verification checkpoints](</Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md>)
+   - Evidence: [Production cutover check, 2026-10-15](</Users/zazu/Desktop/Projects/Stock Filing app/docs/baseline/PRODUCTION-CUTOVER-CHECK-2026-10-15.md>)
 
 12. [ ] **Add approved organizational knowledge and integrations where client evidence justifies them.** Status: Planned. Identify the actual task before adding firm administration, internal content, selected licensed sources or external integrations. Define each selected extension's source access, retention/export rights, identity, attribution and permission contract. Completion evidence: demonstrated task benefit, safe isolation, revocation, durability and representative performance for the agreed extensions. This item does not imply an unlimited content catalogue or silently include previously excluded consensus, transcripts, price targets, scenarios or generated investment opinions.
 
@@ -220,7 +226,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 13. [ ] **Pass the representative research benchmark and real-client usability evaluation.** Status: In progress. Establish a versioned set of at least **100 tasks across at least 20 issuers**, with at least **20 distinct tasks each for individual, institutional and advisor workflows**. Include fiscal irregularities, industry and definition differences, conflicts, and genuinely unanswerable questions. Set sources, grading and exclusions before evaluation. Completion evidence: at least **90% of predefined answerable tasks independently judged both correct and useful**, overall and in every audience group; all mandatory correctness cases pass. Separately observe representative clients completing supported journeys without developer assistance and resolve material obstacles. Include the intended hedge-fund, asset-manager, family-office, corporate-research and independent-investor needs in task and participant selection.
 
-   **Latest update — 2026-09-08T09:50:13Z:** Independent actual-adapter audit preserves Gold.com’s complete eight-quarter/three-annual task and all eleven missing operating-income restrictions. The corrected financial/source-saving route is verified locally; the full institutional task, generated answer, independent usefulness grade, manual timing and actual-client participation remain unexecuted.
+   **Latest update — 2026-10-15T02:28:52Z:** Build phase 0 (Session 1, commits cdf483c, cddf791, 081d4b1): the recorded 100-task matrix is now a versioned, schema-checked dataset (eval/benchmark_tasks_v1.jsonl: 30 individual, 40 institutional, 30 advisor tasks over 20 issuers, five per issuer). All tasks remain draft and unadjudicated; the Gold.com and HPE packs are linked as bounded slices only. Every evaluation dataset is pinned by sha256 and row count. Seven client journeys (86 steps: 62 verified on synthetic demo data, 5 implemented, 19 planned; six journeys are drafts awaiting user confirmation) and a manual-baseline protocol with a blank recording template are written. No manual timing exists and none may be estimated; timed runs need a human performer.
 
    **Next action:** Execute and independently assess the complete frozen Gold.com historical institutional task under its source and generation conditions; prepare additional issuer packs. Do not treat the completed source-saving browser route or automated test duration as a usefulness grade or manual baseline.
 
@@ -231,6 +237,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - [ ] Exact issuer identities, historical sources and task rubric frozen
    - [ ] Independent benchmark and real-client usability gates passed
    - [x] Gold.com bounded institutional source pack and proposed rubric independently verified
+   - [x] Benchmark tasks versioned; client journeys and manual-baseline protocol written (no timings)
 
    - Evidence: [Full product scope and prospective acceptance standards](</Users/zazu/Desktop/Projects/Stock Filing app/docs/PRODUCT-GOAL.md>)
    - Evidence: [Existing golden datasets and dated benchmark result](</Users/zazu/Desktop/Projects/Stock Filing app/eval/results/benchmark.json>)
@@ -241,6 +248,9 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [Independent bounded Gold.com source review](</tmp/goal-stage37-gold-independent/REVIEW.md>)
    - Evidence: [Actual Gold.com readiness and open gates](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-DEFECTS-2026-09-08.md>)
    - Evidence: [Verified earnings, source, version and export workflow with limits](</Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md>)
+   - Evidence: [Benchmark tasks v1 (versioned matrix)](</Users/zazu/Desktop/Projects/Stock Filing app/eval/benchmark_tasks_v1.jsonl>)
+   - Evidence: [Client journeys v1](</Users/zazu/Desktop/Projects/Stock Filing app/docs/baseline/CLIENT-JOURNEYS-v1.md>)
+   - Evidence: [Manual-baseline protocol v1](</Users/zazu/Desktop/Projects/Stock Filing app/docs/baseline/MANUAL-BASELINE-PROTOCOL-v1.md>)
 
 14. [ ] **Demonstrate lower total research effort and measure cost.** Status: Planned. Establish a documented manual baseline and time the same completed research tasks, including evidence collection, verification, correction and deliverable assembly. Completion evidence: at least a **50% reduction in median completion time** without reduced correctness. Report audience results, conditions, variability and failures; separately account for setup, learning, source access, subscriptions, generation, review and maintenance costs. Automated test duration is not a client-efficiency measurement.
 

@@ -10,16 +10,20 @@ Updated after every slice. Re-read this after any context summary. Brief: [SESSI
 
 ## Phase 0 — Baseline and guardrails
 
+**Phase 0: complete** (2026-10-15T02:29Z). The timed manual runs themselves are an external dependency (a human performer); the exit clause asks for the baselines to be written down, which the protocol does without any numbers.
+
 | Exit evidence | Status | Evidence |
 |---|---|---|
-| Cutover confirmed in production | verified (read-only) | [PRODUCTION-CUTOVER-CHECK-2026-10-15.md](../baseline/PRODUCTION-CUTOVER-CHECK-2026-10-15.md) |
-| Golden outputs captured from the Python calculations | in progress | — |
-| Benchmark tasks, client journeys, manual baselines written down | in progress | — |
-| Regression guardrail (verified behaviour cannot silently regress) | in progress | — |
+| Cutover confirmed in production | verified (read-only) | [PRODUCTION-CUTOVER-CHECK-2026-10-15.md](../baseline/PRODUCTION-CUTOVER-CHECK-2026-10-15.md), commit c7463f6 |
+| Golden outputs captured from the Python calculations | verified | 3,465 cases / 52 groups in `tests/golden/calc/`, [GOLDEN-CAPTURE.md](../rust/GOLDEN-CAPTURE.md), `tests/test_calc_golden.py` (108 tests), commits 884ecea (EV refactor), b4fb262 (script), 47e7415 (goldens) |
+| Benchmark tasks written down | verified | `eval/benchmark_tasks_v1.jsonl` (100 tasks, 20 issuers, 30/40/30 by audience, all draft), `tests/test_benchmark_tasks.py`, commit cdf483c |
+| Client journeys written down | written (6 of 7 drafts await user confirmation, PENDING-APPROVALS Q3) | [CLIENT-JOURNEYS-v1.md](../baseline/CLIENT-JOURNEYS-v1.md), commit 081d4b1 |
+| Manual baselines written down | protocol and template written; timings need a human | [MANUAL-BASELINE-PROTOCOL-v1.md](../baseline/MANUAL-BASELINE-PROTOCOL-v1.md), `eval/manual_baseline_template.csv` |
+| Regression guardrail | verified | golden calc test + dataset hash manifest (`eval/golden_manifest.json`, `make golden-manifest`, commit cddf791); both run in CI's unit suite |
 
-Python unit baseline (python mode): 5,499 passed, 1 skipped — [log](../baseline/logs/pytest-unit-baseline-2026-10-15.log).
+Python unit baseline (python mode): 5,499 passed, 1 skipped — [log](../baseline/logs/pytest-unit-baseline-2026-10-15.log). After phase 0 additions the suite is 5,700 passed, 1 skipped (S1.0's run).
 
-Workers running (2026-10-15 ~02:45Z): P0-A benchmark task file + golden manifest; P0-B client journeys + manual-baseline protocol.
+Goal progress recorded at 2026-10-15T02:28:52Z (items 4, 11, 13). Note: `docs/goal-progress.json` on this branch is the committed 2026-09-08 version plus these entries; the main checkout holds someone else's uncommitted edits to the same file, so the two will need a merge. The renderer also rewrote the shared interactive view under `~/.codex/visualizations/2026/09/08/...`; running the renderer in the main checkout regenerates that checkout's version.
 
 ## Phase 1 — Rust calculation core
 
@@ -27,8 +31,9 @@ Workers running (2026-10-15 ~02:45Z): P0-A benchmark task file + golden manifest
 - Key decisions: exact parity (quirks reproduced, listed in CANDIDATE-FIXES.md); earnings surprise not ported (no Python reference; PENDING-APPROVALS Q1); EV = EV/EBITDA arithmetic plus the change bridge (Q2); statement building stays in Python until phase 5.
 - Local full-corpus copy for real inputs and benchmarks: Docker `filings-analyst-db` (127.0.0.1:5433, db `postgres`): 501 companies, 12,725,113 facts. Start with `docker start filings-analyst-db` (OrbStack).
 - Toolchain: wasm32-wasip1 + wasm32-unknown-unknown targets, wasmtime 49, maturin 1.15 in the main venv. Workspace `rust/` with `fa-core` deps pinned.
-- Workers running: S1.0 golden capture (Python side, goldens in tests/golden/calc/); S1.1 Rust tier 1 port.
-- Next: S1.2 analytics port (after goldens), S1.3 PyO3 binding + FA_CORE switch, then shadow benchmark over 501 companies and TTM speed benchmark.
+- Done: S1.0 golden capture (see phase 0).
+- Worker running: S1.1 Rust tier 1 port.
+- Next: S1.2 analytics port (after S1.1, same crate), S1.3 PyO3 binding + FA_CORE switch, then shadow benchmark over 501 companies and TTM speed benchmark.
 
 ## Phase 2 — Rust gateway
 

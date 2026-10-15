@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-09-08T10:58:53Z",
+  "updatedAt": "2026-10-15T02:28:52Z",
   "fragmentPath": "/Users/zazu/.codex/visualizations/2026/09/08/01a07e74-aece-7181-8498-d17b981d6944/filings-analyst-progress.html",
   "introduction": "Created September 8, 2026 at the user's request. This is the remaining-work checklist for the active build goal, grounded in [BUILD-MANDATE.md](BUILD-MANDATE.md), [PRODUCT-GOAL.md](PRODUCT-GOAL.md), and the [dated implementation handoff](HANDOFF-full-workspace.md). It does not replace [current implementation decisions](DECISIONS-v1.2.md).",
   "outcome": "**Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.",
@@ -447,6 +447,16 @@
           "id": "peer-earnings-retention",
           "label": "Ford/Gold.com peer attribution exclusions and versioned comparison retention verified locally",
           "complete": true
+        },
+        {
+          "id": "python-calc-goldens",
+          "label": "Python calculation golden outputs committed and enforced by a regression test",
+          "complete": true
+        },
+        {
+          "id": "rust-core-parity",
+          "label": "Rust fa-core matches every golden case natively, in WASM and in shadow mode over the 501-company corpus",
+          "complete": false
         }
       ],
       "evidence": [
@@ -513,6 +523,10 @@
         {
           "label": "Final 2,194 interface and 169 browser regression",
           "path": "/tmp/goal-stage39-regression/PEER-PERCENTAGE-REPORT.md"
+        },
+        {
+          "label": "Golden capture: groups, inputs and limits",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/rust/GOLDEN-CAPTURE.md"
         }
       ],
       "activity": [
@@ -551,6 +565,10 @@
         {
           "at": "2026-09-08T10:58:53Z",
           "text": "Bounded peer milestone verified and committed: backend 18dbfff and interface d794f73. All eight final retained-source desktop/phone/light/dark journeys preserve separate earnings bases, excluded originals, six report rows, 37 citations per report, 16 immutable versions and 16 exact memos. Cash multiples and small nonzero percentages remain readable; grouped-company and derived-source save conflicts are repaired. Final 607 backend, 2,194 interface, 169 existing browser cases and independent 60-case/3,473-assertion review pass at their documented scopes. The full financial gate remains open for the separately diagnosed 107 TTM start dates, input order and five quarterly ROE dates."
+        },
+        {
+          "at": "2026-10-15T02:28:52Z",
+          "text": "Build phase 0 (Session 1, branch build/session-1, commits 884ecea, b4fb262, 47e7415): every deterministic Python calculation now has committed golden outputs, 3,465 cases in 52 groups. They cover the fiscal calendar, labels, the recomputation language, fiscal identity, earnings attribution, trailing windows (the repaired 61a0e39 behaviour), Q4 derivation in float and Decimal lanes, EV/EBITDA (extracted into fa/valuation.py without behaviour change), statement tables and analytics for the Apple fixture, demo books and 20 benchmark issuers from the local corpus copy. tests/test_calc_golden.py fails on any difference without a database; bytes are identical under Python 3.12 and 3.14. Verified locally, not deployed. This guards regressions; it does not establish that the captured values are correct, and earnings surprise has no implementation to capture."
         }
       ]
     },
@@ -798,11 +816,21 @@
       "blocker": "",
       "attemptsWithoutNewEvidence": 0,
       "nextExperiment": "",
-      "milestones": [],
+      "milestones": [
+        {
+          "id": "cutover-confirmed",
+          "label": "React + FastAPI cutover confirmed in production (read-only)",
+          "complete": true
+        }
+      ],
       "evidence": [
         {
           "label": "Dated implementation and verification checkpoints",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/HANDOFF-full-workspace.md"
+        },
+        {
+          "label": "Production cutover check, 2026-10-15",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/baseline/PRODUCTION-CUTOVER-CHECK-2026-10-15.md"
         }
       ],
       "activity": [
@@ -813,6 +841,10 @@
         {
           "at": "2026-09-08T10:58:53Z",
           "text": "Final 2,194 interface cases and 169 existing browser scenarios pass, plus eight actual-source desktop/phone/light/dark comparison journeys. Root inspected source and saved-investigation views. Dense financial tables still need horizontal navigation; representative usability, workload scale and deployed reliability are not established."
+        },
+        {
+          "at": "2026-10-15T02:28:52Z",
+          "text": "Build phase 0 (Session 1): the React + FastAPI cutover was confirmed read-only on production at 2026-10-15T01:46Z (React index at /, /api/health/live and /ready 200, Streamlit path falls back to the SPA, Fly release v68, image 465fa7b). The PRODUCTION.md cutover measurements (idle RSS, start-to-healthy, first status event, smoke) remain unrecorded and need fly ssh or model spend. Production is behind this branch; nothing was deployed."
         }
       ]
     },
@@ -875,6 +907,11 @@
           "id": "gold-bounded-source-pack",
           "label": "Gold.com bounded institutional source pack and proposed rubric independently verified",
           "complete": true
+        },
+        {
+          "id": "phase0-tasks-journeys-protocol",
+          "label": "Benchmark tasks versioned; client journeys and manual-baseline protocol written (no timings)",
+          "complete": true
         }
       ],
       "evidence": [
@@ -913,6 +950,18 @@
         {
           "label": "Verified earnings, source, version and export workflow with limits",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/research-benchmark/EARNINGS-MEANING-VERIFICATION-2026-09-08.md"
+        },
+        {
+          "label": "Benchmark tasks v1 (versioned matrix)",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/eval/benchmark_tasks_v1.jsonl"
+        },
+        {
+          "label": "Client journeys v1",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/baseline/CLIENT-JOURNEYS-v1.md"
+        },
+        {
+          "label": "Manual-baseline protocol v1",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/baseline/MANUAL-BASELINE-PROTOCOL-v1.md"
         }
       ],
       "activity": [
@@ -943,6 +992,10 @@
         {
           "at": "2026-09-08T09:50:13Z",
           "text": "Independent actual-adapter audit preserves Gold.com’s complete eight-quarter/three-annual task and all eleven missing operating-income restrictions. The corrected financial/source-saving route is verified locally; the full institutional task, generated answer, independent usefulness grade, manual timing and actual-client participation remain unexecuted."
+        },
+        {
+          "at": "2026-10-15T02:28:52Z",
+          "text": "Build phase 0 (Session 1, commits cdf483c, cddf791, 081d4b1): the recorded 100-task matrix is now a versioned, schema-checked dataset (eval/benchmark_tasks_v1.jsonl: 30 individual, 40 institutional, 30 advisor tasks over 20 issuers, five per issuer). All tasks remain draft and unadjudicated; the Gold.com and HPE packs are linked as bounded slices only. Every evaluation dataset is pinned by sha256 and row count. Seven client journeys (86 steps: 62 verified on synthetic demo data, 5 implemented, 19 planned; six journeys are drafts awaiting user confirmation) and a manual-baseline protocol with a blank recording template are written. No manual timing exists and none may be estimated; timed runs need a human performer."
         }
       ]
     },
