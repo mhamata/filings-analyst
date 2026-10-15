@@ -1,0 +1,1995 @@
+{
+ "cases": [
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "good",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:34:56.123456+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "good_crlf_whitespace",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:34:56.123456+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "\r\n{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\r\n\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\r\n\"status\":200,\r\n\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\r\n\"validators\":{\"content_type\":\"application/json\"}}\r\n"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "good_extra_keys",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:34:56.123456+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"extra\":{\"a\":[1,2.5,null]},\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "good_flagged_legacy",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:34:56.123456+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"adopted_legacy_entry\":true,\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": ""
+   },
+   "id": "good_empty_body",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:34:56.123456+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl"
+   },
+   "id": "body_truncated_half",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "sha256_mismatch",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}"
+   },
+   "id": "body_truncated_one_byte",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "sha256_mismatch",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}\n"
+   },
+   "id": "body_extended",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "sha256_mismatch",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": ""
+   },
+   "id": "body_emptied",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "sha256_mismatch",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_truncated",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "JSONDecodeError"
+   },
+   "rust_expected": "metadata_not_json",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_empty",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "JSONDecodeError"
+   },
+   "rust_expected": "metadata_not_json",
+   "sidecar": {
+    "state": "bytes",
+    "text": ""
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_bom",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "JSONDecodeError"
+   },
+   "rust_expected": "metadata_not_json",
+   "sidecar": {
+    "state": "bytes",
+    "text": "\ufeff{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_utf16",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "UnicodeDecodeError"
+   },
+   "rust_expected": "metadata_not_utf8",
+   "sidecar": {
+    "hex": "fffe7b00220066006500740063006800650064005f006100740022003a00220032003000320036002d00300039002d00300031005400310032003a00330034003a00350036002e003100320033003400350036002b00300030003a003000300022002c00220073006800610032003500360022003a002200360063006200330062003900640039003500620033003600630030003100360066003900380066003200610062003000320064006500370033003500650030003100300031003500650031006100370062003800630038003500630030006100660034003300640065003500320039006300640039006500310066006500380022002c00220073007400610074007500730022003a003200300030002c002200750072006c0022003a002200680074007400700073003a002f002f007700770077002e007300650063002e0067006f0076002f00410072006300680069007600650073002f00650064006700610072002f0064006100740061002f003300320030003100390033002f003000300030003000330032003000310039003300320034003000300030003100320033002f0069006e006400650078002e006a0073006f006e0022002c002200760061006c0069006400610074006f007200730022003a007b00220063006f006e00740065006e0074005f00740079007000650022003a0022006100700070006c00690063006100740069006f006e002f006a0073006f006e0022007d007d00",
+    "state": "bytes"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_latin1_byte",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "UnicodeDecodeError"
+   },
+   "rust_expected": "metadata_not_utf8",
+   "sidecar": {
+    "hex": "7b22666574636865645f6174223a22323032362d30392d30315431323a33343a35362e3132333435362b30303a3030222c22736861323536223a2236636233623964393562333663303136663938663261623032646537333565303130313565316137623863383563306166343364653532396364396531666538222c22737461747573223a3230302c2275726c223a2268747470733a2f2f7777772e7365632e676f762f41726368697665732f65646761722f646174612f3332303139332f3030303033323031393332343030303132332f696e6465782e6a736f6e222c2276616c696461746f7273223a7b22636f6e74656e745f74797065223a226170706c6963617469e96e2f6a736f6e227d7d",
+    "state": "bytes"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_utf8_surrogate_bytes",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "UnicodeDecodeError"
+   },
+   "rust_expected": "metadata_not_utf8",
+   "sidecar": {
+    "hex": "7b22666574636865645f6174223a22323032362d30392d30315431323a33343a35362e3132333435362b30303a3030222c22736861323536223a2236636233623964393562333663303136663938663261623032646537333565303130313565316137623863383563306166343364653532396364396531666538222c22737461747573223a3230302c2275726c223a2268747470733a2f2f7777772e7365632e676f762f41726368697665732f65646761722f646174612f3332303139332f3030303033323031393332343030303132332f696e6465782e6a736f6e222c2276616c696461746f7273223a7b22636f6e74656e745f74797065223a22eda0802f6a736f6e227d7d",
+    "state": "bytes"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_trailing_nul",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "JSONDecodeError"
+   },
+   "rust_expected": "metadata_not_json",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}\u0000"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_raw_cr_in_string",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "JSONDecodeError"
+   },
+   "rust_expected": "metadata_not_json",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"appli\rcation/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_trailing_garbage",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "JSONDecodeError"
+   },
+   "rust_expected": "metadata_not_json",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}x"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_big_int",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError"
+   },
+   "rust_expected": "metadata_not_json",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"extra\":11111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111111,\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_array",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "metadata_not_object",
+   "sidecar": {
+    "state": "bytes",
+    "text": "[{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}]"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_null",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "metadata_not_object",
+   "sidecar": {
+    "state": "bytes",
+    "text": "null"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_string",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "metadata_not_object",
+   "sidecar": {
+    "state": "bytes",
+    "text": "\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\""
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "url_other",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "url_mismatch",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320194/000032019424000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "url_missing",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "url_mismatch",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "url_number",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "url_mismatch",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":320193,\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "url_escaped_slashes",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:34:56.123456+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https:\\/\\/www.sec.gov\\/Archives\\/edgar\\/data\\/320193\\/000032019324000123\\/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "url_unicode_escapes",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:34:56.123456+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"\\u0068\\u0074\\u0074\\u0070\\u0073\\u003a\\u002f\\u002f\\u0077\\u0077\\u0077\\u002e\\u0073\\u0065\\u0063\\u002e\\u0067\\u006f\\u0076\\u002f\\u0041\\u0072\\u0063\\u0068\\u0069\\u0076\\u0065\\u0073\\u002f\\u0065\\u0064\\u0067\\u0061\\u0072\\u002f\\u0064\\u0061\\u0074\\u0061\\u002f\\u0033\\u0032\\u0030\\u0031\\u0039\\u0033\\u002f\\u0030\\u0030\\u0030\\u0030\\u0033\\u0032\\u0030\\u0031\\u0039\\u0033\\u0032\\u0034\\u0030\\u0030\\u0030\\u0031\\u0032\\u0033\\u002f\\u0069\\u006e\\u0064\\u0065\\u0078\\u002e\\u006a\\u0073\\u006f\\u006e\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "url_duplicate_last_wins",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:34:56.123456+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"url\":\"https://example.invalid/\",\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "url_duplicate_last_wrong",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "url_mismatch",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"},\"url\":\"https://example.invalid/\"}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "url_lone_surrogate",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "url_mismatch",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\\ud800\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "status_404",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "status_not_200",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":404,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "status_float_200",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:34:56.123456+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200.0,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "status_exponent_2e2",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:34:56.123456+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":2e2,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "status_long_float_200",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:34:56.123456+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200.00000000000000001,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "status_true",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "status_not_200",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":true,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "status_string",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "status_not_200",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":\"200\",\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "status_missing",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "status_not_200",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "status_null",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "status_not_200",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":null,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "status_nan",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "status_not_200",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":NaN,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "status_list",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "status_not_200",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":[200],\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "status_duplicate_last_404",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "status_not_200",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"},\"status\":404}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sha_uppercase",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "sha256_mismatch",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6CB3B9D95B36C016F98F2AB02DE735E01015E1A7B8C85C0AF43DE529CD9E1FE8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sha_missing",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "sha256_mismatch",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sha_of_other_body",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "sha256_mismatch",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"d9298a10d1b0735837dc4bd85dac641b0f3cef27a47e5d53a54f2f3f5b2fcffa\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_missing",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "fetched_at_not_str",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_number",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "fetched_at_not_str",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":1756568743,\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_null",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError:mismatch"
+   },
+   "rust_expected": "fetched_at_not_str",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":null,\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_garbage",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError"
+   },
+   "rust_expected": "fetched_at_invalid",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"yesterday\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_empty",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError"
+   },
+   "rust_expected": "fetched_at_invalid",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_year_only",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError"
+   },
+   "rust_expected": "fetched_at_invalid",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_date_only",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_naive",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_zulu",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:00:00Z",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:00:00Z\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_space_separator",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01 12:00:00+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01 12:00:00+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_non_ascii_separator",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01\u00e912:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01\\u00e912:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_surrogate_separator",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01\ud80012:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01\\ud80012:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_surrogate_in_time",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError"
+   },
+   "rust_expected": "fetched_at_invalid",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:0\\ud800\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_two_surrogates",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError"
+   },
+   "rust_expected": "fetched_at_invalid",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01\\ud800\\ud80012:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_astral_separator",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01\ud83d\ude0012:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01\\ud83d\\ude0012:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_hour_24",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-12-31T24:00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-12-31T24:00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_hour_24_minutes",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError"
+   },
+   "rust_expected": "fetched_at_invalid",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-12-31T24:00:01\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_offset_one_day",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError"
+   },
+   "rust_expected": "fetched_at_invalid",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:00:00+24:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_week_date",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-W01-1T00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-W01-1T00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_compact",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "20260901T123456",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"20260901T123456\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_nanoseconds",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:34:56.123456789+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456789+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_trailing_space",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError"
+   },
+   "rust_expected": "fetched_at_invalid",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:00:00 \",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_feb_30",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError"
+   },
+   "rust_expected": "fetched_at_invalid",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-02-30\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "fetched_at_embedded_nul",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "ValueError"
+   },
+   "rust_expected": "fetched_at_invalid",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01\\u0000\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "validators_nan",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:34:56.123456+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "accept",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_length\": NaN}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "validators_deep_nesting",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "accept",
+    "fetched_at": "2026-09-01T12:34:56.123456+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "unsupported",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "absent"
+   },
+   "id": "content_absent",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "miss",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "miss",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "absent"
+   },
+   "id": "content_and_sidecar_absent",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "miss",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.lock"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "miss",
+   "sidecar": {
+    "state": "absent"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "as": "directory",
+    "state": "unreadable"
+   },
+   "id": "content_is_directory",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "OSError"
+   },
+   "rust_expected": "content_unreadable",
+   "sidecar": {
+    "state": "bytes",
+    "text": "{\"fetched_at\":\"2026-09-01T12:34:56.123456+00:00\",\"sha256\":\"6cb3b9d95b36c016f98f2ab02de735e01015e1a7b8c85c0af43de529cd9e1fe8\",\"status\":200,\"url\":\"https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json\",\"validators\":{\"content_type\":\"application/json\"}}"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_is_directory",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": null,
+   "python": {
+    "decision": "quarantine",
+    "fetched_at": null,
+    "files_after": [
+     "<key>.corrupt",
+     "<key>.lock",
+     "<key>.meta.json.corrupt"
+    ],
+    "python_exception": "OSError"
+   },
+   "rust_expected": "metadata_unreadable",
+   "sidecar": {
+    "as": "directory",
+    "state": "unreadable"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_absent_adopt_0",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": 1756568743000000000,
+   "python": {
+    "decision": "adopt",
+    "fetched_at": "2025-08-30T15:45:43+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "adopt",
+   "sidecar": {
+    "state": "absent"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_absent_adopt_1",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": 1756568743123456789,
+   "python": {
+    "decision": "adopt",
+    "fetched_at": "2025-08-30T15:45:43.123457+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "adopt",
+   "sidecar": {
+    "state": "absent"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_absent_adopt_2",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": 1756568743999999700,
+   "python": {
+    "decision": "adopt",
+    "fetched_at": "2025-08-30T15:45:44+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "adopt",
+   "sidecar": {
+    "state": "absent"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_absent_adopt_3",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": 1756568743000000500,
+   "python": {
+    "decision": "adopt",
+    "fetched_at": "2025-08-30T15:45:43+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "adopt",
+   "sidecar": {
+    "state": "absent"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_absent_adopt_4",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": 1756568743000001500,
+   "python": {
+    "decision": "adopt",
+    "fetched_at": "2025-08-30T15:45:43.000001+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "adopt",
+   "sidecar": {
+    "state": "absent"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  },
+  {
+   "content": {
+    "state": "bytes",
+    "text": "{\"directory\":{\"item\":[{\"name\":\"aapl-20240928.htm\",\"type\":\"text.gif\"}]}}"
+   },
+   "id": "sidecar_absent_adopt_5",
+   "key": "2345747ffcd42cf3602430713ef173dd898beb36a61033bbbe69c0a665145f92",
+   "mtime_ns": 86400000000123,
+   "python": {
+    "decision": "adopt",
+    "fetched_at": "1970-01-02T00:00:00+00:00",
+    "files_after": [
+     "<key>",
+     "<key>.lock",
+     "<key>.meta.json"
+    ],
+    "python_exception": null
+   },
+   "rust_expected": "adopt",
+   "sidecar": {
+    "state": "absent"
+   },
+   "url": "https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/index.json"
+  }
+ ],
+ "format": "fa-cache-read-cases-v1",
+ "python": "3.14.6",
+ "source": "scripts/fa_cache_parity.py cases (EdgarClient._read_cache, faithful and read-only harnesses)"
+}

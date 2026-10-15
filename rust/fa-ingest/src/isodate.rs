@@ -387,13 +387,30 @@ fn sanitize_separator(text: &str) -> std::borrow::Cow<'_, str> {
     std::borrow::Cow::Borrowed(text)
 }
 
+/// `datetime.fromisoformat(text)` returns instead of raising ValueError
+/// (the `fetched_at` check of `EdgarClient._read_cache`).
+pub fn fromisoformat_accepts(text: &str) -> bool {
+    fromisoformat(text).is_some()
+}
+
+/// The same for a string whose separator `_sanitize_isoformat_str` already
+/// replaced (callers holding lone surrogates sanitize code points themselves;
+/// sanitizing twice could replace a second character).
+pub fn fromisoformat_accepts_sanitized(text: &str) -> bool {
+    fromisoformat_sanitized(text.as_bytes()).is_some()
+}
+
 /// C `datetime.fromisoformat`; None where it raises ValueError.
 fn fromisoformat(text: &str) -> Option<Parsed> {
     if text.chars().count() < 7 {
         return None;
     }
     let sanitized = sanitize_separator(text);
-    let bytes = sanitized.as_bytes();
+    fromisoformat_sanitized(sanitized.as_bytes())
+}
+
+/// `datetime_fromisoformat` after `_sanitize_isoformat_str`, over the UTF-8 bytes.
+fn fromisoformat_sanitized(bytes: &[u8]) -> Option<Parsed> {
     let separator = find_separator(bytes);
     let (mut year, mut month, mut day) = parse_date(bytes, separator)?;
     let mut time = [0i64; 4];

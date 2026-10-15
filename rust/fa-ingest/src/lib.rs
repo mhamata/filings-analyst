@@ -12,6 +12,7 @@
 //! (`fa-ingest-golden-v1`) come from [`canon`] and `golden_result`-style helpers.
 
 pub mod bpe;
+pub mod cache;
 pub mod canon;
 pub mod chunk;
 pub mod diff;

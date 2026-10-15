@@ -59,6 +59,15 @@ impl<'a> RawStr<'a> {
         decode_escapes(self.raw).map(Cow::Owned)
     }
 
+    /// The decoded string as UTF-16 units, lone surrogates kept (what Python's
+    /// str holds once adjacent high/low pairs are joined into one code point).
+    pub fn utf16_units(&self) -> Vec<u16> {
+        if !self.escaped {
+            return self.raw.encode_utf16().collect();
+        }
+        utf16_units(self.raw)
+    }
+
     /// Equality with plain text, without allocating when there are no escapes.
     pub fn eq_str(&self, text: &str) -> bool {
         if !self.escaped {
