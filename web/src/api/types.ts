@@ -840,6 +840,11 @@ export interface paths {
         /**
          * Withdraw Record
          * @description Writes a tombstone naming the record; nothing is rewritten or removed.
+         *
+         *     The store answers 409 when another record holds the tombstone id; the
+         *     check below also refuses anything under that id that is not this
+         *     record's own tombstone, so a planted record never turns withdraw into a
+         *     silent no-op.
          */
         post: operations["withdraw_record_api_work_records__record_id__withdraw_post"];
         delete?: never;

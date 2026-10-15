@@ -41,11 +41,12 @@ from fa.user_work.store import MemoryWorkStore, WorkStore
 RECORD_REQUEST_MAX_BYTES = 16 * 1024 * 1024
 LINK_LIMIT_PER_SESSION = (5, 60.0)
 LINK_LIMIT_PER_ADDRESS = (30, 3600.0)
-# New research accounts: five an hour per client address, and a process-wide
-# ceiling (WORK_OWNER_CREATIONS_PER_HOUR), so dropping the session cookie
-# cannot mint unlimited owners. Writes are also limited per owner, across
-# every session and device that owner uses.
-OWNER_CREATE_LIMIT_PER_ADDRESS = (5, 3600.0)
+# New research accounts: five an hour per client address
+# (WORK_OWNER_CREATIONS_PER_ADDRESS_PER_HOUR) and a process-wide ceiling
+# (WORK_OWNER_CREATIONS_PER_HOUR), so dropping the session cookie cannot mint
+# unlimited owners. Writes are also limited per owner, across every session and
+# device that owner uses.
+OWNER_CREATE_LIMIT_PER_ADDRESS = (settings.work_owner_creations_per_address_per_hour, 3600.0)
 OWNER_WRITE_LIMIT = (60, 60.0)
 MAX_LIST_LIMIT = 200
 MAX_EXPORT_INVESTIGATIONS = 50

@@ -52,6 +52,8 @@ def backend(request):
 
         def delete_owner(owner):
             with psycopg.connect(url) as connection:
+                # Owner deletion is the purge path (sql/work/019); it sets the flag like the stores do.
+                connection.execute("select set_config('fa.work_purge', 'on', true)")
                 connection.execute("delete from work_owners where owner_id = %s", (owner,))
 
         def add_event(owner, rule_id, n):

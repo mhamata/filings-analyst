@@ -63,7 +63,9 @@ export default defineConfig({
     // Quoted: the checkout may live under a path with spaces.
     command: `"${pythonExecutable()}" -m uvicorn api.main:app --host 127.0.0.1 --port ${PORT}`,
     cwd: REPO_ROOT,
-    env: { APP_MODE: "demo", WEB_ENRICH: "0", ALLOW_PUBLIC_INGEST: "0", WATCHER_ENABLED: "0" },
+    env: { APP_MODE: "demo", WEB_ENRICH: "0", ALLOW_PUBLIC_INGEST: "0", WATCHER_ENABLED: "0",
+      // Every spec creates research accounts from one address; production keeps 5 an hour.
+      WORK_OWNER_CREATIONS_PER_ADDRESS_PER_HOUR: "1000" },
     url: `${BASE_URL}/api/health/live`,
     reuseExistingServer: !CI,
     timeout: 60_000,

@@ -157,6 +157,8 @@ class Settings:
     work_owner_max_chars: int = 200_000_000
     # Process-wide ceiling on new research accounts per hour (S3 review finding 1).
     work_owner_creations_per_hour: int = 300
+    # Per client address; raised only for test servers that create many accounts from one address.
+    work_owner_creations_per_address_per_hour: int = 5
 
 
 def _optional_boolean(name: str) -> bool | None:
@@ -255,6 +257,8 @@ settings = Settings(
     work_owner_max_records=int(os.environ.get("WORK_OWNER_MAX_RECORDS", "20000")),
     work_owner_max_chars=int(os.environ.get("WORK_OWNER_MAX_CHARS", "200000000")),
     work_owner_creations_per_hour=int(os.environ.get("WORK_OWNER_CREATIONS_PER_HOUR", "300")),
+    work_owner_creations_per_address_per_hour=int(
+        os.environ.get("WORK_OWNER_CREATIONS_PER_ADDRESS_PER_HOUR", "5")),
 )
 
 
@@ -370,6 +374,7 @@ def validate_settings(value: Settings) -> None:
     positive("WORK_OWNER_MAX_RECORDS", value.work_owner_max_records)
     positive("WORK_OWNER_MAX_CHARS", value.work_owner_max_chars)
     positive("WORK_OWNER_CREATIONS_PER_HOUR", value.work_owner_creations_per_hour)
+    positive("WORK_OWNER_CREATIONS_PER_ADDRESS_PER_HOUR", value.work_owner_creations_per_address_per_hour)
     if value.work_record_max_chars > value.work_owner_max_chars:
         errors.append("WORK_RECORD_MAX_CHARS must not exceed WORK_OWNER_MAX_CHARS")
 

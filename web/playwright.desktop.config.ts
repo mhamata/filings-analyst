@@ -65,7 +65,8 @@ export default defineConfig({
     {
       command: `"${pythonExecutable()}" -m uvicorn api.main:app --host 127.0.0.1 --port ${API_PORT}`,
       cwd: REPO_ROOT,
-      env: { APP_MODE: "demo", WEB_ENRICH: "0", ALLOW_PUBLIC_INGEST: "0", WATCHER_ENABLED: "0" },
+      env: { APP_MODE: "demo", WEB_ENRICH: "0", ALLOW_PUBLIC_INGEST: "0", WATCHER_ENABLED: "0",
+        WORK_OWNER_CREATIONS_PER_ADDRESS_PER_HOUR: "1000" },
       url: `http://127.0.0.1:${API_PORT}/api/health/live`,
       reuseExistingServer: false,
       timeout: 60_000,
