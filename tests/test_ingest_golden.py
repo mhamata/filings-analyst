@@ -52,7 +52,17 @@ def recomputed() -> dict[str, str]:
 
 
 def test_every_group_has_a_committed_golden_file():
-    assert sorted(path.stem for path in GOLDEN_DIR.glob("*.json")) == sorted(capture.GROUPS)
+    group_files = [path.stem for path in GOLDEN_DIR.glob("*.json") if path != capture.MANIFEST_M]
+    assert sorted(group_files) == sorted(capture.GROUPS)
+
+
+def test_tier_m_manifest_names_each_source_by_its_url_digest():
+    """Tier M replays only with the local cache; its committed manifest must still be self-consistent."""
+    manifest = json.loads(capture.MANIFEST_M.read_text())
+    assert manifest["schema"] == "fa-ingest-golden-v1" and manifest["tier"] == "M"
+    assert all(capture.url_sha256(item["url"]) == item["url_sha256"] for item in manifest["sources"])
+    assert len({item["id"] for item in manifest["cases"]}) == len(manifest["cases"])
+    assert {item["group"] for item in manifest["cases"]} == set(capture.TIER_M_GROUPS)
 
 
 @pytest.mark.parametrize("group", capture.GROUPS)
