@@ -64,3 +64,12 @@ Slice-by-slice record for phases 6, 7 and 8 ([protocol](../AUTONOMOUS-BUILD-SESS
   - Main loop reviewed 8b62f70 line by line.
   - Unit 6694 passed, integration 96, proxy 46.
 - **M4 note.** The SEC 8-K current feed is genuinely quiet this afternoon: about 9 entries 13:00–14:50 ET, none from the universe. Discovery and the 60 s feed fetches are verified fresh (`fetched_at` each minute).
+- **Usability and durability gaps closed:**
+  - a4f72b8: restore from account follows the cursor in batches; no 50-investigation cap.
+  - 5f6a3a4: a thesis checklist picker. It also fixed a real bug: the form rejected the NOTE window's `thesis-<TICKER>` ids.
+  - 48ebe35: QM shows the account's unread alerts.
+- **CI.**
+  - 30bd5a3 failed: a test helper deleted an owner without the 019 purge flag, and `types.ts` was stale after a docstring change.
+  - Fixed in 3e26771, which also makes the per-address account limit configurable (`WORK_OWNER_CREATIONS_PER_ADDRESS_PER_HOUR`, 1000 only in the Playwright servers; production keeps 5).
+  - CI is green on all six jobs at 3e26771, which is published to `codex/full-workspace`.
+- **M4 first live event.** CAT 8-K (Items 5.02, 8.01), accepted 19:31:00Z: discovered +46 s, created +0.7 s, shown in the web inbox +39 s, so about 86 s from acceptance to shown.
