@@ -4,7 +4,7 @@
 //!
 //! ```text
 //! fa-html-cli run --docs DOCS.jsonl --cache DIR --out RESULTS.jsonl [--repeat 3] [--events 1] [--dump DIR] [--keys K1,K2]
-//! fa-html-cli fuzz --input CASES.jsonl [--out MISMATCHES.jsonl]
+//! fa-html-cli fuzz --input CASES.jsonl [--out MISMATCHES.jsonl] [--builder html5]
 //! fa-html-cli tree5 --docs DOCS.jsonl --cache DIR --out RESULTS.jsonl [--dump DIR]
 //! ```
 //!
@@ -180,6 +180,11 @@ fn fuzz(options: &HashMap<String, String>) -> Result<bool, String> {
         Some(path) => Some(BufWriter::new(File::create(path).map_err(|error| format!("{path}: {error}"))?)),
         None => None,
     };
+    let html5 = match options.get("builder").map(String::as_str) {
+        None | Some("libxml2") => false,
+        Some("html5") => true,
+        Some(other) => return Err(format!("--builder {other}: expected libxml2 or html5")),
+    };
     let (mut cases, mut events_differ, mut text_differ, mut tree_differ) = (0usize, 0usize, 0usize, 0usize);
     for line in reader.lines() {
         let line = line.map_err(|error| error.to_string())?;
@@ -190,7 +195,9 @@ fn fuzz(options: &HashMap<String, String>) -> Result<bool, String> {
         let source = text(get(&value, "html")).ok_or("missing html")?;
         cases += 1;
         let events = sha256_hex(html_tree::events_json(&source).as_bytes());
-        let text_digest = sha256_hex(html::html_to_text(&source).as_bytes());
+        // `--builder html5` measures html5ever's own HTML5 tree builder instead (tree5).
+        let converted = if html5 { html5_tree::html_to_text(&source) } else { html::html_to_text(&source) };
+        let text_digest = sha256_hex(converted.as_bytes());
         let tree = sha256_hex(label_tree::dump_json(&label_tree::parse(&source)).as_bytes());
         let checks = [
             ("events", text(get(&value, "events_sha256")), events, &mut events_differ),
@@ -427,7 +434,11 @@ mod html5_tree {
     /// `html_to_text` with html5ever's HTML5 tree instead of libxml2's.
     pub fn html_to_text(html: &str) -> String {
         let html = html.strip_prefix('\u{FEFF}').unwrap_or(html);
-        let dom = parse_document(Dom { nodes: RefCell::new(Vec::new()) }, ParseOpts::default()).one(html);
+        // `get_document` is node 0, so the document node must exist before parsing;
+        // otherwise the first element becomes the document and is appended to itself.
+        let dom = Dom::default();
+        dom.add(Kind::Document);
+        let dom = parse_document(dom, ParseOpts::default()).one(html);
         let mut soup = Soup::new();
         dom.replay(0, &mut soup);
         fa_ingest::html::soup_to_text(&soup.finish())
