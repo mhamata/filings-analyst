@@ -22,6 +22,8 @@ pub mod facts;
 pub mod html;
 pub mod html_tree;
 pub mod isodate;
+pub mod label;
+pub mod label_tree;
 pub mod pychar;
 pub mod pyfloat;
 pub mod pyjson;
