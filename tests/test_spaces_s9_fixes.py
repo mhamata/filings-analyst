@@ -375,3 +375,52 @@ def test_errors_outside_the_work_and_alert_routes_keep_their_headers(app):
     for path in ("/api/no-such-route", "/api/workspace", "/api/alertsx"):
         response = TestClient(app).get(path)
         assert response.status_code == 404 and "cache-control" not in response.headers, path
+
+
+# --------------------------------------------------------------- F10 --
+
+def _with_figures(record_id: str) -> dict:
+    record = investigation(record_id)
+    body = json.loads(record["body"])
+    citations = [{"n": number, "metric": label, "value": value, "unit": "USD", "period": "FY2025", "form": "10-K",
+                  "accession": "0000320193-25-000079", "filed": "2025-10-31", "ticker": "AAPL"}
+                 for number, label, value in ((1, "Revenue", 416161), (2, "=Net income", 112010))]
+    body["content"]["attachments"] = [{"id": "a1", "stance": "supports", "note": "n",
+                                       "snapshot": {"kind": "pin", "pin": {"ticker": "AAPL",
+                                                                           "bundle": {"citations": citations}}}}]
+    record["body"] = json.dumps(body)
+    return record
+
+
+def test_space_csv_exports_carry_the_provenance_on_every_row(app):
+    from fa.user_work import export_lint, exports
+
+    admin, rev = owner_client(app), owner_client(app)
+    space_id = create_space(admin, name="Margin desk")
+    assert join(rev, invite(admin, space_id, "reviewer"), "Rev").status_code == 201
+    item = share(admin, space_id, "v1", save(admin, _with_figures("v1"))).json()
+    assert _decide(rev, space_id, item).status_code == 201
+    exported = call(rev, "GET", f"/api/work/spaces/{space_id}/items/{item['item_id']}/export?format=csv")
+    assert exported.status_code == 200, exported.text
+    text = exported.content.decode("utf-8")
+    reader = csv.DictReader(io.StringIO(text.removeprefix("﻿")))
+    assert tuple(reader.fieldnames) == exports.CSV_COLUMNS + exports.SPACE_PROVENANCE_COLUMNS
+    rows = list(reader)
+    assert len(rows) == 2
+    admin_ref = call(admin, "GET", f"/api/work/spaces/{space_id}").json()["me"]
+    for row in rows:
+        assert row["space"] == "Margin desk"
+        assert (row["shared_by"], row["shared_by_short_id"]) == ("Ada", admin_ref["short_id"])
+        assert (row["item_id"], row["item_sha256"]) == (item["item_id"], item["sha256"])
+        assert (row["review_status"], row["reviewed_by"]) == ("approved", "Rev")
+        assert row["reviewed_by_short_id"] and row["reviewed_at"].startswith("20")
+    assert rows[1]["label"].startswith("'=")  # the existing formula guard still applies
+    assert not any("export columns" in error for error in export_lint.lint_csv(text).errors)
+
+
+def test_personal_csv_exports_keep_their_columns():
+    from fa.user_work import export_lint, exports
+
+    text = exports.render_csv([])
+    assert text.removeprefix("﻿").splitlines()[0] == ",".join(exports.CSV_COLUMNS)
+    assert export_lint.lint_csv(text).ok

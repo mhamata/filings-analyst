@@ -280,10 +280,22 @@ def _provenance(data: dict) -> list[str]:
     return lines
 
 
+def _provenance_columns(data: dict) -> dict[str, str]:
+    """The provenance a CSV export carries on every row (S9 F10): space, sharer, version, review at export."""
+    item, review = data["item"], data["item"]["review"]
+    sharer = item["shared_by"] or {"display_name": "Deleted member", "short_id": "------"}
+    decided = review["decided_by"] if review["status"] in ("approved", "changes_requested") else None
+    return {"space": data["space_name"], "shared_by": sharer["display_name"], "shared_by_short_id": sharer["short_id"],
+            "item_id": item["item_id"], "item_sha256": item["sha256"], "review_status": review["status"],
+            "reviewed_by": decided["display_name"] if decided else "",
+            "reviewed_by_short_id": decided["short_id"] if decided else "",
+            "reviewed_at": review["decided_at"].isoformat() if decided and review["decided_at"] else ""}
+
+
 def _render(kind: str, body: object, saved_at: str, export_format: str, audience: str, include: list[str] | None,
-            attachments: list[str] | None, provenance: list[str]) -> str:
+            attachments: list[str] | None, provenance: list[str], columns: dict[str, str]) -> str:
     if export_format == "csv":
-        return work._render_export(kind, body, saved_at, export_format, audience, include, attachments)
+        return exports.render_csv(work._export_rows(kind, body, attachments), provenance=columns)
     if kind == "investigation_version" and export_format in ("md", "html"):
         document = exports.investigation_memo(body, saved_at=saved_at, audience=audience,  # type: ignore[arg-type]
                                               include=frozenset(include) if include is not None else None,
@@ -303,7 +315,8 @@ def export_item(space_id: str = _uuid_path(), item_id: str = _uuid_path(),
                 include: str | None = Query(default=None, max_length=200),
                 attachments: str | None = Query(default=None, max_length=8000),
                 owner: Owner = Depends(work.require_owner), spaces: Spaces = Depends(_spaces)) -> Response:
-    """Phase 7 renderers with a provenance block. Only the member who shared the item may ask for
+    """Phase 7 renderers with a provenance block (CSV: provenance columns on every row, after the
+    export columns). Only the member who shared the item may ask for
     ``audience=private``; everyone else gets ``client``, and their ``include`` never adds the
     author's judgment or private notes. ``X-Export-Audience`` says which audience was rendered."""
     with errors():
@@ -316,7 +329,7 @@ def export_item(space_id: str = _uuid_path(), item_id: str = _uuid_path(),
     provenance = _provenance(data)
     try:
         text = _render(data["item"]["kind"], body, data["item"]["created_at"].isoformat(), format, effective, sections,
-                       work._parse_list(attachments), provenance)
+                       work._parse_list(attachments), provenance, _provenance_columns(data))
     except exports.ExportError as error:
         raise work._error(422, "unsupported_export", str(error)) from None
     headers = {"Content-Disposition": f'attachment; filename="{data["item"]["item_id"]}.{format}"', **work.NO_STORE,

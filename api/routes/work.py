@@ -461,11 +461,17 @@ def _render_export(kind: str, body: object, saved_at: str, export_format: str, a
         return exports.render_markdown(document) if export_format == "md" else exports.render_html(document)
     if kind == "answer_snapshot" and export_format == "md":
         return exports.render_markdown(exports.cited_answer(body, saved_at=saved_at))  # type: ignore[arg-type]
-    if export_format == "csv" and kind in ("investigation_version", "answer_snapshot", "pin_snapshot"):
-        rows = (exports.version_rows(body, attachments) if kind == "investigation_version"  # type: ignore[arg-type]
-                else exports.answer_rows(body) if kind == "answer_snapshot" else exports.pin_rows(body))  # type: ignore[arg-type]
-        return exports.render_csv(rows)
+    if export_format == "csv":
+        return exports.render_csv(_export_rows(kind, body, attachments))
     raise exports.ExportError(f"A {kind} record cannot be exported as {export_format}.")
+
+
+def _export_rows(kind: str, body: object, attachments: list[str] | None) -> list[dict[str, str]]:
+    """The CSV figure rows of a record (shared with the team-space export)."""
+    if kind not in ("investigation_version", "answer_snapshot", "pin_snapshot"):
+        raise exports.ExportError(f"A {kind} record cannot be exported as csv.")
+    return (exports.version_rows(body, attachments) if kind == "investigation_version"  # type: ignore[arg-type]
+            else exports.answer_rows(body) if kind == "answer_snapshot" else exports.pin_rows(body))  # type: ignore[arg-type]
 
 
 def _lint_header(export_format: str, text: str) -> str:

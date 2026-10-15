@@ -22,7 +22,7 @@ import re
 from dataclasses import dataclass, field
 from html.parser import HTMLParser
 
-from fa.user_work.exports import CLAIM_SECTIONS, CSV_COLUMNS, SOURCES_SECTION
+from fa.user_work.exports import CLAIM_SECTIONS, CSV_COLUMNS, SOURCES_SECTION, SPACE_PROVENANCE_COLUMNS
 
 MARKER = re.compile(r"(?<!\\)\[([A-Za-z0-9][A-Za-z0-9:_-]{0,79})\](?!\()")
 SOURCE_ENTRY = re.compile(r"^\[([A-Za-z0-9][A-Za-z0-9:_-]{0,79})\] ")
@@ -182,7 +182,8 @@ def lint_csv(text: str) -> LintReport:
     """Each table row is a sourced figure: it keeps its filing (or says why not) and its dates."""
     report = LintReport()
     reader = csv.DictReader(io.StringIO(text.removeprefix("\ufeff")))
-    if tuple(reader.fieldnames or ()) != CSV_COLUMNS:
+    # A team-space export appends its provenance columns after the export columns (S9 F10).
+    if tuple(reader.fieldnames or ()) not in (CSV_COLUMNS, CSV_COLUMNS + SPACE_PROVENANCE_COLUMNS):
         report.errors.append("The table does not have the export columns: " + ", ".join(CSV_COLUMNS) + ".")
         return report
     for number, row in enumerate(reader, start=1):

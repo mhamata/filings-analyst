@@ -33,6 +33,10 @@ SECTIONS = ("question", "evidence", "judgment", "notes", "sources")
 DEFAULT_INCLUDE = {"private": frozenset(SECTIONS), "client": frozenset({"question", "evidence", "sources"})}
 CSV_COLUMNS = ("label", "value", "unit", "period", "period_end", "concept", "issuer", "form", "accession",
                "filed", "evidence_id", "captured_at", "derivation", "source_note")
+# A team-space CSV export appends these to every row, after CSV_COLUMNS, so a saved file keeps the
+# space, the sharer, the exact version and its review status at export (S9 F10).
+SPACE_PROVENANCE_COLUMNS = ("space", "shared_by", "shared_by_short_id", "item_id", "item_sha256", "review_status",
+                            "reviewed_by", "reviewed_by_short_id", "reviewed_at")
 STANCE = {"supports": "Supporting", "challenges": "Opposing", "context": "Context"}
 _ANSWER_MARKER = re.compile(r"\[([A-Za-z0-9][A-Za-z0-9:_-]{0,79})\]")
 _DATE = re.compile(r"^\d{4}-\d{2}-\d{2}")
@@ -637,10 +641,17 @@ def version_rows(version: dict, attachment_ids: list[str] | None = None) -> list
     return rows
 
 
-def render_csv(rows: list[dict[str, str]]) -> str:
-    """UTF-8 with a byte-order mark so spreadsheet tools read the encoding."""
+def render_csv(rows: list[dict[str, str]], provenance: dict[str, str] | None = None) -> str:
+    """UTF-8 with a byte-order mark so spreadsheet tools read the encoding.
+
+    With ``provenance`` (a team-space export), its SPACE_PROVENANCE_COLUMNS follow CSV_COLUMNS on every row."""
+    columns = CSV_COLUMNS
+    if provenance is not None:
+        columns = CSV_COLUMNS + SPACE_PROVENANCE_COLUMNS
+        cells = {name: _csv_cell(provenance.get(name)) for name in SPACE_PROVENANCE_COLUMNS}
+        rows = [{**row, **cells} for row in rows]
     buffer = io.StringIO()
-    writer = csv.DictWriter(buffer, fieldnames=CSV_COLUMNS, lineterminator="\r\n")
+    writer = csv.DictWriter(buffer, fieldnames=columns, lineterminator="\r\n")
     writer.writeheader()
     writer.writerows(rows)
     return "﻿" + buffer.getvalue()
