@@ -20,7 +20,7 @@ from bs4 import BeautifulSoup
 from langchain_core.embeddings import Embeddings
 from pgvector import Vector
 
-from fa import facts
+from fa import facts, ingest_backend
 from fa.chunking import SectionAwareSplitter, embedding_input
 from fa.config import settings
 from fa.db import connect
@@ -291,7 +291,7 @@ def register_filings(conn, client: EdgarClient, cik: int, since: str, *,
                      allow_automatic_retry: bool = True) -> int:
     """Insert pending filing rows. Only earnings 8-Ks (Item 2.02) qualify."""
     registered_accessions: list[str] = []
-    for filing in client.iter_filings(cik, INGEST_FORMS, since=since):
+    for filing in ingest_backend.iter_filings(client, cik, INGEST_FORMS, since):
         if filing["form"] == "8-K" and "2.02" not in (filing["items"] or ""):
             continue
         if register_filing(conn, cik, filing):
@@ -334,7 +334,7 @@ def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
     fiscal_year_end = extra[0] if extra else None
 
     if form == "8-K":
-        filename = client.find_press_release(cik, accession)
+        filename = ingest_backend.find_press_release(client, cik, accession)
         doc_type = "ex99"
         if not filename:  # an earnings 8-K with no press release exhibit
             mark_filing_skipped(
@@ -349,15 +349,19 @@ def ingest_filing(conn, client: EdgarClient, embedder: Embeddings,
         filename, doc_type = primary_doc, "primary"
 
     html = client.document(cik, accession, filename)
-    text = html_to_text(html)
-    sections = (split_press_release(text) if doc_type == "ex99"
-                else split_items(text, form))
+    # FA_INGEST selects each stage's engine (fa/ingest_backend.py); python by default.
+    stage_source = {"cik": cik, "accession": accession, "filename": filename, "form": form}
+    text = ingest_backend.html_to_text(html, python=html_to_text, source=stage_source)
+    sections = ingest_backend.split_sections(text, doc_type, form, split_items=split_items,
+                                             split_press_release=split_press_release, source=stage_source)
 
-    documents = splitter.split_filing(
-        sections, company=company, form=form,
+    documents = ingest_backend.split_filing(
+        splitter, sections, company=company, form=form,
         report_date=str(report_date) if report_date else None,
         filing_date=str(filing_date),
-        fiscal_label=fiscal_label_for(form, report_date, fiscal_year_end, source_html=html, cik=cik))
+        fiscal_label=ingest_backend.fiscal_label(form, report_date, fiscal_year_end, source_html=html, cik=cik,
+                                                 python=fiscal_label_for, source=stage_source),
+        source=stage_source)
     if not documents:
         raise IngestionIntegrityError("filing parser produced no indexable chunks")
     embedding_texts = [embedding_input(d) for d in documents]
@@ -536,6 +540,8 @@ def ingest_ticker(ticker: str, since: str | None = None,
         ingested = sum(attempt.state is AttemptState.INGESTED for attempt in attempts)
         readiness = company_readiness(conn, company["cik"])
         coverage = public_scope_coverage(conn, company["cik"], since) if public_run else {}
+        # The FA_INGEST shadow counters so far (one log line; nothing outside python mode is logged).
+        ingest_backend.log_summary({"ticker": normalized_ticker})
         return {"ticker": normalized_ticker, "filings_registered": registered,
                 "filings_ingested": ingested, "failed": failures,
                 "chunks": chunk_total, "fact_rows": fact_rows,

@@ -22,7 +22,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from typing import Any, Iterator, Protocol
+from typing import Any, Callable, Iterator, Protocol
 
 import requests
 
@@ -110,6 +110,10 @@ class EdgarClient:
     QUARTERLY_PRESS_RELEASE_RE = re.compile(
         r"(?:^|[-_.])q[1-4]fy\d{2,4}pr(?=[-_.]|$)", re.IGNORECASE
     )
+    # fa/ingest_backend.py sets this outside FA_INGEST=python so the Rust
+    # shadow sees the exact bytes each parsed JSON document came from. It only
+    # observes: it is called after a successful parse and returns nothing.
+    _json_tap: Callable[[str, bytes], None] | None = None
 
     def __init__(self, user_agent: str = settings.sec_user_agent,
                  cache_dir: str = settings.cache_dir, *,
@@ -330,11 +334,15 @@ class EdgarClient:
         for _attempt in range(2):
             raw = self.get(url, ttl_seconds)
             try:
-                return json.loads(raw)
+                parsed = json.loads(raw)
             except (json.JSONDecodeError, UnicodeDecodeError) as error:
                 last_error = error
                 with self._cache_lock(path):
                     self._quarantine_cache(path)
+            else:
+                if self._json_tap is not None:
+                    self._json_tap(url, raw)
+                return parsed
         raise EdgarRequestError("EDGAR returned invalid JSON content") from last_error
 
     # ----------------------------------------------------------- identifiers --

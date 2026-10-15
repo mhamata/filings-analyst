@@ -33,6 +33,7 @@ from typing import Any, Iterable, Mapping
 import psycopg
 
 from fa.edgar_client import EdgarClient
+from fa import ingest_backend
 from fa.operations import advance_corpus_version
 from fa import earnings, fiscal
 from fa.core_backend import dispatch
@@ -319,19 +320,8 @@ def default_unit(metric: str) -> str:
 
 def load_companyfacts(conn: psycopg.Connection, client: EdgarClient, cik: int) -> int:
     """Flatten the companyfacts JSON into rows. Idempotent via the unique key."""
-    payload = client.companyfacts(cik)
-    rows: list[tuple] = []
-    for taxonomy, concepts in payload.get("facts", {}).items():
-        for concept, body in concepts.items():
-            for unit, facts in body.get("units", {}).items():
-                for fact in facts:
-                    if fact.get("val") is None or not fact.get("end"):
-                        continue
-                    rows.append((cik, taxonomy, concept, unit, fact["val"],
-                                 fact.get("start"), fact["end"], fact.get("fy"),
-                                 fact.get("fp"), fact.get("frame"),
-                                 fact.get("form"), fact.get("filed"),
-                                 fact.get("accn")))
+    # FA_INGEST selects the flatten engine (fa/ingest_backend.py); python by default.
+    rows = ingest_backend.companyfacts_rows(client, cik, _companyfacts_rows)
     with conn.cursor() as cursor:
         cursor.executemany(
             """insert into facts (cik, taxonomy, concept, unit, val, start_date,
@@ -347,6 +337,23 @@ def load_companyfacts(conn: psycopg.Connection, client: EdgarClient, cik: int) -
         )
     conn.commit()
     return inserted
+
+
+def _companyfacts_rows(payload: dict, cik: int) -> list[tuple]:
+    """The facts rows of one companyfacts payload, in order (the Python flatten stage)."""
+    rows: list[tuple] = []
+    for taxonomy, concepts in payload.get("facts", {}).items():
+        for concept, body in concepts.items():
+            for unit, facts in body.get("units", {}).items():
+                for fact in facts:
+                    if fact.get("val") is None or not fact.get("end"):
+                        continue
+                    rows.append((cik, taxonomy, concept, unit, fact["val"],
+                                 fact.get("start"), fact["end"], fact.get("fy"),
+                                 fact.get("fp"), fact.get("frame"),
+                                 fact.get("form"), fact.get("filed"),
+                                 fact.get("accn")))
+    return rows
 
 
 # --------------------------------------------------------------- pure logic --
