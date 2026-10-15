@@ -29,7 +29,7 @@ const svgWidth = () => document.querySelector(".chart-canvas svg")?.getAttribute
 
 describe("G window", () => {
   it("draws the range's bars at the window width and redraws when the window is resized", async () => {
-    const api = installApi({ "/api/runtime": runtime, "/api/market/AAPL/bars": (url) => chart("AAPL", url.searchParams.get("range") ?? "", url.searchParams.get("interval") ?? "") });
+    const api = installApi({ "/api/runtime": runtime, "/api/market/AAPL/bars": (url: URL) => chart("AAPL", url.searchParams.get("range") ?? "", url.searchParams.get("interval") ?? "") });
     renderWindow(<GWindow />, { fn: "G", st: { range: "6M" } });
     expect(await screen.findByRole("group", { name: "AAPL price chart. Use left and right arrows to inspect bars." })).toBeInTheDocument();
     expect(api.calls.some((call) => call.startsWith("/api/market/AAPL/bars?range=6M&interval=1d&adjustment=splits"))).toBe(true);
