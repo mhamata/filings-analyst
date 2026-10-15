@@ -27,7 +27,8 @@ export function AccountCopyStatus({ recordId, build, exports, exportLabel, local
   return <div className="account-sync" role="group" aria-label="Save status">
     <p>{localLabel}</p>
     <p data-account-state={state} aria-live="polite">{state === "unconfirmed" ? `${headline} — Retry` : headline}</p>
-    {copy?.message && copy.message !== headline && <p className="source-note">{copy.message}</p>}
+    {state === "verified" && copy?.sha256 && <p className="source-note">Account copy SHA-256 {copy.sha256.slice(0, 12)}… matches this device's saved bytes.</p>}
+    {copy?.message && !copy.message.startsWith(headline) && <p className="source-note">{copy.message}</p>}
     {state === "unconfirmed" && <button type="button" onClick={() => void mirrorStored(recordId, build)}>Retry account save</button>}
     {state === "none" && ready && <button type="button" onClick={() => void mirrorStored(recordId, build)}>Save to research account</button>}
     {state === "verified" && exports && <ExportButtons recordId={recordId} choices={exports} label={exportLabel ?? "Exports from the account copy"} />}
