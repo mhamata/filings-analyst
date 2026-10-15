@@ -105,12 +105,17 @@ impl Cl100k {
         let mut at = 0;
         while at < bytes.len() {
             let end = next_piece(text, at);
-            let piece = &bytes[at..end];
-            match self.ranks.get(piece) {
-                Some(&rank) => out.push(rank),
-                None => self.byte_pair_encode(piece, out),
-            }
+            self.encode_piece(&bytes[at..end], out);
             at = end;
+        }
+    }
+
+    /// The tokens of one pre-tokenizer piece ([`next_piece`]): its rank when
+    /// the whole piece is a token, else the byte-pair merge.
+    pub fn encode_piece(&self, piece: &[u8], out: &mut Vec<u32>) {
+        match self.ranks.get(piece) {
+            Some(&rank) => out.push(rank),
+            None => self.byte_pair_encode(piece, out),
         }
     }
 

@@ -9,7 +9,7 @@
 //! special token (`<|endoftext|>` ...) raises `ValueError`, which aborts the
 //! whole filing exactly as the Python call does.
 
-use crate::bpe::{cl100k, Cl100k};
+use crate::bpe::{check_special, cl100k, next_piece, Cl100k};
 use crate::canon;
 use crate::error::Error;
 use crate::pychar::{is_digit, is_word};
@@ -256,38 +256,119 @@ fn table_header_len(encoding: &Cl100k, block: &str) -> Result<usize, Error> {
     Ok(length.unwrap_or(0))
 }
 
+/// A text with its cl100k tokens and the start of its last pre-tokenizer piece.
+///
+/// Only the last piece of a text can depend on what follows it (every other
+/// piece is decided by at most one character past its own end, and a
+/// whitespace run that reaches the end of the text is always the last piece;
+/// see [`crate::bpe::next_piece`]). So `text + more` has the same pieces, and
+/// the same tokens, up to `tail_byte`, and only the rest is re-encoded. The
+/// chunker re-counts a growing chunk once per paragraph; this keeps that
+/// exact while encoding each paragraph about twice instead of once per count.
+struct Encoded {
+    text: String,
+    ids: Vec<u32>,
+    /// Byte offset where the last piece starts.
+    tail_byte: usize,
+    /// Number of tokens before the last piece.
+    tail_token: usize,
+}
+
+impl Encoded {
+    /// `encode(text)`, raising `ValueError` on special-token text like tiktoken.
+    fn new(encoding: &Cl100k, text: String) -> Result<Encoded, Error> {
+        check_special(&text)?;
+        let mut encoded = Encoded { text, ids: Vec::new(), tail_byte: 0, tail_token: 0 };
+        encoded.encode_from(encoding, 0);
+        Ok(encoded)
+    }
+
+    /// Encode `text[from..]`, `from` being a piece boundary with `ids` holding the tokens before it.
+    fn encode_from(&mut self, encoding: &Cl100k, from: usize) {
+        let bytes = self.text.as_bytes();
+        let mut at = from;
+        while at < bytes.len() {
+            let end = next_piece(&self.text, at);
+            self.tail_byte = at;
+            self.tail_token = self.ids.len();
+            encoding.encode_piece(&bytes[at..end], &mut self.ids);
+            at = end;
+        }
+    }
+
+    /// `text + suffix`, encoded from this text's last piece on. The parts were
+    /// each checked for special tokens, and joining them cannot form one
+    /// (the separators are newlines), as in the Python original.
+    fn extended(&self, encoding: &Cl100k, suffix: &str) -> Encoded {
+        let mut text = String::with_capacity(self.text.len() + suffix.len());
+        text.push_str(&self.text);
+        text.push_str(suffix);
+        let mut ids = Vec::with_capacity(self.ids.len() + suffix.len() / 3 + 1);
+        ids.extend_from_slice(&self.ids[..self.tail_token]);
+        let mut out = Encoded { text, ids, tail_byte: self.tail_byte, tail_token: self.tail_token };
+        out.encode_from(encoding, self.tail_byte);
+        out
+    }
+
+    fn tokens(&self) -> i64 {
+        self.ids.len() as i64
+    }
+
+    /// The chunk this text becomes (`current.strip()`), with its token count
+    /// when stripping leaves the text unchanged.
+    fn into_chunk(self, heading: &str) -> Child {
+        let stripped = strip(&self.text);
+        let token_count = (stripped.len() == self.text.len()).then_some(self.ids.len());
+        Child { content: stripped.to_string(), subsection: heading.to_string(), token_count }
+    }
+}
+
+/// One chunk of a section before headers and windows (`token_count` when already known).
+struct Child {
+    content: String,
+    subsection: String,
+    token_count: Option<usize>,
+}
+
 /// `SectionAwareSplitter.split_text_with_headings`: chunks of at most
 /// `child_tokens` tokens paired with the subsection heading in force where
 /// each starts.
 pub fn split_text_with_headings(text: &str, config: &SplitterConfig) -> Result<Vec<(String, String)>, Error> {
+    Ok(split_children(text, config)?.into_iter().map(|child| (child.content, child.subsection)).collect())
+}
+
+fn split_children(text: &str, config: &SplitterConfig) -> Result<Vec<Child>, Error> {
     let encoding = cl100k();
     let child = config.child_tokens;
     let overlap = config.overlap_tokens;
-    let mut chunks: Vec<(String, String)> = Vec::new();
-    let mut current = String::new();
+    let mut chunks: Vec<Child> = Vec::new();
+    // `current` in the original; None is "".
+    let mut current: Option<Encoded> = None;
     let mut current_heading = String::new();
     let mut heading = String::new();
 
-    let overlap_seed = |previous: &str, room: i64| -> Result<String, Error> {
+    // `overlap_seed(previous_chunk, room)`: the decoded token tail of the previous chunk.
+    let overlap_seed = |previous: &Encoded, room: i64| -> Result<String, Error> {
         if room <= 0 || overlap == 0 {
             return Ok(String::new());
         }
-        let ids = encoding.encode(previous)?;
-        let tail = slice_from(ids.len(), -overlap.min(room));
-        encoding.decode(&ids[tail])
+        let tail = slice_from(previous.ids.len(), -overlap.min(room));
+        encoding.decode(&previous.ids[tail])
     };
 
     for block in paragraph_blocks(text) {
         if is_subsection_heading(block) {
             heading = strip(block).to_string();
         }
-        let block_tokens = encoding.count(block)? as i64;
+        let block_encoded = Encoded::new(encoding, block.to_string())?;
+        let block_tokens = block_encoded.tokens();
         if block_tokens > child {
             // A huge paragraph or table: hard split by tokens, no overlap seed.
-            if !strip(&current).is_empty() {
-                chunks.push((strip(&current).to_string(), current_heading.clone()));
+            if let Some(previous) = current.take() {
+                if !strip(&previous.text).is_empty() {
+                    chunks.push(previous.into_chunk(&current_heading));
+                }
             }
-            current.clear();
             let mut header_len = if block.contains(" | ") { table_header_len(encoding, block)? } else { 0 };
             let mut header_tokens = if header_len > 0 { encoding.count(&block[..header_len])? as i64 + 1 } else { 0 };
             if header_tokens > floor_div(child, 3) {
@@ -295,8 +376,11 @@ pub fn split_text_with_headings(text: &str, config: &SplitterConfig) -> Result<V
                 header_tokens = 0;
             }
             let header_text = &block[..header_len];
-            let body = if header_len > 0 { block[header_len..].trim_start_matches('\n') } else { block };
-            let ids = encoding.encode(body)?;
+            let ids = if header_len > 0 {
+                encoding.encode(block[header_len..].trim_start_matches('\n'))?
+            } else {
+                block_encoded.ids
+            };
             let width = child - header_tokens;
             let step = (width - overlap).max(floor_div(width, 2)).max(1) as usize;
             let mut start = 0;
@@ -305,34 +389,43 @@ pub fn split_text_with_headings(text: &str, config: &SplitterConfig) -> Result<V
                 if header_len > 0 {
                     fragment = format!("{header_text}\n{fragment}");
                 }
-                chunks.push((fragment, heading.clone()));
+                chunks.push(Child { content: fragment, subsection: heading.clone(), token_count: None });
                 start += step;
             }
             continue;
         }
 
-        let candidate = if current.is_empty() { block.to_string() } else { format!("{current}\n\n{block}") };
-        if !current.is_empty() && encoding.count(&candidate)? as i64 > child {
-            chunks.push((strip(&current).to_string(), current_heading.clone()));
-            let seed = overlap_seed(&current, child - block_tokens - 2)?;
-            let mut next = if seed.is_empty() { block.to_string() } else { format!("{seed}\n\n{block}") };
-            if encoding.count(&next)? as i64 > child {
-                // Re-tokenization drift.
-                next = block.to_string();
-            }
-            current_heading = heading.clone();
-            current = next;
-        } else {
-            if current.is_empty() {
+        current = Some(match current.take() {
+            None => {
                 current_heading = heading.clone();
+                block_encoded
             }
-            current = candidate;
+            Some(previous) => {
+                let candidate = previous.extended(encoding, &format!("\n\n{block}"));
+                if candidate.tokens() <= child {
+                    candidate
+                } else {
+                    let seed = overlap_seed(&previous, child - block_tokens - 2)?;
+                    chunks.push(previous.into_chunk(&current_heading));
+                    let next = if seed.is_empty() {
+                        block_encoded
+                    } else {
+                        let seeded = Encoded::new(encoding, format!("{seed}\n\n{block}"))?;
+                        // Re-tokenization drift.
+                        if seeded.tokens() > child { block_encoded } else { seeded }
+                    };
+                    current_heading = heading.clone();
+                    next
+                }
+            }
+        });
+    }
+    if let Some(previous) = current {
+        if !strip(&previous.text).is_empty() {
+            chunks.push(previous.into_chunk(&current_heading));
         }
     }
-    if !strip(&current).is_empty() {
-        chunks.push((strip(&current).to_string(), current_heading.clone()));
-    }
-    chunks.retain(|(chunk, _)| !strip(chunk).is_empty());
+    chunks.retain(|chunk| !strip(&chunk.content).is_empty());
     Ok(chunks)
 }
 
@@ -347,14 +440,17 @@ pub fn split_filing(
     let mut chunks: Vec<Chunk> = Vec::new();
     for section in sections {
         let section_title = strip_chars(&format!("{}: {}", section.label, section.title), ": ").to_string();
-        let children = split_text_with_headings(section.text, config)?;
+        let children = split_children(section.text, config)?;
         let first = chunks.len();
         let mut token_counts = Vec::with_capacity(children.len());
-        for (content, _) in &children {
-            token_counts.push(encoding.count(content)?);
+        for child in &children {
+            token_counts.push(match child.token_count {
+                Some(count) => count,
+                None => encoding.count(&child.content)?,
+            });
         }
-        for (index, ((content, subsection), &token_count)) in children.into_iter().zip(&token_counts).enumerate() {
-            let shown = (subsection != section.title).then_some(subsection.as_str());
+        for (index, (child, &token_count)) in children.into_iter().zip(&token_counts).enumerate() {
+            let shown = (child.subsection != section.title).then_some(child.subsection.as_str());
             let header = make_header(
                 filing.company,
                 filing.form,
@@ -368,12 +464,12 @@ pub fn split_filing(
                 ordinal: first + index,
                 section_label: section.label.to_string(),
                 section_title: section.title.to_string(),
-                subsection,
+                subsection: child.subsection,
                 parent_start: 0,
                 parent_end: 0,
                 token_count,
                 header,
-                content,
+                content: child.content,
             });
         }
         assign_parent_windows(&mut chunks[first..], &token_counts, first, config.parent_tokens);
