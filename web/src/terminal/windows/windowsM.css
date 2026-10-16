@@ -21,8 +21,9 @@
 
 /* footer: source · as of · units, then notices on demand */
 .wm-foot { margin-top: auto; padding-top: 5px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); display: grid; gap: 3px; }
-.wm-foot a { color: var(--link); text-decoration: none; }
-.wm-foot a:hover { text-decoration: underline; }
+/* Underlined, not colour alone, so a source link stands out from the line (axe link-in-text-block). */
+.wm-foot a { color: var(--link); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent); text-underline-offset: 2px; }
+.wm-foot a:hover { text-decoration-color: currentColor; }
 .wm-notices summary { cursor: pointer; color: var(--fg-2); width: max-content; }
 .wm-notices p { margin: 3px 0 0; line-height: 1.4; }
 
