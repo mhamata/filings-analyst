@@ -21,7 +21,7 @@ from fastapi.testclient import TestClient
 
 from api import deps, runtime, session
 from api.main import app
-from api.services import console, documents, financials, ingest as ingest_service, keys
+from api.services import console, documents, financials, ingest as ingest_service, keys, public_cache
 
 # Contract mode: the same tests against a running server.
 #
@@ -132,6 +132,7 @@ def _clear_singletons() -> None:
     keys.global_limiter.clear()
     ingest_service.slots.clear()
     console.clear_caches()
+    public_cache.clear_all()
     financials.clear_caches()
     documents.clear_caches()
     deps.reset()
