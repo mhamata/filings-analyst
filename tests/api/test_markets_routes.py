@@ -21,6 +21,9 @@ ROUTES = [
     "/api/macro/cot?group=grains",
     "/api/macro/cot/history?contract=043602&range=1Y",
     "/api/macro/cot/history?contract=067651&range=MAX",
+    "/api/macro/energy",
+    "/api/macro/energy/history?series=crude&range=1Y",
+    "/api/macro/energy/history?series=production&range=MAX",
 ]
 
 
@@ -37,6 +40,7 @@ def test_every_macro_route_serves_the_recorded_sample_in_demo(demo_client, path)
     "/api/macro/fx/history?base=USD&quote=USD",
     "/api/macro/cot?group=crypto",
     "/api/macro/cot/history?contract=999999",
+    "/api/macro/energy/history?series=wti",
 ])
 def test_a_refused_series_returns_422_in_the_error_envelope(demo_client, path):
     response = demo_client.get(path)
@@ -44,10 +48,10 @@ def test_a_refused_series_returns_422_in_the_error_envelope(demo_client, path):
     assert set(response.json()) == {"error"} and isinstance(response.json()["error"], dict)
 
 
-def test_the_published_api_has_the_nine_macro_routes():
+def test_the_published_api_has_the_eleven_macro_routes():
     # This FastAPI version nests included routers in app.routes, so the
     # published OpenAPI paths are the complete list.
-    assert len([path for path in app.openapi()["paths"] if path.startswith("/api/macro")]) == 9
+    assert len([path for path in app.openapi()["paths"] if path.startswith("/api/macro")]) == 11
 
 
 def test_no_macro_route_names_fred_or_the_fed():

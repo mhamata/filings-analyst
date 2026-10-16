@@ -400,6 +400,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/macro/energy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Energy Table */
+        get: operations["energy_table_api_macro_energy_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/macro/energy/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Energy History */
+        get: operations["energy_history_api_macro_energy_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendar": {
         parameters: {
             query?: never;
@@ -1989,6 +2023,42 @@ export interface components {
              * @enum {integer}
              */
             value: 1 | -1;
+        };
+        /** BandPoint */
+        BandPoint: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Value */
+            value: number;
+            /** Low */
+            low: number | null;
+            /** High */
+            high: number | null;
+            /** Avg */
+            avg: number | null;
+        };
+        /**
+         * BandSeriesOut
+         * @description A weekly series with its 5-year range at each week.
+         */
+        BandSeriesOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Units */
+            units: string;
+            /**
+             * Range
+             * @enum {string}
+             */
+            range: "1M" | "3M" | "1Y" | "5Y" | "MAX";
+            /** Points */
+            points: components["schemas"]["BandPoint"][];
+            provenance: components["schemas"]["Provenance"];
         };
         /** CalendarDerivation */
         CalendarDerivation: {
@@ -3760,6 +3830,53 @@ export interface components {
             kind: "pdf_pages" | "text";
             /** Pages */
             pages: string[];
+        };
+        /** EnergyOut */
+        EnergyOut: {
+            /** Week Ending */
+            week_ending: string | null;
+            /** Release Date */
+            release_date: string | null;
+            /** Rows */
+            rows: components["schemas"]["EnergyRow"][];
+            provenance: components["schemas"]["Provenance"];
+        };
+        /** EnergyRow */
+        EnergyRow: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Definition */
+            definition: string;
+            /** Series */
+            series: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "stocks" | "production";
+            /**
+             * Units
+             * @enum {string}
+             */
+            units: "M bbl" | "K b/d";
+            /** Week Ending */
+            week_ending: string | null;
+            /** Value */
+            value: number | null;
+            /** Change 1W */
+            change_1w: number | null;
+            /** Avg 5Y */
+            avg_5y: number | null;
+            /** Low 5Y */
+            low_5y: number | null;
+            /** High 5Y */
+            high_5y: number | null;
+            /** Vs Avg Pct */
+            vs_avg_pct: number | null;
+            /** Range Years */
+            range_years: string | null;
         };
         /**
          * Enrichment
@@ -7464,6 +7581,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    energy_table_api_macro_energy_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnergyOut"];
+                };
+            };
+        };
+    };
+    energy_history_api_macro_energy_history_get: {
+        parameters: {
+            query: {
+                series: string;
+                range?: "1M" | "3M" | "1Y" | "5Y" | "MAX";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BandSeriesOut"];
                 };
             };
             /** @description Validation Error */

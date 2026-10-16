@@ -204,3 +204,50 @@ class CotOut(BaseModel):
     report_date: date | None
     rows: list[CotRow]
     provenance: Provenance
+
+
+# NRG · energy (EIA)
+
+
+class EnergyRow(BaseModel):
+    id: str
+    label: str
+    definition: str
+    series: str
+    kind: Literal["stocks", "production"]
+    units: Literal["M bbl", "K b/d"]
+    week_ending: date | None
+    value: float | None
+    change_1w: float | None
+    # Same week in each of the five prior years (current year excluded).
+    avg_5y: float | None
+    low_5y: float | None
+    high_5y: float | None
+    vs_avg_pct: float | None
+    range_years: str | None
+
+
+class EnergyOut(BaseModel):
+    week_ending: date | None
+    # The EIA release that published week_ending, when it could be read.
+    release_date: date | None
+    rows: list[EnergyRow]
+    provenance: Provenance
+
+
+class BandPoint(BaseModel):
+    date: date
+    value: float
+    low: float | None
+    high: float | None
+    avg: float | None
+
+
+class BandSeriesOut(BaseModel):
+    """A weekly series with its 5-year range at each week."""
+    id: str
+    label: str
+    units: str
+    range: MarketRange
+    points: list[BandPoint]
+    provenance: Provenance

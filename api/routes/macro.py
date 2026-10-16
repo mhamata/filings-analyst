@@ -6,8 +6,9 @@ the allowed series or ranges is refused (422).
 """
 from fastapi import APIRouter, HTTPException, Path, Query
 
-from api.markets_schemas import AuctionsOut, CotOut, CurveOut, FxOut, MarketRange, RatesOut, SeriesOut
-from api.services import cot, fx_rates, macro_rates, treasury_curve
+from api.markets_schemas import (AuctionsOut, BandSeriesOut, CotOut, CurveOut, EnergyOut, FxOut, MarketRange, RatesOut,
+                                 SeriesOut)
+from api.services import cot, energy, fx_rates, macro_rates, treasury_curve
 
 router = APIRouter(prefix="/api/macro", tags=["macro"])
 
@@ -63,3 +64,13 @@ def cot_group(group: str = Query("rates", pattern=r"^[a-z]{2,8}$")) -> CotOut:
 @router.get("/cot/history", response_model=SeriesOut)
 def cot_history(contract: str = Query(pattern=r"^[0-9A-Z]{6}$"), range: MarketRange = "1Y") -> SeriesOut:
     return _checked(cot.cot_history, contract, range)
+
+
+@router.get("/energy", response_model=EnergyOut)
+def energy_table() -> EnergyOut:
+    return energy.energy_view()
+
+
+@router.get("/energy/history", response_model=BandSeriesOut)
+def energy_history(series: str = Query(pattern=r"^[a-z]{3,12}$"), range: MarketRange = "1Y") -> BandSeriesOut:
+    return _checked(energy.energy_history, series, range)
