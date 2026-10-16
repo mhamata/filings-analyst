@@ -165,3 +165,42 @@ class FxOut(BaseModel):
     month_date: date | None
     cells: list[FxCell]
     provenance: Provenance
+
+
+# COT · futures positioning
+
+
+class CotGroup(BaseModel):
+    id: str
+    label: str
+    category: Literal["non-commercial", "managed money"]
+
+
+class CotRow(BaseModel):
+    code: str
+    label: str
+    group: str
+    # Legacy report: non-commercial traders; Disaggregated: managed money.
+    category: Literal["non-commercial", "managed money"]
+    report_date: date | None
+    # Contracts: reported long minus reported short, spreads excluded.
+    net: int | None
+    change_1w: int | None
+    net_pct_oi: float | None
+    # Share of the weekly readings in the 3 years to report_date (included)
+    # at or below the latest net; withheld when the history is short.
+    percentile_3y: int | None
+    low_3y: int | None
+    high_3y: int | None
+    weeks_3y: int
+    long: int | None
+    short: int | None
+    open_interest: int | None
+
+
+class CotOut(BaseModel):
+    group: str
+    groups: list[CotGroup]
+    report_date: date | None
+    rows: list[CotRow]
+    provenance: Provenance

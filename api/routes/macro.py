@@ -1,4 +1,4 @@
-"""Public market-data windows (GC, ECST, FXC): free publishers, one provenance block each.
+"""Public market-data windows (GC, ECST, FXC, COT, NRG): free publishers, one provenance block each.
 
 A publisher outage is not an HTTP error: the payload carries the stale or
 unavailable state and the window shows its one line. Only a request outside
@@ -6,8 +6,8 @@ the allowed series or ranges is refused (422).
 """
 from fastapi import APIRouter, HTTPException, Path, Query
 
-from api.markets_schemas import AuctionsOut, CurveOut, FxOut, MarketRange, RatesOut, SeriesOut
-from api.services import fx_rates, macro_rates, treasury_curve
+from api.markets_schemas import AuctionsOut, CotOut, CurveOut, FxOut, MarketRange, RatesOut, SeriesOut
+from api.services import cot, fx_rates, macro_rates, treasury_curve
 
 router = APIRouter(prefix="/api/macro", tags=["macro"])
 
@@ -53,3 +53,13 @@ def fx() -> FxOut:
 def fx_history(base: str = Query(pattern=r"^[A-Z]{3}$"), quote: str = Query(pattern=r"^[A-Z]{3}$"),
                range: MarketRange = "1Y") -> SeriesOut:
     return _checked(fx_rates.fx_history, base, quote, range)
+
+
+@router.get("/cot", response_model=CotOut)
+def cot_group(group: str = Query("rates", pattern=r"^[a-z]{2,8}$")) -> CotOut:
+    return _checked(cot.cot_view, group)
+
+
+@router.get("/cot/history", response_model=SeriesOut)
+def cot_history(contract: str = Query(pattern=r"^[0-9A-Z]{6}$"), range: MarketRange = "1Y") -> SeriesOut:
+    return _checked(cot.cot_history, contract, range)

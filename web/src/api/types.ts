@@ -366,6 +366,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/macro/cot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cot Group */
+        get: operations["cot_group_api_macro_cot_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/macro/cot/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cot History */
+        get: operations["cot_history_api_macro_cot_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendar": {
         parameters: {
             query?: never;
@@ -2590,6 +2624,66 @@ export interface components {
         ConsoleViewOut: {
             /** Recorded */
             recorded: boolean;
+        };
+        /** CotGroup */
+        CotGroup: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "non-commercial" | "managed money";
+        };
+        /** CotOut */
+        CotOut: {
+            /** Group */
+            group: string;
+            /** Groups */
+            groups: components["schemas"]["CotGroup"][];
+            /** Report Date */
+            report_date: string | null;
+            /** Rows */
+            rows: components["schemas"]["CotRow"][];
+            provenance: components["schemas"]["Provenance"];
+        };
+        /** CotRow */
+        CotRow: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+            /** Group */
+            group: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "non-commercial" | "managed money";
+            /** Report Date */
+            report_date: string | null;
+            /** Net */
+            net: number | null;
+            /** Change 1W */
+            change_1w: number | null;
+            /** Net Pct Oi */
+            net_pct_oi: number | null;
+            /** Percentile 3Y */
+            percentile_3y: number | null;
+            /** Low 3Y */
+            low_3y: number | null;
+            /** High 3Y */
+            high_3y: number | null;
+            /** Weeks 3Y */
+            weeks_3y: number;
+            /** Long */
+            long: number | null;
+            /** Short */
+            short: number | null;
+            /** Open Interest */
+            open_interest: number | null;
         };
         /** CoverageAsOf */
         CoverageAsOf: {
@@ -7292,6 +7386,69 @@ export interface operations {
             query: {
                 base: string;
                 quote: string;
+                range?: "1M" | "3M" | "1Y" | "5Y" | "MAX";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cot_group_api_macro_cot_get: {
+        parameters: {
+            query?: {
+                group?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CotOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cot_history_api_macro_cot_history_get: {
+        parameters: {
+            query: {
+                contract: string;
                 range?: "1M" | "3M" | "1Y" | "5Y" | "MAX";
             };
             header?: never;
