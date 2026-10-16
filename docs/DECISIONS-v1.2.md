@@ -1034,3 +1034,14 @@ Limits:
 - space creation: a daily limit that survives space deletion.
 
 No search, answer or generation path reads space data. Every space route is `no-store`, and the desktop proxy never caches it. Organisational knowledge, firm administration beyond spaces, licensed sources and integrations are not built, because no client evidence yet justifies them. Production use needs gate G8, which now includes `sql/work/020` and `021`.
+
+## October 16, 2026 — free public market data in the terminal
+
+The Markets chain ([plan](MARKETS-BUILD-PLAN.md)) adds windows that read free public publishers whose terms allow display to paying clients. Yahoo price bars in `G` are unchanged and remain unlicensed for paying clients. The licence register in the plan is the source of truth for each publisher's terms, notices and gates.
+
+- **Primary publishers, not aggregators.** FRED is not used, because its terms bar commercial use without the St. Louis Fed's written consent and bar caching (gate G19). ECST reads the NY Fed, the Federal Reserve Board and BLS directly. FXC reads the ECB Data Portal rather than Frankfurter, whose v2 blends 104 central banks. Series owned by private parties (Freddie Mac, S&P, ICE, Cboe, University of Michigan, Optimal Blue) are excluded.
+- **Notices travel with the data.** Each payload names its sources and carries their required notices verbatim, shown under "Notices" in the window footer: the NY Fed terms-of-use and non-affiliation lines with the DTCC sentence, the BLS "cannot vouch" line, the ECB's free-of-charge and information-only statements.
+- **Derived numbers say so.** Treasury changes are exact decimal differences in bp against the nearest observation on or before 1W, 1M and 1Y back; the payload names those dates. CPI and core CPI 12-month changes use the not seasonally adjusted indexes, as BLS publishes them, rounded half-up to 0.1. M2 YoY uses the seasonally adjusted series. Payroll change is consecutive-month difference. FX crosses without the euro are quote-per-EUR divided by base-per-EUR.
+- **Stale is never current.** Reads are cached in memory only (no disk mirror). A failed refresh serves the last good read with an amber "Stale · … · last good" line until the source's maximum age, then withdraws the numbers and shows one unavailable line. A source that answers but has not moved for longer than its cadence allows is marked degraded.
+- **Demo mode** serves recorded 2026-10-16 samples from `api/markets_samples/`, labelled "DEMO · recorded 2026-10-16 sample, not current data", with the comparison date frozen at the sample date.
+- **Saved layouts** from before the Macro page keep their pages and gain the Macro page with fresh window ids (`completePages`), instead of being discarded as unreadable.
