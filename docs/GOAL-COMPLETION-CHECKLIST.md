@@ -4,7 +4,7 @@ Created September 8, 2026 at the user's request. This is the remaining-work chec
 
 **Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.
 
-**Snapshot:** 2026-10-15T22:24:14Z · **2 of 15 checklist items complete** · 67 verified milestones recorded.
+**Snapshot:** 2026-10-16T05:37:12Z · **2 of 15 checklist items complete** · 68 verified milestones recorded.
 
 Generated from [goal-progress.json](goal-progress.json). Update that status/activity source and run `python3 scripts/render_goal_progress.py`; do not maintain a separate checklist state.
 
@@ -74,7 +74,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
 
 3. [ ] **Complete and measure company, source and historical coverage.** Status: In progress. Build a company-by-period-by-source matrix, map real client tasks to required sources, and resolve prioritized gaps in filings, statements, operating disclosures, earnings publications and supported economic releases. Refresh ingestion previews before any approved execution. Completion evidence: representative supported histories, including eight observed quarters and three annual periods where applicable for the benchmark; source opening and retrieval work across the declared scope. Publish supported, unsupported, unavailable, stale, conflicting and unassessed coverage. Latest-report counts alone do not satisfy historical coverage.
 
-   **Latest update — 2026-10-15T17:03:04Z:** Session 2B close (verified locally, pushed to codex/full-workspace; not deployed): S4.6 shows each company's source coverage in the product. GET /api/companies/{ticker}/coverage is read-only (no SEC fetch, cached p95 4.7 ms, counts equal the matrix for 20/20 issuers) and DES, CF and the classic view show counts by class, top gaps with reasons, withheld periods and as-of dates. S5.10 adds FA_INGEST=python|rust|shadow for all seven ported ingest stages (0 of 2,001 tier M calls differ through the binding; shadow never writes Rust output) and the production image now builds fa_ingest_native; the production shadow cycle is gate G6. Integrated check: pytest 6,273 in each FA_CORE mode, cargo 455, Playwright 212/212, goldens 0 differ. Phase 4 is complete except gate G3; G4 retry still pending.
+   **Latest update — 2026-10-16T05:37:12Z:** Markets chain phase 0 (Session M1): plan, design rules and a dated licence register for ten free market-data products. Decisions: ECST reads NY Fed, Federal Reserve Board and BLS directly because FRED's terms bar commercial use without written consent and bar caching (G19); FXC reads the ECB directly (Frankfurter v2 blends 104 central banks); 30Y mortgage excluded (Freddie Mac copyright). Gates G19-G24 logged. Products are milestones on this item, unchecked until their acceptance evidence exists.
 
    **Next action:** Finish S4.6 (coverage endpoint and DES/CF/classic views). Preserve the verified Ford/Gold.com source foundations, XOM ownership/history restrictions and nine missing proxy originals; continue the full Gold.com task preparation; execute HPE only if the pending exact cap is approved. Retry of rate-limited ingestion (G4) and provider access (G3) wait for approval.
 
@@ -93,6 +93,18 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - [x] Rust ingest stages equal current Python on the cached corpus: companyfacts, filing records, exhibit pick, section split, chunking, heading diff, cache verifier (S5.0-S5.8)
    - [x] Rust HTML-to-text gate and tantivy search shadow measured (S5.6, S5.9)
    - [x] Company coverage row visible in the API, terminal and classic views (S4.6)
+   - [x] Markets M0: build plan, design rules and dated licence register for all ten market-data products (docs/MARKETS-BUILD-PLAN.md)
+   - [ ] Markets GC: Treasury curve vs 1W/1M/1Y, tenor table in bp, 2s10s and 3m10y, auctions, from U.S. Treasury sources, live-checked, axe clean, CI green (M1)
+   - [ ] Markets ECST: rates and macro tiles from NY Fed, Federal Reserve Board and BLS with required notices, live-checked, CI green (M1)
+   - [ ] Markets FXC: 8-currency cross-rate grid and history from ECB reference rates with ECB notices, live-checked, CI green (M1)
+   - [ ] Markets: Macro page (MACRO, MAC, Alt+6) default layout, axe clean in both themes (M1 shell, M4 polish)
+   - [ ] Markets COT: CFTC net positioning, weekly change, 3-year percentile and chart (M2)
+   - [ ] Markets SI: FINRA short interest on the Company page, only with a licence basis (gate G20) (M2)
+   - [ ] Markets NRG: EIA inventories vs 5-year range, production and spot prices (M2)
+   - [ ] Markets WMAC: dated country macro grid from licence-clean sources (World Bank; OECD once terms confirmed; IMF gate G22) (M3)
+   - [ ] Markets FACT: factor returns, display switched on only after permission (gate G23) (M3)
+   - [ ] Markets G studies: SMA 20/50/200, RSI 14 and MACD computed independently of the price source (M3)
+   - [ ] Markets OWN 13F tab and ETF holdings from SEC 13F and N-PORT data sets with disk-bounded ingestion (M4)
 
    - Evidence: [Dated ingestion recovery scope and limitations](</Users/zazu/Desktop/Projects/Stock Filing app/docs/INGESTION-RECOVERY.md>)
    - Evidence: [Successful single-filing recovery result](</Users/zazu/Desktop/Projects/Stock Filing app/docs/INGESTION-RECOVERY-result-LULU-retry-2026-09-07.json>)
@@ -117,6 +129,7 @@ The order reflects dependencies, not a requirement to postpone evaluation until 
    - Evidence: [S5.9 search shadow report](<docs/rust/S5.9-REPORT.md>)
    - Evidence: [S4.6 coverage in the product](<docs/coverage/S4.6-REPORT.md>)
    - Evidence: [S5.10 live ingest shadow and G6](<docs/rust/S5.10-REPORT.md>)
+   - Evidence: [Markets build plan and licence register (M1–M4)](</Users/zazu/Desktop/Projects/Stock Filing app/docs/MARKETS-BUILD-PLAN.md>)
 
 4. [ ] **Pass the critical financial and evidence correctness requirements.** Status: In progress. Preserve company identity, units, currencies, scale, fiscal calendars, reporting periods, revisions, metric definitions and calculation dependencies across viewing, questions, comparison, saving, refreshing and export. Completion evidence: every mandatory identity, period, unit, source-location and arithmetic case passes; important calculations can be reproduced from retained observations. Any known material defect prevents acceptance of the affected capability.
 

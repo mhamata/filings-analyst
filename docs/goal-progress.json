@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-10-15T22:24:14Z",
+  "updatedAt": "2026-10-16T05:37:12Z",
   "fragmentPath": "/Users/zazu/.codex/visualizations/2026/09/08/01a07e74-aece-7181-8498-d17b981d6944/filings-analyst-progress.html",
   "introduction": "Created September 8, 2026 at the user's request. This is the remaining-work checklist for the active build goal, grounded in [BUILD-MANDATE.md](BUILD-MANDATE.md), [PRODUCT-GOAL.md](PRODUCT-GOAL.md), and the [dated implementation handoff](HANDOFF-full-workspace.md). It does not replace [current implementation decisions](DECISIONS-v1.2.md).",
   "outcome": "**Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.",
@@ -365,6 +365,66 @@
           "id": "coverage-in-product",
           "label": "Company coverage row visible in the API, terminal and classic views (S4.6)",
           "complete": true
+        },
+        {
+          "id": "markets-plan",
+          "label": "Markets M0: build plan, design rules and dated licence register for all ten market-data products (docs/MARKETS-BUILD-PLAN.md)",
+          "complete": true
+        },
+        {
+          "id": "markets-gc",
+          "label": "Markets GC: Treasury curve vs 1W/1M/1Y, tenor table in bp, 2s10s and 3m10y, auctions, from U.S. Treasury sources, live-checked, axe clean, CI green (M1)",
+          "complete": false
+        },
+        {
+          "id": "markets-ecst",
+          "label": "Markets ECST: rates and macro tiles from NY Fed, Federal Reserve Board and BLS with required notices, live-checked, CI green (M1)",
+          "complete": false
+        },
+        {
+          "id": "markets-fxc",
+          "label": "Markets FXC: 8-currency cross-rate grid and history from ECB reference rates with ECB notices, live-checked, CI green (M1)",
+          "complete": false
+        },
+        {
+          "id": "markets-macro-page",
+          "label": "Markets: Macro page (MACRO, MAC, Alt+6) default layout, axe clean in both themes (M1 shell, M4 polish)",
+          "complete": false
+        },
+        {
+          "id": "markets-cot",
+          "label": "Markets COT: CFTC net positioning, weekly change, 3-year percentile and chart (M2)",
+          "complete": false
+        },
+        {
+          "id": "markets-si",
+          "label": "Markets SI: FINRA short interest on the Company page, only with a licence basis (gate G20) (M2)",
+          "complete": false
+        },
+        {
+          "id": "markets-nrg",
+          "label": "Markets NRG: EIA inventories vs 5-year range, production and spot prices (M2)",
+          "complete": false
+        },
+        {
+          "id": "markets-wmac",
+          "label": "Markets WMAC: dated country macro grid from licence-clean sources (World Bank; OECD once terms confirmed; IMF gate G22) (M3)",
+          "complete": false
+        },
+        {
+          "id": "markets-fact",
+          "label": "Markets FACT: factor returns, display switched on only after permission (gate G23) (M3)",
+          "complete": false
+        },
+        {
+          "id": "markets-g-studies",
+          "label": "Markets G studies: SMA 20/50/200, RSI 14 and MACD computed independently of the price source (M3)",
+          "complete": false
+        },
+        {
+          "id": "markets-own-etf",
+          "label": "Markets OWN 13F tab and ETF holdings from SEC 13F and N-PORT data sets with disk-bounded ingestion (M4)",
+          "complete": false
         }
       ],
       "evidence": [
@@ -459,6 +519,10 @@
         {
           "label": "S5.10 live ingest shadow and G6",
           "path": "docs/rust/S5.10-REPORT.md"
+        },
+        {
+          "label": "Markets build plan and licence register (M1–M4)",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/MARKETS-BUILD-PLAN.md"
         }
       ],
       "activity": [
@@ -513,6 +577,10 @@
         {
           "at": "2026-10-15T17:03:04Z",
           "text": "Session 2B close (verified locally, pushed to codex/full-workspace; not deployed): S4.6 shows each company's source coverage in the product. GET /api/companies/{ticker}/coverage is read-only (no SEC fetch, cached p95 4.7 ms, counts equal the matrix for 20/20 issuers) and DES, CF and the classic view show counts by class, top gaps with reasons, withheld periods and as-of dates. S5.10 adds FA_INGEST=python|rust|shadow for all seven ported ingest stages (0 of 2,001 tier M calls differ through the binding; shadow never writes Rust output) and the production image now builds fa_ingest_native; the production shadow cycle is gate G6. Integrated check: pytest 6,273 in each FA_CORE mode, cargo 455, Playwright 212/212, goldens 0 differ. Phase 4 is complete except gate G3; G4 retry still pending."
+        },
+        {
+          "at": "2026-10-16T05:37:12Z",
+          "text": "Markets chain phase 0 (Session M1): plan, design rules and a dated licence register for ten free market-data products. Decisions: ECST reads NY Fed, Federal Reserve Board and BLS directly because FRED's terms bar commercial use without written consent and bar caching (G19); FXC reads the ECB directly (Frankfurter v2 blends 104 central banks); 30Y mortgage excluded (Freddie Mac copyright). Gates G19-G24 logged. Products are milestones on this item, unchecked until their acceptance evidence exists."
         }
       ]
     },

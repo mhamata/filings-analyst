@@ -302,6 +302,34 @@ Phase 10 is prepared but not accepted ([plan](../evaluation/PHASE-10-PLAN.md), [
 - **G18. A pricing decision** (E7). You choose the list prices and tiers. No new price claim has been made; the only dated proposal is the 2026-09-03 assessment ([cost model §5](../evaluation/COST-MODEL.md)).
 - **G4 (existing) also unblocks 11 graded tasks** whose sources failed ingestion: LULU, JPM ×3, HPE, FITB, NEE, FERG, HD/LOW, GE and JNJ. Until the retry, they are reported as excluded by coverage.
 
+### G19–G24. Markets data licences and keys — Session M1, 2026-10-16
+
+Raised by the Markets chain ([plan](../MARKETS-BUILD-PLAN.md), §7 licence register). Each item is a separate yes. Work continues on the licence-clean sources meanwhile.
+
+- **G19. FRED written consent (optional).**
+  - **Why.** FRED's full terms (fred.stlouisfed.org/legal, Prohibitions j and p; API prohibition l) bar "any commercial use without the prior written consent of the Bank" and bar storing or caching FRED content.
+  - **Prepared.** ECST is built on the primary publishers instead (NY Fed, Federal Reserve Board, BLS), so it does not need FRED. Your FRED key stays unused in the git-ignored `.env`.
+  - **Exact request.** Only if you want FRED's breadth: write to the St. Louis Fed for consent to display FRED API data to paying subscribers with short-lived caching. Contacting them is your call.
+- **G20. FINRA licence for short interest and Reg SHO daily volume (SI window, M2).**
+  - **Why.** The FINRA API terms (3.3(a), 3.6) allow publishing to third parties only where dataset-specific terms authorise it. The finra.org terms limit site content to non-commercial use.
+  - **Meanwhile.** M2 re-reads the dataset-specific terms. If they do not authorise display, SI is skipped, OWN is unchanged, and this gate stays open.
+  - **Exact request.** Ask FINRA Data licensing whether a commercial research app may show these datasets to subscribers, and at what cost. Contacting them, and any fee, is your call.
+- **G21. BLS registration key (optional, account).**
+  - **Why.** ECST reads BLS without a key, which carries a small daily query quota. The cache keeps reads to a few per day per server process.
+  - **Exact request.** Register a free BLS API v2 key (bls.gov/developers) and add `BLS_API_KEY` to the local `.env` and the production secrets (with G24). Creating the account is your step.
+- **G22. IMF permission (WMAC, M3).**
+  - **Why.** The IMF terms say commercial reuse of IMF data needs permission from copyright@imf.org, and automated bulk download needs it too.
+  - **Meanwhile.** WMAC uses the World Bank, and OECD once its terms are confirmed.
+  - **Exact request.** Email the IMF if you want IMF series. Contacting them is your call.
+- **G23. Ken French Data Library permission (FACT, M3).**
+  - **Why.** The library page carries only a copyright line ("Copyright Eugene F. Fama and Kenneth R. French") and no terms. The returns derive from CRSP, a licensed database.
+  - **Meanwhile.** M3 builds FACT behind a switch that is off by default.
+  - **Exact request.** Ask Professor French (Tuck, Dartmouth) whether the factor returns may be shown in a paid product. Contacting him is your call.
+- **G24. Production secrets for the markets keys.**
+  - **Why.** NRG (M2) needs `EIA_API_KEY` in production, and ECST would use `BLS_API_KEY` if G21 is granted. Setting Fly secrets is a production change.
+  - **Exact request.** When you deploy this work: `fly secrets set EIA_API_KEY=… [BLS_API_KEY=…]` on the app.
+  - **Prepared.** Both keys are read from the environment; without them the windows show their one-line unavailable state.
+
 ## Human or external items
 
 - **Timed manual baselines** (phase 0, goal items 13/14): need a person with a timer following [the protocol](../baseline/MANUAL-BASELINE-PROTOCOL-v1.md). An agent must not supply these numbers.
