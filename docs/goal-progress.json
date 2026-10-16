@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-10-16T06:37:46Z",
+  "updatedAt": "2026-10-16T13:38:22Z",
   "fragmentPath": "/Users/zazu/.codex/visualizations/2026/09/08/01a07e74-aece-7181-8498-d17b981d6944/filings-analyst-progress.html",
   "introduction": "Created September 8, 2026 at the user's request. This is the remaining-work checklist for the active build goal, grounded in [BUILD-MANDATE.md](BUILD-MANDATE.md), [PRODUCT-GOAL.md](PRODUCT-GOAL.md), and the [dated implementation handoff](HANDOFF-full-workspace.md). It does not replace [current implementation decisions](DECISIONS-v1.2.md).",
   "outcome": "**Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.",
@@ -393,17 +393,22 @@
         },
         {
           "id": "markets-cot",
-          "label": "Markets COT: CFTC net positioning, weekly change, 3-year percentile and chart (M2)",
-          "complete": false
+          "label": "Markets COT: CFTC net positioning (Legacy non-commercial; Disaggregated managed money), weekly change, 3-year percentile and chart for 35 contracts in six groups, live-checked, CI green (M2)",
+          "complete": true
         },
         {
           "id": "markets-si",
-          "label": "Markets SI: FINRA short interest on the Company page, only with a licence basis (gate G20) (M2)",
+          "label": "Markets SI: FINRA short interest on the Company page, only with a licence basis (gate G20; M2 read FINRA's equity terms on 2026-10-16: non-commercial use only, no fee for the data; G20 open, SI skipped, OWN unchanged)",
           "complete": false
         },
         {
           "id": "markets-nrg",
-          "label": "Markets NRG: EIA inventories vs 5-year range, production and spot prices (M2)",
+          "label": "Markets NRG: EIA crude, gasoline and distillate stocks vs the 5-year range (same week, five prior years) and crude production, cited with the EIA release date, live-checked, CI green (M2)",
+          "complete": true
+        },
+        {
+          "id": "markets-nrg-spot",
+          "label": "Markets NRG spot prices (WTI, Brent, Henry Hub): only after gate G25 clears (EIA sources them from Refinitiv, an LSEG business)",
           "complete": false
         },
         {
@@ -527,6 +532,14 @@
         {
           "label": "Markets M1 progress, live footers and screenshots",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/handoffs/MARKETS-M1-PROGRESS.md"
+        },
+        {
+          "label": "Markets M2 progress, live footers and screenshots",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/handoffs/MARKETS-M2-PROGRESS.md"
+        },
+        {
+          "label": "Markets M3 handoff",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/handoffs/MARKETS-M3-HANDOFF.md"
         }
       ],
       "activity": [
@@ -589,6 +602,10 @@
         {
           "at": "2026-10-16T06:37:46Z",
           "text": "Markets M1 (2026-10-16): GC (Treasury par curve vs 1W/1M/1Y, tenor bp changes, 2s10s and 3m10y, auctions, history), ECST (9 tiles from NY Fed, Federal Reserve Board and BLS with their notices) and FXC (8x8 ECB cross rates with history) are verified: 103 Python tests, Vitest, demo e2e including axe dark and light on the new Macro page, live reads on this Mac (Treasury as of 2026-10-15, rates 2026-10-14, ECB 2026-10-15) and CI green at c4839c4; fast-forwarded to codex/full-workspace. Not deployed. Macro page shell done; its milestone waits for M4 polish. Next: M2 (SI only if FINRA terms allow, gate G20; COT; NRG)."
+        },
+        {
+          "at": "2026-10-16T13:38:22Z",
+          "text": "Markets M2 (2026-10-16): COT (CFTC Commitments of Traders, 35 contracts in six groups: Legacy non-commercial for rates, FX and equity index, Disaggregated managed money for energy, metals and grains; net, weekly change, 3-year percentile, chart) and NRG (EIA crude, gasoline and distillate stocks and crude production vs the same week's 5-year range, cited with the EIA release date) are verified: 185 markets API tests, full Python suite 7,047 passed, Vitest 2,918, Macro/axe/mobile e2e, live reads on this Mac (CFTC report 2026-10-06; EIA week ending 2026-10-09 released 2026-10-15) and CI green at 83e421f (227 e2e); fast-forwarded to codex/full-workspace. Not deployed. SI skipped: FINRA's equity terms allow only non-commercial use and no fee for the data, so gate G20 stays open and OWN is unchanged. NRG spot prices (WTI, Brent, Henry Hub) wait on new gate G25 because EIA sources them from Refinitiv (LSEG). Next: M3 (G studies, WMAC, FACT behind gate G23)."
         }
       ]
     },

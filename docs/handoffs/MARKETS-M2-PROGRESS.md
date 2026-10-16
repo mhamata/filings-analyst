@@ -10,7 +10,7 @@ Session M2 of the Markets chain ([plan](../MARKETS-BUILD-PLAN.md), brief [MARKET
 | 1 | COT backend: CFTC reader, percentile maths, `/api/macro/cot` routes | verified locally | 34 tests (`tests/api/test_markets_cot.py`) plus route tests; six group samples recorded live 2026-10-16 (39–78 KB) | 2c8e945 |
 | 2 | NRG backend: EIA reader, 5-year range maths, `/api/macro/energy` routes | verified locally | 31 tests (`tests/api/test_markets_energy.py`); 177 markets API tests pass; samples recorded live (stocks 81 KB, production 27 KB) | 8f93a6e |
 | 3 | COT and NRG windows, tests, e2e, live screenshots | verified locally | 20 vitest cases (`web/tests/terminal-windows-cot-nrg.test.tsx`), full vitest 2,918 passed; e2e macro, a11y (axe dark and light), pages, shell, mobile 28/28; full Python suite 7,047 passed; 185 markets API tests; live screenshots in [markets-m2/](markets-m2/) | 261fc51, 83e421f |
-| 4 | CI green, fast-forward, goal milestones, M3 handoff | in progress | [MARKETS-M3-HANDOFF.md](MARKETS-M3-HANDOFF.md) | |
+| 4 | CI green, fast-forward, goal milestones, M3 handoff | verified | CI run 38907530446 green at 83e421f (227 e2e); `codex/full-workspace` ba45e1c → 83e421f; milestones `markets-cot`, `markets-nrg` checked (snapshot 2026-10-16T13:38:22Z); [MARKETS-M3-HANDOFF.md](MARKETS-M3-HANDOFF.md) | 83e421f, docs commits |
 
 ## Decisions and findings (2026-10-16)
 
@@ -30,4 +30,4 @@ Session M2 of the Markets chain ([plan](../MARKETS-BUILD-PLAN.md), brief [MARKET
 
 ## Next step
 
-Finish slice 3: confirm the e2e and live-shot run after the layout fix, review the screenshots, commit (windows, hooks, fixtures, e2e, live-shot config, `public_source` read-timeout option, EIA read split), push, watch CI.
+M2 is complete (SI skipped under gate G20; NRG spot prices under gate G25). Next is M3: [MARKETS-M3-HANDOFF.md](MARKETS-M3-HANDOFF.md).
