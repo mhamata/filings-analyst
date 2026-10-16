@@ -302,7 +302,7 @@ Phase 10 is prepared but not accepted ([plan](../evaluation/PHASE-10-PLAN.md), [
 - **G18. A pricing decision** (E7). You choose the list prices and tiers. No new price claim has been made; the only dated proposal is the 2026-09-03 assessment ([cost model §5](../evaluation/COST-MODEL.md)).
 - **G4 (existing) also unblocks 11 graded tasks** whose sources failed ingestion: LULU, JPM ×3, HPE, FITB, NEE, FERG, HD/LOW, GE and JNJ. Until the retry, they are reported as excluded by coverage.
 
-### G19–G24. Markets data licences and keys — Session M1, 2026-10-16
+### G19–G25. Markets data licences and keys — Sessions M1 and M2, 2026-10-16
 
 Raised by the Markets chain ([plan](../MARKETS-BUILD-PLAN.md), §7 licence register). Each item is a separate yes. Work continues on the licence-clean sources meanwhile.
 
@@ -314,6 +314,7 @@ Raised by the Markets chain ([plan](../MARKETS-BUILD-PLAN.md), §7 licence regis
   - **Why.** The FINRA API terms (3.3(a), 3.6) allow publishing to third parties only where dataset-specific terms authorise it. The finra.org terms limit site content to non-commercial use.
   - **Meanwhile.** M2 re-reads the dataset-specific terms. If they do not authorise display, SI is skipped, OWN is unchanged, and this gate stays open.
   - **Exact request.** Ask FINRA Data licensing whether a commercial research app may show these datasets to subscribers, and at what cost. Contacting them, and any fee, is your call.
+  - **M2 reading (2026-10-16): still open; SI skipped; OWN unchanged.** FINRA's "Specific Terms for Equity Data" (last updated 2022-12-20) cover the `otcMarket` group, which holds both datasets. They allow redistribution to end users with FINRA named as owner and source (§2.3), but limit use to "Developer's non-commercial personal or professional use" (§2.2), forbid charging end users "any fee" for the data and allow bundling only with "no additional or incremental fee" (§2.3(b)), and require FINRA Query API credentials (an account step). Ask FINRA whether a paid research product that does not price the data separately qualifies.
 - **G21. BLS registration key (optional, account).**
   - **Why.** ECST reads BLS without a key, which carries a small daily query quota. The cache keeps reads to a few per day per server process.
   - **Exact request.** Register a free BLS API v2 key (bls.gov/developers) and add `BLS_API_KEY` to the local `.env` and the production secrets (with G24). Creating the account is your step.
@@ -329,6 +330,11 @@ Raised by the Markets chain ([plan](../MARKETS-BUILD-PLAN.md), §7 licence regis
   - **Why.** NRG (M2) needs `EIA_API_KEY` in production, and ECST would use `BLS_API_KEY` if G21 is granted. Setting Fly secrets is a production change.
   - **Exact request.** When you deploy this work: `fly secrets set EIA_API_KEY=… [BLS_API_KEY=…]` on the app.
   - **Prepared.** Both keys are read from the environment; without them the windows show their one-line unavailable state.
+- **G25. EIA spot prices: WTI, Brent and Henry Hub (NRG, raised by M2 on 2026-10-16).**
+  - **Why.** EIA's spot-price tables name their source as "Refinitiv, an LSEG business" (petroleum spot table notes; Henry Hub: "Spot Price: Refinitiv, an LSEG business"). EIA's reuse page puts information "contributed or licensed by private individuals, companies, or organizations" under "Protected materials", which need the owner's written permission beyond fair use. Its public-domain grant covers EIA's own data, so these prices are not clearly licence-clean (the same reasoning that excluded the Freddie Mac mortgage rate).
+  - **Meanwhile.** NRG ships EIA's own survey data: crude, gasoline and distillate stocks vs the 5-year range, and crude production. No spot price is shown.
+  - **Prepared.** The NRG reader takes any EIA v2 series. Adding `RWTC` and `RBRTE` (route `petroleum/pri/spt`) and `RNGWHHD` (route `natural-gas/pri/fut`) is a catalog entry plus three table rows.
+  - **Exact request.** Either confirm with EIA (or LSEG) that these republished spot prices may be shown in a paid product, or license spot prices from a vendor. Contacting them, and any fee, is your call.
 
 ## Human or external items
 

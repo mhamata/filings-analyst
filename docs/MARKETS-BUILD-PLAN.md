@@ -96,15 +96,19 @@ Excluded: 30Y mortgage (Freddie Mac copyright), anything from S&P, Dow Jones, IC
 
 ### 5.4 COT — Futures positioning (M2)
 
-Per contract: net non-commercial (legacy) or managed-money (disaggregated) position, weekly change, 3-year percentile, and a net-position chart. Contract picker by group (rates, FX, equity index, energy, metals, grains). Source: CFTC Public Reporting Environment (Socrata). Confirm the dataset ids from the PRE catalog (research recalled `6dca-aqww` legacy, `72hh-3qpy` disaggregated, `gpe5-46if` TFF, all **unverified**).
+Per contract: net non-commercial (legacy) or managed-money (disaggregated) position, weekly change, 3-year percentile, and a net-position chart. Contract picker by group (rates, FX, equity index, energy, metals, grains). Source: CFTC Public Reporting Environment (Socrata). Dataset ids **confirmed by M2 on 2026-10-16** from the PRE view metadata (`publicreporting.cftc.gov/api/views/<id>.json`): `6dca-aqww` "Legacy - Futures Only", `72hh-3qpy` "Disaggregated - Futures Only", `gpe5-46if` "TFF - Futures Only". Rates, FX and equity index use Legacy non-commercial; energy, metals and grains use Disaggregated managed money. The 35 contract codes were checked against the 2026-10-06 report.
 
 ### 5.5 SI — Short interest (M2, gate G20)
 
 Short shares, days to cover, change vs prior report, 1-year history, daily short-sale volume ratio, linked to the issuer group, replacing the Yahoo short-interest row in `OWN`. **The FINRA terms read on 2026-10-16 give no standing right to show these datasets to paying subscribers** (API terms 3.3(a), 3.6; finra.org terms limit content to non-commercial use). M2 must re-read the dataset-specific terms; if they do not authorise display, keep G20 open and skip SI, as the brief instructs.
 
+**M2 reading (2026-10-16): G20 stays open; SI skipped; OWN unchanged.** FINRA's "Specific Terms for Equity Data" (developer.finra.org, last updated 2022-12-20) cover all datasets in the `otcMarket` group, which holds Equity Short Interest and Reg SHO daily volume. They allow redistribution to end users (§2.3) with FINRA named as owner and source, but: use is "only for Developer's non-commercial personal or professional use" (§2.2); the developer "may not charge or collect from an End User any fee for such End User's receipt and use of the Equity Data", and bundling is allowed only with "no additional or incremental fee" (§2.3(b)); and access needs FINRA Query API credentials (Public, Firm or Organization), an account step. Showing the data inside a paid research product is therefore not clearly authorised.
+
 ### 5.6 NRG — Energy (M2)
 
 Crude, gasoline and distillate inventories vs the 5-year range (weekly); US crude production; WTI, Brent and Henry Hub spot. Source: EIA API v2 (key `EIA_API_KEY` in the git-ignored `.env`; production secret is gate G24). Footer cites "Source: U.S. Energy Information Administration" with the release date.
+
+**M2 finding (2026-10-16): spot prices are gated (G25).** EIA's spot-price tables name their source as "Refinitiv, an LSEG business" (petroleum spot and the Henry Hub spot), and EIA's reuse page says information "licensed by private ... companies" may be protected and needs the owner's permission beyond fair use. NRG therefore ships EIA's own survey data only: crude, gasoline and distillate stocks vs the 5-year range, and crude production. The reader takes any EIA series, so WTI (`RWTC`), Brent (`RBRTE`) and Henry Hub (`RNGWHHD`) are a catalog entry and three rows away once G25 clears. The release date comes from the "Release Date:" line of EIA's weekly stocks page.
 
 ### 5.7 WMAC — World macro (M3)
 
@@ -148,8 +152,8 @@ Read 2026-10-16. Not legal advice. "Gate" means the session must not ship displa
 | FRED API | (not used) | fred.stlouisfed.org/docs/api/terms_of_use.html; fred.stlouisfed.org/legal | **No** without the Bank's prior written consent (Prohibition j); no storing or caching (p, API l) | "This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis." No FRED in hostnames | Prohibited | Yes (held in `.env`, unused) | **Gate G19** |
 | Freddie Mac PMMS | (excluded) | freddiemac.com/terms | No: no display or redistribution without a licence | n/a | Prohibited | n/a | Excluded |
 | CFTC COT (Public Reporting Environment) | COT | cftc.gov/WebPolicy; COT page | Yes (public domain) | "Source: U.S. Commodity Futures Trading Commission, Commitments of Traders"; no seal | None stated; Socrata throttling | No | OK |
-| FINRA short interest, Reg SHO daily volume | SI | developer.finra.org/finra-api-terms-service; finra.org/terms-of-use | **No standing right found** | FINRA as owner and source (wording in dataset-specific terms) | No bulk copies or databases from the site | OAuth | **Gate G20** |
-| EIA API v2 | NRG | eia.gov/about/copyrights_reuse.php; eia.gov/opendata | Yes (public domain), not explicit | "Source: U.S. Energy Information Administration (release date)"; no EIA logo | Not addressed; 5,000 rows per request; throttled | Yes (`EIA_API_KEY`) | OK with notice; production secret G24 |
+| FINRA short interest, Reg SHO daily volume | SI | developer.finra.org/finra-api-terms-service; finra.org/terms-of-use; Specific Terms for Equity Data (re-read by M2 2026-10-16: non-commercial use only §2.2, no fee for the data §2.3(b)) | **No standing right found** | FINRA as owner and source (wording in dataset-specific terms) | No bulk copies or databases from the site | OAuth | **Gate G20** |
+| EIA API v2 | NRG | eia.gov/about/copyrights_reuse.php; eia.gov/opendata; spot-price source notes (M2 2026-10-16) | Yes (public domain) for EIA survey data (stocks, production); **spot prices are Refinitiv/LSEG-sourced: gate G25** | "Source: U.S. Energy Information Administration (release date)"; no EIA logo | Not addressed; 5,000 rows per request; throttled | Yes (`EIA_API_KEY`) | OK with notice; production secret G24 |
 | OECD SDMX API | WMAC | terms page returned 403; must be read in a browser | Unclear (likely CC BY 4.0) | Likely "OECD (year), dataset, URL, accessed date" | Unknown | No | M3 confirms before use |
 | IMF DataMapper / SDMX | (WMAC, excluded) | imf.org/en/about/copyright-and-terms | Commercial reuse needs written permission from copyright@imf.org | "Source: International Monetary Fund, database" | Bulk automated download needs permission | No | **Gate G22** |
 | World Bank Indicators API | WMAC | data.worldbank.org/summary-terms-of-use | Yes: datasets CC BY 4.0, "commercial or noncommercial purposes at no cost" | "The World Bank: dataset name: data source"; per-indicator third-party check | None | No | OK with attribution |
@@ -199,10 +203,11 @@ A product's milestone (goal item 3) is checked only when all of its evidence exi
 
 ## 10. Gates raised by this plan
 
-See [PENDING-APPROVALS.md](handoffs/PENDING-APPROVALS.md), G19–G24:
+See [PENDING-APPROVALS.md](handoffs/PENDING-APPROVALS.md), G19–G25:
 - **G19** FRED consent (optional).
 - **G20** FINRA licence for SI.
 - **G21** BLS registration key (optional).
 - **G22** IMF permission.
 - **G23** Ken French permission.
 - **G24** production secrets for the markets keys.
+- **G25** EIA spot prices (Refinitiv/LSEG-sourced) for NRG (raised by M2).
