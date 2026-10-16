@@ -86,6 +86,20 @@ def test_reader_sets_connect_and_read_timeouts(monkeypatch):
     assert calls[0]["timeout"] == (3, 5)
 
 
+def test_reader_waits_at_most_eight_seconds_for_the_next_bytes_by_default(monkeypatch):
+    calls: list[dict] = []
+    monkeypatch.setattr(public_source.requests, "get", fake_get(FakeResponse(), calls))
+    public_source.read("test", "Treasury feed", "https://example.test/data.csv", deadline=20)
+    assert calls[0]["timeout"] == (3, 8.0)
+
+
+def test_a_caller_may_allow_a_longer_read_timeout_within_its_deadline(monkeypatch):
+    calls: list[dict] = []
+    monkeypatch.setattr(public_source.requests, "get", fake_get(FakeResponse(), calls))
+    public_source.read("test", "EIA feed", "https://example.test/page.htm", deadline=20, read_timeout=15)
+    assert calls[0]["timeout"] == (3, 15)
+
+
 # Last-good cache
 
 

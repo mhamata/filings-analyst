@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 import json
+import time
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
 
-from api.services import energy, public_data
+from api.services import energy, public_cache, public_data
 from api.services.public_source import Fetched, SourceError
 
 WEEK = date(2026, 10, 9)
@@ -207,15 +208,43 @@ def test_the_row_cap_changes_every_hour_and_stays_above_any_series_length():
 def test_a_timeout_is_retried_once(live, monkeypatch):
     calls: list[dict] = []
     monkeypatch.setattr(energy, "read", fake_read(calls, fail={energy.STOCKS_ROUTE: ["EIA feed could not be reached (ReadTimeout)"]}))
-    view = energy.energy_view(today=date(2026, 10, 16))
-    assert view.rows[0].value == 415.577 and sum(energy.STOCKS_ROUTE in call["url"] for call in calls) == 2
+    energy.fetch(energy.STOCKS_ROUTE, list(energy.SPECS[:3]), date(2020, 1, 1))
+    assert len(calls) == 2
 
 
 def test_a_refused_request_is_not_retried(live, monkeypatch):
     calls: list[dict] = []
     monkeypatch.setattr(energy, "read", fake_read(calls, fail={energy.STOCKS_ROUTE: ["EIA feed unavailable (HTTP 403)"]}))
+    with pytest.raises(SourceError):
+        energy.fetch(energy.STOCKS_ROUTE, list(energy.SPECS[:3]), date(2020, 1, 1))
+    assert len(calls) == 1
+
+
+def test_the_six_year_query_is_stable_and_the_six_week_query_changes_hourly(live, monkeypatch):
+    calls: list[dict] = []
+    monkeypatch.setattr(energy, "read", fake_read(calls))
     energy.energy_view(today=date(2026, 10, 16))
-    assert sum(energy.STOCKS_ROUTE in call["url"] for call in calls) == 1
+    lengths = {call["params"]["start"]: call["params"]["length"] for call in calls if energy.STOCKS_ROUTE in call["url"]}
+    assert lengths["2020-01-01"] == "5000" and lengths["2026-09-04"] == energy.hourly_length(datetime.now(timezone.utc))
+
+
+def test_the_six_week_read_wins_over_the_six_year_read_for_the_same_week():
+    long = energy._Read({"WCESTUS1": {WEEK: 400.0, WEEK - timedelta(days=7): 410.0}}, datetime(2026, 10, 16))
+    recent = energy._Read({"WCESTUS1": {WEEK: 415.577}}, datetime(2026, 10, 16))
+    table = energy.merged(public_cache.Outcome(long, 0.0, False, None), public_cache.Outcome(recent, 0.0, False, None))
+    assert table["WCESTUS1"] == {WEEK - timedelta(days=7): 410.0, WEEK: 415.577}
+
+
+def test_a_failed_six_week_read_keeps_the_six_year_table_with_its_reason(live, monkeypatch):
+    real = fake_read([])
+
+    def read(publisher, label, url, **kwargs):
+        if kwargs.get("params", {}).get("length", "5000") != "5000":
+            raise SourceError("EIA feed answered too slowly")
+        return real(publisher, label, url, **kwargs)
+    monkeypatch.setattr(energy, "read", read)
+    view = energy.energy_view(today=date(2026, 10, 16))
+    assert (view.rows[0].value, view.provenance.message) == (415.577, "EIA feed answered too slowly")
 
 
 def test_without_a_key_the_window_shows_the_one_line_unavailable_state(live, monkeypatch):
@@ -236,6 +265,40 @@ def test_an_unreadable_release_page_leaves_the_data_and_drops_the_date(live, mon
     monkeypatch.setattr(energy, "read", fake_read([], fail={"dnav": ["EIA feed answered too slowly"]}))
     view = energy.energy_view(today=date(2026, 10, 16))
     assert (view.week_ending, view.release_date, view.provenance.message) == (WEEK, None, "")
+
+
+def test_the_table_does_not_wait_for_a_slow_release_page_and_the_next_request_has_its_date(live, monkeypatch):
+    serve = fake_read([])
+
+    def read(publisher, label, url, **kwargs):
+        if url == energy.RELEASE_URL:
+            time.sleep(0.3)
+        return serve(publisher, label, url, **kwargs)
+    monkeypatch.setattr(energy, "read", read)
+    monkeypatch.setattr(energy, "RELEASE_WAIT_SECONDS", 0.05)
+    first = energy.energy_view(today=date(2026, 10, 16)).release_date
+    energy._page_reader.submit(lambda: None).result()  # the page read finishes in the background
+    assert (first, energy.energy_view(today=date(2026, 10, 16)).release_date) == (None, date(2026, 10, 15))
+
+
+def test_the_release_page_uses_its_own_connection_slots(live, monkeypatch):
+    seen: list[str] = []
+    serve = fake_read([])
+
+    def read(publisher, label, url, **kwargs):
+        seen.append(f"{publisher} {'page' if url == energy.RELEASE_URL else 'api'}")
+        return serve(publisher, label, url, **kwargs)
+    monkeypatch.setattr(energy, "read", read)
+    energy.energy_view(today=date(2026, 10, 16))
+    assert sorted(set(seen)) == ["eia api", "eia-web page"]
+
+
+def test_the_release_page_is_allowed_fifteen_seconds_off_the_request_path(live, monkeypatch):
+    calls: list[dict] = []
+    monkeypatch.setattr(energy, "read", fake_read(calls))
+    energy.energy_view(today=date(2026, 10, 16))
+    page = next(call for call in calls if call["url"] == energy.RELEASE_URL)
+    assert (page["read_timeout"], page["deadline"]) == (15, 20)
 
 
 def test_the_release_page_line_is_read_not_the_next_release():

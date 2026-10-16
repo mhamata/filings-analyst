@@ -179,6 +179,7 @@ class CotGroup(BaseModel):
 class CotRow(BaseModel):
     code: str
     label: str
+    market: str
     group: str
     # Legacy report: non-commercial traders; Disaggregated: managed money.
     category: Literal["non-commercial", "managed money"]

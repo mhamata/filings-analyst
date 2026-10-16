@@ -2725,6 +2725,8 @@ export interface components {
             code: string;
             /** Label */
             label: string;
+            /** Market */
+            market: string;
             /** Group */
             group: string;
             /**

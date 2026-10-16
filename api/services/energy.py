@@ -20,7 +20,8 @@ import os
 import re
 from dataclasses import dataclass
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime, timezone
+from concurrent.futures import TimeoutError as FuturesTimeout
+from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
 from api.markets_schemas import BandPoint, BandSeriesOut, EnergyOut, EnergyRow, MarketRange, SourceRef
@@ -160,15 +161,22 @@ class _Read:
     retrieved_at: datetime
 
 
+# EIA's API caches answers by query. On 2026-10-16 it kept serving one
+# six-year query's pre-release answer a day after the release, and a query it
+# had not seen before was current but took 2–25 s when long. So the long
+# history uses a stable query (usually cached, fast; a week's lag there only
+# touches the band), and the last six weeks use a small query that changes
+# every hour (new to EIA, about a second, current).
+RECENT_DAYS = 42
+
+
 def hourly_length(now: datetime) -> str:
-    """A row cap that changes every hour (always far above the 2,400 rows of
-    the longest series). On 2026-10-16 EIA's API kept serving one query's
-    pre-release answer a day after the release, while a query it had not seen
-    before was current; a new query each hour bounds that lag to an hour."""
+    """A row cap that changes every hour, far above a six-week answer's rows."""
     return str(4000 + int(now.timestamp() // 3600) % 1000)
 
 
-def fetch(route: str, specs: list[Spec], start: date | None, now: datetime | None = None) -> Fetched:
+def fetch(route: str, specs: list[Spec], start: date | None, *, recent: bool = False,
+          now: datetime | None = None) -> Fetched:
     """One API v2 answer (also used to record the demo samples). The key
     travels in the query parameters, which no message ever echoes."""
     key = os.environ.get("EIA_API_KEY", "").strip()
@@ -177,7 +185,7 @@ def fetch(route: str, specs: list[Spec], start: date | None, now: datetime | Non
     params: dict[str, object] = {"api_key": key, "frequency": "weekly", "data[0]": "value",
                                  "facets[series][]": [spec.series for spec in specs],
                                  "sort[0][column]": "period", "sort[0][direction]": "asc",
-                                 "length": hourly_length(now or datetime.now(timezone.utc))}
+                                 "length": hourly_length(now or datetime.now(timezone.utc)) if recent else "5000"}
     if start is not None:
         params["start"] = start.isoformat()
     try:
@@ -201,12 +209,12 @@ def _sample_name(route: str) -> str:
     return "eia/stocks.json" if route == STOCKS_ROUTE else "eia/production.json"
 
 
-def _load(route: str, specs: list[Spec], start: date | None) -> _Read:
+def _load(route: str, specs: list[Spec], start: date | None, recent: bool = False) -> _Read:
     if public_data.is_demo():
         body = public_data.sample(_sample_name(route)) or b"{}"
         retrieved = datetime.combine(public_data.SAMPLE_DATE, datetime.min.time())
     else:
-        fetched = fetch(route, specs, start)
+        fetched = fetch(route, specs, start, recent=recent)
         body, retrieved = fetched.body, fetched.retrieved_at
     try:
         return _Read(parse_eia(json.loads(body), specs), retrieved)
@@ -230,7 +238,10 @@ def _load_release() -> date:
     if public_data.is_demo():
         body = public_data.sample("eia/release.html") or b""
     else:
-        body = read("eia", LABEL, RELEASE_URL, max_bytes=600_000, deadline=10, accept="text/html").body
+        # www.eia.gov is another host than the API: its own connection slots,
+        # so a page read never waits behind the four API reads.
+        body = read("eia-web", LABEL, RELEASE_URL, max_bytes=600_000, deadline=20, accept="text/html",
+                    read_timeout=15).body
     try:
         return parse_release(body.decode("utf-8", errors="replace"))
     except ValueError as error:
@@ -238,13 +249,19 @@ def _load_release() -> date:
 
 
 # The report is weekly (Wednesday 10:30 ET, Thursday after a Monday holiday):
-# the table refreshes hourly and is kept as last good for ten days of
-# outage; long histories refresh every six hours.
-_weekly = LastGoodCache(ttl=3600, max_age=10 * 86400, retry_after=120, maxsize=8)
+# the last six weeks refresh hourly, the six-year table and longer histories
+# every six hours; each is kept as last good for ten days of outage.
+_recent = LastGoodCache(ttl=3600, max_age=10 * 86400, retry_after=120, maxsize=4)
+_weekly = LastGoodCache(ttl=6 * 3600, max_age=10 * 86400, retry_after=300, maxsize=4)
 _history = LastGoodCache(ttl=6 * 3600, max_age=10 * 86400, retry_after=300, maxsize=12)
-# EIA's website can take 8–10 s to answer when busy (the API stays fast);
-# a failed release-date read is retried after 30 minutes, not per request.
+# EIA's website can take 8–10 s to answer when busy (the API stays fast), so
+# the page is read on its own thread: a request waits for it at most
+# RELEASE_WAIT_SECONDS, and a slower read finishes in the background and
+# fills the cache for the next request. A failed read is retried after 30
+# minutes, not per request.
 _release = LastGoodCache(ttl=3600, max_age=8 * 86400, retry_after=1800, maxsize=2)
+_page_reader = ThreadPoolExecutor(max_workers=1, thread_name_prefix="eia-release")
+RELEASE_WAIT_SECONDS = 1.5
 # A week ending Friday is released five or six days later, and the next
 # release comes a week after that; a holiday adds a day or two.
 QUIET_AFTER_DAYS = 14
@@ -261,8 +278,32 @@ def _route_read(route: str, today: date) -> Outcome[_Read]:
     return _weekly.get(("weekly", public_data.is_demo(), route, start), lambda: _load(route, specs, start))
 
 
+def _recent_read(route: str, today: date) -> Outcome[_Read]:
+    specs = [spec for spec in SPECS if spec.route == route]
+    start = today - timedelta(days=RECENT_DAYS)
+    return _recent.get(("recent", public_data.is_demo(), route, start), lambda: _load(route, specs, start, recent=True))
+
+
+def merged(*outcomes: Outcome[_Read]) -> dict[str, Series]:
+    """Series from several reads of one route; a later read's weeks win."""
+    table: dict[str, Series] = {}
+    for outcome in outcomes:
+        for series_id, series in (outcome.value.table if outcome.value else {}).items():
+            table.setdefault(series_id, {}).update(series)
+    return table
+
+
 def _release_read() -> date | None:
     return _release.get(("release", public_data.is_demo()), _load_release).value
+
+
+def release_now() -> date | None:
+    """The cached release date, waiting briefly for a read in progress."""
+    future = _page_reader.submit(_release_read)
+    try:
+        return future.result(timeout=RELEASE_WAIT_SECONDS)
+    except FuturesTimeout:
+        return None
 
 
 # A week's report comes out five to ten days after the week ends (ten over
@@ -281,18 +322,22 @@ def match_release(week_ending: date | None, released: date | None) -> tuple[date
 
 def energy_view(today: date | None = None) -> EnergyOut:
     today = today or public_data.today()
-    # EIA can take seconds per answer: read both routes and the page at once.
+    routes = (STOCKS_ROUTE, PRODUCTION_ROUTE)
+    # EIA can take seconds per answer: read both routes' history and recent
+    # weeks in parallel (three at a time, the reader's slots per publisher),
+    # while the release page is read on its own thread.
     with ThreadPoolExecutor(max_workers=3) as pool:
-        reads = {route: pool.submit(_route_read, route, today) for route in (STOCKS_ROUTE, PRODUCTION_ROUTE)}
-        page = pool.submit(_release_read)
-        outcomes = {route: future.result() for route, future in reads.items()}
-        page_release = page.result()
-    rows = [_row(spec, (outcomes[spec.route].value.table if outcomes[spec.route].value else {}).get(spec.series, {}))
-            for spec in SPECS]
+        long_reads = {route: pool.submit(_route_read, route, today) for route in routes}
+        recent_reads = {route: pool.submit(_recent_read, route, today) for route in routes}
+        page_release = release_now()
+        reads = {route: (long_reads[route].result(), recent_reads[route].result()) for route in routes}
+    tables = {route: merged(*pair) for route, pair in reads.items()}
+    outcomes = [outcome for pair in reads.values() for outcome in pair]
+    rows = [_row(spec, tables[spec.route].get(spec.series, {})) for spec in SPECS]
     weeks = [row.week_ending for row in rows if row.week_ending]
-    errors = [outcome.error for outcome in outcomes.values() if outcome.error]
+    errors = [outcome.error for outcome in outcomes if outcome.error]
     if not weeks:
-        expired = [day for outcome in outcomes.values() if outcome.expired
+        expired = [day for outcome in outcomes if outcome.expired
                    for series in outcome.expired.table.values() for day in series]
         return EnergyOut(week_ending=None, release_date=None, rows=[],
                          provenance=public_data.provenance([source(None)], label=LABEL, units="M bbl · K b/d · %",
@@ -303,11 +348,11 @@ def energy_view(today: date | None = None) -> EnergyOut:
     released, newer = match_release(week, page_release)
     if newer is not None:
         errors.insert(0, f"EIA answer predates its {newer.isoformat()} release")
-    retrieved = [outcome.value.retrieved_at for outcome in outcomes.values() if outcome.value]
+    retrieved = [outcome.value.retrieved_at for outcome in outcomes if outcome.value]
     return EnergyOut(week_ending=week, release_date=released, rows=rows,
                      provenance=public_data.provenance(
                          [source(released)], label=LABEL, units="M bbl · K b/d · %", as_of=week,
-                         retrieved_at=min(retrieved), stale=any(outcome.stale for outcome in outcomes.values()),
+                         retrieved_at=min(retrieved), stale=any(outcome.stale for outcome in outcomes),
                          error=errors[0] if errors else None, quiet_after_days=QUIET_AFTER_DAYS, today=today))
 
 
@@ -322,7 +367,8 @@ def energy_history(series_id: str, range_key: MarketRange, today: date | None = 
         # The band needs five years before the range's first week.
         start = None if range_key == "MAX" else date(today.year - 11, 1, 1)
         outcome = _history.get(("history", public_data.is_demo(), spec.id, start), lambda: _load(spec.route, [spec], start))
-    series = (outcome.value.table if outcome.value else {}).get(spec.series, {})
+    recent = _recent_read(spec.route, today)
+    series = merged(outcome, recent).get(spec.series, {})
     dates = sorted(series)
     first = public_data.range_start(range_key, today)
     digits = 3 if spec.kind == "stocks" else 0
@@ -336,9 +382,11 @@ def energy_history(series_id: str, range_key: MarketRange, today: date | None = 
                                 high=_round(high, digits), avg=_round(average, digits)))
     expired = (outcome.expired.table if outcome.expired else {}).get(spec.series, {})
     as_of = points[-1].date if points else None
+    read_ok = outcome.value or recent.value
     return BandSeriesOut(id=spec.id, label=spec.label, units=UNITS[spec.kind], range=range_key, points=points,
                          provenance=public_data.provenance(
-                             [source(match_release(as_of, _release_read())[0])], label=LABEL, units=UNITS[spec.kind], as_of=as_of,
-                             retrieved_at=outcome.value.retrieved_at if outcome.value else None, stale=outcome.stale,
-                             error=outcome.error, withdrawn_as_of=max(expired) if expired else None,
+                             [source(match_release(as_of, release_now())[0])], label=LABEL, units=UNITS[spec.kind],
+                             as_of=as_of, retrieved_at=read_ok.retrieved_at if read_ok else None,
+                             stale=outcome.stale or recent.stale, error=outcome.error or recent.error,
+                             withdrawn_as_of=max(expired) if expired else None,
                              quiet_after_days=QUIET_AFTER_DAYS, today=today))

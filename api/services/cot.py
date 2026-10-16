@@ -45,6 +45,8 @@ SOURCE = SourceRef(
 class Contract:
     code: str
     label: str
+    # The CFTC's market and exchange name (2026-10-06 report), for tooltips.
+    market: str
 
 
 @dataclass(frozen=True)
@@ -55,26 +57,35 @@ class Group:
     contracts: tuple[Contract, ...]
 
 
+_CBOT, _CME, _NYMEX, _COMEX = ("CHICAGO BOARD OF TRADE", "CHICAGO MERCANTILE EXCHANGE", "NEW YORK MERCANTILE EXCHANGE",
+                               "COMMODITY EXCHANGE INC.")
 # Contract market codes checked against the 2026-10-06 report.
 GROUPS: tuple[Group, ...] = (
     Group("rates", "Rates", "legacy", (
-        Contract("042601", "2Y T-note"), Contract("044601", "5Y T-note"), Contract("043602", "10Y T-note"),
-        Contract("020601", "T-bond"), Contract("020604", "Ultra T-bond"), Contract("134741", "3M SOFR"),
-        Contract("045601", "30-day fed funds"))),
+        Contract("042601", "2Y note", f"UST 2Y NOTE - {_CBOT}"), Contract("044601", "5Y note", f"UST 5Y NOTE - {_CBOT}"),
+        Contract("043602", "10Y note", f"UST 10Y NOTE - {_CBOT}"), Contract("020601", "T-bond", f"UST BOND - {_CBOT}"),
+        Contract("020604", "Ultra bond", f"ULTRA UST BOND - {_CBOT}"), Contract("134741", "3M SOFR", f"SOFR-3M - {_CME}"),
+        Contract("045601", "Fed funds", f"FED FUNDS - {_CBOT}"))),
     Group("fx", "FX", "legacy", (
-        Contract("099741", "EUR"), Contract("097741", "JPY"), Contract("096742", "GBP"), Contract("092741", "CHF"),
-        Contract("090741", "CAD"), Contract("232741", "AUD"), Contract("095741", "MXN"), Contract("098662", "USD index"))),
+        Contract("099741", "EUR", f"EURO FX - {_CME}"), Contract("097741", "JPY", f"JAPANESE YEN - {_CME}"),
+        Contract("096742", "GBP", f"BRITISH POUND - {_CME}"), Contract("092741", "CHF", f"SWISS FRANC - {_CME}"),
+        Contract("090741", "CAD", f"CANADIAN DOLLAR - {_CME}"), Contract("232741", "AUD", f"AUSTRALIAN DOLLAR - {_CME}"),
+        Contract("095741", "MXN", f"MEXICAN PESO - {_CME}"), Contract("098662", "USD index", "USD INDEX - ICE FUTURES U.S."))),
     Group("equity", "Equity", "legacy", (
-        Contract("13874A", "E-mini S&P 500"), Contract("209742", "Nasdaq-100 mini"), Contract("239742", "Russell 2000 mini"),
-        Contract("124603", "DJIA ×$5"), Contract("1170E1", "VIX futures"))),
+        Contract("13874A", "S&P 500", f"E-MINI S&P 500 - {_CME}"), Contract("209742", "Nasdaq-100", f"NASDAQ MINI - {_CME}"),
+        Contract("239742", "Russell 2000", f"RUSSELL E-MINI - {_CME}"), Contract("124603", "DJIA ×$5", f"DJIA x $5 - {_CBOT}"),
+        Contract("1170E1", "VIX", "VIX FUTURES - CBOE FUTURES EXCHANGE"))),
     Group("energy", "Energy", "disaggregated", (
-        Contract("067651", "WTI crude"), Contract("06765T", "Brent (NYMEX)"), Contract("023651", "Natural gas"),
-        Contract("111659", "RBOB gasoline"), Contract("022651", "ULSD"))),
+        Contract("067651", "WTI crude", f"WTI-PHYSICAL - {_NYMEX}"), Contract("06765T", "Brent", f"BRENT LAST DAY - {_NYMEX}"),
+        Contract("023651", "Natural gas", f"NAT GAS NYME - {_NYMEX}"), Contract("111659", "RBOB", f"GASOLINE RBOB - {_NYMEX}"),
+        Contract("022651", "ULSD", f"NY HARBOR ULSD - {_NYMEX}"))),
     Group("metals", "Metals", "disaggregated", (
-        Contract("088691", "Gold"), Contract("084691", "Silver"), Contract("085692", "Copper"), Contract("076651", "Platinum"))),
+        Contract("088691", "Gold", f"GOLD - {_COMEX}"), Contract("084691", "Silver", f"SILVER - {_COMEX}"),
+        Contract("085692", "Copper", f"COPPER- #1 - {_COMEX}"), Contract("076651", "Platinum", f"PLATINUM - {_NYMEX}"))),
     Group("grains", "Grains", "disaggregated", (
-        Contract("002602", "Corn"), Contract("005602", "Soybeans"), Contract("001602", "Wheat SRW"),
-        Contract("001612", "Wheat HRW"), Contract("026603", "Soybean meal"), Contract("007601", "Soybean oil"))),
+        Contract("002602", "Corn", f"CORN - {_CBOT}"), Contract("005602", "Soybeans", f"SOYBEANS - {_CBOT}"),
+        Contract("001602", "Wheat SRW", f"WHEAT-SRW - {_CBOT}"), Contract("001612", "Wheat HRW", f"WHEAT-HRW - {_CBOT}"),
+        Contract("026603", "Soy meal", f"SOYBEAN MEAL - {_CBOT}"), Contract("007601", "Soy oil", f"SOYBEAN OIL - {_CBOT}"))),
 )
 _GROUPS = {group.id: group for group in GROUPS}
 _CONTRACTS = {contract.code: (group, contract) for group in GROUPS for contract in group.contracts}
@@ -144,17 +155,17 @@ def percentile_3y(series: dict[date, Position]) -> tuple[int | None, int | None,
 def _row(group: Group, contract: Contract, series: dict[date, Position]) -> CotRow:
     category = CATEGORY[group.report]
     if not series:
-        return CotRow(code=contract.code, label=contract.label, group=group.id, category=category, report_date=None,
-                      net=None, change_1w=None, net_pct_oi=None, percentile_3y=None, low_3y=None, high_3y=None,
-                      weeks_3y=0, long=None, short=None, open_interest=None)
+        return CotRow(code=contract.code, label=contract.label, market=contract.market, group=group.id, category=category,
+                      report_date=None, net=None, change_1w=None, net_pct_oi=None, percentile_3y=None, low_3y=None,
+                      high_3y=None, weeks_3y=0, long=None, short=None, open_interest=None)
     dates = sorted(series)
     latest = series[dates[-1]]
     prior = series[dates[-2]] if len(dates) > 1 and (dates[-1] - dates[-2]).days <= 14 else None
     percentile, low, high, weeks = percentile_3y(series)
     share = round(100 * latest.net / latest.open_interest, 1) if latest.open_interest else None
-    return CotRow(code=contract.code, label=contract.label, group=group.id, category=category, report_date=dates[-1],
-                  net=latest.net, change_1w=None if prior is None else latest.net - prior.net, net_pct_oi=share,
-                  percentile_3y=percentile, low_3y=low, high_3y=high, weeks_3y=weeks,
+    return CotRow(code=contract.code, label=contract.label, market=contract.market, group=group.id, category=category,
+                  report_date=dates[-1], net=latest.net, change_1w=None if prior is None else latest.net - prior.net,
+                  net_pct_oi=share, percentile_3y=percentile, low_3y=low, high_3y=high, weeks_3y=weeks,
                   long=latest.long, short=latest.short, open_interest=latest.open_interest)
 
 
