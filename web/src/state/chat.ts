@@ -6,7 +6,7 @@ import { create } from "zustand";
 
 import { askStream, type AnswerRequest, type AnswerResult, type AnswerStreamEvent, type Enrichment, type ErrorEvent, type FilingScope } from "../api/answers";
 import { KEY_REQUIRED_NOTICE, REFUNDABLE_ROUTES, UNEXPECTED_ERROR_MESSAGE, clientErrorResult, limitReachedMessage } from "../features/chat/fallbacks";
-import { ANSWER_READY_LABEL, DONE_LABEL, INITIAL_LABEL, SERVICE_UNAVAILABLE_LABEL, STEP_COUNT, stageLabel, stepForNode, writingPulse } from "../features/chat/stages";
+import { ANSWER_READY_LABEL, DONE_LABEL, INITIAL_LABEL, STEP_COUNT, failureLabel, stageLabel, stepForNode, writingPulse } from "../features/chat/stages";
 import { evidenceCitation } from "../lib/report";
 import { useSettingsStore, webEnabledOf } from "./settings";
 import { useAppStore } from "./store";
@@ -93,8 +93,10 @@ export function reduceEvent(message: AssistantMessage, event: AnswerStreamEvent)
       return { ...message, background: event.data.enrichment };
     case "done":
       return { ...message, result: event.data, background: null, pending: false, label: DONE_LABEL, step: STEP_COUNT };
-    case "error":
-      return { ...message, result: clientErrorResult(event.data), background: null, pending: false, label: SERVICE_UNAVAILABLE_LABEL };
+    case "error": {
+      const result = clientErrorResult(event.data);
+      return { ...message, result, background: null, pending: false, label: failureLabel(result.route) };
+    }
   }
 }
 

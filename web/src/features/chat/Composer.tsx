@@ -7,13 +7,14 @@ import { useCompany, useRuntime } from "../../api/queries";
 import { useChatStore } from "../../state/chat";
 import { useSettingsStore, webEnabledOf } from "../../state/settings";
 import { useAppStore } from "../../state/store";
-import { SERVICE_UNAVAILABLE_LABEL } from "./stages";
+import { SERVICE_UNAVAILABLE_LABEL, SETUP_REQUIRED_LABEL } from "./stages";
 
 export const MAX_ROWS = 6;
 /** Matches the textarea's max-height in global.css. */
 const MAX_HEIGHT_PX = 120;
 export const DISCLAIMER = "Explains SEC filings; not investment advice. Verify sources before acting.";
-export const SETUP_REQUIRED_TITLE = "Setup required";
+// The words live in stages.ts so the failure label and this banner agree.
+export const SETUP_REQUIRED_TITLE = SETUP_REQUIRED_LABEL;
 
 /** One row per line, capped, so a pasted paragraph never swallows the pane. */
 export function rowsFor(text: string): number {

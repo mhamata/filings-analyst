@@ -86,3 +86,25 @@ SESSION_LIMIT_MESSAGE = (
 
 def session_limit_message(limit: int) -> str:
     return SESSION_LIMIT_MESSAGE.format(limit=limit)
+
+
+# ------------------------------------------------------- provider key --
+
+# The model provider rejected the key, so every question fails the same way
+# until the key changes. The words say who has to act and never quote the
+# key. The server's key needs the operator (service_error, no retry); a
+# visitor's key is theirs to fix in the key box (setup_required, retry).
+PROVIDER_AUTH_CODE = "provider_auth"
+PROVIDER_AUTH_SERVER_MESSAGE = (
+    "The answer service's model key was rejected; the operator needs to update it.")
+PROVIDER_AUTH_USER_MESSAGE = "Your API key was rejected; check it and try again."
+
+
+def provider_auth_failure(*, user_key: bool) -> dict[str, str]:
+    """``{route, error_code, message}`` for a rejected key: the shape of an
+    ``error`` frame, and the fields of the pipeline's error result."""
+    if user_key:
+        return {"route": "setup_required", "error_code": PROVIDER_AUTH_CODE,
+                "message": PROVIDER_AUTH_USER_MESSAGE}
+    return {"route": "service_error", "error_code": PROVIDER_AUTH_CODE,
+            "message": PROVIDER_AUTH_SERVER_MESSAGE}

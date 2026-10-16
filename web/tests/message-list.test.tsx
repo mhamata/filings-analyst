@@ -2,7 +2,7 @@
 // answer streams, not when an older card is rated; and the final status label
 // is announced through a live region that outlives the status line.
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../src/api/queries", () => ({
@@ -123,5 +123,25 @@ describe("MessageList", () => {
     act(() => useChatStore.setState({ messages: [user("u2"), assistant("a2", { pending: true })] }));
     act(() => useChatStore.getState().applyEvent("a2", { event: "error", data: { route: "service_error", error_code: "pipeline_failed", message: "Down." } }));
     expect(live().textContent).toBe("Service unavailable");
+  });
+});
+
+describe("a rejected model key in the classic workspace", () => {
+  const rejected = (patch: Partial<AnswerResult>): AnswerResult => ({ ...grounded, tier: null, tickers: [], source_state: "unavailable", ...patch });
+
+  it("shows the operator's words and no Retry button when the server's key was rejected", () => {
+    const answer = "The answer service's model key was rejected; the operator needs to update it.";
+    useChatStore.setState({ messages: [user("u1"), assistant("a1", { result: rejected({ route: "service_error", error_code: "provider_auth", answer, next_actions: [] }) })] });
+    renderList();
+    expect(screen.getByText(answer)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Retry this question" })).toBeNull();
+  });
+
+  it("asks the visitor to check their key and keeps Retry for after the fix", () => {
+    const answer = "Your API key was rejected; check it and try again.";
+    useChatStore.setState({ messages: [user("u1"), assistant("a1", { result: rejected({ route: "setup_required", error_code: "provider_auth", answer, next_actions: [{ kind: "retry" }] }) })] });
+    renderList();
+    expect(screen.getByText(answer)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Retry this question" })).toBeInTheDocument();
   });
 });

@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEven
 
 import { useCompany, useFilings, useIngested, useRuntime } from "../../api/queries";
 import { DISCLAIMER, SETUP_REQUIRED_TITLE, rowsFor } from "../../features/chat/Composer";
-import { SERVICE_UNAVAILABLE_LABEL } from "../../features/chat/stages";
+import { SERVICE_UNAVAILABLE_LABEL, failureLabel } from "../../features/chat/stages";
 import { KeyPanel } from "../../features/settings/KeyPanel";
 import { useChatStore } from "../../state/chat";
 import { useSettingsStore, webEnabledOf } from "../../state/settings";
@@ -180,7 +180,7 @@ export function AiDock({ narrow }: { narrow: boolean }) {
   const ingested = useIngested();
   const [text, setText] = useState("");
   const [scopeOpen, setScopeOpen] = useState(false);
-  const [failure, setFailure] = useState<{ id: string; text: string } | null>(null);
+  const [failure, setFailure] = useState<{ id: string; title: string; text: string } | null>(null);
   const box = useRef<HTMLTextAreaElement>(null);
   const fab = useRef<HTMLButtonElement>(null);
   const threadView = useRef<HTMLDivElement>(null);
@@ -229,7 +229,7 @@ export function AiDock({ narrow }: { narrow: boolean }) {
     seenPending.current.delete(last.id);
     const route = last.result.route;
     if (!FAILURE_ROUTES.has(route) && route !== "quota_exceeded") return;
-    setFailure({ id: last.id, text: last.result.answer });
+    setFailure({ id: last.id, title: failureLabel(route), text: last.result.answer });
     setText((current) => (current.trim() ? current : last.question));
   }, [last]);
 
@@ -347,7 +347,7 @@ export function AiDock({ narrow }: { narrow: boolean }) {
         <SetupBanner fn={fn} />
         {failure && (
           <div className="tm-ai-banner err" role="alert">
-            <p><b>{SERVICE_UNAVAILABLE_LABEL}</b> · {failure.text}</p>
+            <p><b>{failure.title}</b> · {failure.text}</p>
             <p className="tm-note">Your question is back in the box.</p>
             <button type="button" className="tm-btn" onClick={() => setFailure(null)}>Dismiss</button>
           </div>
