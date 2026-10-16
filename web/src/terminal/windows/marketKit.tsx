@@ -1,4 +1,4 @@
-// Shared pieces for the market windows (GC, ECST, FXC; later COT, NRG,
+// Shared pieces for the market windows (GC, ECST, FXC, COT, NRG; later
 // WMAC): number formats, the one-line footer and state lines, a small SVG
 // line chart with a hover readout, and the range and arrow-key handlers.
 // Nothing here computes a market value; the server sends finished numbers.
@@ -73,6 +73,8 @@ const SHORT: Record<string, string> = {
   "Board of Governors of the Federal Reserve System": "Fed Board",
   "U.S. Bureau of Labor Statistics": "BLS",
   "European Central Bank": "ECB",
+  "U.S. Commodity Futures Trading Commission": "CFTC",
+  "U.S. Energy Information Administration": "EIA",
 };
 export const shortPublisher = (publisher: string) => SHORT[publisher] ?? publisher;
 

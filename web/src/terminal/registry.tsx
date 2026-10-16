@@ -13,6 +13,7 @@ import { EEWindow } from "./windows/EE";
 import { ERNWindow } from "./windows/ERN";
 import { EVTWindow } from "./windows/EVT";
 import { FAWindow } from "./windows/FA";
+import { COTWindow } from "./windows/COT";
 import { FXCWindow } from "./windows/FXC";
 import { GWindow } from "./windows/G";
 import { GCWindow } from "./windows/GC";
@@ -20,6 +21,7 @@ import { GUIDWindow } from "./windows/GUID";
 import { KPIWindow } from "./windows/KPI";
 import { NWindow } from "./windows/N";
 import { NOTEWindow } from "./windows/NOTE";
+import { NRGWindow } from "./windows/NRG";
 import { OWNWindow } from "./windows/OWN";
 import { PROFWindow } from "./windows/PROF";
 import { QMWindow } from "./windows/QM";
@@ -32,7 +34,7 @@ export const WINDOW_COMPONENTS: Readonly<Record<FnCode, ComponentType>> = {
   DES: DESWindow, PROF: PROFWindow, VAL: VALWindow, KPI: KPIWindow, OWN: OWNWindow, G: GWindow,
   FA: FAWindow, ERN: ERNWindow, EE: EEWindow, GUID: GUIDWindow, EVT: EVTWindow, TR: TRWindow,
   CF: CFWindow, N: NWindow, QM: QMWindow, CAL: CALWindow, ECO: ECOWindow, NOTE: NOTEWindow, ALRT: ALRTWindow, TEAM: TEAMWindow,
-  GC: GCWindow, ECST: ECSTWindow, FXC: FXCWindow,
-  // Planned market windows (M2, M3) show the standard placeholder until their session lands.
-  NRG: WindowPlaceholder, COT: WindowPlaceholder, WMAC: WindowPlaceholder,
+  GC: GCWindow, ECST: ECSTWindow, FXC: FXCWindow, NRG: NRGWindow, COT: COTWindow,
+  // Planned market windows (M3) show the standard placeholder until their session lands.
+  WMAC: WindowPlaceholder,
 };

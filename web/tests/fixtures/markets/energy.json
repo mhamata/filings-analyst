@@ -1,0 +1,92 @@
+{
+ "week_ending": "2026-10-09",
+ "release_date": "2026-10-15",
+ "rows": [
+  {
+   "id": "crude",
+   "label": "Crude ex SPR",
+   "definition": "U.S. commercial crude oil ending stocks, excluding the Strategic Petroleum Reserve",
+   "series": "WCESTUS1",
+   "kind": "stocks",
+   "units": "M bbl",
+   "week_ending": "2026-10-09",
+   "value": 415.577,
+   "change_1w": -8.557,
+   "avg_5y": 426.926,
+   "low_5y": 420.55,
+   "high_5y": 439.082,
+   "vs_avg_pct": -2.7,
+   "range_years": "2021\u20132025"
+  },
+  {
+   "id": "gasoline",
+   "label": "Gasoline",
+   "definition": "U.S. ending stocks of total gasoline (finished and blending components)",
+   "series": "WGTSTUS1",
+   "kind": "stocks",
+   "units": "M bbl",
+   "week_ending": "2026-10-09",
+   "value": 208.262,
+   "change_1w": 3.518,
+   "avg_5y": 217.957,
+   "low_5y": 209.482,
+   "high_5y": 225.671,
+   "vs_avg_pct": -4.4,
+   "range_years": "2021\u20132025"
+  },
+  {
+   "id": "distillate",
+   "label": "Distillate",
+   "definition": "U.S. ending stocks of distillate fuel oil",
+   "series": "WDISTUS1",
+   "kind": "stocks",
+   "units": "M bbl",
+   "week_ending": "2026-10-09",
+   "value": 102.611,
+   "change_1w": -2.527,
+   "avg_5y": 116.867,
+   "low_5y": 106.063,
+   "high_5y": 129.307,
+   "vs_avg_pct": -12.2,
+   "range_years": "2021\u20132025"
+  },
+  {
+   "id": "production",
+   "label": "Crude output",
+   "definition": "U.S. field production of crude oil, weekly estimate",
+   "series": "WCRFPUS2",
+   "kind": "production",
+   "units": "K b/d",
+   "week_ending": "2026-10-09",
+   "value": 13679.0,
+   "change_1w": -300.0,
+   "avg_5y": 12727.0,
+   "low_5y": 11400.0,
+   "high_5y": 13636.0,
+   "vs_avg_pct": 7.5,
+   "range_years": "2021\u20132025"
+  }
+ ],
+ "provenance": {
+  "sources": [
+   {
+    "id": "eia-wpsr",
+    "publisher": "U.S. Energy Information Administration",
+    "name": "Weekly Petroleum Status Report",
+    "page_url": "https://www.eia.gov/petroleum/supply/weekly/",
+    "terms_url": "https://www.eia.gov/about/copyrights_reuse.php",
+    "notices": [
+     "Source: U.S. Energy Information Administration (Oct 15, 2026)."
+    ]
+   }
+  ],
+  "as_of": "2026-10-09",
+  "retrieved_at": "2026-10-16T00:00:00",
+  "units": "M bbl \u00b7 K b/d \u00b7 %",
+  "availability": "healthy",
+  "stale": false,
+  "last_good": null,
+  "message": "DEMO \u00b7 recorded 2026-10-16 sample, not current data",
+  "is_synthetic": true
+ }
+}

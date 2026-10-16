@@ -1,5 +1,5 @@
-// Public market-data endpoints (/api/macro/...) for the GC, ECST and FXC
-// windows. Every payload carries one provenance block; a publisher outage is
+// Public market-data endpoints (/api/macro/...) for the GC, ECST, FXC, COT
+// and NRG windows. Every payload carries one provenance block; a publisher outage is
 // a 200 with an unavailable or stale state, never a thrown error. The data
 // mode is part of each key so a demo sample never survives into live mode.
 import { useQuery } from "@tanstack/react-query";
@@ -21,6 +21,11 @@ export type RatesOut = Schemas["RatesOut"];
 export type RateTile = Schemas["RateTile"];
 export type FxOut = Schemas["FxOut"];
 export type FxCell = Schemas["FxCell"];
+export type CotOut = Schemas["CotOut"];
+export type CotRow = Schemas["CotRow"];
+export type EnergyOut = Schemas["EnergyOut"];
+export type EnergyRow = Schemas["EnergyRow"];
+export type BandSeriesOut = Schemas["BandSeriesOut"];
 
 const MINUTE = 60_000;
 
@@ -34,6 +39,12 @@ export const macroPaths = {
   fx: "/api/macro/fx",
   fxHistory: (base: string, quote: string, range: MarketRange) =>
     `/api/macro/fx/history?base=${encodeURIComponent(base)}&quote=${encodeURIComponent(quote)}&range=${range}`,
+  cot: (group: string) => `/api/macro/cot?group=${encodeURIComponent(group)}`,
+  cotHistory: (contract: string, range: MarketRange) =>
+    `/api/macro/cot/history?contract=${encodeURIComponent(contract)}&range=${range}`,
+  energy: "/api/macro/energy",
+  energyHistory: (series: string, range: MarketRange) =>
+    `/api/macro/energy/history?series=${encodeURIComponent(series)}&range=${range}`,
 };
 
 function useMacro<T>(key: readonly string[], path: string | null, staleMinutes: number) {
@@ -60,3 +71,11 @@ export const useFx = () => useMacro<FxOut>(["fx"], macroPaths.fx, 5);
 export const useFxHistory = (pair: readonly [string, string] | null, range: MarketRange) =>
   useMacro<SeriesOut>(["fx-history", pair?.[0] ?? "", pair?.[1] ?? "", range],
     pair ? macroPaths.fxHistory(pair[0], pair[1], range) : null, 10);
+// COT and NRG publish weekly; their windows re-read at the 15-minute interval
+// but treat an answer as fresh for 10 minutes.
+export const useCot = (group: string) => useMacro<CotOut>(["cot", group], macroPaths.cot(group), 10);
+export const useCotHistory = (contract: string | null, range: MarketRange) =>
+  useMacro<SeriesOut>(["cot-history", contract ?? "", range], contract ? macroPaths.cotHistory(contract, range) : null, 10);
+export const useEnergy = () => useMacro<EnergyOut>(["energy"], macroPaths.energy, 10);
+export const useEnergyHistory = (series: string | null, range: MarketRange) =>
+  useMacro<BandSeriesOut>(["energy-history", series ?? "", range], series ? macroPaths.energyHistory(series, range) : null, 10);

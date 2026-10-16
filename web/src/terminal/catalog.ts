@@ -54,7 +54,7 @@ export const FUNCTIONS: Readonly<Record<FnCode, FunctionDef>> = {
   GC: fn("GC", "Treasury curve", "Par yield curve, tenor changes in bp, spreads, auctions", 7, 7, { aliases: ["YC", "UST"], global: true, single: true, slice: "M1" }),
   ECST: fn("ECST", "Rates & macro", "Policy rates, money, inflation and jobs tiles", 8, 7, { aliases: ["RATES"], global: true, single: true, slice: "M1" }),
   FXC: fn("FXC", "FX cross rates", "ECB reference rates: 8-currency grid and history", 9, 7, { aliases: ["FX"], global: true, single: true, slice: "M1" }),
-  NRG: fn("NRG", "Energy", "Inventories vs 5-year range, production, spot prices", 8, 6, { aliases: ["EIA", "OIL"], global: true, single: true, slice: "M2" }),
+  NRG: fn("NRG", "Energy", "EIA stocks and crude output vs the 5-year range", 8, 6, { aliases: ["EIA", "OIL"], global: true, single: true, slice: "M2" }),
   COT: fn("COT", "Futures positioning", "CFTC net positions, weekly change, 3-year percentile", 8, 6, { aliases: ["CFTC"], global: true, single: true, slice: "M2" }),
   WMAC: fn("WMAC", "World macro", "Country growth, inflation, jobs, policy rate, 10Y", 8, 6, { aliases: ["INTL"], global: true, single: true, slice: "M3" }),
 };

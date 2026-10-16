@@ -1,0 +1,186 @@
+{
+ "group": "rates",
+ "groups": [
+  {
+   "id": "rates",
+   "label": "Rates",
+   "category": "non-commercial"
+  },
+  {
+   "id": "fx",
+   "label": "FX",
+   "category": "non-commercial"
+  },
+  {
+   "id": "equity",
+   "label": "Equity",
+   "category": "non-commercial"
+  },
+  {
+   "id": "energy",
+   "label": "Energy",
+   "category": "managed money"
+  },
+  {
+   "id": "metals",
+   "label": "Metals",
+   "category": "managed money"
+  },
+  {
+   "id": "grains",
+   "label": "Grains",
+   "category": "managed money"
+  }
+ ],
+ "report_date": "2026-10-06",
+ "rows": [
+  {
+   "code": "042601",
+   "label": "2Y note",
+   "market": "UST 2Y NOTE - CHICAGO BOARD OF TRADE",
+   "group": "rates",
+   "category": "non-commercial",
+   "report_date": "2026-10-06",
+   "net": -852904,
+   "change_1w": -60880,
+   "net_pct_oi": -19.0,
+   "percentile_3y": 99,
+   "low_3y": -1743353,
+   "high_3y": -792024,
+   "weeks_3y": 157,
+   "long": 707098,
+   "short": 1560002,
+   "open_interest": 4485811
+  },
+  {
+   "code": "044601",
+   "label": "5Y note",
+   "market": "UST 5Y NOTE - CHICAGO BOARD OF TRADE",
+   "group": "rates",
+   "category": "non-commercial",
+   "report_date": "2026-10-06",
+   "net": -1163531,
+   "change_1w": -167830,
+   "net_pct_oi": -17.2,
+   "percentile_3y": 93,
+   "low_3y": -2681987,
+   "high_3y": -880853,
+   "weeks_3y": 157,
+   "long": 692836,
+   "short": 1856367,
+   "open_interest": 6758624
+  },
+  {
+   "code": "043602",
+   "label": "10Y note",
+   "market": "UST 10Y NOTE - CHICAGO BOARD OF TRADE",
+   "group": "rates",
+   "category": "non-commercial",
+   "report_date": "2026-10-06",
+   "net": -896481,
+   "change_1w": 4134,
+   "net_pct_oi": -15.6,
+   "percentile_3y": 18,
+   "low_3y": -1143889,
+   "high_3y": -307692,
+   "weeks_3y": 157,
+   "long": 686494,
+   "short": 1582975,
+   "open_interest": 5742990
+  },
+  {
+   "code": "020601",
+   "label": "T-bond",
+   "market": "UST BOND - CHICAGO BOARD OF TRADE",
+   "group": "rates",
+   "category": "non-commercial",
+   "report_date": "2026-10-06",
+   "net": -119812,
+   "change_1w": 67063,
+   "net_pct_oi": -6.3,
+   "percentile_3y": 25,
+   "low_3y": -219012,
+   "high_3y": 47781,
+   "weeks_3y": 157,
+   "long": 221234,
+   "short": 341046,
+   "open_interest": 1898067
+  },
+  {
+   "code": "020604",
+   "label": "Ultra bond",
+   "market": "ULTRA UST BOND - CHICAGO BOARD OF TRADE",
+   "group": "rates",
+   "category": "non-commercial",
+   "report_date": "2026-10-06",
+   "net": -276339,
+   "change_1w": 50097,
+   "net_pct_oi": -11.5,
+   "percentile_3y": 53,
+   "low_3y": -419398,
+   "high_3y": -189714,
+   "weeks_3y": 157,
+   "long": 145981,
+   "short": 422320,
+   "open_interest": 2404377
+  },
+  {
+   "code": "134741",
+   "label": "3M SOFR",
+   "market": "SOFR-3M - CHICAGO MERCANTILE EXCHANGE",
+   "group": "rates",
+   "category": "non-commercial",
+   "report_date": "2026-10-06",
+   "net": -2508582,
+   "change_1w": 34095,
+   "net_pct_oi": -19.8,
+   "percentile_3y": 11,
+   "low_3y": -3103337,
+   "high_3y": 769187,
+   "weeks_3y": 157,
+   "long": 1441996,
+   "short": 3950578,
+   "open_interest": 12657372
+  },
+  {
+   "code": "045601",
+   "label": "Fed funds",
+   "market": "FED FUNDS - CHICAGO BOARD OF TRADE",
+   "group": "rates",
+   "category": "non-commercial",
+   "report_date": "2026-10-06",
+   "net": 82669,
+   "change_1w": 143295,
+   "net_pct_oi": 3.5,
+   "percentile_3y": 90,
+   "low_3y": -407579,
+   "high_3y": 310943,
+   "weeks_3y": 157,
+   "long": 371035,
+   "short": 288366,
+   "open_interest": 2343262
+  }
+ ],
+ "provenance": {
+  "sources": [
+   {
+    "id": "cftc-cot",
+    "publisher": "U.S. Commodity Futures Trading Commission",
+    "name": "Commitments of Traders, futures only",
+    "page_url": "https://www.cftc.gov/MarketReports/CommitmentsofTraders/index.htm",
+    "terms_url": "https://www.cftc.gov/WebPolicy/index.htm",
+    "notices": [
+     "Source: U.S. Commodity Futures Trading Commission, Commitments of Traders."
+    ]
+   }
+  ],
+  "as_of": "2026-10-06",
+  "retrieved_at": "2026-10-16T00:00:00",
+  "units": "contracts",
+  "availability": "healthy",
+  "stale": false,
+  "last_good": null,
+  "message": "DEMO \u00b7 recorded 2026-10-16 sample, not current data",
+  "is_synthetic": true
+ }
+}
