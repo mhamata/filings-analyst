@@ -247,6 +247,125 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/macro/treasury/curve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Treasury Curve View */
+        get: operations["treasury_curve_view_api_macro_treasury_curve_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/macro/treasury/auctions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Treasury Auctions */
+        get: operations["treasury_auctions_api_macro_treasury_auctions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/macro/treasury/history/{series}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Treasury History */
+        get: operations["treasury_history_api_macro_treasury_history__series__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/macro/rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rates */
+        get: operations["rates_api_macro_rates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/macro/rates/{tile_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Rate History */
+        get: operations["rate_history_api_macro_rates__tile_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/macro/fx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fx */
+        get: operations["fx_api_macro_fx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/macro/fx/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fx History */
+        get: operations["fx_history_api_macro_fx_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/calendar": {
         parameters: {
             query?: never;
@@ -1785,6 +1904,41 @@ export interface components {
             /** Data */
             data: components["schemas"]["StatusEvent"] | components["schemas"]["ProgressEvent"] | components["schemas"]["AnswerResult"] | components["schemas"]["BackgroundEvent"] | components["schemas"]["ErrorEvent"];
         };
+        /** AuctionRow */
+        AuctionRow: {
+            /**
+             * Auction Date
+             * Format: date
+             */
+            auction_date: string;
+            /** Issue Date */
+            issue_date: string | null;
+            /** Security Type */
+            security_type: string;
+            /** Security Term */
+            security_term: string;
+            /** Cusip */
+            cusip: string;
+            /** Rate Pct */
+            rate_pct: number | null;
+            /**
+             * Rate Kind
+             * @enum {string}
+             */
+            rate_kind: "high yield" | "investment rate" | "real yield" | "discount margin";
+            /** Bid To Cover */
+            bid_to_cover: number | null;
+            /** Offering Usd */
+            offering_usd: number | null;
+            /** Reopening */
+            reopening: boolean;
+        };
+        /** AuctionsOut */
+        AuctionsOut: {
+            /** Auctions */
+            auctions: components["schemas"]["AuctionRow"][];
+            provenance: components["schemas"]["Provenance"];
+        };
         /**
          * Availability
          * @enum {string}
@@ -2594,6 +2748,40 @@ export interface components {
             rule: string;
             /** Reason */
             reason: string;
+        };
+        /** CurveOut */
+        CurveOut: {
+            /** Curves */
+            curves: components["schemas"]["CurveSnapshot"][];
+            /** Tenors */
+            tenors: components["schemas"]["TenorRow"][];
+            /** Spreads */
+            spreads: components["schemas"]["SpreadRow"][];
+            provenance: components["schemas"]["Provenance"];
+        };
+        /** CurvePoint */
+        CurvePoint: {
+            /** Tenor */
+            tenor: string;
+            /** Years */
+            years: number;
+            /** Yield Pct */
+            yield_pct: number | null;
+        };
+        /** CurveSnapshot */
+        CurveSnapshot: {
+            /**
+             * Label
+             * @enum {string}
+             */
+            label: "Today" | "1W" | "1M" | "1Y";
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Points */
+            points: components["schemas"]["CurvePoint"][];
         };
         /** DecisionIn */
         DecisionIn: {
@@ -3890,6 +4078,33 @@ export interface components {
             /** Notes */
             notes?: string[];
         };
+        /** FxCell */
+        FxCell: {
+            /** Base */
+            base: string;
+            /** Quote */
+            quote: string;
+            /** Rate */
+            rate: number | null;
+            /** Change 1D Pct */
+            change_1d_pct: number | null;
+            /** Change 1M Pct */
+            change_1m_pct: number | null;
+        };
+        /** FxOut */
+        FxOut: {
+            /** Currencies */
+            currencies: string[];
+            /** Date */
+            date: string | null;
+            /** Prior Date */
+            prior_date: string | null;
+            /** Month Date */
+            month_date: string | null;
+            /** Cells */
+            cells: components["schemas"]["FxCell"][];
+            provenance: components["schemas"]["Provenance"];
+        };
         /** GridCell */
         GridCell: {
             /**
@@ -5078,6 +5293,29 @@ export interface components {
             /** Words */
             words: number;
         };
+        /** Provenance */
+        Provenance: {
+            /** Sources */
+            sources: components["schemas"]["SourceRef"][];
+            /** As Of */
+            as_of: string | null;
+            /** Retrieved At */
+            retrieved_at: string | null;
+            /** Units */
+            units: string;
+            availability: components["schemas"]["Availability"];
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+            /** Last Good */
+            last_good?: string | null;
+            /** Message */
+            message: string;
+            /** Is Synthetic */
+            is_synthetic: boolean;
+        };
         /** QuoteOut */
         QuoteOut: {
             /** Ticker */
@@ -5100,6 +5338,64 @@ export interface components {
             observed_at?: string | null;
             /** Retrieved At */
             retrieved_at?: string | null;
+        };
+        /** RateTile */
+        RateTile: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Definition */
+            definition: string;
+            /** Publisher */
+            publisher: string;
+            /** Series */
+            series: string;
+            /** Value */
+            value: number | null;
+            /** Value Low */
+            value_low?: number | null;
+            /**
+             * Units
+             * @enum {string}
+             */
+            units: "%" | "K";
+            /** Change */
+            change: number | null;
+            /**
+             * Change Units
+             * @enum {string}
+             */
+            change_units: "bp" | "pp" | "K";
+            /** Change Basis */
+            change_basis: string;
+            /** Period */
+            period: string;
+            /** As Of */
+            as_of: string | null;
+            /**
+             * Preliminary
+             * @default false
+             */
+            preliminary: boolean;
+            /** Spark */
+            spark: number[];
+            /** Source Url */
+            source_url: string;
+            availability: components["schemas"]["Availability"];
+            /**
+             * Stale
+             * @default false
+             */
+            stale: boolean;
+            /** Message */
+            message: string;
+        };
+        /** RatesOut */
+        RatesOut: {
+            /** Tiles */
+            tiles: components["schemas"]["RateTile"][];
+            provenance: components["schemas"]["Provenance"];
         };
         /**
          * RatingIn
@@ -5627,6 +5923,38 @@ export interface components {
             /** Indexed Passages */
             indexed_passages: number;
         };
+        /**
+         * SeriesOut
+         * @description One dated series for a window's full chart.
+         */
+        SeriesOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Units */
+            units: string;
+            /**
+             * Range
+             * @enum {string}
+             */
+            range: "1M" | "3M" | "1Y" | "5Y" | "MAX";
+            /** Sampling */
+            sampling?: string | null;
+            /** Points */
+            points: components["schemas"]["SeriesPoint"][];
+            provenance: components["schemas"]["Provenance"];
+        };
+        /** SeriesPoint */
+        SeriesPoint: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Value */
+            value: number;
+        };
         /** ShareIn */
         ShareIn: {
             /** Record Id */
@@ -5643,6 +5971,21 @@ export interface components {
              * @enum {string}
              */
             channel: "web" | "os";
+        };
+        /** SourceRef */
+        SourceRef: {
+            /** Id */
+            id: string;
+            /** Publisher */
+            publisher: string;
+            /** Name */
+            name: string;
+            /** Page Url */
+            page_url: string;
+            /** Terms Url */
+            terms_url: string;
+            /** Notices */
+            notices?: string[];
         };
         /** SpaceCreateIn */
         SpaceCreateIn: {
@@ -5796,6 +6139,26 @@ export interface components {
              */
             sole_member: boolean;
         };
+        /** SpreadRow */
+        SpreadRow: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "2s10s" | "3m10y";
+            /** Label */
+            label: string;
+            /** Definition */
+            definition: string;
+            /** Value Bp */
+            value_bp: number | null;
+            /** Change 1D Bp */
+            change_1d_bp: number | null;
+            /** Change 1W Bp */
+            change_1w_bp: number | null;
+            /** Change 1M Bp */
+            change_1m_bp: number | null;
+        };
         /** StatementCoverage */
         StatementCoverage: {
             /**
@@ -5932,6 +6295,21 @@ export interface components {
             components: {
                 [key: string]: components["schemas"]["StatusComponentOut"];
             };
+        };
+        /** TenorRow */
+        TenorRow: {
+            /** Tenor */
+            tenor: string;
+            /** Years */
+            years: number;
+            /** Yield Pct */
+            yield_pct: number | null;
+            /** Change 1D Bp */
+            change_1d_bp: number | null;
+            /** Change 1W Bp */
+            change_1w_bp: number | null;
+            /** Change 1M Bp */
+            change_1m_bp: number | null;
         };
         /** ThesisCheckIn */
         ThesisCheckIn: {
@@ -6750,6 +7128,185 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    treasury_curve_view_api_macro_treasury_curve_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurveOut"];
+                };
+            };
+        };
+    };
+    treasury_auctions_api_macro_treasury_auctions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuctionsOut"];
+                };
+            };
+        };
+    };
+    treasury_history_api_macro_treasury_history__series__get: {
+        parameters: {
+            query?: {
+                range?: "1M" | "3M" | "1Y" | "5Y" | "MAX";
+            };
+            header?: never;
+            path: {
+                series: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rates_api_macro_rates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RatesOut"];
+                };
+            };
+        };
+    };
+    rate_history_api_macro_rates__tile_id__history_get: {
+        parameters: {
+            query?: {
+                range?: "1M" | "3M" | "1Y" | "5Y" | "MAX";
+            };
+            header?: never;
+            path: {
+                tile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fx_api_macro_fx_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxOut"];
+                };
+            };
+        };
+    };
+    fx_history_api_macro_fx_history_get: {
+        parameters: {
+            query: {
+                base: string;
+                quote: string;
+                range?: "1M" | "3M" | "1Y" | "5Y" | "MAX";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesOut"];
                 };
             };
             /** @description Validation Error */
