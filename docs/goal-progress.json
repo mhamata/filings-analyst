@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-10-16T05:37:12Z",
+  "updatedAt": "2026-10-16T06:37:46Z",
   "fragmentPath": "/Users/zazu/.codex/visualizations/2026/09/08/01a07e74-aece-7181-8498-d17b981d6944/filings-analyst-progress.html",
   "introduction": "Created September 8, 2026 at the user's request. This is the remaining-work checklist for the active build goal, grounded in [BUILD-MANDATE.md](BUILD-MANDATE.md), [PRODUCT-GOAL.md](PRODUCT-GOAL.md), and the [dated implementation handoff](HANDOFF-full-workspace.md). It does not replace [current implementation decisions](DECISIONS-v1.2.md).",
   "outcome": "**Outcome:** clients can investigate a company or event, inspect the evidence and calculations, challenge a thesis, preserve and review their work, produce useful deliverables, and revisit their conclusions when new information arrives. We must demonstrate correctness, usefulness, reduced effort, and any claimed competitive advantage.",
@@ -374,17 +374,17 @@
         {
           "id": "markets-gc",
           "label": "Markets GC: Treasury curve vs 1W/1M/1Y, tenor table in bp, 2s10s and 3m10y, auctions, from U.S. Treasury sources, live-checked, axe clean, CI green (M1)",
-          "complete": false
+          "complete": true
         },
         {
           "id": "markets-ecst",
           "label": "Markets ECST: rates and macro tiles from NY Fed, Federal Reserve Board and BLS with required notices, live-checked, CI green (M1)",
-          "complete": false
+          "complete": true
         },
         {
           "id": "markets-fxc",
           "label": "Markets FXC: 8-currency cross-rate grid and history from ECB reference rates with ECB notices, live-checked, CI green (M1)",
-          "complete": false
+          "complete": true
         },
         {
           "id": "markets-macro-page",
@@ -523,6 +523,10 @@
         {
           "label": "Markets build plan and licence register (M1–M4)",
           "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/MARKETS-BUILD-PLAN.md"
+        },
+        {
+          "label": "Markets M1 progress, live footers and screenshots",
+          "path": "/Users/zazu/Desktop/Projects/Stock Filing app/docs/handoffs/MARKETS-M1-PROGRESS.md"
         }
       ],
       "activity": [
@@ -581,6 +585,10 @@
         {
           "at": "2026-10-16T05:37:12Z",
           "text": "Markets chain phase 0 (Session M1): plan, design rules and a dated licence register for ten free market-data products. Decisions: ECST reads NY Fed, Federal Reserve Board and BLS directly because FRED's terms bar commercial use without written consent and bar caching (G19); FXC reads the ECB directly (Frankfurter v2 blends 104 central banks); 30Y mortgage excluded (Freddie Mac copyright). Gates G19-G24 logged. Products are milestones on this item, unchecked until their acceptance evidence exists."
+        },
+        {
+          "at": "2026-10-16T06:37:46Z",
+          "text": "Markets M1 (2026-10-16): GC (Treasury par curve vs 1W/1M/1Y, tenor bp changes, 2s10s and 3m10y, auctions, history), ECST (9 tiles from NY Fed, Federal Reserve Board and BLS with their notices) and FXC (8x8 ECB cross rates with history) are verified: 103 Python tests, Vitest, demo e2e including axe dark and light on the new Macro page, live reads on this Mac (Treasury as of 2026-10-15, rates 2026-10-14, ECB 2026-10-15) and CI green at c4839c4; fast-forwarded to codex/full-workspace. Not deployed. Macro page shell done; its milestone waits for M4 polish. Next: M2 (SI only if FINRA terms allow, gate G20; COT; NRG)."
         }
       ]
     },

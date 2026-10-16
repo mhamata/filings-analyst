@@ -10,7 +10,8 @@ Session M1 of the Markets chain ([plan](../MARKETS-BUILD-PLAN.md)). Branch `buil
 | 1 | Shared plumbing: bounded reader, last-good cache, provenance, demo samples | verified locally | 19 plumbing tests (`tests/api/test_markets_plumbing.py`) | c4e5700 |
 | 2 | Publisher endpoints: GC (Treasury par curve, auctions, history), ECST (NY Fed, Fed Board, BLS), FXC (ECB) | verified locally, live read 2026-10-16 | 84 service and route tests; live payloads below | 830f584 |
 | 3 | Terminal: GC, ECST, FXC windows, Macro page, saved-layout migration | verified locally | 20 window tests, 10 catalog and migration tests; e2e (below); screenshots | f57b351 |
-| 4 | Decisions entry, NY Fed notice text in the register, progress and screenshots | docs | this file, [DECISIONS-v1.2](../DECISIONS-v1.2.md) "October 16, 2026" | next commit |
+| 4 | Axe fix (footer links underlined), decisions entry, NY Fed notice text in the register, progress and screenshots | verified, CI green | this file, [DECISIONS-v1.2](../DECISIONS-v1.2.md) "October 16, 2026" | 9a1a5a9, c4839c4 |
+| 5 | Goal milestones, M2 handoff | docs | [MARKETS-M2-HANDOFF.md](MARKETS-M2-HANDOFF.md) | handoff commit |
 
 ## Evidence (2026-10-16, this Mac)
 
@@ -35,7 +36,7 @@ Screenshots:
 - Python: 103 markets tests pass (`tests/api/test_markets_*.py`). Full unit suite run by the test worker: 6,966 passed, 57 skipped, 0 failed (with a test `SEC_USER_AGENT`).
 - Vitest: full suite 2,897/2,898 before the shell test update, then the shell test passes; type-check clean.
 - Playwright (demo API): `macro-page`, `terminal-a11y` (axe in dark and light on every page, now including Macro), `terminal-pages` (both themes, densities S/M/L), `terminal-shell` and `terminal-mobile` (390 px): all 29 pass.
-- CI on the branch: pending at the time of writing; see the M2 handoff for the final state.
+- **CI and merge:** green at c4839c4 (run 38860492561, 224 e2e passed). The f57b351 run failed only on axe `link-in-text-block`, fixed by 9a1a5a9. `codex/full-workspace` was fast-forwarded to c4839c4 on 2026-10-16. Goal milestones `markets-gc`, `markets-ecst` and `markets-fxc` are checked (snapshot 2026-10-16T06:37:46Z).
 
 **Cold timings (live):** curve 0.44 s; rates tiles 1.26 s (9 tiles, 3 publishers); 5Y 2s10s 1.4 s; MAX 10Y history 4.2 s (37 yearly files, then cached for a week).
 
