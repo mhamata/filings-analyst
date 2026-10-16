@@ -193,7 +193,7 @@ test("the help sheet lists every terminal shortcut, and classic single-key hotke
   await page.keyboard.press("?");
   const help = page.getByRole("dialog", { name: "Keyboard" });
   await expect(help).toBeVisible();
-  for (const keys of ["`", "/", "Ctrl/⌘ K", "Alt 1–5", "F6", "Shift ←↑→↓", "Ctrl/⌘ Shift ←↑→↓", "Ctrl M", "Ctrl/⌘ Z", "Esc Esc", "Ctrl/⌘ J", "?"]) {
+  for (const keys of ["`", "/", "Ctrl/⌘ K", "Alt 1–6", "F6", "Shift ←↑→↓", "Ctrl/⌘ Shift ←↑→↓", "Ctrl M", "Ctrl/⌘ Z", "Esc Esc", "Ctrl/⌘ J", "?"]) {
     await expect(help.getByText(keys, { exact: true }).first()).toBeVisible();
   }
   await expect(help).toContainText("Earnings event (EVT): a release stays the current state for 45 days; a scheduled print within 14 days takes over");

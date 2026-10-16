@@ -3,7 +3,7 @@
 // (D5), undo snapshots, link-group propagation and the multi-issuer warning.
 // Nothing here touches React or the DOM, so every rule is unit-testable.
 import {
-  DEFAULT_GROUPS, FUNCTIONS, GROUPS, GROUP_NAME, PAGE_DEFS, PAGE_IDS, isFnCode,
+  DEFAULT_GROUPS, FUNCTIONS, GROUPS, GROUP_NAME, LATER_PAGES, PAGE_DEFS, PAGE_IDS, isFnCode,
   type FnCode, type GroupId, type PageId,
 } from "./catalog";
 
@@ -508,6 +508,38 @@ export function validPages(value: unknown): value is Pages {
   return new Set(all).size === all.length;
 }
 
+/** A saved page set: every page, or every page except some added later
+ *  (an older browser record or account layout); completePages fills them. */
+export function validSavedPages(value: unknown): value is Partial<Pages> {
+  if (!isRecord(value)) return false;
+  const present = PAGE_IDS.filter((id) => Object.hasOwn(value, id));
+  const missing = PAGE_IDS.filter((id) => !Object.hasOwn(value, id));
+  if (Object.keys(value).length !== present.length || !missing.every((id) => LATER_PAGES.includes(id))) return false;
+  if (!present.every((id) => validPage(value[id]))) return false;
+  const all = present.flatMap((id) => (value[id] as PageLayout).wins.map((win) => win.uid));
+  return new Set(all).size === all.length;
+}
+
+/** Add any later page an older saved layout lacks, with its default windows
+ *  numbered above every saved window id; saved pages are kept as they are. */
+export function completePages(saved: Partial<Pages>, uidN: number): { pages: Pages; uidN: number } {
+  const defaults = createDefaultPages().pages;
+  let next = uidN;
+  for (const id of PAGE_IDS) for (const win of saved[id]?.wins ?? []) next = Math.max(next, Number(win.uid.slice(1)) || 0);
+  const pages = { ...saved } as Pages;
+  for (const id of PAGE_IDS) {
+    if (saved[id]) continue;
+    const renamed = new Map<string, string>();
+    const wins = defaults[id].wins.map((win) => {
+      const uid = `w${++next}`;
+      renamed.set(win.uid, uid);
+      return { ...win, uid, st: { ...win.st } };
+    });
+    pages[id] = { wins, focus: defaults[id].focus ? renamed.get(defaults[id].focus) ?? null : null };
+  }
+  return { pages, uidN: next };
+}
+
 export function validGroups(value: unknown): value is Groups {
   return isRecord(value) && hasExactly(value, GROUPS) && GROUPS.every((group) => isSymbol(value[group]));
 }
@@ -516,7 +548,7 @@ export function validGroups(value: unknown): value is Groups {
 export const TERMINAL_PREF_RULES: Record<keyof TerminalPrefs, (value: unknown) => boolean> = {
   page: (value) => typeof value === "string" && (PAGE_IDS as readonly string[]).includes(value),
   groups: validGroups,
-  pages: validPages,
+  pages: validSavedPages,
   density: (value) => value === "s" || value === "m" || value === "l",
   uidN: (value) => typeof value === "number" && Number.isInteger(value) && value >= 0 && value < 1_000_000,
 };
@@ -526,7 +558,7 @@ export function validTerminalPrefs(value: unknown): value is Partial<TerminalPre
   if (!Object.entries(value).every(([key, entry]) => Object.hasOwn(TERMINAL_PREF_RULES, key) && TERMINAL_PREF_RULES[key as keyof TerminalPrefs](entry))) return false;
   if (value.pages !== undefined && value.uidN !== undefined) {
     const pages = value.pages as Pages;
-    const highest = Math.max(0, ...PAGE_IDS.flatMap((id) => pages[id].wins.map((win) => Number(win.uid.slice(1)))));
+    const highest = Math.max(0, ...PAGE_IDS.flatMap((id) => (pages[id]?.wins ?? []).map((win) => Number(win.uid.slice(1)))));
     if ((value.uidN as number) < highest) return false;
   }
   return true;

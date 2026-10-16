@@ -23,9 +23,9 @@ const pagesWith = (layout: PageLayout): Pages => {
 const noOverlaps = (wins: readonly TermWindow[]) => wins.every((a, index) => wins.slice(index + 1).every((b) => !rectsOverlap(a, b)));
 
 describe("default pages", () => {
-  it("lays out the five prototype pages without overlaps inside the 24 x 12 grid", () => {
+  it("lays out the five prototype pages and the Macro page without overlaps inside the 24 x 12 grid", () => {
     const { pages, uidN } = createDefaultPages();
-    expect(Object.keys(pages)).toEqual(["prep", "live", "post", "company", "market"]);
+    expect(Object.keys(pages)).toEqual(["prep", "live", "post", "company", "market", "macro"]);
     for (const def of PAGE_DEFS) {
       const wins = pages[def.id].wins;
       expect(wins.map((entry) => entry.fn)).toEqual(def.windows.map(([fn]) => fn));
@@ -33,7 +33,7 @@ describe("default pages", () => {
       expect(noOverlaps(wins)).toBe(true);
       expect(pages[def.id].focus).toBe(wins[0].uid);
     }
-    expect(uidN).toBe(27);
+    expect(uidN).toBe(33);
   });
 
   it("links the Market page's chart to amber and gives the Live page's chart a one-day range", () => {

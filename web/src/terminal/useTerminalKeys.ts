@@ -68,7 +68,7 @@ export function useTerminalKeys(commandLine: RefObject<HTMLInputElement | null>,
         return;
       }
       // event.code, because Alt+digit types a symbol on macOS layouts.
-      const digit = /^Digit([1-5])$/.exec(event.code);
+      const digit = /^Digit([1-6])$/.exec(event.code);
       if (event.altKey && !mod && !event.shiftKey && digit) {
         event.preventDefault();
         store.switchPage(PAGE_IDS[Number(digit[1]) - 1]);

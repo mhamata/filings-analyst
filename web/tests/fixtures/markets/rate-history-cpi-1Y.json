@@ -1,0 +1,75 @@
+{
+ "id": "cpi",
+ "label": "CPI YoY",
+ "units": "%",
+ "range": "1Y",
+ "sampling": null,
+ "points": [
+  {
+   "date": "2025-11-01",
+   "value": 2.7
+  },
+  {
+   "date": "2025-12-01",
+   "value": 2.7
+  },
+  {
+   "date": "2026-01-01",
+   "value": 2.4
+  },
+  {
+   "date": "2026-02-01",
+   "value": 2.4
+  },
+  {
+   "date": "2026-03-01",
+   "value": 3.3
+  },
+  {
+   "date": "2026-04-01",
+   "value": 3.8
+  },
+  {
+   "date": "2026-05-01",
+   "value": 4.2
+  },
+  {
+   "date": "2026-06-01",
+   "value": 3.5
+  },
+  {
+   "date": "2026-07-01",
+   "value": 3.4
+  },
+  {
+   "date": "2026-08-01",
+   "value": 3.4
+  },
+  {
+   "date": "2026-09-01",
+   "value": 3.7
+  }
+ ],
+ "provenance": {
+  "sources": [
+   {
+    "id": "bls",
+    "publisher": "U.S. Bureau of Labor Statistics",
+    "name": "Public Data API",
+    "page_url": "https://www.bls.gov/developers/",
+    "terms_url": "https://www.bls.gov/developers/termsOfService.htm",
+    "notices": [
+     "BLS.gov cannot vouch for the data or analyses derived from these data after the data have been retrieved from BLS.gov."
+    ]
+   }
+  ],
+  "as_of": "2026-09-01",
+  "retrieved_at": "2026-10-16T00:00:00",
+  "units": "%",
+  "availability": "healthy",
+  "stale": false,
+  "last_good": null,
+  "message": "DEMO \u00b7 recorded 2026-10-16 sample, not current data",
+  "is_synthetic": true
+ }
+}

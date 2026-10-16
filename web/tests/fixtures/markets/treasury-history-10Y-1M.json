@@ -1,0 +1,115 @@
+{
+ "id": "10Y",
+ "label": "10Y par yield",
+ "units": "%",
+ "range": "1M",
+ "sampling": null,
+ "points": [
+  {
+   "date": "2026-09-16",
+   "value": 5.01
+  },
+  {
+   "date": "2026-09-17",
+   "value": 4.94
+  },
+  {
+   "date": "2026-09-18",
+   "value": 5.01
+  },
+  {
+   "date": "2026-09-21",
+   "value": 4.96
+  },
+  {
+   "date": "2026-09-22",
+   "value": 4.96
+  },
+  {
+   "date": "2026-09-23",
+   "value": 5.11
+  },
+  {
+   "date": "2026-09-24",
+   "value": 5.18
+  },
+  {
+   "date": "2026-09-25",
+   "value": 5.17
+  },
+  {
+   "date": "2026-09-28",
+   "value": 5.24
+  },
+  {
+   "date": "2026-09-29",
+   "value": 5.26
+  },
+  {
+   "date": "2026-09-30",
+   "value": 5.29
+  },
+  {
+   "date": "2026-10-01",
+   "value": 5.24
+  },
+  {
+   "date": "2026-10-02",
+   "value": 5.28
+  },
+  {
+   "date": "2026-10-05",
+   "value": 5.31
+  },
+  {
+   "date": "2026-10-06",
+   "value": 5.27
+  },
+  {
+   "date": "2026-10-07",
+   "value": 5.28
+  },
+  {
+   "date": "2026-10-08",
+   "value": 5.22
+  },
+  {
+   "date": "2026-10-09",
+   "value": 5.24
+  },
+  {
+   "date": "2026-10-13",
+   "value": 5.21
+  },
+  {
+   "date": "2026-10-14",
+   "value": 5.19
+  },
+  {
+   "date": "2026-10-15",
+   "value": 5.1
+  }
+ ],
+ "provenance": {
+  "sources": [
+   {
+    "id": "treasury-par",
+    "publisher": "U.S. Treasury",
+    "name": "Daily Treasury par yield curve rates",
+    "page_url": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve",
+    "terms_url": "https://fiscaldata.treasury.gov/about-us/",
+    "notices": [
+     "Par yields are indicative, based on bid-side market quotations obtained by the Federal Reserve Bank of New York at about 3:30 PM ET."
+    ]
+   }
+  ],
+  "as_of": "2026-10-15",
+  "retrieved_at": "2026-10-16T00:00:00",
+  "units": "%",
+  "availability": "healthy",
+  "stale": false,
+  "last_good": null,
+  "message": "DEMO \u00b7 recorded 2026-10-16 sample, not current data",
+  "is_synthetic": true
+ }
+}

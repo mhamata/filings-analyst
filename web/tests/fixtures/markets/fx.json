@@ -1,0 +1,489 @@
+{
+ "currencies": [
+  "USD",
+  "EUR",
+  "JPY",
+  "GBP",
+  "CHF",
+  "CAD",
+  "AUD",
+  "CNY"
+ ],
+ "date": "2026-10-15",
+ "prior_date": "2026-10-14",
+ "month_date": "2026-09-15",
+ "cells": [
+  {
+   "base": "USD",
+   "quote": "USD",
+   "rate": 1.0,
+   "change_1d_pct": null,
+   "change_1m_pct": null
+  },
+  {
+   "base": "USD",
+   "quote": "EUR",
+   "rate": 0.89222,
+   "change_1d_pct": -0.12,
+   "change_1m_pct": 2.95
+  },
+  {
+   "base": "USD",
+   "quote": "JPY",
+   "rate": 157.976,
+   "change_1d_pct": -0.3,
+   "change_1m_pct": 1.92
+  },
+  {
+   "base": "USD",
+   "quote": "GBP",
+   "rate": 0.754907,
+   "change_1d_pct": 0.15,
+   "change_1m_pct": 1.79
+  },
+  {
+   "base": "USD",
+   "quote": "CHF",
+   "rate": 0.830211,
+   "change_1d_pct": -0.38,
+   "change_1m_pct": 1.47
+  },
+  {
+   "base": "USD",
+   "quote": "CAD",
+   "rate": 1.42068,
+   "change_1d_pct": -0.08,
+   "change_1m_pct": 2.06
+  },
+  {
+   "base": "USD",
+   "quote": "AUD",
+   "rate": 1.447,
+   "change_1d_pct": 1.43,
+   "change_1m_pct": 3.11
+  },
+  {
+   "base": "USD",
+   "quote": "CNY",
+   "rate": 6.69102,
+   "change_1d_pct": -0.03,
+   "change_1m_pct": -0.31
+  },
+  {
+   "base": "EUR",
+   "quote": "USD",
+   "rate": 1.1208,
+   "change_1d_pct": 0.12,
+   "change_1m_pct": -2.87
+  },
+  {
+   "base": "EUR",
+   "quote": "EUR",
+   "rate": 1.0,
+   "change_1d_pct": null,
+   "change_1m_pct": null
+  },
+  {
+   "base": "EUR",
+   "quote": "JPY",
+   "rate": 177.06,
+   "change_1d_pct": -0.19,
+   "change_1m_pct": -1.01
+  },
+  {
+   "base": "EUR",
+   "quote": "GBP",
+   "rate": 0.8461,
+   "change_1d_pct": 0.27,
+   "change_1m_pct": -1.13
+  },
+  {
+   "base": "EUR",
+   "quote": "CHF",
+   "rate": 0.9305,
+   "change_1d_pct": -0.27,
+   "change_1m_pct": -1.44
+  },
+  {
+   "base": "EUR",
+   "quote": "CAD",
+   "rate": 1.5923,
+   "change_1d_pct": 0.03,
+   "change_1m_pct": -0.87
+  },
+  {
+   "base": "EUR",
+   "quote": "AUD",
+   "rate": 1.6218,
+   "change_1d_pct": 1.55,
+   "change_1m_pct": 0.15
+  },
+  {
+   "base": "EUR",
+   "quote": "CNY",
+   "rate": 7.4993,
+   "change_1d_pct": 0.09,
+   "change_1m_pct": -3.16
+  },
+  {
+   "base": "JPY",
+   "quote": "USD",
+   "rate": 0.00633006,
+   "change_1d_pct": 0.3,
+   "change_1m_pct": -1.88
+  },
+  {
+   "base": "JPY",
+   "quote": "EUR",
+   "rate": 0.0056478,
+   "change_1d_pct": 0.19,
+   "change_1m_pct": 1.02
+  },
+  {
+   "base": "JPY",
+   "quote": "JPY",
+   "rate": 1.0,
+   "change_1d_pct": null,
+   "change_1m_pct": null
+  },
+  {
+   "base": "JPY",
+   "quote": "GBP",
+   "rate": 0.00477861,
+   "change_1d_pct": 0.45,
+   "change_1m_pct": -0.13
+  },
+  {
+   "base": "JPY",
+   "quote": "CHF",
+   "rate": 0.00525528,
+   "change_1d_pct": -0.08,
+   "change_1m_pct": -0.44
+  },
+  {
+   "base": "JPY",
+   "quote": "CAD",
+   "rate": 0.008993,
+   "change_1d_pct": 0.22,
+   "change_1m_pct": 0.14
+  },
+  {
+   "base": "JPY",
+   "quote": "AUD",
+   "rate": 0.00915961,
+   "change_1d_pct": 1.74,
+   "change_1m_pct": 1.17
+  },
+  {
+   "base": "JPY",
+   "quote": "CNY",
+   "rate": 0.0423546,
+   "change_1d_pct": 0.28,
+   "change_1m_pct": -2.18
+  },
+  {
+   "base": "GBP",
+   "quote": "USD",
+   "rate": 1.32467,
+   "change_1d_pct": -0.15,
+   "change_1m_pct": -1.75
+  },
+  {
+   "base": "GBP",
+   "quote": "EUR",
+   "rate": 1.18189,
+   "change_1d_pct": -0.27,
+   "change_1m_pct": 1.15
+  },
+  {
+   "base": "GBP",
+   "quote": "JPY",
+   "rate": 209.266,
+   "change_1d_pct": -0.45,
+   "change_1m_pct": 0.13
+  },
+  {
+   "base": "GBP",
+   "quote": "GBP",
+   "rate": 1.0,
+   "change_1d_pct": null,
+   "change_1m_pct": null
+  },
+  {
+   "base": "GBP",
+   "quote": "CHF",
+   "rate": 1.09975,
+   "change_1d_pct": -0.53,
+   "change_1m_pct": -0.31
+  },
+  {
+   "base": "GBP",
+   "quote": "CAD",
+   "rate": 1.88193,
+   "change_1d_pct": -0.23,
+   "change_1m_pct": 0.27
+  },
+  {
+   "base": "GBP",
+   "quote": "AUD",
+   "rate": 1.91679,
+   "change_1d_pct": 1.28,
+   "change_1m_pct": 1.3
+  },
+  {
+   "base": "GBP",
+   "quote": "CNY",
+   "rate": 8.86337,
+   "change_1d_pct": -0.18,
+   "change_1m_pct": -2.05
+  },
+  {
+   "base": "CHF",
+   "quote": "USD",
+   "rate": 1.20451,
+   "change_1d_pct": 0.39,
+   "change_1m_pct": -1.45
+  },
+  {
+   "base": "CHF",
+   "quote": "EUR",
+   "rate": 1.07469,
+   "change_1d_pct": 0.27,
+   "change_1m_pct": 1.46
+  },
+  {
+   "base": "CHF",
+   "quote": "JPY",
+   "rate": 190.285,
+   "change_1d_pct": 0.08,
+   "change_1m_pct": 0.44
+  },
+  {
+   "base": "CHF",
+   "quote": "GBP",
+   "rate": 0.909296,
+   "change_1d_pct": 0.54,
+   "change_1m_pct": 0.31
+  },
+  {
+   "base": "CHF",
+   "quote": "CHF",
+   "rate": 1.0,
+   "change_1d_pct": null,
+   "change_1m_pct": null
+  },
+  {
+   "base": "CHF",
+   "quote": "CAD",
+   "rate": 1.71123,
+   "change_1d_pct": 0.3,
+   "change_1m_pct": 0.58
+  },
+  {
+   "base": "CHF",
+   "quote": "AUD",
+   "rate": 1.74293,
+   "change_1d_pct": 1.82,
+   "change_1m_pct": 1.61
+  },
+  {
+   "base": "CHF",
+   "quote": "CNY",
+   "rate": 8.05943,
+   "change_1d_pct": 0.36,
+   "change_1m_pct": -1.75
+  },
+  {
+   "base": "CAD",
+   "quote": "USD",
+   "rate": 0.703887,
+   "change_1d_pct": 0.08,
+   "change_1m_pct": -2.02
+  },
+  {
+   "base": "CAD",
+   "quote": "EUR",
+   "rate": 0.628022,
+   "change_1d_pct": -0.03,
+   "change_1m_pct": 0.87
+  },
+  {
+   "base": "CAD",
+   "quote": "JPY",
+   "rate": 111.198,
+   "change_1d_pct": -0.22,
+   "change_1m_pct": -0.14
+  },
+  {
+   "base": "CAD",
+   "quote": "GBP",
+   "rate": 0.53137,
+   "change_1d_pct": 0.24,
+   "change_1m_pct": -0.27
+  },
+  {
+   "base": "CAD",
+   "quote": "CHF",
+   "rate": 0.584375,
+   "change_1d_pct": -0.3,
+   "change_1m_pct": -0.58
+  },
+  {
+   "base": "CAD",
+   "quote": "CAD",
+   "rate": 1.0,
+   "change_1d_pct": null,
+   "change_1m_pct": null
+  },
+  {
+   "base": "CAD",
+   "quote": "AUD",
+   "rate": 1.01853,
+   "change_1d_pct": 1.51,
+   "change_1m_pct": 1.02
+  },
+  {
+   "base": "CAD",
+   "quote": "CNY",
+   "rate": 4.70973,
+   "change_1d_pct": 0.06,
+   "change_1m_pct": -2.32
+  },
+  {
+   "base": "AUD",
+   "quote": "USD",
+   "rate": 0.691084,
+   "change_1d_pct": -1.41,
+   "change_1m_pct": -3.01
+  },
+  {
+   "base": "AUD",
+   "quote": "EUR",
+   "rate": 0.616599,
+   "change_1d_pct": -1.52,
+   "change_1m_pct": -0.15
+  },
+  {
+   "base": "AUD",
+   "quote": "JPY",
+   "rate": 109.175,
+   "change_1d_pct": -1.71,
+   "change_1m_pct": -1.15
+  },
+  {
+   "base": "AUD",
+   "quote": "GBP",
+   "rate": 0.521704,
+   "change_1d_pct": -1.26,
+   "change_1m_pct": -1.28
+  },
+  {
+   "base": "AUD",
+   "quote": "CHF",
+   "rate": 0.573745,
+   "change_1d_pct": -1.79,
+   "change_1m_pct": -1.59
+  },
+  {
+   "base": "AUD",
+   "quote": "CAD",
+   "rate": 0.98181,
+   "change_1d_pct": -1.49,
+   "change_1m_pct": -1.01
+  },
+  {
+   "base": "AUD",
+   "quote": "AUD",
+   "rate": 1.0,
+   "change_1d_pct": null,
+   "change_1m_pct": null
+  },
+  {
+   "base": "AUD",
+   "quote": "CNY",
+   "rate": 4.62406,
+   "change_1d_pct": -1.43,
+   "change_1m_pct": -3.31
+  },
+  {
+   "base": "CNY",
+   "quote": "USD",
+   "rate": 0.149454,
+   "change_1d_pct": 0.03,
+   "change_1m_pct": 0.31
+  },
+  {
+   "base": "CNY",
+   "quote": "EUR",
+   "rate": 0.133346,
+   "change_1d_pct": -0.09,
+   "change_1m_pct": 3.27
+  },
+  {
+   "base": "CNY",
+   "quote": "JPY",
+   "rate": 23.6102,
+   "change_1d_pct": -0.28,
+   "change_1m_pct": 2.23
+  },
+  {
+   "base": "CNY",
+   "quote": "GBP",
+   "rate": 0.112824,
+   "change_1d_pct": 0.18,
+   "change_1m_pct": 2.1
+  },
+  {
+   "base": "CNY",
+   "quote": "CHF",
+   "rate": 0.124078,
+   "change_1d_pct": -0.36,
+   "change_1m_pct": 1.78
+  },
+  {
+   "base": "CNY",
+   "quote": "CAD",
+   "rate": 0.212326,
+   "change_1d_pct": -0.06,
+   "change_1m_pct": 2.37
+  },
+  {
+   "base": "CNY",
+   "quote": "AUD",
+   "rate": 0.21626,
+   "change_1d_pct": 1.45,
+   "change_1m_pct": 3.42
+  },
+  {
+   "base": "CNY",
+   "quote": "CNY",
+   "rate": 1.0,
+   "change_1d_pct": null,
+   "change_1m_pct": null
+  }
+ ],
+ "provenance": {
+  "sources": [
+   {
+    "id": "ecb-exr",
+    "publisher": "European Central Bank",
+    "name": "Euro foreign exchange reference rates",
+    "page_url": "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html",
+    "terms_url": "https://www.ecb.europa.eu/services/disclaimer/html/index.en.html",
+    "notices": [
+     "Source: European Central Bank. The euro reference rates are available free of charge from the ECB website.",
+     "The reference rates are published for information purposes only. Using the rates for transaction purposes is strongly discouraged.",
+     "Crosses that do not involve the euro are derived by Filings Analyst from the ECB's euro rates."
+    ]
+   }
+  ],
+  "as_of": "2026-10-15",
+  "retrieved_at": "2026-10-16T00:00:00",
+  "units": "rate \u00b7 %",
+  "availability": "healthy",
+  "stale": false,
+  "last_good": null,
+  "message": "DEMO \u00b7 recorded 2026-10-16 sample, not current data",
+  "is_synthetic": true
+ }
+}

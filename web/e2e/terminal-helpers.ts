@@ -11,10 +11,11 @@ export const PAGES: { id: string; tab: RegExp; windows: string[] }[] = [
   { id: "post", tab: /^Post-mortem/, windows: ["EVT", "EE", "CF", "FA", "NOTE"] },
   { id: "company", tab: /^Company/, windows: ["DES", "PROF", "VAL", "KPI", "FA", "OWN"] },
   { id: "market", tab: /^Market/, windows: ["QM", "CAL", "N", "G", "ECO"] },
+  { id: "macro", tab: /^Macro/, windows: ["GC", "ECST", "FXC", "NRG", "COT", "WMAC"] },
 ];
 
 /** Functions whose window lists several issuers by design (no window issuer). */
-export const GLOBAL_FUNCTIONS = new Set(["QM", "CAL", "ECO"]);
+export const GLOBAL_FUNCTIONS = new Set(["QM", "CAL", "ECO", "GC", "ECST", "FXC", "NRG", "COT", "WMAC"]);
 
 export const commandLine = (page: Page): Locator => page.getByRole("combobox", { name: "Command line" });
 export const pageTab = (page: Page, name: RegExp): Locator => page.getByRole("tablist", { name: "Pages" }).getByRole("tab", { name });

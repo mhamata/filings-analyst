@@ -89,6 +89,12 @@ const WINDOW_PROMPTS: Readonly<Record<FnCode, readonly string[]>> = {
   NOTE: ["What are the main risks {T} discloses?", "What did {T} say about liquidity in its latest 10-Q?"],
   ALRT: ["What did {T} disclose in its most recent 8-K?", "Which figures did {T} restate in a later filing?"],
   TEAM: ["What changed in {T}'s latest 10-Q?", "Summarize the main risk factors in {T}'s latest 10-K"],
+  GC: ["How does {T} describe its interest-rate exposure?", "What does {T} say about its debt maturities and refinancing?"],
+  ECST: ["What does {T} say about inflation in its latest 10-K?", "How does {T} describe labor costs and hiring?"],
+  FXC: ["How does {T} describe its foreign-currency exposure?", "How much of {T}'s revenue comes from outside the U.S.?"],
+  NRG: ["How does {T} describe its exposure to energy prices?", "What does {T} say about fuel or input costs?"],
+  COT: ["Does {T} disclose commodity or derivative hedges?", "How does {T} describe its use of derivatives?"],
+  WMAC: ["Which countries does {T} name as material markets?", "How does {T} describe its international risks?"],
 };
 const DEFAULT_PROMPTS: readonly string[] = ["Summarize {T}'s latest quarter", "What are the main risks {T} discloses?"];
 export const PROMPT_LIMIT = 4;

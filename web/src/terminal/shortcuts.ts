@@ -12,7 +12,7 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { keys: ["Tab"], action: "Complete the highlighted suggestion" },
   { keys: ["Enter"], action: "Run the command (completes the top suggestion only when the typed word is not valid)" },
   { keys: ["Esc"], action: "Close the list or message, then leave the command line" },
-  { keys: ["Alt 1–5"], action: "Switch page: Prep, Live print, Post-mortem, Company, Market" },
+  { keys: ["Alt 1–6"], action: "Switch page: Prep, Live print, Post-mortem, Company, Market, Macro" },
   { keys: ["F6", "Shift F6"], action: "Next or previous window" },
   { keys: ["Shift ←↑→↓"], action: "Move the focused window one cell" },
   { keys: ["Ctrl/⌘ Shift ←↑→↓"], action: "Resize the focused window one cell (minimum 4 × 3)" },
@@ -22,6 +22,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { keys: ["Ctrl/⌘ J"], action: "Ask AI about the focused window (focuses the question box; also each window's AI button)" },
   { keys: ["Enter", "Shift Enter"], action: "In the question box: send, or add a line" },
   { keys: ["Esc"], action: "Close the AI sheet on a narrow screen" },
+  { keys: ["1", "3", "Y", "5", "X"], action: "In a market window (GC, ECST, FXC): chart range 1M, 3M, 1Y, 5Y or MAX" },
+  { keys: ["↑↓←→", "Enter"], action: "In a market table or grid: move, then chart the row, tile or pair" },
   { keys: ["?"], action: "Show this help" },
 ];
 
@@ -32,7 +34,9 @@ export const SYNTAX: readonly { example: string; meaning: string }[] = [
   { example: "FA TTM CASH", meaning: "Trailing twelve months cash flow for the focused group" },
   { example: "G 1Y", meaning: "Price chart, one-year range" },
   { example: "$CF", meaning: "$ forces a ticker when it is also a function code (CF Industries, not Filings)" },
-  { example: "PREP · LIVE · POST · COMPANY · MARKET", meaning: "Switch page" },
+  { example: "PREP · LIVE · POST · COMPANY · MARKET · MACRO", meaning: "Switch page" },
+  { example: "GC · ECST · FXC", meaning: "Treasury curve, rates and macro tiles, FX cross rates (aliases YC, UST, RATES, FX)" },
+  { example: "$NRG · $MAC", meaning: "$ forces a ticker that is also a market code or page word (NRG Energy, Macerich)" },
   { example: "TILE · UNDO · HELP", meaning: "Layout and help" },
 ];
 

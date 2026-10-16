@@ -1,0 +1,83 @@
+/* Market windows (GC, ECST, FXC): numbers first, v3 tokens only. Colour is
+   for up and down moves (--up, --down), amber (--warn) for stale or degraded
+   states, the indigo accent for the selected row, tile or pair. Buttons set
+   their own colours so the dark theme passes axe on every platform. */
+
+.wm { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 100%; font-size: var(--fs, 13px); color: var(--fg); }
+/* Windows with a scrolling table keep their footer in view; the table takes
+   what is left and scrolls on its own, down to a readable minimum. */
+.wm-pin { height: 100%; min-height: 0; }
+.wm-pin .wm-tw { flex: 1 1 0; min-height: 72px; }
+.wm-top { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; }
+.wm-chips { display: flex; gap: 10px; flex-wrap: wrap; font-size: 11.5px; color: var(--muted); }
+.wm-chips b { color: var(--fg); font: 600 12px var(--font-mono); font-variant-numeric: tabular-nums; }
+.wm-muted { color: var(--muted); }
+.wm-demo { color: var(--warn); font-weight: 600; }
+
+/* one-line states */
+.wm-line { margin: 0; font-size: 12px; color: var(--fg-2); }
+.wm-warn { padding: 3px 8px; border-radius: 6px; background: var(--warn-bg); color: var(--warn); font-weight: 500; }
+.wm-unavailable { padding: 6px 0; color: var(--fg-2); }
+
+/* footer: source · as of · units, then notices on demand */
+.wm-foot { margin-top: auto; padding-top: 5px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); display: grid; gap: 3px; }
+.wm-foot a { color: var(--link); text-decoration: none; }
+.wm-foot a:hover { text-decoration: underline; }
+.wm-notices summary { cursor: pointer; color: var(--fg-2); width: max-content; }
+.wm-notices p { margin: 3px 0 0; line-height: 1.4; }
+
+/* chart */
+.wm-chart { position: relative; min-width: 0; flex: none; }
+.wm-readout { margin: 0 0 2px; height: 14px; font-size: 11px; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wm-key { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; }
+.wm-key i { display: inline-block; width: 12px; border-top: 2px solid; }
+.wm-chart svg { display: block; touch-action: none; }
+.wm-grid { stroke: var(--line); stroke-width: 1; }
+.wm-axis { fill: var(--muted); font: 400 10px var(--font-mono); }
+.wm-cross { stroke: var(--line-3); stroke-width: 1; }
+
+/* tables (GC tenors, auctions): rows are focusable for arrow keys */
+.wm-t { width: 100%; border-collapse: collapse; font: 400 calc(var(--fs, 13px) - .5px) var(--font-mono); font-variant-numeric: tabular-nums; }
+.wm-t th { font: 500 11px var(--font-ui); color: var(--muted); text-align: right; padding: 3px 6px; border-bottom: 1px solid var(--line-2); position: sticky; top: 0; background: var(--panel); white-space: nowrap; }
+.wm-t th:first-child, .wm-t td:first-child { text-align: left; }
+.wm-t td { padding: 3px 6px; text-align: right; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+.wm-t tbody tr { cursor: pointer; outline: none; }
+.wm-t tbody tr:hover td { background: var(--hover); }
+.wm-t tbody tr:focus-visible td { background: var(--hover-2); box-shadow: inset 0 1px 0 var(--accent-line), inset 0 -1px 0 var(--accent-line); }
+.wm-t tbody tr[aria-selected="true"] td { background: var(--accent-bg); }
+.wm-t tbody tr[aria-selected="true"] td:first-child { box-shadow: inset 2px 0 0 var(--accent); }
+.wm-t .wm-group td { color: var(--muted); font: 500 10.5px var(--font-ui); text-transform: uppercase; letter-spacing: .04em; padding-top: 7px; cursor: default; background: transparent; }
+.wm-t .wm-tag { color: var(--muted); font-size: 10px; margin-left: 4px; }
+.wm-tw { overflow: auto; min-height: 0; flex: 1 1 auto; }
+
+/* ECST tiles */
+.wm-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 5px; }
+.wm-tile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px; align-items: center; padding: 5px 8px 6px; min-width: 0; text-align: left;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--fg); font: inherit; cursor: pointer; container-type: inline-size; }
+.wm-tile:hover { border-color: var(--line-3); background: var(--raise); }
+.wm-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.wm-tile .lbl { font-size: 11.5px; color: var(--fg-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wm-tile .v { font: 600 15px/1.3 var(--font-mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wm-tile .v small { font-size: 11px; font-weight: 500; color: var(--fg-2); margin-left: 1px; }
+.wm-tile .d { justify-self: end; font-size: 10.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wm-tile .wm-wide { grid-column: 1 / -1; justify-self: start; }
+/* A narrow tile keeps label, date, value and change; the sparkline goes first. */
+@container (max-width: 168px) { .wm-tile .wa-spark { display: none; } .wm-tile .v { font-size: 14px; } }
+.wm-tile .c { justify-self: end; display: inline-flex; align-items: center; gap: 5px; font: 500 11px var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wm-tile.wm-off { cursor: default; color: var(--fg-2); }
+.wm-tile.wm-stale { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+
+/* FXC grid */
+/* All eight rows stay in view (the grid never shrinks); a narrow window
+   scrolls the columns sideways under a sticky base column. */
+.wm-fxgrid { flex: none; overflow-x: auto; overflow-y: hidden; }
+.wm-fx { width: 100%; min-width: max-content; border-collapse: collapse; font: 400 calc(var(--fs, 13px) - 1.5px) var(--font-mono); font-variant-numeric: tabular-nums; }
+.wm-fx th:first-child { position: sticky; left: 0; z-index: 1; background: var(--panel); }
+.wm-fx th { font: 500 11px var(--font-ui); color: var(--muted); padding: 3px 4px; text-align: right; white-space: nowrap; }
+.wm-fx thead th { border-bottom: 1px solid var(--line-2); }
+.wm-fx tbody th { text-align: left; color: var(--fg-2); }
+.wm-fx td { padding: 2px 4px; text-align: right; border-bottom: 1px solid var(--line-soft); white-space: nowrap; cursor: pointer; outline: none; }
+.wm-fx td:hover { background: var(--hover); }
+.wm-fx td:focus-visible { box-shadow: inset 0 0 0 1px var(--accent); background: var(--hover-2); }
+.wm-fx td[aria-selected="true"] { background: var(--accent-bg); box-shadow: inset 0 0 0 1px var(--accent-line); }
+.wm-fx td.wm-diag { color: var(--muted); cursor: default; }

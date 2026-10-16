@@ -10,7 +10,7 @@ import { preferenceStorage } from "../lib/preferenceStorage";
 import { FUNCTIONS, GROUP_NAME, PAGE_DEFS, type FnCode, type GroupId, type PageId } from "./catalog";
 import {
   assignGroup, closeWindow, cycleWindow, defaultPrefs, effectiveIssuer, focusWindow, loadTicker, nudgeWindow, openWindow,
-  placeWindow, pushUndo, renumberZ, restoreSnapshot, swapWindows, tickerLoadMessage, tileWindows, validTerminalPrefs,
+  completePages, placeWindow, pushUndo, renumberZ, restoreSnapshot, swapWindows, tickerLoadMessage, tileWindows, validTerminalPrefs,
   type Density, type OpenOptions, type PageLayout, type Rect, type TermWindow, type TerminalPrefs, type TickerLoad,
   type UndoEntry, type WindowState,
 } from "./layout";
@@ -334,6 +334,11 @@ export const useTerminalStore = create<TerminalState>()(
       name: TERMINAL_STORAGE_KEY,
       storage: terminalStorage,
       partialize: (state): TerminalPrefs => ({ page: state.page, groups: state.groups, pages: state.pages, density: state.density, uidN: state.uidN }),
+      // A layout saved before a page existed gets that page's defaults.
+      merge: (persisted, current) => {
+        const merged = { ...current, ...(persisted as Partial<TerminalPrefs>) };
+        return { ...merged, ...completePages(merged.pages, merged.uidN) };
+      },
     },
   ),
 );

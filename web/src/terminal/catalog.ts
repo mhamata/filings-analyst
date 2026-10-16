@@ -5,6 +5,7 @@
 export const FUNCTION_CODES = [
   "DES", "PROF", "VAL", "KPI", "OWN", "G", "FA", "ERN", "EE",
   "GUID", "EVT", "TR", "CF", "N", "QM", "CAL", "ECO", "NOTE", "ALRT", "TEAM",
+  "GC", "ECST", "FXC", "NRG", "COT", "WMAC",
 ] as const;
 export type FnCode = (typeof FUNCTION_CODES)[number];
 
@@ -21,7 +22,7 @@ export interface FunctionDef {
   /** One window of this function per page, whatever its link (D8). */
   single: boolean;
   /** The build slice that replaces the placeholder with real content. */
-  slice: "S3.2" | "S3.3" | "S8.5" | "S9.10";
+  slice: "S3.2" | "S3.3" | "S8.5" | "S9.10" | "M1" | "M2" | "M3";
 }
 
 const fn = (code: FnCode, title: string, description: string, w: number, h: number,
@@ -49,6 +50,13 @@ export const FUNCTIONS: Readonly<Record<FnCode, FunctionDef>> = {
   NOTE: fn("NOTE", "Thesis checklist", "Pre-committed checks for the print", 8, 6, { aliases: ["NOTES", "THESIS"], slice: "S3.3" }),
   ALRT: fn("ALRT", "Alerts", "Server inbox, rules and watchlists", 8, 8, { aliases: ["ALERT", "ALERTS"], global: true, single: true, slice: "S8.5" }),
   TEAM: fn("TEAM", "Team spaces", "Shared versions, review trail, members and roles", 9, 10, { aliases: ["SPACE", "SPACES"], global: true, single: true, slice: "S9.10" }),
+  // Markets windows read free public publishers (docs/MARKETS-BUILD-PLAN.md).
+  GC: fn("GC", "Treasury curve", "Par yield curve, tenor changes in bp, spreads, auctions", 7, 7, { aliases: ["YC", "UST"], global: true, single: true, slice: "M1" }),
+  ECST: fn("ECST", "Rates & macro", "Policy rates, money, inflation and jobs tiles", 8, 7, { aliases: ["RATES"], global: true, single: true, slice: "M1" }),
+  FXC: fn("FXC", "FX cross rates", "ECB reference rates: 8-currency grid and history", 9, 7, { aliases: ["FX"], global: true, single: true, slice: "M1" }),
+  NRG: fn("NRG", "Energy", "Inventories vs 5-year range, production, spot prices", 8, 6, { aliases: ["EIA", "OIL"], global: true, single: true, slice: "M2" }),
+  COT: fn("COT", "Futures positioning", "CFTC net positions, weekly change, 3-year percentile", 8, 6, { aliases: ["CFTC"], global: true, single: true, slice: "M2" }),
+  WMAC: fn("WMAC", "World macro", "Country growth, inflation, jobs, policy rate, 10Y", 8, 6, { aliases: ["INTL"], global: true, single: true, slice: "M3" }),
 };
 
 const ALIASES: ReadonlyMap<string, FnCode> = new Map(
@@ -72,7 +80,7 @@ export const GROUP_NAME: Readonly<Record<GroupId, string>> = { red: "Red", amber
 /** Real issuers present both in the demo fixtures and in the local corpus. */
 export const DEFAULT_GROUPS: Readonly<Record<GroupId, string>> = { red: "AAPL", amber: "MSFT", green: "NVDA", blue: "AMZN" };
 
-export const PAGE_IDS = ["prep", "live", "post", "company", "market"] as const;
+export const PAGE_IDS = ["prep", "live", "post", "company", "market", "macro"] as const;
 export type PageId = (typeof PAGE_IDS)[number];
 
 type DefaultWindow = readonly [FnCode, number, number, number, number, Record<string, string>?, GroupId?];
@@ -95,10 +103,16 @@ export const PAGE_DEFS: readonly PageDef[] = [
     ["DES", 0, 0, 7, 6], ["PROF", 7, 0, 9, 6], ["VAL", 16, 0, 8, 6], ["KPI", 0, 6, 9, 6], ["FA", 9, 6, 9, 6], ["OWN", 18, 6, 6, 6]] },
   { id: "market", name: "Market", hint: "watchlist + calendars", windows: [
     ["QM", 0, 0, 10, 6], ["CAL", 10, 0, 14, 6], ["N", 0, 6, 9, 6], ["G", 9, 6, 8, 6, {}, "amber"], ["ECO", 17, 6, 7, 6]] },
+  { id: "macro", name: "Macro", hint: "rates, curve, FX, energy", windows: [
+    ["GC", 0, 0, 7, 7], ["ECST", 7, 0, 8, 7], ["FXC", 15, 0, 9, 7], ["NRG", 0, 7, 8, 5], ["COT", 8, 7, 8, 5], ["WMAC", 16, 7, 8, 5]] },
 ];
+
+/** Pages added after layouts were first saved; an older saved record lacks them. */
+export const LATER_PAGES: readonly PageId[] = ["macro"];
 
 export const PAGE_WORDS: Readonly<Record<string, PageId>> = {
   PREP: "prep", LIVE: "live", POST: "post", COMPANY: "company", CO: "company", MARKET: "market", MKT: "market",
+  MACRO: "macro", MAC: "macro",
 };
 
 export interface ArgDef {

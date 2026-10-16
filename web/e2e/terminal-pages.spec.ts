@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 
 for (const theme of ["dark", "light"] as const) {
   for (const density of ["S", "M", "L"] as const) {
-    test(`five pages render honest windows · ${theme} · density ${density}`, async ({ page }) => {
+    test(`every page renders honest windows · ${theme} · density ${density}`, async ({ page }) => {
       test.setTimeout(90_000);
       const errors = collectErrors(page);
       await page.goto("/terminal");

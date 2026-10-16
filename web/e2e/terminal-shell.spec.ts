@@ -10,6 +10,7 @@ const PAGES: { tab: RegExp; windows: string[] }[] = [
   { tab: /^Post-mortem/, windows: ["EVT", "EE", "CF", "FA", "NOTE"] },
   { tab: /^Company/, windows: ["DES", "PROF", "VAL", "KPI", "FA", "OWN"] },
   { tab: /^Market/, windows: ["QM", "CAL", "N", "G", "ECO"] },
+  { tab: /^Macro/, windows: ["GC", "ECST", "FXC", "NRG", "COT", "WMAC"] },
 ];
 
 const commandLine = (page: Page) => page.getByRole("combobox", { name: "Command line" });

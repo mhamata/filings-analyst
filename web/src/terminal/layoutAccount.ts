@@ -5,7 +5,7 @@
 // and persistence) rather than writing localStorage directly.
 import { listAllRecords, getRecord, type RecordMeta } from "../api/work";
 import { mirrorExact, type AccountCopy } from "../features/research/accountSync";
-import { TERMINAL_PREF_RULES, validTerminalPrefs, type TerminalPrefs } from "./layout";
+import { TERMINAL_PREF_RULES, completePages, validTerminalPrefs, type TerminalPrefs } from "./layout";
 import { useTerminalStore } from "./store";
 
 export const LAYOUT_FORMAT = "fa-terminal-layout";
@@ -58,6 +58,6 @@ export async function restoreAccountLayout(recordId: string): Promise<string | n
   const parsed = parseLayout((await getRecord(recordId)).body);
   if (!parsed) return "This saved layout could not be read. The current layout was not changed.";
   const { state } = parsed.terminal;
-  useTerminalStore.setState({ page: state.page, groups: state.groups, pages: state.pages, density: state.density, uidN: state.uidN });
+  useTerminalStore.setState({ page: state.page, groups: state.groups, density: state.density, ...completePages(state.pages, state.uidN) });
   return null;
 }

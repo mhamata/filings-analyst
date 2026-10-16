@@ -1,0 +1,168 @@
+{
+ "auctions": [
+  {
+   "auction_date": "2026-10-15",
+   "issue_date": "2026-10-20",
+   "security_type": "Bill",
+   "security_term": "8-Week",
+   "cusip": "912797WF0",
+   "rate_pct": 4.132,
+   "rate_kind": "investment rate",
+   "bid_to_cover": 2.26,
+   "offering_usd": 105000000000.0,
+   "reopening": true
+  },
+  {
+   "auction_date": "2026-10-15",
+   "issue_date": "2026-10-20",
+   "security_type": "Bill",
+   "security_term": "4-Week",
+   "cusip": "912797VX2",
+   "rate_pct": 4.068,
+   "rate_kind": "investment rate",
+   "bid_to_cover": 2.56,
+   "offering_usd": 110000000000.0,
+   "reopening": true
+  },
+  {
+   "auction_date": "2026-10-14",
+   "issue_date": "2026-10-20",
+   "security_type": "Bill",
+   "security_term": "17-Week",
+   "cusip": "912797WZ6",
+   "rate_pct": 4.313,
+   "rate_kind": "investment rate",
+   "bid_to_cover": 2.79,
+   "offering_usd": 75000000000.0,
+   "reopening": false
+  },
+  {
+   "auction_date": "2026-10-13",
+   "issue_date": "2026-10-15",
+   "security_type": "Bill",
+   "security_term": "6-Week",
+   "cusip": "912797SU2",
+   "rate_pct": 4.055,
+   "rate_kind": "investment rate",
+   "bid_to_cover": 2.58,
+   "offering_usd": 95000000000.0,
+   "reopening": true
+  },
+  {
+   "auction_date": "2026-10-13",
+   "issue_date": "2026-10-15",
+   "security_type": "Bill",
+   "security_term": "26-Week",
+   "cusip": "912797UE5",
+   "rate_pct": 4.351,
+   "rate_kind": "investment rate",
+   "bid_to_cover": 2.76,
+   "offering_usd": 82000000000.0,
+   "reopening": true
+  },
+  {
+   "auction_date": "2026-10-13",
+   "issue_date": "2026-10-15",
+   "security_type": "Bill",
+   "security_term": "13-Week",
+   "cusip": "912797VT1",
+   "rate_pct": 4.185,
+   "rate_kind": "investment rate",
+   "bid_to_cover": 2.68,
+   "offering_usd": 95000000000.0,
+   "reopening": true
+  },
+  {
+   "auction_date": "2026-10-08",
+   "issue_date": "2026-10-13",
+   "security_type": "Bill",
+   "security_term": "4-Week",
+   "cusip": "912797VW4",
+   "rate_pct": 4.048,
+   "rate_kind": "investment rate",
+   "bid_to_cover": 2.4,
+   "offering_usd": 110000000000.0,
+   "reopening": true
+  },
+  {
+   "auction_date": "2026-10-08",
+   "issue_date": "2026-10-13",
+   "security_type": "Bill",
+   "security_term": "8-Week",
+   "cusip": "912797WE3",
+   "rate_pct": 4.06,
+   "rate_kind": "investment rate",
+   "bid_to_cover": 2.77,
+   "offering_usd": 105000000000.0,
+   "reopening": true
+  },
+  {
+   "auction_date": "2026-10-08",
+   "issue_date": "2026-10-15",
+   "security_type": "Bond",
+   "security_term": "29-Year 10-Month",
+   "cusip": "912810UW6",
+   "rate_pct": 5.618,
+   "rate_kind": "high yield",
+   "bid_to_cover": 2.54,
+   "offering_usd": 22000000000.0,
+   "reopening": true
+  },
+  {
+   "auction_date": "2026-10-07",
+   "issue_date": "2026-10-15",
+   "security_type": "Note",
+   "security_term": "9-Year 10-Month",
+   "cusip": "91282CRF0",
+   "rate_pct": 5.3,
+   "rate_kind": "high yield",
+   "bid_to_cover": 2.77,
+   "offering_usd": 39000000000.0,
+   "reopening": true
+  },
+  {
+   "auction_date": "2026-10-07",
+   "issue_date": "2026-10-13",
+   "security_type": "Bill",
+   "security_term": "17-Week",
+   "cusip": "912797WY9",
+   "rate_pct": 4.219,
+   "rate_kind": "investment rate",
+   "bid_to_cover": 3.1,
+   "offering_usd": 75000000000.0,
+   "reopening": false
+  },
+  {
+   "auction_date": "2026-10-06",
+   "issue_date": "2026-10-15",
+   "security_type": "Note",
+   "security_term": "3-Year",
+   "cusip": "91282CRQ6",
+   "rate_pct": 4.932,
+   "rate_kind": "high yield",
+   "bid_to_cover": 2.62,
+   "offering_usd": 58000000000.0,
+   "reopening": false
+  }
+ ],
+ "provenance": {
+  "sources": [
+   {
+    "id": "treasury-auctions",
+    "publisher": "U.S. Treasury",
+    "name": "Treasury securities auctions data (Fiscal Data)",
+    "page_url": "https://fiscaldata.treasury.gov/datasets/treasury-securities-auctions-data/treasury-securities-auctions-data",
+    "terms_url": "https://fiscaldata.treasury.gov/about-us/",
+    "notices": []
+   }
+  ],
+  "as_of": "2026-10-15",
+  "retrieved_at": "2026-10-16T00:00:00",
+  "units": "% \u00b7 ratio \u00b7 USD",
+  "availability": "healthy",
+  "stale": false,
+  "last_good": null,
+  "message": "DEMO \u00b7 recorded 2026-10-16 sample, not current data",
+  "is_synthetic": true
+ }
+}
